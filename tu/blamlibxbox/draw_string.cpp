@@ -267,32 +267,32 @@ bool c_draw_string::compute_utf32_string_bounds(c_font_cache_base *font_cache, c
 }
 
 void c_draw_string::adjust_bounds_for_vertical_alignment(
-    c_font_cache_base *font_cache, const utf32 *string, real_rectangle2d *bounds, bool center, bool align_bottom)
+    c_font_cache_base *font_cache, const utf32 *string, real_rectangle2d *out_use_bounds, bool center, bool align_bottom)
 {
     rectangle2d string_bounds;
     compute_utf32_string_bounds(font_cache, string,
         draw_string_set_rectangle2d(&string_bounds, (short)m_bounds.x0, (short)m_bounds.y0, (short)m_bounds.x1, (short)m_bounds.y1),
         0);
     float string_height = (float)(string_bounds.y1 - string_bounds.y0);
-    bounds->x0 = (float)string_bounds.x0;
-    bounds->x1 = (float)string_bounds.x1;
-    bounds->y0 = (float)string_bounds.y0;
-    bounds->y1 = (float)string_bounds.y1;
+    out_use_bounds->x0 = (float)string_bounds.x0;
+    out_use_bounds->x1 = (float)string_bounds.x1;
+    out_use_bounds->y0 = (float)string_bounds.y0;
+    out_use_bounds->y1 = (float)string_bounds.y1;
     if (center)
     {
         float bounds_height = m_bounds.y1 - m_bounds.y0;
-        bounds->y0 = m_bounds.y0 + bounds_height * 0.5f - string_height * 0.5f;
-        bounds->y1 = bounds->y0 + string_height;
+        out_use_bounds->y0 = m_bounds.y0 + bounds_height * 0.5f - string_height * 0.5f;
+        out_use_bounds->y1 = out_use_bounds->y0 + string_height;
     }
     else if (align_bottom)
     {
-        bounds->y1 = m_bounds.y1;
-        bounds->y0 = bounds->y1 - string_height;
+        out_use_bounds->y1 = m_bounds.y1;
+        out_use_bounds->y0 = out_use_bounds->y1 - string_height;
     }
 }
 
 // @address 0x2a1c70 ?parse_ascii_hexadecimal_digit@@YA_NDJPAK@Z
-bool parse_ascii_hexadecimal_digit(char character, long shift, unsigned long *value)
+bool parse_ascii_hexadecimal_digit(char character, long shift, unsigned long *accumulator)
 {
     long digit;
     if (character >= '0' && character <= '9') {
@@ -304,27 +304,27 @@ bool parse_ascii_hexadecimal_digit(char character, long shift, unsigned long *va
     } else {
         return false;
     }
-    *value |= digit << shift;
+    *accumulator |= digit << shift;
     return true;
 }
 
-bool parse_wchar_hexadecimal_digit(wchar_t c, long shift, unsigned long *value)
+bool parse_wchar_hexadecimal_digit(wchar_t character, long shift, unsigned long *accumulator)
 {
     int digit;
-    if (c >= 48 && c <= 57) {
-        digit = c - 48;
-    } else if (c >= 97 && c <= 102) {
-        digit = c - 87;
-    } else if (c >= 65 && c <= 70) {
-        digit = c - 55;
+    if (character >= 48 && character <= 57) {
+        digit = character - 48;
+    } else if (character >= 97 && character <= 102) {
+        digit = character - 87;
+    } else if (character >= 65 && character <= 70) {
+        digit = character - 55;
     } else {
         return 0;
     }
-    *value = (digit << shift) | *value;
+    *accumulator = (digit << shift) | *accumulator;
     return 1;
 }
 
-void ascii_parse_set_color_sequence(const char *in_src, const char **out_src, utf32 *result, long result_max_length, long *result_length)
+void ascii_parse_set_color_sequence(const char *in_src, const char **out_next, utf32 *result_buffer, long result_max_length, long *out_characters_produced)
 {
     unsigned long value = 0;
     bool valid = true;
@@ -338,45 +338,45 @@ void ascii_parse_set_color_sequence(const char *in_src, const char **out_src, ut
     valid &= parse_ascii_hexadecimal_digit(in_src[9], 0, &value);
     if (valid)
     {
-        result[0].character = 0xE301;
-        result[1].character = 0xB100 | (value >> 24);
-        result[2].character = 0xB100 | ((value >> 16) & 0xff);
-        result[3].character = 0xB100 | ((value >> 8) & 0xff);
-        result[4].character = 0xB100 | (value & 0xff);
-        *out_src = in_src + 10;
-        *result_length = 5;
+        result_buffer[0].character = 0xE301;
+        result_buffer[1].character = 0xB100 | (value >> 24);
+        result_buffer[2].character = 0xB100 | ((value >> 16) & 0xff);
+        result_buffer[3].character = 0xB100 | ((value >> 8) & 0xff);
+        result_buffer[4].character = 0xB100 | (value & 0xff);
+        *out_next = in_src + 10;
+        *out_characters_produced = 5;
     }
     else
     {
-        *out_src = in_src + 2;
-        *result_length = 0;
+        *out_next = in_src + 2;
+        *out_characters_produced = 0;
     }
 }
 
 // @address 0x2a1ec8 ?wchar_parse_set_color_sequence@@YAXPB_WPAPB_WPAUutf32@@JPAJ@Z
-void wchar_parse_set_color_sequence(const wchar_t *source, const wchar_t **end, utf32 *output, long maximum_length, long *length)
+void wchar_parse_set_color_sequence(const wchar_t *in_src, const wchar_t **out_next, utf32 *result_buffer, long result_max_length, long *out_characters_produced)
 {
     unsigned long value = 0;
     bool valid = true;
-    valid &= parse_wchar_hexadecimal_digit(source[2], 28, &value);
-    valid &= parse_wchar_hexadecimal_digit(source[3], 24, &value);
-    valid &= parse_wchar_hexadecimal_digit(source[4], 20, &value);
-    valid &= parse_wchar_hexadecimal_digit(source[5], 16, &value);
-    valid &= parse_wchar_hexadecimal_digit(source[6], 12, &value);
-    valid &= parse_wchar_hexadecimal_digit(source[7], 8, &value);
-    valid &= parse_wchar_hexadecimal_digit(source[8], 4, &value);
-    valid &= parse_wchar_hexadecimal_digit(source[9], 0, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[2], 28, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[3], 24, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[4], 20, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[5], 16, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[6], 12, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[7], 8, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[8], 4, &value);
+    valid &= parse_wchar_hexadecimal_digit(in_src[9], 0, &value);
     if (valid) {
-        output[0].character = 0xE301;
-        output[1].character = 0xB100 | (value >> 24);
-        output[2].character = 0xB100 | ((value >> 16) & 0xFF);
-        output[3].character = 0xB100 | ((value >> 8) & 0xFF);
-        output[4].character = 0xB100 | (value & 0xFF);
-        *end = source + 10;
-        *length = 5;
+        result_buffer[0].character = 0xE301;
+        result_buffer[1].character = 0xB100 | (value >> 24);
+        result_buffer[2].character = 0xB100 | ((value >> 16) & 0xFF);
+        result_buffer[3].character = 0xB100 | ((value >> 8) & 0xFF);
+        result_buffer[4].character = 0xB100 | (value & 0xFF);
+        *out_next = in_src + 10;
+        *out_characters_produced = 5;
     } else {
-        *end = source + 2;
-        *length = 0;
+        *out_next = in_src + 2;
+        *out_characters_produced = 0;
     }
 }
 
@@ -513,16 +513,16 @@ bool c_draw_string::precache_utf32_string_for_font(c_font_cache_base *font_cache
     return result;
 }
 
-bool c_draw_string::parse_string_new(e_font_id font, const utf32 *string, s_parse_string_state *parse_state)
+bool c_draw_string::parse_string_new(e_font_id font_id, const utf32 *string, s_parse_string_state *parse_string_state)
 {
-    memset(parse_state, 0, sizeof(s_parse_string_state));
-    parse_state->string = string;
-    parse_state->current_font = font;
-    parse_state->previous_font = parse_state->current_font;
-    get_color(&parse_state->base_color);
-    parse_state->modifier_color = *draw_string_global_real_argb_white;
-    parse_state->current_justification = get_justification();
-    parse_state->previous_justification = parse_state->current_justification;
+    memset(parse_string_state, 0, sizeof(s_parse_string_state));
+    parse_string_state->string = string;
+    parse_string_state->current_font = font_id;
+    parse_string_state->previous_font = parse_string_state->current_font;
+    get_color(&parse_string_state->base_color);
+    parse_string_state->modifier_color = *draw_string_global_real_argb_white;
+    parse_string_state->current_justification = get_justification();
+    parse_string_state->previous_justification = parse_string_state->current_justification;
     return recache_font_header();
 }
 
@@ -562,14 +562,14 @@ static __forceinline bool draw_string_utf32_get_color_change_character_sequence(
     return result;
 }
 
-void c_draw_string::parse_string(s_parse_string_state *parse_state)
+void c_draw_string::parse_string(s_parse_string_state *parse_string_state)
 {
     e_parse_token token = _parse_token_none;
     utf32 character;
     do
     {
-        character = parse_state->string[parse_state->string_index];
-        parse_state->string_index++;
+        character = parse_string_state->string[parse_string_state->string_index];
+        parse_string_state->string_index++;
         switch (character.character)
         {
         case _utf32_style_plain_character:
@@ -593,67 +593,67 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
             token = _parse_token_style;
             break;
         case _utf32_justification_left_character:
-            parse_state->previous_justification = parse_state->current_justification;
-            parse_state->current_justification = _text_justification_left;
+            parse_string_state->previous_justification = parse_string_state->current_justification;
+            parse_string_state->current_justification = _text_justification_left;
             token = _parse_token_justification;
             break;
         case _utf32_justification_right_character:
-            parse_state->previous_justification = parse_state->current_justification;
-            parse_state->current_justification = _text_justification_right;
+            parse_string_state->previous_justification = parse_string_state->current_justification;
+            parse_string_state->current_justification = _text_justification_right;
             token = _parse_token_justification;
             break;
         case _utf32_justification_center_character:
-            parse_state->previous_justification = parse_state->current_justification;
-            parse_state->current_justification = _text_justification_center;
+            parse_string_state->previous_justification = parse_string_state->current_justification;
+            parse_string_state->current_justification = _text_justification_center;
             token = _parse_token_justification;
             break;
         case _utf32_justification_restore_character:
-            parse_state->current_justification = parse_state->previous_justification;
+            parse_string_state->current_justification = parse_string_state->previous_justification;
             token = _parse_token_justification;
             break;
         case _utf32_font_change_character:
         {
             long sequence_length;
             e_font_id font;
-            const utf32 *sequence = &parse_state->string[parse_state->string_index - 1];
+            const utf32 *sequence = &parse_string_state->string[parse_string_state->string_index - 1];
             if (draw_string_utf32_get_font_change_character_sequence(sequence, &sequence_length, &font))
             {
-                parse_state->previous_font = parse_state->current_font;
-                parse_state->current_font = font;
-                parse_state->string_index += sequence_length - 1;
+                parse_string_state->previous_font = parse_string_state->current_font;
+                parse_string_state->current_font = font;
+                parse_string_state->string_index += sequence_length - 1;
                 token = _parse_token_font;
             }
             else
             {
-                parse_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
+                parse_string_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_string_state->character, character) : false;
                 token = _parse_token_character;
             }
             break;
         }
         case _utf32_font_restore_character:
-            parse_state->current_font = parse_state->previous_font;
+            parse_string_state->current_font = parse_string_state->previous_font;
             token = _parse_token_font;
             break;
         case _utf32_color_change_character:
         {
             long sequence_length;
             unsigned long color;
-            const utf32 *sequence = &parse_state->string[parse_state->string_index - 1];
+            const utf32 *sequence = &parse_string_state->string[parse_string_state->string_index - 1];
             if (draw_string_utf32_get_color_change_character_sequence(sequence, &sequence_length, &color))
             {
-                pixel32_to_real_argb_color(color, &parse_state->modifier_color);
-                parse_state->string_index += sequence_length - 1;
+                pixel32_to_real_argb_color(color, &parse_string_state->modifier_color);
+                parse_string_state->string_index += sequence_length - 1;
                 token = _parse_token_color;
             }
             else
             {
-                parse_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
+                parse_string_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_string_state->character, character) : false;
                 token = _parse_token_character;
             }
             break;
         }
         case _utf32_color_restore_character:
-            parse_state->modifier_color = *draw_string_global_real_argb_white;
+            parse_string_state->modifier_color = *draw_string_global_real_argb_white;
             token = _parse_token_color;
             break;
         case '\r':
@@ -668,33 +668,33 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
             token = _parse_token_end;
             break;
         default:
-            parse_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
+            parse_string_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_string_state->character, character) : false;
             token = _parse_token_character;
             break;
         }
     } while (token == _parse_token_none);
 
-    switch (parse_state->previous_result)
+    switch (parse_string_state->previous_result)
     {
     case _parse_token_character:
-        parse_state->previous_character = parse_state->character;
+        parse_string_state->previous_character = parse_string_state->character;
         break;
     default:
-        parse_state->previous_character.character = 0;
+        parse_string_state->previous_character.character = 0;
         break;
     }
-    parse_state->previous_result = parse_state->result;
-    parse_state->result = token;
-    parse_state->character = character;
+    parse_string_state->previous_result = parse_string_state->result;
+    parse_string_state->result = token;
+    parse_string_state->character = character;
 }
 
 extern "C" {
 }
 c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
-    c_font_cache_base *font_cache, s_parse_string_state *parse_state, const real_rectangle2d *bounds, float scale)
+    c_font_cache_base *font_cache, s_parse_string_state *parse_state, const real_rectangle2d *local_bounds, float scale)
 {
     // match: 0x19a5d8: preserve the caller memory summary through the bounds-field alias.
-    const float *right_bound = &bounds->x1;
+    const float *right_bound = &local_bounds->x1;
     long line_index = 0;
     float line_width = 0;
     long break_index = 0;
@@ -871,14 +871,14 @@ static __forceinline void draw_string_real_argb_colors_multiply(
 }
 
 
-__forceinline void c_draw_string::text_bounds_draw_character(float x, float y, float width, float height)
+__forceinline void c_draw_string::text_bounds_draw_character(float screen_left, float screen_top, float bitmap_width, float bitmap_height)
 {
-    float x1 = x + get_scale_internal() * width + 1.0f;
-    float y1 = y + get_scale_internal() * height + 1.0f;
-    if (x < m_text_bounds.x0)
-        m_text_bounds.x0 = x;
-    if (y < m_text_bounds.y0)
-        m_text_bounds.y0 = y;
+    float x1 = screen_left + get_scale_internal() * bitmap_width + 1.0f;
+    float y1 = screen_top + get_scale_internal() * bitmap_height + 1.0f;
+    if (screen_left < m_text_bounds.x0)
+        m_text_bounds.x0 = screen_left;
+    if (screen_top < m_text_bounds.y0)
+        m_text_bounds.y0 = screen_top;
     if (x1 > m_text_bounds.x1)
         m_text_bounds.x1 = x1;
     if (y1 > m_text_bounds.y1)

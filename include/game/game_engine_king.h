@@ -17,22 +17,22 @@ public:
     virtual void promote_to_simulation_authority() const;
     virtual bool enable_tied_leader_messages() const;
     virtual void player_killed_player(
-        long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const;
+        long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire, c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count) const;
     virtual float compute_object_function(long object_index, long function_name) const;
     virtual void dispose_from_old_map() const;
-    virtual void get_hud_interface_state(long player_index, game_engine_interface_state *state) const;
-    virtual void score_header_string(c_static_wchar_string<256> *string) const;
+    virtual void get_hud_interface_state(long player_index, game_engine_interface_state *interface_state) const;
+    virtual void score_header_string(c_static_wchar_string<256> *text) const;
     virtual void apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const;
     virtual void player_about_to_spawn(long player_index) const;
     virtual void build_simulation_baseline(long state_data_size, void *state_data) const;
     virtual void build_simulation_update(unsigned long *update_mask, long state_data_size, void *state_data) const;
     virtual bool apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data) const;
-    virtual void recompute_team_score(e_game_team team, long score_delta, e_team_scoring_method scoring_method) const;
+    virtual void recompute_team_score(e_game_team team_index, long player_adjustment, e_team_scoring_method scoring_method) const;
     virtual void emit_game_start_event(long player_index) const;
     virtual bool initialize_for_new_map() const;
     virtual void update() const;
     virtual void player_update(long player_index) const;
-    virtual void submit_nav_points(long user_index, long player_index) const;
+    virtual void submit_nav_points(long user_index, long named_player_index) const;
 };
 
 extern c_king_engine internal_king_engine;

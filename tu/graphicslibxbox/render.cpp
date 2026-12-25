@@ -138,23 +138,23 @@ bool c_render_globals::m_distortion_history;
 // @address 0x8e6744 ?m_weather_occlusion_available@c_render_globals@@0_NA
 bool c_render_globals::m_weather_occlusion_available;
 
-void combine_projection_and_view_matrix(const real_matrix4x3 *view, const float (* const projection)[4], float * const out)
+void combine_projection_and_view_matrix(const real_matrix4x3 *world_to_view, const float (* const projection_matrix)[4], float * const result)
 {
-    const float *view_elements = &view->rotation.m[0][0];
-    const float *projection_elements = &projection[0][0];
+    const float *view_elements = &world_to_view->rotation.m[0][0];
+    const float *projection_elements = &projection_matrix[0][0];
     float scale = 1.0f;
     int output_index = 0;
     for (int projection_column = 0; projection_column < 4; projection_column++)
     {
         for (int view_row = 0; view_row < 4; view_row++)
         {
-            out[output_index] = scale *
+            result[output_index] = scale *
                 (projection_elements[projection_column] * view_elements[view_row * 3] +
                     projection_elements[projection_column + 4] * view_elements[view_row * 3 + 1] +
                     projection_elements[projection_column + 8] * view_elements[view_row * 3 + 2]);
             output_index = output_index + 1;
         }
-        out[output_index - 1] = out[output_index - 1] + scale * projection_elements[projection_column + 12];
+        result[output_index - 1] = result[output_index - 1] + scale * projection_elements[projection_column + 12];
     }
 }
 
@@ -202,13 +202,13 @@ void render_initialize_for_new_map()
 }
 
 // @address 0x460560 ?render_initialize_for_new_structure_bsp@@YAXK@Z
-void render_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+void render_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     c_structure_renderer::reset();
 }
 
 // @address 0x233de8 ?render_dispose_from_old_structure_bsp@@YAXK@Z
-void render_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void render_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
 }
 
@@ -239,7 +239,7 @@ void initialize_default_shader_extern_info(s_shader_extern_info *info)
 
 
 // @address 0x4610d8 ?render_fullscreen_text_internal@@YAXPBUs_render_fullscreen_text_context@@PAVc_draw_string@@PAVc_font_cache_base@@@Z
-void render_fullscreen_text_internal(const s_render_fullscreen_text_context *style, c_draw_string *draw, c_font_cache_base *font_cache)
+void render_fullscreen_text_internal(const s_render_fullscreen_text_context *style, c_draw_string *draw_string, c_font_cache_base *font_cache)
 {
     const real_rgb_color *color = style->text_color;
     if (!color)
@@ -254,15 +254,15 @@ void render_fullscreen_text_internal(const s_render_fullscreen_text_context *sty
         real_argb_color shadow_argb;
         shadow_argb.alpha = 1.0f;
         shadow_argb.rgb = *style->shadow_color;
-        draw->set_shadow_color(&shadow_argb);
+        draw_string->set_shadow_color(&shadow_argb);
     }
-    draw->set_color_deprecated(&color_argb, true);
-    draw->set_scale(style->font_scale);
-    draw->draw(font_cache, "\r\n");
+    draw_string->set_color_deprecated(&color_argb, true);
+    draw_string->set_scale(style->font_scale);
+    draw_string->draw(font_cache, "\r\n");
     if (style->string)
     {
-        draw->draw_more(font_cache, "\r\n");
-        draw->draw_more(font_cache, style->string);
+        draw_string->draw_more(font_cache, "\r\n");
+        draw_string->draw_more(font_cache, style->string);
     }
 }
 // @address 0x1138 ??_7c_simple_font_draw_string@@6B@
@@ -273,9 +273,9 @@ extern "C" {
 }
 
 // @address 0x4611d0 render_fullscreen_text
-extern "C" void render_fullscreen_text(const s_render_fullscreen_text_context *style, bool simple)
+extern "C" void render_fullscreen_text(const s_render_fullscreen_text_context *style, bool game_has_crashed)
 {
-    if ((unsigned char)simple != 0)
+    if ((unsigned char)game_has_crashed != 0)
     {
         c_simple_font_draw_string draw;
         render_fullscreen_text_internal(style, &draw, NULL);
@@ -467,7 +467,7 @@ void render_setup_window(const render_camera *camera, const render_projection *p
 }
 
 // @address 0x460b98 render_setup_tiling_constants
-extern "C" void render_setup_tiling_constants(long user_index, float near_distance, float far_distance)
+extern "C" void render_setup_tiling_constants(long player_index, float z_near_override, float z_far_override)
 {
     const render_camera *camera = &g_rasterizer_player_views[0].m_render_camera;
     real_vector4d position, forward, up;
@@ -481,12 +481,12 @@ extern "C" void render_setup_tiling_constants(long user_index, float near_distan
         camera->vertical_field_of_view > k_render_min_field_of_view[0] ? camera->vertical_field_of_view : k_render_min_field_of_view[0];
     float aspect = (float)(camera->render_pixel_bounds.x1 - camera->render_pixel_bounds.x0) /
         (float)(camera->render_pixel_bounds.y1 - camera->render_pixel_bounds.y0);
-    float height = (float)tan((double)(field_of_view / 2.0f)) * far_distance;
+    float height = (float)tan((double)(field_of_view / 2.0f)) * z_far_override;
     float width = height * aspect;
-    float depth = far_distance - near_distance;
+    float depth = z_far_override - z_near_override;
     float full_width = 2.0f * width;
     float full_height = 2.0f * height;
-    real_vector3d offset = { near_distance, -width, -height };
+    real_vector3d offset = { z_near_override, -width, -height };
     real_point3d origin;
     origin.x = position.x + forward.x * offset.i + left.i * offset.j + up.x * offset.k;
     origin.y = position.y + forward.y * offset.i + left.j * offset.j + up.y * offset.k;
@@ -509,7 +509,7 @@ extern "C" void render_setup_tiling_constants(long user_index, float near_distan
 }
 
 // @address 0x460e48 ?render_setup_occlusion_constants@@YAXJ@Z
-void render_setup_occlusion_constants(long user_index)
+void render_setup_occlusion_constants(long player_index)
 {
     const render_projection *projection = &g_rasterizer_player_views[0].occlusion_projection;
     float matrix[16];

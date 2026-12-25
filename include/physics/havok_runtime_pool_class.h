@@ -39,8 +39,8 @@ public:
     virtual void free_chunk_batch(void **blocks, int count, int size);
     virtual void print_memory_stats(phys_out_stream *stream);
     virtual void free_chunk(void *block, int size, phys_memory_class memory_class);
-    void *allocate_chunk_internal(int size, phys_memory_class memory_class);
-    void deallocate_chunk_internal(void *block, int size, phys_memory_class memory_class);
+    void *allocate_chunk_internal(int nbytes, phys_memory_class memory_class);
+    void deallocate_chunk_internal(void *block, int nbytes, phys_memory_class memory_class);
 
 private:
     __forceinline void deallocate_chunk(void *block, int size)
@@ -57,13 +57,13 @@ private:
             return m_large_rows[(size - 1) >> 10];
     }
 
-    __forceinline void *record_chopped_allocation_state_change(void *block, long row, bool used)
+    __forceinline void *record_chopped_allocation_state_change(void *allocation, long row, bool new_in_use_state)
     {
-        if (used)
+        if (new_in_use_state)
             m_free_count[row]--;
         else
             m_free_count[row]++;
-        return block;
+        return allocation;
     }
 
     __forceinline void putOnFreeList(void *block, int row)
@@ -74,12 +74,12 @@ private:
         m_free_lists[row] = entry;
     }
 
-    __forceinline void *record_chopped_allocation(void *block, long row, bool used)
+    __forceinline void *record_chopped_allocation(void *allocation, long row, bool in_use)
     {
         m_chopped_count[row]++;
-        if (!used)
+        if (!in_use)
             m_free_count[row]++;
-        return block;
+        return allocation;
     }
 
     __forceinline int get_total_page_count()
@@ -87,11 +87,11 @@ private:
         return m_small_page_count + m_large_page_count;
     }
 
-    __forceinline void *allocate_and_chop_page(int size, int row)
+    __forceinline void *allocate_and_chop_page(int nbytes, int srcrow)
     {
-        if (512 >= size)
+        if (512 >= nbytes)
         {
-            int row_index = row;
+            int row_index = srcrow;
             int row_size = m_row_sizes[row_index];
             int chopped_size = row_size;
             if (row_size + m_current_page_space > m_current_page_end)
@@ -121,21 +121,21 @@ private:
         }
         else
         {
-            int row_size = m_row_sizes[row];
+            int row_size = m_row_sizes[srcrow];
             if (get_total_page_count() < k_runtime_pool_page_count)
             {
                 m_large_page_count++;
                 char *page = m_pages[k_runtime_pool_page_count - m_large_page_count];
                 m_page_count++;
-                int allocations_in_use = m_allocations_in_use[row].allocations_in_use;
+                int allocations_in_use = m_allocations_in_use[srcrow].allocations_in_use;
                 char *chunk = page + row_size;
                 for (int chopped_size = row_size; chopped_size < k_runtime_pool_page_size; chopped_size += row_size)
                 {
-                    putOnFreeList(record_chopped_allocation(chunk, row, false), row);
+                    putOnFreeList(record_chopped_allocation(chunk, srcrow, false), srcrow);
                     chunk += row_size;
                 }
-                m_allocations_in_use[row].allocations_in_use = allocations_in_use;
-                return record_chopped_allocation(page, row, true);
+                m_allocations_in_use[srcrow].allocations_in_use = allocations_in_use;
+                return record_chopped_allocation(page, srcrow, true);
             }
             else
                 return 0;

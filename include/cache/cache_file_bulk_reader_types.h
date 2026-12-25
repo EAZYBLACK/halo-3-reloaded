@@ -19,9 +19,9 @@ public:
     s_async_io_file files[32];
     unsigned int outstanding_io_requests;
     s_async_io_last_read last_read;
-    bool submit_async_read(long file_index, unsigned long offset, unsigned long size, c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker);
-    bool submit_indirect_async_read(c_indirect_cache_file_location_atlas *atlas, const s_indirect_cache_file_read_request *request,
-        c_asynchronous_io_marker *marker);
+    bool submit_async_read(long file_index, unsigned long offset, unsigned long unaligned_size, c_basic_buffer<void> output_buffer, c_asynchronous_io_marker *in_out_asynchronous_marker);
+    bool submit_indirect_async_read(c_indirect_cache_file_location_atlas *location_atlas, const s_indirect_cache_file_read_request *read_request,
+        c_asynchronous_io_marker *out_async_request_done);
     void close_file(long file_index);
     void update_with_quantum_entanglement(bool block_on_completion_port);
 #if !defined(_XBOX) || defined(__clang__)

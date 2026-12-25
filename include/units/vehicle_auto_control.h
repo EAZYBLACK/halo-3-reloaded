@@ -9,11 +9,11 @@
 class c_vehicle_auto_turret
 {
 public:
-    bool init(long vehicle_index, long volume_index, float minimum_range, float alternate_range, float alternate_time, long owner_index);
+    bool init(long vehicle_index, long trigger_volume, float min_range, float alt_range, float alt_time, long creator_object_index);
     bool control(long vehicle_index);
     void update_auto_target(long vehicle_index);
     void track_auto_target(long vehicle_index);
-    float score_target(long vehicle_index, long target_index);
+    float score_target(long vehicle_index, long target_unit_index);
 
     long m_target_index;
     long m_target_time;

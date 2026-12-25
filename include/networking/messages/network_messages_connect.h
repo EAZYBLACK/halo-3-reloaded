@@ -31,29 +31,29 @@ struct s_network_message_connect_closed
 class c_network_message_connect_request
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_connect_refuse
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_connect_establish
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_connect_closed
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 typedef char network_message_connect_request_size[(sizeof(s_network_message_connect_request) == 8) ? 1 : -1];

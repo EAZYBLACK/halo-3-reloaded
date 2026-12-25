@@ -3,9 +3,9 @@
 
 struct s_damage_owner;
 union real_point3d;
-struct s_breakable_surfaces_event_material;
+struct s_location;
 extern "C" void object_deplete_shield(long object_index, bool depleted, const s_damage_owner *owner);
-extern "C" void distributed_client_breakable_surface_damage_effect(long bsp_index, long instance_index, long surface_index, const real_point3d *position,
-    const s_breakable_surfaces_event_material *material);
+extern "C" void distributed_client_breakable_surface_damage_effect(long structure_bsp_index, long instanced_geometry_instance_index, long seed_surface_index, const real_point3d *epicenter,
+    const s_location *location);
 
 #endif

@@ -69,8 +69,8 @@ public:
             m_buffer_size = store_value;
         }
     }
-    bool begin_download(e_controller_index controller, unsigned __int64 identifier, long flags);
-    bool begin_upload(e_controller_index controller, unsigned __int64 identifier, long flags);
+    bool begin_download(e_controller_index controller_index, unsigned __int64 source_xuid, long online_action_flags);
+    bool begin_upload(e_controller_index controller_index, unsigned __int64 source_xuid, long online_action_flags);
     void notify_task_completed(enum e_network_storage_queue_task_result result);
 };
 

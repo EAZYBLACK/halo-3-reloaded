@@ -5,7 +5,7 @@
 // that other units call. Signatures as the definitions spell them.
 
 void initialize_synchronization_objects();
-void internal_critical_section_enter(long index);
+void internal_critical_section_enter(long critical_section_id);
 bool internal_critical_section_try_and_enter(long critical_section_id);
 void internal_mutex_take(long mutex_id);
 long internal_semaphore_release(long semaphore_id);

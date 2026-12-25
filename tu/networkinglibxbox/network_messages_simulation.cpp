@@ -5,44 +5,44 @@
 // @address 0x40bd60 ?encode@c_network_message_view_establishment@@SAXPAVc_bitstream@@JPBX@Z
 
 #include "networking/messages/network_messages_simulation.h"
-void c_network_message_view_establishment::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
+void c_network_message_view_establishment::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_view_establishment *message = (const s_network_message_view_establishment *)message_storage;
-    stream->write_integer("establishment-mode", message->establishment_mode, 3);
-    stream->write_bool("establishment-identifier-exists", message->establishment_identifier != -1);
+    packet->write_integer("establishment-mode", message->establishment_mode, 3);
+    packet->write_bool("establishment-identifier-exists", message->establishment_identifier != -1);
     if (message->establishment_identifier != -1)
     {
-        stream->write_integer("establishment-identifier", message->establishment_identifier, 32);
+        packet->write_integer("establishment-identifier", message->establishment_identifier, 32);
     }
-    stream->write_bool("has-data", message->signature_exists);
+    packet->write_bool("has-data", message->signature_exists);
     if (message->signature_exists)
     {
-        stream->write_integer("data-size", message->signature_size_bytes, 7);
+        packet->write_integer("data-size", message->signature_size_bytes, 7);
         if (message->signature_size_bytes > 0)
         {
-            stream->write_raw_data("data", message->data, message->signature_size_bytes * 8);
+            packet->write_raw_data("data", message->data, message->signature_size_bytes * 8);
         }
     }
 }
 
 // @address 0x40bdf8 ?decode@c_network_message_view_establishment@@SA_NPAVc_bitstream@@JPAX@Z
-bool c_network_message_view_establishment::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
+bool c_network_message_view_establishment::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_view_establishment *message = (s_network_message_view_establishment *)message_storage;
     bool success = true;
-    message->establishment_mode = stream->read_integer("establishment-mode", 3);
-    if (stream->read_bool("establishment-identifier-exists"))
-        message->establishment_identifier = stream->read_integer("establishment-identifier", 32);
+    message->establishment_mode = packet->read_integer("establishment-mode", 3);
+    if (packet->read_bool("establishment-identifier-exists"))
+        message->establishment_identifier = packet->read_integer("establishment-identifier", 32);
     else
         message->establishment_identifier = -1;
-    message->signature_exists = stream->read_bool("has-data");
+    message->signature_exists = packet->read_bool("has-data");
     if (message->signature_exists)
     {
-        message->signature_size_bytes = stream->read_integer("data-size", 7);
+        message->signature_size_bytes = packet->read_integer("data-size", 7);
         if (message->signature_size_bytes > 0 && message->signature_size_bytes <= 60U)
-            stream->read_raw_data("data", message->data, message->signature_size_bytes * 8);
+            packet->read_raw_data("data", message->data, message->signature_size_bytes * 8);
     }
-    success = success && !stream->error_occurred();
+    success = success && !packet->error_occurred();
     success = success && message->establishment_mode >= 0 && message->establishment_mode < 6;
     success = success && (message->establishment_identifier == -1 || message->establishment_identifier >= 0);
     success = success && (!message->signature_exists || (message->signature_size_bytes >= 0 && message->signature_size_bytes <= 60U));
@@ -50,33 +50,33 @@ bool c_network_message_view_establishment::decode(c_bitstream *stream, long mess
 }
 
 // @address 0x40bff0 ?decode@c_network_message_player_acknowledge@@SA_NPAVc_bitstream@@JPAX@Z
-bool c_network_message_player_acknowledge::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
+bool c_network_message_player_acknowledge::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_player_acknowledge *message = (s_network_message_player_acknowledge *)message_storage;
     bool success = true;
-    message->player_valid_mask = stream->read_integer("player-valid-mask", 16);
-    message->player_in_game_mask = stream->read_integer("player-in-game-mask", 16);
+    message->player_valid_mask = packet->read_integer("player-valid-mask", 16);
+    message->player_in_game_mask = packet->read_integer("player-in-game-mask", 16);
     for (long player_index = 0; player_index < 16; player_index++)
     {
         if (message->player_valid_mask & (1 << player_index))
-            stream->read_raw_data("player-identifier", &message->player_identifiers[player_index], 64);
+            packet->read_raw_data("player-identifier", &message->player_identifiers[player_index], 64);
     }
-    success = success && !stream->error_occurred();
+    success = success && !packet->error_occurred();
     success = success && (message->player_in_game_mask & ~message->player_valid_mask) == 0;
     return success;
 }
 
 // @address 0x40bf80 ?encode@c_network_message_player_acknowledge@@SAXPAVc_bitstream@@JPBX@Z
-void c_network_message_player_acknowledge::encode(c_bitstream *stream, long size, const void *storage)
+void c_network_message_player_acknowledge::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
-    const s_network_message_player_acknowledge *message = (const s_network_message_player_acknowledge *)storage;
-    stream->write_value_internal(message->player_valid_mask, 16);
-    stream->write_value_internal(message->player_in_game_mask, 16);
+    const s_network_message_player_acknowledge *message = (const s_network_message_player_acknowledge *)message_storage;
+    packet->write_value_internal(message->player_valid_mask, 16);
+    packet->write_value_internal(message->player_in_game_mask, 16);
     long player_index = 0;
     const s_player_identifier *identifier = message->player_identifiers;
     do {
         if (message->player_valid_mask & (1 << player_index)) {
-            stream->write_raw_data("player-identifier", identifier, 64);
+            packet->write_raw_data("player-identifier", identifier, 64);
         }
         ++player_index;
         ++identifier;

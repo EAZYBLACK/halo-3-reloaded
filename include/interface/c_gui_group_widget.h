@@ -60,9 +60,9 @@ public:
     virtual c_gui_list_widget *create_list_widget(const s_list_widget_block *definition);                   // slot 20
     virtual c_gui_list_item_widget *create_list_item_widget(const s_list_item_widget_block *definition);    // slot 21
     virtual c_gui_model_widget *create_model_widget(const s_model_widget_block *definition);                // slot 22
-    virtual void initialize(const s_group_widget_block *group_widget_block, bool create_children);           // slot 32
+    virtual void initialize(const s_group_widget_block *template_and_override_block, bool create_and_add_children);           // slot 32
 
-    void add_definition_fields(const s_group_widget_definition *group_widget_definition, bool create_children);
+    void add_definition_fields(const s_group_widget_definition *group_widget_definition, bool was_templated);
     bool contains_submenu_control_definition(long submenu_name, s_list_widget_block *submenu_definition);
     static bool group_widget_loaded_on_initialization(const s_group_widget_block *group_widget_block);
     bool get_dispose_as_display_group() { return m_dispose_as_display_group; } // March: inline

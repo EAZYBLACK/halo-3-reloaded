@@ -84,8 +84,8 @@ extern "C" void simple_read_file_ex_completion_routine(
     }
 }
 
-s_lruv_cache *lruv_new(const char *name, long maximum_size, long page_size_bits, long maximum_block_count, void *client_data,
-    void (*delete_proc)(void *, long, bool), bool (*locked_proc)(void *, long), unsigned char (*usage_proc)(void *, long),
+s_lruv_cache *lruv_new(const char *name, long page_count, long page_size_bits, long maximum_block_count, void *callback_context,
+    void (*delete_block_proc)(void *, long, bool), bool (*locked_block_proc)(void *, long), unsigned char (*usage_block_proc)(void *, long),
     c_allocation_base *allocator, long critical_section_index)
 {
     unsigned long size = sizeof(s_lruv_cache) + sizeof(s_data_array) + maximum_block_count * sizeof(s_lruv_cache_block) + ((maximum_block_count + 31) >> 5) * 4;
@@ -95,8 +95,8 @@ s_lruv_cache *lruv_new(const char *name, long maximum_size, long page_size_bits,
     data_initialize(blocks, name, maximum_block_count, sizeof(s_lruv_cache_block), 0, &g_no_allocation_storage);
     blocks->valid = true;
     data_delete_all(blocks);
-    lruv_setup(cache, name, page_size_bits, client_data, delete_proc, locked_proc, usage_proc, allocator, critical_section_index);
-    cache->maximum_page_count = maximum_size;
+    lruv_setup(cache, name, page_size_bits, callback_context, delete_block_proc, locked_block_proc, usage_block_proc, allocator, critical_section_index);
+    cache->maximum_page_count = page_count;
     s_lruv_block_header *header = &cache->blocks;
     header->block_data = blocks;
     long allocation_ratio = -1;
@@ -113,18 +113,18 @@ s_lruv_cache *lruv_new(const char *name, long maximum_size, long page_size_bits,
         cache->failed_page_sizes[index] = 0x7fffffff;
     return cache;
 }
-void lruv_setup(s_lruv_cache *cache, const char *name, long page_size_bits, void *client_data, void (*delete_proc)(void *, long, bool),
-    bool (*locked_proc)(void *, long), unsigned char (*usage_proc)(void *, long), c_allocation_base *allocator, long critical_section_index)
+void lruv_setup(s_lruv_cache *cache, const char *name, long page_size_bits, void *callback_context, void (*delete_block_proc)(void *, long, bool),
+    bool (*locked_block_proc)(void *, long), unsigned char (*usage_block_proc)(void *, long), c_allocation_base *allocation, long critical_section_index)
 {
     memset(cache, 0, sizeof(*cache));
     cache->critical_section_index = critical_section_index;
     csstrnzcpy(cache->name, name, 32);
 
     s_lruv_procs *procs = &cache->procs;
-    procs->client_data = client_data;
-    procs->delete_proc = delete_proc;
-    procs->locked_proc = locked_proc;
-    procs->usage_proc = usage_proc;
+    procs->client_data = callback_context;
+    procs->delete_proc = delete_block_proc;
+    procs->locked_proc = locked_block_proc;
+    procs->usage_proc = usage_block_proc;
 
     cache->maximum_page_count = 0;
     cache->page_size_bits = page_size_bits;
@@ -138,7 +138,7 @@ void lruv_setup(s_lruv_cache *cache, const char *name, long page_size_bits, void
     cache->last_block_index = -1;
     cache->frame_index = 1;
     cache->hole_algorithm = 0;
-    cache->allocation = allocator;
+    cache->allocation = allocation;
 }
 
 void lruv_delete(s_lruv_cache *cache)
@@ -238,25 +238,25 @@ long lruv_block_new_at_index(s_lruv_cache *cache, long datum_index, long block_i
 }
 
 // match: 0x111610: dropping __restrict reloads hole->previous_block_index (lwz r10,0(r29)) for the second test and recolors r7 to r9
-extern "C" void lruv_block_initialize(s_lruv_cache *cache, const s_lruv_cache_hole *__restrict hole, long count, long block_index)
+extern "C" void lruv_block_initialize(s_lruv_cache *cache, const s_lruv_cache_hole *__restrict hole, long desired_page_count, long new_block_index)
 {
-    if (block_index != -1)
+    if (new_block_index != -1)
     {
         s_lruv_critical_section_scope scope;
         critical_section_scope_construct(&scope, cache->critical_section_index);
-        s_lruv_cache_block *block = lruv_cache_get_block(cache, block_index);
+        s_lruv_cache_block *block = lruv_cache_get_block(cache, new_block_index);
         if (hole->previous_block_index == -1)
         {
             if (cache->first_block_index == -1)
             {
                 block->previous_block_index = -1;
-                cache->last_block_index = block_index;
+                cache->last_block_index = new_block_index;
             }
             else
             {
                 s_lruv_cache_block *next_block = lruv_cache_get_block(cache, cache->first_block_index);
                 block->previous_block_index = -1;
-                next_block->previous_block_index = block_index;
+                next_block->previous_block_index = new_block_index;
             }
         }
         else
@@ -265,28 +265,28 @@ extern "C" void lruv_block_initialize(s_lruv_cache *cache, const s_lruv_cache_ho
             if (previous_block->next_block_index == -1)
             {
                 block->previous_block_index = cache->last_block_index;
-                cache->last_block_index = block_index;
+                cache->last_block_index = new_block_index;
             }
             else
             {
                 s_lruv_cache_block *next_block = lruv_cache_get_block(cache, previous_block->next_block_index);
                 block->previous_block_index = next_block->previous_block_index;
-                next_block->previous_block_index = block_index;
+                next_block->previous_block_index = new_block_index;
             }
         }
         if (hole->previous_block_index == -1)
         {
             block->next_block_index = cache->first_block_index;
-            cache->first_block_index = block_index;
+            cache->first_block_index = new_block_index;
         }
         else
         {
             s_lruv_cache_block *previous_block = lruv_cache_get_block(cache, hole->previous_block_index);
             block->next_block_index = previous_block->next_block_index;
-            previous_block->next_block_index = block_index;
+            previous_block->next_block_index = new_block_index;
         }
         block->first_page_index = hole->first_page_index;
-        block->page_count = count;
+        block->page_count = desired_page_count;
         block->last_used_frame_index = cache->frame_index;
         if (scope.entered)
             internal_critical_section_leave(scope.section);
@@ -306,7 +306,7 @@ static __forceinline bool lruv_cache_block_is_unavailable(s_lruv_cache *cache, s
 }
 
 bool lruv_cache_find_hole(
-    s_lruv_cache *cache, long minimum_page_count, long minimum_age, s_lruv_cache_hole *out_hole, long *out_block_index, bool *out_complete)
+    s_lruv_cache *cache, long desired_page_count, long minimum_age, s_lruv_cache_hole *out_best_hole, long *out_oldest_unlocked_block_index, bool *out_found_optimal_solution)
 {
     s_lruv_cache_hole holes[256];
     s_lruv_cache_hole best_hole;
@@ -388,9 +388,9 @@ bool lruv_cache_find_hole(
                 if ((unsigned long)frame > hole->last_used_frame_index)
                     hole->last_used_frame_index = frame;
                 hole->page_count = page_count + hole->page_count;
-                if (hole->page_count >= minimum_page_count)
+                if (hole->page_count >= desired_page_count)
                 {
-                    if (!found || lruv_should_use_hole(cache, minimum_page_count, hole, &best_hole))
+                    if (!found || lruv_should_use_hole(cache, desired_page_count, hole, &best_hole))
                     {
                         best_hole = *hole;
                         found = true;
@@ -403,11 +403,11 @@ bool lruv_cache_find_hole(
 
     if (found)
     {
-        *out_block_index = best_block_index;
-        *out_hole = best_hole;
+        *out_oldest_unlocked_block_index = best_block_index;
+        *out_best_hole = best_hole;
     }
-    if (out_complete)
-        *out_complete = complete;
+    if (out_found_optimal_solution)
+        *out_found_optimal_solution = complete;
     return found;
 }
 
@@ -439,21 +439,21 @@ extern "C" void lruv_block_delete(s_lruv_cache *cache, long block_index, bool pu
 // @address 0x7dc538 hardware_character_cache_globals
 // @address 0x95fe50 g_font_globals
 
-extern "C" void hardware_cache_free_character(c_font_cache_base *glyph_font_cache, int hardware_block_index)
+extern "C" void hardware_cache_free_character(c_font_cache_base *glyph_font_cache, int hardware_character_index)
 {
-    s_hardware_character *entry = &hardware_character_cache_globals.entries[hardware_block_index];
+    s_hardware_character *entry = &hardware_character_cache_globals.hardware_character_data[hardware_character_index];
     if (!g_font_globals.emergency_mode)
         glyph_font_cache->character_data_set_hardware_block_index((e_character_data_index)entry->character_data_index, -1);
     unsigned long entry_key = entry->character_key;
     short previous_entry_index = entry->prev_character_index;
     unsigned short next_entry_index = entry->next_character_index;
     if (previous_entry_index != -1)
-        hardware_character_cache_globals.entries[previous_entry_index].next_character_index = next_entry_index;
+        hardware_character_cache_globals.hardware_character_data[previous_entry_index].next_character_index = next_entry_index;
     else
-        ((unsigned short *)hardware_character_cache_globals.map)[((entry_key >> 16) + entry_key * 59) & 0x1ff] = next_entry_index;
+        ((unsigned short *)hardware_character_cache_globals.hash_buckets)[((entry_key >> 16) + entry_key * 59) & 0x1ff] = next_entry_index;
     short successor_entry_index = entry->next_character_index;
     if (successor_entry_index != -1)
-        hardware_character_cache_globals.entries[successor_entry_index].prev_character_index = entry->prev_character_index;
+        hardware_character_cache_globals.hardware_character_data[successor_entry_index].prev_character_index = entry->prev_character_index;
     entry->prev_character_index = -1;
     entry->next_character_index = -1;
     entry->character_key = 0xffffffff;
@@ -516,11 +516,11 @@ extern "C" long lruv_block_new(s_lruv_cache *cache, long datum_index, unsigned l
 
 
 // @address 0x298140 lruv_block_new_at_index_and_page
-extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum_index, long page_index, unsigned long size_in_bytes)
+extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long force_datum_index, long page_index, unsigned long size_in_bytes)
 {
     long result = -1;
     s_data_array *blocks = cache->blocks.block_data;
-    if (lruv_cache_datum_is_free(blocks, (unsigned short)datum_index))
+    if (lruv_cache_datum_is_free(blocks, (unsigned short)force_datum_index))
     {
         long page_count = size_in_bytes >> cache->page_size_bits;
         if (size_in_bytes & ((1UL << cache->page_size_bits) - 1))
@@ -535,7 +535,7 @@ extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum
                 hole.last_used_frame_index = -1;
                 hole.first_page_index = page_index;
                 hole.page_count = page_count;
-                result = lruv_block_new_at_index(cache, datum_index, -1, &hole, page_count);
+                result = lruv_block_new_at_index(cache, force_datum_index, -1, &hole, page_count);
             }
         }
         else
@@ -556,7 +556,7 @@ extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum
                     hole.last_used_frame_index = -1;
                     hole.first_page_index = page_index;
                     hole.page_count = page_count;
-                    result = lruv_block_new_at_index(cache, datum_index, -1, &hole, page_count);
+                    result = lruv_block_new_at_index(cache, force_datum_index, -1, &hole, page_count);
                     break;
                 }
                 if (block->next_block_index == -1)
@@ -567,7 +567,7 @@ extern "C" long lruv_block_new_at_index_and_page(s_lruv_cache *cache, long datum
                         hole.last_used_frame_index = -1;
                         hole.first_page_index = page_index;
                         hole.page_count = page_count;
-                        result = lruv_block_new_at_index(cache, datum_index, -1, &hole, page_count);
+                        result = lruv_block_new_at_index(cache, force_datum_index, -1, &hole, page_count);
                         break;
                     }
                 }

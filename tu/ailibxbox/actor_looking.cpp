@@ -90,12 +90,12 @@ struct character_look_properties
     real_bounds combat_aiming_times;
 };
 
-static __forceinline character_look_properties *character_definition_look_properties_get(long character_index)
+static __forceinline character_look_properties *character_definition_look_properties_get(long character_definition_index)
 {
     character_look_properties *result = 0;
-    while (character_index != -1)
+    while (character_definition_index != -1)
     {
-        character_definition *definition = (character_definition *)tag_get('char', character_index);
+        character_definition *definition = (character_definition *)tag_get('char', character_definition_index);
         if (definition->look.count > 0)
         {
             result = (character_look_properties *)definition->look.address;
@@ -103,7 +103,7 @@ static __forceinline character_look_properties *character_definition_look_proper
         }
         else
         {
-            character_index = definition->parent_reference.index;
+            character_definition_index = definition->parent_reference.index;
             continue;
         }
     }
@@ -197,7 +197,7 @@ static __forceinline unsigned long actor_looking_classify(
     return true;
 }
 // @address 0xcc9c8 actor_look_compute_object_interest
-extern "C" float actor_look_compute_object_interest(long actor_index, const real_vector3d *reference, long object_index)
+extern "C" float actor_look_compute_object_interest(long actor_index, const real_vector3d *input_facing_vector, long object_index)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     object_header_datum *header = object_header_get(object_index);
@@ -215,7 +215,7 @@ extern "C" float actor_look_compute_object_interest(long actor_index, const real
         object->object.relative_position.j - actor->position.body_position.j,
         object->object.relative_position.k - actor->position.body_position.k };
     float distance = normalize3d(&direction);
-    if (object_type == 0 || valid_idle_vector(actor_index, reference, 0, &direction))
+    if (object_type == 0 || valid_idle_vector(actor_index, input_facing_vector, 0, &direction))
     {
     if (actor_looking_classify(actor, object, type, type_score, friend_score, activity_score))
     {
@@ -238,9 +238,9 @@ extern "C" float actor_look_compute_object_interest(long actor_index, const real
 }
 
 // match: 0xcccf0: pointer __restrict qualifier prevents alias reload
-bool actor_get_looking_bounds(long actor_index, float *__restrict looking_deviation,
+bool actor_get_looking_bounds(long actor_index, float *__restrict look_yaw_deviation,
     // match: 0xcccf0: pointer __restrict qualifier prevents alias reload
-    float *__restrict aiming_deviation, float *__restrict left_bound, float *__restrict right_bound)
+    float *__restrict aim_yaw_deviation, float *__restrict look_aim_delta_left, float *__restrict look_aim_delta_right)
 {
     bool result = false;
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
@@ -248,13 +248,13 @@ bool actor_get_looking_bounds(long actor_index, float *__restrict looking_deviat
     if (look_properties != 0)
     {
         result = true;
-        *aiming_deviation = look_properties->runtime_maximum_aiming_deviation_cosine;
+        *aim_yaw_deviation = look_properties->runtime_maximum_aiming_deviation_cosine;
         if (actor->driver)
         {
             unit_datum *vehicle = OBJECT_GET(actor->root_vehicle_index, unit_datum, _object_mask_vehicle);
             character_vehicle_properties *vehicle_properties = character_vehicle_properties_get(actor_index, vehicle->object.definition_index);
             if (vehicle_properties != 0)
-                *aiming_deviation = cosine(vehicle_properties->ai_aim_deviation_yaw);
+                *aim_yaw_deviation = cosine(vehicle_properties->ai_aim_deviation_yaw);
         }
         else if (actor->passenger)
         {
@@ -264,20 +264,20 @@ bool actor_get_looking_bounds(long actor_index, float *__restrict looking_deviat
                 unit_datum *parent = OBJECT_GET(unit->object.parent_object_index, unit_datum, _object_mask_unit);
                 unit_definition *definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
                 unit_seat *seat = &((unit_seat *)definition->seats.address)[unit->unit.parent_seat_index];
-                *aiming_deviation = cosine(-seat->yaw_minimum > seat->yaw_maximum ?
+                *aim_yaw_deviation = cosine(-seat->yaw_minimum > seat->yaw_maximum ?
                     -seat->yaw_minimum : seat->yaw_maximum);
             }
         }
-        *looking_deviation = look_properties->runtime_maximum_looking_deviation_cosine;
+        *look_yaw_deviation = look_properties->runtime_maximum_looking_deviation_cosine;
         if (actor->state_mode == 4)
         {
-            *left_bound = cosine(look_properties->combat_looking_delta_angles.lower);
-            *right_bound = cosine(look_properties->combat_looking_delta_angles.upper);
+            *look_aim_delta_left = cosine(look_properties->combat_looking_delta_angles.lower);
+            *look_aim_delta_right = cosine(look_properties->combat_looking_delta_angles.upper);
         }
         else
         {
-            *left_bound = cosine(look_properties->noncombat_looking_delta_angles.lower);
-            *right_bound = cosine(look_properties->noncombat_looking_delta_angles.upper);
+            *look_aim_delta_left = cosine(look_properties->noncombat_looking_delta_angles.lower);
+            *look_aim_delta_right = cosine(look_properties->noncombat_looking_delta_angles.upper);
         }
     }
     return result;
@@ -333,20 +333,20 @@ namespace {
 }
 
 // @address 0x5823f8 ?actor_look_valid_aim_vector@@YA_NMPATreal_vector3d@@0_N@Z
-bool actor_look_valid_aim_vector(float minimum_dot, real_vector3d *vector, real_vector3d *vector2, bool use_3d)
+bool actor_look_valid_aim_vector(float yaw_deviation, real_vector3d *facing_vector, real_vector3d *attempted_aiming_vector, bool flying)
 {
     bool result = false;
-    if (use_3d)
+    if (flying)
     {
-        result = vector->i * vector2->i + (vector->k * vector2->k + vector->j * vector2->j) > minimum_dot;
+        result = facing_vector->i * attempted_aiming_vector->i + (facing_vector->k * attempted_aiming_vector->k + facing_vector->j * attempted_aiming_vector->j) > yaw_deviation;
     }
     else
     {
-        real_vector2d direction = vector2->xy;
-        real_vector2d aim = vector->xy;
+        real_vector2d direction = attempted_aiming_vector->xy;
+        real_vector2d aim = facing_vector->xy;
         if (::normalize2d(&direction) > 0.0f && ::normalize2d(&aim) > 0.0f)
         {
-            if (aim.j * direction.j + direction.i * aim.i > minimum_dot)
+            if (aim.j * direction.j + direction.i * aim.i > yaw_deviation)
                 result = true;
         }
     }
@@ -376,7 +376,7 @@ void actor_record_look_interest(long actor_index, long object_index)
     actor->recent_interest_objects[oldest_index].time = tls_game_time_globals()->time;
 }
 
-long idle_time_get(long actor_index, bool scale_up, bool combat)
+long idle_time_get(long actor_index, bool scale_up, bool aiming)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     long result = game_seconds_integer_to_ticks(3);
@@ -387,7 +387,7 @@ long idle_time_get(long actor_index, bool scale_up, bool combat)
         float maximum;
         if (actor->combat_status >= 2)
         {
-            if (combat)
+            if (aiming)
             {
                 minimum = look_properties->combat_aiming_times.lower;
                 maximum = look_properties->combat_aiming_times.upper;
@@ -398,7 +398,7 @@ long idle_time_get(long actor_index, bool scale_up, bool combat)
                 maximum = look_properties->combat_looking_times.upper;
             }
         }
-        else if (combat)
+        else if (aiming)
         {
             minimum = look_properties->noncombat_aiming_times.lower;
             maximum = look_properties->noncombat_aiming_times.upper;
@@ -418,7 +418,7 @@ namespace {
 }
 
 // @address 0x583358 ?allow_idle_looking@@YA_NJ_N@Z
-bool allow_idle_looking(long actor_index, bool combat)
+bool allow_idle_looking(long actor_index, bool aiming)
 {
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
     bool result = true;
@@ -440,7 +440,7 @@ bool allow_idle_looking(long actor_index, bool combat)
     {
         result = false;
     }
-    else if (idle_time_get(actor_index, true, combat) == 0)
+    else if (idle_time_get(actor_index, true, aiming) == 0)
     {
         result = false;
     }
@@ -449,7 +449,7 @@ bool allow_idle_looking(long actor_index, bool combat)
 
 // match: 0x582b50: the fully typed validator rewrite changes one FMA operand pair.
 // @address 0x582b50 ?valid_idle_vector@@YA_NJPBTreal_vector3d@@EPAT1@@Z
-bool valid_idle_vector(long actor_index, const real_vector3d *reference_in, unsigned char aiming, real_vector3d *direction_in)
+bool valid_idle_vector(long actor_index, const real_vector3d *input_facing_vector, unsigned char aiming, real_vector3d *direction_in)
 {
     bool valid = true;
     actor_datum * actor = actor_looking_affect_actor_get(actor_index);
@@ -465,7 +465,7 @@ bool valid_idle_vector(long actor_index, const real_vector3d *reference_in, unsi
     else
     {
         real_vector3d *direction = direction_in;
-        const real_vector3d *reference = aiming != 0 ? reference_in : &actor->desired_aiming_vector;
+        const real_vector3d *reference = aiming != 0 ? input_facing_vector : &actor->desired_aiming_vector;
         real_vector3d flat_reference = *reference;
         flat_reference.k = 0.0f;
         real_vector3d flat_direction = *direction;
@@ -501,13 +501,13 @@ bool valid_idle_vector(long actor_index, const real_vector3d *reference_in, unsi
 }
 
 // @address 0x582ad0 ?valid_idle_vector@@YAEJPBTreal_vector3d@@EPAVc_ai_direction@@@Z
-unsigned char valid_idle_vector(long looking_actor_index, const real_vector3d *reference_vector,
+unsigned char valid_idle_vector(long looking_actor_index, const real_vector3d *input_facing_vector,
     unsigned char aiming_flag, c_ai_direction *look_direction)
 {
     real_vector3d resolved_vector;
     bool result = false;
     if (look_direction->get(looking_actor_index, (e_ai_direction_mode)((aiming_flag != 0) + 2), 0, &resolved_vector, 0, 0))
-        result = valid_idle_vector(looking_actor_index, reference_vector, aiming_flag, &resolved_vector);
+        result = valid_idle_vector(looking_actor_index, input_facing_vector, aiming_flag, &resolved_vector);
     return result;
 }
 
@@ -595,16 +595,16 @@ static inline void actor_looking_set_vector_k(real_vector3d *vector, float k)
 }
 
 // @address 0x5824e0 ?actor_look_find_random_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@_NMMMMPAT2@@Z
-bool actor_look_find_random_vector(const real_point3d *point, const real_vector3d *vector, bool unused, float minimum_yaw,
-    float maximum_yaw, float minimum_pitch, float maximum_pitch, real_vector3d *random_vector)
+bool actor_look_find_random_vector(const real_point3d *center_point, const real_vector3d *base_vector, bool avoid_obstructions, float yaw_min,
+    float yaw_max, float pitch_min, float pitch_max, real_vector3d *result_vector)
 {
     real_vector3d axis;
     real_vector3d best_vector;
     float best_t = 0.0f;
     bool result = false;
     bool clear;
-    axis.i = -vector->j;
-    axis.j = vector->i;
+    axis.i = -base_vector->j;
+    axis.j = base_vector->i;
     actor_looking_set_vector_k(&axis, 0.0f);
     best_vector = *global_forward3d;
     if (normalize3d(&axis) == 0.0f)
@@ -612,11 +612,11 @@ bool actor_look_find_random_vector(const real_point3d *point, const real_vector3
     long count = 0;
     do
     {
-        float yaw = _real_random_range(tls_random_seed(), minimum_yaw, maximum_yaw);
-        float pitch = _real_random_range(tls_random_seed(), minimum_pitch, maximum_pitch);
+        float yaw = _real_random_range(tls_random_seed(), yaw_min, yaw_max);
+        float pitch = _real_random_range(tls_random_seed(), pitch_min, pitch_max);
         float pitch_cosine = 0.0f;
         float pitch_sine = 0.0f;
-        real_vector3d test_vector = *vector;
+        real_vector3d test_vector = *base_vector;
         float yaw_cosine = 0.0f;
         float yaw_sine = 0.0f;
         float scale = 0.0f;
@@ -644,12 +644,12 @@ bool actor_look_find_random_vector(const real_point3d *point, const real_vector3
         ray.j = test_vector.j * 3.0f;
         ray.k = test_vector.k * 3.0f;
         collision_result collision;
-        clear = !collision_test_vector(k_perception_collision_flags, false, point, &ray, -1, -1, -1, &collision);
+        clear = !collision_test_vector(k_perception_collision_flags, false, center_point, &ray, -1, -1, -1, &collision);
         if (clear)
         {
             normalize3d(&test_vector);
             result = true;
-            *random_vector = test_vector;
+            *result_vector = test_vector;
             break;
         }
         if (collision.t > best_t)
@@ -662,24 +662,24 @@ bool actor_look_find_random_vector(const real_point3d *point, const real_vector3
     if (!clear && best_t > 0.0f)
     {
         normalize3d(&best_vector);
-        *random_vector = best_vector;
+        *result_vector = best_vector;
         result = true;
     }
     return result;
 }
 
 // @address 0x582eb8 ?actor_test_looking_direction@@YA_NJPBTreal_point3d@@PBTreal_vector3d@@MPAM@Z
-bool actor_test_looking_direction(long actor_index, const real_point3d *point, const real_vector3d *direction, float distance, float *collision_t)
+bool actor_test_looking_direction(long actor_index, const real_point3d *center_point, const real_vector3d *base_vector, float distance, float *result_t)
 {
     float t = 1.0f;
     collision_result collision;
     real_vector3d vector;
-    scale_vector3d(direction, distance, &vector);
-    bool clear = !collision_test_vector(k_perception_collision_flags, false, point, &vector, -1, -1, -1, &collision);
+    scale_vector3d(base_vector, distance, &vector);
+    bool clear = !collision_test_vector(k_perception_collision_flags, false, center_point, &vector, -1, -1, -1, &collision);
     if (!clear)
         t = collision.t;
-    if (collision_t)
-        *collision_t = t;
+    if (result_t)
+        *result_t = t;
     return clear;
 }
 
@@ -710,23 +710,23 @@ static __forceinline float actor_looking_candidate_alignment(const real_vector3d
 #pragma float_control(pop)
 
 // @address 0xcceb0 ?test_stupid_aiming_direction@@YA_NJ_NPBTreal_point3d@@PBTreal_vector3d@@PAT2@PA_N@Z
-bool test_stupid_aiming_direction(long actor_index, bool allow_search, const real_point3d *point,
-    const real_vector3d *direction, real_vector3d *result_direction, bool *result_adjusted)
+bool test_stupid_aiming_direction(long actor_index, bool generate_new_vector, const real_point3d *center_point,
+    const real_vector3d *base_vector, real_vector3d *result_vector, bool *modified_out)
 {
     bool result = false;
     bool adjusted = false;
     actor_datum *actor = actor_looking_affect_actor_get(actor_index);
     if (actor->root_vehicle_index == -1 && !actor->flying && !actor->in_midair)
     {
-        real_vector3d flat_direction = *direction;
+        real_vector3d flat_direction = *base_vector;
         flat_direction.k = 0.0f;
         if (normalize3d(&flat_direction) > 0.0f)
         {
             float collision_t;
-            if (actor_test_looking_direction(actor_index, point, &flat_direction, k_actor_aiming_test_distance, &collision_t))
+            if (actor_test_looking_direction(actor_index, center_point, &flat_direction, k_actor_aiming_test_distance, &collision_t))
             {
-                if (result_direction)
-                    *result_direction = flat_direction;
+                if (result_vector)
+                    *result_vector = flat_direction;
                 result = true;
             }
             else
@@ -742,7 +742,7 @@ bool test_stupid_aiming_direction(long actor_index, bool allow_search, const rea
                     float cosine = (float)cos(angle);
                     float sine = (float)sin(angle);
                     rotate_vector_about_axis(&candidates[index], global_up3d, sine, cosine);
-                    if (!actor_test_looking_direction(actor_index, point, &candidates[index], actor_looking_test_distance, &collision_t))
+                    if (!actor_test_looking_direction(actor_index, center_point, &candidates[index], actor_looking_test_distance, &collision_t))
                         score = collision_t * 0.2f;
                     score *= actor_looking_candidate_alignment(&candidates[index], &flat_direction, 0.6f);
                     if (score > best_score)
@@ -753,21 +753,21 @@ bool test_stupid_aiming_direction(long actor_index, bool allow_search, const rea
                 }
                 if (best_index != -1 && actor_looking_test_dot(&candidates[best_index], &flat_direction) < 0.8660254f)
                 {
-                    if (result_direction)
-                        *result_direction = candidates[best_index];
+                    if (result_vector)
+                        *result_vector = candidates[best_index];
                     adjusted = true;
                     result = true;
                 }
             }
         }
     }
-    if (result_adjusted)
-        *result_adjusted = adjusted;
+    if (modified_out)
+        *modified_out = adjusted;
     return result;
 }
 
 // @address 0xe12d8 find_new_random_vector
-bool find_new_random_vector(long actor_index, const real_vector3d *reference, bool direction_from_idle, bool aiming, c_ai_direction *direction_out)
+bool find_new_random_vector(long actor_index, const real_vector3d *input_facing_vector, bool direction_from_idle, bool aiming, c_ai_direction *direction_out)
 {
     bool result = false;
     actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
@@ -807,7 +807,7 @@ bool find_new_random_vector(long actor_index, const real_vector3d *reference, bo
                         unit_datum *object = OBJECT_GET(actor->current_interest_object_index, unit_datum, _object_mask_all);
                         real_vector3d object_direction;
                         vector_from_points3d(&actor->position.body_position, &object->object.relative_position, &object_direction);
-                        valid = valid_idle_vector(actor_index, reference, aiming, &object_direction);
+                        valid = valid_idle_vector(actor_index, input_facing_vector, aiming, &object_direction);
                     }
 
                     if (valid)
@@ -821,7 +821,7 @@ bool find_new_random_vector(long actor_index, const real_vector3d *reference, bo
                 }
             }
 
-            direction = *reference;
+            direction = *input_facing_vector;
             direction.k = 0.0f;
             if (normalize3d(&direction) == 0.0f)
                 direction = global_identity4x3->forward;
@@ -911,14 +911,14 @@ static const float actor_looking_idle_time_scale = 0.5f;
 
 
 // @address 0x582f68 actor_generate_idle_vector
-extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real_vector3d *reference,
-    unsigned char looking, short combat_state, real_vector3d *direction_out,
-    bool *valid_out, real_point3d *point_out)
+extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real_vector3d *input_facing_vector,
+    unsigned char generate_minor_axis, short vector_type, real_vector3d *random_vector,
+    bool *gaze_point_valid, real_point3d *gaze_point)
 {
     bool aim_adjusted;
     real_vector3d facing_vector;
     real_vector3d aim_vector;
-    bool combat = combat_state != 0;
+    bool combat = vector_type != 0;
     unsigned char combat_flag = combat;
     bool changed = false;
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
@@ -945,11 +945,11 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
         else if ((actor->flags & 1) == 0 && actor->idle_major_direction.direction_type == 7)
             idle_valid = 1;
         else
-            idle_valid = valid_idle_vector(actor_index, reference, 1, &actor->idle_major_direction);
+            idle_valid = valid_idle_vector(actor_index, input_facing_vector, 1, &actor->idle_major_direction);
         if ((idle_valid & 0xff) == 0)
         {
             c_ai_direction *idle_direction = &actor->idle_major_direction;
-            changed = find_new_random_vector(actor_index, reference, true, true, idle_direction);
+            changed = find_new_random_vector(actor_index, input_facing_vector, true, true, idle_direction);
             if ((changed & 0xff) != 0)
             {
                 if (idle_direction->direction_type == 7)
@@ -967,11 +967,11 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
                 actor->idle_minor_direction = *idle_direction;
             }
         }
-        if ((looking & 0xff) != 0)
+        if ((generate_minor_axis & 0xff) != 0)
         {
             if (actor->idle_minor_timer == 0 ||
-                (valid_idle_vector(actor_index, reference, 0, &actor->idle_minor_direction) & 0xff) == 0)
-                changed = find_new_random_vector(actor_index, reference, false, false, &actor->idle_minor_direction);
+                (valid_idle_vector(actor_index, input_facing_vector, 0, &actor->idle_minor_direction) & 0xff) == 0)
+                changed = find_new_random_vector(actor_index, input_facing_vector, false, false, &actor->idle_minor_direction);
         }
         if ((changed & 0xff) != 0)
         {
@@ -988,14 +988,14 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
     }
     long mode = 2 + (combat_flag != 0);
     bool got_direction;
-    if (looking)
+    if (generate_minor_axis)
         got_direction = actor->idle_minor_direction.get(actor_index, (e_ai_direction_mode)mode,
-            0, direction_out, valid_out, point_out);
+            0, random_vector, gaze_point_valid, gaze_point);
     else
         got_direction = actor->idle_major_direction.get(actor_index, (e_ai_direction_mode)mode,
-            0, direction_out, valid_out, point_out);
+            0, random_vector, gaze_point_valid, gaze_point);
     if (!got_direction)
-        *direction_out = actor->facing_vector;
+        *random_vector = actor->facing_vector;
     return 1;
 }
 

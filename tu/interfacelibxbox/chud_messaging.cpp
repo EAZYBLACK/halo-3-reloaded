@@ -82,19 +82,19 @@ union s_chud_action_scratch
 };
 
 // @address 0x144378 ?chud_get_string@@YAXJJPAV?$c_static_wchar_string@$0BAA@@@@Z
-void chud_get_string(long message_index, long string_index, c_static_wchar_string<256> *string)
+void chud_get_string(long user_index, long string, c_static_wchar_string<256> *buffer)
 {
-    string->clear();
-    if (message_index >= 0 && message_index < 4)
+    buffer->clear();
+    if (user_index >= 0 && user_index < 4)
     {
         s_chud_globals_definition *table = chud_globals;
         if (table != 0)
         {
-        long row_index = chud_get_active_skin_index(message_index);
+        long row_index = chud_get_active_skin_index(user_index);
         long string_list_index = table->skins[row_index].string_list.index;
-            if (string_list_index != -1 && string_list_get_normal_string(string_list_index, string_index, string))
+            if (string_list_index != -1 && string_list_get_normal_string(string_list_index, string, buffer))
             {
-                user_interface_parse_string(message_index, string->m_string, 256);
+                user_interface_parse_string(user_index, buffer->m_string, 256);
             }
         }
     }
@@ -252,7 +252,7 @@ void c_chud_messaging_manager::update_state_messages(long user_index)
 }
 
 // 0x39d7b8
-bool network_get_unique_player_name(wchar_t *name, long size, long name_count, const wchar_t **names)
+bool network_get_unique_player_name(wchar_t *name, long name_length, long existing_name_count, const wchar_t **existing_names)
 {
     long attempts = 0;
     bool unique = false;
@@ -262,7 +262,7 @@ bool network_get_unique_player_name(wchar_t *name, long size, long name_count, c
         unique = true;
         for (long index = 0; index < 16; ++index)
         {
-            if (names[index] && wcscmp(names[index], name) == 0)
+            if (existing_names[index] && wcscmp(existing_names[index], name) == 0)
             {
                 unique = false;
                 break;
@@ -317,11 +317,11 @@ static __forceinline long chud_messaging_user_is_outside(long user_index)
 }
 
 // @address 0x4917d8 ?chud_messaging_special_load@@YAX_N@Z
-void chud_messaging_special_load(bool p0)
+void chud_messaging_special_load(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (p0 == 0) + _string_id_hud_loading_begin;
+        long string_index = (begin == 0) + _string_id_hud_loading_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -336,11 +336,11 @@ void chud_messaging_special_load(bool p0)
 }
 
 // @address 0x4919a8 chud_messaging_special_autosave
-extern "C" void chud_messaging_special_autosave(bool p0)
+extern "C" void chud_messaging_special_autosave(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (p0 == 0) + _string_id_hud_autosave_begin;
+        long string_index = (begin == 0) + _string_id_hud_autosave_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -355,11 +355,11 @@ extern "C" void chud_messaging_special_autosave(bool p0)
 }
 
 // @address 0x4918c0 chud_messaging_special_saving
-extern "C" void chud_messaging_special_saving(bool p0)
+extern "C" void chud_messaging_special_saving(bool begin)
 {
     if (game_globals->options.game_mode == 1)
     {
-        long string_index = (p0 == 0) + _string_id_hud_saving_begin;
+        long string_index = (begin == 0) + _string_id_hud_saving_begin;
         for (long user_index = chud_messaging_first_active_user(); user_index != -1; user_index = ::players_next_active_user(user_index))
         {
             if (chud_messaging_user_is_outside(user_index))
@@ -401,13 +401,13 @@ extern "C" long chud_messaging_manager_get_new_medal_index(c_chud_messaging_mana
 }
 
 // 0x47ab80
-void c_chud_messaging_manager::post(const wchar_t *text, e_chud_message_context context)
+void c_chud_messaging_manager::post(const wchar_t *buffer, e_chud_message_context context)
 {
-    if (text && text[0])
+    if (buffer && buffer[0])
     {
         long message_index = get_new_message_index();
         s_normal_message *message = &m_normal_messages[message_index];
-        ustrnzcpy_inline(message->text, text, k_chud_message_length);
+        ustrnzcpy_inline(message->text, buffer, k_chud_message_length);
         message->precached = false;
         message->valid = true;
         message->post_time = game_time_get();
@@ -435,10 +435,10 @@ static __forceinline bool chud_messaging_medal_sequence_contains(const chud_tabl
 }
 
 // 0x47acd0
-void c_chud_messaging_manager::post_medal(long list_index, long medal_value)
+void c_chud_messaging_manager::post_medal(long skin_index, long medal_value)
 {
     s_chud_globals_definition *table = chud_globals;
-    const chud_table_row *row = &table->skins[list_index];
+    const chud_table_row *row = &table->skins[skin_index];
     if (chud_messaging_medal_sequence_contains(row, medal_value))
     {
         long medal_index = chud_messaging_manager_get_new_medal_index(this);
@@ -468,10 +468,10 @@ static __forceinline void chud_messaging_canonicalize_glyph(wchar_t &character)
 }
 
 // @address 0x491d20 chud_strings_equal
-extern "C" bool chud_strings_equal(const wchar_t *text, const wchar_t *other_text)
+extern "C" bool chud_strings_equal(const wchar_t *string_a, const wchar_t *string_b)
 {
     bool result = false;
-    if (text && other_text)
+    if (string_a && string_b)
     {
         result = true;
         long index = 0;
@@ -479,8 +479,8 @@ extern "C" bool chud_strings_equal(const wchar_t *text, const wchar_t *other_tex
         wchar_t raw_other_character;
         do
         {
-            raw_character = text[index];
-            raw_other_character = other_text[index];
+            raw_character = string_a[index];
+            raw_other_character = string_b[index];
             wchar_t other_character = raw_other_character;
             wchar_t character = raw_character;
             chud_messaging_canonicalize_glyph(character);
@@ -551,21 +551,21 @@ extern "C" bool chud_messaging_clamp_index(s_chud_messaging_handle handle, long 
 
 
 // @address 0x491708 chud_messaging_post_metagame_medal
-extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_value)
+extern "C" void chud_messaging_post_metagame_medal(long user_index, long medal_index)
 {
-    if (user_index < 4 && campaign_metagame_is_enabled() && medal_value != 2)
+    if (user_index < 4 && campaign_metagame_is_enabled() && medal_index != 2)
     {
-        if (medal_value > 2)
-            medal_value--;
+        if (medal_index > 2)
+            medal_index--;
         c_chud_messaging_manager *manager = chud_messaging_user_manager(user_index);
         long result;
         s_chud_messaging_handle handle = { chud_globals };
-        if (chud_messaging_clamp_index(handle, medal_value, &result))
+        if (chud_messaging_clamp_index(handle, medal_index, &result))
         {
             s_chud_medal_message *medal = &manager->m_medals[chud_messaging_manager_get_new_medal_index(manager)];
             medal->valid = true;
             medal->updated = false;
-            medal->medal_index = medal_value;
+            medal->medal_index = medal_index;
             medal->post_time = game_time_globals->time;
             medal->desired_slot_index = 0.0f;
             medal->current_slot_index = 0.0f;

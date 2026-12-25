@@ -24,10 +24,10 @@ public:
     c_life_cycle_state_handler_matchmaking_find_and_assemble_match() { flags.clear(); }
     virtual void update();
     virtual const char *get_state_string();
-    __forceinline void get_progress(s_life_cycle_matchmaking_progress *progress) { get_matchmaking_progress_for_squad_search(progress); }
+    __forceinline void get_progress(s_life_cycle_matchmaking_progress *progress_out) { get_matchmaking_progress_for_squad_search(progress_out); }
     virtual e_life_cycle_state_transition_type update_for_state_transition();
-    bool get_search_party_properties(s_matchmaking_search_party_properties *properties);
-    bool get_gather_party_properties(s_matchmaking_gather_party_properties *properties);
+    bool get_search_party_properties(s_matchmaking_search_party_properties *search_party_properties_out);
+    bool get_gather_party_properties(s_matchmaking_gather_party_properties *gather_party_properties_out);
     void exit(c_life_cycle_state_handler *next_handler);
     virtual void enter(c_life_cycle_state_handler *previous_handler, long entry_data_size, void *entry_data);
 

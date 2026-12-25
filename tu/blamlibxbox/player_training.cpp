@@ -105,13 +105,13 @@ static __forceinline long player_mapping_get_input_user(long player_index)
     return player_mapping_globals->player_input_user_mapping[absolute_player_index];
 }
 
-__forceinline bool c_recent_actions::did_player_recently_perform_action(long action, long ticks)
+__forceinline bool c_recent_actions::did_player_recently_perform_action(long action_index, long max_time_ago)
 {
     long time = game_time_get();
     bool result = false;
     for (long i = 0; i < 4; i++)
     {
-        if (m_recent_actions[i].action == action && time - m_recent_actions[i].time < ticks)
+        if (m_recent_actions[i].action == action_index && time - m_recent_actions[i].time < max_time_ago)
         {
             result = true;
             break;
@@ -241,7 +241,7 @@ void player_training_dispose_from_old_map()
 }
 
 // @address 0x234a40 ?player_training_handle_saved_game@@YAXJ@Z
-void player_training_handle_saved_game(long saved_game_index)
+void player_training_handle_saved_game(long game_state_proc_flags)
 {
     player_training_save_changes_to_profiles(_training_data_save_to_profile_only);
     return;
@@ -962,28 +962,28 @@ bool training_is_satisfied(long input_user_index, long training_index)
 // counts one completion of a training; returns true when it is finished
 // @address 0x236900 ?increment_training_completion@@YA_NJPAUs_player_training_user@@PBUs_player_training_entry_data@@PAUs_player_training_state@@@Z
 bool increment_training_completion(long training_index, struct s_player_training_user *_sym_p1,
-    struct s_player_training_entry_data const *_sym_p2, struct s_player_training_state *_sym_p3)
+    struct s_player_training_entry_data const *training_data, struct s_player_training_state *training_state)
 {
     long completion_count = player_training_profile_data_get_completion_count(
         (s_player_training_profile_data *)&((s_player_training_entry_data *)_sym_p1)->profile, training_index);
     bool result = false;
-    if (!((const player_training_chud_entry *)_sym_p2)) {
-        ((s_training_entry *)_sym_p3)->state = 4;
-        ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(5);
+    if (!((const player_training_chud_entry *)training_data)) {
+        ((s_training_entry *)training_state)->state = 4;
+        ((s_training_entry *)training_state)->ticks = (short)player_training_seconds_to_ticks(5);
     }
-    else if (((const player_training_chud_entry *)_sym_p2)->display_count == 0 ||
-        ((const player_training_chud_entry *)_sym_p2)->display_count > 3)
+    else if (((const player_training_chud_entry *)training_data)->display_count == 0 ||
+        ((const player_training_chud_entry *)training_data)->display_count > 3)
     {
-        ((s_training_entry *)_sym_p3)->state = 4;
-        ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)_sym_p2)->redisplay_delay);
-    } else if (completion_count + 1 >= ((const player_training_chud_entry *)_sym_p2)->display_count) {
+        ((s_training_entry *)training_state)->state = 4;
+        ((s_training_entry *)training_state)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)training_data)->redisplay_delay);
+    } else if (completion_count + 1 >= ((const player_training_chud_entry *)training_data)->display_count) {
         result = true;
-        ((s_training_entry *)_sym_p3)->state = 5;
-        ((s_training_entry *)_sym_p3)->ticks = 0;
+        ((s_training_entry *)training_state)->state = 5;
+        ((s_training_entry *)training_state)->ticks = 0;
         player_training_profile_data_set_finished((s_player_training_profile_data *)&((s_player_training_entry_data *)_sym_p1)->profile, training_index, 3);
     } else {
-        ((s_training_entry *)_sym_p3)->state = 4;
-        ((s_training_entry *)_sym_p3)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)_sym_p2)->redisplay_delay);
+        ((s_training_entry *)training_state)->state = 4;
+        ((s_training_entry *)training_state)->ticks = (short)player_training_seconds_to_ticks(((const player_training_chud_entry *)training_data)->redisplay_delay);
         player_training_profile_data_set_completion_count(
             (s_player_training_profile_data *)&((s_player_training_entry_data *)_sym_p1)->profile, training_index, completion_count + 1);
     }
@@ -991,7 +991,7 @@ bool increment_training_completion(long training_index, struct s_player_training
 }
 
 // @address 0x236a68 ?unit_in_driving_seat@@YA_NJJ_N@Z
-bool unit_in_driving_seat(long unit_index, long seat_index, bool include_any_driver)
+bool unit_in_driving_seat(long unit_index, long desired_vehicle_type, bool any_valid_vehicle_type)
 {
     unit_datum *unit = ((unit_datum *)object_get_and_verify_type(unit_index, 0x2003));
     bool result = false;
@@ -1003,7 +1003,7 @@ bool unit_in_driving_seat(long unit_index, long seat_index, bool include_any_dri
             (vehicle_definition *)global_tag_instances[datum_index_to_absolute_index(parent->object.definition_index)].definition;
         unit_seat *seat = &definition->seats[unit->unit.parent_seat_index];
         if ((bool)(_rotl(seat->flags, 30) & 1)
-            && (definition->havok_vehicle_physics.player_training_vehicle_type == seat_index || (include_any_driver &&
+            && (definition->havok_vehicle_physics.player_training_vehicle_type == desired_vehicle_type || (any_valid_vehicle_type &&
                 definition->havok_vehicle_physics.player_training_vehicle_type != 0)))
             result = true;
     }
@@ -1011,12 +1011,12 @@ bool unit_in_driving_seat(long unit_index, long seat_index, bool include_any_dri
 }
 
 // @address 0x236b28 ?player_training_notify_kill@@YAXJJE@Z
-void player_training_notify_kill(long player_index, long object_index, unsigned char damage_reporting_info)
+void player_training_notify_kill(long killing_player_index, long dead_object_index, unsigned char damage_reporting_info)
 {
-    long input_user_index = player_mapping_get_input_user(player_index);
-    unit_datum *object = ((unit_datum *)object_get_and_verify_type(object_index, -1));
+    long input_user_index = player_mapping_get_input_user(killing_player_index);
+    unit_datum *object = ((unit_datum *)object_get_and_verify_type(dead_object_index, -1));
     if (input_user_index != -1 && ((1 << object->object.object_type) & 0x1003) != 0) {
-        player_datum *player = player_get(player_index);
+        player_datum *player = player_get(killing_player_index);
         unit_datum *unit = object;
         if ((unsigned char)::game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)unit->unit.team) != 0) {
             s_player_training_entry_data *entry_data = &((s_player_training_entry_data *)player_training_globals)[input_user_index];
@@ -1081,12 +1081,12 @@ static __forceinline long player_training_first_input_user(void)
 }
 
 // @address 0x234e50 player_training_activate_internal
-void player_training_activate_internal(int bit)
+void player_training_activate_internal(int training_index)
 {
     long input_user_index = player_training_first_input_user();
     if (input_user_index != NONE) {
         s_player_training_globals *globals = (s_player_training_globals *)player_training_globals;
-        int mask = 1 << bit;
+        int mask = 1 << training_index;
         do {
             globals->users[input_user_index].trigger_flags |= mask;
             input_user_index = players_get_next_user_with_player(input_user_index);
@@ -1152,7 +1152,7 @@ void player_training_update_players_from_profiles(void)
 }
 
 // @address 0x234c50 ?player_training_save_changes_to_profiles@@YAXW4e_training_data_save@@@Z
-void player_training_save_changes_to_profiles(e_training_data_save training_data_save)
+void player_training_save_changes_to_profiles(e_training_data_save save_type)
 {
     ::player_training_update_players_from_profiles();
     for (long user = player_training_first_input_user(); user != NONE; user = players_get_next_user_with_player(user)) {
@@ -1180,7 +1180,7 @@ void player_training_save_changes_to_profiles(e_training_data_save training_data
                 training->loaded = true;
             }
         }
-        if (training_data_save == _training_data_save_to_profile_only) {
+        if (save_type == _training_data_save_to_profile_only) {
             if (dirty)
                 ((c_player_profile_interface *)profile)->set_training_data((const s_player_training_profile_data *)&data, true);
         } else if (((s_player_training_entry_data *)player_training_globals)[user].loaded) {

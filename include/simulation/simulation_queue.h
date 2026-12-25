@@ -11,9 +11,9 @@ class c_simulation_queue
 {
 public:
     void initialize();
-    void transfer_elements(c_simulation_queue *queue);
+    void transfer_elements(c_simulation_queue *simulation_queue);
     void encode(c_bitstream *stream) const;
-    bool decode(c_bitstream *stream);
+    bool decode(c_bitstream *bitstream);
     bool compare(c_simulation_queue *queue) const;
     void clear();
     void allocate(long size, s_simulation_queue_element **element_out);
@@ -68,9 +68,9 @@ public:
         return result;
     }
 
-    long allocated_new_encoded_size_bytes(long size) const
+    long allocated_new_encoded_size_bytes(long element_size) const
     {
-        long new_size = size + 2;
+        long new_size = element_size + 2;
         long result = new_size + allocated_encoded_size_in_bytes();
         return result;
     }

@@ -263,49 +263,49 @@ static __forceinline short assault_traits_lookup_sudden_death_time(short index)
 }
 
 // @address 0x27dae8 ?set@c_game_engine_assault_variant@@QAAXPBUs_game_engine_assault_variant_definition@@@Z
-void c_game_engine_assault_variant::set(const s_game_engine_assault_variant_definition *definition)
+void c_game_engine_assault_variant::set(const s_game_engine_assault_variant_definition *variant_definition)
 {
-    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)definition, _game_engine_assault);
+    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)variant_definition, _game_engine_assault);
     m_miscellaneous_options.m_flags.m_storage |= 1;
-    set_game_type(definition->game_type);
-    set_respawn(definition->respawn_type);
-    set_enemy_bomb_waypoint(definition->enemy_bomb_waypoint);
-    if ((definition->flags & 1) != 0)
+    set_game_type(variant_definition->game_type);
+    set_respawn(variant_definition->respawn_type);
+    set_enemy_bomb_waypoint(variant_definition->enemy_bomb_waypoint);
+    if ((variant_definition->flags & 1) != 0)
         m_assault_flags.m_storage |= 1;
     else
         m_assault_flags.m_storage &= ~1;
-    short score_to_win = definition->score_to_win;
+    short score_to_win = variant_definition->score_to_win;
     if (score_to_win < 0 || score_to_win > 50)
         m_score_to_win = 3;
     else
         m_score_to_win = score_to_win;
-    short sudden_death_time = assault_traits_lookup_sudden_death_time(definition->sudden_death_time);
+    short sudden_death_time = assault_traits_lookup_sudden_death_time(variant_definition->sudden_death_time);
     if (sudden_death_time < -1 || sudden_death_time > 300)
         m_sudden_death_time = 0;
     else
         m_sudden_death_time = sudden_death_time;
-    short bomb_arming_time = definition->bomb_arming_time;
+    short bomb_arming_time = variant_definition->bomb_arming_time;
     if (bomb_arming_time < 0 || bomb_arming_time > 30)
         m_bomb_arming_time = 5;
     else
         m_bomb_arming_time = bomb_arming_time;
-    short bomb_disarming_time = definition->bomb_disarming_time;
+    short bomb_disarming_time = variant_definition->bomb_disarming_time;
     if (bomb_disarming_time < 0 || bomb_disarming_time > 30)
         m_bomb_disarming_time = 5;
     else
         m_bomb_disarming_time = bomb_disarming_time;
-    short bomb_fuse_time = definition->bomb_fuse_time;
+    short bomb_fuse_time = variant_definition->bomb_fuse_time;
     if (bomb_fuse_time < 0 || bomb_fuse_time > 30)
         m_bomb_fuse_time = 5;
     else
         m_bomb_fuse_time = bomb_fuse_time;
-    short bomb_reset_time = definition->bomb_reset_time;
+    short bomb_reset_time = variant_definition->bomb_reset_time;
     if (bomb_reset_time < 0 || bomb_reset_time > 60)
         m_bomb_reset_time = 30;
     else
         m_bomb_reset_time = bomb_reset_time;
-    m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), true);
-    m_arming_traits.set(game_engine_settings_player_traits_get_by_name(definition->arming_player_traits), true);
+    m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(variant_definition->carrier_player_traits), true);
+    m_arming_traits.set(game_engine_settings_player_traits_get_by_name(variant_definition->arming_player_traits), true);
 }
 
 // @address 0x27df68 ?decode@c_game_engine_assault_variant@@UAAXPAVc_bitstream@@@Z

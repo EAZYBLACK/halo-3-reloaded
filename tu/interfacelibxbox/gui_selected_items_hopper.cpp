@@ -81,7 +81,7 @@ long c_gui_hopper_category_datasource::get_current_item_count_internal()
     return m_hopper_category_count;
 }
 
-bool c_gui_hopper_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_hopper_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool succeeded = false;
     if (element_handle >= 0 && element_handle < m_hopper_category_count &&
@@ -89,7 +89,7 @@ bool c_gui_hopper_category_datasource::get_text_value(long element_handle, long 
     {
         const unsigned short *field_text = value_name != _hopper_string_title ?
             m_hopper_categories[element_handle].description : m_hopper_categories[element_handle].name;
-        value->set((const wchar_t *)field_text);
+        buffer->set((const wchar_t *)field_text);
         succeeded = true;
     }
     return succeeded;
@@ -131,11 +131,11 @@ bool c_gui_hopper_category_datasource::get_string_id_value(long element_handle, 
 bool c_gui_hopper_subitem_selectable_item_datasource::initialize(long name, e_hopper_category_id hopper_category_id)
 {
     m_name = name;
-    m_item_count = 0;
+    m_hopper_count = 0;
     if ((int)hopper_category_id != -1) {
         unsigned short hopper_ids[32];
         long hopper_count = ::user_interface_matchmaking_get_hopper_ids((e_hopper_category_id)(long)hopper_category_id, (unsigned short *)(hopper_ids));
-        m_item_count = 0;
+        m_hopper_count = 0;
         for (long index = 0; index < hopper_count; index++) {
             s_hopper_information information;
             if (!::user_interface_matchmaking_get_hopper_information(hopper_ids[index], &information)) continue;
@@ -145,9 +145,9 @@ bool c_gui_hopper_subitem_selectable_item_datasource::initialize(long name, e_ho
             if (gui_selected_items_hopper_get_hopper_description(information.hopper_identifier, description))
                 text = (const wchar_t *)description;
             c_gui_hopper_selected_item item((const wchar_t *)information.name, text, &information);
-            m_selected_items[m_item_count] = item;
-            m_selected_items[m_item_count].set_enabled(information.is_visible && information.is_playable);
-            m_item_count = m_item_count + 1;
+            m_selected_items[m_hopper_count] = item;
+            m_selected_items[m_hopper_count].set_enabled(information.is_visible && information.is_playable);
+            m_hopper_count = m_hopper_count + 1;
         }
     }
     return true;
@@ -155,14 +155,14 @@ bool c_gui_hopper_subitem_selectable_item_datasource::initialize(long name, e_ho
 
 long c_gui_hopper_subitem_selectable_item_datasource::get_current_item_count_internal()
 {
-    return m_item_count;
+    return m_hopper_count;
 }
 
 bool c_gui_hopper_subitem_selectable_item_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
     *value = -1;
-    if (element_handle >= 0 && element_handle < m_item_count && value_name == _hopper_string_image_index)
+    if (element_handle >= 0 && element_handle < m_hopper_count && value_name == _hopper_string_image_index)
     {
         *value = m_selected_items[element_handle].m_information.image_index;
         result = true;
@@ -240,15 +240,15 @@ static bool format_compact_hopper_population(long population, wchar_t *out, long
     return pos > 0;
 }
 
-bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
-    if (element_handle >= 0 && element_handle < m_item_count)
+    if (element_handle >= 0 && element_handle < m_hopper_count)
     {
         switch (value_name)
         {
         case _hopper_string_title:
-            value->set(m_selected_items[element_handle].get_title());
+            buffer->set(m_selected_items[element_handle].get_title());
             {
                 const s_hopper_information *info = m_selected_items[element_handle].get_hopper_information();
                 long population = -1;
@@ -258,8 +258,8 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
                     if (format_compact_hopper_population(population, pop_text, (long)(sizeof(pop_text) / sizeof(pop_text[0]))))
                     {
                         wchar_t split_marker[2] = { (wchar_t)0xE406, 0 };
-                        value->append(split_marker);
-                        value->append(pop_text);
+                        buffer->append(split_marker);
+                        buffer->append(pop_text);
                     }
                 }
             }
@@ -269,11 +269,11 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_text_value(long elemen
             unsigned short description[256];
             if (gui_selected_items_hopper_get_hopper_description(m_selected_items[element_handle].get_hopper_information()->hopper_identifier, description))
             {
-                value->set((const wchar_t *)description);
+                buffer->set((const wchar_t *)description);
             }
             else
             {
-                value->set(L" ");
+                buffer->set(L" ");
             }
             found = true;
             break;
@@ -295,17 +295,17 @@ bool c_gui_hopper_subitem_selectable_item_datasource::get_string_id_value(long e
 const c_gui_selected_item * c_gui_hopper_subitem_selectable_item_datasource::get_gui_selected_item(long element_handle) const
 {
     const c_gui_selected_item *result = 0;
-    if (element_handle >= 0 && element_handle < m_item_count)
+    if (element_handle >= 0 && element_handle < m_hopper_count)
         result = &m_selected_items[element_handle];
     return result;
 }
 
 // @address 0x50a118 ?get_column_names@c_gui_hopper_category_datasource@@UAAXQAJPAJ@Z
-void c_gui_hopper_category_datasource::get_column_names(long *const names, long *count)
+void c_gui_hopper_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
-    names[0] = _hopper_string_category;
-    names[++*count] = _hopper_string_title;
-    names[++*count] = _hopper_string_description;
-    ++*count;
+    *column_count = 0;
+    column_names[0] = _hopper_string_category;
+    column_names[++*column_count] = _hopper_string_title;
+    column_names[++*column_count] = _hopper_string_description;
+    ++*column_count;
 }

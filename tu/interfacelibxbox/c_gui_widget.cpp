@@ -154,20 +154,20 @@ struct s_widget_component_animation_definition
     long keyframes_definition;
     c_function_definition default_transition_function;
 
-    __forceinline const s_keyframe_block_base *get_keyframe(long index, long keyframe_size) const
+    __forceinline const s_keyframe_block_base *get_keyframe(long index, long keyframe_block_element_stride) const
     {
-        return (index >= 0 && index < keyframe_count) ? (const s_keyframe_block_base *)(keyframes + index * keyframe_size) : NULL;
+        return (index >= 0 && index < keyframe_count) ? (const s_keyframe_block_base *)(keyframes + index * keyframe_block_element_stride) : NULL;
     }
 };
 
 
 
-inline bool c_gui_widget::should_render(bool *render_with_bounds)
+inline bool c_gui_widget::should_render(bool *add_to_render_list)
 {
     e_gui_widget_type type = m_type;
     bool visible = m_visible;
-    if (render_with_bounds)
-        *render_with_bounds = type == _gui_text_widget || type == _gui_bitmap_widget || type == _gui_model_widget;
+    if (add_to_render_list)
+        *add_to_render_list = type == _gui_text_widget || type == _gui_bitmap_widget || type == _gui_model_widget;
     return visible;
 }
 // @address 0x49c140 ?user_interface_malloc_tracked@@YAPAXIPBDJ@Z
@@ -269,9 +269,9 @@ bool c_robust_void_pointer::internally_consistent() const
 
 
 // @tu0-address 0x483540 ?apply_initial_state@c_load_in_progress_mini_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_in_progress_mini_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_in_progress_mini_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    c_gui_screen_in_progress *in_progress_screen = static_cast<c_gui_screen_in_progress *>(screen);
+    c_gui_screen_in_progress *in_progress_screen = static_cast<c_gui_screen_in_progress *>(screen_widget);
 
     long title = m_title;
     long msg = m_message;
@@ -281,7 +281,7 @@ void c_load_in_progress_mini_screen_message::apply_initial_state(c_gui_screen_wi
     if (!m_blocking)
         in_progress_screen->m_responds_to_controller_events = false;
     in_progress_screen->m_loaded_manually = m_loaded_manually;
-    gui_widget_set_use_alternate_ambient_state(screen, m_error_state);
+    gui_widget_set_use_alternate_ambient_state(screen_widget, m_error_state);
 }
 
 static __forceinline void c_gui_widget_offset_real_rectangle2d(real_rectangle2d *rectangle, float dx, float dy)
@@ -468,7 +468,7 @@ bool c_gui_widget::controller_can_drive(e_controller_index controller_index)
 }
 
 void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_core_widget_definition *source_definition,
-    s_runtime_core_widget_definition *dest_definition, const real_rectangle2d *parent_bounds, bool require_nonzero_bounds)
+    s_runtime_core_widget_definition *dest_definition, const real_rectangle2d *parent_bounds, bool was_templated)
 {
     e_authored_ui_aspect_ratio aspect_ratio = interface_get_closest_authored_ui_aspect_ratio();
 
@@ -504,7 +504,7 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
         bounds.y1 *= scaling.j;
     }
 
-    if (!require_nonzero_bounds || memcmp(&zero_bounds, &bounds, sizeof(real_rectangle2d)) != 0)
+    if (!was_templated || memcmp(&zero_bounds, &bounds, sizeof(real_rectangle2d)) != 0)
     {
         if (relative_positioning)
             apply_relative_positioning(&bounds, parent_bounds);
@@ -517,20 +517,20 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
 }
 
 // @address 0x4a11d8 ?create_and_add_children_from_skin_definition@c_gui_widget@@QAAXPBUs_gui_skin_definition@@JF@Z
-void c_gui_widget::create_and_add_children_from_skin_definition(const s_gui_skin_definition *skin_definition, long animation_index, short font_index)
+void c_gui_widget::create_and_add_children_from_skin_definition(const s_gui_skin_definition *skin_definition, long override_animation_collection_reference_index, short render_depth_bias)
 {
     for (long text_widget_index = 0; text_widget_index < skin_definition->text_blocks.count; text_widget_index++)
     {
         const s_text_widget_block *text_widget_block = &((const s_text_widget_block *)skin_definition->text_blocks.address)[text_widget_index];
         s_text_widget_block text_widget_block_copy;
-        if ((text_widget_block->override_definition.core.flags & 0x20000) && (animation_index != -1 || font_index != 0))
+        if ((text_widget_block->override_definition.core.flags & 0x20000) && (override_animation_collection_reference_index != -1 || render_depth_bias != 0))
         {
             memcpy(&text_widget_block_copy, text_widget_block, sizeof(s_text_widget_block));
             text_widget_block = &text_widget_block_copy;
-            if (animation_index != -1)
-                text_widget_block_copy.override_definition.core.animation_collection_reference.index = animation_index;
-            if (font_index != 0)
-                text_widget_block_copy.override_definition.core.render_depth_bias = font_index;
+            if (override_animation_collection_reference_index != -1)
+                text_widget_block_copy.override_definition.core.animation_collection_reference.index = override_animation_collection_reference_index;
+            if (render_depth_bias != 0)
+                text_widget_block_copy.override_definition.core.render_depth_bias = render_depth_bias;
         }
         create_and_add_child_text_widget(text_widget_block);
     }
@@ -539,14 +539,14 @@ void c_gui_widget::create_and_add_children_from_skin_definition(const s_gui_skin
     {
         const s_bitmap_widget_block *bitmap_widget_block = &((const s_bitmap_widget_block *)skin_definition->bitmap_blocks.address)[bitmap_widget_index];
         s_bitmap_widget_block bitmap_widget_block_copy;
-        if ((bitmap_widget_block->override_definition.core.flags & 0x200) && (animation_index != -1 || font_index != 0))
+        if ((bitmap_widget_block->override_definition.core.flags & 0x200) && (override_animation_collection_reference_index != -1 || render_depth_bias != 0))
         {
             memcpy(&bitmap_widget_block_copy, bitmap_widget_block, sizeof(s_bitmap_widget_block));
             bitmap_widget_block = &bitmap_widget_block_copy;
-            if (animation_index != -1)
-                bitmap_widget_block_copy.override_definition.core.animation_collection_reference.index = animation_index;
-            if (font_index != 0)
-                bitmap_widget_block_copy.override_definition.core.render_depth_bias = font_index;
+            if (override_animation_collection_reference_index != -1)
+                bitmap_widget_block_copy.override_definition.core.animation_collection_reference.index = override_animation_collection_reference_index;
+            if (render_depth_bias != 0)
+                bitmap_widget_block_copy.override_definition.core.render_depth_bias = render_depth_bias;
         }
         create_and_add_child_bitmap_widget(bitmap_widget_block);
     }
@@ -682,12 +682,12 @@ c_gui_bitmap_widget *c_gui_widget::create_and_add_child_bitmap_widget(const s_bi
 }
 
 // @address 0x4a1590 gui_widget_create_and_add_child_list_widget
-extern "C" c_gui_widget *gui_widget_create_and_add_child_list_widget(c_gui_widget *parent, const void *source)
+extern "C" c_gui_widget *gui_widget_create_and_add_child_list_widget(c_gui_widget *parent, const void *list_widget_block)
 {
-    c_gui_widget *child = parent->create_list_widget((const s_list_widget_block *)source);
+    c_gui_widget *child = parent->create_list_widget((const s_list_widget_block *)list_widget_block);
     if (child) {
         gui_widget_add_child_widget(parent, child);
-        ((c_gui_bitmap_widget *)child)->initialize((const s_bitmap_widget_block *)source);
+        ((c_gui_bitmap_widget *)child)->initialize((const s_bitmap_widget_block *)list_widget_block);
     }
     return child;
 }
@@ -948,13 +948,13 @@ static __forceinline float c_gui_widget_get_rendered_depth(c_gui_widget *widget)
 
 // @address 0x4a2600 ?assemble_render_data@c_gui_widget@@UAAXPAUs_gui_widget_render_data@@PBTrectangle2d@@W4e_controller_index@@_N33@Z
 void c_gui_widget::assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
-    e_controller_index local_controller_index, bool a, bool b, bool c)
+    e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation)
 {
     s_gui_widget_render_data *layout = (s_gui_widget_render_data *)render_data;
     real_rectangle2d current_bounds;
     layout->type = m_type;
     get_current_bounds(&current_bounds);
-    get_unprojected_bounds((gui_real_rectangle2d *)layout->corners, a, b, c);
+    get_unprojected_bounds((gui_real_rectangle2d *)layout->corners, apply_translation, apply_scale, apply_rotation);
     real_point2d *corner = layout->corners;
     unsigned int remaining = 4;
     do {
@@ -1024,7 +1024,7 @@ extern "C" void gui_widget_render(long user_index, const s_gui_widget_render_dat
 }
 
 // @address 0x4a2278 ?start_animation_at_time@c_gui_widget@@QAAXW4e_animation_state@@K_N@Z
-void c_gui_widget::start_animation_at_time(e_animation_state animation_state, unsigned long milliseconds, bool recursive)
+void c_gui_widget::start_animation_at_time(e_animation_state animation_state, unsigned long animation_start_time, bool recursive)
 {
     struct s_time_field {
         unsigned __int64 match_state_mask;
@@ -1033,10 +1033,10 @@ void c_gui_widget::start_animation_at_time(e_animation_state animation_state, un
     };
 
     unsigned long time;
-    if (milliseconds == -1) {
+    if (animation_start_time == -1) {
         time = g_user_interface_globals.m_current_milliseconds.peek();
     } else {
-        time = milliseconds;
+        time = animation_start_time;
     }
     unsigned __int64 state_mask = 1ui64 << animation_state;
     unsigned __int64 flags = m_animated_state.state_flags;
@@ -1060,19 +1060,19 @@ void c_gui_widget::start_animation_at_time(e_animation_state animation_state, un
     if (recursive) {
         for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
             if (child->m_type != _gui_screen_widget)
-                child->start_animation_at_time(animation_state, milliseconds, recursive);
+                child->start_animation_at_time(animation_state, animation_start_time, recursive);
         }
     }
     animate(m_last_animated_milliseconds);
 }
 
 // @address 0x4a2408 ?set_full_animation_state@c_gui_widget@@QAAXPBUs_animation_transform@@_N@Z
-void c_gui_widget::set_full_animation_state(const s_animation_transform *state, bool recursive)
+void c_gui_widget::set_full_animation_state(const s_animation_transform *transform, bool recursive)
 {
-    m_animated_state = *state;
+    m_animated_state = *transform;
     if (recursive) {
         for (c_gui_widget *child = get_children(); child != 0; child = child->get_next())
-            child->set_full_animation_state(state, recursive);
+            child->set_full_animation_state(transform, recursive);
     }
 }
 
@@ -1098,14 +1098,14 @@ const bool c_gui_widget::can_all_children_be_disposed()
     return result;
 }
 
-const s_widget_animation_definition *c_gui_widget::get_widget_animation_definition(e_animation_state state)
+const s_widget_animation_definition *c_gui_widget::get_widget_animation_definition(e_animation_state animation_state)
 {
     const s_widget_animation_definition *result = 0;
     const s_runtime_core_widget_definition *definition = get_core_definition();
     if (definition->animation_collection_reference_index != -1)
     {
         const s_tag_reference *animations = (const s_tag_reference *)tag_get(0x77616364, definition->animation_collection_reference_index);
-        long animation_index = animations[state].index;
+        long animation_index = animations[animation_state].index;
         if (animation_index != -1)
             result = (const s_widget_animation_definition *)tag_get(0x7767616e, animation_index);
     }
@@ -1164,65 +1164,65 @@ extern "C" c_gui_list_item_widget *gui_widget_get_parent_list_item(c_gui_widget 
     return (c_gui_list_item_widget *)ancestor;
 }
 
-real_rectangle2d *c_gui_widget::get_authored_bounds(real_rectangle2d *out) {
+real_rectangle2d *c_gui_widget::get_authored_bounds(real_rectangle2d *unanimated_bounds) {
     s_runtime_core_widget_definition *source = get_core_definition();
-    *out = source->authored_bounds;
-    return out;
+    *unanimated_bounds = source->authored_bounds;
+    return unanimated_bounds;
 }
 
 // @address 0x4a2a50 ?get_current_bounds@c_gui_widget@@UAAPATreal_rectangle2d@@PAT2@@Z
-real_rectangle2d *c_gui_widget::get_current_bounds(real_rectangle2d *out) {
+real_rectangle2d *c_gui_widget::get_current_bounds(real_rectangle2d *unanimated_bounds) {
     s_runtime_core_widget_definition *source = get_core_definition();
-    *out = source->runtime_bounds;
-    return out;
+    *unanimated_bounds = source->runtime_bounds;
+    return unanimated_bounds;
 }
 
 // @address 0x4a2ab8 ?get_unprojected_bounds@c_gui_widget@@QAAPATgui_real_rectangle2d@@PAT2@_N11@Z
-gui_real_rectangle2d *c_gui_widget::get_unprojected_bounds(gui_real_rectangle2d *bounds, bool apply_translation, bool apply_scale, bool apply_rotation)
+gui_real_rectangle2d *c_gui_widget::get_unprojected_bounds(gui_real_rectangle2d *unprojected_bounds, bool apply_translation, bool apply_scale, bool apply_rotation)
 {
     s_animation_transform *transform = get_animated_state();
     real_rectangle2d current;
     get_current_bounds(&current);
-    bounds->vertex[0].x = current.x0;
-    bounds->vertex[0].y = current.y0;
-    bounds->vertex[1].x = current.x0;
-    bounds->vertex[1].y = current.y1;
-    bounds->vertex[2].x = current.x1;
-    bounds->vertex[2].y = current.y0;
-    bounds->vertex[3].x = current.x1;
-    bounds->vertex[3].y = current.y1;
+    unprojected_bounds->vertex[0].x = current.x0;
+    unprojected_bounds->vertex[0].y = current.y0;
+    unprojected_bounds->vertex[1].x = current.x0;
+    unprojected_bounds->vertex[1].y = current.y1;
+    unprojected_bounds->vertex[2].x = current.x1;
+    unprojected_bounds->vertex[2].y = current.y0;
+    unprojected_bounds->vertex[3].x = current.x1;
+    unprojected_bounds->vertex[3].y = current.y1;
     if (apply_scale)
-        (bounds)
+        (unprojected_bounds)
             ->scale_about_local_point(&transform->local_scale_origin, &transform->scale);
     if (apply_rotation)
-        (bounds)
+        (unprojected_bounds)
             ->rotate_about_local_point(&transform->local_rotation_origin, transform->sine_rotation_angle, transform->cosine_rotation_angle);
     if (apply_translation) {
         float dy = transform->position.y;
         float dx = transform->position.x;
         for (long i = 0; i < 4; i++) {
-            bounds->vertex[i].x += dx;
-            bounds->vertex[i].y += dy;
+            unprojected_bounds->vertex[i].x += dx;
+            unprojected_bounds->vertex[i].y += dy;
         }
     }
-    return bounds;
+    return unprojected_bounds;
 }
 
 // @address 0x4a2bd8 ?get_container_current_bounds@c_gui_widget@@UAAPATreal_rectangle2d@@PAT2@@Z
-real_rectangle2d *c_gui_widget::get_container_current_bounds(real_rectangle2d *bounds)
+real_rectangle2d *c_gui_widget::get_container_current_bounds(real_rectangle2d *unanimated_bounds)
 {
-    get_current_bounds(bounds);
+    get_current_bounds(unanimated_bounds);
     for (c_gui_widget *child = get_children(); child != 0; child = child->get_next()) {
         if (child->m_type != _gui_screen_widget) {
             real_rectangle2d child_bounds;
             child->get_container_current_bounds(&child_bounds);
-            bounds->x0 = bounds->x0 <= child_bounds.x0 ? bounds->x0 : child_bounds.x0;
-            bounds->y0 = bounds->y0 <= child_bounds.y0 ? bounds->y0 : child_bounds.y0;
-            bounds->x1 = bounds->x1 > child_bounds.x1 ? bounds->x1 : child_bounds.x1;
-            bounds->y1 = bounds->y1 > child_bounds.y1 ? bounds->y1 : child_bounds.y1;
+            unanimated_bounds->x0 = unanimated_bounds->x0 <= child_bounds.x0 ? unanimated_bounds->x0 : child_bounds.x0;
+            unanimated_bounds->y0 = unanimated_bounds->y0 <= child_bounds.y0 ? unanimated_bounds->y0 : child_bounds.y0;
+            unanimated_bounds->x1 = unanimated_bounds->x1 > child_bounds.x1 ? unanimated_bounds->x1 : child_bounds.x1;
+            unanimated_bounds->y1 = unanimated_bounds->y1 > child_bounds.y1 ? unanimated_bounds->y1 : child_bounds.y1;
         }
     }
-    return bounds;
+    return unanimated_bounds;
 }
 
 // @address 0x4a2cd0 ?handle_tab@c_gui_widget@@UAA_NPBVc_controller_input_message@@@Z
@@ -1322,15 +1322,15 @@ bool c_gui_widget::within_focus_chain()
 }
 
 // @address 0x4a3078 gui_widget_leaf_node_of_widget
-extern "C" bool gui_widget_leaf_node_of_widget(c_gui_widget *object, c_gui_widget *target)
+extern "C" bool gui_widget_leaf_node_of_widget(c_gui_widget *object, c_gui_widget *branch_widget)
 {
     bool result;
-    if (target == object) {
+    if (branch_widget == object) {
         result = true;
     } else {
         result = false;
         for (c_gui_widget *parent = object->get_parent(); parent; parent = parent->get_parent()) {
-            if (parent == target) {
+            if (parent == branch_widget) {
                 result = true;
                 break;
             }
@@ -1399,11 +1399,11 @@ extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget
 }
 
 // @address 0x4a3358 gui_widget_get_previous_list_item_widget
-extern "C" c_gui_widget *gui_widget_get_previous_list_item_widget(c_gui_widget *widget, bool require_valid)
+extern "C" c_gui_widget *gui_widget_get_previous_list_item_widget(c_gui_widget *widget, bool only_consider_valid_items)
 {
     c_gui_widget *result = gui_widget_get_previous_widget_of_type(widget, _gui_list_item_widget);
     if (result) {
-        if (!require_valid)
+        if (!only_consider_valid_items)
             return result;
         if (result->get_element_handle() == -1)
             return 0;
@@ -1412,11 +1412,11 @@ extern "C" c_gui_widget *gui_widget_get_previous_list_item_widget(c_gui_widget *
 }
 
 // @address 0x4a33c8 gui_widget_get_next_list_item_widget
-extern "C" c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool require_valid)
+extern "C" c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool only_consider_valid_items)
 {
     c_gui_widget *result = gui_widget_get_next_widget_of_type(widget, _gui_list_item_widget);
     if (result) {
-        if (!require_valid)
+        if (!only_consider_valid_items)
             return result;
         if (result->get_element_handle() == -1)
             return 0;
@@ -1433,9 +1433,9 @@ extern "C" void gui_widget_set_use_alternate_ambient_state(c_gui_widget *widget,
 }
 
 // @address 0x4a3a70 ?get_animation_state_timer@c_gui_widget@@AAAKW4e_animation_state@@@Z
-unsigned long c_gui_widget::get_animation_state_timer(e_animation_state state)
+unsigned long c_gui_widget::get_animation_state_timer(e_animation_state animation_state)
 {
-    unsigned __int64 state_mask = 1ui64 << state;
+    unsigned __int64 state_mask = 1ui64 << animation_state;
     if ((state_mask & 0x300c003fui64) != 0)
         return m_animated_state.timer_ambient_start;
     if ((state_mask & (0x3c0000ffui64 << 6)) != 0) {
@@ -1515,7 +1515,7 @@ void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widge
     *rectangle = scaled_rectangle;
 }
 // @address 0x4a3ce8 get_local_widget_coordinate_system_position_from_positioning
-extern "C" void get_local_widget_coordinate_system_position_from_positioning(c_gui_widget *widget, unsigned long anchoring, real_point2d *offset)
+extern "C" void get_local_widget_coordinate_system_position_from_positioning(c_gui_widget *widget, unsigned long coordinate_system_positioning, real_point2d *position)
 {
     real_rectangle2d bounds;
     widget->get_current_bounds(&bounds);
@@ -1523,18 +1523,18 @@ extern "C" void get_local_widget_coordinate_system_position_from_positioning(c_g
     float height = bounds.y1 - bounds.y0;
     float half_width = width * 0.5f;
     float half_height = height * 0.5f;
-    switch (anchoring) {
-    case 0: offset->x = 0.0f; offset->y = 0.0f; break;
-    case 1: offset->x = half_width; offset->y = half_height; break;
-    case 2: offset->x = half_width; offset->y = 0.0f; break;
-    case 3: offset->x = half_width; offset->y = height; break;
-    case 4: offset->x = 0.0f; offset->y = half_height; break;
-    case 5: offset->x = width; offset->y = half_height; break;
-    case 6: offset->x = 0.0f; offset->y = 0.0f; break;
-    case 7: offset->x = width; offset->y = 0.0f; break;
-    case 8: offset->x = width; offset->y = height; break;
-    case 9: offset->x = 0.0f; offset->y = height; break;
-    default: offset->x = 0.0f; offset->y = 0.0f; break;
+    switch (coordinate_system_positioning) {
+    case 0: position->x = 0.0f; position->y = 0.0f; break;
+    case 1: position->x = half_width; position->y = half_height; break;
+    case 2: position->x = half_width; position->y = 0.0f; break;
+    case 3: position->x = half_width; position->y = height; break;
+    case 4: position->x = 0.0f; position->y = half_height; break;
+    case 5: position->x = width; position->y = half_height; break;
+    case 6: position->x = 0.0f; position->y = 0.0f; break;
+    case 7: position->x = width; position->y = 0.0f; break;
+    case 8: position->x = width; position->y = height; break;
+    case 9: position->x = 0.0f; position->y = height; break;
+    default: position->x = 0.0f; position->y = 0.0f; break;
     }
 }
 
@@ -1559,36 +1559,36 @@ static __forceinline void gui_keyframe_anchor_point(c_gui_widget *widget, short 
 }
 
 // @address 0x4a4148 apply_scale_animation
-extern "C" void apply_scale_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
-    const s_scale_keyframe_block *start, const s_scale_keyframe_block *end, const c_function_definition *function)
+extern "C" void apply_scale_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combinative,
+    const s_scale_keyframe_block *keyframe0, const s_scale_keyframe_block *keyframe1, const c_function_definition *transition_function)
 {
-    float progress = gui_keyframe_transition_progress(start->transition_type, start->transition_function, function, time);
+    float progress = gui_keyframe_transition_progress(keyframe0->transition_type, keyframe0->transition_function, transition_function, time);
 
-    transform->scale.i = ((end->scale.i - start->scale.i) * progress + start->scale.i) * (combine ? transform->scale.i : 1.0f);
-    transform->scale.j = ((end->scale.j - start->scale.j) * progress + start->scale.j) * (combine ? transform->scale.j : 1.0f);
+    transform->scale.i = ((keyframe1->scale.i - keyframe0->scale.i) * progress + keyframe0->scale.i) * (combinative ? transform->scale.i : 1.0f);
+    transform->scale.j = ((keyframe1->scale.j - keyframe0->scale.j) * progress + keyframe0->scale.j) * (combinative ? transform->scale.j : 1.0f);
 
     real_point2d start_origin;
-    gui_keyframe_anchor_point(widget, start->coordinate_system_positioning, &start->local_scale_origin, &start_origin);
+    gui_keyframe_anchor_point(widget, keyframe0->coordinate_system_positioning, &keyframe0->local_scale_origin, &start_origin);
     real_point2d end_origin;
-    gui_keyframe_anchor_point(widget, end->coordinate_system_positioning, &end->local_scale_origin, &end_origin);
+    gui_keyframe_anchor_point(widget, keyframe1->coordinate_system_positioning, &keyframe1->local_scale_origin, &end_origin);
     transform->local_scale_origin.x =
-        (end_origin.x - start_origin.x) * progress + (combine ? transform->local_scale_origin.x : 0.0f) + start_origin.x;
+        (end_origin.x - start_origin.x) * progress + (combinative ? transform->local_scale_origin.x : 0.0f) + start_origin.x;
     transform->local_scale_origin.y =
-        (end_origin.y - start_origin.y) * progress + (combine ? transform->local_scale_origin.y : 0.0f) + start_origin.y;
+        (end_origin.y - start_origin.y) * progress + (combinative ? transform->local_scale_origin.y : 0.0f) + start_origin.y;
 }
 
 // @address 0x4a4018 apply_position_animation
-extern "C" void apply_position_animation(s_animation_transform *transform, float time, bool combine,
-    const real_vector2d *aspect_ratio_scale, const s_position_keyframe_block *start, const s_position_keyframe_block *end,
-    const c_function_definition *function)
+extern "C" void apply_position_animation(s_animation_transform *transform, float time, bool combinative,
+    const real_vector2d *aspect_ratio_scale, const s_position_keyframe_block *keyframe0, const s_position_keyframe_block *keyframe1,
+    const c_function_definition *transition_function)
 {
-    float progress = gui_keyframe_transition_progress(start->transition_type, start->transition_function, function, time);
+    float progress = gui_keyframe_transition_progress(keyframe0->transition_type, keyframe0->transition_function, transition_function, time);
 
-    transform->position.x = (end->position.x - start->position.x) * progress + start->position.x + (combine ? transform->position.x : 0.0f);
-    transform->position.y = (end->position.y - start->position.y) * progress + start->position.y + (combine ? transform->position.y : 0.0f);
+    transform->position.x = (keyframe1->position.x - keyframe0->position.x) * progress + keyframe0->position.x + (combinative ? transform->position.x : 0.0f);
+    transform->position.y = (keyframe1->position.y - keyframe0->position.y) * progress + keyframe0->position.y + (combinative ? transform->position.y : 0.0f);
     // match: 0x4a4018: storing z through a local pointer keeps the x and y reloads after the z store
     float *position_z = &transform->position.z;
-    *position_z = (end->position.z - start->position.z) * progress + start->position.z + (combine ? transform->position.z : 0.0f);
+    *position_z = (keyframe1->position.z - keyframe0->position.z) * progress + keyframe0->position.z + (combinative ? transform->position.z : 0.0f);
 
     // match: 0x4a4018: pointer __restrict qualifier prevents alias reload
     const real_vector2d *__restrict scale = aspect_ratio_scale;
@@ -1611,56 +1611,56 @@ static __forceinline float c_gui_widget_rotation_progress(const s_rotation_keyfr
     return progress;
 }
 // @address 0x4a4308 apply_rotation_animation
-extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combine,
-    const s_rotation_keyframe_block *start, const s_rotation_keyframe_block *end, const c_function_definition *function)
+extern "C" void apply_rotation_animation(c_gui_widget *widget, s_animation_transform *transform, float time, bool combinative,
+    const s_rotation_keyframe_block *keyframe0, const s_rotation_keyframe_block *keyframe1, const c_function_definition *transition_function)
 {
-    float progress = c_gui_widget_rotation_progress(start, function, time);
+    float progress = c_gui_widget_rotation_progress(keyframe0, transition_function, time);
 
-    transform->rotation_angle_radians = ((end->screenspace_rotation_degrees - start->screenspace_rotation_degrees) * progress + start->screenspace_rotation_degrees +
-                                    (combine ? transform->rotation_angle_radians * k_c_gui_widget_radians_to_degrees : 0.0f)) *
+    transform->rotation_angle_radians = ((keyframe1->screenspace_rotation_degrees - keyframe0->screenspace_rotation_degrees) * progress + keyframe0->screenspace_rotation_degrees +
+                                    (combinative ? transform->rotation_angle_radians * k_c_gui_widget_radians_to_degrees : 0.0f)) *
         k_c_gui_widget_degrees_to_radians;
     transform->sine_rotation_angle = sinf(transform->rotation_angle_radians);
     transform->cosine_rotation_angle = cosf(transform->rotation_angle_radians);
 
     real_point2d start_origin;
-    if (start->coordinate_system_positioning >= 0)
-        if (start->coordinate_system_positioning < 10)
-            if (start->coordinate_system_positioning != 0)
-                get_local_widget_coordinate_system_position_from_positioning(widget, start->coordinate_system_positioning, &start_origin);
+    if (keyframe0->coordinate_system_positioning >= 0)
+        if (keyframe0->coordinate_system_positioning < 10)
+            if (keyframe0->coordinate_system_positioning != 0)
+                get_local_widget_coordinate_system_position_from_positioning(widget, keyframe0->coordinate_system_positioning, &start_origin);
             else
-                start_origin = start->local_rotation_origin;
+                start_origin = keyframe0->local_rotation_origin;
         else
-            start_origin = start->local_rotation_origin;
+            start_origin = keyframe0->local_rotation_origin;
     else
-        start_origin = start->local_rotation_origin;
+        start_origin = keyframe0->local_rotation_origin;
     real_point2d end_origin;
-    if (end->coordinate_system_positioning >= 0 && end->coordinate_system_positioning < 10 && end->coordinate_system_positioning != 0)
-        get_local_widget_coordinate_system_position_from_positioning(widget, end->coordinate_system_positioning, &end_origin);
+    if (keyframe1->coordinate_system_positioning >= 0 && keyframe1->coordinate_system_positioning < 10 && keyframe1->coordinate_system_positioning != 0)
+        get_local_widget_coordinate_system_position_from_positioning(widget, keyframe1->coordinate_system_positioning, &end_origin);
     else
-        end_origin = end->local_rotation_origin;
-    transform->local_rotation_origin.x = (end_origin.x - start_origin.x) * progress + (combine ? transform->local_rotation_origin.x : 0.0f) + start_origin.x;
-    transform->local_rotation_origin.y = (end_origin.y - start_origin.y) * progress + (combine ? transform->local_rotation_origin.y : 0.0f) + start_origin.y;
+        end_origin = keyframe1->local_rotation_origin;
+    transform->local_rotation_origin.x = (end_origin.x - start_origin.x) * progress + (combinative ? transform->local_rotation_origin.x : 0.0f) + start_origin.x;
+    transform->local_rotation_origin.y = (end_origin.y - start_origin.y) * progress + (combinative ? transform->local_rotation_origin.y : 0.0f) + start_origin.y;
 }
 
 // @address 0x4a3e18 apply_color_animation
-extern "C" void apply_color_animation(s_animation_transform *transform, float time, bool combine,
-    const s_color_keyframe_block *start, const s_color_keyframe_block *end, const c_function_definition *function)
+extern "C" void apply_color_animation(s_animation_transform *transform, float time, bool combinative,
+    const s_color_keyframe_block *keyframe0, const s_color_keyframe_block *keyframe1, const c_function_definition *transition_function)
 {
-    if (start->transition_type == 1)
-        function = start->transition_function;
+    if (keyframe0->transition_type == 1)
+        transition_function = keyframe0->transition_function;
     float progress = 0.0f;
-    if ((const void *)function->m_data.address && function->m_data.size > 0)
-        progress = function->map_to_output_range_legacy(function->evaluate_legacy(time, 1.0f));
+    if ((const void *)transition_function->m_data.address && transition_function->m_data.size > 0)
+        progress = transition_function->map_to_output_range_legacy(transition_function->evaluate_legacy(time, 1.0f));
 
-    transform->color.alpha = ((end->color.alpha - start->color.alpha) * progress + start->color.alpha) * (combine ? transform->color.alpha : 1.0f);
+    transform->color.alpha = ((keyframe1->color.alpha - keyframe0->color.alpha) * progress + keyframe0->color.alpha) * (combinative ? transform->color.alpha : 1.0f);
     transform->color.alpha = PIN(transform->color.alpha, 0.0f, 1.0f);
-    transform->color.rgb.red = ((end->color.rgb.red - start->color.rgb.red) * progress + start->color.rgb.red) * (combine ? transform->color.rgb.red : 1.0f);
+    transform->color.rgb.red = ((keyframe1->color.rgb.red - keyframe0->color.rgb.red) * progress + keyframe0->color.rgb.red) * (combinative ? transform->color.rgb.red : 1.0f);
     transform->color.rgb.red = PIN(transform->color.rgb.red, 0.0f, 1.0f);
-    transform->color.rgb.green = ((end->color.rgb.green - start->color.rgb.green) * progress + start->color.rgb.green) *
-        (combine ? transform->color.rgb.green : 1.0f);
+    transform->color.rgb.green = ((keyframe1->color.rgb.green - keyframe0->color.rgb.green) * progress + keyframe0->color.rgb.green) *
+        (combinative ? transform->color.rgb.green : 1.0f);
     transform->color.rgb.green = PIN(transform->color.rgb.green, 0.0f, 1.0f);
-    transform->color.rgb.blue = ((end->color.rgb.blue - start->color.rgb.blue) * progress + start->color.rgb.blue) *
-        (combine ? transform->color.rgb.blue : 1.0f);
+    transform->color.rgb.blue = ((keyframe1->color.rgb.blue - keyframe0->color.rgb.blue) * progress + keyframe0->color.rgb.blue) *
+        (combinative ? transform->color.rgb.blue : 1.0f);
     transform->color.rgb.blue = PIN(transform->color.rgb.blue, 0.0f, 1.0f);
 }
 
@@ -1884,13 +1884,13 @@ void c_robust_void_pointer::set_value(void *value)
 }
 
 // @address 0x4fceb8 gui_list_widget_try_and_get_child_list_item_widget_by_element_handle
-extern "C" c_gui_widget *gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(c_gui_widget *list_widget, long index)
+extern "C" c_gui_widget *gui_list_widget_try_and_get_child_list_item_widget_by_element_handle(c_gui_widget *list_widget, long element_handle)
 {
     c_gui_widget *result = 0;
-    if (index != -1) {
+    if (element_handle != -1) {
         for (c_gui_widget *current = gui_widget_get_first_child_widget_by_type(list_widget,
             _gui_list_item_widget); current; current = gui_widget_get_next_list_item_widget(current, true)) {
-            if (current->get_element_handle() == index) {
+            if (current->get_element_handle() == element_handle) {
                 result = current;
                 break;
             }
@@ -2006,9 +2006,9 @@ extern "C" void gui_screen_widget_pre_update(c_gui_screen_widget *p0)
 }
 
 
-static __forceinline long c_gui_widget_get_animation_period(const s_widget_component_animation_definition *component, long keyframe_size)
+static __forceinline long c_gui_widget_get_animation_period(const s_widget_component_animation_definition *component_animation, long component_keyframe_stride)
 {
-    long period = component->keyframe_count > 1 ? *(const long *)(component->keyframes + (component->keyframe_count - 1) * keyframe_size) : 0x7fffffff;
+    long period = component_animation->keyframe_count > 1 ? *(const long *)(component_animation->keyframes + (component_animation->keyframe_count - 1) * component_keyframe_stride) : 0x7fffffff;
     return period;
 }
 
@@ -2025,10 +2025,10 @@ static __forceinline bool c_gui_widget_verify_animation_period(long period)
 
 
 // @address 0x4a34a8 gui_widget_calculate_animation_transform
-extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e_animation_state animation_state, unsigned long start_time,
-    unsigned long current_milliseconds,
+extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e_animation_state animation_state, unsigned long start_time_milliseconds,
+    unsigned long current_time_milliseconds,
     const s_widget_animation_definition *animation_definition, s_animation_transform *transform, real_vector2d *aspect_ratio_scale,
-    bool initialize, bool combine_states, bool *finished)
+    bool initialize, bool combinative, bool *finished)
 {
     long active_components = 0;
     if (animation_definition != NULL)
@@ -2108,7 +2108,7 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             if (!c_gui_widget_verify_animation_period(period))
                 continue;
 
-            long animation_time = (long)(current_milliseconds - start_time);
+            long animation_time = (long)(current_time_milliseconds - start_time_milliseconds);
             long loop_count = period > 0 ? animation_time / period : 0;
             long keyframe_count = component->keyframe_count;
             bool looping = (component->flags & 1) != 0;
@@ -2182,27 +2182,27 @@ extern "C" void gui_widget_calculate_animation_transform(c_gui_widget *widget, e
             switch (component_index)
             {
             case 0:
-                apply_color_animation(transform, progress, combine_states, (const s_color_keyframe_block *)keyframes[0],
+                apply_color_animation(transform, progress, combinative, (const s_color_keyframe_block *)keyframes[0],
                     (const s_color_keyframe_block *)keyframes[1], function);
                 break;
             case 1:
-                apply_position_animation(transform, progress, combine_states, aspect_ratio_scale,
+                apply_position_animation(transform, progress, combinative, aspect_ratio_scale,
                     (const s_position_keyframe_block *)keyframes[0], (const s_position_keyframe_block *)keyframes[1], function);
                 break;
             case 2:
-                apply_scale_animation(widget, transform, progress, combine_states, (const s_scale_keyframe_block *)keyframes[0],
+                apply_scale_animation(widget, transform, progress, combinative, (const s_scale_keyframe_block *)keyframes[0],
                     (const s_scale_keyframe_block *)keyframes[1], function);
                 break;
             case 3:
-                apply_rotation_animation(widget, transform, progress, combine_states,
+                apply_rotation_animation(widget, transform, progress, combinative,
                     (const s_rotation_keyframe_block *)keyframes[0], (const s_rotation_keyframe_block *)keyframes[1], function);
                 break;
             case 4:
-                apply_texture_coordinate_animation(transform, progress, combine_states, (const s_texture_coordinate_keyframe_block *)keyframes[0],
+                apply_texture_coordinate_animation(transform, progress, combinative, (const s_texture_coordinate_keyframe_block *)keyframes[0],
                     (const s_texture_coordinate_keyframe_block *)keyframes[1], function);
                 break;
             case 5:
-                apply_sprite_animation(transform, progress, combine_states, (const s_sprite_keyframe_block *)keyframes[0],
+                apply_sprite_animation(transform, progress, combinative, (const s_sprite_keyframe_block *)keyframes[0],
                     (const s_sprite_keyframe_block *)keyframes[1], function);
                 break;
             case 6:

@@ -62,17 +62,17 @@ public:
         set_flag(4, invisible_crouched_uber_melee);
         set_flag(8, true);
     }
-    __forceinline void exit_invisible_crouched_uber_melee(long offset)
+    __forceinline void exit_invisible_crouched_uber_melee(long final_offset)
     {
-        m_exit_invisible_crouched_uber_melee_offset = offset;
+        m_exit_invisible_crouched_uber_melee_offset = final_offset;
         m_flags.set_unsafe(m_flags.get_unsafe() & ~((1 << 4) | (1 << 5)));
     }
     void update(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input);
 
 private:
-    void update_internal(s_character_physics_update_output_datum *physics_output, float time_step, float duration, bool enabled,
-        const real_vector3d *velocity, const real_point3d *position, const real_vector3d *forward, const real_vector3d *target_velocity,
-        const real_point3d *target);
+    void update_internal(s_character_physics_update_output_datum *physics_output, float physics_radius, float target_physics_radius, bool has_target,
+        const real_vector3d *target_velocity, const real_point3d *target_position, const real_vector3d *aiming, const real_vector3d *velocity,
+        const real_point3d *position);
 
     enum e_flags
     {

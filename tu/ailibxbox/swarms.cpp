@@ -99,9 +99,9 @@ struct s_scenario_object_block {
     TAG_POINTER(char) address;
 };
 
-void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *allocator)
+void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *new_address)
 {
-    g_scenario_kill_trigger_volumes_state = (s_kill_trigger_volume_runtime_state *)allocator;
+    g_scenario_kill_trigger_volumes_state = (s_kill_trigger_volume_runtime_state *)new_address;
 }
 
 namespace {
@@ -186,10 +186,10 @@ void swarm_spawner_end(short spawner_index)
     spawner->lifetime_ticks = 0;
 }
 
-void swarm_spawners_handle_deleted_object(long object_index)
+void swarm_spawners_handle_deleted_object(long deleted_object_index)
 {
     for (short spawner_index = 0; spawner_index < 5; spawner_index++) {
-        if (g_swarm_spawners[spawner_index].object_index == object_index) {
+        if (g_swarm_spawners[spawner_index].object_index == deleted_object_index) {
             s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
             if (spawner->swarm_index != -1) {
                 swarm_datum *swarm = swarm_get(spawner->swarm_index);
@@ -249,15 +249,15 @@ template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>
 
 // 0x524580
 // @address 0x53e3f0 ?__tls_set_g_swarm_data_allocator@@YAXPAX@Z
-void __tls_set_g_swarm_data_allocator(void *allocator)
+void __tls_set_g_swarm_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_swarm_data, (s_data_array *)allocator);
+    data_set_new_base_address(&g_swarm_data, (s_data_array *)new_address);
 }
 
 // 0x524598
-void __tls_set_g_swarm_spawners_allocator(void *allocator)
+void __tls_set_g_swarm_spawners_allocator(void *new_address)
 {
-    g_swarm_spawners = (s_swarm_spawner *)allocator;
+    g_swarm_spawners = (s_swarm_spawner *)new_address;
 }
 
 // @address 0x53eaf0 actor_attach_swarm
@@ -390,72 +390,72 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 // 0x527990
 
 // match: 0x541800: __restrict on definition preserves swarm_spawner_new_from_defintion's loads
-extern "C" void swarm_spawner_new_from_defintion(swarm_spawner_definition *__restrict definition, s_swarm_spawner *spawner)
+extern "C" void swarm_spawner_new_from_defintion(swarm_spawner_definition *__restrict spawner_def, s_swarm_spawner *spawner)
 {
-    spawner->character_definition_index = definition->reference.character_definition_index;
-        spawner->object_index = definition->reference.object_index; spawner->marker = definition->reference.marker_name;
-    if (definition->reference.marker_name)
+    spawner->character_definition_index = spawner_def->reference.character_definition_index;
+        spawner->object_index = spawner_def->reference.object_index; spawner->marker = spawner_def->reference.marker_name;
+    if (spawner_def->reference.marker_name)
     {
         memcpy(&spawner->local_transform, &k_real_math_identity_matrix_storage, sizeof(real_matrix4x3));
         spawner->node_index = -1;
     }
     else
     {
-        memcpy(&spawner->local_transform, definition->local_transform, sizeof(real_matrix4x3));
-        spawner->node_index = definition->node_index;
+        memcpy(&spawner->local_transform, spawner_def->local_transform, sizeof(real_matrix4x3));
+        spawner->node_index = spawner_def->node_index;
     }
     unsigned long *seed = tls_random_seed();
     game_time_globals_definition *game_time = game_time_globals;
     spawner->flags = 0;
     spawner->swarm_index = -1;
-    spawner->lifetime_ticks = definition->lifetime_ticks;
-    spawner->time_between_min = definition->time_between_min;
-    spawner->time_between_max = definition->time_between_max;
-    spawner->yaw_min = definition->yaw_min;
-    spawner->yaw_max = definition->yaw_max;
-    spawner->pitch_min = definition->pitch_min;
-    spawner->pitch_max = definition->pitch_max;
-    spawner->velocity_min = definition->velocity_min;
-    spawner->velocity_max = definition->velocity_max;
-    spawner->form_lifetime_min = definition->form_lifetime_min;
-    spawner->form_lifetime_max = definition->form_lifetime_max;
-    spawner->ticks_until_next_creation = (short)game_seconds_to_ticks_round(_real_random_range(seed, definition->time_between_min, definition->time_between_max));
-    if (definition->lifetime_ticks <= 1) spawner->flags |= 2;
+    spawner->lifetime_ticks = spawner_def->lifetime_ticks;
+    spawner->time_between_min = spawner_def->time_between_min;
+    spawner->time_between_max = spawner_def->time_between_max;
+    spawner->yaw_min = spawner_def->yaw_min;
+    spawner->yaw_max = spawner_def->yaw_max;
+    spawner->pitch_min = spawner_def->pitch_min;
+    spawner->pitch_max = spawner_def->pitch_max;
+    spawner->velocity_min = spawner_def->velocity_min;
+    spawner->velocity_max = spawner_def->velocity_max;
+    spawner->form_lifetime_min = spawner_def->form_lifetime_min;
+    spawner->form_lifetime_max = spawner_def->form_lifetime_max;
+    spawner->ticks_until_next_creation = (short)game_seconds_to_ticks_round(_real_random_range(seed, spawner_def->time_between_min, spawner_def->time_between_max));
+    if (spawner_def->lifetime_ticks <= 1) spawner->flags |= 2;
 }
 
 // @address 0x53f048 ?swarm_target_get_info@@YA_NFJPAJPATreal_point3d@@1@Z
 // match: 0x53f048: pointer __restrict qualifier prevents alias reload
-bool swarm_target_get_info(short type, long index, long * __restrict object_index, union real_point3d * origin, union real_point3d * __restrict center)
+bool swarm_target_get_info(short target_type, long target_index, long * __restrict object_index, union real_point3d * origin, union real_point3d * __restrict head_position)
 {
  bool result=false;
  *object_index=-1;
- if(index!=-1) {
-  switch(type) {
+ if(target_index!=-1) {
+  switch(target_type) {
   case 1:
   {
-      creature_datum *datum = (creature_datum *)object_get(index);
-      *object_index = index;
-      object_get_origin(index, origin);
-      *center = datum->object.bounding_center;
+      creature_datum *datum = (creature_datum *)object_get(target_index);
+      *object_index = target_index;
+      object_get_origin(target_index, origin);
+      *head_position = datum->object.bounding_center;
       result = true;
       break;
   }
   case 2:
   {
-      prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), index);
+      prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), target_index);
       prop_state *state = (prop_state *)prop_state_get(ref);
       *object_index = ref->object_index;
       *origin = state->body_position;
-      *center = state->head_position;
+      *head_position = state->head_position;
       result = true;
       break;
   }
   case 3:
   {
-      actor_datum *datum = datum_get<actor_datum>(actor_data, index);
+      actor_datum *datum = datum_get<actor_datum>(actor_data, target_index);
       *object_index = datum->unit_index;
       *origin = datum->position.body_position;
-      *center = datum->position.head_position;
+      *head_position = datum->position.head_position;
       result = true;
       break;
   }
@@ -465,13 +465,13 @@ bool swarm_target_get_info(short type, long index, long * __restrict object_inde
  return result;
 }
 // @address 0x540970 creature_state_refresh
-extern "C" void creature_state_refresh(long creature_index, swarm_creature_state *state)
+extern "C" void creature_state_refresh(long creature_index, swarm_creature_state *creature_state)
 {
  creature_datum *creature=(creature_datum *)object_get(creature_index);
- object_get_origin(creature_index,&state->position);
- state->surface_index=-1;
- if(creature->object.parent_object_index!=-1) state->flags |= 1;
- else state->flags &= ~1;
+ object_get_origin(creature_index,&creature_state->position);
+ creature_state->surface_index=-1;
+ if(creature->object.parent_object_index!=-1) creature_state->flags |= 1;
+ else creature_state->flags &= ~1;
 }
 
 namespace {
@@ -529,7 +529,7 @@ void swarm_delete(long swarm_index)
 }
 
 // @address 0x53eea0 ?swarm_remove_creature@@YA_NJJ_N0@Z
-bool swarm_remove_creature(long swarm_index, long creature_index, bool delete_creature, bool delete_empty_swarm)
+bool swarm_remove_creature(long swarm_index, long creature_index, bool allow_creature_delete, bool allow_actor_delete)
 {
     bool removed = false;
     swarm_datum *swarm = swarm_get(swarm_index);
@@ -550,7 +550,7 @@ bool swarm_remove_creature(long swarm_index, long creature_index, bool delete_cr
     if (removed) {
         creature_datum *creature = swarm_object_get(creature_index);
         swarm_creature_state *link = creature_link(creature);
-        if (delete_creature) {
+        if (allow_creature_delete) {
             ::clump_handle_deleted_object(creature_index);
             object_delete(creature_index);
         }
@@ -565,7 +565,7 @@ bool swarm_remove_creature(long swarm_index, long creature_index, bool delete_cr
             s_spawner_globals *globals = g_spawner_globals;
             globals->creatures_count = globals->creatures_count - 1;
         }
-        if (swarm->member_count == 0 && delete_empty_swarm) {
+        if (swarm->member_count == 0 && allow_actor_delete) {
             if (swarm->actor_index != -1)
                 ::actor_delete(swarm->actor_index, false);
             swarm_delete(swarm_index);
@@ -588,7 +588,7 @@ static __forceinline bool swarm_actor_infection_immune(long actor_index)
 namespace {
 }
 // @address 0x540cb8 ?swarm_perception_creature_from_swarm@@YAJJPAUactor_position_data@@J@Z
-long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data *position, long preferred_creature_index)
+long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data *sense_position, long existing_creature_index)
 {
     long closest_creature_index = -1;
     float closest_distance = 3.402823466e+38f;
@@ -597,10 +597,10 @@ long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data 
     creature_datum *creature;
     while ((creature = swarms_creature_iterator_next_inline(&iterator)) != 0) {
         swarm_creature_state *link = creature_link(creature);
-        float distance = distance_squared3d(&link->position, &position->body_position);
+        float distance = distance_squared3d(&link->position, &sense_position->body_position);
         if (link->flags & 1)
             distance *= 2.25f;
-        else if (iterator.creature_index == preferred_creature_index)
+        else if (iterator.creature_index == existing_creature_index)
             distance *= 0.36f;
         if (distance < closest_distance) {
             closest_distance = distance;
@@ -610,7 +610,7 @@ long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data 
     return closest_creature_index;
 }
 // @address 0x540b98 ?swarm_perception_find_sense_position@@YA_NJPBTreal_point3d@@PAUactor_position_data@@@Z
-bool swarm_perception_find_sense_position(long swarm_index, const real_point3d *position, actor_position_data *out)
+bool swarm_perception_find_sense_position(long swarm_index, const real_point3d *position, actor_position_data *sense_position)
 {
     swarm_datum *swarm = swarm_get(swarm_index);
     float best_distance = 3.402823466e+38f;
@@ -628,7 +628,7 @@ bool swarm_perception_find_sense_position(long swarm_index, const real_point3d *
         }
     }
     if (best != -1) {
-        actor_input_sample_position(swarm->actor_index, best, out);
+        actor_input_sample_position(swarm->actor_index, best, sense_position);
         result = true;
     }
     return result;
@@ -638,37 +638,37 @@ namespace {
 
 }
 // @address 0x540dd0 ?swarm_handle_creature_death@@YAXJJF@Z
-void swarm_handle_creature_death(long creature_index, long damage_owner, short damage_type)
+void swarm_handle_creature_death(long creature_index, long damage_owner_object_index, short damage_category)
 {
     creature_datum *creature = swarm_object_get(creature_index);
     swarm_creature_state *link = creature_link(creature);
     if (link != 0 && link->actor_index != -1 && link->swarm_index != -1) {
         swarm_datum *swarm = swarm_get(link->swarm_index);
-        long responsible_unit = ai_get_unit_responsible_for_damage(damage_owner, damage_type != 9);
+        long responsible_unit = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != 9);
         float damage = 1.0f / swarm->member_count;
         swarm->num_killed++;
         swarm->last_kill_time = game_time_get();
-        actor_handle_damage(link->actor_index, damage_type, 0, responsible_unit, damage, &k_real_math_zero_vector3d_storage);
+        actor_handle_damage(link->actor_index, damage_category, 0, responsible_unit, damage, &k_real_math_zero_vector3d_storage);
     }
 }
 
 // @address 0x541058 ai_allow_attachment
 // match: 0x541058: pointer __restrict qualifier prevents alias reload
-extern "C" bool ai_allow_attachment(long unit_index, bool *__restrict infectable)
+extern "C" bool ai_allow_attachment(long biped_index, bool *__restrict allow_infection_ref)
 {
     bool result = true;
-    if (infectable) {
-        *infectable = false;
-        s_object_header *header = object_header_get(unit_index);
+    if (allow_infection_ref) {
+        *allow_infection_ref = false;
+        s_object_header *header = object_header_get(biped_index);
         if ((1 << header->object_type) & 1) {
             unit_datum *unit = (unit_datum *)header->datum;
             if (unit->object.body_vitality < 0.4f && unit->unit.player_index == -1) {
                 if (unit->unit.actor_index == -1 || !swarm_actor_infection_immune(unit->unit.actor_index))
-                    *infectable = true;
+                    *allow_infection_ref = true;
             }
         }
     }
-    if (action_executing(unit_index, _action_get_infected) || action_executing(unit_index, _action_hostile_morph) || action_executing(unit_index,
+    if (action_executing(biped_index, _action_get_infected) || action_executing(biped_index, _action_hostile_morph) || action_executing(biped_index,
         _action_morph))
         result = false;
     return result;
@@ -693,42 +693,42 @@ static __forceinline bool swarm_creature_flag_test(unsigned short flags, long bi
 // 0x526198
 
 // @address 0x53f198
-void creature_generate_up_vector(long creature_index, swarm_creature_state *state)
+void creature_generate_up_vector(long creature_index, swarm_creature_state *creature_state)
 {
     bool generated = false;
     creature_datum *creature = (creature_datum *)object_get(creature_index);
     if (creature->creature.physics.m_mode == 1 && !swarm_creature_flag_test(creature->creature.flags, 5)) {
-        state->desired_up = *creature->creature.physics.get_mode_ground()->get_ground_plane();
+        creature_state->desired_up = *creature->creature.physics.get_mode_ground()->get_ground_plane();
         real_vector3d left;
-        cross_product3d(&state->desired_up, &state->desired_forward, &left);
+        cross_product3d(&creature_state->desired_up, &creature_state->desired_forward, &left);
         if (normalize3d(&left) > 0.0f) {
-            cross_product3d(&left, &state->desired_up, &state->desired_forward);
-            if (normalize3d(&state->desired_forward) != 0.0f) {
+            cross_product3d(&left, &creature_state->desired_up, &creature_state->desired_forward);
+            if (normalize3d(&creature_state->desired_forward) != 0.0f) {
                 generated = true;
             }
         }
     } else {
-        generate_up_vector3d(&state->desired_forward, &state->desired_up);
+        generate_up_vector3d(&creature_state->desired_forward, &creature_state->desired_up);
         generated = true;
     }
     if (!generated)
-        object_get_orientation(creature_index, &state->desired_forward, &state->desired_up);
+        object_get_orientation(creature_index, &creature_state->desired_forward, &creature_state->desired_up);
 }
 // @address 0x540008 ?swarm_creature_infect@@YA_NJJPBUobject_marker@@PBTreal_vector3d@@@Z
-bool swarm_creature_infect(long creature_index, long parent_index, struct object_marker const * marker, union real_vector3d const * direction)
+bool swarm_creature_infect(long creature_index, long object_index, struct object_marker const * marker, union real_vector3d const * forward_ref)
 {
     creature_datum *creature = (creature_datum *)object_get(creature_index);
     bool result = true;
     bool orientation = false;
     real_vector3d left, forward;
-    cross_product3d(&marker->matrix.forward, direction, &left);
+    cross_product3d(&marker->matrix.forward, forward_ref, &left);
     if (normalize3d(&left) > 0.0f) {
         cross_product3d(&left, &marker->matrix.forward, &forward);
         if (normalize3d(&forward) > 0.0f) orientation = true;
     }
     if (orientation) object_set_position_direct(creature_index, &marker->matrix.position, &forward, &marker->matrix.forward, 0, false);
     else object_set_position_direct(creature_index, &marker->matrix.position, 0, 0, 0, false);
-    object_attach_to_node_with_type(parent_index, creature_index, marker->node_index);
+    object_attach_to_node_with_type(object_index, creature_index, marker->node_index);
     swarm_creature_state *state = creature->creature.ai_state_type == 0
         ? (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset) : 0;
     if (state) { state->animation_request = true; state->animation_mode_name = 138; state->animation_state_name = 594; }
@@ -758,7 +758,7 @@ void swarm_freeze(long swarm_index)
 }
 
 // @address 0x541638 ?swarm_spawner_new@@YAFPAUswarm_spawner_definition@@@Z
-short swarm_spawner_new(swarm_spawner_definition *definition)
+short swarm_spawner_new(swarm_spawner_definition *spawner_def)
 {
     short spawner_index = -1;
     for (short index = 0; index < 5; index = (short)(index + 1))
@@ -774,7 +774,7 @@ short swarm_spawner_new(swarm_spawner_definition *definition)
         bool success = false;
         if (g_spawner_globals->creatures_count < 25)
         {
-            if (definition != 0) swarm_spawner_new_from_defintion(definition, (s_swarm_spawner *)&g_swarm_spawners[spawner_index]);
+            if (spawner_def != 0) swarm_spawner_new_from_defintion(spawner_def, (s_swarm_spawner *)&g_swarm_spawners[spawner_index]);
             actor_starting_location_definition starting_location;
             success = swarm_spawner_starting_location_new(&starting_location, spawner_index);
         }
@@ -785,11 +785,11 @@ short swarm_spawner_new(swarm_spawner_definition *definition)
 
 // Gives a newly spawned creature the spawner's form lifetime (a random value in its range, in ticks).
 // @address 0x541708 ?spawner_initialize_creature@@YAXFJ@Z
-void spawner_initialize_creature(short spawner_index, long object_index)
+void spawner_initialize_creature(short spawner_index, long creature_index)
 {
     s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
-    creature_datum *creature = swarm_object_get(object_index);
-    swarm_spawner_accelerate_creature(spawner_index, object_index);
+    creature_datum *creature = swarm_object_get(creature_index);
+    swarm_spawner_accelerate_creature(spawner_index, creature_index);
     if (spawner->form_lifetime_min > 0.0f && spawner->form_lifetime_max > 0.0f) {
         float lifetime = _real_random_range(tls_random_seed(), spawner->form_lifetime_min, spawner->form_lifetime_max);
         creature->creature.lifetime_ticks = (short)game_seconds_to_ticks_round(lifetime);
@@ -805,13 +805,13 @@ static __forceinline void swarms_perlin_state_initialize(s_perlin_state *state)
     state->previous_random_offset = k_real_math_origin3d;
 }
 // @address 0x53e680 ?swarm_create_creature@@YAJJJJPAUactor_starting_location_definition@@_N1@Z
-long swarm_create_creature(long swarm_index, long character_index, long definition_index,
-    actor_starting_location_definition *starting_location, bool exact_position, bool nondeterministic)
+long swarm_create_creature(long swarm_index, long character_definition_index, long creature_definition_index,
+    actor_starting_location_definition *starting_location, bool place_exactly, bool from_spawner)
 {
     object_placement_data placement;
     long object_index = -1;
     bool success = false;
-    object_placement_data_new(&placement, definition_index, -1, 0);
+    object_placement_data_new(&placement, creature_definition_index, -1, 0);
     ai_point_get_position(&starting_location->position, &placement.position);
     if ((starting_location->flags & 2) != 0) {
         vectors3d_from_euler_angles2d(&placement.forward, &placement.up, &starting_location->facing);
@@ -837,7 +837,7 @@ long swarm_create_creature(long swarm_index, long character_index, long definiti
             placement.translational_velocity.j = angle.j * velocity;
             placement.translational_velocity.k = angle.k * velocity;
         } else {
-            if (!exact_position) {
+            if (!place_exactly) {
                 real_vector3d displacement = { _real_random_range(tls_random_seed(), -0.5f, 0.5f), _real_random_range(tls_random_seed(), -0.5f, 0.5f), 0.0f };
                 point_from_line3d(&placement.position, &displacement, 1.0f, &placement.position);
             }
@@ -845,7 +845,7 @@ long swarm_create_creature(long swarm_index, long character_index, long definiti
         }
     }
     if (starting_location->variant_name == 0)
-        placement.variant_name = actor_select_character_variant(character_index);
+        placement.variant_name = actor_select_character_variant(character_definition_index);
     else
         placement.variant_name = starting_location->variant_name;
     placement.ai_state_type = 0;
@@ -869,7 +869,7 @@ long swarm_create_creature(long swarm_index, long character_index, long definiti
                 state->stuck_ticks = 0;
                 state->stuck_point = k_real_math_origin3d;
                 swarms_perlin_state_initialize(&state->perlin);
-                if (nondeterministic)
+                if (from_spawner)
                     creature->creature.flags |= 0x200;
                 if (swarm_add_creature(swarm_index, object_index)) {
                     creature_state_refresh(object_index, state);
@@ -923,12 +923,12 @@ static __forceinline s_scenario_object_datum *swarms_find_scenario_object_in_sce
 }
 
 // @address 0x541980 ?swarm_spawner_new_swarm@@YAXF@Z
-void swarm_spawner_new_swarm(short index)
+void swarm_spawner_new_swarm(short spawner_index)
 {
     actor_starting_location_definition starting_location;
-    if (!swarm_spawner_starting_location_new(&starting_location, index))
+    if (!swarm_spawner_starting_location_new(&starting_location, spawner_index))
         return;
-    s_swarm_spawner *spawner = &g_swarm_spawners[index];
+    s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
     short squad_index = -1;
     if ((spawner->flags & 2) != 0)
     {
@@ -963,11 +963,11 @@ void swarm_spawner_new_swarm(short index)
             swarm_datum *swarm = swarm_get(swarm_index);
             swarm->connected_to_spawner = true;
             spawner->swarm_index = swarm_index;
-            spawner_initialize_creature(index, swarm->first_swarm_creature_index);
+            spawner_initialize_creature(spawner_index, swarm->first_swarm_creature_index);
         }
     }
     if ((spawner->flags & 2) != 0)
-        swarm_spawner_end(index);
+        swarm_spawner_end(spawner_index);
 }
 
 // @address 0x541b38 ?swarm_spawner_starting_location_new@@YA_NPAUactor_starting_location_definition@@F@Z
@@ -1028,10 +1028,10 @@ bool swarm_spawner_starting_location_new(actor_starting_location_definition *sta
 }
 
 // @address 0x53e4f0 ?swarm_place@@YAJJPAUactor_starting_location_definition@@F@Z
-long swarm_place(long character_index, actor_starting_location_definition *starting_location, short flags)
+long swarm_place(long character_definition_index, actor_starting_location_definition *starting_location, short flags)
 {
-    character_definition *character = (character_definition *)tag_get('char', character_index);
-    character_general_properties *properties = character_definition_general_properties_get(character_index);
+    character_definition *character = (character_definition *)tag_get('char', character_definition_index);
+    character_general_properties *properties = character_definition_general_properties_get(character_definition_index);
     long swarm_index = -1;
     if ((properties->flags & 1) != 0 && character->creature_reference.index != -1) {
         swarm_index = datum_new(g_swarm_data);
@@ -1051,7 +1051,7 @@ long swarm_place(long character_index, actor_starting_location_definition *start
             if (starting_location->swarm_count > 0)
                 count = starting_location->swarm_count;
             for (short i = 0; i < count; i++)
-                swarm_create_creature(swarm_index, character_index, creature_index, starting_location, i == 0, (flags & 4) != 0);
+                swarm_create_creature(swarm_index, character_definition_index, creature_index, starting_location, i == 0, (flags & 4) != 0);
             if (swarm->member_count <= 0) {
                 swarm_delete(swarm_index);
                 swarm_index = -1;
@@ -1082,12 +1082,12 @@ void swarm_spawner_new_creature(short spawner_index)
 }
 
 // @address 0x541e80 ?swarm_spawner_accelerate_creature@@YAXFJ@Z
-void swarm_spawner_accelerate_creature(short spawner_index, long object_index)
+void swarm_spawner_accelerate_creature(short spawner_index, long creature_index)
 {
     s_swarm_spawner *spawner = &g_swarm_spawners[spawner_index];
     float vz = 0.0f;
     real_vector3d velocity;
-    ::object_get_orientation(object_index, &velocity, 0);
+    ::object_get_orientation(creature_index, &velocity, 0);
     float minimum = spawner->velocity_min;
     float maximum = spawner->velocity_max;
     float speed = _real_random_range(tls_random_seed(), minimum, maximum);
@@ -1097,13 +1097,13 @@ void swarm_spawner_accelerate_creature(short spawner_index, long object_index)
     velocity.i = vx;
     velocity.j = vy;
     velocity.k = vz;
-    object_set_velocities_internal(object_index, &velocity, 0, false);
-    havok_object_set_velocities(object_index, &velocity, 0, true);
+    object_set_velocities_internal(creature_index, &velocity, 0, false);
+    havok_object_set_velocities(creature_index, &velocity, 0, true);
     if (!(vy * vy + (vx * vx + vz * vz) <= 9.999999e-9f))
     {
-        object_set_at_rest(object_index, false);
-        object_wake(object_index);
-        object_set_requires_motion(object_index);
+        object_set_at_rest(creature_index, false);
+        object_wake(creature_index);
+        object_set_requires_motion(creature_index);
     }
 }
 
@@ -1134,9 +1134,9 @@ void ai_handle_creature_delete(long creature_index)
 }
 
 // @address 0x540ed0 ?swarm_creature_handle_action_finished@@YAXJJJ@Z
-void swarm_creature_handle_action_finished(long object_index, long, long)
+void swarm_creature_handle_action_finished(long creature_index, long, long)
 {
-    creature_datum *creature = swarm_object_get(object_index);
+    creature_datum *creature = swarm_object_get(creature_index);
     swarm_creature_state *link = creature_link(creature);
     if (link == 0)
         return;
@@ -1172,7 +1172,7 @@ void swarm_creature_handle_action_finished(long object_index, long, long)
             swarm_actor_get(actor_index)->disposable = true;
     }
     if (link->swarm_index != -1)
-        swarm_remove_creature(link->swarm_index, object_index, true, true);
+        swarm_remove_creature(link->swarm_index, creature_index, true, true);
 }
 
 // @address 0x542088 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_swarm_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -1205,24 +1205,24 @@ namespace {
 }
 
 // @address 0x541510 ?swarm_creature_moving_jump@@YA_NJMMPBTreal_point3d@@PATreal_vector3d@@@Z
-bool swarm_creature_moving_jump(long creature_index, float speed, float maximum_speed, const real_point3d *destination, real_vector3d *velocity)
+bool swarm_creature_moving_jump(long creature_index, float ideal_velocity, float max_velocity, const real_point3d *target_position, real_vector3d *jump_velocity)
 {
     real_point3d origin;
     float minimum_speed;
     float jump_speed;
     real_vector3d direction;
     object_get_origin(creature_index, &origin);
-    bool success = projectile_aim_ballistic(0.9f, 1.0f, &origin, destination, &minimum_speed, 0, 0, false, &direction, &jump_speed, 0, 0, 0, 0);
+    bool success = projectile_aim_ballistic(0.9f, 1.0f, &origin, target_position, &minimum_speed, 0, 0, false, &direction, &jump_speed, 0, 0, 0, 0);
     if (!success)
     {
         if (minimum_speed > 0.0f && minimum_speed < 2.7f)
         {
             float retry_speed = minimum_speed + 0.01f;
-            success = projectile_aim_ballistic(retry_speed, 1.0f, &origin, destination, &minimum_speed, 0, 0, false, &direction, &jump_speed, 0, 0, 0, 0);
+            success = projectile_aim_ballistic(retry_speed, 1.0f, &origin, target_position, &minimum_speed, 0, 0, false, &direction, &jump_speed, 0, 0, 0, 0);
         }
     }
     if (success)
-        scale_vector3d(&direction, jump_speed, velocity);
+        scale_vector3d(&direction, jump_speed, jump_velocity);
     return success;
 }
 // @address 0x5409f0 ?swarm_input_update@@YAXJ@Z
@@ -1263,17 +1263,17 @@ void swarm_input_update(long swarm_index)
 }
 
 // @address 0x5411a0 ?ai_swarm_creature_handle_attach@@YA_NJJ@Z
-bool ai_swarm_creature_handle_attach(long creature_index, long unit_index)
+bool ai_swarm_creature_handle_attach(long creature_index, long impact_biped_index)
 {
     creature_datum *creature = (creature_datum *)object_get(creature_index);
     bool infectable = false;
     bool result = false;
-    if (ai_allow_attachment(unit_index, &infectable) && infectable) {
+    if (ai_allow_attachment(impact_biped_index, &infectable) && infectable) {
         action_request attach;
         memset(&attach, 0, sizeof(attach));
         attach.type = _action_get_infected;
         attach.get_infected.attacker_mover_index = creature_index;
-        if (action_submit(unit_index, &attach)) {
+        if (action_submit(impact_biped_index, &attach)) {
             float minimum = 3.0f;
             float maximum = 5.0f;
             if (creature->creature.ai_state_type == 0) {
@@ -1290,16 +1290,16 @@ bool ai_swarm_creature_handle_attach(long creature_index, long unit_index)
             memset(&infect, 0, sizeof(infect));
             const float &infection_time = _real_random_range(tls_random_seed(), minimum, maximum);
             infect.type = _action_infect;
-            infect.infect.target_mover_index = unit_index;
+            infect.infect.target_mover_index = impact_biped_index;
             infect.infect.ticks = (short)game_seconds_to_ticks_round(infection_time);
             if (action_submit(creature_index, &infect)) {
-                c_dialogue_event event(99, unit_index, creature_index, -1, -1, 0);
+                c_dialogue_event event(99, impact_biped_index, creature_index, -1, -1, 0);
                 ai_dialogue_event(&event);
                 result = true;
             } else {
-                c_motor_task *task = motor_task_find_by_action(unit_index, _action_get_infected);
+                c_motor_task *task = motor_task_find_by_action(impact_biped_index, _action_get_infected);
                 if (task)
-                    motor_system_interrupted(unit_index, task, true);
+                    motor_system_interrupted(impact_biped_index, task, true);
             }
         }
     }
@@ -1307,7 +1307,7 @@ bool ai_swarm_creature_handle_attach(long creature_index, long unit_index)
 }
 
 // @address 0x540178 ?swarm_action_execute_command_script@@YA_NJJPATreal_vector3d@@0@Z
-bool swarm_action_execute_command_script(long swarm_index, long creature_index, real_vector3d *facing, real_vector3d *up)
+bool swarm_action_execute_command_script(long actor_index, long creature_index, real_vector3d *facing_direction, real_vector3d *throttle)
 {
     creature_datum *creature = (creature_datum *)object_get(creature_index);
     bool result = false;
@@ -1315,8 +1315,8 @@ bool swarm_action_execute_command_script(long swarm_index, long creature_index, 
     s_atom_control *command = &state->obey;
     if (state->obey.status == 2) {
         if (command->simple_control_flags & (1 << 2)) {
-            *facing = command->directmovement_vector;
-            *up = *global_forward3d;
+            *facing_direction = command->directmovement_vector;
+            *throttle = *global_forward3d;
             result = true;
         } else if (command->simple_control_flags & (1 << 9)) {
             real_point3d origin;
@@ -1324,14 +1324,14 @@ bool swarm_action_execute_command_script(long swarm_index, long creature_index, 
             object_get_origin(creature_index, &origin);
             ai_vector_from_points3d(&origin, &command->point, &direction);
             if (normalize3d(&direction) > 0.0f) {
-                *facing = direction;
-                *up = *global_forward3d;
+                *facing_direction = direction;
+                *throttle = *global_forward3d;
                 result = true;
             }
         }
     }
     if (!result)
-        *up = *global_zero_vector3d;
+        *throttle = *global_zero_vector3d;
     return result;
 }
 

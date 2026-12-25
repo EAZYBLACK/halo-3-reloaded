@@ -23,12 +23,12 @@
 
 // Index with the top bit (0x8000) set names a static entry in
 // hs_external_globals; otherwise it is an entry of global_scenario's table.
-short hs_global_get_type(short global_index)
+short hs_global_get_type(short designator)
 {
-  if ((global_index & 0x8000) != 0) {
-    return (short)hs_external_globals[global_index & 0x7fff]->type;
+  if ((designator & 0x8000) != 0) {
+    return (short)hs_external_globals[designator & 0x7fff]->type;
   }
-  return ((hs_global_internal *)global_scenario->hs_globals.address)[global_index & 0x7fff].type;
+  return ((hs_global_internal *)global_scenario->hs_globals.address)[designator & 0x7fff].type;
 }
 
 namespace {

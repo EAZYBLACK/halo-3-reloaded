@@ -53,24 +53,24 @@
 
 #include "units/vehicle_type_vtol.h"
 
-__forceinline long object_local_physics_object_get(long index)
+__forceinline long object_local_physics_object_get(long object_index)
 {
-    vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(index, ~0u);
+    vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(object_index, ~0u);
     long result = -1;
     if (object->object.m_physics_flags.test(_object_was_in_local_physics_bit) || object->object.m_physics_flags.test(_object_in_local_physics_bit))
         result = object->object.local_physics_object_index;
     return result;
 }
 
-extern "C" unsigned char vehicle_update_boost(long object_index, unsigned char force)
+extern "C" unsigned char vehicle_update_boost(long vehicle_index, unsigned char force_boost_control)
 {
-    vehicle_datum *object = (vehicle_datum *)object_get(object_index);
+    vehicle_datum *object = (vehicle_datum *)object_get(vehicle_index);
     unit_definition *definition = (unit_definition *)tag_get('vehi', object->object.definition_index);
     unsigned char active;
     unsigned char result;
     unsigned char bit;
     unsigned char rising;
-    if (force || (object->unit.control_flags & 0x800))
+    if (force_boost_control || (object->unit.control_flags & 0x800))
         active = 1;
     else
         active = 0;
@@ -110,11 +110,11 @@ static __forceinline float vehicle_utilities_physics_variable_speed_from_fractio
 
 // 0xf0e68
 float vehicle_update_control_classic(long vehicle_index, const real_vector3d *forward, const real_vector3d *up,
-    float throttle_forward, float throttle_left,
-    const s_vehicle_steering_control_definition *steering_control,
-    const s_vehicle_turning_control_definition *turning_control,
-    const physics_variable_speed *forward_speed, const physics_variable_speed *left_speed,
-    bool reverse, bool force, float *turn_position, float *forward_value, float *left_value)
+    float throttle_speed, float throttle_slide,
+    const s_vehicle_steering_control_definition *steering_definition,
+    const s_vehicle_turning_control_definition *turning_definition,
+    const physics_variable_speed *speed_definition, const physics_variable_speed *slide_definition,
+    bool reverse, bool force_jump, float *turn_position, float *speed, float *slide)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     float dt = game_tick_length();
@@ -131,36 +131,36 @@ float vehicle_update_control_classic(long vehicle_index, const real_vector3d *fo
     float forward_dot = dot_product3d(&vehicle->unit.facing_vector, forward);
     steering_angle = arctangent(dot_product3d(&vehicle->unit.facing_vector, &left), forward_dot);
 
-    if (forward_speed)
+    if (speed_definition)
     {
         if (stopped)
-            physics_variable_speed_update_seek(forward_value, forward_speed, 0.0f, 1.0f, dt);
+            physics_variable_speed_update_seek(speed, speed_definition, 0.0f, 1.0f, dt);
         else
-            physics_variable_speed_update_seek(forward_value, forward_speed,
-                vehicle_utilities_physics_variable_speed_from_fraction(forward_speed, throttle_forward), 1.0f, dt);
+            physics_variable_speed_update_seek(speed, speed_definition,
+                vehicle_utilities_physics_variable_speed_from_fraction(speed_definition, throttle_speed), 1.0f, dt);
     }
-    if (left_speed)
+    if (slide_definition)
     {
         if (stopped)
-            physics_variable_speed_update_seek(left_value, left_speed, 0.0f, 1.0f, dt);
+            physics_variable_speed_update_seek(slide, slide_definition, 0.0f, 1.0f, dt);
         else
             physics_variable_speed_update_seek(
-                left_value, left_speed, vehicle_utilities_physics_variable_speed_from_fraction(left_speed, throttle_left), 1.0f, dt);
+                slide, slide_definition, vehicle_utilities_physics_variable_speed_from_fraction(slide_definition, throttle_slide), 1.0f, dt);
     }
-    if (steering_control)
+    if (steering_definition)
     {
         // match: 0x100d30: pi spelled as a literal; the real_math.h k_pi constant reloads -pi at each PIN instead of holding it
         steering_angle = PIN(steering_angle, -3.14159265359f, 3.14159265359f);
-        float fraction = fabs(steering_angle / steering_control->overdampen_cusp);
+        float fraction = fabs(steering_angle / steering_definition->overdampen_cusp);
         float sign = steering_angle >= 0.0f ? 1.0f : -1.0f;
-        steering_angle = sign * steering_control->overdampen_cusp * pow(fraction, steering_control->overdampen_exponent);
+        steering_angle = sign * steering_definition->overdampen_cusp * pow(fraction, steering_definition->overdampen_exponent);
         // match: 0x100d30: as above
         steering_angle = PIN(steering_angle, -3.14159265359f, 3.14159265359f);
     }
-    if (turning_control)
+    if (turning_definition)
     {
         float target = reverse ? -steering_angle : steering_angle;
-        physics_variable_position_update_seek(turn_position, &turning_control->turn, false, target, turning_control->turn_rate, dt);
+        physics_variable_position_update_seek(turn_position, &turning_definition->turn, false, target, turning_definition->turn_rate, dt);
     }
     return steering_angle;
 }
@@ -250,7 +250,7 @@ void vehicle_degrade_variable(float *variable)
         *variable *= decay;
 }
 
-void vehicle_scale_gravity_for_friction_point_vehicle(long vehicle_index, const real_vector3d *normal, real_vector3d *gravity, float scale)
+void vehicle_scale_gravity_for_friction_point_vehicle(long vehicle_index, const real_vector3d *normal, real_vector3d *gravity_acceleration, float scale)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, 2);
     vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
@@ -264,34 +264,34 @@ void vehicle_scale_gravity_for_friction_point_vehicle(long vehicle_index, const 
         }
         if (count > definition->havok_vehicle_physics.friction_points.count >> 1)
         {
-            float dot = dot_product3d(gravity, normal);
+            float dot = dot_product3d(gravity_acceleration, normal);
             if (dot < 0.0f)
             {
                 real_vector3d vertical;
                 real_vector3d horizontal;
                 scale_vector3d(&vehicle->object.up, dot, &vertical);
-                subtract_vectors3d(gravity, &vertical, &horizontal);
+                subtract_vectors3d(gravity_acceleration, &vertical, &horizontal);
                 scale_vector3d(&horizontal, scale, &horizontal);
-                add_vectors3d(&horizontal, &vertical, gravity);
+                add_vectors3d(&horizontal, &vertical, gravity_acceleration);
             }
         }
     }
 }
 
-real_vector3d *vehicle_compute_acceleration(const real_vector3d *a, const real_vector3d *b, float maximum, float minimum, real_vector3d *result, float dt)
+real_vector3d *vehicle_compute_acceleration(const real_vector3d *current_velocity, const real_vector3d *desired_velocity, float maximum_acceleration, float maximum_deceleration, real_vector3d *acceleration, float dt)
 {
-    subtract_vectors3d(b, a, result);
-    scale_vector3d(result, 1.0f / dt, result);
-    float dot = dot_product3d(result, b);
+    subtract_vectors3d(desired_velocity, current_velocity, acceleration);
+    scale_vector3d(acceleration, 1.0f / dt, acceleration);
+    float dot = dot_product3d(acceleration, desired_velocity);
     if (dot > 0.0001f)
     {
-        float t = dot * dot / magnitude_squared3d(result) / magnitude_squared3d(b);
-        maximum = minimum + t * (maximum - minimum);
+        float t = dot * dot / magnitude_squared3d(acceleration) / magnitude_squared3d(desired_velocity);
+        maximum_acceleration = maximum_deceleration + t * (maximum_acceleration - maximum_deceleration);
     }
     else
-        maximum = minimum;
-    limit3d(result, maximum);
-    return result;
+        maximum_acceleration = maximum_deceleration;
+    limit3d(acceleration, maximum_acceleration);
+    return acceleration;
 }
 
 float vehicle_compute_throttle1d(long vehicle_index)
@@ -305,13 +305,13 @@ float vehicle_compute_throttle1d(long vehicle_index)
   return throttle1d;
 }
 
-void c_vehicle_stop_counter::update(long vehicle_index, float throttle, bool force)
+void c_vehicle_stop_counter::update(long vehicle_index, float throttle, bool is_braking)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     vehicle_definition *definition =
         (vehicle_definition *)tag_get('vehi', vehicle->object.definition_index);
     bool throttling = (throttle < 0.0f ? -throttle : throttle) > 0.001f;
-    if ((!throttling || force) && vehicle->vehicle.slipping_wheels_bit_vector != (1 << definition->havok_vehicle_physics.friction_points.count) - 1
+    if ((!throttling || is_braking) && vehicle->vehicle.slipping_wheels_bit_vector != (1 << definition->havok_vehicle_physics.friction_points.count) - 1
         && magnitude_squared3d(&vehicle->object.translational_velocity) <= 3.0625f)
         m_stop_ticks = (unsigned char)MIN(m_stop_ticks + 1, 254);
     else
@@ -438,18 +438,18 @@ extern "C" bool vehicle_has_element_value(long object_index, long element_value)
 }
 
 // @address 0x37cc88 ?vehicle_calculate_turning_torque@@YAXPBUs_havok_vehicle_physics_instance@@PBTreal_vector3d@@PAT2@_NMMM@Z
-void vehicle_calculate_turning_torque(const s_havok_vehicle_physics_instance *physics, const real_vector3d *direction,
-    real_vector3d *torque, bool airborne, float scale, float throttle, float turning)
+void vehicle_calculate_turning_torque(const s_havok_vehicle_physics_instance *instance, const real_vector3d *angular_velocity,
+    real_vector3d *torque, bool oversized_turning_style, float torque_scale, float hover, float steering)
 {
-    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(physics->vehicle_index, 2);
+    vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(instance->vehicle_index, 2);
     float dt = game_tick_length();
-    if (throttle > 0.0f) {
+    if (hover > 0.0f) {
         float angular_speed;
         float angular_acceleration;
-        float turning_amount = turning;
-        if (!airborne) {
+        float turning_amount = steering;
+        if (!oversized_turning_style) {
             angular_acceleration = 4.712389f;
-            angular_speed = (dot_product3d(direction, &vehicle->object.up) + direction->k) * 0.5f;
+            angular_speed = (dot_product3d(angular_velocity, &vehicle->object.up) + angular_velocity->k) * 0.5f;
             if ((turning_amount > 0.0f) != (angular_speed > 0.0f)) {
                 float multiplier = 8.0f;
                 float min_speed = 0.7853982f;
@@ -471,7 +471,7 @@ void vehicle_calculate_turning_torque(const s_havok_vehicle_physics_instance *ph
                 desired_speed = 0.5f * turning_amount / dt;
         }
         float acceleration = PIN((desired_speed - angular_speed) / dt, -angular_acceleration, angular_acceleration);
-        float force = physics->inertia_tensor.up.k * acceleration;
-        point_from_line3d(torque, &vehicle->object.up, scale * force * throttle, torque);
+        float force = instance->inertia_tensor.up.k * acceleration;
+        point_from_line3d(torque, &vehicle->object.up, torque_scale * force * hover, torque);
     }
 }

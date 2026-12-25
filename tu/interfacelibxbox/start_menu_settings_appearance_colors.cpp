@@ -189,60 +189,60 @@ c_gui_list_item_widget *c_start_menu_settings_appearance_colors::create_list_ite
 
 // 0x4bd3f0
 // @address 0x4d51a8 parse_xml_armor1
-extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long count)
+extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, count, _appearance_color_primary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_primary);
 }
 
 // 0x4bd400
 // @address 0x4d51b8 parse_xml_armor2
-extern "C" bool parse_xml_armor2(void *context, wchar_t *buffer, long count)
+extern "C" bool parse_xml_armor2(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, count, _appearance_color_secondary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_secondary);
 }
 
 // 0x4bd410
 // @address 0x4d51c8 parse_xml_armor3
-extern "C" bool parse_xml_armor3(void *context, wchar_t *buffer, long count)
+extern "C" bool parse_xml_armor3(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, count, _appearance_color_tertiary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_tertiary);
 }
 
 // 0x4bd420
 // @address 0x4d51d8 parse_xml_emblem1
-extern "C" bool parse_xml_emblem1(void *context, wchar_t *buffer, long count)
+extern "C" bool parse_xml_emblem1(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, count, _appearance_color_emblem_primary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem_primary);
 }
 
 // 0x4bd430
 // @address 0x4d51e8 parse_xml_emblem2
-extern "C" bool parse_xml_emblem2(void *context, wchar_t *buffer, long count)
+extern "C" bool parse_xml_emblem2(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, count, _appearance_color_emblem_secondary);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem_secondary);
 }
 
 // 0x4bd440
 // @address 0x4d51f8 parse_xml_emblem3
-extern "C" bool parse_xml_emblem3(void *context, wchar_t *buffer, long count)
+extern "C" bool parse_xml_emblem3(void *context, wchar_t *buffer, long buffer_length)
 {
-    return parse_xml_color(context, buffer, count, _appearance_color_emblem_background);
+    return parse_xml_color(context, buffer, buffer_length, _appearance_color_emblem_background);
 }
 
 // 0x4bd450
 // @address 0x4d5208 parse_xml_color
-extern "C" bool parse_xml_color(void *context, wchar_t *buffer, long count, int widget_name)
+extern "C" bool parse_xml_color(void *screen_widget, wchar_t *buffer, long buffer_length, int list_name)
 {
     bool result = false;
-    c_gui_screen_widget *screen = (c_gui_screen_widget *)context;
-    c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, widget_name);
+    c_gui_screen_widget *screen = (c_gui_screen_widget *)screen_widget;
+    c_gui_list_widget *list = (c_gui_list_widget *)screen->get_child_widget(_gui_list_widget, list_name);
     if (list != 0)
     {
         long focused_item = list->m_focused_item_index;
 #if !defined(_XBOX) || defined(__clang__)
-        if (count > 0 && extended_player_color(swatch_color(focused_item))) {
+        if (buffer_length > 0 && extended_player_color(swatch_color(focused_item))) {
             ustrnzcpy(buffer, focused_item == k_player_black ? L"Jet Black" :
-                swatch_color(focused_item) == k_mode_black ? L"Black" : L"Zombie", count);
+                swatch_color(focused_item) == k_mode_black ? L"Black" : L"Zombie", buffer_length);
             return true;
         }
 #endif
@@ -269,8 +269,8 @@ extern "C" bool parse_xml_color(void *context, wchar_t *buffer, long count, int 
                 c_static_wchar_string<1024> string;
                 if (screen->get_string_by_string_id(string_id, &string))
                 {
-                    long size = count;
-                    if ((unsigned long)count > 0x400)
+                    long size = buffer_length;
+                    if ((unsigned long)buffer_length > 0x400)
                         size = 0x400;
                     ustrnzcpy(buffer, string.m_string, size);
                     result = true;
@@ -284,7 +284,7 @@ extern "C" bool parse_xml_color(void *context, wchar_t *buffer, long count, int 
 
 
 // @address 0x4d6360 ?submenu_invoked@c_start_menu_settings_camera@@UAAXPAVc_gui_list_widget@@@Z
-void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *list_widget)
+void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index index = get_any_responding_controller();
     if ((unsigned long)index > 3)
@@ -293,7 +293,7 @@ void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *list_widge
         return;
     c_player_profile_interface *profile = controller_get(index)->get_player_profile_interface();
     long value;
-    switch (list_widget->m_name - _start_menu_string_camera_horizontal_inversion) {
+    switch (submenu_widget->m_name - _start_menu_string_camera_horizontal_inversion) {
     case 0: value = profile->m_camera.attached_horizontal; break;
     case 1: value = profile->m_camera.panning; break;
     case 2: value = profile->m_camera.look_sensitivity; break;
@@ -302,7 +302,7 @@ void c_start_menu_settings_camera::submenu_invoked(c_gui_list_widget *list_widge
     default: return;
     }
     if (value != -1)
-        list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
 }
 
 // 0x4bd5f8
@@ -321,7 +321,7 @@ void c_start_menu_settings_camera::initialize()
 }
 
 // @address 0x4d6428 parse_xml_camera_setting_description
-extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *buffer, long buffer_length)
 {
     c_gui_screen_widget *screen = (c_gui_screen_widget *)context;
     bool success = false;
@@ -384,10 +384,10 @@ extern "C" bool parse_xml_camera_setting_description(void *context, wchar_t *out
             c_static_wchar_string<1024> text;
             if (screen->get_string_by_string_id(value, &text))
             {
-                long count = capacity;
-                if ((unsigned long)capacity > 1024)
+                long count = buffer_length;
+                if ((unsigned long)buffer_length > 1024)
                     count = 1024;
-                ustrnzcpy(output, text.m_string, count);
+                ustrnzcpy(buffer, text.m_string, count);
                 success = true;
             }
         }
@@ -453,12 +453,12 @@ void c_start_menu_settings_appearance_colors::update_model_widget()
                 s_player_appearance appearance;
                 c_player_profile_interface *profile = controller_get(get_any_responding_controller())->get_player_profile_interface();
                 profile->get_player_appearance(&appearance);
-                appearance.change_colors[0] = (signed char)start_menu_settings_appearance_colors_color_index(primary);
-                appearance.change_colors[1] = (signed char)start_menu_settings_appearance_colors_color_index(secondary);
-                appearance.change_colors[2] = (signed char)start_menu_settings_appearance_colors_color_index(tertiary);
-                appearance.primary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_primary);
-                appearance.secondary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_secondary);
-                appearance.background_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_background);
+                appearance.change_color_index[0] = (signed char)start_menu_settings_appearance_colors_color_index(primary);
+                appearance.change_color_index[1] = (signed char)start_menu_settings_appearance_colors_color_index(secondary);
+                appearance.change_color_index[2] = (signed char)start_menu_settings_appearance_colors_color_index(tertiary);
+                appearance.emblem_info.primary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_primary);
+                appearance.emblem_info.secondary_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_secondary);
+                appearance.emblem_info.background_color_index = (signed char)start_menu_settings_appearance_colors_color_index(emblem_background);
                 ((c_gui_model_widget *)model)->set_player_appearance(&appearance, -1);
             }
         }

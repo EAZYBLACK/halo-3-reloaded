@@ -56,7 +56,7 @@ struct s_game_engine_request_boot_player_event_data { long booted_player_index,b
 
 
 struct s_game_engine_state_data;
-static __forceinline void game_engine_globals_set_gamestate_index(long index) { tls_game_engine_globals()->game_engine_gamestate_index=index; }
+static __forceinline void game_engine_globals_set_gamestate_index(long gamestate_index) { tls_game_engine_globals()->game_engine_gamestate_index=gamestate_index; }
 
 
 
@@ -90,13 +90,13 @@ void c_simulation_game_engine_event_definition::prepare_event_data_for_gameworld
 }
 
 s_simulation_event_requirements c_simulation_game_engine_event_definition::gather_requirements_data(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 0;
     requirements.reference_delays_entity_deletion = false;
-    requirements.can_be_transmitted = c_simulation_game_engine_event_definition::event_can_be_transmitted(event, telemetry);
-    requirements.minimum_required_bits = c_simulation_game_engine_event_definition::minimum_required_bits(event, telemetry);
+    requirements.can_be_transmitted = c_simulation_game_engine_event_definition::event_can_be_transmitted(event, telemetry_data);
+    requirements.minimum_required_bits = c_simulation_game_engine_event_definition::minimum_required_bits(event, telemetry_data);
     return requirements;
 }
 
@@ -111,7 +111,7 @@ const char *c_simulation_game_engine_request_boot_player_event_definition::event
 }
 
 s_simulation_event_requirements c_simulation_game_engine_request_boot_player_event_definition::gather_requirements_data(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 0;
@@ -207,12 +207,12 @@ bool c_simulation_game_engine_globals_definition::update_game_entity(
 
 }
 
-bool c_simulation_game_engine_globals_definition::promote_game_entity_to_authority(long index) {
+bool c_simulation_game_engine_globals_definition::promote_game_entity_to_authority(long gamestate_index) {
  bool success=false;
- if(gameworld_attachment_valid(index)) {
+ if(gameworld_attachment_valid(gamestate_index)) {
   long type=game_engine_globals_get_simulation_entity_type();
   if(entity_type()==type) {
-   game_engine_globals_set_gamestate_index(index);
+   game_engine_globals_set_gamestate_index(gamestate_index);
    success=true;
   }
  }
@@ -222,13 +222,13 @@ bool c_simulation_game_engine_globals_definition::promote_game_entity_to_authori
 /* Formats the "player creation" debug line with the object's relevance. */
 // @address 0x4526b0 ?write_creation_description_to_string@c_simulation_game_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
 void c_simulation_game_engine_globals_definition::write_creation_description_to_string(
-    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, long buffer_length, char *buffer)
 {
   float relevance;
 
   relevance = 0.0f;
-  simulation_calculate_entity_creation_priority(entity, telemetry, &relevance);
-  csnzprintf(buffer, buffer_size, "game engine global creation: relevance=%5.3f", relevance);
+  simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
+  csnzprintf(buffer, buffer_length, "game engine global creation: relevance=%5.3f", relevance);
 }
 
 /* WARNING: Function: __savegprlr_27 replaced with injection: __savegprlr_27 */
@@ -239,14 +239,14 @@ bool c_simulation_game_engine_globals_definition::create_game_entity(
     long creation_data_size,
     const void *creation_data,
     unsigned long initial_update_mask,
-    long state_data_size,
+    long initial_state_data_size,
     const void *initial_state_data)
 {
     game_engine_globals_get_simulation_entity_type();
     entity_type();
     game_engine_globals_set_gamestate_index(assigned_gamestate_index);
     if (initial_update_mask != 0)
-        game_engine_globals_apply_simulation_update(initial_update_mask, state_data_size, initial_state_data);
+        game_engine_globals_apply_simulation_update(initial_update_mask, initial_state_data_size, initial_state_data);
     return true;
 
 }
@@ -328,7 +328,7 @@ long c_simulation_game_engine_globals_definition::global_update_minimum_required
 
 void c_simulation_game_engine_globals_definition::global_update_write_description_to_string(
     const s_entity_update_data *update_data,
-    long buffer_size,
+    long buffer_length,
     char *description_buffer)
 
 {
@@ -358,12 +358,12 @@ void c_simulation_game_engine_globals_definition::global_update_write_descriptio
 }
 
 
-bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned long update_mask, unsigned long *updated_mask,
-    const s_game_engine_state_data *state_data, c_bitstream *packet, long maximum_bits)
+bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned long update_mask, unsigned long *update_mask_written,
+    const s_game_engine_state_data *state_data, c_bitstream *packet, long must_leave_space_bits)
 {
     c_entity_update_encode_helper helper;
     bool result = false;
-    if (helper.make_room_for_update(packet, maximum_bits, 0, 6, update_mask)) {
+    if (helper.make_room_for_update(packet, must_leave_space_bits, 0, 6, update_mask)) {
         if (helper.write_component_header(0, "team-mapping-exists")) {
             packet->write_integer("initial-teams", state_data->initial_teams, 8);
             packet->write_integer("valid-designators", state_data->valid_team_designators, 9);
@@ -393,71 +393,71 @@ bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned 
         if (helper.write_component_header(5, "round-timer-exists"))
             packet->write_integer("round-timer", state_data->round_timer + 1, 16);
         helper.finish_component();
-        helper.finish_update(updated_mask);
+        helper.finish_update(update_mask_written);
         result = true;
     }
     return result;
 }
 
-static __forceinline long simulation_game_engine_globals_read_signed_integer(c_bitstream *packet, const char *name, long bits)
+static __forceinline long simulation_game_engine_globals_read_signed_integer(c_bitstream *packet, const char *debug_string, long size_in_bits)
 {
-    unsigned long value = packet->read_integer(name, bits);
-    if (bits < 32 && (value & (1 << (bits - 1))) != 0)
+    unsigned long value = packet->read_integer(debug_string, size_in_bits);
+    if (size_in_bits < 32 && (value & (1 << (size_in_bits - 1))) != 0)
     {
-        long sign_extension = ~((1i64 << bits) - 1);
+        long sign_extension = ~((1i64 << size_in_bits) - 1);
         value |= sign_extension;
     }
     return value;
 }
 
 bool c_simulation_game_engine_globals_definition::global_update_decode(unsigned long *update_mask,
-    s_game_engine_state_data *state, c_bitstream *packet)
+    s_game_engine_state_data *state_data, c_bitstream *packet)
 {
     unsigned long decoded_mask = 0;
     bool result = true;
     if (packet->read_bool("team-mapping-exists"))
     {
-        state->initial_teams = (unsigned short)packet->read_integer("initial-teams", 8);
-        state->valid_team_designators = (unsigned short)packet->read_integer("valid-designators", 9);
-        state->valid_teams = (unsigned short)packet->read_integer("valid-teams", 8);
-        state->active_teams = (unsigned short)packet->read_integer("active-teams", 8);
-        state->ever_active_teams = (unsigned short)packet->read_integer("ever-active-teams", 8);
+        state_data->initial_teams = (unsigned short)packet->read_integer("initial-teams", 8);
+        state_data->valid_team_designators = (unsigned short)packet->read_integer("valid-designators", 9);
+        state_data->valid_teams = (unsigned short)packet->read_integer("valid-teams", 8);
+        state_data->active_teams = (unsigned short)packet->read_integer("active-teams", 8);
+        state_data->ever_active_teams = (unsigned short)packet->read_integer("ever-active-teams", 8);
         for (long designator_index = 0; designator_index < 9; ++designator_index)
         {
-            if ((state->valid_team_designators & (1 << designator_index)) != 0)
+            if ((state_data->valid_team_designators & (1 << designator_index)) != 0)
             {
-                state->team_designator_to_team_index[designator_index] = (short)(packet->read_integer("team-designator-to-team-index", 4) - 1);
-                result = result && state->team_designator_to_team_index[designator_index] >= 0 && state->team_designator_to_team_index[designator_index] < 8;
+                state_data->team_designator_to_team_index[designator_index] = (short)(packet->read_integer("team-designator-to-team-index", 4) - 1);
+                result = result && state_data->team_designator_to_team_index[designator_index] >= 0 && state_data->team_designator_to_team_index[designator_index] < 8;
             }
             else
-                state->team_designator_to_team_index[designator_index] = -1;
+                state_data->team_designator_to_team_index[designator_index] = -1;
         }
         decoded_mask |= 1;
     }
     if (packet->read_bool("shared-team-lives-exists"))
     {
         for (long team_index = 0; team_index < 8; ++team_index)
-            state->shared_team_lives[team_index] = (signed char)simulation_game_engine_globals_read_signed_integer(packet, "shared-team-lives", 8);
+            state_data->shared_team_lives[team_index] = (signed char)simulation_game_engine_globals_read_signed_integer(packet, "shared-team-lives", 8);
         decoded_mask |= 2;
     }
     if (packet->read_bool("current-state-exists"))
     {
-        state->current_state = (unsigned char)packet->read_integer("current-state", 3);
+        state_data->current_state = (unsigned char)packet->read_integer("current-state", 3);
         decoded_mask |= 4;
     }
     if (packet->read_bool("game-finished-exists"))
     {
-        state->game_finished = packet->read_bool("game-finished");
+        state_data->game_finished = packet->read_bool("game-finished");
         decoded_mask |= 8;
     }
     if (packet->read_bool("current-round-exists"))
     {
-        state->round_index = (short)packet->read_integer("current-round", 5);
+        state_data->round_index = (short)packet->read_integer("current-round", 5);
         decoded_mask |= 16;
     }
     if (packet->read_bool("round-timer-exists"))
     {
-        state->round_timer = (short)(packet->read_integer("round-timer", 16) - 1);
+        state_data->round_timer = (short)(packet->read_integer("round-timer", 16) - 1);
         decoded_mask |= 32;
     }
     *update_mask |= decoded_mask;
@@ -470,21 +470,21 @@ long c_simulation_game_engine_event_definition::payload_size()
 }
 
 bool c_simulation_game_engine_event_definition::event_can_be_transmitted(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
   const s_game_engine_event_data *definition = (const s_game_engine_event_data *)event->get_payload_data();
   bool result = true;
   if (definition->audience_player_index != -1)
-    result = result && (telemetry->player_acknowledged_mask & (1 << definition->audience_player_index)) != 0;
+    result = result && (telemetry_data->player_acknowledged_mask & (1 << definition->audience_player_index)) != 0;
   if (definition->cause_player_index != -1)
-    result = result && (telemetry->player_acknowledged_mask & (1 << definition->cause_player_index)) != 0;
+    result = result && (telemetry_data->player_acknowledged_mask & (1 << definition->cause_player_index)) != 0;
   if (definition->effect_player_index != -1)
-    result = result && (telemetry->player_acknowledged_mask & (1 << definition->effect_player_index)) != 0;
+    result = result && (telemetry_data->player_acknowledged_mask & (1 << definition->effect_player_index)) != 0;
   return result;
 }
 
 long c_simulation_game_engine_event_definition::minimum_required_bits(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data)
 {
     const s_game_engine_event_data *event_data = (const s_game_engine_event_data *)event->get_payload_data();
 
@@ -508,14 +508,14 @@ long c_simulation_game_engine_event_definition::minimum_required_bits(
 }
 
 float c_simulation_game_engine_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
     const s_game_engine_event_data *payload = (const s_game_engine_event_data *)event->get_payload_data();
     float result = real_constant_pool_zero();
     int index = 0;
-    int count = telemetry->number_of_players;
+    int count = telemetry_data->number_of_players;
     if (count > 0) {
-        const s_simulation_view_player_telemetry_data *record = telemetry->players;
+        const s_simulation_view_player_telemetry_data *record = telemetry_data->players;
         do {
             int entity_reference = record->absolute_player_index;
             if (entity_reference == payload->cause_player_index ||
@@ -532,12 +532,12 @@ float c_simulation_game_engine_event_definition::calculate_relevance(const c_rep
 
 // @address 0x453010 ?write_description_to_string@c_simulation_game_engine_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_game_engine_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "game engine");
+    csnzprintf(buffer, buffer_length, "game engine");
 }
 
-void c_simulation_game_engine_event_definition::event_payload_encode(long event_payload_size, const void *payload, c_bitstream *output_packet, bool unknown)
+void c_simulation_game_engine_event_definition::event_payload_encode(long event_payload_size, const void *payload, c_bitstream *output_packet, bool encode_for_network)
 {
   const s_game_engine_event_data *event_payload = (const s_game_engine_event_data *)payload;
   unsigned int value;
@@ -578,7 +578,7 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
   return;
 }
 
-bool c_simulation_game_engine_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool force)
+bool c_simulation_game_engine_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_game_engine_event_data *event = static_cast<s_game_engine_event_data *>(payload);
     event->event_type = packet->read_integer("event-type", 4);
@@ -650,23 +650,23 @@ bool c_simulation_game_engine_event_definition::apply_game_event(
 
 // @address 0x4534f0 ?calculate_relevance@c_simulation_game_engine_request_boot_player_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_game_engine_request_boot_player_event_definition::calculate_relevance(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
     return 0.8f;
 }
 
 // @address 0x453500 ?write_description_to_string@c_simulation_game_engine_request_boot_player_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_game_engine_request_boot_player_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "game engine request boot player");
+    csnzprintf(buffer, buffer_length, "game engine request boot player");
 }
 
 void c_simulation_game_engine_request_boot_player_event_definition::event_payload_encode(
     long payload_size,
     const void *payload,
     c_bitstream *encode_packet,
-    bool unknown)
+    bool encode_for_network)
 {
   const unsigned int *boot_player_payload = (const unsigned int *)payload;
   unsigned int value;
@@ -680,7 +680,7 @@ bool c_simulation_game_engine_request_boot_player_event_definition::event_payloa
     long boot_payload_size,
     void *payload,
     c_bitstream *incoming_packet,
-    bool unknown)
+    bool decode_for_network)
 {
   unsigned int *boot_payload = (unsigned int *)payload;
   unsigned int value;
@@ -693,7 +693,7 @@ bool c_simulation_game_engine_request_boot_player_event_definition::event_payloa
 }
 
 bool c_simulation_game_engine_request_boot_player_event_definition::apply_game_event(
-    long reference_count, const long *references, long payload_size, const void *payload)
+    long reference_gamestate_count, const long *gamestate_indices, long payload_size, const void *payload)
 {
     const s_game_engine_request_boot_player_event_data *event_data=(const s_game_engine_request_boot_player_event_data *)payload;
     long booted_index=-1;

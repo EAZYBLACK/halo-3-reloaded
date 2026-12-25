@@ -66,16 +66,16 @@ float structure_audibility_get_distance(s_structure_cluster_mapping *mapping, un
 }
 
 // @address 0x137a20 structure_get_cluster_distance
-extern "C" float structure_get_cluster_distance(const structure_bsp *structure, int a, int b)
+extern "C" float structure_get_cluster_distance(const structure_bsp *structure, int start_cluster_index, int end_cluster_index)
 {
     float result = 0.0f;
-    float unset = a != b ? 255.0f : 0.0f;
-    if (a == b) return unset;
+    float unset = start_cluster_index != end_cluster_index ? 255.0f : 0.0f;
+    if (start_cluster_index == end_cluster_index) return unset;
     if (structure_audibility_is_valid(structure)) {
         const structure_audibility *audibility =
             static_cast<const structure_audibility *>(structure->audibility.address);
-        int lower = a > b ? b : a;
-        int upper = a > b ? a : b;
+        int lower = start_cluster_index > end_cluster_index ? end_cluster_index : start_cluster_index;
+        int upper = start_cluster_index > end_cluster_index ? start_cluster_index : end_cluster_index;
         unsigned char value = static_cast<const unsigned char *>(audibility->cluster_distances.address)
             [(structure->clusters.count - 1) * lower - (lower + 1) * lower / 2 + upper - 1];
         if (value != 0) {

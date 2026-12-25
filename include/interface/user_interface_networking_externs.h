@@ -10,7 +10,7 @@ struct s_gui_single_game_setup_storage;
 class c_gui_queued_error;
 enum e_controller_index;
 
-extern "C" unsigned char user_interface_global_string_get(int handle, unsigned short *out);
+extern "C" unsigned char user_interface_global_string_get(int handle, unsigned short *text);
 extern "C" void gui_pregame_setup_manager_save_game_setup(long game_mode, const s_gui_game_setup_storage *previous_storage, s_gui_single_game_setup_storage *out_storage);
 extern "C" unsigned char network_squad_session_set_campaign_active_primary_skulls(int);
 extern "C" unsigned char network_squad_session_set_campaign_active_secondary_skulls(int);

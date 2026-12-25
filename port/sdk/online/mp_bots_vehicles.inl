@@ -647,9 +647,9 @@ static void veh_scan(long now_tick)
         if (v.type == _vehicle_type_human_tank || v.type == _vehicle_type_mantis) {
             v.drive = 3;
         } else if (v.type == _vehicle_type_alien_scout) {
-            const vehicle_type_alien_scout_handling *h =
-                vd ? (const vehicle_type_alien_scout_handling *)vd->alien_scout.address : 0;
-            v.drive = (h && h->control_type == 4) ? 2 : 3;
+            const s_vehicle_alien_scout_definition *h =
+                vd ? (const s_vehicle_alien_scout_definition *)vd->alien_scout.address : 0;
+            v.drive = (h && h->specific_type == 4) ? 2 : 3;
         }
         v.side = -1;
         v.driver = NONE;

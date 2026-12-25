@@ -67,46 +67,46 @@
 
 
 namespace {
-static __forceinline void cs_look(long actor_index, long script_index, bool aiming, long target_index)
+static __forceinline void cs_look(long actor_index, long cs_index, bool look, long target_index)
 {
-  if (script_index != -1) {
-    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-    script->look_at_target = aiming;
-    if (aiming) {
+  if (cs_index != -1) {
+    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+    script->look_at_target = look;
+    if (look) {
       script->look_target.type = 2;
       script->look_target.index = target_index;
     }
   }
 }
-static __forceinline void cs_look_object(long actor_index, long script_index, bool aiming, long target_index)
+static __forceinline void cs_look_object(long actor_index, long cs_index, bool look, long object_index)
 {
-  if (script_index != -1) {
-    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-    script->look_at_target = aiming;
-    if (aiming) {
+  if (cs_index != -1) {
+    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+    script->look_at_target = look;
+    if (look) {
       script->look_target.type = 1;
-      script->look_target.index = target_index;
+      script->look_target.index = object_index;
     }
   }
 }
 }
 
 
-void cs_approach(long actor_index, long script_index, bool active, long target_index,
-                 float distance, float stop_distance, float max_distance)
+void cs_approach(long actor_index, long cs_index, bool blocking, long object_index,
+                 float distance, float max_distance, float follow_distance)
 {
-    if (script_index != -1)
+    if (cs_index != -1)
     {
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-        cs_initialize_command(script_index, _ai_atom_approach, active);
-        cs_approach_reset(script_index);
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+        cs_initialize_command(cs_index, _ai_atom_approach, blocking);
+        cs_approach_reset(cs_index);
         script->approach_pending = true;
-        script->approach_object_index = target_index;
+        script->approach_object_index = object_index;
         script->approach_distance_sq = distance * distance;
-        script->approach_max_distance_sq = stop_distance * stop_distance;
-        script->approach_follow_distance_sq = max_distance * max_distance;
-        if (target_index != -1)
-            cs_face_object(actor_index, script_index, true, target_index);
+        script->approach_max_distance_sq = max_distance * max_distance;
+        script->approach_follow_distance_sq = follow_distance * follow_distance;
+        if (object_index != -1)
+            cs_face_object(actor_index, cs_index, true, object_index);
     }
 }
 
@@ -141,28 +141,28 @@ static __forceinline void ai_atom_scripting_action_clear(c_ai_action *action)
     action->m_alignment.clear();
 }
 
-static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *action, const c_ai_direction *direction, long animation)
+static __forceinline void ai_atom_scripting_action_setup_animation(c_ai_action *action, const c_ai_direction *alignment, long animation_name)
 {
     action->m_ai_action = 5;
     action->m_point_valid = false;
-    if (direction)
-        action->m_alignment = *direction;
+    if (alignment)
+        action->m_alignment = *alignment;
     else
         action->m_alignment.clear();
-    action->m_animation_name = animation;
+    action->m_animation_name = animation_name;
 }
 
-void cs_action_internal(long actor_index, long command_index, bool active, const c_ai_direction *direction, short animation_index)
+void cs_action_internal(long actor_index, long cs_index, bool blocking, const c_ai_direction *direction, short action_index)
 {
     if (actor_index != -1 && direction->direction_type != -1)
     {
-        if (animation_index >= 0 && animation_index < 21)
+        if (action_index >= 0 && action_index < 21)
         {
-            long animation = k_cs_custom_animation_impulses[animation_index];
+            long animation = k_cs_custom_animation_impulses[action_index];
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             ai_atom_scripting_action_clear(&actor->actions);
             ai_atom_scripting_action_setup_animation(&actor->actions, direction, animation);
-            cs_initialize_command(command_index, _ai_atom_action, active);
+            cs_initialize_command(cs_index, _ai_atom_action, blocking);
         }
     }
 }
@@ -174,12 +174,12 @@ static __forceinline void ai_atom_scripting_action_request_clear(action_request 
 }
 
 // 0x512e60 cs_look_player
-void cs_look_player(long actor_index, long script_index, bool looking)
+void cs_look_player(long actor_index, long cs_index, bool look)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-        if (looking)
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+        if (look)
         {
             long player_unit = cs_find_player_unit(actor_index);
             if (player_unit != -1)
@@ -200,29 +200,29 @@ void cs_look_player(long actor_index, long script_index, bool looking)
     }
 }
 
-void cs_aim(long actor_index, long script_index, bool aiming, long target_index)
+void cs_aim(long actor_index, long cs_index, bool aim, long target_index)
 {
-  if (script_index != -1) {
-    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-    script->aim_at_target = aiming;
-    if (aiming) {
+  if (cs_index != -1) {
+    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+    script->aim_at_target = aim;
+    if (aim) {
       script->aim_target.type = 2;
       script->aim_target.index = target_index;
       script->face_at_target = 0;
       script->face_exactly = 0;
       script->face_lower_weapon = 0;
     }
-    cs_look(actor_index, script_index, aiming, target_index);
+    cs_look(actor_index, cs_index, aim, target_index);
   }
 }
 
 // 0x512f58 cs_aim_player
-void cs_aim_player(long actor_index, long script_index, bool aiming)
+void cs_aim_player(long actor_index, long cs_index, bool aim)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-        if (aiming)
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+        if (aim)
         {
             long player_unit = cs_find_player_unit(actor_index);
             if (player_unit != -1)
@@ -232,48 +232,48 @@ void cs_aim_player(long actor_index, long script_index, bool aiming)
                 script->aim_target.index = player_unit;
                 script->aim_at_target = 1;
                 script->aim_target.type = 1;
-                cs_look_object(actor_index, script_index, true, player_unit);
+                cs_look_object(actor_index, cs_index, true, player_unit);
                 script->face_lower_weapon = 0;
             }
             else
             {
                 script->aim_at_target = 0;
-                cs_look_object(actor_index, script_index, false, -1);
+                cs_look_object(actor_index, cs_index, false, -1);
             }
         }
         else
         {
             script->aim_at_target = 0;
-            cs_look_object(actor_index, script_index, false, -1);
+            cs_look_object(actor_index, cs_index, false, -1);
         }
     }
 }
 
-void cs_aim_object(long actor_index, long script_index, bool aiming, long target_index)
+void cs_aim_object(long actor_index, long cs_index, bool aim, long object_index)
 {
-  if (script_index != -1) {
-    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-    script->aim_at_target = aiming;
-    if (aiming) {
+  if (cs_index != -1) {
+    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+    script->aim_at_target = aim;
+    if (aim) {
       script->look_at_target = 0;
       script->aim_target.type = 1;
-      script->aim_target.index = target_index;
+      script->aim_target.index = object_index;
       script->face_at_target = 0;
       script->face_exactly = 0;
       script->face_lower_weapon = 0;
     }
-    cs_look_object(actor_index, script_index, aiming, target_index);
+    cs_look_object(actor_index, cs_index, aim, object_index);
   }
 }
 
 // @address 0x52cec0 cs_face
-void cs_face(long actor_index, long script_index, bool facing, long target_index)
+void cs_face(long actor_index, long cs_index, bool face, long target_index)
 {
-    if (script_index != -1)
+    if (cs_index != -1)
     {
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-        cs_aim(actor_index, script_index, facing, target_index);
-        if (facing)
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+        cs_aim(actor_index, cs_index, face, target_index);
+        if (face)
         {
             script->face_exactly = 1;
             script->aim_at_target = 0;
@@ -288,14 +288,14 @@ void cs_face(long actor_index, long script_index, bool facing, long target_index
     }
 }
 
-void cs_face_object(long actor_index, long script_index, bool facing, long target_index)
+void cs_face_object(long actor_index, long cs_index, bool face, long object_index)
 {
-    if (script_index != -1)
+    if (cs_index != -1)
     {
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-        cs_aim_object(actor_index, script_index, facing, target_index);
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+        cs_aim_object(actor_index, cs_index, face, object_index);
         bool face_body;
-        if (facing)
+        if (face)
         {
             face_body = 1;
             script->face_exactly = 1;
@@ -310,14 +310,14 @@ void cs_face_object(long actor_index, long script_index, bool facing, long targe
 }
 
 // 0x513170 cs_face_player
-void cs_face_player(long actor_index, long script_index, bool facing)
+void cs_face_player(long actor_index, long cs_index, bool face)
 {
-    if (script_index != -1)
+    if (cs_index != -1)
     {
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-        cs_aim_player(actor_index, script_index, facing);
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+        cs_aim_player(actor_index, cs_index, face);
         bool face_body;
-        if (facing)
+        if (face)
         {
             face_body = 1;
             script->face_exactly = 1;
@@ -331,74 +331,74 @@ void cs_face_player(long actor_index, long script_index, bool facing)
     }
 }
 
-void cs_shoot_at_target2(long actor_index, long script_index, bool shooting, long target_index)
+void cs_shoot_at_target2(long actor_index, long cs_index, bool shoot, long object_index)
 {
   command_script_datum *script;
   actor_datum *actor;
 
-  if (script_index != 0xffffffff) {
-    script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-    script->shoot_at_target = shooting;
-    if (shooting != 0 && target_index != -1) {
+  if (cs_index != 0xffffffff) {
+    script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+    script->shoot_at_target = shoot;
+    if (shoot != 0 && object_index != -1) {
       actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
       script->aim_at_target = 1;
       script->aim_target.type = 1;
-      script->aim_target.index = target_index;
+      script->aim_target.index = object_index;
       script->look_at_target = 0;
       if (actor->combat_status < 3) {
-        (datum_get<command_script_datum>(tls_command_script_data(), script_index))->forced_combat_status = 3;
+        (datum_get<command_script_datum>(tls_command_script_data(), cs_index))->forced_combat_status = 3;
       }
     }
   }
 }
 
-void cs_shoot_at_point(long actor_index, long script_index, bool shooting, long target_index)
+void cs_shoot_at_point(long actor_index, long cs_index, bool shoot, long point_ref)
 {
   command_script_datum *script;
   actor_datum *actor;
 
-  if (script_index != 0xffffffff) {
-    script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-    script->shoot_at_target = shooting;
-    if (shooting != 0 && target_index != -1) {
+  if (cs_index != 0xffffffff) {
+    script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+    script->shoot_at_target = shoot;
+    if (shoot != 0 && point_ref != -1) {
       actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
       script->aim_at_target = 1;
-      script->aim_target.index = target_index;
+      script->aim_target.index = point_ref;
       script->aim_target.type = 2;
       script->look_at_target = 0;
       if (actor->combat_status < 3) {
-        (datum_get<command_script_datum>(tls_command_script_data(), script_index))->forced_combat_status = 3;
+        (datum_get<command_script_datum>(tls_command_script_data(), cs_index))->forced_combat_status = 3;
       }
     }
   }
 }
 
 
-static __forceinline void unit_get_head_position(long unit, real_point3d *out)
+static __forceinline void unit_get_head_position(long unit_index, real_point3d *head_position)
 {
     object_marker marker;
-    internal_object_get_markers_by_string_id(unit, 157, &marker, 1, false);
-    *out = marker.matrix.position;
+    internal_object_get_markers_by_string_id(unit_index, 157, &marker, 1, false);
+    *head_position = marker.matrix.position;
 }
 
 // @address 0x52c7e0 cs_action
-extern "C" void cs_action(long actor_index, long command_index, bool active, long point_ref, short animation_index)
+extern "C" void cs_action(long actor_index, long cs_index, bool blocking, long point_ref, short action_index)
 {
-    if (actor_index != -1 && command_index != -1 && valid_point_ref(point_ref))
+    if (actor_index != -1 && cs_index != -1 && valid_point_ref(point_ref))
     {
         const cs_point *point = TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((unsigned short)(point_ref >> 16))->point_data,
                                                       (unsigned short)point_ref, cs_point);
         c_ai_direction direction = {};
         direction.direction_type = 4;
         memcpy(&direction.m_ai_point, &point->position, sizeof(direction.m_ai_point));
-        cs_action_internal(actor_index, command_index, active, &direction, animation_index);
+        cs_action_internal(actor_index, cs_index, blocking, &direction, action_index);
     }
 }
 
 
-void cs_action_at_player(long actor_index, long command_index, bool active, short animation_index)
+void cs_action_at_player(long actor_index, long cs_index, bool blocking, short action_index)
 {
-    if (actor_index != -1 && command_index != -1)
+    if (actor_index != -1 && cs_index != -1)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         float closest_distance = 3.4028234663852886e38f;
@@ -433,7 +433,7 @@ void cs_action_at_player(long actor_index, long command_index, bool active, shor
             c_ai_direction direction = {};
             direction.object_index = closest_unit;
             direction.direction_type = 7;
-            cs_action_internal(actor_index, command_index, active, &direction, animation_index);
+            cs_action_internal(actor_index, cs_index, blocking, &direction, action_index);
         }
     }
 }
@@ -508,13 +508,13 @@ bool cs_running_atom_internal(long ai_index, short atom_mask)
     return running;
 }
 
-void cs_go_to_nearest(long actor_index, long command_index, bool active, long point_set_id)
+void cs_go_to_nearest(long actor_index, long cs_index, bool blocking, long point_ref)
 {
     if (actor_index != -1) {
         scenario *s = global_scenario_get();
         if (s->cs_script_data.count > 0) {
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-            short set_index = (short)(point_set_id >> 16);
+            short set_index = (short)(point_ref >> 16);
             if (set_index >= 0 && set_index < cs_scenario_get_script_data(s)->point_sets.count) {
                 cs_point_set *set = cs_get_point_set(set_index);
                 float best_distance = 3.4028234663852886e38f;
@@ -532,8 +532,8 @@ void cs_go_to_nearest(long actor_index, long command_index, bool active, long po
                     ++i;
                     } while (i < count);
                 }
-                if (nearest != -1 && command_index != -1) {
-                    cs_command *command = cs_initialize_command(command_index, _ai_atom_go_to, active);
+                if (nearest != -1 && cs_index != -1) {
+                    cs_command *command = cs_initialize_command(cs_index, _ai_atom_go_to, blocking);
                     command->parameter1 = 0.0f;
                     command->ref_index = (set_index << 16) | (unsigned short)nearest;
                 }
@@ -544,12 +544,12 @@ void cs_go_to_nearest(long actor_index, long command_index, bool active, long po
 
 
 // 0x513330 cs_vehicle_speed_instantaneous
-void cs_vehicle_speed_instantaneous(long actor_index, long script_index, float speed)
+void cs_vehicle_speed_instantaneous(long actor_index, long cs_index, float speed)
 {
-    if (actor_index != -1 && script_index != -1)
+    if (actor_index != -1 && cs_index != -1)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
+        command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
         if (actor->driver)
         {
             float direction = 0.0f;
@@ -571,15 +571,15 @@ void cs_vehicle_speed_instantaneous(long actor_index, long script_index, float s
 }
 
 // 0x513508 cs_posture_exit
-void cs_posture_exit(long actor_index, long script_index)
+void cs_posture_exit(long actor_index, long cs_index)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         long unit_index = actor->unit_index;
         if (unit_index != -1 && mover_get_motor_program(unit_index) == 9)
         {
-            command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
+            command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
             ::actor_exit_posture(actor_index);
             script->script_initiated_posture = false;
         }
@@ -588,9 +588,9 @@ void cs_posture_exit(long actor_index, long script_index)
 
 
 // 0x5135b8 cs_teleport
-void cs_teleport(long actor_index, long script_index, long from_point_ref, long facing_point_ref)
+void cs_teleport(long actor_index, long cs_index, long point1, long point2)
 {
-    if (actor_index != -1 && valid_point_ref(from_point_ref) && valid_point_ref(facing_point_ref))
+    if (actor_index != -1 && valid_point_ref(point1) && valid_point_ref(point2))
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         long unit_index = actor->unit_index;
@@ -598,11 +598,11 @@ void cs_teleport(long actor_index, long script_index, long from_point_ref, long 
         {
             cs_point_set *point_sets = (cs_point_set *)cs_scenario_get_script_data(global_scenario_get())->point_sets.address;
             cs_point *from_point = TAG_BLOCK_GET_ELEMENT(
-                &point_sets[point_reference_get_point_set_index(from_point_ref)].point_data, point_reference_get_point_index(from_point_ref), cs_point);
+                &point_sets[point_reference_get_point_set_index(point1)].point_data, point_reference_get_point_index(point1), cs_point);
             real_point3d from;
             ai_point_get_position(&from_point->position, &from);
             cs_point *facing_point = TAG_BLOCK_GET_ELEMENT(
-                &point_sets[point_reference_get_point_set_index(facing_point_ref)].point_data, point_reference_get_point_index(facing_point_ref), cs_point);
+                &point_sets[point_reference_get_point_set_index(point2)].point_data, point_reference_get_point_index(point2), cs_point);
             union
             {
                 real_point3d to;
@@ -656,9 +656,9 @@ void cs_teleport(long actor_index, long script_index, long from_point_ref, long 
 }
 
 // 0x513820 cs_stop_custom_animation
-void cs_stop_custom_animation(long actor_index, long script_index)
+void cs_stop_custom_animation(long actor_index, long cs_index)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         long unit_index = actor->unit_index;
@@ -673,13 +673,13 @@ void cs_stop_custom_animation(long actor_index, long script_index)
 }
 
 // 0x513890 cs_melee_direction
-void cs_melee_direction(long actor_index, long script_index, bool blocking, long direction)
+void cs_melee_direction(long actor_index, long cs_index, bool blocking, long unit_melee_direction)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
-        if (direction >= 0 && direction < 6)
+        if (unit_melee_direction >= 0 && unit_melee_direction < 6)
         {
-            cs_initialize_command(script_index, _ai_atom_melee, blocking);
+            cs_initialize_command(cs_index, _ai_atom_melee, blocking);
             actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
             if (actor->unit_index != -1)
             {
@@ -687,7 +687,7 @@ void cs_melee_direction(long actor_index, long script_index, bool blocking, long
                 ai_atom_scripting_action_request_clear(&request);
                 memset(&request, 0, sizeof(request));
                 request.type = _action_melee_ai;
-                request.melee_ai.melee_direction = (short)direction;
+                request.melee_ai.melee_direction = (short)unit_melee_direction;
                 action_submit(actor->unit_index, &request);
             }
         }
@@ -716,19 +716,19 @@ void cs_player_melee(long actor_index, long script_index, long type)
 }
 
 // 0x513a30 cs_smash_direction
-void cs_smash_direction(long actor_index, long script_index, bool blocking, long direction)
+void cs_smash_direction(long actor_index, long cs_index, bool blocking, long unit_smash_direction)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         if (actor->unit_index != -1)
         {
-            cs_initialize_command(script_index, _ai_atom_smash, blocking);
+            cs_initialize_command(cs_index, _ai_atom_smash, blocking);
             action_request request;
             ai_atom_scripting_action_request_clear(&request);
             memset(&request, 0, sizeof(request));
             request.type = _action_smash;
-            request.smash.smash_direction = (short)((direction > 0 ? direction : 0) < 2 ? (direction > 0 ? direction : 0) : 2);
+            request.smash.smash_direction = (short)((unit_smash_direction > 0 ? unit_smash_direction : 0) < 2 ? (unit_smash_direction > 0 ? unit_smash_direction : 0) : 2);
             request.smash.object_index = -1;
             request.smash.smash_blind = 1;
             action_submit(actor->unit_index, &request);
@@ -755,10 +755,10 @@ void cs_move_in_direction(long script_index, bool blocking, float angle, float p
 
 
 // 0x512ce0 cs_start_custom_animation_internal
-void cs_start_custom_animation_internal(long actor_index, long script_index, bool blocking, bool no_command,
-    long animation, long variant, bool interpolate, long point_ref, bool b30)
+void cs_start_custom_animation_internal(long actor_index, long cs_index, bool blocking, bool looping,
+    long animation_graph_index, long animation_name_id, bool interpolate, long point_ref, bool animate_to_death)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         if (actor->unit_index != -1)
@@ -766,12 +766,12 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
             action_request request;
             ai_atom_scripting_action_request_clear(&request);
             request.type = _action_custom_animation;
-            request.custom_animation.animation_graph_index = animation;
-            request.custom_animation.animation_name_id = variant;
+            request.custom_animation.animation_graph_index = animation_graph_index;
+            request.custom_animation.animation_name_id = animation_name_id;
             request.custom_animation.interpolate = interpolate;
             request.custom_animation.relative_object_index = -1;
-            request.custom_animation.enable_looping = no_command;
-            request.custom_animation.animate_to_death = b30;
+            request.custom_animation.enable_looping = looping;
+            request.custom_animation.animate_to_death = animate_to_death;
             request.custom_animation.alignment_and_position_valid = false;
             request.custom_animation.hold_last_frame = true;
             if (valid_point_ref(point_ref))
@@ -785,9 +785,9 @@ void cs_start_custom_animation_internal(long actor_index, long script_index, boo
             }
             if (action_submit(actor->unit_index, &request))
             {
-                command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
-                if (!no_command)
-                    cs_initialize_command(script_index, _ai_atom_custom_animation, blocking);
+                command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
+                if (!looping)
+                    cs_initialize_command(cs_index, _ai_atom_custom_animation, blocking);
                 script->script_initiated_custom_animation = true;
             }
         }
@@ -806,23 +806,23 @@ static __forceinline void ai_atom_scripting_actor_suppress_shooting(long actor_i
 
 // @address 0x52c9e8 ?ai_scripting_play_sound_internal@@YAMJJ_NJJMM@Z
 float ai_scripting_play_sound_internal(
-    long actor_index, long script_index, bool blocking, long sound_index, long playback_label, float duration_scale, float sound_scale)
+    long actor_index, long cs_index, bool blocking, long sound_definition_index, long sound_effect_id, float blocking_fraction, float sound_scale)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     float duration;
     {
         float playing_time = 0.0f;
-        scripted_sound_new_internal(sound_index, actor->unit_index, sound_scale,
-            k_scripted_sound_default_decibels, k_scripted_sound_default_decibels, playback_label, &playing_time);
+        scripted_sound_new_internal(sound_definition_index, actor->unit_index, sound_scale,
+            k_scripted_sound_default_decibels, k_scripted_sound_default_decibels, sound_effect_id, &playing_time);
 #if !defined(_XBOX) || defined(__clang__)
-        simulation_campaign_state_record_line(actor->unit_index, sound_index, playback_label, sound_scale);
+        simulation_campaign_state_record_line(actor->unit_index, sound_definition_index, sound_effect_id, sound_scale);
 #endif
-        duration = playing_time * duration_scale;
+        duration = playing_time * blocking_fraction;
     }
     long ticks = (long)((float)tls_game_time_globals()->tick_rate * duration + 0.5f);
-    if (script_index != -1)
+    if (cs_index != -1)
     {
-        cs_command *command = cs_initialize_command(script_index, _ai_atom_play_sound, blocking);
+        cs_command *command = cs_initialize_command(cs_index, _ai_atom_play_sound, blocking);
         command->parameter1 = (float)ticks;
     }
     else
@@ -834,26 +834,26 @@ float ai_scripting_play_sound_internal(
 
 
 // @address 0x52d270 ?cs_posture_set@@YAXJJJ_N@Z
-void cs_posture_set(long actor_index, long script_index, long posture, bool enter)
+void cs_posture_set(long actor_index, long cs_index, long posture_name, bool immediate)
 {
-    if (script_index != -1 && actor_index != -1)
+    if (cs_index != -1 && actor_index != -1)
     {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         if (actor->unit_index != -1)
         {
-            s_posture_info *info = activities_try_and_get_posture(posture);
+            s_posture_info *info = activities_try_and_get_posture(posture_name);
             if (info)
             {
                 action_request request;
                 ai_atom_scripting_action_request_clear(&request);
                 request.posture.point_and_alignment_valid = false;
-                request.posture.mode_name = posture;
-                request.posture.immediate = enter;
+                request.posture.mode_name = posture_name;
+                request.posture.immediate = immediate;
                 request.type = _action_posture;
                 request.posture.use_posture_physics = info->use_posture_physics;
                 if (action_submit(actor->unit_index, &request))
                 {
-                    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
+                    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
                     script->script_initiated_posture = true;
                 }
             }

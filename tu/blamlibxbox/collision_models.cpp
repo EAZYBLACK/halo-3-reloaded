@@ -85,7 +85,7 @@ bool collision_model_instance_new(struct collision_model_instance * __restrict i
 
 // @address 0xaf5d8 ?collision_model_test_vector@@YA_NPBUcollision_model_instance@@KPBTreal_point3d@@PBTreal_vector3d@@PAUcollision_model_test_vector_result@@@Z
 // match: 0xaf5d8: pointer __restrict qualifier prevents alias reload
-bool collision_model_test_vector(struct collision_model_instance const *__restrict instance, unsigned long p1,
+bool collision_model_test_vector(struct collision_model_instance const *__restrict instance, unsigned long flags,
     union real_point3d const *point, union real_vector3d const *vector, struct collision_model_test_vector_result *result)
 {
     bool hit = false;
@@ -100,7 +100,7 @@ bool collision_model_test_vector(struct collision_model_instance const *__restri
             real_vector3d local_vector;
             matrix4x3_inverse_transform_point(&instance->matrices[node_index], point, &local_point);
             matrix4x3_inverse_transform_vector(&instance->matrices[node_index], vector, &local_vector);
-            if (collision_bsp_test_vector(p1, (const collision_bsp *)iterator.bsp, 0, 0, 0, &local_point, &local_vector,
+            if (collision_bsp_test_vector(flags, (const collision_bsp *)iterator.bsp, 0, 0, 0, &local_point, &local_vector,
                     result->bsp_result.t, &result->bsp_result))
             {
                 result->bsp_reference = reference;
@@ -115,18 +115,18 @@ bool collision_model_test_vector(struct collision_model_instance const *__restri
 
 // match: 0xaf6d0: integer region cursor induction preserves add lowering.
 void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, const s_model_definition *model,
-    const collision_model_definition *collision_model, const char *region_permutations)
+    const collision_model_definition *collision_model, const char *region_permutation_indices)
 {
     ptrdiff_t iterator_address = (ptrdiff_t)iterator;
     ptrdiff_t model_address = (ptrdiff_t)model;
-    size_t region_permutation_address = (size_t)region_permutations;
+    size_t region_permutation_address = (size_t)region_permutation_indices;
     iterator->collision_model = (collision_model_definition *)collision_model;
     iterator->bsp_reference = -1;
     if (region_permutation_address == 0) {
         memset(iterator->collision_region_permutation_indices, 0, sizeof(iterator->collision_region_permutation_indices));
         return;
     } else if ((size_t)model_address == 0) {
-        memcpy(iterator->collision_region_permutation_indices, region_permutations, sizeof(iterator->collision_region_permutation_indices));
+        memcpy(iterator->collision_region_permutation_indices, region_permutation_indices, sizeof(iterator->collision_region_permutation_indices));
         return;
     } else {
         int region_value;
@@ -227,8 +227,8 @@ static __forceinline real_point3d *collision_models_transform_point_by_matrix(co
 }
 
 // @address 0x310530 ?collision_model_get_features_in_sphere@@YA_NPBUcollision_model_instance@@PBTreal_point3d@@MMMPAUcollision_feature_list@@@Z
-bool collision_model_get_features_in_sphere(const collision_model_instance *instance, const real_point3d *point, float radius,
-    float feature_radius, float height, collision_feature_list *features)
+bool collision_model_get_features_in_sphere(const collision_model_instance *instance, const real_point3d *center, float radius,
+    float height, float width, collision_feature_list *features)
 {
     // match: 0x310530: value range assumption guides branch lowering
     __assume(instance != 0);
@@ -245,11 +245,11 @@ bool collision_model_get_features_in_sphere(const collision_model_instance *inst
         // match: 0x310530: the named flags local preserves transform instruction selection.
         c_collision_bsp_test_sphere_flags flags(6);
         matrix4x3_inverse(matrix, &inverse);
-        collision_models_transform_point_by_matrix(&inverse, point, &local_point);
+        collision_models_transform_point_by_matrix(&inverse, center, &local_point);
         if (collision_bsp_test_sphere((const collision_bsp *)iterator.bsp, flags, 0, 0, &local_point, inverse.scale * radius, &sphere_result))
         {
             ::collision_bsp_get_features_in_sphere((const collision_bsp *)iterator.bsp,
-                &sphere_result, matrix, feature_radius, height,
+                &sphere_result, matrix, height, width,
                 instance->object_index, reference, -1, -1, features);
             result = true;
         }

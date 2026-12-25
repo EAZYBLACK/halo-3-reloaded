@@ -17,7 +17,7 @@ public:
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;
     virtual void decode(c_bitstream *packet);
-    virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
+    virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **pointer) const;
     virtual long get_score_to_win_round() const;
 
     void set(const c_game_engine_juggernaut_variant *variant);

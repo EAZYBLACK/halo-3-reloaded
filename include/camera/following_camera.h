@@ -12,15 +12,15 @@ class c_following_camera : public c_camera
 {
 public:
     c_following_camera() {}
-    c_following_camera(long target)
+    c_following_camera(long unit_index)
     {
-        c_following_camera::set_target(target);
+        c_following_camera::set_target(unit_index);
     }
 
     virtual e_camera_mode get_type() const { return _camera_mode_following; }
     virtual e_director_perspective get_perspective() const { return _director_perspective_third_person; }
     virtual void update(long user_index, float elapsed_time, s_observer_command *command);
-    virtual void set_target(long target);
+    virtual void set_target(long object_index);
 
     // tmp/probe (GAME-CHANGES "High-Hz camera"): the lagging offset update() added to the command's position (world
     // space). update() moves it every main-loop pass, while the rest of the command's position moves only on ticks;
@@ -46,9 +46,9 @@ private:
 typedef char following_camera_size[(sizeof(void *) != 4 || (sizeof(c_following_camera) == 52)) ? 1 : -1];
 #endif
 
-void following_camera_deterministic(long index, real_point3d *position, real_vector3d *direction);
+void following_camera_deterministic(long unit_index, real_point3d *position, real_vector3d *forward);
 
-float compute_t_from_pitch(const s_unit_camera *camera, float pitch, bool tight);
+float compute_t_from_pitch(const s_unit_camera *camera, float desired_pitch, bool use_secondary_camera_track);
 
 union real_euler_angles3d;
 struct real_matrix4x3;

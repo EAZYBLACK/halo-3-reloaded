@@ -49,7 +49,7 @@ public:
         _voice_private_chat,
         _voice_muted
     };
-    static e_voice_talking_state get_voice_for_player(e_controller_index controller_index, long player_index);
+    static e_voice_talking_state get_voice_for_player(e_controller_index driving_controller_index, long session_player_index);
     struct s_player_row {
         e_player_row_type player_row_type;
         long session_player_index;
@@ -83,10 +83,10 @@ public:
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual bool get_player_appearance(long element_handle, s_player_appearance *appearance);
-    virtual bool get_player_identifier_value(long element_handle, s_player_identifier *identifier);
-    virtual bool get_player_configuration_value(long element_handle, s_player_configuration *configuration);
+    virtual bool get_player_identifier_value(long element_handle, s_player_identifier *player_identifier);
+    virtual bool get_player_configuration_value(long element_handle, s_player_configuration *player_configuration);
 protected:
-    c_gui_roster_data(e_controller_index controller_index);
+    c_gui_roster_data(e_controller_index driving_controller);
     virtual long get_current_item_count_internal();
     s_player_row *add_player_internal(e_player_row_type row_type, long player_index,
         const s_player_identifier *identifier, const s_player_configuration *configuration,

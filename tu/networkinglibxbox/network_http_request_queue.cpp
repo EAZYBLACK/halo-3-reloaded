@@ -165,11 +165,11 @@ long c_network_http_request_queue::start_request_into_buffer(e_online_lsp_servic
 }
 
 // @address 0x41d700 make_url
-void make_url(const char *in, char *out_url)
+void make_url(const char *url, char *out_url)
 {
     // match: 0x41d700: prefix read through a pointer keeps both strlen calls as runtime loops; a direct literal folds them to 15
     const char *title_storage_prefix = "/storage/title/";
-    c_static_string<256> str(in);
+    c_static_string<256> str(url);
     if (str.starts_with(title_storage_prefix)) {
         c_static_string<256> sub;
         int prefix_length = (int)strlen(title_storage_prefix);

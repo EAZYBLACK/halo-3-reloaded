@@ -29,10 +29,10 @@ static __forceinline void crates_flags_set(unsigned long *flags, long bit, bool 
 }
 
 // @address 0x373138 ?crate_new@@YA_NJPAUobject_placement_data@@PA_N@Z
-bool crate_new(long object_index, object_placement_data *placement_data, bool *out_of_memory)
+bool crate_new(long crate_index, object_placement_data *placement_data, bool *out_of_memory)
 {
     bool result = false;
-    crate_datum *crate = (crate_datum *)object_get_and_verify_type(object_index, _object_mask_crate);
+    crate_datum *crate = (crate_datum *)object_get_and_verify_type(crate_index, _object_mask_crate);
     crate->flags = 0;
     crate->self_destruction_timer = -1;
     if (placement_data->definition_index != -1)
@@ -45,7 +45,7 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
             s_render_texture_camera_globals *camera = tls_render_texture_camera_globals();
             camera->active = true;
             camera->render_mode = 0;
-            render_texture_camera_attach_to_object(object_index, 0);
+            render_texture_camera_attach_to_object(crate_index, 0);
             camera->orientation_type = 4;
         }
         if (definition->object.model.index != -1)
@@ -69,7 +69,7 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
             crate->self_destruction_timer = tls_game_time_globals()->tick_rate * definition->self_destruction_timer;
     }
     s_physics_model_instance instance;
-    if (physics_model_instance_new(&instance, object_index))
+    if (physics_model_instance_new(&instance, crate_index))
     {
         if (instance.physics_model->rigid_bodies.count() > 0)
             result = true;
@@ -77,9 +77,9 @@ bool crate_new(long object_index, object_placement_data *placement_data, bool *o
     return result;
 }
 
-void crate_place(long object_index, s_scenario_crate *scenario_crate)
+void crate_place(long crate_index, s_scenario_crate *scenario_crate)
 {
-    crate_datum *crate = (crate_datum *)object_get_and_verify_type(object_index, _object_mask_crate);
+    crate_datum *crate = (crate_datum *)object_get_and_verify_type(crate_index, _object_mask_crate);
     crate->object.flag_bits.set(_object_static_pathfinding_bit, false);
     crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, false);
     short policy = -1;
@@ -107,9 +107,9 @@ void crate_place(long object_index, s_scenario_crate *scenario_crate)
         break;
     case 1:
         crate->object.flag_bits.set(_object_static_pathfinding_bit, true);
-        object_refresh_reference_frames(object_index);
+        object_refresh_reference_frames(crate_index);
         crate->object.flag_bits.set(_object_dynamic_pathfinding_disabled_bit, true);
         break;
     }
-    object_update_collision_culling(object_index);
+    object_update_collision_culling(crate_index);
 }

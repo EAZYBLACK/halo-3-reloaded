@@ -469,8 +469,8 @@ static void sync_virtual_bot_peer_properties(c_network_session *session)
         desired.determinism_compatible_version = host_peer->properties.determinism_compatible_version;
         desired.flags = host_peer->properties.flags;
 
-        if (peer->connection_state != (e_network_session_peer_state)8) {
-            peer->connection_state = (e_network_session_peer_state)8;
+        if (peer->peer_connection_state != (e_network_session_peer_state)8) {
+            peer->peer_connection_state = (e_network_session_peer_state)8;
             any_changed = true;
         }
         if (memcmp(&peer->properties, &desired, sizeof(desired)) != 0) {
@@ -665,7 +665,7 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
     const long local_player = port_bot_host_player(host_peer->user_player_indices, membership->get_player_valid_mask());
     if (assign_custom_team && local_player == -1)
         return false; // local player registration can trail the switch to Custom Games
-    long peer_version = host_peer->peer_version;
+    long peer_version = host_peer->network_version_number;
 
     // Note: c_network_session_membership::add_peer takes (join_nonce, party_nonce) and stores them as
     // peer->party_nonce = arg4, peer->join_nonce = arg5! Pass party_nonce first so peer->party_nonce matches.
@@ -716,15 +716,15 @@ static bool add_virtual_bot_peer(c_network_session *session, unsigned __int64 fo
 
     // Appearance: varied armor, colors, emblem, service tag.
     memset(&cfg.appearance, 0, sizeof(cfg.appearance));
-    cfg.appearance.primary_color = (signed char)persona.primary_color;
-    cfg.appearance.secondary_color = (signed char)persona.secondary_color;
-    cfg.appearance.tertiary_color = (signed char)persona.tertiary_color;
+    cfg.appearance.change_color_index[0] = (signed char)persona.primary_color;
+    cfg.appearance.change_color_index[1] = (signed char)persona.secondary_color;
+    cfg.appearance.change_color_index[2] = (signed char)persona.tertiary_color;
     cfg.appearance.player_model_choice = (signed char)persona.model;
-    cfg.appearance.emblem.foreground_emblem_index = persona.emblem_fg;
-    cfg.appearance.emblem.background_emblem_index = persona.emblem_bg;
-    cfg.appearance.emblem.primary_color_index = (signed char)persona.primary_color;
-    cfg.appearance.emblem.secondary_color_index = (signed char)persona.secondary_color;
-    cfg.appearance.emblem.background_color_index = (signed char)persona.tertiary_color;
+    cfg.appearance.emblem_info.foreground_emblem_index = persona.emblem_fg;
+    cfg.appearance.emblem_info.background_emblem_index = persona.emblem_bg;
+    cfg.appearance.emblem_info.primary_color_index = (signed char)persona.primary_color;
+    cfg.appearance.emblem_info.secondary_color_index = (signed char)persona.secondary_color;
+    cfg.appearance.emblem_info.background_color_index = (signed char)persona.tertiary_color;
     cfg.appearance.model_permutations[persona.model][0] = persona.helmet;
     cfg.appearance.model_permutations[persona.model][1] = persona.shoulder_l;
     cfg.appearance.model_permutations[persona.model][2] = persona.shoulder_r;
@@ -7633,7 +7633,7 @@ extern "C" bool port_peer_keeps_bots_as_host(const void *network_session, long p
     const c_network_session_membership *membership = ((const c_network_session *)network_session)->get_session_membership();
     if (!membership || !membership->has_membership() || !membership->is_peer_valid(peer_index))
         return false;
-    return membership->get_peer(peer_index)->peer_version >= k_peer_network_version_bots_follow_host;
+    return membership->get_peer(peer_index)->network_version_number >= k_peer_network_version_bots_follow_host;
 }
 
 extern "C" unsigned long port_virtual_bot_peer_mask(const void *network_session)
@@ -8947,8 +8947,8 @@ extern "C" void port_bot_shot_landed(long owner_player_index, long victim_player
 // dead straight where anyone else's would have been bent onto the target, and a bot that was aiming as well as a
 // player hit a good deal less. This fills it in the way the game does for a player (player_aim_assist),
 // and only ever for an enemy player: a map's own creatures, which the game counts as enemies too, are left alone.
-bool aim_assist_compute(const aim_assist_parameters *parameters, const real_point3d *point, const real_vector3d *direction,
-    long object_index, e_game_team team, long flag, s_aim_assist_target *target);
+bool aim_assist_compute(const aim_assist_parameters *query, const real_point3d *position, const real_vector3d *direction,
+    long localized_physics_object_index, long ignore_object_index, e_game_team ignore_team_index, s_aim_assist_target *target);
 bool aim_assist_build_query_parameters(long unit_index, c_flags<e_aim_assist_flags, unsigned char, 2> flags,
     short zoom_level, aim_assist_parameters *parameters);
 
@@ -8993,8 +8993,8 @@ static void bot_aim_assist(long player_index, const player_datum *me, const real
     real_point3d aim_point = { camera.x + aiming.i * along, camera.y + aiming.j * along, camera.z + aiming.k * along };
     long source = object_accepted_local_physics_object_get(object_get_root_object(aiming_unit));
     s_aim_assist_target target;
-    if (!aim_assist_compute(&parameters, &aim_point, &aiming, source, (e_game_team)unit_ignore_object_index_get(me->unit_index),
-            (long)me->configuration.host.team_index, &target))
+    if (!aim_assist_compute(&parameters, &aim_point, &aiming, source, unit_ignore_object_index_get(me->unit_index),
+            (e_game_team)me->configuration.host.team_index, &target))
         return;
     if (target.friendly_target || (target.primary_autoaim_level <= 0.0f && target.secondary_autoaim_level <= 0.0f))
         return;

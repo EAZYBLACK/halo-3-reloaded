@@ -49,7 +49,7 @@ public:
         : m_allocation_buffer(allocation_buffer), m_next_allocation_offset(0) {}
 
     virtual void *allocate(unsigned long size, unsigned long alignment_bits);
-    virtual void deallocate(void *pointer, unsigned long size);
+    virtual void deallocate(void *pointer, unsigned long alignment_bits);
 
     c_basic_buffer<void> m_allocation_buffer;
     unsigned long m_next_allocation_offset;

@@ -24,7 +24,7 @@ public:
                 m_views[view_index]->reset();
     }
     void delete_outgoing_event(c_replication_outgoing_event *outgoing_event);
-    void send_event(unsigned long view_mask, c_replication_outgoing_event *outgoing_event);
+    void send_event(unsigned long outgoing_mask, c_replication_outgoing_event *outgoing_event);
     __forceinline c_replication_outgoing_event *new_outgoing_event()
     {
         c_replication_outgoing_event *event = new c_replication_outgoing_event;
@@ -40,9 +40,9 @@ public:
     }
 
 private:
-    void process_incoming_event(long event_type, const long *entity_references,
+    void process_incoming_event(long event_type, const long *entity_reference_indices,
         long block_count, s_replication_allocation_block *payload_blocks);
-    void notify_outgoing_event_retired(long view_index, c_replication_outgoing_event *outgoing_event, bool acknowledged);
+    void notify_outgoing_event_retired(long view_index, c_replication_outgoing_event *outgoing_event, bool delivered);
 
 public:
     void retire_outgoing_event(long view_index, c_replication_outgoing_event *outgoing_event, bool acknowledged)

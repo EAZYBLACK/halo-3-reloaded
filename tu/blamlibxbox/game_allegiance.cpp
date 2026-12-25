@@ -54,45 +54,45 @@ static __forceinline void allegiance_flag_set(unsigned long *flags, long bit, bo
     else flags[bit >> 5] &= ~(1 << (bit & 31));
 }
 
-bool game_team_is_friendly(e_game_team team, e_game_team other_team)
+bool game_team_is_friendly(e_game_team our_team, e_game_team other_team)
 {
-    bool result = !game_team_is_enemy(team, other_team) || game_team_is_ally(team, other_team);
+    bool result = !game_team_is_enemy(our_team, other_team) || game_team_is_ally(our_team, other_team);
     return result;
 }
 
-bool game_team_is_enemy(e_game_team team_a, e_game_team team_b)
+bool game_team_is_enemy(e_game_team our_team, e_game_team other_team)
 {
   bool result = true;
   int mode = tls_game_globals()->options.game_mode;
 
   if (mode == 2) {
-    result = game_engine_team_is_enemy(team_a, team_b);
-  } else if (team_a == team_b) {
+    result = game_engine_team_is_enemy(our_team, other_team);
+  } else if (our_team == other_team) {
     result = false;
-  } else if (team_a != -1 && team_b != -1 && mode == 1 &&
-      (unsigned int)team_a <= 15 && (unsigned int)team_b <= 15) {
-    int bit = (int)team_a * 16 + (int)team_b;
+  } else if (our_team != -1 && other_team != -1 && mode == 1 &&
+      (unsigned int)our_team <= 15 && (unsigned int)other_team <= 15) {
+    int bit = (int)our_team * 16 + (int)other_team;
     result = (tls_game_allegiance_globals()->friendly_bitvector[bit >> 5] & (1 << (bit & 31))) == 0;
   }
   return result;
 }
 
-bool game_team_is_ally(e_game_team a, e_game_team b)
+bool game_team_is_ally(e_game_team our_team, e_game_team other_team)
 {
     bool result = false;
     long mode = tls_game_globals()->options.game_mode;
     if (mode == 2) {
-        result = !game_engine_team_is_enemy(a, b);
-    } else if (a == -1 || b == -1) {
+        result = !game_engine_team_is_enemy(our_team, other_team);
+    } else if (our_team == -1 || other_team == -1) {
         result = false;
     } else {
         if (mode == 1) {
-            if ((unsigned long)a <= 15 && (unsigned long)b <= 15) {
-                long bit = (long)a * 16 + (long)b;
+            if ((unsigned long)our_team <= 15 && (unsigned long)other_team <= 15) {
+                long bit = (long)our_team * 16 + (long)other_team;
                 result = (tls_game_allegiance_globals()->ally_bitvector[bit >> 5] & (mode << (bit & 31))) != 0;
             }
         } else {
-            result = (long)b - (long)a == 0;
+            result = (long)other_team - (long)our_team == 0;
         }
     }
     return result;
@@ -144,13 +144,13 @@ extern "C" long game_get_player_team(long player_index)
     return result;
 }
 
-bool game_team_is_traitor(e_game_team team_a, e_game_team team_b)
+bool game_team_is_traitor(e_game_team our_team, e_game_team other_team)
 {
   bool result = false;
-  if (team_a != -1 && team_b != -1 && team_a != team_b &&
-      tls_game_globals()->options.game_mode == 1 && (unsigned int)team_a <= 15 && (unsigned int)team_b <= 15) {
-    result = bit_vector_test(tls_game_allegiance_globals()->ally_bitvector, team_a * 16 + team_b) &&
-      !bit_vector_test(tls_game_allegiance_globals()->friendly_bitvector, team_a * 16 + team_b);
+  if (our_team != -1 && other_team != -1 && our_team != other_team &&
+      tls_game_globals()->options.game_mode == 1 && (unsigned int)our_team <= 15 && (unsigned int)other_team <= 15) {
+    result = bit_vector_test(tls_game_allegiance_globals()->ally_bitvector, our_team * 16 + other_team) &&
+      !bit_vector_test(tls_game_allegiance_globals()->friendly_bitvector, our_team * 16 + other_team);
   }
   return result;
 }
@@ -163,7 +163,7 @@ static __forceinline void game_allegiance_copy(game_allegiance *destination, con
 {
     *destination = *source;
 }
-void game_allegiance_create(e_game_team team, bool reverse, e_game_team other_team, bool forward, short threshold, short delay)
+void game_allegiance_create(e_game_team team1_index, bool team1_suspicious, e_game_team team2_index, bool team2_suspicious, short incident_threshold, short incident_decay_time)
 {
     if (game_is_authoritative()) {
         s_game_allegiance_globals *globals = tls_game_allegiance_globals();
@@ -171,8 +171,8 @@ void game_allegiance_create(e_game_team team, bool reverse, e_game_team other_te
         short index = 0;
         game_allegiance *entry = &globals->allegiances[0];
         for (; index < count; index++, entry++) {
-            if ((entry->team1_index == team && entry->team2_index == other_team) ||
-                (entry->team2_index == team && entry->team1_index == other_team))
+            if ((entry->team1_index == team1_index && entry->team2_index == team2_index) ||
+                (entry->team2_index == team1_index && entry->team1_index == team2_index))
                 break;
         }
         if (index >= count && count < 16) {
@@ -181,12 +181,12 @@ void game_allegiance_create(e_game_team team, bool reverse, e_game_team other_te
         }
         if (index < globals->allegiance_count) {
             entry = &globals->allegiances[index];
-            entry->team1_index = team;
-            entry->team1_suspicious = reverse;
-            entry->team2_index = other_team;
-            entry->team2_suspicious = forward;
-            entry->incident_threshold = threshold;
-            entry->incident_decay_time = delay;
+            entry->team1_index = team1_index;
+            entry->team1_suspicious = team1_suspicious;
+            entry->team2_index = team2_index;
+            entry->team2_suspicious = team2_suspicious;
+            entry->incident_threshold = incident_threshold;
+            entry->incident_decay_time = incident_decay_time;
             entry->current_incidents = 0;
             entry->current_incident_decay_time = 0;
             entry->currently_broken = true;
@@ -195,15 +195,15 @@ void game_allegiance_create(e_game_team team, bool reverse, e_game_team other_te
         }
     }
 }
-bool game_allegiance_remove(e_game_team team, e_game_team other_team)
+bool game_allegiance_remove(e_game_team team1_index, e_game_team team2_index)
 {
     bool result = false;
     if (game_is_authoritative()) {
         short index = 0;
         game_allegiance *entry = &tls_game_allegiance_globals()->allegiances[0];
         for (; index < tls_game_allegiance_globals()->allegiance_count; index++, entry++) {
-            if ((entry->team1_index == team && entry->team2_index == other_team) ||
-                (entry->team2_index == team && entry->team1_index == other_team)) {
+            if ((entry->team1_index == team1_index && entry->team2_index == team2_index) ||
+                (entry->team2_index == team1_index && entry->team1_index == team2_index)) {
                 ::game_allegiance_broken(entry, true, true, false);
                 if (--tls_game_allegiance_globals()->allegiance_count > index)
                     game_allegiance_copy(&tls_game_allegiance_globals()->allegiances[index],
@@ -215,15 +215,15 @@ bool game_allegiance_remove(e_game_team team, e_game_team other_team)
     }
     return result;
 }
-bool game_allegiance_incident(e_game_team team, e_game_team other_team, short incident)
+bool game_allegiance_incident(e_game_team aggressor_team_index, e_game_team victim_team_index, short incident)
 {
     bool result = false;
     if (game_is_authoritative()) {
         short index = 0;
         game_allegiance *entry = &tls_game_allegiance_globals()->allegiances[0];
         for (; index < tls_game_allegiance_globals()->allegiance_count; index++, entry++) {
-            if ((entry->team1_index == team && entry->team2_index == other_team && entry->team2_suspicious) ||
-                (entry->team2_index == team && entry->team1_index == other_team && entry->team1_suspicious)) {
+            if ((entry->team1_index == aggressor_team_index && entry->team2_index == victim_team_index && entry->team2_suspicious) ||
+                (entry->team2_index == aggressor_team_index && entry->team1_index == victim_team_index && entry->team1_suspicious)) {
                 short delta = 0;
                 long now = tls_game_time_globals()->time;
                 if (now - entry->last_incident_time > game_allegiance_seconds_to_ticks_round(0.2f)) {
@@ -248,28 +248,28 @@ bool game_allegiance_incident(e_game_team team, e_game_team other_team, short in
     return result;
 }
 
-extern "C" void game_allegiance_propogate_broken(long team_a, long team_b, bool broken, bool permanently)
+extern "C" void game_allegiance_propogate_broken(long team1_index, long team2_index, bool currently_broken, bool permanently_broken)
 {
-    if (team_a != 1 && team_b != 1) return;
-    long other = team_a == 1 ? team_b : team_a;
+    if (team1_index != 1 && team2_index != 1) return;
+    long other = team1_index == 1 ? team2_index : team1_index;
     short index = 0;
     game_allegiance *entry = &tls_game_allegiance_globals()->allegiances[0];
     for (; index < tls_game_allegiance_globals()->allegiance_count; index++, entry++) {
         if (entry->team1_index == 1 && game_team_is_ally((e_game_team)entry->team2_index, (e_game_team)other))
-            ::game_allegiance_broken(entry, broken, permanently, false);
+            ::game_allegiance_broken(entry, currently_broken, permanently_broken, false);
         else if (entry->team2_index == 1 && game_team_is_ally((e_game_team)entry->team1_index, (e_game_team)other))
-            ::game_allegiance_broken(entry, broken, permanently, false);
+            ::game_allegiance_broken(entry, currently_broken, permanently_broken, false);
     }
 }
 
-void game_allegiance_provoke(e_game_team team, e_game_team other_team)
+void game_allegiance_provoke(e_game_team aggressor_team_index, e_game_team victim_team_index)
 {
     if (game_is_authoritative()) {
         short index = 0;
         game_allegiance *entry = &tls_game_allegiance_globals()->allegiances[0];
         for (; index < tls_game_allegiance_globals()->allegiance_count; index++, entry++) {
-            if ((entry->team1_index == team && entry->team2_index == other_team && entry->team2_suspicious) ||
-                (entry->team2_index == team && entry->team1_index == other_team && entry->team1_suspicious)) {
+            if ((entry->team1_index == aggressor_team_index && entry->team2_index == victim_team_index && entry->team2_suspicious) ||
+                (entry->team2_index == aggressor_team_index && entry->team1_index == victim_team_index && entry->team1_suspicious)) {
                 if (entry->current_incidents > 0 && entry->incident_decay_time != -1)
                     entry->current_incident_decay_time = entry->incident_decay_time;
                 break;
@@ -291,20 +291,20 @@ void game_allegiance_provoke(e_game_team team, e_game_team other_team)
 
 
 
-void game_allegiance_broken(game_allegiance *allegiance, bool broken, bool force, bool notify)
+void game_allegiance_broken(game_allegiance *allegiance, bool currently_broken, bool permanently_broken, bool propagate_broken)
 {
-    if (force || allegiance->currently_broken != broken) {
-        allegiance->currently_broken = broken;
+    if (permanently_broken || allegiance->currently_broken != currently_broken) {
+        allegiance->currently_broken = currently_broken;
         if (allegiance->team1_index < 16 && allegiance->team2_index < 16) {
             s_game_allegiance_globals *globals = tls_game_allegiance_globals();
-            allegiance_flag_set(globals->ally_bitvector, allegiance->team1_index * 16 + allegiance->team2_index, !force);
-            allegiance_flag_set(globals->ally_bitvector, allegiance->team2_index * 16 + allegiance->team1_index, !force);
-            allegiance_flag_set(globals->friendly_bitvector, allegiance->team1_index * 16 + allegiance->team2_index, !broken);
-            allegiance_flag_set(globals->friendly_bitvector, allegiance->team2_index * 16 + allegiance->team1_index, !broken);
+            allegiance_flag_set(globals->ally_bitvector, allegiance->team1_index * 16 + allegiance->team2_index, !permanently_broken);
+            allegiance_flag_set(globals->ally_bitvector, allegiance->team2_index * 16 + allegiance->team1_index, !permanently_broken);
+            allegiance_flag_set(globals->friendly_bitvector, allegiance->team1_index * 16 + allegiance->team2_index, !currently_broken);
+            allegiance_flag_set(globals->friendly_bitvector, allegiance->team2_index * 16 + allegiance->team1_index, !currently_broken);
         }
         allegiance->status_changed = true;
         ::ai_handle_allegiance_status_changed((e_game_team)allegiance->team1_index,
-            (e_game_team)allegiance->team2_index, broken, force, notify);
+            (e_game_team)allegiance->team2_index, currently_broken, permanently_broken, propagate_broken);
     }
 }
 
@@ -343,9 +343,9 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
 // @address 0x1201f14 g_game_allegiance_globals
 __declspec(thread) s_game_allegiance_globals *g_game_allegiance_globals;
 
-void __tls_set_g_player_training_globals_allocator(void *value)
+void __tls_set_g_player_training_globals_allocator(void *new_address)
 {
-    player_training_globals_set((s_player_training_entry_data *)value);
+    player_training_globals_set((s_player_training_entry_data *)new_address);
 }
 
 

@@ -44,7 +44,7 @@ public:
     __forceinline unsigned short get_camera_mode() const { return m_camera_mode; }
     __forceinline long get_particle_definition_index() const { return m_particle.index; }
     __forceinline long get_emitter_count() const { return m_emitters.count(); }
-    __forceinline const c_particle_emitter_definition *get_emitter(long index) const;
+    __forceinline const c_particle_emitter_definition *get_emitter(long emitter_index) const;
     __forceinline float get_sort_bias() const { return (float)m_sort_bias * 0.05f; }
     __forceinline unsigned char get_priority() const { return m_priority; }
     __forceinline bool get_allowed_to_create() const {

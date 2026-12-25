@@ -372,16 +372,16 @@ void c_water_renderer::initialize_for_new_map()
     g_last_ripple_add_time = -1;
 }
 
-void c_water_renderer::game_interation_event_add(long type, const real_point3d *position,
-    const real_vector3d *direction, const real_vector3d *velocity)
+void c_water_renderer::game_interation_event_add(long water_ripple_definition_index, const real_point3d *position,
+    const real_vector3d *object_velocity, const real_vector3d *water_velocity)
 {
     if ((unsigned long)g_water_new_interaction_event_count < 128) {
         s_new_interaction_event *event = &g_water_new_interaction_events[g_water_new_interaction_event_count];
         ++g_water_new_interaction_event_count;
-        event->water_ripple_definition_index = type;
+        event->water_ripple_definition_index = water_ripple_definition_index;
         event->position = *position;
-        event->object_velocity = *direction;
-        event->water_velocity = *velocity;
+        event->object_velocity = *object_velocity;
+        event->water_velocity = *water_velocity;
     }
 }
 
@@ -1461,9 +1461,9 @@ static __forceinline void water_renderer_set_z_buffer_off()
 }
 
 // @address 0x461c20 water_renderer_ripple_add
-extern "C" void water_renderer_ripple_add(unsigned long event_count)
+extern "C" void water_renderer_ripple_add(unsigned long valid_event_count)
 {
-    if (event_count == 0)
+    if (valid_event_count == 0)
         return;
 
 #if defined(_XBOX) && !defined(__clang__)
@@ -1473,10 +1473,10 @@ extern "C" void water_renderer_ripple_add(unsigned long event_count)
 #endif
     unsigned long ripple_count = 0;
     bool next_buffer_index = !WATER_RIPPLE_BUFFER_INDEX;
-    g_water_ripple_event_counts[next_buffer_index] = event_count;
+    g_water_ripple_event_counts[next_buffer_index] = valid_event_count;
     s_ripple_particle *ripples = (s_ripple_particle *)
         c_rasterizer_vertex_buffer_factory_interface::write_lock(&g_new_ripple_buffer[next_buffer_index]);
-    for (unsigned long event_index = 0; event_index < event_count; ++event_index)
+    for (unsigned long event_index = 0; event_index < valid_event_count; ++event_index)
     {
         s_ripple_particle *ripple = &ripples[event_index];
         s_new_interaction_event *event = &g_water_new_interaction_events[event_index];

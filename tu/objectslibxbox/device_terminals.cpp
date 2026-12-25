@@ -195,30 +195,30 @@ extern "C" unsigned char terminal_is_unread(int terminal_index)
     return result;
 }
 
-void terminal_seek(long terminal_index, float time, float speed, float end_time)
+void terminal_seek(long terminal_index, float transition_time, float max_velocity, float seek_time)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
-    device_terminals_seek_direction(speed, &terminal->seek_desired_velocity);
+    device_terminals_seek_direction(max_velocity, &terminal->seek_desired_velocity);
     terminal->seek_original_velocity = terminal->scroll_velocity;
     terminal->seek_transition_ticks = 0;
-    terminal->seek_transition_max_ticks = (short)game_seconds_to_ticks_round(time);
-    terminal->seek_ticks = (short)game_seconds_to_ticks_round(end_time);
+    terminal->seek_transition_max_ticks = (short)game_seconds_to_ticks_round(transition_time);
+    terminal->seek_ticks = (short)game_seconds_to_ticks_round(seek_time);
     terminal->currently_seeking = true;
     terminal->finished_seek = false;
     terminal->seek_transitioning_to_zero = false;
 }
 
-void terminal_seek_to_zero(long terminal_index, float time)
+void terminal_seek_to_zero(long terminal_index, float transition_time)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     terminal->seek_original_velocity = terminal->scroll_velocity;
     terminal->seek_desired_velocity = *global_zero_vector2d;
     terminal->seek_transition_ticks = 0;
-    terminal->seek_transition_max_ticks = (short)game_seconds_to_ticks_round(time);
+    terminal->seek_transition_max_ticks = (short)game_seconds_to_ticks_round(transition_time);
     terminal->seek_ticks = 0;
     terminal->finished_seek = false;
     terminal->seek_transitioning_to_zero = true;
-    time = (float)terminal->seek_transition_max_ticks * tls_game_time_globals()->tick_length;
+    transition_time = (float)terminal->seek_transition_max_ticks * tls_game_time_globals()->tick_length;
     bool negative_x = terminal->scroll_velocity.i < 0.0f;
     bool negative_y = terminal->scroll_velocity.j < 0.0f;
     float offset_x = negative_x ? -0.625f : 0.375f;
@@ -226,28 +226,28 @@ void terminal_seek_to_zero(long terminal_index, float time)
 #if defined(PORT_MACOS_ARM64)
     // Windows packs the converted dwords with PACKSSDW before the conditional
     // word negation. A two-lane short store alone would truncate the dwords.
-    long wide_turns_x = (long)(terminal->velocity.i * time * 0.75f);
-    long wide_turns_y = (long)(terminal->velocity.j * time * 0.75f);
+    long wide_turns_x = (long)(terminal->velocity.i * transition_time * 0.75f);
+    long wide_turns_y = (long)(terminal->velocity.j * transition_time * 0.75f);
     short turns_x = (short)PIN(wide_turns_x, -32768L, 32767L);
     short turns_y = (short)PIN(wide_turns_y, -32768L, 32767L);
 #else
-    short turns_x = (short)(terminal->scroll_velocity.i * time * 0.75f);
-    short turns_y = (short)(terminal->scroll_velocity.j * time * 0.75f);
+    short turns_x = (short)(terminal->scroll_velocity.i * transition_time * 0.75f);
+    short turns_y = (short)(terminal->scroll_velocity.j * transition_time * 0.75f);
 #endif
     if (negative_x) turns_x = -turns_x;
     if (negative_y) turns_y = -turns_y;
     real_point2d destination = { (float)turns_x + offset_x, (float)turns_y + offset_y };
     terminal->seek_initial_position = terminal->scroll_position;
-    float time_squared = time * time;
-    float time_cubed = time_squared * time;
+    float time_squared = transition_time * transition_time;
+    float time_cubed = time_squared * transition_time;
     real_vector2d displacement;
     vector_from_points2d(&terminal->seek_initial_position, &destination, &displacement);
     float jerk_x = terminal->seek_original_velocity.i / time_squared - displacement.i / time_cubed * 2.0f;
-    float acceleration_x = terminal->seek_original_velocity.i / time * -0.5f - jerk_x * time * 1.5f;
+    float acceleration_x = terminal->seek_original_velocity.i / transition_time * -0.5f - jerk_x * transition_time * 1.5f;
     terminal->seek_b.i = acceleration_x;
     terminal->seek_c.i = jerk_x;
     float jerk_y = terminal->seek_original_velocity.j / time_squared - displacement.j / time_cubed * 2.0f;
-    float acceleration_y = terminal->seek_original_velocity.j / time * -0.5f - jerk_y * time * 1.5f;
+    float acceleration_y = terminal->seek_original_velocity.j / transition_time * -0.5f - jerk_y * transition_time * 1.5f;
     terminal->seek_b.j = acceleration_y;
     terminal->seek_c.j = jerk_y;
 }
@@ -387,20 +387,20 @@ static __forceinline float device_terminals_distance_limit()
 }
 
 // @address 0x37bb48 device_terminal_allow_interaction
-extern "C" bool device_terminal_allow_interaction(long terminal_index, const real_point3d *position)
+extern "C" bool device_terminal_allow_interaction(long terminal_index, const real_point3d *point)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     bool result = false;
     if (terminal->state == _terminal_state_default && !(static_cast<unsigned short>(terminal->flags) & 1))
     {
-        if (position)
+        if (point)
         {
             real_point3d origin;
             real_vector3d forward, up;
             object_get_origin(terminal_index, &origin);
             object_get_orientation(terminal_index, &forward, &up);
             real_vector3d direction;
-            device_terminals_direction(position, &origin, &direction);
+            device_terminals_direction(point, &origin, &direction);
             normalize3d(&direction);
             if ((forward.i * direction.i + direction.j * forward.j) + direction.k * forward.k > k_terminal_facing_cosine)
             {
@@ -540,9 +540,9 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
         child->set_visible(false);
     if (image_index >= 0 && image_index < 8)
     {
-        strncpy(image_widget->m_map_image, g_terminal_image_filenames[image_index], 0x100);
-        image_widget->m_loading = false;
-        image_widget->m_task_id = 0;
+        strncpy(image_widget->m_desired_async_file_to_display, g_terminal_image_filenames[image_index], 0x100);
+        image_widget->m_use_compressed_format = false;
+        image_widget->m_desired_aspect_ratio = 0;
         child->set_visible(true);
     }
 }

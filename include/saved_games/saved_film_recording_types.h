@@ -61,7 +61,7 @@ public:
 private:
     friend class c_saved_film;
     friend struct s_blf_saved_screenshot;
-    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);
     s_blf_chunk_start_of_file m_start_of_file;
     s_blf_chunk_content_header m_content_header;
@@ -128,7 +128,7 @@ public:
     s_blf_saved_film();
 private:
     friend class c_saved_film;
-    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);
     s_blffile_saved_game_file m_start;
     s_blf_chunk_author author;
@@ -139,16 +139,16 @@ private:
 
 class c_saved_film;
 
-extern "C" bool saved_film_snippet_finished_revert_for_seek(long zone_set_index, const void *data, long data_size);
+extern "C" bool saved_film_snippet_finished_revert_for_seek(long update_number, const void *gamestate, long gamestate_size);
 
 extern "C" {
-bool saved_film_manager_read_update(long *output);
+bool saved_film_manager_read_update(long *update_out);
 unsigned char saved_film_read_gamestate(c_saved_film *, long *, void *, long, long *, long *);
-bool saved_film_write_data(c_saved_film *film, const void *data, long size);
-bool saved_film_open_for_read(c_saved_film *film, const char *file_path, long controller_index, bool ignore_version);
-bool saved_film_manager_open_film_for_reading(long controller_index, const char *name);
+bool saved_film_write_data(c_saved_film *film, const void *data, long data_size);
+bool saved_film_open_for_read(c_saved_film *film, const char *filename, long controller_index, bool disable_version_check);
+bool saved_film_manager_open_film_for_reading(long controller_index, const char *film_name);
 bool saved_film_manager_load_pending_gamestate_to_compressor(void);
-void saved_film_manager_memory_initialize(e_map_memory_configuration configuration);
+void saved_film_manager_memory_initialize(e_map_memory_configuration memory_configuration);
 void saved_film_manager_write_simulation_update(const simulation_update *update);
 }
 
@@ -169,8 +169,8 @@ public:
     __forceinline const unsigned char *get_map_signature_bytes() const { return reinterpret_cast<const unsigned char *>(m_film_header.film_header.map_signature_bytes); }
     __forceinline bool allocate_storage();
     __forceinline void write_game_state();
-    bool header_valid(const s_blf_saved_film *film, bool ignore_version);
-    bool read_simulation_update(const struct s_saved_film_update *update_header, simulation_update *update);
+    bool header_valid(const s_blf_saved_film *header, bool disable_version_check);
+    bool read_simulation_update(const struct s_saved_film_update *update, simulation_update *simulation_update_out);
     long get_ticks_remaining() const
     {
         long tick = 0;
@@ -187,7 +187,7 @@ public:
         m_film_header.film_header.snippet_start_tick = start_tick;
     }
 private:
-    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);
     friend bool saved_film_manager_read_update(long *output);
     friend unsigned char saved_film_read_gamestate(c_saved_film *, long *, void *, long, long *, long *);
@@ -204,12 +204,12 @@ private:
     friend void saved_film_manager_memory_dispose(void);
     friend struct s_blf_saved_screenshot;
     friend bool saved_film_snippet_finished_revert_for_seek(long, const void *, long);
-    bool write_game_state_internal(long zone_set_index, void *buffer, long size);
+    bool write_game_state_internal(long update_number, void *compressed_game_state, long compressed_game_state_size);
 #ifdef HALO3_64BIT
     bool restore_variant_vtable();
 #endif
     bool write_finish();
-    bool read_data(void *data, long size);
+    bool read_data(void *data, long data_size);
     long m_film_state;
     s_blf_saved_film m_film_header;
     long m_start_of_film_data_offset;

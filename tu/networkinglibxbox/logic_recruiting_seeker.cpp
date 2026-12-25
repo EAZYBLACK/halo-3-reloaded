@@ -63,14 +63,14 @@ struct s_recruiting_search_name_status {
     long status_data[4];
 };
 
-bool c_recruiting_seeker::search_begin(e_controller_index controller_index, long playlist_index, bool, c_matchmaking_quality *quality)
+bool c_recruiting_seeker::search_begin(e_controller_index controller_index, long squad_search_flags, bool, c_matchmaking_quality *matchmaking_quality)
 {
     initialize();
     m_controller_index = controller_index;
     m_search_start_time = network_time_get();
     flags.set(_recruiting_seeker_expect_local_machine_in_search_results_bit, false);
-    m_squad_search_flags = playlist_index;
-    if (!session_tracker_globals.session_tracker.allocate_storage(1, 2, quality))
+    m_squad_search_flags = squad_search_flags;
+    if (!session_tracker_globals.session_tracker.allocate_storage(1, 2, matchmaking_quality))
         flags.set(_recruiting_seeker_search_failed_bit, true);
     else
         flags.set(_recruiting_seeker_search_in_progress_bit, true);
@@ -109,7 +109,7 @@ void c_recruiting_seeker::update_session_search()
 static __forceinline bool logic_recruiting_seeker_online_search_get_results(s_online_search_results *results)
 {
     return online_session_build_search_result_from_results_buffer(
-        (char *)online_session_search_globals.search_task + 8, results);
+        (char *)online_session_search_globals.session_search_overlapped_task + 8, results);
 }
 static __forceinline const s_transport_secure_address *logic_recruiting_seeker_transport_address_get_safe()
 {
@@ -221,7 +221,7 @@ void c_recruiting_seeker::update_tracked_session_statistics()
 
 
 static __forceinline long get_gamer_zone(long controller_index) { return (*controller_get((e_controller_index)controller_index)).m_player_profile.m_gamer_zone; }
-static __forceinline e_online_data_type online_constant_get_property_data_type(long id) { return k_online_property_data_type_map[id]; }
+static __forceinline e_online_data_type online_constant_get_property_data_type(long property_id) { return k_online_property_data_type_map[property_id]; }
 
 void c_recruiting_seeker::update_online_session_search_initiate()
 {
@@ -282,19 +282,19 @@ void c_recruiting_seeker::mark_current_session_search_query_failed()
     flags.set(_recruiting_seeker_online_search_failed_bit, true);
 }
 
-void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_session_search_query *query, s_online_session_search_parameters *parameters)
+void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_session_search_query *query, s_online_session_search_parameters *online_query_out)
 {
-    parameters->controller_index = m_controller_index;
-    if (parameters->controller_index == -1)
-        parameters->controller_index = 0;
-    parameters->query = 1;
-    parameters->context_count = 0;
-    parameters->contexts[parameters->context_count].id = 1;
-    parameters->contexts[parameters->context_count].value = 3;
-    parameters->context_count++;
-    parameters->contexts[parameters->context_count].id = 0;
-    parameters->contexts[parameters->context_count].value = 22;
-    parameters->context_count++;
+    online_query_out->controller_index = m_controller_index;
+    if (online_query_out->controller_index == -1)
+        online_query_out->controller_index = 0;
+    online_query_out->query = 1;
+    online_query_out->context_count = 0;
+    online_query_out->contexts[online_query_out->context_count].id = 1;
+    online_query_out->contexts[online_query_out->context_count].value = 3;
+    online_query_out->context_count++;
+    online_query_out->contexts[online_query_out->context_count].id = 0;
+    online_query_out->contexts[online_query_out->context_count].value = 22;
+    online_query_out->context_count++;
 
     long value = -1;
     if (m_squad_search_flags & (1 << 3)) value = 56;
@@ -302,27 +302,27 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
     else if (m_squad_search_flags & (1 << 5)) value = 57;
     else if (m_squad_search_flags & (1 << 6)) value = 58;
     if (value != -1) {
-        parameters->contexts[parameters->context_count].id = 2;
-        parameters->contexts[parameters->context_count].value = value;
-        parameters->context_count++;
+        online_query_out->contexts[online_query_out->context_count].id = 2;
+        online_query_out->contexts[online_query_out->context_count].value = value;
+        online_query_out->context_count++;
     }
     value = -1;
     if (m_squad_search_flags & (1 << 7)) value = 5;
     else if (m_squad_search_flags & (1 << 8)) value = 6;
     else if (m_squad_search_flags & (1 << 9)) value = 7;
     if (value != -1) {
-        parameters->contexts[parameters->context_count].id = 3;
-        parameters->contexts[parameters->context_count].value = value;
-        parameters->context_count++;
+        online_query_out->contexts[online_query_out->context_count].id = 3;
+        online_query_out->contexts[online_query_out->context_count].value = value;
+        online_query_out->context_count++;
     }
     value = -1;
     if (m_squad_search_flags & (1 << 10)) value = 8;
     else if (m_squad_search_flags & (1 << 11)) value = 9;
     else if (m_squad_search_flags & (1 << 12)) value = 10;
     if (value != -1) {
-        parameters->contexts[parameters->context_count].id = 4;
-        parameters->contexts[parameters->context_count].value = value;
-        parameters->context_count++;
+        online_query_out->contexts[online_query_out->context_count].id = 4;
+        online_query_out->contexts[online_query_out->context_count].value = value;
+        online_query_out->context_count++;
     }
     value = -1;
     if (m_squad_search_flags & (1 << 13)) value = 12;
@@ -336,31 +336,31 @@ void c_recruiting_seeker::build_online_query_from_query(const s_recruiting_sessi
     else if (m_squad_search_flags & (1 << 21)) value = 20;
     else if (m_squad_search_flags & (1 << 22)) value = 21;
     if (value != -1) {
-        parameters->contexts[parameters->context_count].id = 5;
-        parameters->contexts[parameters->context_count].value = value;
-        parameters->context_count++;
+        online_query_out->contexts[online_query_out->context_count].id = 5;
+        online_query_out->contexts[online_query_out->context_count].value = value;
+        online_query_out->context_count++;
     }
 
-    parameters->property_count = 0;
+    online_query_out->property_count = 0;
     if (m_squad_search_flags & (1 << 0)) {
-        parameters->properties[parameters->property_count].id = 0;
+        online_query_out->properties[online_query_out->property_count].id = 0;
         // match: 0x45c850: __restrict on type hoists the g_current_language load+cmpwi above the property stores (bare pointer sinks them 2 instrs)
-        c_enum<e_online_data_type, unsigned char, 0, 255> *__restrict type = &parameters->properties[parameters->property_count].type;
+        c_enum<e_online_data_type, unsigned char, 0, 255> *__restrict type = &online_query_out->properties[online_query_out->property_count].type;
         *type = online_constant_get_property_data_type(0);
-        parameters->properties[parameters->property_count].value_as_long = get_current_language();
-        parameters->property_count++;
+        online_query_out->properties[online_query_out->property_count].value_as_long = get_current_language();
+        online_query_out->property_count++;
     }
     if (m_squad_search_flags & (1 << 1)) {
         long gamer_zone = MIN(MAX(get_gamer_zone(MIN(MAX((long)m_controller_index, 0), 3)), 0), 4);
-        parameters->properties[parameters->property_count].id = 1;
-        parameters->properties[parameters->property_count].type = online_constant_get_property_data_type(1);
-        parameters->properties[parameters->property_count].value_as_long = gamer_zone;
-        parameters->property_count++;
+        online_query_out->properties[online_query_out->property_count].id = 1;
+        online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(1);
+        online_query_out->properties[online_query_out->property_count].value_as_long = gamer_zone;
+        online_query_out->property_count++;
     }
     if (m_squad_search_flags & (1 << 2)) {
-        parameters->properties[parameters->property_count].id = 34;   // TU2 (12070): 34; TU0: 32
-        parameters->properties[parameters->property_count].type = online_constant_get_property_data_type(34);
-        parameters->properties[parameters->property_count].value_as_long = 0;
-        parameters->property_count++;
+        online_query_out->properties[online_query_out->property_count].id = 34;   // TU2 (12070): 34; TU0: 32
+        online_query_out->properties[online_query_out->property_count].type = online_constant_get_property_data_type(34);
+        online_query_out->properties[online_query_out->property_count].value_as_long = 0;
+        online_query_out->property_count++;
     }
 }

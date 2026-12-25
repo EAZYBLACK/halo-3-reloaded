@@ -14,9 +14,9 @@ s_network_request_cache_globals g_network_request_cache_globals;
 class c_network_http_request_description;
 
 void network_http_request_cache_add_file_to_cache(
-    const c_network_http_request_description *description, const void *data, long size, s_network_http_request_hash *hash)
+    const c_network_http_request_description *file_to_add, const void *buffer, long size, s_network_http_request_hash *out_file_hash)
 {
-  const char *name = (const char *)description;
+  const char *name = (const char *)file_to_add;
   s_network_request_cache_entry *slot = 0;
   s_network_request_cache_entry *entry = g_network_request_cache_globals.cache_array;
   unsigned long offset = 0;
@@ -35,7 +35,7 @@ void network_http_request_cache_add_file_to_cache(
   slot->url.set(name);
   int hashStateStorage[24];
   XHashMemoryBegin((XHASH_STATE *)hashStateStorage);
-  XHashMemoryUpdate((XHASH_STATE *)hashStateStorage, data, (unsigned long)size);
+  XHashMemoryUpdate((XHASH_STATE *)hashStateStorage, buffer, (unsigned long)size);
   XHashMemoryEnd((XHASH_STATE *)hashStateStorage, slot->file_hash);
   if (g_network_request_cache_globals.time_of_first_entry_add == 0) {
     int now = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();

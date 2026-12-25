@@ -72,19 +72,19 @@ static __forceinline bool creature_ground_motor_program_airborne(const creature_
 }
 
 // 0x392218
-e_motor_result infect_task_submit(long object_index, const c_motor_request *motor_request)
+e_motor_result infect_task_submit(long creature_index, const c_motor_request *motor_request)
 {
   e_motor_result result = _motor_failed;
 bool force = motor_request->force();
-c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_task)motor_request->m_task, (e_action)motor_request->m_action,
+c_motor_task *motor_task = motor_task_set_mode_and_state(creature_index, (e_motor_task)motor_request->m_task, (e_action)motor_request->m_action,
     226, 0x255, 0.1f, 15, 0, 29, force);
   if (motor_task != 0)
   {
-    object_datum *object = object_get(object_index);
+    object_datum *object = object_get(creature_index);
     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object, &object->animation);
     animation->animation_interpolator()->disable();
-    object_wake(object_index);
-    object_disconnect_from_physics(object_index);
+    object_wake(creature_index);
+    object_disconnect_from_physics(creature_index);
     long animation_object_index = motor_request->m_infect.target_mover_index;
     if (animation_object_index != -1)
     {
@@ -93,9 +93,9 @@ c_motor_task *motor_task = motor_task_set_mode_and_state(object_index, (e_motor_
       real_vector3d up;
       object_get_origin(animation_object_index, &origin);
       ::object_get_orientation(animation_object_index, &forward, &up);
-      ::object_set_position_direct(object_index, &origin, &forward,
+      ::object_set_position_direct(creature_index, &origin, &forward,
           &up, 0, false);
-      object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
+      object_set_velocities(creature_index, global_zero_vector3d, global_zero_vector3d);
     }
     motor_task->object_index = motor_request->m_infect.target_mover_index;
     motor_task->timer_unsigned = motor_request->m_infect.m_ticks;
@@ -152,11 +152,11 @@ bool infect_task_update(long object_index, c_motor_task *task)
 }
 
 // 0x3924b8
-bool infect_task_interrupted(long object_index, c_motor_task *motor_task)
+bool infect_task_interrupted(long mover_index, c_motor_task *motor_task)
 {
-  creature_datum *creature = creature_ground_motor_program_get(object_index);
+  creature_datum *creature = creature_ground_motor_program_get(mover_index);
   if (creature->object.parent_object_index == -1)
-    ::object_reconnect_to_physics(object_index);
+    ::object_reconnect_to_physics(mover_index);
   long task_object_index = motor_task->object_index;
   unit_datum *target = OBJECT_TRY_AND_GET(task_object_index, unit_datum, _object_mask_biped);
   if (target == 0 || !action_executing(task_object_index, _action_get_infected))
@@ -188,10 +188,10 @@ bool infect_task_interrupted(long object_index, c_motor_task *motor_task)
 }
 
 // 0x3929a8
-void creature_update_movement_desires(long object_index, s_animation_control_data *animation_control_data,
+void creature_update_movement_desires(long creature_index, s_animation_control_data *animation_control_data,
     s_character_physics_update_output_datum::e_animation_state animation_state)
 {
-  creature_datum *creature = creature_ground_motor_program_get(object_index);
+  creature_datum *creature = creature_ground_motor_program_get(creature_index);
   if (!creature_ground_motor_program_motor_state(creature)->allow_movement_animation)
     return;
   bool handled = false;
@@ -219,9 +219,9 @@ void creature_update_movement_desires(long object_index, s_animation_control_dat
   }
 }
 
-bool creature_ground_in_airborne_state(long object_index)
+bool creature_ground_in_airborne_state(long creature_index)
 {
-  bool result = (creature_ground_motor_program_get(object_index)->creature.flags >> 5) & 1;
+  bool result = (creature_ground_motor_program_get(creature_index)->creature.flags >> 5) & 1;
   return result;
 }
 
@@ -254,16 +254,16 @@ static __forceinline bool creature_ground_motor_program_ai_creature_aim_jump(lon
 }
 
 // 0x392c60
-bool creature_move_update_jumping(long object_index)
+bool creature_move_update_jumping(long creature_index)
 {
   bool result = false;
-  creature_datum *creature = creature_ground_motor_program_get(object_index);
+  creature_datum *creature = creature_ground_motor_program_get(creature_index);
   real_vector3d velocity;
   if ((creature->creature.control.control_flags & 16) != 0 && !creature_ground_motor_program_airborne(creature) &&
       creature->creature.ai_state_type != -1 &&
-      (unsigned char)creature_ground_motor_program_ai_creature_aim_jump(object_index, &velocity) != 0)
+      (unsigned char)creature_ground_motor_program_ai_creature_aim_jump(creature_index, &velocity) != 0)
   {
-    object_set_velocities(object_index, &velocity, 0);
+    object_set_velocities(creature_index, &velocity, 0);
     result = true;
   }
   return result;
@@ -277,13 +277,13 @@ static __forceinline void creature_ground_motor_program_set_airborne(unsigned sh
     flags &= ~(1 << 5);
 }
 // @address 0x3a8530 ?creature_ground_activate@@YA_NJ@Z
-bool creature_ground_activate(long object_index)
+bool creature_ground_activate(long creature_index)
 {
-  creature_datum *creature = creature_ground_motor_program_get(object_index);
+  creature_datum *creature = creature_ground_motor_program_get(creature_index);
   c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
   creature_ground_motor_program_set_airborne(creature->creature.flags);
   creature->creature.physics.set_mode(c_character_physics_component::_mode_ground);
-  motor_task_set_mode_and_state(object_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
+  motor_task_set_mode_and_state(creature_index, _motor_task_default, _action_none, 1, 1, 0.0f, 1, 2, 31, false);
   motor_state->allow_movement_animation = false;
   motor_state->airborne_ticks = 0;
   motor_state->off_ground_ticks = 0;
@@ -311,12 +311,12 @@ static __forceinline float creature_ground_motor_program_dot(const real_vector3d
   return a->i * b->i + a->j * b->j + a->k * b->k;
 }
 // @address 0x3a85d0 ?creature_update_turning@@YAXJ@Z
-void creature_update_turning(long object_index)
+void creature_update_turning(long creature_index)
 {
-  creature_datum *creature = creature_ground_motor_program_get(object_index);
+  creature_datum *creature = creature_ground_motor_program_get(creature_index);
   _creature_definition *definition =
       TAG_GET('crea', _creature_definition, creature->object.definition_index);
-  if (!motor_animation_resource_busy(object_index, _motor_resource_state))
+  if (!motor_animation_resource_busy(creature_index, _motor_resource_state))
   {
     float velocity = definition->turning_velocity_maximum;
     float acceleration = definition->turning_acceleration_maximum;
@@ -330,7 +330,7 @@ void creature_update_turning(long object_index)
       facing = creature->creature.control.forward;
       angular_velocity = *global_zero_vector3d;
     } else {
-      object_get_orientation(object_index, &facing, 0);
+      object_get_orientation(creature_index, &facing, 0);
       angular_velocity = creature->creature.turning_velocity;
       angular_accelerate_to_position(
           &facing, &creature->creature.control.forward, game_tick_length(), &angular_velocity, velocity, acceleration);
@@ -339,7 +339,7 @@ void creature_update_turning(long object_index)
     {
       real_vector3d up_velocity = *global_zero_vector3d;
       real_vector3d desired_up;
-      object_get_orientation(object_index, 0, &up);
+      object_get_orientation(creature_index, 0, &up);
       {
         real_vector3d desired_left;
         real_vector3d_build_axes_from_vectors(&facing, &creature->creature.control.up, &forward, &desired_left, &desired_up);
@@ -357,31 +357,31 @@ void creature_update_turning(long object_index)
     }
     {
       real_point3d position = creature->object.relative_position;
-      object_type_fix_transform(object_index, &position, &forward, &up);
+      object_type_fix_transform(creature_index, &position, &forward, &up);
     }
     float up_dot = creature_ground_motor_program_dot(&up, &creature->object.up);
     float forward_dot = creature_ground_motor_program_dot(&forward, &creature->object.forward);
     if (up_dot < 0.9999f || forward_dot < 0.9999f) {
       creature->object.up = up;
       creature->object.forward = forward;
-      object_set_requires_motion(object_index);
+      object_set_requires_motion(creature_index);
     }
     creature->creature.turning_velocity = angular_velocity;
   }
 }
 
 // @address 0x3a8c70 ?creature_ground_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
-e_motor_program creature_ground_move(long object_index, c_motor_request *request)
+e_motor_program creature_ground_move(long creature_index, c_motor_request *request_ref)
 {
-  creature_datum *creature = creature_ground_motor_program_get(object_index);
+  creature_datum *creature = creature_ground_motor_program_get(creature_index);
   s_character_physics_move_output_datum output;
-  bool moved = motor_system_creature_move(object_index, &output);
+  bool moved = motor_system_creature_move(creature_index, &output);
   if (creature->object.havok_component_index != -1)
   {
     c_creature_ground_state *motor_state = creature_ground_motor_program_motor_state(creature);
     _creature_definition *definition =
         TAG_GET('crea', _creature_definition, creature->object.definition_index);
-    bool jumping = creature_move_update_jumping(object_index);
+    bool jumping = creature_move_update_jumping(creature_index);
     if (moved)
     {
       if (creature_ground_motor_program_airborne(creature))
@@ -450,28 +450,28 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
 }
 
 // @address 0x3a89d8 ?creature_ground_update@@YA_NJPAUs_animation_control_data@@@Z
-bool creature_ground_update(long object_index, s_animation_control_data *animation_control_data)
+bool creature_ground_update(long creature_index, s_animation_control_data *animation_control_data)
 {
   s_animation_control_data control;
   control.set_defaults();
   animation_control_data = &control;
   bool result = false;
-  creature_datum *creature = creature_ground_motor_program_get(object_index);
+  creature_datum *creature = creature_ground_motor_program_get(creature_index);
   if (creature->object.havok_component_index != -1)
   {
-    result = result | creature_ground_update_control(object_index, animation_control_data);
+    result = result | creature_ground_update_control(creature_index, animation_control_data);
     if (creature->object.parent_object_index == -1)
-      creature_update_turning(object_index);
+      creature_update_turning(creature_index);
     s_character_physics_update_input_datum input;
     s_character_physics_update_output_datum output;
-    if ((unsigned char)motor_system_creature_physics_update(object_index, &input, &output) != 0)
-      creature_update_movement_desires(object_index, &control, output.animation_state);
+    if ((unsigned char)motor_system_creature_physics_update(creature_index, &input, &output) != 0)
+      creature_update_movement_desires(creature_index, &control, output.animation_state);
   }
   {
     s_animation_state_change_settings settings;
     s_state_changes_requested requested;
-    motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
-    result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
+    motor_animation_build_state_change_settings_from_control_data(creature_index, &control, &requested, &settings);
+    result = (0 != motor_task_execute_state_change_settings(creature_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
   }
   return result;
 }

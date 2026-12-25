@@ -66,7 +66,7 @@ void render_method_submit_apply_bindings(const s_render_method_postprocess_defin
     const rasterizer_implicit_geometry_template *shader_template, long entry_point, long *last_sampler_textures);
 
 // @address 0x465478 render_method_submit_volatile_per_shader
-extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *render_method, int vertex_type, int transfer_type, int entry_point, bool force)
+extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *render_method, int vertex_type, int prt_vertex_type, int entry_point, bool is_implicit_geometry)
 {
     if (!render_method)
         return false;
@@ -77,7 +77,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
         return false;
 
     const auto *shader_template = (const rasterizer_implicit_geometry_template *)tag_get('rmt2', template_index);
-    if (!force && entry_point != 1 && entry_point != 10)
+    if (!is_implicit_geometry && entry_point != 1 && entry_point != 10)
     {
         if (render_method->flags & 2)
             atmosphere_fog_interface_set_atmosphere_constants_by_index(render_method->m_custom_setting_index);
@@ -94,7 +94,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
         return false;
 
     if (!render_method_submit_bind_shaders(render_method, shader_template,
-        (e_vertex_type)vertex_type, (e_transfer_vector_vertex_types)transfer_type, (e_entry_point)entry_point, force))
+        (e_vertex_type)vertex_type, (e_transfer_vector_vertex_types)prt_vertex_type, (e_entry_point)entry_point, is_implicit_geometry))
         return false;
 
     if (entry_point == 9 || entry_point == 17)
@@ -128,9 +128,9 @@ static __forceinline float circle_cosine(float angle) { return (float)cos(angle)
 }
 
 // @address 0x47de90 ?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z
-void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *allocator)
+void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *new_address)
 {
-    g_rasterizer_implicit_geometry_globals = allocator;
+    g_rasterizer_implicit_geometry_globals = new_address;
 }
 
 void *implicit_geometry_new_primitive(int object_index, const void *color, const void *transform)
@@ -150,9 +150,9 @@ void *implicit_geometry_new_primitive(int object_index, const void *color, const
 }
 
 // @address 0x47df38 rasterizer_implicit_object_render_callback
-extern "C" void rasterizer_implicit_object_render_callback(const void *context, long user)
+extern "C" void rasterizer_implicit_object_render_callback(const void *user_data, long user)
 {
-    const s_rasterizer_implicit_object *primitive = (const s_rasterizer_implicit_object *)context;
+    const s_rasterizer_implicit_object *primitive = (const s_rasterizer_implicit_object *)user_data;
     long game_time = game_time_get();
     float game_seconds = (float)game_time;
     float seconds = game_ticks_to_seconds(game_seconds);

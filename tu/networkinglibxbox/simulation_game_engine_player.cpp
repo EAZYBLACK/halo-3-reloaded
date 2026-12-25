@@ -63,20 +63,20 @@ static __forceinline int engine_slot(short index)
 
 
 
-static __forceinline void game_engine_globals_build_player_baseline(short player_index, long state_data_size, void *state_data)
+static __forceinline void game_engine_globals_build_player_baseline(short player_absolute_index, long state_data_size, void *state_data)
 {
     c_game_engine *engine = current_engine();
-    engine->build_player_baseline(player_index, state_data_size, state_data);
+    engine->build_player_baseline(player_absolute_index, state_data_size, state_data);
 }
-static __forceinline void game_engine_globals_build_player_update(short player_index, unsigned long *update_mask, long state_data_size, void *state_data)
+static __forceinline void game_engine_globals_build_player_update(short player_absolute_index, unsigned long *update_mask, long state_data_size, void *state_data)
 {
     c_game_engine *engine = current_engine();
-    engine->build_player_update(player_index, update_mask, state_data_size, state_data);
+    engine->build_player_update(player_absolute_index, update_mask, state_data_size, state_data);
 }
-static __forceinline bool game_engine_globals_apply_player_update(short player_index, unsigned long update_mask, long state_data_size, const void *state_data)
+static __forceinline bool game_engine_globals_apply_player_update(short player_absolute_index, unsigned long update_mask, long state_data_size, const void *state_data)
 {
     c_game_engine *engine = current_engine();
-    bool result = engine->apply_player_update(player_index, update_mask, state_data_size, state_data);
+    bool result = engine->apply_player_update(player_absolute_index, update_mask, state_data_size, state_data);
     return result;
 }
 static __forceinline player_datum *editor_player_try_and_get_absolute(long player_index)
@@ -125,9 +125,9 @@ static __forceinline long simulation_game_engine_player_respawn_request_player_i
 }
 }
 
-static __forceinline void game_engine_globals_set_player_gamestate_index(short player_index, long gamestate_index)
+static __forceinline void game_engine_globals_set_player_gamestate_index(short absolute_player_index, long gamestate_index)
 {
-    tls_game_engine_globals()->player_gamestate_indices[player_index] = gamestate_index;
+    tls_game_engine_globals()->player_gamestate_indices[absolute_player_index] = gamestate_index;
 }
 
 // @address 0x440988 ?event_type@c_simulation_player_respawn_request_event_definition@@UAA?AW4e_simulation_event_type@@XZ
@@ -213,9 +213,9 @@ bool c_simulation_game_engine_player_entity_definition::gameworld_attachment_val
 }
 // @address 0x440b60 ?update_minimum_required_bits@c_simulation_game_engine_player_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_entity_update_data@@@Z
 long c_simulation_game_engine_player_entity_definition::update_minimum_required_bits(const s_simulation_entity *entity,
-    const s_entity_update_data *update)
+    const s_entity_update_data *update_data)
 {
-    const unsigned long *flags = &update->update_mask;
+    const unsigned long *flags = &update_data->update_mask;
 
     int result = 0x7fffffff;
     if (*flags & 0x1)
@@ -258,12 +258,12 @@ long c_simulation_game_engine_player_entity_definition::update_minimum_required_
 }
 // @address 0x440d00 ?write_update_description_to_string@c_simulation_game_engine_player_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_game_engine_player_entity_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
     float relevance = 0.0f;
     long period = 0;
     simulation_calculate_entity_update_priority(entity, update_data, &relevance, &period);
-    csnzprintf(buffer, buffer_size, "player update: relevance=%5.3f: period=%d", relevance, period);
+    csnzprintf(buffer, buffer_length, "player update: relevance=%5.3f: period=%d", relevance, period);
 }
 
 // @address 0x440d80 ?build_creation_data@c_simulation_game_engine_player_entity_definition@@UAAXJJPAX@Z
@@ -275,15 +275,15 @@ void c_simulation_game_engine_player_entity_definition::build_creation_data(
 }
 // @address 0x440db8 ?entity_creation_encode@c_simulation_game_engine_player_entity_definition@@UAAXJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@_N@Z
 void c_simulation_game_engine_player_entity_definition::entity_creation_encode(
-    long creation_data_size, const void *creation_data, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, bool encoding_is_for_debug)
+    long creation_data_size, const void *creation_data, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, bool encode_for_network)
 {
     const s_simulation_game_engine_player_creation_data *data = (const s_simulation_game_engine_player_creation_data *)creation_data;
     packet->write_integer("absolute-player-index", data->absolute_player_index, 5);
 }
 // @address 0x440dd0 ?entity_creation_decode@c_simulation_game_engine_player_entity_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 bool c_simulation_game_engine_player_entity_definition::entity_creation_decode(
-    long creation_data_size, void *creation_data, c_bitstream *packet, bool decoding_is_for_debug)
+    long creation_data_size, void *creation_data, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_game_engine_player_creation_data *data = (s_simulation_game_engine_player_creation_data *)creation_data;
     data->absolute_player_index = (short)packet->read_integer("absolute-player-index", 5);
@@ -293,7 +293,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_creation_decode(
 // @address 0x440e30 ?create_game_entity@c_simulation_game_engine_player_entity_definition@@UAA_NJJPBXKJ0@Z
 bool c_simulation_game_engine_player_entity_definition::create_game_entity(
     long gamestate_index, long creation_data_size, const void *creation_data,
-    unsigned long initial_update_mask, long state_data_size, const void *state_data)
+    unsigned long initial_update_mask, long initial_state_data_size, const void *initial_state_data)
 {
     const s_simulation_game_engine_player_creation_data *data = (const s_simulation_game_engine_player_creation_data *)creation_data;
     short player_index = data->absolute_player_index;
@@ -317,34 +317,34 @@ bool c_simulation_game_engine_player_entity_definition::delete_game_entity(long 
 }
 // @address 0x440ed8 ?build_baseline_state_data@c_simulation_game_engine_player_entity_definition@@UAA_NJPBXJPAX@Z
 bool c_simulation_game_engine_player_entity_definition::build_baseline_state_data(
-    long creation_data_size, const void *creation_data, long state_data_size, void *state_data)
+    long creation_data_size, const void *creation_data, long baseline_state_data_size, void *baseline_state_data)
 {
     const s_simulation_game_engine_player_creation_data *data = (const s_simulation_game_engine_player_creation_data *)creation_data;
     bool result = true;
-    game_engine_globals_build_player_baseline(data->absolute_player_index, state_data_size, state_data);
+    game_engine_globals_build_player_baseline(data->absolute_player_index, baseline_state_data_size, baseline_state_data);
     return result;
 }
 // @address 0x440f58 ?build_updated_state_data@c_simulation_game_engine_player_entity_definition@@UAA_NPBUs_simulation_entity@@PAKJPAX@Z
 bool c_simulation_game_engine_player_entity_definition::build_updated_state_data(
-    const s_simulation_entity *entity, unsigned long *update_mask, long state_data_size, void *state_data)
+    const s_simulation_entity *entity, unsigned long *update_mask, long update_state_data_size, void *update_state_data)
 {
     bool result = false;
     long player_index = simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(entity->gamestate_index);
     if (player_index != -1) {
-        game_engine_globals_build_player_update((short)player_index, update_mask, state_data_size, state_data);
+        game_engine_globals_build_player_update((short)player_index, update_mask, update_state_data_size, update_state_data);
         result = true;
     }
     return result;
 }
 // @address 0x441000 ?update_game_entity@c_simulation_game_engine_player_entity_definition@@UAA_NJKJPBX@Z
 bool c_simulation_game_engine_player_entity_definition::update_game_entity(
-    long gamestate_index, unsigned long update_mask, long state_data_size, const void *state_data)
+    long gamestate_index, unsigned long update_mask, long update_state_data_size, const void *update_state_data)
 {
     bool result = false;
     long player_index = simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(gamestate_index);
     if (player_index != -1) {
         if (gameworld_attachment_valid(gamestate_index) &&
-            game_engine_globals_apply_player_update((short)player_index, update_mask, state_data_size, state_data)) {
+            game_engine_globals_apply_player_update((short)player_index, update_mask, update_state_data_size, update_state_data)) {
             result = true;
         }
     }
@@ -373,13 +373,13 @@ static __forceinline void simulation_game_engine_player_encode_sensors(const c_p
 // 0x42a360
 // @address 0x4410d0 ?entity_update_encode@c_simulation_game_engine_player_entity_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
 bool c_simulation_game_engine_player_entity_definition::entity_update_encode(bool initial_update, unsigned long update_mask,
-    unsigned long *written_update_mask, long state_data_size, const void *state_data,
-    const s_simulation_view_telemetry_data *telemetry, c_bitstream *packet, long maximum_bits, bool final_update)
+    unsigned long *update_mask_written, long state_data_size, const void *state_data,
+    const s_simulation_view_telemetry_data *telemetry_data, c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     const s_simulation_game_engine_player_state_data *data = (const s_simulation_game_engine_player_state_data *)state_data;
     bool result = false;
     c_entity_update_encode_helper helper;
-    if (helper.make_room_for_update(packet, maximum_bits, 0, 17, update_mask))
+    if (helper.make_room_for_update(packet, must_leave_space_bits, 0, 17, update_mask))
     {
         if (helper.write_component_header(0, "respawn-timer-exists"))
         {
@@ -448,7 +448,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
         if (helper.write_component_header(16, "player-control-aiming-exists"))
             packet->write_unit_vector("player-control-aiming", &data->desired_aiming_vector);
         helper.finish_component();
-        helper.finish_update(written_update_mask);
+        helper.finish_update(update_mask_written);
         result = true;
     }
     return result;
@@ -456,7 +456,7 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
 // 0x42a858
 // @address 0x4415c8 ?entity_update_decode@c_simulation_game_engine_player_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_game_engine_player_entity_definition::entity_update_decode(bool initial_update, unsigned long *update_mask,
-    long state_data_size, void *state_data, c_bitstream *packet, bool final_update)
+    long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_game_engine_player_state_data *data = (s_simulation_game_engine_player_state_data *)state_data;
     unsigned long mask = 0;
@@ -570,11 +570,11 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
 
 // @address 0x440af0 ?write_creation_description_to_string@c_simulation_game_engine_player_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
 void c_simulation_game_engine_player_entity_definition::write_creation_description_to_string(
-    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, long buffer_length, char *buffer)
 {
     float relevance = 0.0f;
-    simulation_calculate_entity_creation_priority(entity, telemetry, &relevance);
-    csnzprintf(buffer, buffer_size, "player creation: relevance=%5.3f", relevance);
+    simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
+    csnzprintf(buffer, buffer_length, "player creation: relevance=%5.3f", relevance);
 }
 int simulation_game_engine_player_entity_definition_game_engine_get_player_index_by_gamestate_index(int gamestate_index)
 {
@@ -589,20 +589,20 @@ int simulation_game_engine_player_entity_definition_game_engine_get_player_index
 }
 
 void c_simulation_player_respawn_request_event_definition::write_description_to_string(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry,
-    float relevance, long buffer_size, char *buffer)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data,
+    float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "player respawn request: relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "player respawn request: relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 void c_simulation_player_respawn_request_event_definition::event_payload_encode(
-    long payload_size, const void *payload, c_bitstream *packet, bool encoding_is_for_debug)
+    long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network)
 {
     const s_player_respawn_target_request_event_data *data = (const s_player_respawn_target_request_event_data *)payload;
     packet->write_integer("request-player-index", data->requesting_player_absolute_index, 5);
     packet->write_integer("desired-respawn-player", (data->dead_camera_target_player_absolute_index == -1 ? -1 : (unsigned short)data->dead_camera_target_player_absolute_index) + 1, 16);
 }
 bool c_simulation_player_respawn_request_event_definition::event_payload_decode(
-    long payload_size, void *payload, c_bitstream *packet, bool decoding_is_for_debug)
+    long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_player_respawn_target_request_event_data *data = (s_player_respawn_target_request_event_data *)payload;
     data->requesting_player_absolute_index = (short)packet->read_integer("request-player-index", 5);
@@ -640,7 +640,7 @@ long c_simulation_player_editor_request_event_definition::payload_size()
 
 // @address 0x441be0 ?minimum_required_bits@c_simulation_player_editor_request_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_player_editor_request_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     const s_player_editor_request_event_data *payload = (const s_player_editor_request_event_data *)event->get_payload_data();
     unsigned int event_type = payload->type;
@@ -671,10 +671,10 @@ long c_simulation_player_editor_request_event_definition::minimum_required_bits(
 }
 
 void c_simulation_player_editor_request_event_definition::write_description_to_string(
-    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry,
-    float relevance, long buffer_size, char *buffer)
+    const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data,
+    float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "player editor request: relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "player editor request: relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 bool c_simulation_player_editor_request_event_definition::apply_game_event(
     long reference_gamestate_count, const long *reference_gamestate_indices, long payload_size, const void *payload)
@@ -707,7 +707,7 @@ static __forceinline void simulation_game_engine_player_write_optional_axes(c_bi
 }
 // @address 0x441cc8 ?event_payload_encode@c_simulation_player_editor_request_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
 void c_simulation_player_editor_request_event_definition::event_payload_encode(
-    long payload_size, const void *payload, c_bitstream *packet, bool encoding_is_for_debug)
+    long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network)
 {
     const s_player_editor_request_event_data *data = (const s_player_editor_request_event_data *)payload;
     packet->write_integer("editor-player-index", data->requesting_player_absolute_index, 5);
@@ -785,7 +785,7 @@ void c_simulation_player_editor_request_event_definition::event_payload_encode(
 
 // @address 0x442130 ?event_payload_decode@c_simulation_player_editor_request_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 bool c_simulation_player_editor_request_event_definition::event_payload_decode(
-    long payload_size, void *payload, c_bitstream *packet, bool decoding_is_for_debug)
+    long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_player_editor_request_event_data *data = (s_player_editor_request_event_data *)payload;
     data->requesting_player_absolute_index = (short)packet->read_integer("editor-player-index", 5);
@@ -914,27 +914,27 @@ bool c_simulation_game_engine_player_entity_definition::entity_type_is_gameworld
 
 // @address 0x55a910 ?entity_can_be_created@c_simulation_game_engine_player_entity_definition@@UAA_NPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_game_engine_player_entity_definition::entity_can_be_created(const s_simulation_entity *entity,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x43f820 ?creation_minimum_required_bits@c_simulation_game_engine_player_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_game_engine_player_entity_definition::creation_minimum_required_bits(const s_simulation_entity *entity,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 5;
 }
 
 
 // @address 0x55a910 ?entity_state_lossy_compare@c_simulation_game_engine_player_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_game_engine_player_entity_definition::entity_state_lossy_compare(void *first, void *second, long size)
+bool c_simulation_game_engine_player_entity_definition::entity_state_lossy_compare(void *state_data_a, void *state_data_b, long state_data_size)
 {
     return true;
 }
 
 // @address 0x55a910 ?entity_creation_lossy_compare@c_simulation_game_engine_player_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_game_engine_player_entity_definition::entity_creation_lossy_compare(void *first, void *second, long size)
+bool c_simulation_game_engine_player_entity_definition::entity_creation_lossy_compare(void *creation_data_a, void *creation_data_b, long creation_data_size)
 {
     return true;
 }
@@ -945,12 +945,12 @@ void c_simulation_game_engine_player_entity_definition::rotate_entity_indices(co
 }
 
 // @address 0x233de8 ?prepare_creation_data_for_gameworld@c_simulation_game_engine_player_entity_definition@@UAAXJPAX@Z
-void c_simulation_game_engine_player_entity_definition::prepare_creation_data_for_gameworld(long size, void *creation_data)
+void c_simulation_game_engine_player_entity_definition::prepare_creation_data_for_gameworld(long creation_data_size, void *creation_data)
 {
 }
 
 // @address 0x233de8 ?prepare_state_data_for_gameworld@c_simulation_game_engine_player_entity_definition@@UAAXKJPAX@Z
-void c_simulation_game_engine_player_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long size, void *state)
+void c_simulation_game_engine_player_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long state_data_size, void *state_data)
 {
 }
 
@@ -974,28 +974,28 @@ bool c_simulation_player_respawn_request_event_definition::reference_delays_enti
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_player_respawn_request_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_player_respawn_request_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x43dbd0 ?minimum_required_bits@c_simulation_player_respawn_request_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_player_respawn_request_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 11;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_player_respawn_request_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_player_respawn_request_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x4409a0 ?gather_requirements_data@c_simulation_player_respawn_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_player_respawn_request_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 0;
@@ -1030,27 +1030,27 @@ bool c_simulation_player_editor_request_event_definition::reference_delays_entit
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_player_editor_request_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_player_editor_request_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_player_editor_request_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_player_editor_request_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x4409c8 ?gather_requirements_data@c_simulation_player_editor_request_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_player_editor_request_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 0;
     requirements.reference_delays_entity_deletion = false;
     requirements.can_be_transmitted = true;
-    requirements.minimum_required_bits = c_simulation_player_editor_request_event_definition::minimum_required_bits(event, telemetry);
+    requirements.minimum_required_bits = c_simulation_player_editor_request_event_definition::minimum_required_bits(event, telemetry_data);
     return requirements;
 }
 

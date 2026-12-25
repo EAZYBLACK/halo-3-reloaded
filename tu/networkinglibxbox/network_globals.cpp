@@ -718,25 +718,25 @@ static __forceinline bool network_globals_initialize_link(c_network_link *link)
     storage->m_initialized = true;
     return true;
 }
-static __forceinline bool network_globals_initialize_gateway(c_network_message_gateway *gateway, c_network_link *link, c_network_message_type_collection *types)
+static __forceinline bool network_globals_initialize_gateway(c_network_message_gateway *gateway, c_network_link *link, c_network_message_type_collection *message_types)
 {
     c_network_message_gateway *storage = gateway;
     storage->m_link = link;
     storage->m_link->m_out_of_band_consumer = gateway;
-    storage->m_message_types = types->m_message_types;
+    storage->m_message_types = message_types->m_message_types;
     storage->m_message_handler = 0;
     storage->m_outgoing_packet_pending = false;
     storage->m_initialized = true;
     return true;
 }
 static __forceinline bool network_globals_initialize_handler(
-    c_network_message_handler *handler, c_network_link *link, c_network_message_type_collection *types, c_network_message_gateway *gateway)
+    c_network_message_handler *handler, c_network_link *link, c_network_message_type_collection *message_types, c_network_message_gateway *message_gateway)
 {
     c_network_message_handler *storage = handler;
     storage->m_link = link;
-    storage->m_message_gateway = gateway;
-    storage->m_message_types = types;
-    gateway->m_message_handler = handler;
+    storage->m_message_gateway = message_gateway;
+    storage->m_message_types = message_types;
+    message_gateway->m_message_handler = handler;
     storage->m_observer = 0;
     storage->m_session_manager = 0;
     storage->m_initialized = true;
@@ -1044,8 +1044,8 @@ void network_dispose()
         overlapped_track_delete(static_cast<c_overlapped_task *>(g_online_arbitration_globals.arbitration_overlapped_task));
         memset(&g_online_arbitration_globals, 0, sizeof(g_online_arbitration_globals));
         online_statistics_dispose();
-        overlapped_track_delete(online_session_search_globals.search_task);
-        overlapped_track_delete(online_session_search_globals.search_by_id_task);
+        overlapped_track_delete(online_session_search_globals.session_search_overlapped_task);
+        overlapped_track_delete(online_session_search_globals.session_search_by_id_overlapped_task);
         memset(&online_session_search_globals, 0, sizeof(online_session_search_globals));
         network_bandwidth_dispose();
         memset(&network_leaderboard_globals, 0, sizeof(network_leaderboard_globals));

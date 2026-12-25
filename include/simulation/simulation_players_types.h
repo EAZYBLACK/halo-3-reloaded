@@ -37,9 +37,9 @@ public:
     bool active() const { return m_active; }
     bool pending_deletion() const { return m_pending_deletion; }
     long get_player_index() const { return m_player_datum_index; }
-    void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_player_machine_identifier; }
-    void set_active(bool value) { m_active = value; }
-    void set_pending_deletion(bool value) { m_pending_deletion = value; }
+    void get_machine_identifier(s_machine_identifier *player_machine_identifier) const { *player_machine_identifier = m_player_machine_identifier; }
+    void set_active(bool active) { m_active = active; }
+    void set_pending_deletion(bool pending_deletion) { m_pending_deletion = pending_deletion; }
 
     long m_player_index;
     long m_player_datum_index;

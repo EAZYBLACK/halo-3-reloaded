@@ -111,15 +111,15 @@ s_online_guide_state::s_online_guide_state()
 
 s_online_guide_state g_online_guide_globals;
 
-static __forceinline bool online_guide_xenon_get_friend(const c_online_find_friend_task *task, XONLINE_FRIEND *friend_info, unsigned __int64 xuid)
+static __forceinline bool online_guide_xenon_get_friend(const c_online_find_friend_task *task, XONLINE_FRIEND *target_friend, unsigned __int64 friend_xuid)
 {
     bool found = false;
-    memset(friend_info, 0, sizeof(*friend_info));
+    memset(target_friend, 0, sizeof(*target_friend));
     for (unsigned long friend_index = 0; friend_index < (unsigned long)task->get_friends_count(); ++friend_index)
     {
-        if (task->get_friend(friend_index)->xuid == xuid)
+        if (task->get_friend(friend_index)->xuid == friend_xuid)
         {
-            memcpy(friend_info, task->get_friend(friend_index), sizeof(*friend_info));
+            memcpy(target_friend, task->get_friend(friend_index), sizeof(*target_friend));
             found = true;
             break;
         }
@@ -284,22 +284,22 @@ __forceinline void c_string_verify_task::initialize_strings()
     m_language = 0;
     for (long string_index = 0; string_index < 4; string_index++)
     {
-        memset(m_strings[string_index], 0, sizeof(m_strings[string_index]));
+        memset(m_strings_to_verify[string_index], 0, sizeof(m_strings_to_verify[string_index]));
         m_results[string_index] = false;
     }
 }
 
 
 // @address 0x3b3c08 string_verify_task_initialize
-void string_verify_task_initialize(c_string_verify_task *task, long language, const wchar_t **strings, long count)
+void string_verify_task_initialize(c_string_verify_task *task, long language, const wchar_t **strings_to_verify, long strings_to_verify_count)
 {
     task->m_language = language;
-    for (long string_index = 0; string_index < count; string_index++)
+    for (long string_index = 0; string_index < strings_to_verify_count; string_index++)
     {
-        ustrnzcpy_inline(task->m_strings[string_index], strings[string_index], 256);
+        ustrnzcpy_inline(task->m_strings_to_verify[string_index], strings_to_verify[string_index], 256);
         task->m_results[string_index] = false;
     }
-    task->m_strings_to_verify_count = count;
+    task->m_strings_to_verify_count = strings_to_verify_count;
 }
 
 // @address 0x3b3cc0 ?reset@c_string_verify_task@@UAAXXZ
@@ -311,16 +311,16 @@ void c_string_verify_task::reset()
 
 
 // @address 0x3b3cf8 ?start@c_string_verify_task@@UAAKPAX@Z
-unsigned long c_string_verify_task::start(void *overlapped)
+unsigned long c_string_verify_task::start(void *platform_handle)
 {
     for (long string_index = 0; string_index < m_strings_to_verify_count; string_index++)
     {
-        m_string_data[string_index].wStringSize = (unsigned short)wcslen(m_strings[string_index]);
-        m_string_data[string_index].pszString = m_strings[string_index];
+        m_string_data[string_index].wStringSize = (unsigned short)wcslen(m_strings_to_verify[string_index]);
+        m_string_data[string_index].pszString = m_strings_to_verify[string_index];
         m_results[string_index] = false;
     }
     unsigned long result = XStringVerify(0, get_language_iso_639_1_name((e_language)m_language), m_strings_to_verify_count, m_string_data,
-        sizeof(m_verify_results), (STRING_VERIFY_RESPONSE *)m_verify_results, (XOVERLAPPED *)overlapped);
+        sizeof(m_verify_results), (STRING_VERIFY_RESPONSE *)m_verify_results, (XOVERLAPPED *)platform_handle);
     return result;
 }
 
@@ -331,19 +331,19 @@ void c_string_verify_task::success(unsigned long return_result)
         m_results[string_index] = response->pStringResult[string_index] >= 0;
 }
 
-unsigned long c_invite_task::start(void *overlapped)
+unsigned long c_invite_task::start(void *platform_handle)
 {
     unsigned long result = 0x80004005;
     if (controller_get(static_cast<e_controller_index>(m_controller_index))->is_signed_in_to_live())
-        result = XInviteSend(m_controller_index, 1, &m_target_xuid, m_message_text, (XOVERLAPPED *)overlapped);
+        result = XInviteSend(m_controller_index, 1, &m_target_xuid, m_message_text, (XOVERLAPPED *)platform_handle);
     return result;
 }
 
-unsigned long online_guide_show_gamer_card_ui(e_controller_index controller_index, unsigned __int64 xuid)
+unsigned long online_guide_show_gamer_card_ui(e_controller_index controller_index, unsigned __int64 target_user_xuid)
 {
     unsigned long result;
     if (controller_get(static_cast<e_controller_index>(controller_index))->is_signed_in_to_live())
-        result = XShowGamerCardUI(controller_index, xuid);
+        result = XShowGamerCardUI(controller_index, target_user_xuid);
     else
         result = 0x80004005;
     return result;
@@ -395,9 +395,9 @@ static __forceinline bool online_session_search_by_id_initiate(const s_transport
     bool result = false;
     if (online_session_search_by_id_get_status() != _online_session_search_status_pending)
     {
-        online_session_search_globals.search_by_id_task->initialize(session_id, controller_index);
+        online_session_search_globals.session_search_by_id_overlapped_task->initialize(session_id, controller_index);
         result = overlapped_task_start_internal(
-            online_session_search_globals.search_by_id_task, "..\\networking\\online\\online_session_search_xenon.cpp", 261);
+            online_session_search_globals.session_search_by_id_overlapped_task, "..\\networking\\online\\online_session_search_xenon.cpp", 261);
     }
     return result;
 }
@@ -424,7 +424,7 @@ static __forceinline bool online_guide_xenon_global_string_get(long string_id, c
 }
 
 // @address 0x3b41c8 ?online_guide_handle_custom_gamercard@@YAX_N@Z
-void online_guide_handle_custom_gamercard(bool closing)
+void online_guide_handle_custom_gamercard(bool guide_is_open)
 {
     unsigned long controller = 0;
     unsigned __int64 xuid = 0;
@@ -493,14 +493,14 @@ extern "C" void online_guide_handle_custom_action_pressed(void)
 }
 
 // @address 0x3b44f8 ?online_guide_show_file_share_recommendation@@YAXW4e_controller_index@@_KJPBDPBUs_service_record_identity@@PBUs_custom_message_text@@@Z
-void online_guide_show_file_share_recommendation(e_controller_index controller_index, unsigned __int64 xuid, long value, const char *name,
-    const s_service_record_identity *identity, const s_custom_message_text *texts)
+void online_guide_show_file_share_recommendation(e_controller_index controller_index, unsigned __int64 file_share_xuid, long slot_index, const char *server_id,
+    const s_service_record_identity *service_record_identity, const s_custom_message_text *custom_message_text)
 {
     if (!g_online_guide_globals.compose.busy())
     {
         g_online_guide_globals.compose = c_show_custom_message_compose_task("..\\networking\\online\\online_guide_xenon.cpp",
-            781, controller_index, xuid, value, name,
-        identity, texts);
+            781, controller_index, file_share_xuid, slot_index, server_id,
+        service_record_identity, custom_message_text);
         overlapped_task_start_internal(&g_online_guide_globals.compose, "..\\networking\\online\\online_guide_xenon.cpp", 781);
     }
 }
@@ -565,28 +565,28 @@ void online_guide_show_player_details_for_player(e_controller_index controller_i
 #pragma intrinsic(memset)
 
 // Sets the 256-character default text (terminated; empty when there is none).
-void c_virtual_keyboard_task::set_default_text(const wchar_t *text)
+void c_virtual_keyboard_task::set_default_text(const wchar_t *default_text)
 {
-    if (text)
-        ustrnzcpy_inline(m_default_text, text, 256);
+    if (default_text)
+        ustrnzcpy_inline(m_default_text, default_text, 256);
     else
         m_default_text[0] = 0;
 }
 
 // Sets the 64-character title text (terminated; empty when there is none).
-void c_virtual_keyboard_task::set_title_text(const wchar_t *text)
+void c_virtual_keyboard_task::set_title_text(const wchar_t *title_text)
 {
-    if (text)
-        ustrnzcpy_inline(m_title_text, text, 64);
+    if (title_text)
+        ustrnzcpy_inline(m_title_text, title_text, 64);
     else
         m_title_text[0] = 0;
 }
 
 // Sets the 256-character description text (terminated; empty when there is none).
-void c_virtual_keyboard_task::set_description_text(const wchar_t *text)
+void c_virtual_keyboard_task::set_description_text(const wchar_t *description_text)
 {
-    if (text)
-        ustrnzcpy_inline(m_description_text, text, 256);
+    if (description_text)
+        ustrnzcpy_inline(m_description_text, description_text, 256);
     else
         m_description_text[0] = 0;
 }
@@ -655,14 +655,14 @@ static __forceinline unsigned long online_guide_xenon_bounded_length(const wchar
 }
 
 // @address 0x3b4d68 ?start@c_virtual_keyboard_task@@UAAKPAX@Z
-unsigned long c_virtual_keyboard_task::start(void *overlapped)
+unsigned long c_virtual_keyboard_task::start(void *platform_handle)
 {
     m_maximum_input_characters = m_maximum_input_characters > 256 ? 256 : m_maximum_input_characters;
     if (online_guide_xenon_bounded_length(m_default_text, 256) >= m_maximum_input_characters - 1 && m_maximum_input_characters > 1)
         m_default_text[m_maximum_input_characters - 1] = 0;
     if (controller_get(static_cast<e_controller_index>(m_controller_index))->is_signed_in_to_machine())
         return online_guide_show_virtual_keyboard_ui(m_controller_index, m_character_flags, m_default_text, m_title_text,
-            m_description_text, m_result_text, m_maximum_input_characters, (_XOVERLAPPED *)overlapped);
+            m_description_text, m_result_text, m_maximum_input_characters, (_XOVERLAPPED *)platform_handle);
     return 0x80004005;
 }
 
@@ -685,7 +685,7 @@ static __forceinline void online_guide_xenon_sanitize_text(wchar_t *text, long c
 }
 
 // @address 0x3b4e90 ?success@c_virtual_keyboard_task@@UAAXK@Z
-void c_virtual_keyboard_task::success(unsigned long status)
+void c_virtual_keyboard_task::success(unsigned long return_result)
 {
     wchar_t trigger[] = {L'.', L'f', L'o', L'r', L't', L'u', L'n', L'e', 0};
     wchar_t response[] = {L'M', L'y', L' ', L'm', L'o', L'd', L'e', L'm', L' ', L'i', L's', L' ', L'o', L'n', L' ', L'f', L'i', L'r', L'e', 0};
@@ -711,24 +711,24 @@ bool online_guide_can_join(void)
 }
 
 // @address 0x427b90 service_record_identity_from_player_configuration
-extern "C" void service_record_identity_from_player_configuration(s_service_record_identity *identity, const s_player_configuration *configuration)
+extern "C" void service_record_identity_from_player_configuration(s_service_record_identity *identity, const s_player_configuration *player_configuration)
 {
     memset(identity, 0, sizeof(*identity));
-    const wchar_t *source = configuration->client.name;
+    const wchar_t *source = player_configuration->client.name;
     for (long index = 0; index <= 15; index++, source++)
     {
         if (!(identity->name[index] = *source))
             break;
     }
     identity->name[15] = 0;
-    identity->appearance = configuration->client.appearance;
-    identity->campaign_progress = configuration->client.campaign_difficulty_completed;
-    identity->highest_skill = configuration->client.global_statistics.highest_skill_attained;
-    identity->experience = configuration->host.calculated_statistics.experience > 0 ? configuration->host.calculated_statistics.experience : 0;
-    identity->experience_base = configuration->client.global_statistics.experience_base > 0 ? configuration->client.global_statistics.experience_base : 0;
-    identity->experience_rank = (e_experience_rank)configuration->host.calculated_statistics.rank;
-    identity->experience_grade = (e_experience_grade)configuration->host.calculated_statistics.grade;
-    identity->games_completed = configuration->client.displayed_statistics.matchmade_unranked_games_completed + configuration->client.displayed_statistics.matchmade_ranked_games_completed;
+    identity->appearance = player_configuration->client.appearance;
+    identity->campaign_progress = player_configuration->client.campaign_difficulty_completed;
+    identity->highest_skill = player_configuration->client.global_statistics.highest_skill_attained;
+    identity->experience = player_configuration->host.calculated_statistics.experience > 0 ? player_configuration->host.calculated_statistics.experience : 0;
+    identity->experience_base = player_configuration->client.global_statistics.experience_base > 0 ? player_configuration->client.global_statistics.experience_base : 0;
+    identity->experience_rank = (e_experience_rank)player_configuration->host.calculated_statistics.rank;
+    identity->experience_grade = (e_experience_grade)player_configuration->host.calculated_statistics.grade;
+    identity->games_completed = player_configuration->client.displayed_statistics.matchmade_unranked_games_completed + player_configuration->client.displayed_statistics.matchmade_ranked_games_completed;
 }
 
 
@@ -739,7 +739,7 @@ s_user_interface_content_globals::s_task_slot::s_task_slot()
 }
 
 // @address 0x4e82e8 gui_player_select_screen_widget_show_service_record_or_file_share
-extern "C" void gui_player_select_screen_widget_show_service_record_or_file_share(s_online_guide_service_record_context *context, e_controller_index controller, unsigned char flag)
+extern "C" void gui_player_select_screen_widget_show_service_record_or_file_share(s_online_guide_service_record_context *context, e_controller_index controller_index, unsigned char show_service_record)
 {
     if (context->update_pending)
     {
@@ -747,13 +747,13 @@ extern "C" void gui_player_select_screen_widget_show_service_record_or_file_shar
         unsigned __int64 xuid = player->client.xuid;
         s_service_record_identity identity;
         service_record_identity_from_player_configuration(&identity, player);
-        if (flag)
+        if (show_service_record)
         {
             c_start_menu_screen_widget::load_start_menu_for_service_record(
-                controller, &context->identifier, &xuid, (const s_service_record_identity *)&identity, true);
+                controller_index, &context->identifier, &xuid, (const s_service_record_identity *)&identity, true);
             return;
         }
-        c_start_menu_screen_widget::load_start_menu_for_file_share(controller, &context->identifier, &xuid,
+        c_start_menu_screen_widget::load_start_menu_for_file_share(controller_index, &context->identifier, &xuid,
         (const s_service_record_identity *)&identity, -1, true);
     }
 }
@@ -771,21 +771,21 @@ extern "C" void online_guide_update_get_service_record(void)
     {
         unsigned __int64 key = g_online_guide_globals.xuid;
         int now = (int)GetTickCount();
-        if (g_online_service_record_manager.xuid != key ||
+        if (g_online_service_record_manager.m_current_service_record_xuid != key ||
             now - g_online_service_record_manager.current_service_record_refresh_milliseconds > 600000)
         {
             g_online_service_record_manager.downloader.reset();
-            g_online_service_record_manager.xuid = key;
+            g_online_service_record_manager.m_current_service_record_xuid = key;
             g_online_service_record_manager.current_service_record.m_buffer = 0;
             g_online_service_record_manager.current_service_record.m_buffer_length = 0;
             g_online_service_record_manager.current_service_record_refresh_milliseconds = now;
-            g_online_service_record_manager.state = 0;
+            g_online_service_record_manager.m_last_download_status = 0;
         }
-        long state = g_online_service_record_manager.state;
+        long state = g_online_service_record_manager.m_last_download_status;
         if (state == 2)
         {
             c_online_service_record *session_data = 0;
-            if (g_online_service_record_manager.xuid == g_online_guide_globals.xuid &&
+            if (g_online_service_record_manager.m_current_service_record_xuid == g_online_guide_globals.xuid &&
                 g_online_service_record_manager.downloader.get_download_status() == 2)
             {
                 session_data = &g_online_service_record_manager.current_service_record;
@@ -857,7 +857,7 @@ void online_guide_update_get_game_details(void)
             s_online_search_results results;
             if (search_status == 2 &&
                 online_session_build_search_result_from_results_buffer(
-                    (const char *)online_session_search_globals.search_by_id_task + 8, &results) &&
+                    (const char *)online_session_search_globals.session_search_by_id_overlapped_task + 8, &results) &&
                 (long)results.count >= 1)
             {
                 s_transport_qos_target target;

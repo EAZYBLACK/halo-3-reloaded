@@ -15,7 +15,7 @@ public:
     c_gui_saved_screenshot_selected_item();
     c_gui_saved_screenshot_selected_item(const s_saved_game_item_metadata *metadata, const char *author,
         unsigned __int64 date, unsigned __int64 size_in_bytes, e_gui_selected_item_location location,
-        long controller, const s_file_reference *reference, bool corrupt);
+        long controller_index, const s_file_reference *file_reference, bool corrupt);
     __forceinline c_gui_saved_screenshot_selected_item(const c_gui_saved_screenshot_selected_item &other) :
         c_gui_simple_selected_item(other)
     {
@@ -27,7 +27,7 @@ public:
         m_list_item_index = other.m_list_item_index;
     }
     c_gui_saved_screenshot_selected_item &operator=(const c_gui_saved_screenshot_selected_item &other);
-    virtual bool get_file_path(char *buffer, long size) const;
+    virtual bool get_file_path(char *path, long maximum_characters) const;
     void set_corrupt(bool corrupt) { m_corrupt = corrupt; }
 
     long m_controller_index;

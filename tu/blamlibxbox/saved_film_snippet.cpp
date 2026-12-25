@@ -39,12 +39,12 @@
 #include "game/player_absolute_index.h"
 
 // @address 0x1f1c10 saved_film_manager_notify_reverted_gamestate_loaded
-extern "C" void saved_film_manager_notify_reverted_gamestate_loaded(long message_a, long message_b, const void *message_c, long message_d)
+extern "C" void saved_film_manager_notify_reverted_gamestate_loaded(long history_record_index, long update_number, const void *gamestate, long gamestate_size)
 {
     if (saved_film_manager_globals.seek_film_tick != -1 && saved_film_snippet_globals.current_state != _saved_film_snippet_state_none)
-        saved_film_snippet_finished_revert_for_seek(message_b, message_c, message_d);
+        saved_film_snippet_finished_revert_for_seek(update_number, gamestate, gamestate_size);
     if (game_in_progress_inline())
-        simulation_world_notify_playback_control(g_simulation_globals.world, 0, message_a, message_b);
+        simulation_world_notify_playback_control(g_simulation_globals.world, 0, history_record_index, update_number);
 }
 
 // @address 0x291570 saved_film_history_record_manager_get_current_working_record_index
@@ -60,16 +60,16 @@ extern "C" long saved_film_history_record_manager_get_current_working_record_ind
 }
 
 // @address 0x2915d8 saved_film_history_record_manager_get_closest_record_less_than_tick
-extern "C" long saved_film_history_record_manager_get_closest_record_less_than_tick(s_saved_film_history_archive_record *markers, long tick, bool seekable_only)
+extern "C" long saved_film_history_record_manager_get_closest_record_less_than_tick(s_saved_film_history_archive_record *markers, long film_tick, bool chapters_only)
 {
     long best_index = -1;
     long best_tick = 0;
     for (long marker_index = 0; marker_index < k_saved_film_history_record_count; marker_index++)
     {
         s_saved_film_history_archive_record *marker = &markers[marker_index];
-        if (marker->valid && marker->film_tick <= tick &&
-            (best_index == -1 || tick - marker->film_tick < tick - best_tick) &&
-            (!seekable_only || marker->chapter))
+        if (marker->valid && marker->film_tick <= film_tick &&
+            (best_index == -1 || film_tick - marker->film_tick < film_tick - best_tick) &&
+            (!chapters_only || marker->chapter))
         {
             best_index = marker_index;
             best_tick = marker->film_tick;
@@ -105,17 +105,17 @@ static __forceinline c_saved_film_director *saved_film_snippet_get_director(long
 }
 
 // @address 0x1f2068 saved_film_manager_set_director_state
-extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_director_state *states)
+extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_director_state *director_state)
 {
     int lock = ::tag_resources_lock_game();
     for (long user_index = 0; user_index < 4; ++user_index)
     {
-        s_saved_film_snippet_player_state *saved_player = &states[user_index].player;
+        s_saved_film_snippet_player_state *saved_player = &director_state[user_index].player;
         if (saved_film_snippet_user_is_active(user_index) &&
             saved_film_snippet_get_director(user_index)->get_type() == 1 && saved_player->valid)
         {
             c_saved_film_director *director = saved_film_snippet_get_director(user_index);
-            s_saved_film_manager_user_director_state *state = &states[user_index];
+            s_saved_film_manager_user_director_state *state = &director_state[user_index];
             observer_clear((s_observer *)(&g_observer_globals->observers[user_index]));
             director->force_set_camera_mode(state->camera_mode, 0.0f);
             long camera_index = state->desired_camera_mode;
@@ -152,7 +152,7 @@ extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_
 }
 
 // @address 0x1f2a98 ?saved_film_manager_perform_revert@@YAXPAX@Z
-void saved_film_manager_perform_revert(void *finished_flag)
+void saved_film_manager_perform_revert(void *set_director_state_out)
 {
     long tick = g_universal_saved_film_tick;
     if (saved_film_manager_globals.seek_film_tick != -1 && saved_film_manager_globals.seek_film_tick <= tick)
@@ -175,7 +175,7 @@ void saved_film_manager_perform_revert(void *finished_flag)
                 {
                     saved_film_manager_set_director_state(saved_film_snippet_globals.start_recording_director_state);
                     saved_film_snippet_initialize_state();
-                    *(unsigned char *)finished_flag = 1;
+                    *(unsigned char *)set_director_state_out = 1;
                 }
                 saved_film_manager_update_seeking(g_universal_saved_film_tick);
             }

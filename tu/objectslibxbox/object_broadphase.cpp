@@ -178,20 +178,20 @@ namespace
 }
 
 // @address 0xae060 ?collision_test_rectangle3d@@YA_NPBTreal_rectangle3d@@PBTreal_point3d@@PBTreal_vector3d@@MPAM3@Z
-bool collision_test_rectangle3d(const real_rectangle3d *rectangle, const real_point3d *point, const real_vector3d *vector, float distance,
-    float *minimum, float *maximum)
+bool collision_test_rectangle3d(const real_rectangle3d *rectangle, const real_point3d *point, const real_vector3d *vector, float maximum_t,
+    float *t_in_reference, float *t_out_reference)
 {
     bool result = true;
     real_point3d endpoint;
-    if (point_in_rectangle3d(point, rectangle) && point_in_rectangle3d(point_from_line3d(point, vector, distance, &endpoint), rectangle))
+    if (point_in_rectangle3d(point, rectangle) && point_in_rectangle3d(point_from_line3d(point, vector, maximum_t, &endpoint), rectangle))
     {
-        *minimum = 0.0f;
-        *maximum = distance;
+        *t_in_reference = 0.0f;
+        *t_out_reference = maximum_t;
     }
     else
     {
         float minimum_distance = 0.0f;
-        float maximum_distance = distance;
+        float maximum_distance = maximum_t;
         for (long axis = 0; result && axis < 3; ++axis)
         {
             float position = point->n[axis];
@@ -225,8 +225,8 @@ bool collision_test_rectangle3d(const real_rectangle3d *rectangle, const real_po
                 result = false;
             }
         }
-        *minimum = minimum_distance;
-        *maximum = maximum_distance;
+        *t_in_reference = minimum_distance;
+        *t_out_reference = maximum_distance;
     }
     return result;
 }
@@ -277,9 +277,9 @@ void object_broadphase_dispose_from_old_structure_bsp(unsigned long)
 
 // @address 0x1ca650 ?get_singleton_instance@phys_thread_memory@@SAAAV1@XZ
 
-void __tls_set_g_object_globals_allocator(void *allocator)
+void __tls_set_g_object_globals_allocator(void *new_address)
 {
-    object_runtime_globals_set((s_object_globals *)allocator);
+    object_runtime_globals_set((s_object_globals *)new_address);
 }
 
 void __tls_set_g_object_broadphase_allocator(void *object);
@@ -342,7 +342,7 @@ void object_broaphase_load_from_game_state(long)
 }
 
 // @address 0x348e28 ?object_broadphase_add_object@@YAXJPBUs_object_cluster_payload@@@Z
-void object_broadphase_add_object(long object_index, const s_object_cluster_payload *data)
+void object_broadphase_add_object(long object_index, const s_object_cluster_payload *payload)
 {
     if (object_broadphase_get()->objects_in_broadphase)
     {
@@ -353,7 +353,7 @@ void object_broadphase_add_object(long object_index, const s_object_cluster_payl
             object_calculate_broadphase_aabb(object_index, &aabb);
             phys_inline_array<phys_broadphase_handle_pair, 2048> added_pairs(0);
             handle->m_object_index = object_index;
-            handle->m_payload = *data;
+            handle->m_payload = *payload;
             object_broadphase_get()->get_sweep()->add_broadphase_object(handle, aabb, added_pairs);
         }
         havok_memory_allocator_unlock();
@@ -381,7 +381,7 @@ static __forceinline void object_broadphase_prepare_thread()
     if (!TlsGetValue(phys_thread_memory::s_threadMemoryInstance.m_slot))
     {
         TlsSetValue(phys_thread_memory::s_threadMemoryInstance.m_slot, g_havok_globals.thread_memory);
-        TlsSetValue(phys_monitor_stream::m_instance.m_slot, g_havok_globals.monitor_stream);
+        TlsSetValue(phys_monitor_stream::m_instance.m_slot, g_havok_globals.render_monitor_stream_buffer);
     }
 }
 // match: 0xaea78: components are stored z, x, y, then w.
@@ -403,7 +403,7 @@ bool object_broadphase_ray_cast(unsigned __int64 filter, unsigned long collision
     bool success = false;
     havok_memory_allocator_lock();
     object_broadphase_prepare_thread();
-    if (g_havok_memory_globals.active_allocator)
+    if (g_havok_memory_globals.active_memory_allocator_type)
     {
         float min_t, max_t;
         s_object_broadphase *broadphase = object_broadphase_get();

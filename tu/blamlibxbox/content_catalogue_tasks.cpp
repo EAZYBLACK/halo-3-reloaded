@@ -74,50 +74,50 @@ struct s_content_item_array {
     s_content_item items[151];
 };
 
-long c_content_item_overlapped_task::start_content_delete(void *overlapped)
+long c_content_item_overlapped_task::start_content_delete(void *platform_handle)
 {
     s_content_item *item = m_content_item;
     long controller_index = item->get_controller_index();
     if (controller_get((e_controller_index)controller_index)->is_signed_in_to_machine())
-        return XContentDelete(controller_index, &item->content_data, overlapped);
+        return XContentDelete(controller_index, &item->content_data, platform_handle);
     return 0x80004005UL;
 }
-long c_content_item_overlapped_task::start_content_flush(void *overlapped)
+long c_content_item_overlapped_task::start_content_flush(void *platform_handle)
 {
     char container_path[256];
     m_content_item->get_container_full_path(container_path, 256, false);
     long controller_index = m_content_item->get_controller_index();
     if (controller_get((e_controller_index)controller_index)->is_signed_in_to_machine())
-        return XContentFlush(container_path, overlapped);
+        return XContentFlush(container_path, platform_handle);
     return 0x80004005UL;
 }
-long c_content_item_overlapped_task::start_content_close(void *overlapped)
+long c_content_item_overlapped_task::start_content_close(void *platform_handle)
 {
     char container_path[256];
     s_content_item *item = m_content_item;
     long controller_index = item->get_controller_index();
     if (controller_get((e_controller_index)controller_index)->is_signed_in_to_machine())
-        return XContentClose(item->get_container_full_path(container_path, 256, false), overlapped);
+        return XContentClose(item->get_container_full_path(container_path, 256, false), platform_handle);
     return 0x80004005UL;
 }
 
 // @address 0x30ce90 ?start@c_content_item_overlapped_task@@UAAKPAX@Z
-unsigned long c_content_item_overlapped_task::start(void *overlapped)
+unsigned long c_content_item_overlapped_task::start(void *platform_handle)
 {
     unsigned long result;
     internal_critical_section_enter(21);
     switch (m_task_type) {
     case _content_item_task_type_create:
-        result = start_content_create(overlapped);
+        result = start_content_create(platform_handle);
         break;
     case _content_item_task_type_delete:
-        result = start_content_delete(overlapped);
+        result = start_content_delete(platform_handle);
         break;
     case _content_item_task_type_flush:
-        result = start_content_flush(overlapped);
+        result = start_content_flush(platform_handle);
         break;
     case _content_item_task_type_close:
-        result = start_content_close(overlapped);
+        result = start_content_close(platform_handle);
         break;
     default:
         result = -1;
@@ -176,7 +176,7 @@ void c_content_item_overlapped_task::complete()
 }
 
 // @address 0x30d1b8 ?start_content_create@c_content_item_overlapped_task@@AAAKPAX@Z
-unsigned long c_content_item_overlapped_task::start_content_create(void *overlapped)
+unsigned long c_content_item_overlapped_task::start_content_create(void *platform_handle)
 {
     unsigned long creation_flags = m_content_creation_flags;
     long maximum_content_size = m_maximum_content_size_bytes;
@@ -192,7 +192,7 @@ unsigned long c_content_item_overlapped_task::start_content_create(void *overlap
     long controller_index = content_item->get_controller_index();
     if (controller_get((e_controller_index)controller_index)->is_signed_in_to_machine()) {
         unsigned long result = XContentCreateEx(content_item->get_controller_index(), container_path, &content_item->content_data,
-            content_flags, 0, 0, 0, *(unsigned __int64 *)content_size, overlapped);
+            content_flags, 0, 0, 0, *(unsigned __int64 *)content_size, platform_handle);
         if (result == 0x570)
             m_content_item->flags.set_bit(1, true);
         return result;
@@ -200,7 +200,7 @@ unsigned long c_content_item_overlapped_task::start_content_create(void *overlap
     return 0x80004005UL;
 }
 // @address 0x30d2d8 ?start@c_content_enumeration_overlapped_task@@UAAKPAX@Z
-unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
+unsigned long c_content_enumeration_overlapped_task::start(void *platform_handle)
 {
     int result;
     result = 1223;
@@ -255,7 +255,7 @@ unsigned long c_content_enumeration_overlapped_task::start(void *overlapped)
                     int other_count;
                     other_count = m_dlc_content_data_count;
                     result = XEnumerate(*(void **)enumeration_handle, &m_xcontent_data_array[other_count + m_user_content_data_count],
-                        (unsigned long)enumeration_size, 0, overlapped);
+                        (unsigned long)enumeration_size, 0, platform_handle);
                 }
             }
         } else {
@@ -374,7 +374,7 @@ const char *c_online_marketplace_enumerate_assets_task::get_context_string() con
     return "XMarketplaceCreateAssetEnumerator";
 }
 // @address 0x596ab0 ?start@c_online_marketplace_enumerate_assets_task@@UAAKPAX@Z
-unsigned long c_online_marketplace_enumerate_assets_task::start(void *overlapped)
+unsigned long c_online_marketplace_enumerate_assets_task::start(void *platform_handle)
 {
     unsigned long result = 0x80004005;
     m_result_count = 0;
@@ -386,7 +386,7 @@ unsigned long c_online_marketplace_enumerate_assets_task::start(void *overlapped
             m_overlapped_results_buffer = (XMARKETPLACE_ASSET_ENUMERATE_REPLY *)::overlapped_malloc_tracked(buffer_size, (char const *)(0), 0);
             memset(m_overlapped_results_buffer, 0, buffer_size);
             if (m_overlapped_results_buffer != 0)
-                result = XEnumerate(m_enumeration_handle, m_overlapped_results_buffer, buffer_size, 0, overlapped);
+                result = XEnumerate(m_enumeration_handle, m_overlapped_results_buffer, buffer_size, 0, platform_handle);
         }
         if (result != 997) {
             if (m_enumeration_handle != 0 && m_enumeration_handle != (void *)-1) {

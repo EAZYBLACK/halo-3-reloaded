@@ -58,14 +58,14 @@ static __forceinline void replication_scheduler_simulation_gamestate_entity_dele
 }
 
 
-bool c_replication_scheduler::has_data_to_transmit(bool *has_urgent_data) const
+bool c_replication_scheduler::has_data_to_transmit(bool *data_requires_acknowledgement) const
 {
     bool has_data = false;
     for (long client_index = 0; client_index < 3; ++client_index) {
         c_replication_scheduler_client *client = m_clients[client_index];
         if (client && client->has_data_to_transmit()) {
             has_data = true;
-            *has_urgent_data = true;
+            *data_requires_acknowledgement = true;
         }
     }
     return has_data;
@@ -79,13 +79,13 @@ void c_replication_scheduler::register_client(long client_index, c_replication_s
     client->m_client_index = client_index;
 }
 
-long c_replication_scheduler::space_required_bits(long packet_index, long packet_acknowledged_index)
+long c_replication_scheduler::space_required_bits(long packet_size_bits, long packet_remaining_bits)
 {
     return m_total_terminator_bits;
 }
 
 // @address 0x42ff90 ?write_to_packet@c_replication_scheduler@@UAA_NJPAVc_bitstream@@JJ@Z
-bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits)
+bool c_replication_scheduler::write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits)
 {
     s_replication_outgoing_request requests[2000];
     long request_count = 0;
@@ -134,7 +134,7 @@ bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *pa
         client_packet->begin_writing();
     }
 
-    if (packet_index != -1)
+    if (packet_sequence_number != -1)
     {
         for (long request_index = 0; request_index < request_count; ++request_index)
         {
@@ -151,7 +151,7 @@ bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *pa
                         requests[request_index].identifier,
                         requests[request_index].request_type,
                         telemetry,
-                        packet_index,
+                        packet_sequence_number,
                         client_packet,
                         leave_space_bits);
                     bits_used = client_packet->get_space_used_in_bits() - bits_used;
@@ -173,7 +173,7 @@ bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *pa
         c_bitstream *client_packet = &client_storage.client_packets[client_index];
         if (client != 0)
         {
-            client->write_terminator_to_packet(packet_index, client_packet);
+            client->write_terminator_to_packet(packet_sequence_number, client_packet);
         }
     }
 
@@ -191,7 +191,7 @@ bool c_replication_scheduler::write_to_packet(long packet_index, c_bitstream *pa
     return overflow;
 }
 
-e_network_read_result c_replication_scheduler::read_from_packet(long *packet_index, c_bitstream *packet)
+e_network_read_result c_replication_scheduler::read_from_packet(long *packet_sequence_number, c_bitstream *packet)
 {
     long number_of_requests = 0;
     e_network_read_result result = _network_read_result_success;
@@ -206,7 +206,7 @@ e_network_read_result c_replication_scheduler::read_from_packet(long *packet_ind
         {
             long request_count = 0;
             result = client->read_from_packet(
-                *packet_index,
+                *packet_sequence_number,
                 packet,
                 256 - number_of_requests,
                 &requests[number_of_requests],
@@ -275,21 +275,21 @@ e_network_read_result c_replication_scheduler::read_from_packet(long *packet_ind
     return result;
 }
 
-void c_replication_scheduler::notify_packet_acknowledged(long packet_index)
+void c_replication_scheduler::notify_packet_acknowledged(long outgoing_packet_sequence_number)
 {
     for (long client_index = 0; client_index < 3; ++client_index) {
         c_replication_scheduler_client *client = m_clients[client_index];
         if (client)
-            client->notify_packet_acknowledged(packet_index);
+            client->notify_packet_acknowledged(outgoing_packet_sequence_number);
     }
 }
 
-void c_replication_scheduler::notify_packet_retired(long packet_index, bool delivered)
+void c_replication_scheduler::notify_packet_retired(long outgoing_packet_sequence_number, bool delivered)
 {
     for (long client_index = 0; client_index < 3; ++client_index) {
         c_replication_scheduler_client *client = m_clients[client_index];
         if (client)
-            client->notify_packet_retired(packet_index, delivered);
+            client->notify_packet_retired(outgoing_packet_sequence_number, delivered);
     }
 }
 

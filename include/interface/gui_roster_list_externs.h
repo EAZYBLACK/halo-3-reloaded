@@ -16,7 +16,7 @@ struct s_temporary_team_change
 class c_gui_roster_list_widget : public c_gui_list_widget
 {
 public:
-    c_gui_roster_list_widget(bool game_roster_is_local_party, bool is_team_game);
+    c_gui_roster_list_widget(bool game_roster_is_local_party, bool remote_team_game);
     virtual void update(unsigned long current_milliseconds);
     virtual void update_render_state(unsigned long current_milliseconds);
     __forceinline bool get_is_team_game() const { return m_is_team_game_internal; }
@@ -30,7 +30,7 @@ public:
 
 extern "C" {
 c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
-c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool require_valid);
+c_gui_widget *gui_widget_get_next_list_item_widget(c_gui_widget *widget, bool only_consider_valid_items);
 bool user_interface_networking_should_allow_team_switching(void);
 }
 

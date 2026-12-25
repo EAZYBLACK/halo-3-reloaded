@@ -8,7 +8,7 @@ extern "C" c_level campaign_metagame_get_highest_level(void);
 // Functions defined in tu/blamlibxbox/campaign_metagame.cpp.
 
 // TU2 (12070): takes the difficulty too (TU0's caller only called it above easy).
-extern "C" void campaign_metagame_award_level_completion_achivement(long player_index, long key, long difficulty);
+extern "C" void campaign_metagame_award_level_completion_achivement(long controller_index, long key, long campaign_difficulty);
 extern "C" void campaign_metagame_notify_reverting(void);
 extern "C" void campaign_metagame_notify_reverting_finished(void);
 extern "C" void metagame_postgame_end(void);
@@ -23,15 +23,15 @@ struct s_campaign_metagame_runtime_globals;
 
 extern "C" void campaign_metagame_initialize_for_new_map(void);
 extern "C" void campaign_metagame_dispose_from_old_map(void);
-extern "C" void campaign_metagame_award_points(long object_index, short score_delta);
-extern "C" void campaign_metagame_award_secondary_skull(long object_index, short p1);
-extern "C" void campaign_metagame_award_primary_skull(long object_index, short p1);
+extern "C" void campaign_metagame_award_points(long object_index, short point_count);
+extern "C" void campaign_metagame_award_secondary_skull(long object_index, short secondary_skull_index);
+extern "C" void campaign_metagame_award_primary_skull(long object_index, short primary_skull_index);
 extern "C" int campaign_metagame_compute_medal(unsigned char flags);
-extern "C" float campaign_metagame_scenario_completion_multiplier_get(long ticks, float *time);
+extern "C" float campaign_metagame_scenario_completion_multiplier_get(long tick_count, float *optional_threshold_minutes);
 extern "C" float campaign_metagame_get_player_count_scale(void);
 extern "C" float campaign_metagame_get_skull_bonus(void);
 extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);
-extern "C" void campaign_metagame_add_negative_points(long player_index, float points);
+extern "C" void campaign_metagame_add_negative_points(long player_index, float negative_points);
 s_metagame_state *template_metagame_state_get(s_campaign_metagame_runtime_globals *globals, long index,
     unsigned char allocate);
 s_metagame_state_secondary *template_metagame_state_get(s_campaign_metagame_runtime_globals_secondary *globals,
@@ -45,7 +45,7 @@ class t_restricted_allocation_manager;
 void __tls_set_g_campaing_metagame_allocator(void *allocation);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_campaing_metagame_allocator> g_campaing_metagame_allocator;
-extern "C" void campaign_metagame_initialize_for_saved_game(unsigned int flags);
+extern "C" void campaign_metagame_initialize_for_saved_game(unsigned int game_state_proc_flags);
 
 void campaign_metagame_initialize(void);
 void campaign_metagame_dispose(void);

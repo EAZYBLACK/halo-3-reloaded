@@ -39,9 +39,9 @@ public:
     __forceinline bool get_temporary() const { return (flags & 1) != 0; }
     __forceinline void set_temporary(bool temporary) { if (temporary) flags |= 1; else flags &= ~1u; }
     static long create(const class c_contrail *contrail);
-    static __forceinline c_contrail_profile *get(long index) { return datum_get<c_contrail_profile>(g_contrail_profile_data, index); }
+    static __forceinline c_contrail_profile *get(long datum_index) { return datum_get<c_contrail_profile>(g_contrail_profile_data, datum_index); }
     __forceinline long get_next_sibling_index() const { return m_next_sibling_index; }
-    static __forceinline void destroy(long index) { ::datum_delete(g_contrail_profile_data, index); }
+    static __forceinline void destroy(long datum_index) { ::datum_delete(g_contrail_profile_data, datum_index); }
     static void dispose_from_map();
 };
 

@@ -71,7 +71,7 @@ typedef char hs_syntax_node_data_offset[(offsetof(hs_syntax_node, data) == 16) ?
 struct s_data_array;
 extern s_data_array *g_hs_syntax_data;
 
-short hs_global_get_type(short global_index);
+short hs_global_get_type(short designator);
 void hs_node_gc(void);
 void hs_initialize(void);
 void hs_initialize_for_new_map();
@@ -86,9 +86,9 @@ extern hs_global_external *hs_external_globals[];
 // Script time runs at a fixed rate, independent of the game tick rate (March hs.cpp).
 enum { k_hs_ticks_per_second = 30 };
 
-static __forceinline float hs_ticks_to_seconds(long ticks)
+static __forceinline float hs_ticks_to_seconds(long hs_ticks)
 {
-    return (float)ticks / (float)k_hs_ticks_per_second;
+    return (float)hs_ticks / (float)k_hs_ticks_per_second;
 }
 
 static __forceinline long hs_seconds_to_ticks(float seconds)

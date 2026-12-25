@@ -262,12 +262,12 @@ void global_preferences_flush(void)
 }
 
 // @address 0x1af548 global_preferences_set_last_font_language
-void global_preferences_set_last_font_language(long value)
+void global_preferences_set_last_font_language(long language)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
         s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
-        preferences->current.data.last_font_language = value;
+        preferences->current.data.last_font_language = language;
         preferences->dirty = true;
     }
 }
@@ -284,34 +284,34 @@ int global_preferences_get_last_font_language(void)
 }
 
 // 0x19f6e8
-void global_preferences_set_betrayal_count(long value)
+void global_preferences_set_betrayal_count(long betrayal_count)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
         volatile s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
-        preferences->dirty = preferences->current.data.betrayal_count != value;
-        preferences->current.data.betrayal_count = value;
+        preferences->dirty = preferences->current.data.betrayal_count != betrayal_count;
+        preferences->current.data.betrayal_count = betrayal_count;
     }
 }
 
 // 0x19f780
-void global_preferences_set_eviction_count(long value)
+void global_preferences_set_eviction_count(long eviction_count)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
         volatile s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
-        preferences->dirty = preferences->current.data.eviction_count != value;
-        preferences->current.data.eviction_count = value;
+        preferences->dirty = preferences->current.data.eviction_count != eviction_count;
+        preferences->current.data.eviction_count = eviction_count;
     }
 }
 
 // @address 0x1af788 global_preferences_set_last_main_menu_item
-void global_preferences_set_last_main_menu_item(long value)
+void global_preferences_set_last_main_menu_item(long item)
 {
     if (!global_preferences_should_use_defaults()) {
         c_global_preferences_scope_lock lock;
         s_global_preferences_internals_type *preferences = global_preferences_thread_storage();
-        preferences->current.data.last_main_menu_item = value;
+        preferences->current.data.last_main_menu_item = item;
         preferences->dirty = true;
     }
 }
@@ -414,12 +414,12 @@ extern "C" void *global_preferences_create_default(void)
 }
 
 // 0x4a2c08
-extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_manager *manager, int type)
+extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_manager *manager, int lobby)
 {
     const s_gui_game_setup_storage *source = global_preferences_get_game_setup_storage();
     s_gui_single_game_setup_storage setup;
-    setup.game_mode = type;
-    switch (type) {
+    setup.game_mode = lobby;
+    switch (lobby) {
     case _gui_game_mode_campaign:
         memcpy(setup.campaign_storage, &source->campaign, sizeof(setup.campaign_storage));
         break;

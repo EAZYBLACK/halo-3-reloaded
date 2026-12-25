@@ -69,7 +69,7 @@ void *rasterizer_texture_lock(D3DTexture **texture_slot, int overwrite, long *pi
 
 // The D3D format for a bitmap format, or D3DFMT_UNKNOWN when the device
 // cannot use it as a texture.
-unsigned long c_rasterizer::bitmap_format_to_hardware_format(short bitmap_format, bool tiled, bool gamma, bool alpha_gamma)
+unsigned long c_rasterizer::bitmap_format_to_hardware_format(short bitmap_format, bool tiled, bool color_srgb, bool alpha_srgb)
 {
   unsigned int format = g_bitmap_format_to_hardware_format_table[bitmap_format];
   // match: 0x475c40: reloading the adapter ordinal through a volatile pointer preserves the separate load from the caps anchor.
@@ -78,7 +78,7 @@ unsigned long c_rasterizer::bitmap_format_to_hardware_format(short bitmap_format
     if (!tiled) {
       format &= ~0x100;
     }
-    if (gamma) {
+    if (color_srgb) {
       format = g_gputextureformat_to_srgb_gputextureformat_table[format & 0x3f] |
           (format & ~0x3f) | 0x7e00;
     }

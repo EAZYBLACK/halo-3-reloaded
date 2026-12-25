@@ -12,7 +12,7 @@ public:
     static __forceinline void operator delete(void *p, size_t nbytes)
     {
         phys_thread_memory *memory = &phys_thread_memory::get_singleton_instance();
-        if (g_havok_memory_globals.active_allocator == _memory_allocator_type_startup)
+        if (g_havok_memory_globals.active_memory_allocator_type == _memory_allocator_type_startup)
         {
             phys_memory *allocator = &g_havok_memory;
             allocator->free_chunk(p, static_cast<int>(nbytes), PHYS_MEM_AGENT);

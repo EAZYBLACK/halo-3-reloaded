@@ -39,10 +39,10 @@ public:
     inline void clear() { player_count = 0; skill_level = 0; index = -1; }
     void add_player(const c_network_team_picker_player &player);
     __forceinline void remove_player(const c_network_team_picker_player &player);
-    __forceinline void remove_players(const c_network_team_picker_squad &squads);
+    __forceinline void remove_players(const c_network_team_picker_squad &squad);
     __forceinline long get_player_count() const { return player_count; }
     __forceinline void set_index(long index) { this->index = index; }
-    __forceinline const c_network_team_picker_player &get_player(long index) const { return players[index]; }
+    __forceinline const c_network_team_picker_player &get_player(long player_index) const { return players[player_index]; }
 
     int index;
     int player_count;
@@ -56,7 +56,7 @@ public:
     c_network_team_picker_group();
     inline void clear() { squad_count = 0; aggregate_squad.clear(); aggregate_squad.index = 0; }
     __forceinline long get_squad_count() const { return squad_count; }
-    __forceinline const c_network_team_picker_squad &get_squad(long index) const { return squads[index]; }
+    __forceinline const c_network_team_picker_squad &get_squad(long squad_index) const { return squads[squad_index]; }
     __forceinline long get_player_count() const { return aggregate_squad.get_player_count(); }
     void remove_squad(const c_network_team_picker_squad &squad);
     void add_squad(const c_network_team_picker_squad &squad);
@@ -76,7 +76,7 @@ public:
     void add_squad(long team_index, c_network_team_picker_squad &squad);
 
     __forceinline long get_team_count() const { return team_count; }
-    __forceinline const c_network_team_picker_team &get_team(long index) const { return m_teams[index]; }
+    __forceinline const c_network_team_picker_team &get_team(long team_index) const { return m_teams[team_index]; }
     __forceinline void set_empty_teams(long count)
     {
         team_count = count;
@@ -95,15 +95,15 @@ class c_round_team_picker
 public:
     __forceinline c_round_team_picker() { m_teams_valid = false; }
     __forceinline const c_game_teams &get_teams() const { return m_teams; }
-    bool pick_teams(const c_network_team_picker_group &group, long team_count, long minimum_player_count, long maximum_player_count,
-        long maximum_imbalance, bool keep_squads_together, bool random_polish, bool check_imbalance, bool skill_polish);
+    bool pick_teams(const c_network_team_picker_group &group, long team_count, long minimum_team_size, long maximum_team_size,
+        long maximum_team_imbalance, bool force_squads_on_same_team, bool randomize_final_teams, bool enforce_team_imbalance, bool improve_teams_with_trades);
 private:
     enum e_squad_break_up_type { _break_up_multiple_peers, _squad_break_up_by_players, k_squad_break_up_type_count };
     bool get_squad_to_break_up(e_squad_break_up_type type, long *team_index_out, long *squad_index_out);
-    void distribute_group_to_teams(long round, c_network_team_picker_group &group);
+    void distribute_group_to_teams(long round_index, c_network_team_picker_group &group);
     bool m_teams_valid;
     c_game_teams m_teams;
-    static bool teams_valid(c_game_teams &teams, long min_player_count, long max_player_count, long max_imbalance, bool check_imbalance);
+    static bool teams_valid(c_game_teams &teams, long minimum_team_size, long maximum_team_size, long maximum_team_imbalance, bool enforce_team_imbalance);
 };
 
 static __forceinline long network_team_picker_minimum_team_value(const c_game_teams *game_teams)
@@ -185,10 +185,10 @@ __forceinline void c_network_team_picker_squad::remove_player(const c_network_te
     skill_level -= player.m_skill_level;
 }
 
-__forceinline void c_network_team_picker_squad::remove_players(const c_network_team_picker_squad &squads)
+__forceinline void c_network_team_picker_squad::remove_players(const c_network_team_picker_squad &squad)
 {
-    for (long index = 0; index < squads.player_count; index++)
-        remove_player(squads.players[index]);
+    for (long index = 0; index < squad.player_count; index++)
+        remove_player(squad.players[index]);
 }
 
 void c_network_team_picker_group::remove_squad(const c_network_team_picker_squad &squad)
@@ -259,9 +259,9 @@ long c_game_teams::get_maximum_team_imbalance() const
 }
 
 // 0x440e60
-bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_group, long team_count, long minimum_player_count,
-    long maximum_player_count, long maximum_imbalance, bool keep_squads_together, bool random_polish, bool check_imbalance,
-    bool skill_polish)
+bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_group, long team_count, long minimum_team_size,
+    long maximum_team_size, long maximum_team_imbalance, bool force_squads_on_same_team, bool randomize_final_teams, bool enforce_team_imbalance,
+    bool improve_teams_with_trades)
 {
     c_network_team_picker_group group = input_group;
     c_game_teams *game_teams = &m_teams;
@@ -282,9 +282,9 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
 
     distribute_group_to_teams(2, group);
 
-    if (!teams_valid(m_teams, minimum_player_count, maximum_player_count, maximum_imbalance, check_imbalance) && !keep_squads_together) {
+    if (!teams_valid(m_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance) && !force_squads_on_same_team) {
         e_squad_break_up_type break_up_type = _break_up_multiple_peers;
-        while (!teams_valid(m_teams, minimum_player_count, maximum_player_count, maximum_imbalance, check_imbalance)) {
+        while (!teams_valid(m_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance)) {
             long break_up_team_index = -1;
             long break_up_squad_index = -1;
             while (!get_squad_to_break_up(break_up_type, &break_up_team_index, &break_up_squad_index)) {
@@ -319,7 +319,7 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
         }
     }
 
-    if (skill_polish && teams_valid(m_teams, minimum_player_count, maximum_player_count, maximum_imbalance, check_imbalance)) {
+    if (improve_teams_with_trades && teams_valid(m_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance)) {
         for (long first_team_index = 0; first_team_index < team_count; first_team_index++) {
             for (long second_team_index = 0; second_team_index < team_count; second_team_index++) {
                 if (first_team_index != second_team_index) {
@@ -336,7 +336,7 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
                             new_teams.m_teams[second_team_index].add_squad(first_squad);
                             new_teams.m_teams[first_team_index].add_squad(second_squad);
                             if (new_teams.get_max_total_skill_level_imbalance() < old_imbalance &&
-                                teams_valid(new_teams, minimum_player_count, maximum_player_count, maximum_imbalance, check_imbalance))
+                                teams_valid(new_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance))
                                 m_teams = new_teams;
                         }
                     }
@@ -345,7 +345,7 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
         }
     }
 
-    if (random_polish && teams_valid(m_teams, minimum_player_count, maximum_player_count, maximum_imbalance, check_imbalance)) {
+    if (randomize_final_teams && teams_valid(m_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance)) {
         for (long first_team_index = 0; first_team_index < team_count; first_team_index++) {
             for (long second_team_index = 0; second_team_index < team_count; second_team_index++) {
                 if (first_team_index != second_team_index) {
@@ -362,7 +362,7 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
                                     new_teams.m_teams[second_team_index].remove_squad(second_squad);
                                     new_teams.m_teams[second_team_index].add_squad(first_squad);
                                     new_teams.m_teams[first_team_index].add_squad(second_squad);
-                                    if (teams_valid(new_teams, minimum_player_count, maximum_player_count, maximum_imbalance, check_imbalance))
+                                    if (teams_valid(new_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance))
                                         m_teams = new_teams;
                                 }
                             }
@@ -373,20 +373,20 @@ bool c_round_team_picker::pick_teams(const c_network_team_picker_group &input_gr
         }
     }
 
-    bool valid = teams_valid(m_teams, minimum_player_count, maximum_player_count, maximum_imbalance, check_imbalance);
+    bool valid = teams_valid(m_teams, minimum_team_size, maximum_team_size, maximum_team_imbalance, enforce_team_imbalance);
     m_teams_valid = valid;
     return valid;
 }
 
 // 0x4416a0
-bool c_round_team_picker::teams_valid(c_game_teams &teams, long min_player_count, long max_player_count, long max_imbalance, bool check_imbalance)
+bool c_round_team_picker::teams_valid(c_game_teams &teams, long minimum_team_size, long maximum_team_size, long maximum_team_imbalance, bool enforce_team_imbalance)
 {
     const c_game_teams *game_teams = &teams;
     bool valid = true;
-    valid = valid && network_team_picker_minimum_team_value(game_teams) >= min_player_count;
-    valid = valid && network_team_picker_maximum_team_value(game_teams) <= max_player_count;
-    if (check_imbalance)
-        valid = valid && teams.get_maximum_team_imbalance() <= max_imbalance;
+    valid = valid && network_team_picker_minimum_team_value(game_teams) >= minimum_team_size;
+    valid = valid && network_team_picker_maximum_team_value(game_teams) <= maximum_team_size;
+    if (enforce_team_imbalance)
+        valid = valid && teams.get_maximum_team_imbalance() <= maximum_team_imbalance;
     return valid;
 }
 
@@ -403,7 +403,7 @@ static __forceinline int network_team_picker_smallest_and_less_skillfull(c_game_
 }
 
 // 0x4417a8
-void c_round_team_picker::distribute_group_to_teams(long round, c_network_team_picker_group &input_group)
+void c_round_team_picker::distribute_group_to_teams(long round_index, c_network_team_picker_group &input_group)
 {
     c_network_team_picker_group *group = &input_group;
     while (group->squad_count > 0) {
@@ -492,12 +492,12 @@ bool c_round_team_picker::get_squad_to_break_up(e_squad_break_up_type type, long
 
 
 
-bool network_team_picker_can_add_whole_squad(long player_count, long team_count, long maximum_team_size,
-                                             long maximum_imbalance, long new_player_count,
+bool network_team_picker_can_add_whole_squad(long in_squad_size_to_add, long in_team_count, long in_maximum_team_size,
+                                             long in_maximum_allowable_team_imbalance, long in_player_count,
                                              const s_network_team_picker_player *new_players)
 {
-    long maximum_player_count = team_count * maximum_team_size;
-    long total_player_count = new_player_count + player_count;
+    long maximum_player_count = in_team_count * in_maximum_team_size;
+    long total_player_count = in_player_count + in_squad_size_to_add;
     long player_space_available = maximum_player_count - total_player_count;
     long squad_count = 0;
     long new_squad_count = 0;
@@ -506,31 +506,31 @@ bool network_team_picker_can_add_whole_squad(long player_count, long team_count,
     bool result = false;
     s_network_team_picker_player players[16];
     memset(players, 0, sizeof(players));
-    for (long i = 0; i < new_player_count; i++) {
+    for (long i = 0; i < in_player_count; i++) {
         long squad_index = new_players[i].squad_index;
         squad_count = (squad_count > squad_index + 1) ? squad_count : squad_index + 1;
         players[i].squad_index = squad_index;
     }
     new_squad_count = squad_count + 1;
-    for (long i = new_player_count; i < total_player_count; i++)
+    for (long i = in_player_count; i < total_player_count; i++)
         players[i].squad_index = new_squad_count - 1;
     for (long i = 0; i < total_player_count; i++) {
         players[i].peer_index = 0;
         players[i].skill = 1;
     }
-    picked = network_team_picker_pick_teams(team_count, 0, maximum_team_size, maximum_imbalance, true, false, false, false,
+    picked = network_team_picker_pick_teams(in_team_count, 0, in_maximum_team_size, in_maximum_allowable_team_imbalance, true, false, false, false,
                           total_player_count, players, &imbalance, 0);
     if (picked) {
         imbalance = (imbalance - player_space_available > 0) ? imbalance - player_space_available : 0;
-        result = !(imbalance > maximum_imbalance);
+        result = !(imbalance > in_maximum_allowable_team_imbalance);
     }
     return result;
 }
 
 // 0x441c00
-bool network_team_picker_pick_teams(long a, long b, long c, long d, bool e, bool f, bool g, bool h,
+bool network_team_picker_pick_teams(long team_count, long minimum_team_size, long maximum_team_size, long maximum_team_imbalance, bool force_squads_on_same_team, bool randomize_final_teams, bool enforce_team_imbalance, bool improve_teams_with_trades,
                     // match: 0x4589e0: __restrict on assignments avoids a team-count reload in the assignment loop and keeps loop register colors
-                    long player_count, const s_network_team_picker_player *players, long *imbalance, long *__restrict assignments)
+                    long player_count, const s_network_team_picker_player *players, long *team_imbalance_out, long *__restrict player_teams_out)
 {
     c_network_team_picker_squad squads[16];
     c_network_team_picker_group group;
@@ -550,19 +550,19 @@ bool network_team_picker_pick_teams(long a, long b, long c, long d, bool e, bool
             group.add_squad(squad);
         }
     }
-    if (picker.pick_teams(group, a, b, c, d, e, f, g, h)) {
+    if (picker.pick_teams(group, team_count, minimum_team_size, maximum_team_size, maximum_team_imbalance, force_squads_on_same_team, randomize_final_teams, enforce_team_imbalance, improve_teams_with_trades)) {
         const c_game_teams &teams = picker.get_teams();
-        if (assignments) {
+        if (player_teams_out) {
             for (long team_index = 0; team_index < teams.team_count; ++team_index) {
                 const c_network_team_picker_group &team = teams.m_teams[team_index];
                 for (long player_index = 0; player_index < team.aggregate_squad.player_count; ++player_index) {
                     const c_network_team_picker_player &player = team.aggregate_squad.players[player_index];
-                    assignments[player.index] = team_index;
+                    player_teams_out[player.index] = team_index;
                 }
             }
         }
-        if (imbalance)
-            *imbalance = teams.get_maximum_team_imbalance();
+        if (team_imbalance_out)
+            *team_imbalance_out = teams.get_maximum_team_imbalance();
         result = true;
     }
     return result;

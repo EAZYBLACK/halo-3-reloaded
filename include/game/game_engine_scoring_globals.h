@@ -60,23 +60,23 @@ struct s_game_statborg_team_stats {
 class c_game_statborg
 {
 public:
- void build_statborg_update(unsigned long *mask,long size,void *out);
- bool apply_statborg_update(unsigned long mask,long size,const void *data);
+ void build_statborg_update(unsigned long *update_mask,long state_data_size,void *state_data);
+ bool apply_statborg_update(unsigned long update_mask,long state_data_size,const void *state_data);
  void record_kill(long object_index,long killer_index,e_game_team team,unsigned char damage_info,float window,bool flag);
 private:
- void record_player_death(long player_index, long killer_player_index, bool suicide, bool betrayal, unsigned char damage_reporting_info);
- void record_player_kill(long player_index, long victim_index, long time_window, unsigned char damage_reporting_info);
+ void record_player_death(long dead_player_index, long killing_player_index, bool suicide, bool betrayal, unsigned char killer_damage_reporting_info);
+ void record_player_kill(long killing_player_index, long dead_player_index, long multiple_kill_cutoff, unsigned char damage_reporting_info);
 
 public:
     void stats_reset_for_round_switch();
     void stats_promote_to_authority();
-    __forceinline void reset_player_stat(long player, long stat)
+    __forceinline void reset_player_stat(long player_index, long statistic)
     {
-        long absolute = datum_index_to_absolute_index(player);
-        m_player_stats[absolute][stat] = 0;
+        long absolute = datum_index_to_absolute_index(player_index);
+        m_player_stats[absolute][statistic] = 0;
         simulation_action_game_statborg_update(1 << absolute);
     }
-    void adjust_player_stat(long player_index, e_statborg_entry statistic, short adjustment, long game_results_statistic, bool adjust_team);
+    void adjust_player_stat(long player_index, e_statborg_entry statistic, short adjustment, long game_results_statistic, bool propagate_to_teams);
     short get_player_stat(long player_index, long statistic) const { return m_player_stats[datum_index_to_absolute_index(player_index)][statistic]; }
     short get_team_stat(long team_index, long statistic) const { return m_team_stats[team_index][statistic]; }
 
@@ -87,14 +87,14 @@ public:
         s_statborg_player players[16];
         s_game_statborg_team_stats stats[16];
     };
- __forceinline void set_player_stat(long index, e_statborg_entry statistic, short value)
+ __forceinline void set_player_stat(long player_index, e_statborg_entry statistic, short value)
  {
-     unsigned long absolute_index = datum_index_to_absolute_index(index);
+     unsigned long absolute_index = datum_index_to_absolute_index(player_index);
      m_player_stats[absolute_index][statistic] = value;
  }
- __forceinline void set_team_stat(long team,e_statborg_entry statistic,short value) {m_team_stats[team][statistic]=value;}
+ __forceinline void set_team_stat(long team_index,e_statborg_entry statistic,short value) {m_team_stats[team_index][statistic]=value;}
 
-    __forceinline void player_indices_swapped(long player_index1, long player_index2);
+    __forceinline void player_indices_swapped(long player_absolute_index_a, long player_absolute_index_b);
     __forceinline void player_deleted(long player_index) {}
     __forceinline void player_added(long player_index);
     union

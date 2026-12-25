@@ -53,12 +53,12 @@ c_http_post_source::c_http_post_source() :
 {
 }
 
-bool c_http_post_source::set_source_as_file(s_file_reference *file)
+bool c_http_post_source::set_source_as_file(s_file_reference *contents_file)
 {
     bool result = false;
     m_source_type = _contents_source_file;
-    m_contents_file = file;
-    if (file_get_size(file, (unsigned long *)&m_contents_length))
+    m_contents_file = contents_file;
+    if (file_get_size(contents_file, (unsigned long *)&m_contents_length))
         result = true;
     return result;
 }
@@ -85,11 +85,11 @@ void c_http_post_stream::build_headers()
 }
 
 // @address 0x3da868 ?read@c_http_post_stream@@UAA_NPADJPAJ@Z
-bool c_http_post_stream::read(char *buffer, long buffer_size, long *bytes_read)
+bool c_http_post_stream::read(char *buffer, long buffer_max_length, long *bytes_read)
 {
     bool success = false;
     char *cursor = buffer;
-    long remaining = buffer_size;
+    long remaining = buffer_max_length;
     long stream_position = m_overall_position;
     long copy_size = 0;
     if (verify_nescessary_state_is_set())
@@ -152,7 +152,7 @@ bool c_http_post_stream::read(char *buffer, long buffer_size, long *bytes_read)
             }
             cursor += copy_size;
             m_overall_position += copy_size;
-            remaining = buffer_size - (cursor - buffer);
+            remaining = buffer_max_length - (cursor - buffer);
         }
         *bytes_read = cursor - buffer;
     }
@@ -189,11 +189,11 @@ bool c_http_post_stream::verify_nescessary_state_is_set()
     return (source_is_set & (m_url.length() != 0)) & 1;
 }
 
-bool c_http_get_stream::read(char *buffer, long buffer_size, long *bytes_read)
+bool c_http_get_stream::read(char *buffer, long buffer_max_length, long *bytes_read)
 {
     bool success = false;
     char *cursor = buffer;
-    long remaining = buffer_size;
+    long remaining = buffer_max_length;
     long stream_position = m_overall_position;
     long copy_size = 0;
     if (verify_nescessary_state_is_set())
@@ -216,7 +216,7 @@ bool c_http_get_stream::read(char *buffer, long buffer_size, long *bytes_read)
             }
             cursor += copy_size;
             m_overall_position += copy_size;
-            remaining = buffer_size - (cursor - buffer);
+            remaining = buffer_max_length - (cursor - buffer);
         }
         *bytes_read = cursor - buffer;
     }

@@ -14,9 +14,9 @@ private:
   void update_leg_turn_and_displacment(long vehicle_index, float *turn, real_vector3d *movement, real_vector3d *jump_displacement, bool *jumping);
   void calculate_throttle(long vehicle_index, real_vector3d *throttle);
 public:
-  __forceinline bool compute_function_value(long vehicle_index, long function, float *value, bool *active);
-  __forceinline bool kills_riders_at_terminal_velocity(long object_index);
-  __forceinline bool should_override_deactivation(long object_index);
+  __forceinline bool compute_function_value(long vehicle_index, long function, float *magnitude, bool *force_active);
+  __forceinline bool kills_riders_at_terminal_velocity(long vehicle_index);
+  __forceinline bool should_override_deactivation(long vehicle_index);
   void update_control(long vehicle_index);
   float m_current_leg_turn;
   real_vector3d m_last_up_vector;

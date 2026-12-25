@@ -66,7 +66,7 @@ public:
     virtual void dispose();
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
-        c_gui_list_item_widget *item, c_gui_data *data);
+        c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
 
@@ -96,12 +96,12 @@ class c_load_hq_screenshots_options_screen_message : public c_load_screen_messag
 {
 public:
     __forceinline c_load_hq_screenshots_options_screen_message(
-        e_controller_index controller, e_window_index window, long layered_position, long selected_index)
-        : c_load_screen_message(_string_id_start_menu_hq_screenshots_item_options, controller, window, layered_position)
+        e_controller_index controller_index, e_window_index window, long layered_position, long screenshot_index)
+        : c_load_screen_message(_string_id_start_menu_hq_screenshots_item_options, controller_index, window, layered_position)
     {
-        m_screenshot_index = selected_index;
+        m_screenshot_index = screenshot_index;
     }
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     long m_screenshot_index;
 };
@@ -109,6 +109,6 @@ public:
 extern "C" void gui_start_menu_hq_screenshots_options_get_default_name(c_gui_start_menu_hq_screenshots_options *screen);
 extern "C" void gui_start_menu_hq_screenshots_options_get_default_description(c_gui_start_menu_hq_screenshots_options *screen);
 extern "C" void gui_start_menu_hq_screenshots_options_update_progress(
-    c_gui_start_menu_hq_screenshots_options *screen, bool loading, bool *message_active);
+    c_gui_start_menu_hq_screenshots_options *screen, bool task_still_running, bool *progress_running);
 
 #endif // INTERFACE_GUI_SCREENS_START_MENU_PANES_HQ_SCREENSHOTS_GUI_START_MENU_HQ_SCREENSHOTS_SUBMENU_H

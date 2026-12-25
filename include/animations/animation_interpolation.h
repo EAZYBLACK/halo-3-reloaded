@@ -21,7 +21,7 @@ public:
     __forceinline c_interpolator_control() : m_seconds_elapsed(0.0f), m_seconds_total(0.0f), m_interpolation_type(0), m_flags(0) {}
 
     bool update();
-    void set_status(bool on, float duration);
+    void set_status(bool on_off, float duration_seconds);
     float get_ratio() const;
     void interpolate_node_orientations(long node_count, const c_static_flags<255> *node_mask,
         real_orientation *orientations, real_orientation *source_orientations) const;

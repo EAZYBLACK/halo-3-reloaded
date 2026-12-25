@@ -38,9 +38,9 @@ c_load_pregame_selection_screen_message::c_load_pregame_selection_screen_message
 }
 
 // @address 0x4a9110 ?apply_initial_state@c_load_pregame_selection_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_pregame_selection_screen_message::apply_initial_state(c_gui_screen_widget *screen) const {
-    if (!screen->running_in_codeless_mode()) {
-        c_gui_screen_pregame_selection *selection_screen = (c_gui_screen_pregame_selection *)screen;
+void c_load_pregame_selection_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const {
+    if (!screen_widget->running_in_codeless_mode()) {
+        c_gui_screen_pregame_selection *selection_screen = (c_gui_screen_pregame_selection *)screen_widget;
         selection_screen->set_selection_type(m_selection_type);
     }
 }

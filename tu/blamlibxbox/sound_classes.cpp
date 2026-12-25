@@ -45,16 +45,16 @@ enum { k_sound_class_ducking_channel = 2, k_game_mode_multiplayer = 3 };
 
 
 
-const sound_class_definition *sound_class_get(short index)
+const sound_class_definition *sound_class_get(short class_index)
 {
   sound_globals_reference *reference = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
   unsigned short tag_index = (unsigned short)reference->sound_classes.index;
   void *definition = global_tag_instances[tag_index].definition;
-  return &((sound_classes *)definition)->classes[index];
+  return &((sound_classes *)definition)->classes[class_index];
 }
 
 // 0x1fae50
-extern "C" unsigned char sound_class_is_valid(unsigned int index)
+extern "C" unsigned char sound_class_is_valid(unsigned int class_index)
 {
     sound_globals_reference *holder = global_game_globals->sound_globals.count() ? global_game_globals->sound_globals.begin() : 0;
     bool valid;
@@ -63,11 +63,11 @@ extern "C" unsigned char sound_class_is_valid(unsigned int index)
     else
         valid = false;
     valid = valid && holder->sound_classes.index != -1;
-    valid = valid && index <= 53;
-    valid = valid && *sound_class_names[index] != 0;
+    valid = valid && class_index <= 53;
+    valid = valid && *sound_class_names[class_index] != 0;
     if (valid)
     {
-        const sound_class_definition *entry = &TAG_GET('sncl', sound_classes, holder->sound_classes.index)->classes[index];
+        const sound_class_definition *entry = &TAG_GET('sncl', sound_classes, holder->sound_classes.index)->classes[class_index];
         bool ok = entry->maximum_number_per_definition <= 16;
         ok = ok && entry->maximum_number_per_object <= 16;
         ok = ok && (entry->internal_flags & 1) != 0;
@@ -123,14 +123,14 @@ void sound_classes_dispose(void)
 }
 
 // @address 0x20b940 sound_class_set_gain_by_index
-extern "C" void sound_class_set_gain_by_index(long sound_class_index, real_decibel gain_db, float time, long channel_index)
+extern "C" void sound_class_set_gain_by_index(long sound_class_index, real_decibel gain_db, float time, long modifier)
 {
     sound_class_datum *datum = &sound_class_data()[sound_class_index];
 
-    datum->desired_gain_db[channel_index] = pin_gain_db(gain_db);
-    datum->seconds[channel_index] = time < k_sound_class_minimum_fade_time ? k_sound_class_minimum_fade_time : time;
+    datum->desired_gain_db[modifier] = pin_gain_db(gain_db);
+    datum->seconds[modifier] = time < k_sound_class_minimum_fade_time ? k_sound_class_minimum_fade_time : time;
     if (time == k_sound_class_minimum_fade_time)
-        datum->gain_db[channel_index] = datum->desired_gain_db[channel_index];
+        datum->gain_db[modifier] = datum->desired_gain_db[modifier];
 }
 
 // @address 0x20b7c8 sound_class_update_ui_gain_suppression
@@ -178,12 +178,12 @@ extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index)
 }
 
 // 0x1fb270
-void sound_class_set_gain_db(const char *name, real_decibel gain_db, float time, long channel_index)
+void sound_class_set_gain_db(const char *substring, real_decibel gain_db, float time, long modifier)
 {
     for (long sound_class_index = 0; sound_class_index < k_sound_class_count; sound_class_index++)
     {
-        if (*sound_class_names[sound_class_index] && strstr(sound_class_names[sound_class_index], name))
-            sound_class_set_gain_by_index(sound_class_index, gain_db, time, channel_index);
+        if (*sound_class_names[sound_class_index] && strstr(sound_class_names[sound_class_index], substring))
+            sound_class_set_gain_by_index(sound_class_index, gain_db, time, modifier);
     }
 }
 

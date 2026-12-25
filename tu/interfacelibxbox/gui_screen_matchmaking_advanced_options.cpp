@@ -42,9 +42,9 @@ struct s_hopper_information;
 
 enum { k_histogram_reveal_animation = 30 };
 
-static bool parse_xml_hopper_name(void *context, wchar_t *buffer, long count);
-static bool parse_xml_search_preference(void *context, wchar_t *buffer, long count);
-static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long count);
+static bool parse_xml_hopper_name(void *context, wchar_t *buffer, long buffer_length);
+static bool parse_xml_search_preference(void *context, wchar_t *buffer, long buffer_length);
+static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long buffer_length);
 
 // @address 0x4e2f70 ?initialize@c_gui_screen_matchmaking_advanced_options@@UAAXXZ
 void c_gui_screen_matchmaking_advanced_options::initialize()
@@ -61,7 +61,7 @@ void c_gui_screen_matchmaking_advanced_options::initialize()
 }
 
 // @address 0x4e3848 ?parse_xml_hopper_name@@YA_NPAXPA_WJ@Z
-static bool parse_xml_hopper_name(void *context, wchar_t *buffer, long count)
+static bool parse_xml_hopper_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     s_hopper_information info;
@@ -70,7 +70,7 @@ static bool parse_xml_hopper_name(void *context, wchar_t *buffer, long count)
         wchar_t name[256];
         name[0] = 0;
         ((c_static_wchar_string<256> *)name)->set((const wchar_t *)info.name);
-        unsigned long size = count;
+        unsigned long size = buffer_length;
         if (size > 256)
             size = 256;
         ustrnzcpy(buffer, name, size);
@@ -80,7 +80,7 @@ static bool parse_xml_hopper_name(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4e3978 ?parse_xml_search_preference@@YA_NPAXPA_WJ@Z
-static bool parse_xml_search_preference(void *context, wchar_t *buffer, long count)
+static bool parse_xml_search_preference(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     wchar_t text[1024];
@@ -98,7 +98,7 @@ static bool parse_xml_search_preference(void *context, wchar_t *buffer, long cou
     c_gui_screen_widget *source = (c_gui_screen_widget *)context;
     if (source->get_string_by_string_id(string_id, (c_static_wchar_string<1024> *)text))
     {
-        unsigned long size = count;
+        unsigned long size = buffer_length;
         if (size > 1024)
             size = 1024;
         ustrnzcpy(buffer, text, size);
@@ -108,7 +108,7 @@ static bool parse_xml_search_preference(void *context, wchar_t *buffer, long cou
 }
 
 // @address 0x4e3a40 ?parse_xml_search_preference_description@@YA_NPAXPA_WJ@Z
-bool parse_xml_search_preference_description(void *context, wchar_t *buffer, long count)
+bool parse_xml_search_preference_description(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     wchar_t text[1024];
@@ -126,7 +126,7 @@ bool parse_xml_search_preference_description(void *context, wchar_t *buffer, lon
     c_gui_screen_widget *source = (c_gui_screen_widget *)context;
     if (source->get_string_by_string_id(string_id, (c_static_wchar_string<1024> *)text))
     {
-        unsigned long size = count;
+        unsigned long size = buffer_length;
         if (size > 1024)
             size = 1024;
         ustrnzcpy(buffer, text, size);
@@ -175,7 +175,7 @@ void c_gui_screen_matchmaking_advanced_options::update(unsigned long current_mil
     else
         set_text_widget_string_id(670, 0x103e4);
     update_histogram();
-    ::user_interface_matchmaking_update_hopper_statistics_for_screen(&m_statistics_downloader, &m_histogram_hopper, &m_hopper_statistics);
+    ::user_interface_matchmaking_update_hopper_statistics_for_screen(&m_statistics_downloader, &m_current_hopper_id, &m_hopper_statistics);
     c_gui_screen_widget::update(current_milliseconds);
 }
 
@@ -212,26 +212,26 @@ void c_gui_screen_matchmaking_advanced_options::update_choices()
 
 // @address 0x4e36a8 ?handle_list_item_chosen@c_gui_screen_matchmaking_advanced_options@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_matchmaking_advanced_options::handle_list_item_chosen(
-    const c_controller_input_message *event, long message, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool result = false;
-    if (message == _matchmaking_advanced_options_string_search_preference) {
+    if (list_name == _matchmaking_advanced_options_string_search_preference) {
         if ((unsigned char)::network_life_cycle_squad_local_peer_is_leader() != 0) {
             if (this->get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference) != 0) {
                 long selection = -1;
-                if (data->get_integer_value(item->get_element_handle(), 266, &selection)) {
+                if (datasource->get_integer_value(list_item_widget->get_element_handle(), 266, &selection)) {
                     if ((unsigned int)selection <= 3)
                         user_interface_matchmaking_squad_set_search_preference(selection);
                 }
                 transition_out_with_transition_type(0, _screen_transition_normal);
             }
         } else {
-            g_gui_error_manager.post_error_with_custom_message(131143, 0, 0, event->get_controller(), false, true);
+            g_gui_error_manager.post_error_with_custom_message(131143, 0, 0, message->get_controller(), false, true);
         }
         result = true;
     }
     if (!result)
-        result = c_gui_screen_widget::handle_list_item_chosen(event, message, item, data);
+        result = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return result;
 }
 
@@ -246,10 +246,10 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         _gui_bitmap_widget, _matchmaking_advanced_options_string_statistics);
     if (!histogram)
         return;
-    if (m_histogram_hopper != 0xffff && m_histogram_hopper != hopper)
+    if (m_current_hopper_id != 0xffff && m_current_hopper_id != hopper)
     {
         m_histogram_downloader.reset();
-        m_histogram_hopper = hopper;
+        m_current_hopper_id = hopper;
     }
     if (hopper != 0xffff)
     {
@@ -272,16 +272,16 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         m_histogram_downloader.set_url(&url);
         if (m_histogram_downloader.get_data(&buffer, &buffer_size) == 2 && buffer && buffer_size > 0)
         {
-            if (!m_histogram_loaded)
+            if (!m_histogram_download_completed)
             {
-                m_histogram_loaded = true;
+                m_histogram_download_completed = true;
                 gui_custom_bitmap_widget_load_from_buffer(histogram, true, buffer, buffer_size, 0);
                 ((c_gui_widget *)histogram)->start_animation_at_time((e_animation_state)k_histogram_reveal_animation, -1, true);
             }
         }
         else
         {
-            m_histogram_loaded = false;
+            m_histogram_download_completed = false;
         }
         set_child_visible(_gui_group_widget, 0x100b3, m_histogram_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
         long status = m_histogram_downloader.get_download_status();
@@ -297,7 +297,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
 // ---- record 0x4cb6d8 ----
 
 // @address 0x4e38c0 ?parse_xml_hopper_population@@YA_NPAXPA_WJ@Z
-static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long count)
+static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long buffer_length)
 {
     long population;
     const s_matchmaking_single_hopper_statistics *statistics =
@@ -309,7 +309,7 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long cou
 
     c_static_wchar_string<256> string;
     string.print(L"%d", population);
-    string.copy_to(buffer, count);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 

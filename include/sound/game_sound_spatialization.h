@@ -112,7 +112,7 @@ void game_sound_find_cluster_attributes<c_reverb_helper, 2>(long scenario_index,
     c_static_array<long, 2> *out_portal_indices, c_static_array<long, 2> *out_cluster_indices,
     long *out_count);
 
-bool game_sound_distance_compare(long index_a, long index_b, const void *distances);
+bool game_sound_distance_compare(long inA, long inB, const void *distance_array);
 
 extern float k_game_sound_spatialization_golden_ratio;
 extern float g_game_sound_spatialization_golden_ratio;

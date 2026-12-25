@@ -85,12 +85,12 @@ extern "C" void matrix4x3_rotation_to_angles(const real_matrix4x3 * matrix, real
 }
 
 // @address 0x2a6ef0 ?set_target@c_following_camera@@UAAXJ@Z
-void c_following_camera::set_target(long target)
+void c_following_camera::set_target(long object_index)
 {
-    m_target_object_index = target;
+    m_target_object_index = object_index;
     m_confined = 0;
     m_pitch_offset = 0.0f;
-    m_last_unit_index = target;
+    m_last_unit_index = object_index;
     m_yaw_offset = 0.0f;
     m_crouched = 0;
     m_distance_scale = 1.0f;
@@ -103,10 +103,10 @@ void c_following_camera::set_target(long target)
 
 // @address 0x2a7160 ?camera_track_splut@@YAXPBUs_unit_camera@@MPATreal_vector3d@@1_N@Z
 // match: 0x2a7160: pointer __restrict qualifier prevents alias reload
-void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *__restrict forward, real_vector3d *position, bool alternate)
+void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *__restrict orientation_vector, real_vector3d *offset, bool use_secondary_camera_track)
 {
     long track_index = -1;
-    long index = alternate ? 1 : 0;
+    long index = use_secondary_camera_track ? 1 : 0;
     if (camera->unit_camera_tracks.count()) {
         long last = camera->unit_camera_tracks.count() - 1;
         const s_unit_camera_track *reference = &camera->unit_camera_tracks[index > last ? last : index];
@@ -119,28 +119,28 @@ void camera_track_splut(const s_unit_camera *camera, float time, real_vector3d *
         short original = (short)((float)(track->control_points.count() - 1) * time);
         short first = original;
         while (first > 0 && !(first + 4 <= track->control_points.count() && first <= original - 1)) --first;
-        if (forward) {
+        if (orientation_vector) {
             real_point3d axis = {1.0f, 0.0f, 0.0f};
             real_point3d directions[4];
             for (long index = 0; index < 4; ++index) {
                 real_quaternion orientation = track->control_points[first + index].orientation;
                 quaternion_transform_point(&orientation, &axis, &directions[index]);
             }
-            uniform_cubic_spline_vector3d(forward->n, directions[0].n, directions[1].n, directions[2].n, directions[3].n, (float)first * step, step, time);
+            uniform_cubic_spline_vector3d(orientation_vector->n, directions[0].n, directions[1].n, directions[2].n, directions[3].n, (float)first * step, step, time);
         }
-        if (position) {
-            uniform_cubic_spline_vector3d(position->n, track->control_points[first].position.n, track->control_points[first + 1].position.n,
+        if (offset) {
+            uniform_cubic_spline_vector3d(offset->n, track->control_points[first].position.n, track->control_points[first + 1].position.n,
                 track->control_points[first + 2].position.n, track->control_points[first + 3].position.n, (float)first *step, step, time);
         }
     } else {
-        if (forward) *forward = *global_forward3d;
-        if (position) *position = *global_zero_vector3d;
+        if (orientation_vector) *orientation_vector = *global_forward3d;
+        if (offset) *offset = *global_zero_vector3d;
     }
 }
 
 
 // @address 0x2a7400 ?compute_t_from_pitch@@YAMPBUs_unit_camera@@M_N@Z
-float compute_t_from_pitch(const s_unit_camera *camera, float pitch, bool tight)
+float compute_t_from_pitch(const s_unit_camera *camera, float desired_pitch, bool use_secondary_camera_track)
 {
     float t;
     float minimum = 0.0f;
@@ -149,13 +149,13 @@ float compute_t_from_pitch(const s_unit_camera *camera, float pitch, bool tight)
     {
         t = (minimum + maximum) * 0.5f;
         real_vector3d forward;
-        camera_track_splut(camera, t, &forward, 0, tight);
+        camera_track_splut(camera, t, &forward, 0, use_secondary_camera_track);
         real_euler_angles2d angles;
         float horizontal_y = forward.j;
         float horizontal_x = forward.i;
         angles.yaw = (float)atan2((double)horizontal_y, (double)horizontal_x);
         angles.pitch = (float)atan2((double)forward.k, (double)sqrtf(horizontal_x * horizontal_x + horizontal_y * horizontal_y));
-        if (angles.pitch < pitch)
+        if (angles.pitch < desired_pitch)
             minimum = t;
         else
             maximum = t;
@@ -165,25 +165,25 @@ float compute_t_from_pitch(const s_unit_camera *camera, float pitch, bool tight)
 
 
 // @address 0x2a74d0 ?following_camera_update_acceleration@@YAXMPATreal_vector3d@@PBT1@11PBUs_unit_camera_acceleration@@@Z
-void following_camera_update_acceleration(float seconds, real_vector3d *result, const real_vector3d *facing,
-    const real_vector3d *fallback, const real_vector3d *acceleration, const s_unit_camera_acceleration *settings)
+void following_camera_update_acceleration(float seconds, real_vector3d *offset, const real_vector3d *input_forward,
+    const real_vector3d *input_up, const real_vector3d *translational_velocity, const s_unit_camera_acceleration *camera_offset)
 {
-    real_vector3d horizontal = *facing;
+    real_vector3d horizontal = *input_forward;
     horizontal.k = 0.0f;
     if (normalize3d(&horizontal) == 0.0f) {
-        horizontal = *fallback;
+        horizontal = *input_up;
         horizontal.k = 0.0f;
         if (normalize3d(&horizontal) == 0.0f) horizontal = *global_forward3d;
     }
     real_matrix4x3 matrix;
     matrix4x3_rotation_from_vectors(&matrix, &horizontal, global_up3d);
     real_vector3d local_facing, local_result, local_acceleration, adjusted;
-    matrix4x3_inverse_transform_vector(&matrix, facing, &local_facing);
-    matrix4x3_inverse_transform_vector(&matrix, result, &local_result);
-    matrix4x3_inverse_transform_vector(&matrix, acceleration, &local_acceleration);
-    float max_change = settings->maximum_displacement_velocity * seconds;
+    matrix4x3_inverse_transform_vector(&matrix, input_forward, &local_facing);
+    matrix4x3_inverse_transform_vector(&matrix, offset, &local_result);
+    matrix4x3_inverse_transform_vector(&matrix, translational_velocity, &local_acceleration);
+    float max_change = camera_offset->maximum_displacement_velocity * seconds;
     for (long i = 0; i < 3; ++i) {
-        const s_unit_camera_acceleration_displacement_function *axis = &settings->velocity_displacements[i];
+        const s_unit_camera_acceleration_displacement_function *axis = &camera_offset->velocity_displacements[i];
         float aligned_scale = axis->camera_scale_axial;
         float unaligned_scale = axis->camera_scale_perpendicular;
         float value = local_acceleration.n[i];
@@ -210,7 +210,7 @@ void following_camera_update_acceleration(float seconds, real_vector3d *result, 
         }
         adjusted.n[i] = local_result.n[i] + delta;
     }
-    matrix4x3_transform_vector(&matrix, &adjusted, result);
+    matrix4x3_transform_vector(&matrix, &adjusted, offset);
 }
 
 static __forceinline s_player_control_output_state *following_camera_player_state(long user_index)
@@ -225,9 +225,9 @@ static __forceinline bool following_camera_vehicle_has_fixed_camera_yaw(long veh
     if (vehicle_get_type(vehicle_index) == 3)
     {
         unit_datum *vehicle = OBJECT_GET(vehicle_index, unit_datum, _object_mask_vehicle);
-        const vehicle_type_alien_scout_handling *definition = (const vehicle_type_alien_scout_handling *)
+        const s_vehicle_alien_scout_definition *definition = (const s_vehicle_alien_scout_definition *)
             TAG_GET('vehi', vehicle_definition, vehicle->object.definition_index)->alien_scout.address;
-        result = (definition->camera_flags & 1) != 0;
+        result = (definition->flags & 1) != 0;
     }
     return result;
 }

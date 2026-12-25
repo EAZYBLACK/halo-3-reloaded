@@ -9,23 +9,23 @@
 #include "memory/hashtable_types.h"
 
 /* the table: hash buckets, then a pool of entries (key, hash, next, then entry_size bytes) */
-extern "C" void hash_table_reset(s_hash_table *pool)
+extern "C" void hash_table_reset(s_hash_table *table)
 {
     int offset;
     int i;
     int stride;
-    int header_bytes = pool->number_of_buckets * (int)sizeof(s_hash_table_bucket *);
-    memset(pool->buckets, 0, (pool->entry_size + (int)sizeof(s_hash_table_bucket)) * pool->maximum_elements + header_bytes);
-    pool->free_list_elements = (char *)pool->buckets + header_bytes;
-    stride = pool->entry_size + (int)sizeof(s_hash_table_bucket);
-    pool->free_list = 0;
+    int header_bytes = table->number_of_buckets * (int)sizeof(s_hash_table_bucket *);
+    memset(table->buckets, 0, (table->entry_size + (int)sizeof(s_hash_table_bucket)) * table->maximum_elements + header_bytes);
+    table->free_list_elements = (char *)table->buckets + header_bytes;
+    stride = table->entry_size + (int)sizeof(s_hash_table_bucket);
+    table->free_list = 0;
     offset = 0;
-    i = pool->maximum_elements;
+    i = table->maximum_elements;
     if (i > 0) do {
-        s_hash_table_bucket *entry = (s_hash_table_bucket *)(pool->free_list_elements + offset);
+        s_hash_table_bucket *entry = (s_hash_table_bucket *)(table->free_list_elements + offset);
         offset += stride;
-        entry->next = pool->free_list;
-        pool->free_list = entry;
+        entry->next = table->free_list;
+        table->free_list = entry;
         i--;
     } while ((unsigned)i != 0);
 }
@@ -67,13 +67,13 @@ extern "C" void hash_table_add(s_hash_table *table)
     table->free_list_elements = relocated_entries;
 }
 
-struct s_hash_table_bucket * hash_table_find_internal(struct s_hash_table * table, void const * key)
+struct s_hash_table_bucket * hash_table_find_internal(struct s_hash_table * table, void const * key_to_find)
 {
     s_hash_table_bucket *result = 0;
-    unsigned long hash = table->hash_function(((void *)key));
+    unsigned long hash = table->hash_function(((void *)key_to_find));
     s_hash_table_bucket *node = table->buckets[hash % table->number_of_buckets];
     while (node) {
-        if (hash == node->hash && table->compare_function(((void *)key), node->key)) {
+        if (hash == node->hash && table->compare_function(((void *)key_to_find), node->key)) {
             result = node;
             break;
         }

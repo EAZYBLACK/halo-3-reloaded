@@ -121,8 +121,8 @@ enum memory_stage;
 // @address 0x1ab210 ?game_state_initialize_for_new_designer_zone_set@@YAXPBUs_game_non_bsp_zone_set@@@Z
 // @address 0x1ab3b0 ?game_state_prepare_for_revert@@YAXXZ
 // @address 0x1abc20 game_state_security_write_signature
-// @address 0x1abd10 ?game_state_header_valid@@YA_NPAUs_game_state_header@@@Z
-// @address 0x1abf88 ?game_state_header_matches@@YA_NPBUs_game_state_header@@PAU1@@Z
+// @address 0x1abd10 ?game_state_header_valid@@YA_NPAUgame_state_header@@@Z
+// @address 0x1abf88 ?game_state_header_matches@@YA_NPBUgame_state_header@@PAU1@@Z
 // @address 0x1ac180 ?game_state_set_revert_time@@YAXJ@Z
 // @address 0x1ac1b0 game_state_header_matches_current_network_session_settings
 // @address 0x1ac280 ?game_state_read_game_options_from_persistent_storage_blocking@@YA_NW4e_controller_index@@PAUgame_options@@@Z
@@ -153,7 +153,6 @@ typedef char game_state_cache_hash_offset[
 
 
 #include "saved_games/game_state_header_types.h"
-struct s_game_state_header : s_game_state_header_layout {};
 // 0x19b970
 
 extern "C" {
@@ -196,11 +195,14 @@ extern "C" {
 #include "game/players_globals.h"
 #endif
 struct s_game_state_file_handle { void * value; };
+// The hash's 20 bytes, stored as two 8-byte words and a tail.
+struct game_state_digest_payload {
+    __int64 parts[2];
+    long tail;
+};
 typedef char game_state_watcher_initial_player_offset[
     (sizeof(void *) != 4 || ((offsetof(c_simulation_watcher, m_game_revert_occurred) == 0x13f5))) ? 1 : -1];
-struct game_state_header;
 typedef void (*game_state_member_proc_t)(void *address);
-typedef char s_game_state_header_size_check[(sizeof(s_game_state_header) == 0xf998) ? 1 : -1];
 typedef char s_game_state_memory_mapping_size_check[(sizeof(void *) != 4 || ((sizeof(s_game_state_memory_mapping) == 0x50))) ? 1 : -1];
 
 struct s_game_state_scratch_file
@@ -223,31 +225,31 @@ public:
     unsigned long m_storage;
 };
 
-long c_restricted_memory_callbacks::filter_base_offset(long offset)
+long c_restricted_memory_callbacks::filter_base_offset(long base_offset)
 {
-    return offset;
+    return base_offset;
 }
 
-unsigned int c_gamestate_nondeterministic_allocation_callbacks::filter_size_request(unsigned int size)
+unsigned int c_gamestate_nondeterministic_allocation_callbacks::filter_size_request(unsigned int in_size)
 {
-    unsigned int result = (size + 3) & ~3u;
+    unsigned int result = (in_size + 3) & ~3u;
     return result;
 }
 
 void c_gamestate_nondeterministic_allocation_callbacks::handle_allocation(
-    const c_restricted_memory *memory, const char *name, const char *type, long member, void *address, unsigned int size)
+    const c_restricted_memory *manager, const char *name, const char *type_name, long member_index, void *primary_address, unsigned int size)
 {
     game_state_globals.allocation_checksum = crc_checksum_buffer(game_state_globals.allocation_checksum, &size, sizeof(size));
 }
 
-unsigned int c_gamestate_deterministic_allocation_callbacks::filter_size_request(unsigned int size)
+unsigned int c_gamestate_deterministic_allocation_callbacks::filter_size_request(unsigned int in_size)
 {
-    unsigned int result = (size + 3) & ~3u;
+    unsigned int result = (in_size + 3) & ~3u;
     return result;
 }
 
 void c_gamestate_deterministic_allocation_callbacks::handle_allocation(
-    const c_restricted_memory *memory, const char *name, const char *type, long member, void *address, unsigned int size)
+    const c_restricted_memory *manager, const char *name, const char *type_name, long member_index, void *primary_address, unsigned int size)
 {
     game_state_globals.allocation_checksum = crc_checksum_buffer(game_state_globals.allocation_checksum, &size, sizeof(size));
 }
@@ -257,18 +259,18 @@ c_gamestate_deterministic_allocation_callbacks g_gamestate_deterministic_allocat
 // @address 0x76b840 g_gamestate_nondeterministic_allocation_callbacks
 c_gamestate_nondeterministic_allocation_callbacks g_gamestate_nondeterministic_allocation_callbacks;
 
-static __forceinline void game_state_set_buffer_protection(void *address, long size, long offset)
+static __forceinline void game_state_set_buffer_protection(void *buffer, long cpu_size, long guard_page_size)
 {
-    XPhysicalProtect(address, size + offset, 4);
+    XPhysicalProtect(buffer, cpu_size + guard_page_size, 4);
 }
-void game_state_reset_mapping(long mapping)
+void game_state_reset_mapping(long game_state_proc_flags)
 {
     game_state_set_buffer_protection(g_game_state_async_file_state.address, g_game_state_async_file_state.size, 0);
 }
 
-void game_state_set_header_address(void *address)
+void game_state_set_header_address(void *new_address)
 {
-    game_state_globals.current_state = (char *)address;
+    game_state_globals.current_state = (char *)new_address;
 }
 
 
@@ -294,19 +296,19 @@ void game_state_shell_gobble_first_physical_allocation(void)
     memset(aligned, 0, size + 0xfe0000);
 }
 
-static __forceinline void game_state_initialize_scenario(s_game_state_scenario *scenario)
+static __forceinline void game_state_initialize_scenario(s_scenario_game_state *scenario_game_state)
 {
-    scenario->scenario_game_state.flags = 1;
-    scenario->scenario_game_state.designer_zone_mask = 0;
-    scenario->scenario_game_state.touched_bsp_mask = 0;
-    scenario->scenario_game_state.cinematic_zone_mask = 0;
-    scenario->scenario_game_state.touched_cinematic_zone_mask = 0;
-    scenario->scenario_game_state.zone_set_index = -1;
+    scenario_game_state->flags = 1;
+    scenario_game_state->designer_zone_mask = 0;
+    scenario_game_state->touched_bsp_mask = 0;
+    scenario_game_state->cinematic_zone_mask = 0;
+    scenario_game_state->touched_cinematic_zone_mask = 0;
+    scenario_game_state->zone_set_index = -1;
 }
 
-static __forceinline s_game_state_header *game_state_current_header()
+static __forceinline game_state_header *game_state_current_header()
 {
-    return (s_game_state_header *)game_state_globals.current_state;
+    return (game_state_header *)game_state_globals.current_state;
 }
 
 extern "C" char g_main_save_map_enabled;
@@ -384,22 +386,22 @@ void game_state_initialize_for_new_map()
     game_state_globals.index = 0;
     memset(game_state_globals.headers, 0, sizeof(game_state_globals.headers));
     game_state_globals.current_index = -1;
-    memset(game_state_current_header(), 0, sizeof(s_game_state_header));
-    game_state_initialize_scenario(&game_state_current_header()->scenario);
+    memset(game_state_current_header(), 0, sizeof(game_state_header));
+    game_state_initialize_scenario(&game_state_current_header()->scenario_game_state);
     game_state_current_header()->allocation_size_checksum = game_state_globals.header_size;
     csstrnzcpy(game_state_current_header()->map_name, g_cache_file_globals.header.tag_path, 256);
-    csstrnzcpy(game_state_current_header()->build, "12070.08.09.05.2031.halo3_ship", 32);
-    game_state_current_header()->checksum = crc_checksum_buffer(-1, &g_cache_file_globals.header.digest.hashes[2], sizeof(s_network_http_request_hash));
-    memcpy(&game_state_current_header()->game_options, &tls_game_globals()->options, sizeof(game_options));
+    csstrnzcpy(game_state_current_header()->build_number, "12070.08.09.05.2031.halo3_ship", 32);
+    game_state_current_header()->cache_file_checksum = crc_checksum_buffer(-1, &g_cache_file_globals.header.digest.hashes[2], sizeof(s_network_http_request_hash));
+    memcpy(&game_state_current_header()->options, &tls_game_globals()->options, sizeof(game_options));
     game_state_globals.loaded_from_persistent_storage = false;
     g_game_state_checkpoint_autosave_armed = false;
     g_game_state_autosave_rollback_pending = false;
 }
 
-void game_state_initialize_for_new_structure_bsp(unsigned long bsp_index)
+void game_state_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     // match: 0x1ab210: __restrict lets the zone-mask loads hoist above the state stores
-    s_scenario_game_state * __restrict state = &game_state_current_header()->scenario.scenario_game_state;
+    s_scenario_game_state * __restrict state = &game_state_current_header()->scenario_game_state;
     state->flags = 1;
     state->zone_set_index = global_zone_set_index;
     state->active_bsp_mask = g_active_structure_bsp_mask;
@@ -412,7 +414,7 @@ void game_state_initialize_for_new_structure_bsp(unsigned long bsp_index)
 void game_state_initialize_for_new_designer_zone_set(const s_game_non_bsp_zone_set *new_zone_set)
 {
     // match: 0x1ab210: __restrict lets the zone-mask loads hoist above the state stores
-    s_scenario_game_state * __restrict state = &game_state_current_header()->scenario.scenario_game_state;
+    s_scenario_game_state * __restrict state = &game_state_current_header()->scenario_game_state;
     state->flags = 1;
     state->zone_set_index = global_zone_set_index;
     state->active_bsp_mask = g_active_structure_bsp_mask;
@@ -438,7 +440,7 @@ void game_state_dispose_from_old_map()
 }
 
 // @address 0x233de8 ?game_state_dispose_from_old_structure_bsp@@YAXK@Z
-void game_state_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void game_state_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
 }
 
@@ -448,7 +450,7 @@ void game_state_dispose_from_old_designer_zone_set(const s_game_non_bsp_zone_set
 }
 
 // @address 0x233de8 ?game_state_restore_internal@@YAXJ@Z
-void game_state_restore_internal(long game_state_index)
+void game_state_restore_internal(long game_state_proc_flags)
 {
 }
 
@@ -486,7 +488,7 @@ void game_state_save()
         {
             saved_game_files_write_saved_game_state(
                 (const game_state_header *)g_game_state_async_file_state.memory_save_address,
-                sizeof(s_game_state_header),
+                sizeof(game_state_header),
                 g_game_state_async_file_state.memory_save_address,
                 k_game_state_file_size);
         }
@@ -593,35 +595,35 @@ no_simulation:
 bool game_state_header_valid_for_saving(const game_state_header *header)
 {
     bool valid = true;
-    valid &= header->game_options.game_mode == 1;
-    valid &= header->game_options.language >= 0 && header->game_options.language < 12;
-    valid &= levels_get_campaign_level_index(header->game_options.campaign_id, header->game_options.map_id) != -1;
-    valid &= header->game_options.campaign_difficulty >= 0 && header->game_options.campaign_difficulty < 4;
-    valid &= header->game_options.campaign_insertion_point >= 0 && header->game_options.campaign_insertion_point < 4;
-    valid &= header->game_options.campaign_metagame_scoring >= 0 && header->game_options.campaign_metagame_scoring < 3;
+    valid &= header->options.game_mode == 1;
+    valid &= header->options.language >= 0 && header->options.language < 12;
+    valid &= levels_get_campaign_level_index(header->options.campaign_id, header->options.map_id) != -1;
+    valid &= header->options.campaign_difficulty >= 0 && header->options.campaign_difficulty < 4;
+    valid &= header->options.campaign_insertion_point >= 0 && header->options.campaign_insertion_point < 4;
+    valid &= header->options.campaign_metagame_scoring >= 0 && header->options.campaign_metagame_scoring < 3;
     return valid;
 }
 
 
 // 0x19bcb0
 
-void game_state_security_write_signature(unsigned char clear_header, void *address)
+void game_state_security_write_signature(unsigned char insecure, void *optional_base_address)
 {
     char *buffer;
-    s_game_state_header *header;
-    if (address == 0)
+    game_state_header *header;
+    if (optional_base_address == 0)
     {
         buffer = game_state_globals.game_state_buffer;
         header = game_state_current_header();
     }
     else
     {
-        buffer = (char *)address;
-        header = (s_game_state_header *)address;
+        buffer = (char *)optional_base_address;
+        header = (game_state_header *)optional_base_address;
     }
-    if (clear_header != 0)
+    if (insecure != 0)
     {
-        long *marks = (long *)&header->scenario.gamestate_hash;
+        long *marks = (long *)&header->gamestate_hash;
         marks[0] = -0x44444445;
         marks[1] = -0x44444445;
         marks[2] = -0x44444445;
@@ -630,8 +632,8 @@ void game_state_security_write_signature(unsigned char clear_header, void *addre
     }
     else
     {
-        transport_secure_random(20, header->scenario.random_salt);
-        game_state_digest_payload *payload = &header->scenario.digest_payload;
+        transport_secure_random(20, header->random_salt);
+        game_state_digest_payload *payload = (game_state_digest_payload *)&header->gamestate_hash;
         payload->parts[0] = 0;
         payload->parts[1] = 0;
         payload->tail = 0;
@@ -646,14 +648,14 @@ void game_state_security_write_signature(unsigned char clear_header, void *addre
 
 // 0x19bda0
 
-bool game_state_header_valid(s_game_state_header *header)
+bool game_state_header_valid(game_state_header *header)
 {
     bool valid = false;
-    if (shell_build_string_is_compatible(header->build) && (unsigned long)header->allocation_size_checksum == (unsigned long)game_state_globals.header_size &&
+    if (shell_build_string_is_compatible(header->build_number) && (unsigned long)header->allocation_size_checksum == (unsigned long)game_state_globals.header_size &&
         strlen(header->map_name) != 0)
     {
         char error[512];
-        if (game_options_verify(&header->game_options, error, sizeof(error)))
+        if (game_options_verify(&header->options, error, sizeof(error)))
         {
             valid = true;
         }
@@ -663,14 +665,14 @@ bool game_state_header_valid(s_game_state_header *header)
 
 
 // 0x19c018
-bool game_state_header_matches(const s_game_state_header *current_header, s_game_state_header *file_header)
+bool game_state_header_matches(const game_state_header *current_header, game_state_header *file_header)
 {
     bool matches = false;
     if (game_state_header_valid(file_header)
         && strcmp(current_header->map_name, file_header->map_name) == 0
-        && current_header->checksum == file_header->checksum
-        && game_options_match(&current_header->game_options, &file_header->game_options)
-        && scenario_game_states_match(&current_header->scenario.scenario_game_state, &file_header->scenario.scenario_game_state))
+        && current_header->cache_file_checksum == file_header->cache_file_checksum
+        && game_options_match(&current_header->options, &file_header->options)
+        && scenario_game_states_match(&current_header->scenario_game_state, &file_header->scenario_game_state))
     {
         matches = true;
     }
@@ -679,33 +681,33 @@ bool game_state_header_matches(const s_game_state_header *current_header, s_game
 
 
 // @address 0x1ac040 game_state_security_verify_signature_internal
-extern "C" bool game_state_security_verify_signature_internal(s_game_state_header *external_header, bool allow_sentinel)
+extern "C" bool game_state_security_verify_signature_internal(game_state_header *optional_base_address, bool allow_insecure_signature)
 {
     GetTickCount();
     bool valid = false;
     char *buffer;
-    s_game_state_header *header;
+    game_state_header *header;
     s_network_http_request_hash saved;
     s_network_http_request_hash actual;
-    if (external_header == 0)
+    if (optional_base_address == 0)
     {
         buffer = game_state_globals.game_state_buffer;
-        header = (s_game_state_header *)game_state_globals.current_state;
+        header = (game_state_header *)game_state_globals.current_state;
     }
     else
     {
-        buffer = (char *)external_header;
-        header = external_header;
+        buffer = (char *)optional_base_address;
+        header = optional_base_address;
     }
-    if (allow_sentinel)
+    if (allow_insecure_signature)
     {
         memset(&saved, 0xbb, sizeof(saved));
-        if (memcmp(&header->scenario.gamestate_hash, &saved, sizeof(saved)) == 0)
+        if (memcmp(&header->gamestate_hash, &saved, sizeof(saved)) == 0)
             valid = true;
     }
     if (!valid)
     {
-        game_state_digest_payload *digest = &header->scenario.digest_payload;
+        game_state_digest_payload *digest = (game_state_digest_payload *)&header->gamestate_hash;
         memcpy(&saved, digest, sizeof(saved));
         memset(digest, 0, sizeof(saved));
         valid = security_validate_hash(buffer, k_game_state_file_size, true, &saved, &actual);
@@ -713,7 +715,7 @@ extern "C" bool game_state_security_verify_signature_internal(s_game_state_heade
     }
     if (valid)
         GetTickCount();
-    else if (external_header == 0)
+    else if (optional_base_address == 0)
         main_halt_and_display_errors();
     return valid;
 }
@@ -730,9 +732,9 @@ void game_state_set_revert_time(long)
 
 bool game_state_header_matches_current_network_session_settings(const game_state_header *header)
 {
-    if (!header || !game_state_is_local_saveable_campaign(&header->game_options))
+    if (!header || !game_state_is_local_saveable_campaign(&header->options))
         return false;
-    const long saved_player_count = game_state_count_options_players(&header->game_options);
+    const long saved_player_count = game_state_count_options_players(&header->options);
     long session_player_count = 0;
     if (user_interface_squad_exists()) {
         long total = user_interface_squad_get_player_count();
@@ -756,15 +758,15 @@ bool game_state_header_matches_current_network_session_settings(const game_state
         int cheater_result = ((int (*)(void))network_life_cycle_session_get_campaign_insertion_point)();
         int field_result = network_life_cycle_session_get_campaign_active_primary_skulls();
         int precache_result = network_life_cycle_session_get_campaign_active_secondary_skulls();
-        if (campaign_id == header->game_options.campaign_id && map_id == header->game_options.map_id)
+        if (campaign_id == header->options.campaign_id && map_id == header->options.map_id)
         {
-            if (difficulty == header->game_options.campaign_difficulty)
+            if (difficulty == header->options.campaign_difficulty)
             {
-                if ((short)cheater_result == header->game_options.campaign_insertion_point)
+                if ((short)cheater_result == header->options.campaign_insertion_point)
                 {
-                    if (field_result == header->game_options.campaign_active_primary_skulls)
+                    if (field_result == header->options.campaign_active_primary_skulls)
                     {
-                        if (precache_result == header->game_options.campaign_active_secondary_skulls)
+                        if (precache_result == header->options.campaign_active_secondary_skulls)
                         {
                             result = true;
                         }
@@ -781,10 +783,10 @@ bool game_state_header_matches_current_network_session_settings(const game_state
 bool game_state_read_game_options_from_persistent_storage_blocking(e_controller_index controller_index, game_options *options)
 {
     bool result = false;
-    s_game_state_header header;
+    game_state_header header;
     if (saved_game_files_get_saved_game_state_header_blocking(controller_index, &header, sizeof(header)))
     {
-        memcpy(options, &header.game_options, sizeof(*options));
+        memcpy(options, &header.options, sizeof(*options));
         result = true;
     }
     return result;
@@ -796,11 +798,11 @@ bool game_state_read_game_options_from_persistent_storage_blocking(e_controller_
 
 // @address 0x1ac3e0 game_state_compressor_game_state_get_compressed
 extern "C" bool game_state_compressor_game_state_get_compressed(
-    s_game_state_compressed_buffer *context, long unused, unsigned long flags, void **buffer_out, unsigned long *size_out)
+    s_game_state_compressed_buffer *context, long run_save_procs, unsigned long compression_level, void **compressed_game_state_out, unsigned long *compressed_size_out)
 {
     char *buffer = game_state_globals.game_state_buffer;
     game_state_call_before_save_procs(0);
-    bool result = game_state_compressor_game_state_get_compressed_from_buffer(context, flags, buffer, k_game_state_file_size, buffer_out, size_out);
+    bool result = game_state_compressor_game_state_get_compressed_from_buffer(context, compression_level, buffer, k_game_state_file_size, compressed_game_state_out, compressed_size_out);
     game_state_call_after_save_procs(0);
     if (result)
         context->status = 3;
@@ -809,9 +811,9 @@ extern "C" bool game_state_compressor_game_state_get_compressed(
 
 
 // @address 0x1ac460 game_state_compressor_game_state_get_compressed_from_buffer
-extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_game_state_compressed_buffer *context, unsigned long flags, const void *data,
+extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_game_state_compressed_buffer *context, unsigned long flags, const void *gamestate,
     // match: 0x1ac460: pointer __restrict qualifier prevents alias reload
-    unsigned long data_size, void **__restrict buffer_out, unsigned long *size_out)
+    unsigned long gamestate_size, void **__restrict compressed_game_state_out, unsigned long *compressed_size_out)
 {
     bool result = false;
     e_zlib_compression_level compression_level;
@@ -824,9 +826,9 @@ extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_ga
     }
     context->status = result;
     memset(context->compressed_buffer, 0, context->compressed_size);
-    memcpy(context->compressed_buffer->header_copy, data, sizeof(context->compressed_buffer->header_copy));
+    memcpy(context->compressed_buffer->header_copy, gamestate, sizeof(context->compressed_buffer->header_copy));
     unsigned long compressed_size;
-    if (!runtime_data_compress(data, data_size, &context->compressed_buffer->compressor, &compressed_size,
+    if (!runtime_data_compress(gamestate, gamestate_size, &context->compressed_buffer->compressor, &compressed_size,
             context->compressed_size - (long)sizeof(context->compressed_buffer->header_copy),
             compression_level, context->scratch_buffer_size, context->scratch_buffer))
     {
@@ -837,18 +839,18 @@ extern "C" bool game_state_compressor_game_state_get_compressed_from_buffer(s_ga
         context->compressed_game_state_size = compressed_size + sizeof(context->compressed_buffer->header_copy);
     }
     if (result) {
-        *buffer_out = context->compressed_buffer;
-        *size_out = context->compressed_game_state_size;
+        *compressed_game_state_out = context->compressed_buffer;
+        *compressed_size_out = context->compressed_game_state_size;
     }
     return result;
 }
 
 
 // @address 0x1ac540 game_state_compressor_game_state_decompress_buffer
-extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_game_state_compressed_buffer *state, int p1, int p2, int p3)
+extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_game_state_compressed_buffer *state, int run_load_procs, int notify_saved_film_manager, int game_state_proc_flags)
 {
     bool loaded = false;
-    s_game_state_header *header = (s_game_state_header *)state->compressed_buffer->header_copy;
+    game_state_header *header = (game_state_header *)state->compressed_buffer->header_copy;
     state->status = 2;
     if (state->compressed_game_state_size <= (long)sizeof(state->compressed_buffer->header_copy))
         state->status = 9;
@@ -857,10 +859,10 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
     else
     {
         bool valid = false;
-        game_options_validate(&header->game_options);
+        game_options_validate(&header->options);
         if (!game_state_header_prepare_to_load(header, true, false, &valid))
             state->status = 7;
-        else if (game_state_header_matches((const s_game_state_header *)game_state_globals.current_state, header))
+        else if (game_state_header_matches((const game_state_header *)game_state_globals.current_state, header))
           {
         unsigned long decompressed_size = 0;
         char *destination = game_state_globals.game_state_buffer;
@@ -896,16 +898,16 @@ extern "C" unsigned char game_state_compressor_game_state_decompress_buffer(s_ga
 
 
 // @address 0x1ac730 ?get_memory_configuration@c_game_state_compressor_callback@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
-void c_game_state_compressor_callback::get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration)
+void c_game_state_compressor_callback::get_memory_configuration(e_map_memory_configuration map_configuration, s_optional_cache_user_memory_configuration *out_memory_configuration)
 {
-    if (configuration == _map_memory_configuration_main_menu)
+    if (map_configuration == _map_memory_configuration_main_menu)
     {
-        memory_configuration->maximum_size = 0;
-        memory_configuration->maximum_priority = _optional_cache_user_can_fail;
+        out_memory_configuration->maximum_size = 0;
+        out_memory_configuration->maximum_priority = _optional_cache_user_can_fail;
         return;
     }
-    memory_configuration->maximum_priority = _optional_cache_user_cant_fail_blocking;
-    memory_configuration->maximum_size = 0x400000;
+    out_memory_configuration->maximum_priority = _optional_cache_user_cant_fail_blocking;
+    out_memory_configuration->maximum_size = 0x400000;
 }
 
 
@@ -972,22 +974,22 @@ const char *c_static_string<k_maximum_count>::print(const char *format, ...)
 }
 template const char *c_static_string<1536>::print(const char *format, ...);
 
-static __forceinline unsigned long data_decompressed_size(const void *buffer,unsigned long size) {
+static __forceinline unsigned long data_decompressed_size(const void *compressed_buffer,unsigned long compressed_size) {
     unsigned long result=0;
-    if(size>=4) result=*(const unsigned long *)buffer;
+    if(compressed_size>=4) result=*(const unsigned long *)compressed_buffer;
     return result;
 }
 // @address 0x1fc3b0 ?runtime_data_decompress@@YA_NPBXKPAXPAKJJ1@Z
-bool runtime_data_decompress(const void *buffer,
-    unsigned long buffer_size, void *destination, unsigned long *destination_size, long capacity, long scratch_size, void *scratch_buffer)
+bool runtime_data_decompress(const void *compressed_buffer,
+    unsigned long compressed_size, void *decompressed_buffer, unsigned long *decompressed_size, long maximum_decompressed_size, long scratch_size, void *scratch_buffer)
 {
     bool success=false;
     s_memory_pool *pool=fixed_memory_pool_new("zlib pool",scratch_buffer,scratch_size,_memory_pool_callback_list_none);
     if(pool) {
         s_blam_zlib_memory memory;
         blam_zlib_initialize(pool,&memory);
-        *destination_size=data_decompressed_size(buffer,buffer_size);
-        if (uncompress2((unsigned char *)destination, destination_size, (const unsigned char *)buffer + 4, buffer_size,
+        *decompressed_size=data_decompressed_size(compressed_buffer,compressed_size);
+        if (uncompress2((unsigned char *)decompressed_buffer, decompressed_size, (const unsigned char *)compressed_buffer + 4, compressed_size,
                 blam_zlib_malloc, blam_zlib_free, &memory) == 0)
             success = true;
         blam_zlib_dispose(&memory);
@@ -1179,7 +1181,7 @@ extern "C" void game_state_write_to_file(int p0)
     {
         saved_game_files_write_saved_game_state(
             (const game_state_header *)g_game_state_async_file_state.primary_buffer_address,
-            sizeof(s_game_state_header),
+            sizeof(game_state_header),
             g_game_state_async_file_state.primary_buffer_address,
             k_game_state_file_size);
     }
@@ -1248,7 +1250,7 @@ extern "C" bool game_state_read_from_file(long index, unsigned long flags)
         {
             if (success)
             {
-                success = game_state_security_verify_signature_internal((s_game_state_header *)buffer, false) & success;
+                success = game_state_security_verify_signature_internal((game_state_header *)buffer, false) & success;
                 if (success)
                 {
                     game_state_call_before_load_procs(flags);
@@ -1344,7 +1346,7 @@ void (*before_load_procs[5])(long) =
 }
 
 // @address 0x1e67a0 game_state_call_before_load_procs
-extern "C" void game_state_call_before_load_procs(int arg)
+extern "C" void game_state_call_before_load_procs(int game_state_proc_flags)
 {
     int fence;
     long token;
@@ -1356,11 +1358,11 @@ extern "C" void game_state_call_before_load_procs(int arg)
     g_game_state_proc_globals.state.set(1);
     token = ::tag_resources_lock_game();
     for (short i = 0; (unsigned short)i < 5; ++i)
-        before_load_procs[i](arg);
+        before_load_procs[i](game_state_proc_flags);
     ::tag_resources_unlock_game(token);
     _InterlockedExchange(&g_game_state_locked.value, 1);
-    marks = (int *)&game_state_current_header()->scenario.gamestate_hash;
-    memset(marks, 0xdd, sizeof(game_state_current_header()->scenario.gamestate_hash));
+    marks = (int *)&game_state_current_header()->gamestate_hash;
+    memset(marks, 0xdd, sizeof(game_state_current_header()->gamestate_hash));
 }
 
 
@@ -1466,7 +1468,7 @@ void game_state_revert(unsigned long flags)
 #endif
     bool reverted = false;
     if (game_state_globals.active && game_state_saved_file_valid(game_state_globals.index)) {
-        s_game_state_header header;
+        game_state_header header;
         memcpy(&header, &game_state_globals.headers[game_state_globals.index], sizeof(header));
         if (game_state_header_valid(&header)
             && game_state_header_prepare_to_load(&header, true, false, 0)
@@ -1482,7 +1484,7 @@ void game_state_revert(unsigned long flags)
             } else {
                 bool success = false;
                 if (g_game_state_async_file_state.memory_save_valid
-                    && game_state_security_verify_signature_internal((s_game_state_header *)g_game_state_async_file_state.memory_save_address, false)) {
+                    && game_state_security_verify_signature_internal((game_state_header *)g_game_state_async_file_state.memory_save_address, false)) {
                     game_state_call_before_load_procs(load_flags);
                     memcpy(g_game_state_async_file_state.primary_buffer_address,
                         g_game_state_async_file_state.memory_save_address, g_game_state_async_file_state.save_buffer_size);
@@ -1522,7 +1524,7 @@ void game_state_revert(unsigned long flags)
                 game_state_current_header(), sizeof(game_state_globals.headers[0]));
             saved_game_files_write_saved_game_state(
                 (const game_state_header *)game_state_current_header(),
-                sizeof(s_game_state_header),
+                sizeof(game_state_header),
                 game_state_globals.game_state_buffer,
                 k_game_state_file_size);
             game_state_call_after_save_procs(0);
@@ -1562,30 +1564,30 @@ extern "C" void game_state_save_for_exit(void)
 #endif
 
 // @address 0x1abdc8 game_state_header_prepare_to_load
-extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *header, bool keep_session, bool change_game,
-    bool *game_changed)
+extern "C" unsigned char game_state_header_prepare_to_load(game_state_header *header, bool allow_networking, bool allow_change_maps,
+    bool *out_changed_maps)
 {
     unsigned char result = true;
-    if (!keep_session) {
+    if (!allow_networking) {
         if ((*network_life_cycle_globals_get()).manager.get_current_state() == 3)
             (*network_life_cycle_globals_get()).in_game.get_flags().bits |= 2;
         network_life_cycle_end();
     }
-    header->game_options.game_simulation = 1;
-    header->game_options.game_playback = 0;
-    game_state_current_header()->game_options.game_simulation = 1;
+    header->options.game_simulation = 1;
+    header->options.game_playback = 0;
+    game_state_current_header()->options.game_simulation = 1;
     game_globals_storage *game = tls_game_globals();
     if (!(game_in_progress_inline() &&
-          game_options_match(&game->options, &header->game_options))) {
-        if (change_game) {
-            if (game_changed)
-                *game_changed = true;
-            result = main_game_change_immediate(&header->game_options);
+          game_options_match(&game->options, &header->options))) {
+        if (allow_change_maps) {
+            if (out_changed_maps)
+                *out_changed_maps = true;
+            result = main_game_change_immediate(&header->options);
         } else {
             result = false;
         }
     }
-    bool loaded = result && scenario_prepare_for_game_state_revert(&header->scenario.scenario_game_state);
+    bool loaded = result && scenario_prepare_for_game_state_revert(&header->scenario_game_state);
     if (loaded) {
         long zone_set = global_zone_set_index;
         unsigned long active_bsps = g_active_structure_bsp_mask;
@@ -1593,14 +1595,14 @@ extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *
         long touched = g_touched_structure_bsp_mask;
         long designer = g_active_cinematic_zone_mask;
         long cinematic = g_touched_cinematic_zone_mask;
-        s_game_state_scenario *scenario = &game_state_current_header()->scenario;
-        scenario->scenario_game_state.flags = 1;
-        scenario->scenario_game_state.zone_set_index = zone_set;
-        scenario->scenario_game_state.active_bsp_mask = active_bsps;
-        scenario->scenario_game_state.designer_zone_mask = non_bsp;
-        scenario->scenario_game_state.touched_bsp_mask = touched;
-        scenario->scenario_game_state.cinematic_zone_mask = designer;
-        scenario->scenario_game_state.touched_cinematic_zone_mask = cinematic;
+        s_scenario_game_state *scenario_game_state = &game_state_current_header()->scenario_game_state;
+        scenario_game_state->flags = 1;
+        scenario_game_state->zone_set_index = zone_set;
+        scenario_game_state->active_bsp_mask = active_bsps;
+        scenario_game_state->designer_zone_mask = non_bsp;
+        scenario_game_state->touched_bsp_mask = touched;
+        scenario_game_state->cinematic_zone_mask = designer;
+        scenario_game_state->touched_cinematic_zone_mask = cinematic;
     }
     return loaded;
 }
@@ -1640,7 +1642,7 @@ static void game_state_move_solo_options(game_options *options, const game_playe
 
 static void game_state_move_solo_save_to_player(const game_player_options *local_player)
 {
-    const game_player_options *solo_player = game_state_get_solo_player(&game_state_current_header()->game_options);
+    const game_player_options *solo_player = game_state_get_solo_player(&game_state_current_header()->options);
     if (solo_player == 0 || memcmp(&solo_player->machine_identifier, &local_player->machine_identifier, sizeof(s_machine_identifier)) == 0)
         return;
     const game_player_options saved_player = *solo_player;
@@ -1661,7 +1663,7 @@ static void game_state_move_solo_save_to_player(const game_player_options *local
             memcpy(scored_player, &local_player->player_identifier, sizeof(s_player_identifier));
     }
     game_state_move_solo_options(&tls_game_globals()->options, &saved_player, local_player);
-    game_state_move_solo_options(&game_state_current_header()->game_options, &saved_player, local_player);
+    game_state_move_solo_options(&game_state_current_header()->options, &saved_player, local_player);
 }
 #endif
 
@@ -1670,7 +1672,7 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
 {
     bool loaded = false;
     bool game_changed = false;
-    s_game_state_header header;
+    game_state_header header;
     if (saved_game_files_get_saved_game_state_header_blocking(controller_index, &header, sizeof(header))
         && game_state_header_valid(&header)
         && game_state_header_matches_current_network_session_settings((const game_state_header *)&header)
@@ -1696,10 +1698,10 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
             if (saved_game_files_get_saved_game_state_header(controller_index, (game_state_header *)buffer, k_game_state_file_size)
 #if !defined(_XBOX) || defined(__clang__)
                 // The two files must describe the same checkpoint generation.
-                && memcmp(&header.scenario.gamestate_hash, &((s_game_state_header *)buffer)->scenario.gamestate_hash,
-                    sizeof(header.scenario.gamestate_hash)) == 0
+                && memcmp(&header.gamestate_hash, &((game_state_header *)buffer)->gamestate_hash,
+                    sizeof(header.gamestate_hash)) == 0
 #endif
-                && game_state_security_verify_signature_internal((s_game_state_header *)buffer, false))
+                && game_state_security_verify_signature_internal((game_state_header *)buffer, false))
             {
                 game_state_call_before_load_procs(0x404);
                 memcpy(game_state_globals.game_state_buffer, buffer, k_game_state_file_size);
@@ -1933,7 +1935,7 @@ void game_state_shell_initialize(void)
     restricted_region_lock_primary(3);
 
     long header_member = g_restricted_regions[0].add_member(
-        "header", "game_state_header", sizeof(s_game_state_header), 0,
+        "header", "game_state_header", sizeof(game_state_header), 0,
             game_state_set_header_address, 0, 0);
     game_state_globals.current_state = (char *)restricted_region_get_member_address(0, header_member);
     game_state_globals.shell_initialized = true;

@@ -245,18 +245,18 @@ bool voice_player_is_talking(long player_index) {
 }
 
 
-void voice_set_mute(long player_index, long muted_player_index, bool mute) {
+void voice_set_mute(long source_player_index, long destination_player_index, bool mute) {
     if (g_voice_interface_globals.initialized) {
-        s_voice_player_state *player_state = voice_player_get_state(player_index);
-        s_voice_player_state *muted_player_state = voice_player_get_state(muted_player_index);
+        s_voice_player_state *player_state = voice_player_get_state(source_player_index);
+        s_voice_player_state *muted_player_state = voice_player_get_state(destination_player_index);
         if (muted_player_state->status_flags.test(_voice_player_in_session)) {
             if (player_state->status_flags.test(_voice_player_local)) {
-                e_controller_index controller_index = voice_get_player_controller_index(player_index);
-                s_voice_player_state *state = voice_player_get_state(player_index);
+                e_controller_index controller_index = voice_get_player_controller_index(source_player_index);
+                s_voice_player_state *state = voice_player_get_state(source_player_index);
                 if (mute)
-                    state->muted_players |= 1 << muted_player_index;
+                    state->muted_players |= 1 << destination_player_index;
                 else
-                    state->muted_players &= ~(1 << muted_player_index);
+                    state->muted_players &= ~(1 << destination_player_index);
                 voice_interface_update_controller_network_properties(controller_index);
             }
         }
@@ -284,11 +284,11 @@ static __forceinline bool voice_get_mute_inline(long source_player_index, long d
     }
     return muted;
 }
-bool voice_any_local_player_muting(long player_index) {
+bool voice_any_local_player_muting(long remote_player_index) {
     bool muting = false;
     for (long local_player_index = 0; local_player_index < 16; ++local_player_index) {
         e_controller_index controller_index = voice_player_get_controller_index(local_player_index);
-        if (controller_index != _controller_none && voice_get_mute_inline(local_player_index, player_index)) {
+        if (controller_index != _controller_none && voice_get_mute_inline(local_player_index, remote_player_index)) {
             muting = true;
             break;
         }
@@ -296,13 +296,13 @@ bool voice_any_local_player_muting(long player_index) {
     return muting;
 }
 
-bool voice_get_local_mute_through_guide(long player_index, long muted_player_index) {
+bool voice_get_local_mute_through_guide(long source_player_index, long destination_player_index) {
     bool muted = false;
     if (g_voice_interface_globals.initialized) {
-        if (voice_xenon_player_is_valid(player_index) && voice_xenon_player_is_local(player_index)) {
-            e_controller_index controller_index = voice_get_player_controller_index(player_index);
+        if (voice_xenon_player_is_valid(source_player_index) && voice_xenon_player_is_local(source_player_index)) {
+            e_controller_index controller_index = voice_get_player_controller_index(source_player_index);
             s_voice_controller_state *controller_state = &g_voice_interface_globals.controller_states[controller_index];
-            muted = (controller_state->muted_players & (1 << muted_player_index)) != 0;
+            muted = (controller_state->muted_players & (1 << destination_player_index)) != 0;
         }
     }
     return muted;

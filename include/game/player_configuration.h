@@ -5,59 +5,24 @@
 #include <stddef.h>
 
 #include "game/player_identifier_types.h"
-
-struct s_emblem_info {
-    unsigned char foreground_emblem_index;
-    unsigned char background_emblem_index;
-    unsigned char emblem_info_flags;
-    signed char primary_color_index;
-    signed char secondary_color_index;
-    signed char background_color_index;
-    unsigned short pad;
-};
+#include "objects/emblem_info.h"
 
 struct s_player_appearance {
-    union {
-        unsigned char data[30];
-        struct {
-            unsigned char flags;
-            union {
-                signed char change_colors[3];
-                struct {
-                    signed char primary_color;
-                    signed char secondary_color;
-                    signed char tertiary_color;
-                };
-            };
-            union {
-                signed char player_model_choice;
-                signed char model_choice;
-            };
-            union {
-                s_emblem_info emblem;
-                struct {
-                    unsigned char foreground_emblem;
-                    unsigned char background_emblem;
-                    unsigned char emblem_flags;
-                    signed char primary_color_index;
-                    signed char secondary_color_index;
-                    signed char background_color_index;
-                    unsigned short emblem_pad;
-                };
-            };
-            union {
-                unsigned char model_permutations[2][4];
-                signed char selections[2][4];
-            };
-            wchar_t service_tag[4];
-        };
-    };
+    unsigned char flags;
+    signed char change_color_index[3];
+    signed char player_model_choice;
+    s_emblem_info emblem_info;
+    unsigned char model_permutations[2][4];
+    wchar_t service_tag[4];
 };
 
+typedef char player_appearance_size[(sizeof(s_player_appearance) == 30) ? 1 : -1];
+typedef char player_appearance_emblem_info_offset[(offsetof(s_player_appearance, emblem_info) == 6) ? 1 : -1];
+
 // match: 0x1c86b0: the typed helper preserves the out-of-line appearance clear.
-static __forceinline void player_appearance_initialize(s_player_appearance *appearance)
+static __forceinline void player_appearance_initialize(s_player_appearance *player_appearance)
 {
-    memset(appearance, 0, sizeof(*appearance));
+    memset(player_appearance, 0, sizeof(*player_appearance));
 }
 
 typedef s_player_appearance s_player_appearance_header;

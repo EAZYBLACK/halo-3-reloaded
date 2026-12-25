@@ -12,9 +12,9 @@ class c_beam_system;
 
 #include "effects/beam_gpu_types.h"
 
-__forceinline c_beam_gpu *c_beam_gpu::get(long volume_index)
+__forceinline c_beam_gpu *c_beam_gpu::get(long datum_index)
     {
-        return datum_get<c_beam_gpu>(g_beam_gpu_data, volume_index);
+        return datum_get<c_beam_gpu>(g_beam_gpu_data, datum_index);
     }
 
 #endif

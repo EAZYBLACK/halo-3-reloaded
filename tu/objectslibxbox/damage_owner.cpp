@@ -40,7 +40,7 @@ static __forceinline void damage_owner_get_object_owner(long object_index, s_dam
 }
 
 // @address 0x11f6b0 ?damage_compute_damage_owner_from_object_index@@YAXJPAUs_damage_owner@@@Z
-void damage_compute_damage_owner_from_object_index(long object_index, s_damage_owner *owner)
+void damage_compute_damage_owner_from_object_index(long object_index, s_damage_owner *damage_owner)
 {
     if (object_index != -1)
     {
@@ -48,27 +48,27 @@ void damage_compute_damage_owner_from_object_index(long object_index, s_damage_o
         bool handled = false;
         if ((1 << object->object.type) & 0x1003)
         {
-            if (((1 << object->object.type) & 2) && try_get_auto_turret_damage_owner((vehicle_datum *)object, object_index, owner))
+            if (((1 << object->object.type) & 2) && try_get_auto_turret_damage_owner((vehicle_datum *)object, object_index, damage_owner))
             {
                 handled = true;
             }
             else if (object->unit.motion_control_unit_index != -1)
             {
                 handled = true;
-                damage_compute_damage_owner_from_object_index(object->unit.motion_control_unit_index, owner);
+                damage_compute_damage_owner_from_object_index(object->unit.motion_control_unit_index, damage_owner);
             }
             else if (object->unit.actor_index != -1 || object->unit.player_index != -1)
             {
-                owner->set(object_index, object->unit.player_index, object->unit.team);
+                damage_owner->set(object_index, object->unit.player_index, object->unit.team);
                 handled = true;
             }
         }
         if (!handled)
-            damage_owner_get_object_owner(object_index, owner);
+            damage_owner_get_object_owner(object_index, damage_owner);
     }
     else
     {
-        memcpy(owner, &k_damage_owner_unknown, sizeof(*owner));
+        memcpy(damage_owner, &k_damage_owner_unknown, sizeof(*damage_owner));
     }
 }
 

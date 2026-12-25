@@ -80,10 +80,10 @@ static __forceinline long unit_scripting_list_iterator_new(long list_index, long
 
 namespace {
 
-static __forceinline e_vehicle_type vehicle_definition_get_default_type(long definition_index)
+static __forceinline e_vehicle_type vehicle_definition_get_default_type(long vehicle_definition_index)
 {
     const vehicle_definition *definition =
-        (const vehicle_definition *)tag_get('vehi', definition_index);
+        (const vehicle_definition *)tag_get('vehi', vehicle_definition_index);
     e_vehicle_type result = _vehicle_type_none;
     for (long type_index = 0; type_index < 10; ++type_index)
     {
@@ -119,26 +119,26 @@ extern "C" void unit_scripting_limit_lipsync_to_mouth_only_evaluate(short functi
     }
 }
 
-void unit_scripting_set_maximum_vitality(long object_index, float maximum_body, float maximum_shield)
+void unit_scripting_set_maximum_vitality(long unit_index, float body_vitality, float shield_vitality)
 {
-    if (object_index != -1) {
-        unit_datum *object = (unit_datum *)object_get_and_verify_type(object_index, ~0UL);
+    if (unit_index != -1) {
+        unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
         if (!object_is_damage_locked(object))
-            object_initialize_vitality(object_index, &maximum_body, &maximum_shield);
+            object_initialize_vitality(unit_index, &body_vitality, &shield_vitality);
     }
 }
 
 
 
 
-void units_scripting_set_maximum_vitality(long list_index, float maximum_body, float maximum_shield)
+void units_scripting_set_maximum_vitality(long object_list_index, float body_vitality, float shield_vitality)
 {
     long iterator;
     long reference;
-    long object_index = unit_scripting_list_iterator_new(list_index, &iterator);
+    long object_index = unit_scripting_list_iterator_new(object_list_index, &iterator);
     if (object_index != -1) {
-        float shield = maximum_shield;
-        float body = maximum_body;
+        float shield = shield_vitality;
+        float body = body_vitality;
         reference = iterator;
         do {
             if (object_index != -1) {
@@ -146,48 +146,48 @@ void units_scripting_set_maximum_vitality(long list_index, float maximum_body, f
                 if (!object_is_damage_locked(object))
                     object_initialize_vitality(object_index, &body, &shield);
             }
-            object_index = object_list_get_next(list_index, &reference);
+            object_index = object_list_get_next(object_list_index, &reference);
         } while (object_index != -1);
     }
 }
 
 
 // @address 0x370af8 units_scripting_set_current_vitality
-extern "C" void units_scripting_set_current_vitality(long list_index, float current_body, float current_shield)
+extern "C" void units_scripting_set_current_vitality(long object_list_index, float body_vitality, float shield_vitality)
 {
     long iterator;
     long reference;
-    long object_index = unit_scripting_list_iterator_new(list_index, &iterator);
+    long object_index = unit_scripting_list_iterator_new(object_list_index, &iterator);
     if (object_index != -1) {
         reference = iterator;
         do {
-            unit_scripting_set_current_vitality(object_index, current_body, current_shield);
-            object_index = object_list_get_next(list_index, &reference);
+            unit_scripting_set_current_vitality(object_index, body_vitality, shield_vitality);
+            object_index = object_list_get_next(object_list_index, &reference);
         } while (object_index != -1);
     }
 }
 
-void unit_scripting_doesnt_drop_items(long list_index)
+void unit_scripting_doesnt_drop_items(long object_list_index)
 {
     long iterator;
     long reference;
-    long object_index = unit_scripting_list_iterator_new(list_index, &iterator);
+    long object_index = unit_scripting_list_iterator_new(object_list_index, &iterator);
     if (object_index != -1) {
         reference = iterator;
         do {
             unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
             if (object)
                 object->unit.unit_flags |= 0x8000;
-            object_index = object_list_get_next(list_index, &reference);
+            object_index = object_list_get_next(object_list_index, &reference);
         } while (object_index != -1);
     }
 }
 
-void unit_scripting_impervious(long list_index, bool set)
+void unit_scripting_impervious(long object_list_index, bool impervious)
 {
     long iterator;
     long reference;
-    long object_index = unit_scripting_list_iterator_new(list_index, &iterator);
+    long object_index = unit_scripting_list_iterator_new(object_list_index, &iterator);
     if (object_index != -1) {
         reference = iterator;
         do {
@@ -195,22 +195,22 @@ void unit_scripting_impervious(long list_index, bool set)
             if (header && ((1U << header->object_type) & 0x1003) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
-                    if (set)
+                    if (impervious)
                         object->unit.unit_flags |= 0x40000;
                     else
                         object->unit.unit_flags &= ~0x40000;
                 }
             }
-            object_index = object_list_get_next(list_index, &reference);
+            object_index = object_list_get_next(object_list_index, &reference);
         } while (object_index != -1);
     }
 }
 
-void unit_scripting_limit_lipsync_to_mouth_only(long object_index, bool set)
+void unit_scripting_limit_lipsync_to_mouth_only(long unit_index, bool limit)
 {
-    if (object_index == -1)
+    if (unit_index == -1)
         return;
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, NONE);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, NONE);
     c_animation_manager *block = (c_animation_manager *)((char *)object + object->animation.offset);
     c_mixing_board_definition *layout = 0;
     if (block->m_mixing_board_definition_index <= 2)
@@ -219,7 +219,7 @@ void unit_scripting_limit_lipsync_to_mouth_only(long object_index, bool set)
         if (layout->m_component_data[4].count > 0) {
             unsigned char *data = (unsigned char *)block + layout->m_component_data[4].offset + 0xb0;
             if (data) {
-                if (set)
+                if (limit)
                     data[0x5b] |= 8;
                 else
                     data[0x5b] &= ~8;
@@ -228,12 +228,12 @@ void unit_scripting_limit_lipsync_to_mouth_only(long object_index, bool set)
     }
 }
 
-bool unit_scripting_start_user_animation_list(long list_index, long animation, long flags, bool relative)
+bool unit_scripting_start_user_animation_list(long object_list_index, long animation_graph_index, long animation_name_id, bool interpolate)
 {
     bool result = true;
     long iterator;
     long reference;
-    long object_index = unit_scripting_list_iterator_new(list_index, &iterator);
+    long object_index = unit_scripting_list_iterator_new(object_list_index, &iterator);
     if (object_index != -1) {
         reference = iterator;
         do {
@@ -242,26 +242,26 @@ bool unit_scripting_start_user_animation_list(long list_index, long animation, l
             if (header && ((1U << header->object_type) & 0x1003) != 0)
                 object = header->datum;
             if (object)
-                result = result && unit_start_user_animation(object_index, animation, flags, relative);
-            object_index = object_list_get_next(list_index, &reference);
+                result = result && unit_start_user_animation(object_index, animation_graph_index, animation_name_id, interpolate);
+            object_index = object_list_get_next(object_list_index, &reference);
         } while (object_index != -1);
     }
     return result;
 }
 
-bool unit_scripting_vehicle_test_seat(long vehicle_index, long seat_label, long unit_index)
+bool unit_scripting_vehicle_test_seat(long unit_index, long seat_name_id, long child_index)
 {
  bool result = false;
- if (vehicle_index != -1 && unit_index != -1) {
-  void *vehicle = object_try_and_get_and_verify_type(vehicle_index,0x1003);
-  unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index,0x1003);
+ if (unit_index != -1 && child_index != -1) {
+  void *vehicle = object_try_and_get_and_verify_type(unit_index,0x1003);
+  unit_datum *unit = (unit_datum *)object_get_and_verify_type(child_index,0x1003);
   if (vehicle) {
    unit_seat_source seats[64];
    short seat_count = 0;
-   seat_count = unit_get_all_seats(vehicle_index,seats,64);
+   seat_count = unit_get_all_seats(unit_index,seats,64);
    for (long seat_index = 0; seat_index < seat_count; ++seat_index) {
     const unit_seat *seat = seats[seat_index].seat;
-    if ((seat_label == 0 || seat_label == -1 || seat_label == seat->label) &&
+    if ((seat_name_id == 0 || seat_name_id == -1 || seat_name_id == seat->label) &&
      unit->object.parent_object_index == seats[seat_index].unit_index &&
      unit->unit.parent_seat_index == seats[seat_index].seat_index) {
      result = true;
@@ -286,17 +286,17 @@ static __forceinline long unit_scripting_player_unit_index_from_user_index(long 
 }
 }
 
-bool unit_scripting_vehicle_test_seat_list(long unit_index, long seat_label, long list_index)
+bool unit_scripting_vehicle_test_seat_list(long parent_unit_index, long seat_name_id, long object_list_index)
 {
     bool result = false;
-    if (unit_index != -1) {
+    if (parent_unit_index != -1) {
         unit_seat_source seats[64];
-        short seat_count = unit_get_all_seats(unit_index, seats, 64);
+        short seat_count = unit_get_all_seats(parent_unit_index, seats, 64);
         for (long seat_index = 0; seat_index < seat_count; ++seat_index) {
             long local_index = seats[seat_index].seat_index;
             long object_index = seats[seat_index].unit_index;
             const unit_seat *seat = seats[seat_index].seat;
-            if (seat_label == 0 || seat_label == -1 || seat_label == seat->label) {
+            if (seat_name_id == 0 || seat_name_id == -1 || seat_name_id == seat->label) {
                 c_object_iterator<unit_datum> iterator;
                 bool found = false;
                 iterator.begin(0x1003, 0);
@@ -308,9 +308,9 @@ bool unit_scripting_vehicle_test_seat_list(long unit_index, long seat_label, lon
                 }
                 if (found) {
                     long list_cursor;
-                    long list_object = unit_scripting_list_iterator_new(list_index, &list_cursor);
+                    long list_object = unit_scripting_list_iterator_new(object_list_index, &list_cursor);
                     while (list_object != -1 && iterator.get_index() != list_object)
-                        list_object = object_list_get_next(list_index, &list_cursor);
+                        list_object = object_list_get_next(object_list_index, &list_cursor);
                     if (iterator.get_index() == list_object)
                         result = true;
                 }
@@ -320,9 +320,9 @@ bool unit_scripting_vehicle_test_seat_list(long unit_index, long seat_label, lon
     return result;
 }
 
-void unit_scripting_enter_vehicle(long unit_index, long vehicle_index, long seat_label)
+void unit_scripting_enter_vehicle(long unit_index, long parent_unit_index, long seat_name_id)
 {
-    if (unit_index == -1 || vehicle_index == -1 || seat_label == 0)
+    if (unit_index == -1 || parent_unit_index == -1 || seat_name_id == 0)
         return;
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
     if (object_is_damage_locked(unit))
@@ -332,12 +332,12 @@ void unit_scripting_enter_vehicle(long unit_index, long vehicle_index, long seat
     if (unit->object.parent_object_index != -1)
         return;
     unit_seat_source seats[64];
-    short seat_count = unit_get_all_seats(vehicle_index, seats, 64);
+    short seat_count = unit_get_all_seats(parent_unit_index, seats, 64);
     for (long seat_index = 0; seat_index < seat_count; ++seat_index) {
         const unit_seat *seat = seats[seat_index].seat;
         unsigned short seat_local = seats[seat_index].seat_index;
         long seat_object = seats[seat_index].unit_index;
-        if (seat_label == seat->label &&
+        if (seat_name_id == seat->label &&
             ::unit_seat_get_occupant(seat_object, seat_local) == -1 &&
             ::unit_has_seat_animation(unit_index, seat_object, seat_local)) {
             action_request request;
@@ -446,18 +446,18 @@ static __forceinline long unit_scripting_magic_list_get_next(long *iterator)
     return result;
 }
 
-short vehicle_scripting_load_magic(long vehicle_index, long seats, long list_index)
+short vehicle_scripting_load_magic(long parent_object_index, long hs_unit_seat_designator, long object_list_index)
 {
     short count = 0;
-    if (vehicle_index != -1) {
-        unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(vehicle_index, ~0UL);
+    if (parent_object_index != -1) {
+        unit_datum *vehicle = (unit_datum *)object_get_and_verify_type(parent_object_index, ~0UL);
         if (!object_is_damage_locked(vehicle)) {
             unit_seat_source sources[64];
             long source_count = ::hs_get_unit_seats(
-                vehicle_index, seats, _vehicle_seat_desire_any, _unit_seat_occupancy_empty, sources, 64);
+                parent_object_index, hs_unit_seat_designator, _vehicle_seat_desire_any, _unit_seat_occupancy_empty, sources, 64);
             if (source_count > 0) {
                 long iterator;
-                for (long unit_index = unit_scripting_magic_list_get_first(list_index, &iterator);
+                for (long unit_index = unit_scripting_magic_list_get_first(object_list_index, &iterator);
                      unit_index != -1;
                      unit_index = unit_scripting_magic_list_get_next(&iterator)) {
                     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, ~0UL);
@@ -519,14 +519,14 @@ void unit_scripting_magic_melee_attack()
     }
 }
 
-bool unit_start_user_animation(long unit_index, long animation, long flags, bool relative)
+bool unit_start_user_animation(long unit_index, long animation_graph_index, long animation_name_id, bool interpolate)
 {
     if (unit_index != -1) {
         s_unit_scripting_request request;
         request.type = _action_custom_animation;
-        request.custom_animation.animation_graph_index = animation;
-        request.custom_animation.animation_name_id = flags;
-        request.custom_animation.interpolate = relative;
+        request.custom_animation.animation_graph_index = animation_graph_index;
+        request.custom_animation.animation_name_id = animation_name_id;
+        request.custom_animation.interpolate = interpolate;
         request.custom_animation.relative_object_index = -1;
         request.custom_animation.enable_looping = false;
         request.custom_animation.alignment_and_position_valid = false;
@@ -538,14 +538,14 @@ bool unit_start_user_animation(long unit_index, long animation, long flags, bool
     }
 }
 
-bool unit_start_user_animation_relative(long unit_index, long animation, long flags, bool relative, long relative_object_index)
+bool unit_start_user_animation_relative(long unit_index, long animation_graph_index, long animation_name_id, bool interpolate, long relative_object_index)
 {
     if (unit_index != -1) {
         s_unit_scripting_request request;
         request.type = _action_custom_animation;
-        request.custom_animation.animation_graph_index = animation;
-        request.custom_animation.animation_name_id = flags;
-        request.custom_animation.interpolate = relative;
+        request.custom_animation.animation_graph_index = animation_graph_index;
+        request.custom_animation.animation_name_id = animation_name_id;
+        request.custom_animation.interpolate = interpolate;
         request.custom_animation.relative_object_index = relative_object_index;
         request.custom_animation.enable_looping = false;
         request.custom_animation.alignment_and_position_valid = false;

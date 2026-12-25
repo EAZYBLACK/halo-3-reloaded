@@ -131,17 +131,17 @@ static __forceinline const phys_shape *game_engine_spawning_unit_shape(const bip
 }
 
 // @address 0x28c2c8 ?game_engine_biped_can_spawn_at_location_unobstructed@@YA_NJPBTreal_point3d@@_N@Z
-bool game_engine_biped_can_spawn_at_location_unobstructed(long unit_definition_index, const real_point3d *location, bool)
+bool game_engine_biped_can_spawn_at_location_unobstructed(long biped_definition_index, const real_point3d *location, bool)
 {
   bool result = false;
-  if (unit_definition_index != -1) {
+  if (biped_definition_index != -1) {
     if (tls_game_globals()->options.game_mode == 1) {
       result = true;
     } else {
       s_location scenario_location;
       real_point3d test_point;
       scenario_location_from_point(&scenario_location, location);
-      biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit_definition_index)].definition;
+      biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped_definition_index)].definition;
       const phys_shape *shape = game_engine_spawning_unit_shape(definition);
 
       real_matrix4x3 matrix;
@@ -367,14 +367,14 @@ bool game_engine_limited_lives_active(void)
 
 // @address 0x28cbf0 ?game_engine_find_available_spawn_location_objects@@YAXJKKPAJ0@Z
 void game_engine_find_available_spawn_location_objects(
-    long player_index, unsigned long team_player_index, unsigned long match_flags, long *object_indices, long *count)
+    long player_index, unsigned long object_type_mask, unsigned long iterator_match_flags, long *object_indices, long *in_out_count)
 {
-  long capacity = *count;
+  long capacity = *in_out_count;
   long player_unit[2];
   long found = 0;
   ::player_find_player_character_unit_and_variant_info(player_index, (long *)(player_unit), (long *)(0));
   c_spawning_object_iterator iterator;
-  iterator.begin(64, 0, match_flags);
+  iterator.begin(64, 0, iterator_match_flags);
   long *output = object_indices;
   if (capacity > 0)
   {
@@ -408,7 +408,7 @@ void game_engine_find_available_spawn_location_objects(
       }
     } while (found < capacity);
   }
-  *count = found;
+  *in_out_count = found;
 }
 
 bool game_engine_compare_spawn_scores(long index_a, long index_b, const void *context)
@@ -417,16 +417,16 @@ bool game_engine_compare_spawn_scores(long index_a, long index_b, const void *co
   return weights[index_a] < weights[index_b];
 }
 
-extern "C" void game_engine_spawning_get_spawn_location_for_biped(long object_index, long unit_definition_index, real_point3d *location)
+extern "C" void game_engine_spawning_get_spawn_location_for_biped(long spawn_object_index, long biped_definition_index, real_point3d *out_origin)
 {
-  biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit_definition_index)].definition;
+  biped_definition *definition = (biped_definition *)global_tag_instances[datum_index_to_absolute_index(biped_definition_index)].definition;
   real_vector3d forward;
   real_vector3d up;
-  multiplayer_get_spawn_object_position_and_facing_vectors(object_index, location, &forward, &up);
+  multiplayer_get_spawn_object_position_and_facing_vectors(spawn_object_index, out_origin, &forward, &up);
   if (definition->physics.flags & 1) {
     float offset = definition->physics.collision_radius;
-    location->x += up.i * offset;
-    location->y += up.j * offset;
-    location->z += up.k * offset;
+    out_origin->x += up.i * offset;
+    out_origin->y += up.j * offset;
+    out_origin->z += up.k * offset;
   }
 }

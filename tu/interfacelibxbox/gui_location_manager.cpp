@@ -89,7 +89,7 @@ long c_gui_location_manager::get_pregame_lobby_name(e_gui_game_mode game_mode)
 
 
 
-void c_gui_location_manager::change_location(long screen_name)
+void c_gui_location_manager::change_location(long new_location_name)
 {
     bool can_change_location = false;
     if (m_location_change_throttle_count >= 30)
@@ -101,12 +101,12 @@ void c_gui_location_manager::change_location(long screen_name)
         m_location_change_throttle_count = 0;
         if (location_screen)
         {
-            if (screen_name == _string_id_matchmaking_searching)
+            if (new_location_name == _string_id_matchmaking_searching)
             {
                 if (location_screen->get_name() == _string_id_pregame_lobby_matchmaking)
                     transition_type = 5;
             }
-            else if (screen_name == _string_id_pregame_lobby_matchmaking)
+            else if (new_location_name == _string_id_pregame_lobby_matchmaking)
             {
                 if (location_screen->get_name() == _string_id_matchmaking_searching)
                     transition_type = 5;
@@ -114,7 +114,7 @@ void c_gui_location_manager::change_location(long screen_name)
             location_screen->transition_out_with_transition_type(0, (e_screen_transition_type)transition_type);
         }
         c_window_manager *window_manager = &g_window_manager;
-        if (screen_name == _string_id_matchmaking_searching)
+        if (new_location_name == _string_id_matchmaking_searching)
         {
             c_gui_screen_widget *excluded_screens[7];
             excluded_screens[0] = window_manager->get_screen_by_name(_console_window, _string_id_carnage_report);
@@ -137,10 +137,10 @@ void c_gui_location_manager::change_location(long screen_name)
             excluded_screens[5] = window_manager->get_screen_by_name(_console_window, _string_id_gui_alert_ingame_split);
             window_manager->close_all_screens(excluded_screens, 6);
         }
-        if (screen_name != -1)
+        if (new_location_name != -1)
         {
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
-            c_load_screen_message *message = new (memory) c_load_screen_message(screen_name, k_any_controller, _console_window, _string_id_bottom_most);
+            c_load_screen_message *message = new (memory) c_load_screen_message(new_location_name, k_any_controller, _console_window, _string_id_bottom_most);
             if (message)
             {
                 ::user_interface_messaging_post(message);

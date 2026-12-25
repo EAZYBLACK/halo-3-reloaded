@@ -10,8 +10,8 @@ class c_beam_location
 public:
     static void dispose_from_game();
     void add_sibling(long sibling_index);
-    static void destroy(long location_index);
-    static __forceinline c_beam_location *get(long index);
+    static void destroy(long datum_index);
+    static __forceinline c_beam_location *get(long datum_index);
 public:
     unsigned short m_identifier;
     unsigned short m_unused;
@@ -22,7 +22,7 @@ public:
     real_point3d m_origin;
     real_vector3d m_direction;
     float m_length_cap;
-    __forceinline void set_first_person(bool value) { if (value) m_flags |= 1; else m_flags &= ~1; }
+    __forceinline void set_first_person(bool first_person) { if (first_person) m_flags |= 1; else m_flags &= ~1; }
     __forceinline const real_point3d *get_origin() const { return &m_origin; }
     __forceinline const c_beam_system *get_parent_system() const
     {

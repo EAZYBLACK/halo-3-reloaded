@@ -36,25 +36,25 @@ struct s_simulation_weapon_empty_click_event_data {
 class c_simulation_weapon_entity_definition : public c_simulation_item_entity_definition {
 public:
     ~c_simulation_weapon_entity_definition() {}
-    virtual void build_object_creation_data(long object_index, long creation_data_size, void *creation_data);
-    virtual unsigned long handle_object_update(long object_index, unsigned long update_mask, long state_data_size, void *state_data);
+    virtual void build_object_creation_data(long weapon_index, long creation_data_size, void *creation_data);
+    virtual unsigned long handle_object_update(long weapon_index, unsigned long update_mask, long state_data_size, void *state_data);
     virtual char const *entity_type_name();
     virtual long state_data_size();
     virtual bool entity_update_decode(
-        bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool final_update);
+        bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network);
     virtual long update_flag_count();
-    virtual long update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update);
+    virtual long update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update_data);
     virtual void prepare_state_data_for_gameworld(unsigned long update_mask, long state_data_size, void *state_data);
     virtual unsigned long initial_update_mask();
     virtual void entity_creation_encode(long, const void *, const s_simulation_view_telemetry_data *, c_bitstream *, bool);
     virtual void write_creation_description_to_string(
-        const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long size, char *buffer);
-    virtual bool entity_creation_decode(long creation_data_size, void *creation_data, c_bitstream *packet, bool quantize);
-    virtual bool entity_update_encode(bool initial_update, unsigned long update_mask, unsigned long *written_update_mask, long size,
-        const void *state, const s_simulation_view_telemetry_data *telemetry, c_bitstream *packet, long maximum_bits, bool final_update);
-    virtual bool entity_state_lossy_compare(void *first, void *second, long state_data_size);
-    virtual void apply_object_update(long object_index, unsigned long update_mask, long state_data_size, const void *state_data);
-    virtual long create_object(long creation_data_size, const void *creation_data, unsigned long *flags, long state_data_size, const void *state_data);
+        const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, long buffer_length, char *buffer);
+    virtual bool entity_creation_decode(long creation_data_size, void *creation_data, c_bitstream *packet, bool decode_for_network);
+    virtual bool entity_update_encode(bool initial_update, unsigned long update_mask, unsigned long *update_mask_written, long state_data_size,
+        const void *state_data, const s_simulation_view_telemetry_data *telemetry_data, c_bitstream *packet, long must_leave_space_bits, bool encode_for_network);
+    virtual bool entity_state_lossy_compare(void *state_data_a, void *state_data_b, long state_data_size);
+    virtual void apply_object_update(long weapon_index, unsigned long update_mask, long state_data_size, const void *state_data);
+    virtual long create_object(long creation_data_size, const void *creation_data, unsigned long *update_mask, long initial_state_data_size, const void *initial_state_data);
     virtual bool build_baseline_state_data(long, void const *, long, void *);
     virtual e_simulation_entity_type entity_type();
     virtual long creation_data_size();
@@ -67,14 +67,14 @@ public:
     virtual long payload_size();
     virtual long number_of_entity_references();
     virtual bool reference_delays_entity_deletion();
-    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry, float relevance);
-    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry,
-        float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize);
+    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance);
+    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data,
+        float zero_relevance_distance, long buffer_length, char *buffer);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
     virtual bool apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload);
 };
@@ -86,16 +86,16 @@ public:
     virtual long payload_size();
     virtual long number_of_entity_references();
     virtual bool reference_delays_entity_deletion();
-    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry, float relevance);
-    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry,
-        float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize);
+    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance);
+    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data,
+        float zero_relevance_distance, long buffer_length, char *buffer);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
-    virtual bool apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload);
+    virtual bool apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload);
 };
 class c_simulation_weapon_pickup_event_definition : public c_simulation_event_definition
 {
@@ -105,16 +105,16 @@ public:
     virtual long payload_size();
     virtual long number_of_entity_references();
     virtual bool reference_delays_entity_deletion();
-    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry, float relevance);
-    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry,
-        float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize);
+    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance);
+    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data,
+        float zero_relevance_distance, long buffer_length, char *buffer);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
-    virtual bool apply_game_event(long event_index, long const *gamestate_indices, long payload_size, void const *payload);
+    virtual bool apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload);
 };
 class c_simulation_weapon_put_away_event_definition : public c_simulation_event_definition
 {
@@ -124,16 +124,16 @@ public:
     virtual long payload_size();
     virtual long number_of_entity_references();
     virtual bool reference_delays_entity_deletion();
-    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry, float relevance);
-    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry,
-        float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize);
+    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance);
+    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data,
+        float zero_relevance_distance, long buffer_length, char *buffer);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
-    virtual bool apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload);
+    virtual bool apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload);
 };
 class c_simulation_weapon_drop_event_definition : public c_simulation_event_definition
 {
@@ -143,16 +143,16 @@ public:
     virtual long payload_size();
     virtual long number_of_entity_references();
     virtual bool reference_delays_entity_deletion();
-    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry, float relevance);
-    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry,
-        float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize);
+    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance);
+    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data,
+        float zero_relevance_distance, long buffer_length, char *buffer);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
-    virtual bool apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload);
+    virtual bool apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload);
 };
 class c_simulation_weapon_effect_event_definition : public c_simulation_event_definition
 {
@@ -162,16 +162,16 @@ public:
     virtual long payload_size();
     virtual long number_of_entity_references();
     virtual bool reference_delays_entity_deletion();
-    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
+    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
     virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry, float relevance);
+    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance);
     virtual void write_description_to_string(const c_replication_outgoing_event *event,
-        const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *stream, bool quantize);
+        const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual void event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
-    virtual bool apply_game_event(long event_index, long const *gamestate_indices, long payload_size, void const *payload);
+    virtual bool apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload);
 };
 class c_simulation_weapon_empty_click_event_definition : public c_simulation_event_definition
 {
@@ -181,16 +181,16 @@ public:
     virtual long payload_size();
     virtual long number_of_entity_references();
     virtual bool reference_delays_entity_deletion();
-    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry, float relevance);
-    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry,
-        float relevance, long buffer_size, char *buffer);
-    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry);
-    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize);
-    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize);
+    virtual bool event_can_be_transmitted(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual long minimum_required_bits(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual float calculate_relevance(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance);
+    virtual void write_description_to_string(c_replication_outgoing_event const *event, s_simulation_view_telemetry_data const *telemetry_data,
+        float zero_relevance_distance, long buffer_length, char *buffer);
+    virtual s_simulation_event_requirements gather_requirements_data(const c_replication_outgoing_event *event, const s_simulation_view_telemetry_data *telemetry_data);
+    virtual void event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network);
+    virtual bool event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network);
     virtual void prepare_event_data_for_gameworld(long payload_size, void *payload);
-    virtual bool apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload);
+    virtual bool apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload);
 };
 
 

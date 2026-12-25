@@ -39,21 +39,21 @@ extern float k_recycling_min_group_distance_squared;
 
 // Functions defined in tu/objectslibxbox/object_recycling.cpp.
 
-extern "C" c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_flags tolerance);
-void object_recycling_group_remove_object(long index);
+extern "C" c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_flags breach_flags);
+void object_recycling_group_remove_object(long object_index);
 void object_recycling_reset_volume_list();
-extern "C" void object_recycling_system_add_volume(long value, long context, long length);
+extern "C" void object_recycling_system_add_volume(long trigger_volume_index, long max_object_count, long duration);
 
 
-extern "C" long find_worst_object_in_group(long flags,group *recycling_group,long threshold);
-void __tls_set_g_recycling_groups_allocator(void *address);
-extern "C" long recycle_worst_object_available(long flags, s_recycling_workspace *work, long size, bool *more, char *reason, long reason_size);
-void objects_recycling_group_process(s_recycling_workspace *workspace, long entry_index);
-void objects_recycling_update_membership(s_recycling_workspace *workspace);
-void prepare_recycling_group_list(s_recycling_workspace *workspace);
+extern "C" long find_worst_object_in_group(long filter_flags,group *recycling_group,long current_time);
+void __tls_set_g_recycling_groups_allocator(void *new_address);
+extern "C" long recycle_worst_object_available(long filter_flags, s_recycling_workspace *working_memory, long working_memory_size, bool *more_to_release, char *description, long description_length);
+void objects_recycling_group_process(s_recycling_workspace *recycling_workspace, long list_index);
+void objects_recycling_update_membership(s_recycling_workspace *recycling_workspace);
+void prepare_recycling_group_list(s_recycling_workspace *recycling_workspace);
 void objects_recycling_update(e_recycling_methods method);
 
-void __tls_set_g_recycling_volumes_allocator(void *address);
+void __tls_set_g_recycling_volumes_allocator(void *new_address);
 typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_recycling_groups_allocator> c_recycling_groups_allocator;
 typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

@@ -1,6 +1,6 @@
 #ifndef RASTERIZER_RASTERIZER_HDR_TARGETS_H
 #define RASTERIZER_RASTERIZER_HDR_TARGETS_H
 
-void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target, bool hdr_alpha_blend);
+void rasterizer_setup_targets_static_lighting_alpha_blend(bool render_to_HDR_target, bool hdr_alpha_blend);
 
 #endif // RASTERIZER_RASTERIZER_HDR_TARGETS_H

@@ -8,9 +8,9 @@ static __forceinline const s_sound_definition_playback_parameters *sound_definit
     return &g_sound_cache_file_gestalt.data->playback_parameters[definition->playback_index];
 }
 
-static __forceinline float sound_definition_map_pitch(const s_cache_file_sound_definition *definition, float pitch, float scale)
+static __forceinline float sound_definition_map_pitch(const s_cache_file_sound_definition *sound, float pitch, float scale)
 {
-    const s_sound_scale_modifiers *modifiers = &g_sound_cache_file_gestalt.data->scale_parameters[definition->scale_index];
+    const s_sound_scale_modifiers *modifiers = &g_sound_cache_file_gestalt.data->scale_parameters[sound->scale_index];
     float lower = (float)modifiers->pitch.lower;
     float upper = (float)modifiers->pitch.upper;
     return pitch + (lower + (upper - lower) * scale);

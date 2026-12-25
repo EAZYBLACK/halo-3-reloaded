@@ -142,13 +142,13 @@ void c_gui_start_menu_hq_service_record_file_share_choose_category::update(unsig
 // 0x4b23a8: choosing a category opens its file share choose-item screen, or the device guide when no catalogue is ready
 // @address 0x4ca318 ?handle_list_item_chosen@c_gui_start_menu_hq_service_record_file_share_choose_category@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_start_menu_hq_service_record_file_share_choose_category::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _string_id_category)
     {
         long selected = NONE;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), _string_id_type, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_type, &selected))
         {
             long category = gui_start_menu_hq_service_record_file_share_choose_category_category(selected);
             if (category != NONE)

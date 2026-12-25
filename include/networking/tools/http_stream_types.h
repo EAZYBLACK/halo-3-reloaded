@@ -36,7 +36,7 @@ class c_http_post_stream : public c_http_stream
 {
 public:
     c_http_post_stream();
-    virtual bool read(char *buffer, long buffer_size, long *bytes_read);
+    virtual bool read(char *buffer, long buffer_max_length, long *bytes_read);
     virtual bool reset();
     virtual long get_length();
     virtual bool at_end();
@@ -62,7 +62,7 @@ class c_http_get_stream : public c_http_stream
 {
 public:
     __forceinline c_http_get_stream() {}
-    virtual bool read(char *buffer, long buffer_size, long *bytes_read);
+    virtual bool read(char *buffer, long buffer_max_length, long *bytes_read);
     virtual long get_length();
     virtual bool at_end();
 protected:

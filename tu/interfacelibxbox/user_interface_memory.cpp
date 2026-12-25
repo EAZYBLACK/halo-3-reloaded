@@ -51,18 +51,18 @@ void *c_user_interface_allocation::allocate(unsigned int size, const char *name)
 {
     return user_interface_malloc_tracked(size, 0, 0);
 }
-void c_user_interface_allocation::deallocate(void *pointer)
+void c_user_interface_allocation::deallocate(void *ptr)
 {
-    user_interface_free(pointer);
+    user_interface_free(ptr);
 }
 // @address 0x49c058 user_interface_memory_initialize
-extern "C" void user_interface_memory_initialize(e_map_memory_configuration configuration)
+extern "C" void user_interface_memory_initialize(e_map_memory_configuration memory_configuration)
 {
     bool use_small_pool;
     int pool_size;
     s_memory_pool *pool;
     pool_size = 0xd00000;
-    use_small_pool = (configuration == 4) || (configuration == 5) || (configuration == 6);
+    use_small_pool = (memory_configuration == 4) || (memory_configuration == 5) || (memory_configuration == 6);
     if (use_small_pool) {
 #ifdef HALO3_64BIT
         pool_size = 0x100000;
@@ -101,9 +101,9 @@ void *user_interface_malloc_tracked(unsigned int size, const char *file, long li
     }
     return pointer;
 }
-void user_interface_free(const void *pointer)
+void user_interface_free(const void *ptr)
 {
     c_ui_memory_scope_lock lock;
-    void **reference = (void **)&pointer;
+    void **reference = (void **)&ptr;
     memory_pool_block_free(g_ui_memory_pool, reference);
 }

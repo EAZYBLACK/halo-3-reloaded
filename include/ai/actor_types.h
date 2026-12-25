@@ -3,7 +3,7 @@
 
 // Functions defined in tu/ailibxbox/actor_types.cpp that other units call.
 
-bool actor_is_leader(long actor_index, long leader_index);
+bool actor_is_leader(long follower_actor_index, long leader_actor_index);
 
 // Data defined in tu/ailibxbox/actor_types.cpp that other units use.
 

@@ -83,11 +83,11 @@ public:
     {
         controller->release_resource_page_references(handle, address_cache);
     }
-    __forceinline c_tag_resource_control_datum get_resource_control_from_handle(long h);
+    __forceinline c_tag_resource_control_datum get_resource_control_from_handle(long resource_handle);
     __forceinline void set_bit(long index, bool value);
-    __forceinline void record_new_resource_state(long handle, long old_state, long new_state);
+    __forceinline void record_new_resource_state(long resource_handle, long old_state, long new_state);
 public:
-    void prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *old_map);
+    void prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *address_cache);
     c_allocation_base *m_tracking_data_allocator;
     void *m_tracking_allocation_base;
     c_smart_data_array<s_tag_resource_control_datum> m_resource_control_data;
@@ -120,14 +120,14 @@ public:
         m_tracking_data_allocator->deallocate(m_tracking_allocation_base);
         m_resource_listener = 0;
     }
-    void begin_tracking_resource(long resource_handle, bool unused);
-    void end_tracking_resource(long resource_handle);
+    void begin_tracking_resource(long cache_resource_handle, bool tracked_externally);
+    void end_tracking_resource(long cache_resource_handle);
     void update_required_resources(c_tag_resource_address_cache_control_interface *x);
     void adopt_necessary_resources();
     void orphan_unnecessary_unlocked_resources(c_tag_resource_address_cache_control_interface *x);
-    void initialize_for_new_map(unsigned long maximum_control_count, class c_tag_resource_page_table_control_interface *page_table,
-        class c_tag_resource_runtime_listener *runtime_listener, class c_tag_resource_cache_file_datum_handler *file_datum_handler,
-        class c_allocation_base *allocator);
+    void initialize_for_new_map(unsigned long maximum_tracked_resource_count, class c_tag_resource_page_table_control_interface *resource_page_table,
+        class c_tag_resource_runtime_listener *resource_listener, class c_tag_resource_cache_file_datum_handler *resource_datum_handler,
+        class c_allocation_base *tracking_data_allocator);
 
     public:
     static __forceinline bool _symfix_all_pages_loaded(c_tag_resource_cache_controller *self, long handle)
@@ -148,27 +148,27 @@ typedef char external_controller_size[(sizeof(void *) != 4 || ((sizeof(c_tag_res
 typedef char external_controller_required_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_optional_resources) == 12))) ? 1 : -1];
 typedef char external_controller_prediction_offset[(sizeof(void *) != 4 || ((offsetof(c_tag_resource_cache_controller, m_demanded_deferred_resources) == 60))) ? 1 : -1];
 class c_tag_resource_cache_new {
-    void publish_necessary_resources(bool a, bool b);
+    void publish_necessary_resources(bool do_not_publish_optional, bool must_succeed);
     friend void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
         c_io_result *flag_receiver);
     friend void tag_resource_cache_new_idle(c_tag_resource_cache_new *cache);
     friend void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool force);
     friend void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_resource_cache_new *cache, unsigned long size);
-    void attempt_to_resize(bool force);
+    void attempt_to_resize(bool try_to_load_optional);
     void revoke_active_access_cache();
     void release_unlocked_resources(bool block);
     void verify_all_required_resources_available();
 public:
     c_tag_resource_cache_new();
     __forceinline void prepare_for_disposal_from_old_map();
-    __forceinline void unsetup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *iterator);
-    __forceinline void unsetup_bulk_tracked_pages(struct c_cache_file_resource_location_setup_iterator *iterator);
-    __forceinline void setup_bulk_tracked_pages(struct c_cache_file_resource_location_setup_iterator *iterator);
-    __forceinline void setup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *iterator);
+    __forceinline void unsetup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *setup_iterator);
+    __forceinline void unsetup_bulk_tracked_pages(struct c_cache_file_resource_location_setup_iterator *setup_iterator);
+    __forceinline void setup_bulk_tracked_pages(struct c_cache_file_resource_location_setup_iterator *setup_iterator);
+    __forceinline void setup_bulk_tracked_resources(class c_cache_file_tag_resource_setup_iterator *setup_iterator);
     __forceinline void enable_optional_resources(bool enable) { m_enable_optional_resources = enable; }
     bool page_is_locked_externally(long resource_handle);
-    void demand_optional_resources_internal(struct c_fixed_or_dynamic_resource_predictor *predictor,
+    void demand_optional_resources_internal(struct c_fixed_or_dynamic_resource_predictor *resource_predictor,
         class c_tag_resource_demand_callback *demand_callback);
     void prepare_resource_for_delete_internal(long resource_handle);
     c_tag_resource_cache_new *m_published_resource_interface;
@@ -197,7 +197,7 @@ public:
     long m_do_not_allocate_beyond_size;
     c_allocation_base *m_tracking_data_allocator;
     void begin_tracking_page(long page_handle, long resource_count);
-    void end_tracking_resource(long resource);
+    void end_tracking_resource(long resource_handle);
 private:
   bool update_active_resources();
     public:

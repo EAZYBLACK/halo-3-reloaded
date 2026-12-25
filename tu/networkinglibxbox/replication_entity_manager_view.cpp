@@ -122,7 +122,7 @@ __forceinline void c_replication_entity_manager::process_creation(long entity_in
     m_client->process_creation(entity_index, entity_type, initial_update_mask, block_count, blocks);
 }
 
-__forceinline s_replication_entity_view_data *c_replication_entity_manager_view::get_entity(long id) { return &m_entity_data[id & 0x3ff]; }
+__forceinline s_replication_entity_view_data *c_replication_entity_manager_view::get_entity(long entity_index) { return &m_entity_data[entity_index & 0x3ff]; }
 __forceinline void c_replication_entity_manager_view::set_pending_update(unsigned long index, bool enabled) {
     unsigned long word_index = index >> 6;
     unsigned long bit_index = index & 63;
@@ -193,7 +193,7 @@ bool c_replication_entity_manager_view::has_data_to_transmit()
 }
 
 // @address 0x431b38 ?write_terminator_to_packet@c_replication_entity_manager_view@@UAAXJPAVc_bitstream@@@Z
-void c_replication_entity_manager_view::write_terminator_to_packet(long packet_index, c_bitstream *packet)
+void c_replication_entity_manager_view::write_terminator_to_packet(long packet_sequence_number, c_bitstream *packet)
 {
     packet->write_integer("code", 0, 3);
     packet_entity_count = 0;
@@ -201,13 +201,13 @@ void c_replication_entity_manager_view::write_terminator_to_packet(long packet_i
 
 // @address 0x4315c0 ?write_to_packet@c_replication_entity_manager_view@@UAAXJJPBXJPAVc_bitstream@@J@Z
 void c_replication_entity_manager_view::write_to_packet(
-    LONG_PTR absolute_index, long request_type, const void *data, long request_size, c_bitstream *packet, long bits_reserved)
+    LONG_PTR request_identifier, long request_type, const void *telemetry_data, long packet_sequence_number, c_bitstream *packet, long must_leave_space_bits)
 {
     if (!m_outgoing_packet) {
         c_replication_entity_packet_record *new_packet = new c_replication_entity_packet_record;
         m_outgoing_packet = new_packet;
         if (new_packet) {
-            m_outgoing_packet->m_packet_sequence_number = request_size;
+            m_outgoing_packet->m_packet_sequence_number = packet_sequence_number;
             m_outgoing_packet->m_status_list = 0;
             m_outgoing_packet->m_update_list = 0;
             m_outgoing_packet->m_packet_next = 0;
@@ -225,13 +225,13 @@ void c_replication_entity_manager_view::write_to_packet(
     if (!m_fatal_error) {
         if (request_type != 1) {
             if (request_type != 2) {
-                write_update_to_packet((long)absolute_index, data, packet, bits_reserved);
+                write_update_to_packet((long)request_identifier, telemetry_data, packet, must_leave_space_bits);
                 return;
             }
-            write_deletion_to_packet((long)absolute_index, data, packet, bits_reserved);
+            write_deletion_to_packet((long)request_identifier, telemetry_data, packet, must_leave_space_bits);
             return;
         }
-        write_creation_to_packet((long)absolute_index, data, packet, bits_reserved);
+        write_creation_to_packet((long)request_identifier, telemetry_data, packet, must_leave_space_bits);
     }
 }
 
@@ -239,18 +239,18 @@ void c_replication_entity_manager_view::write_to_packet(
 // @address 0x4316e8 ?write_creation_to_packet@c_replication_entity_manager_view@@AAA_NJPBXPAVc_bitstream@@J@Z
 bool c_replication_entity_manager_view::write_creation_to_packet(
     // match: 0x4316e8: pointer __restrict qualifier prevents alias reload
-    long absolute_index, const void * data, c_bitstream *__restrict packet, long bits_reserved)
+    long request_identifier, const void * telemetry_data, c_bitstream *__restrict packet, long must_leave_space_bits)
 {
     bool success = false;
     unsigned long written_mask = 0;
-    long entity_index = m_entity_data[absolute_index].entity_index;
+    long entity_index = m_entity_data[request_identifier].entity_index;
     packet->push_position();
     packet->write_integer("code", 1, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
     packet->write_value_internal((unsigned long)entity_index >> 28, 4);
-    if (m_entity_manager->get_client()->write_creation_to_packet(entity_index, m_entity_data[absolute_index].update_mask, (const s_simulation_view_telemetry_data
-        *)data, packet, bits_reserved, &written_mask)
-        && packet->get_space_left_in_bits() >= bits_reserved) {
+    if (m_entity_manager->get_client()->write_creation_to_packet(entity_index, m_entity_data[request_identifier].update_mask, (const s_simulation_view_telemetry_data
+        *)telemetry_data, packet, must_leave_space_bits, &written_mask)
+        && packet->get_space_left_in_bits() >= must_leave_space_bits) {
         packet->pop_position(false);
         s_replication_entity_view_status_record *record = new s_replication_entity_view_status_record;
         unsigned long entity_slot = entity_index & 0x3ff;
@@ -275,15 +275,15 @@ bool c_replication_entity_manager_view::write_creation_to_packet(
 
 // @address 0x431890 ?write_deletion_to_packet@c_replication_entity_manager_view@@AAA_NJPBXPAVc_bitstream@@J@Z
 // match: 0x431890: pointer __restrict qualifier prevents alias reload
-bool c_replication_entity_manager_view::write_deletion_to_packet(long absolute_index, const void *data, c_bitstream * __restrict packet, long bits_reserved)
+bool c_replication_entity_manager_view::write_deletion_to_packet(long request_identifier, const void *telemetry_data, c_bitstream * __restrict packet, long must_leave_space_bits)
 {
     bool success = false;
-    long entity_index = m_entity_data[absolute_index].entity_index;
+    long entity_index = m_entity_data[request_identifier].entity_index;
     packet->push_position();
     packet->write_integer("code", 2, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
     packet->write_value_internal((unsigned long)entity_index >> 28, 4);
-    if (packet->get_space_left_in_bits() >= bits_reserved) {
+    if (packet->get_space_left_in_bits() >= must_leave_space_bits) {
         packet->pop_position(false);
         push_status_record(entity_index, 2);
         set_state(entity_index, _replication_entity_view_state_deleting);
@@ -293,21 +293,21 @@ bool c_replication_entity_manager_view::write_deletion_to_packet(long absolute_i
 }
 
 // @address 0x4319b8 ?write_update_to_packet@c_replication_entity_manager_view@@AAA_NJPBXPAVc_bitstream@@J@Z
-bool c_replication_entity_manager_view::write_update_to_packet(long absolute_index, const void *data, c_bitstream *packet, long bits_reserved)
+bool c_replication_entity_manager_view::write_update_to_packet(long request_identifier, const void *telemetry_data, c_bitstream *packet, long must_leave_space_bits)
 {
     bool success = false;
     bool wrote = false;
     unsigned long written_mask = 0;
-    long entity_index = m_entity_data[absolute_index].entity_index;
+    long entity_index = m_entity_data[request_identifier].entity_index;
     packet->push_position();
     packet->write_integer("code", 3, 3);
     packet->write_integer("entity-index", entity_index & 0x3ff, 10);
     packet->write_value_internal((unsigned long)entity_index >> 28, 4);
     bool update = encode_entity_update(m_entity_manager->get_client(), 
-                          entity_index, m_entity_data[absolute_index].update_mask, (const s_simulation_view_telemetry_data *)data, packet, bits_reserved,
+                          entity_index, m_entity_data[request_identifier].update_mask, (const s_simulation_view_telemetry_data *)telemetry_data, packet, must_leave_space_bits,
                               &written_mask);
     wrote = update && written_mask != 0;
-    if (wrote && packet->get_space_left_in_bits() >= bits_reserved) {
+    if (wrote && packet->get_space_left_in_bits() >= must_leave_space_bits) {
         packet->pop_position(false);
         record_entity_update(entity_index, written_mask);
         success = true;
@@ -317,7 +317,7 @@ bool c_replication_entity_manager_view::write_update_to_packet(long absolute_ind
 
 
 // @address 0x431b78 ?record_entity_update@c_replication_entity_manager_view@@AAAXJK@Z
-void c_replication_entity_manager_view::record_entity_update(long entity_index, unsigned long update_mask)
+void c_replication_entity_manager_view::record_entity_update(long entity_index, unsigned long update_mask_written)
 {
     c_replication_entity_update_record *record = new c_replication_entity_update_record;
     unsigned long absolute_index = entity_index & 0x3ff;
@@ -341,18 +341,18 @@ void c_replication_entity_manager_view::record_entity_update(long entity_index, 
         if (previous_record)
             previous_record->entity_next = record;
         record->entity_index = entity_index;
-        record->update_mask = update_mask;
+        record->update_mask = update_mask_written;
         record->entity_next = 0;
     } else {
         m_fatal_error = true;
     }
-    m_entity_data[absolute_index].update_mask &= ~update_mask;
+    m_entity_data[absolute_index].update_mask &= ~update_mask_written;
 #if !defined(_XBOX) || defined(__clang__)
     if (port_diag_enabled()) {
         const unsigned prior = m_entity_data[absolute_index].update_timestamp;
         const unsigned interval = prior ? (unsigned)network_time_get() - prior : 0;
         if (prior && interval < 0x80000000u) PD_MAX(PM_REPLICATION_MAX_MS, interval);
-        PD_EVENT(PD_ENTITY, absolute_index, update_mask, prior ? (int)interval : -1, m_fatal_error);
+        PD_EVENT(PD_ENTITY, absolute_index, update_mask_written, prior ? (int)interval : -1, m_fatal_error);
     }
 #endif
     m_entity_data[absolute_index].update_timestamp = network_time_get();
@@ -375,7 +375,7 @@ static __forceinline void replication_entity_manager_view_process_update(c_repli
 }
 // @address 0x431ce0 ?read_from_packet@c_replication_entity_manager_view@@UAA?AW4e_network_read_result@@JPAVc_bitstream@@JPAUs_replication_incoming_request@@PAJ@Z
 e_network_read_result c_replication_entity_manager_view::read_from_packet(
-    long packet_index, c_bitstream *packet, long maximum_requests, s_replication_incoming_request *requests, long *request_count)
+    long packet_sequence_number, c_bitstream *packet, long maximum_number_of_requests, s_replication_incoming_request *requests, long *out_number_of_requests)
 {
     e_network_read_result result = _network_read_result_success;
     long count = 0;
@@ -385,7 +385,7 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
         long entity_count;
         if (code < 4) entity_count = code != 0;
         else result = _network_read_result_corrupt;
-        if (result == _network_read_result_success && count >= maximum_requests && entity_count > 0)
+        if (result == _network_read_result_success && count >= maximum_number_of_requests && entity_count > 0)
             result = _network_read_result_corrupt;
         if (result != _network_read_result_success || !entity_count) break;
         s_replication_entity_request_data data;
@@ -444,7 +444,7 @@ e_network_read_result c_replication_entity_manager_view::read_from_packet(
             }
         }
     }
-    *request_count = count;
+    *out_number_of_requests = count;
     return result;
 }
 
@@ -537,10 +537,10 @@ void c_replication_entity_manager_view::mark_entity_for_deletion(long entity_ind
     }
 }
 
-void c_replication_entity_manager_view::set_state(long id, e_replication_entity_view_state state)
+void c_replication_entity_manager_view::set_state(long entity_index, e_replication_entity_view_state state)
 {
     c_replication_entity_manager_view *manager = this;
-    unsigned long index = id & 0x3ff;
+    unsigned long index = entity_index & 0x3ff;
     s_replication_entity_view_data *entry = &manager->m_entity_data[index];
     long old_state = manager->m_entity_data[index].state;
     if (state == old_state)
@@ -580,24 +580,24 @@ void c_replication_entity_manager_view::set_state(long id, e_replication_entity_
         entry->entity_index = -1;
         entry->flags.clear();
     } else if (manager->m_entity_data[index].state == 0) {
-        manager->m_entity_data[index].entity_index = id;
+        manager->m_entity_data[index].entity_index = entity_index;
         manager->m_entity_data[index].update_mask = 0;
         manager->m_entity_data[index].update_timestamp = 0;
     }
     manager->m_entity_data[index].state = state;
 }
 
-void c_replication_entity_manager_view::notify_packet_acknowledged(long sequence_number)
+void c_replication_entity_manager_view::notify_packet_acknowledged(long outgoing_packet_sequence_number)
 {
 }
 
 // @address 0x4321f0 ?notify_packet_retired@c_replication_entity_manager_view@@UAAXJ_N@Z
-void c_replication_entity_manager_view::notify_packet_retired(long packet_index, bool delivered)
+void c_replication_entity_manager_view::notify_packet_retired(long outgoing_packet_sequence_number, bool delivered)
 {
     c_replication_entity_packet_record **prev = &m_packet_list;
     c_replication_entity_packet_record *packet = *prev;
     while (packet) {
-        if (packet->m_packet_sequence_number == packet_index)
+        if (packet->m_packet_sequence_number == outgoing_packet_sequence_number)
             break;
         prev = &packet->m_packet_next;
         packet = *prev;
@@ -698,7 +698,7 @@ static __forceinline unsigned __int64 replication_entity_manager_view_pending_bi
     return pending & 1;
 }
 // @address 0x431360 ?build_outgoing_requests@c_replication_entity_manager_view@@UAAJPBXJPAUs_replication_outgoing_request@@@Z
-long c_replication_entity_manager_view::build_outgoing_requests(const void *data, long maximum_requests, s_replication_outgoing_request *requests)
+long c_replication_entity_manager_view::build_outgoing_requests(const void *telemetry_data, long maximum_number_of_requests, s_replication_outgoing_request *requests)
 {
     long view_mask = 1 << m_view_index;
     long count = 0;
@@ -713,7 +713,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                 do {
                     const unsigned __int64 &pending_bit = pending & 1;
                     if (pending_bit != 0) {
-                        if (count >= maximum_requests) return count;
+                        if (count >= maximum_number_of_requests) return count;
                         const long &state_word = m_entity_data[absolute_index].state;
                         // match: 0x431360: const reference binding preserves temporary lifetime
                         const unsigned long &state_value = (unsigned short)state_word;
@@ -739,7 +739,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                                 c_simulation_entity_definition *const update_definition = update_database->get_entity_definition(update_entity->entity_type);
                                 long size = replication_entity_manager_view_update_requirements(update_entity, update_definition,
                                     m_entity_data[absolute_index].update_mask, m_entity_data[absolute_index].update_timestamp,
-                                    (const s_simulation_view_telemetry_data *)data, &request->priority);
+                                    (const s_simulation_view_telemetry_data *)telemetry_data, &request->priority);
                                 if (size != -1) {
                                     request->minimum_bits_required = size + 17;
                                     ++count; ++request;
@@ -750,7 +750,7 @@ long c_replication_entity_manager_view::build_outgoing_requests(const void *data
                             replication_entity_manager_view_initialize_request(
                                 request, absolute_index, 1, m_client_index);
                             long size = m_entity_manager->get_client()->c_simulation_entity_database::calculate_creation_requirements(
-                                creation_entity_index, m_entity_data[absolute_index].update_mask, data, &request->priority);
+                                creation_entity_index, m_entity_data[absolute_index].update_mask, telemetry_data, &request->priority);
                             if (size != -1) {
                                 request->minimum_bits_required = size + 17;
                                 ++count; ++request;

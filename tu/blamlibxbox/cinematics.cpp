@@ -186,9 +186,9 @@ bool cinematic_in_progress()
 }
 
 
-void draw_quad(union rectangle2d *rect, unsigned long flags)
+void draw_quad(union rectangle2d *rect, unsigned long color)
 {
-    if (flags & 0xff000000) {
+    if (color & 0xff000000) {
         point2d points[4];
         points[0].x = rect->x0;
         points[0].y = rect->y0;
@@ -198,19 +198,19 @@ void draw_quad(union rectangle2d *rect, unsigned long flags)
         points[2].y = rect->y1;
         points[3].x = rect->x0;
         points[3].y = rect->y1;
-        rasterizer_quad_screenspace(points, flags, NULL, 0, false);
+        rasterizer_quad_screenspace(points, color, NULL, 0, false);
     }
 }
 
-void __tls_set_g_game_time_globals_allocator(void *value)
+void __tls_set_g_game_time_globals_allocator(void *new_address)
 {
-    game_time_globals = (game_time_globals_definition *)value;
+    game_time_globals = (game_time_globals_definition *)new_address;
 }
 
 // @address 0x24ff00 __tls_set_g_cinematic_light_globals_allocator
-void __tls_set_g_cinematic_light_globals_allocator(void *value)
+void __tls_set_g_cinematic_light_globals_allocator(void *new_address)
 {
-    g_cinematic_light_globals = static_cast<s_cinematic_light_globals *>(value);
+    g_cinematic_light_globals = static_cast<s_cinematic_light_globals *>(new_address);
 }
 
 // @address 0x24ff10 cinematic_initialize
@@ -257,8 +257,8 @@ void cinematic_dispose_from_old_map()
 }
 
 // @address 0x2500a0 cinematic_prepare_for_non_bsp_zone_set_switch
-extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
-    c_scenario_resource_registry *pending_zone_registry)
+extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_non_bsp_zone_set, const s_game_non_bsp_zone_set *new_non_bsp_zone_set,
+    c_scenario_resource_registry *active_tags_registry)
 {
     long cinematic_tag_index = cinematic_new_globals->cinematic_tag_index;
     if (cinematic_tag_index != -1) {
@@ -268,7 +268,7 @@ extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_b
         if (cinematics->cinematics.count > 0) {
             do {
                 if (((s_scenario_cinematic_reference *)cinematics->cinematics.address)[cinematic_index].cinematic.index == cinematic_tag_index &&
-                    (new_zone_set->cinematic_zone_mask & (1u << cinematic_index)) != 0) {
+                    (new_non_bsp_zone_set->cinematic_zone_mask & (1u << cinematic_index)) != 0) {
                     active = true;
                 }
                 ++cinematic_index;
@@ -281,7 +281,7 @@ extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_b
             havok->can_modify_state -= 1;
         }
     }
-    if ((old_zone_set->cinematic_zone_mask | new_zone_set->cinematic_zone_mask) != new_zone_set->cinematic_zone_mask && g_cortana_globals->cortana_effect_index != -1) {
+    if ((old_non_bsp_zone_set->cinematic_zone_mask | new_non_bsp_zone_set->cinematic_zone_mask) != new_non_bsp_zone_set->cinematic_zone_mask && g_cortana_globals->cortana_effect_index != -1) {
         chud_stop_screen_effect();
     }
 }
@@ -375,10 +375,10 @@ extern "C" void cinematic_stop(void)
 enum e_sound_pause_state;
 
 // @address 0x2503c8 cinematic_game_pause_handler
-extern "C" void cinematic_game_pause_handler(unsigned char pause_requested)
+extern "C" void cinematic_game_pause_handler(unsigned char currently_paused)
 {
     unsigned char cinematic_running;
-    if (pause_requested != 0) {
+    if (currently_paused != 0) {
         cinematic_running = 0;
         if (!((cinematic_globals == 0))) {
             cinematic_running = cinematic_globals->cinematic_in_progress;
@@ -438,10 +438,10 @@ static __forceinline void cinematics_object_marker_end()
 }
 
 // 0x23fe10
-void cinematic_move_attached_objects(long parent_object_index, long old_marker_name, long new_marker_name, long child_marker_name)
+void cinematic_move_attached_objects(long parent_object_index, long from_marker_label, long to_marker_label, long child_marker_label)
 {
     object_marker marker;
-    if (parent_object_index != -1 && internal_object_get_markers_by_string_id(parent_object_index, old_marker_name, &marker, 1, false) == 1) {
+    if (parent_object_index != -1 && internal_object_get_markers_by_string_id(parent_object_index, from_marker_label, &marker, 1, false) == 1) {
         object_datum *parent = (object_datum *)object_get(parent_object_index);
         long child_index = parent->first_child_object_index;
         cinematics_object_marker_begin();
@@ -452,7 +452,7 @@ void cinematic_move_attached_objects(long parent_object_index, long old_marker_n
                 long next_child_index = child->next_object_index;
                 if (cinematics_object_mark(child_index) && child->parent_node_index == marker_node_index) {
                     object_detach(child_index);
-                    object_attach_to_marker_with_type(parent_object_index, new_marker_name, child_index, child_marker_name);
+                    object_attach_to_marker_with_type(parent_object_index, to_marker_label, child_index, child_marker_label);
                 }
                 child_index = next_child_index;
             } while (child_index != -1);
@@ -462,7 +462,7 @@ void cinematic_move_attached_objects(long parent_object_index, long old_marker_n
 }
 
 // @address 0x250af8 predict_shot_dialogue_by_frame
-extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int target_shot_index, int first_frame, int end_frame)
+extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int target_shot_index, int first_tick, int last_tick)
 {
     if (scene != 0 && target_shot_index >= 0 && target_shot_index < scene->shots.count) {
         hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[target_shot_index];
@@ -471,7 +471,7 @@ extern "C" void predict_shot_dialogue_by_frame(s_cinematic_scene *scene, int tar
             do {
                 s_scene_shot_dialogue *sound = &shot->dialogue[sound_index];
                 int sound_frame = sound->frame;
-                if (sound_frame >= first_frame && sound_frame < end_frame)
+                if (sound_frame >= first_tick && sound_frame < last_tick)
                     scripted_sound_predict(sound->dialogue.index);
                 sound_index = sound_index + 1;
             } while (sound_index < shot->dialogue_count);
@@ -518,28 +518,28 @@ bool cinematic_can_skip(void)
 }
 
 // @address 0x2513e0 hs_subtitle
-void hs_subtitle(long string_id, float delay_seconds)
+void hs_subtitle(long subtitle_id, float duration)
 {
     bool found = false;
     if (global_scenario) {
         long string_list_index = ((scenario *)global_scenario)->subtitles.index;
         s_cinematics_wchar_string string;
         string.characters[0] = 0;
-        string_list_get_normal_string_by_language(string_list_index, string_id, get_current_language(), &string);
+        string_list_get_normal_string_by_language(string_list_index, subtitle_id, get_current_language(), &string);
         if (string.characters[0]) {
             found = true;
         }
     }
     if (found) {
-        cinematic_globals->subtitle.string = string_id;
-        cinematic_globals->subtitle.total_duration = delay_seconds + 1.5f;
-        cinematic_globals->subtitle.current_duration = delay_seconds + 1.5f;
+        cinematic_globals->subtitle.string = subtitle_id;
+        cinematic_globals->subtitle.total_duration = duration + 1.5f;
+        cinematic_globals->subtitle.current_duration = duration + 1.5f;
     }
 }
 
 
 // @address 0x2515d8 ?cinematic_object_create_from_cinematic_scene@@YAXPBD@Z
-void cinematic_object_create_from_cinematic_scene(const char *name)
+void cinematic_object_create_from_cinematic_scene(const char *object_name)
 {
     if (cinematic_new_globals->scene_tag_index != -1)
     {
@@ -549,7 +549,7 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
         {
             s_scene_object *scene_object = (s_scene_object *)tag_block_get_element_with_size(
                 &scene->objects, i, sizeof(s_scene_object));
-            if (strcmp(scene_object->name, name) == 0)
+            if (strcmp(scene_object->name, object_name) == 0)
                 scene_object_index = i;
         }
         if (scene_object_index != -1)
@@ -558,7 +558,7 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
                 &scene->objects, scene_object_index, sizeof(s_scene_object));
             long object_definition_index = scene_object->tag_type.index;
             s_tag_block *attachments = &scene_object->attachments;
-            long object_index = cinematic_object_create(name, scene_object->variant_name, object_definition_index,
+            long object_index = cinematic_object_create(object_name, scene_object->variant_name, object_definition_index,
                 (e_scene_object_type)scene_object->tag_type.group_tag);
             if (object_index != -1)
             {
@@ -581,14 +581,14 @@ void cinematic_object_create_from_cinematic_scene(const char *name)
 }
 
 // @address 0x251738 cinematic_object_get
-long cinematic_object_get(const char *name)
+long cinematic_object_get(const char *object_name)
 {
     long result = -1;
     for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0) {
+        if (strcmp(object_name, cinematic_new_globals->object[index].object_name) == 0) {
             result = cinematic_new_globals->object[index].object_index;
         }
     }
@@ -596,14 +596,14 @@ long cinematic_object_get(const char *name)
 }
 
 // @address 0x2517b8 cinematic_object_try_and_get_by_index
-extern "C" long cinematic_object_try_and_get_by_index(long handle)
+extern "C" long cinematic_object_try_and_get_by_index(long cinematic_object_index)
 {
     long result = -1;
     long scene_index = cinematic_new_globals->scene_tag_index;
     if (scene_index != -1) {
         s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', scene_index);
-        if (handle >= 0 && handle < list->objects.count) {
-            s_scene_object *entry = &((s_scene_object *)list->objects.address)[handle];
+        if (cinematic_object_index >= 0 && cinematic_object_index < list->objects.count) {
+            s_scene_object *entry = &((s_scene_object *)list->objects.address)[cinematic_object_index];
             if ((entry->flags & 1) != 0) {
                 short name_index = scenario_object_name_index_from_string((scenario *)global_scenario, entry->name);
                 if (name_index >= 0 && name_index < 0x800)
@@ -617,14 +617,14 @@ extern "C" long cinematic_object_try_and_get_by_index(long handle)
 }
 
 // @address 0x2518a8 cinematic_object_get_unit
-long cinematic_object_get_unit(const char *name)
+long cinematic_object_get_unit(const char *object_name)
 {
     long result = -1;
     for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0) {
+        if (strcmp(object_name, cinematic_new_globals->object[index].object_name) == 0) {
             long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1 && ((1 << object_get(object_index)->object_type) & 0x1003) != 0) {
                 result = object_index;
@@ -635,14 +635,14 @@ long cinematic_object_get_unit(const char *name)
 }
 
 // @address 0x251978 cinematic_object_get_scenery
-long cinematic_object_get_scenery(const char *name)
+long cinematic_object_get_scenery(const char *object_name)
 {
     long result = -1;
     for (long index = 0; index < cinematic_new_globals->object_count; ++index) {
         if (result != -1) {
             break;
         }
-        if (strcmp(name, cinematic_new_globals->object[index].object_name) == 0) {
+        if (strcmp(object_name, cinematic_new_globals->object[index].object_name) == 0) {
             long object_index = cinematic_new_globals->object[index].object_index;
             if (object_index != -1) {
                 long t = object_get(object_index)->object_type;
@@ -1000,7 +1000,7 @@ extern "C" void get_presentation_parameters(presentation_parameters *parameters)
 }
 
 // 0x191118
-void cinematic_clear_letterbox_bars(bool clear_depth)
+void cinematic_clear_letterbox_bars(bool render_to_dark_target)
 {
     rectangle2d top_bar;
     rectangle2d bottom_bar;
@@ -1014,7 +1014,7 @@ void cinematic_clear_letterbox_bars(bool clear_depth)
     interface_scale_bounds(&top_bar, &scale);
     interface_scale_bounds(&bottom_bar, &scale);
     unsigned long clear_channels = 1;
-    if (clear_depth) {
+    if (render_to_dark_target) {
         clear_channels = 3;
     }
     if (top_bar.x1 - top_bar.x0 > 0 && top_bar.y1 - top_bar.y0 > 0) {
@@ -1382,7 +1382,7 @@ void XMScalarSinCos(float *pSin, float *pCos, float Value)
 
 
 // @address 0x251c08 cinematic_clips_initialize_for_shot
-extern "C" void cinematic_clips_initialize_for_shot(long scene_index)
+extern "C" void cinematic_clips_initialize_for_shot(long shot_index)
 {
     cinematic_reset();
     s_cinematic_new_globals_definition *new_globals = cinematic_new_globals;
@@ -1393,11 +1393,11 @@ extern "C" void cinematic_clips_initialize_for_shot(long scene_index)
     if (scene_list == 0) {
         return;
     }
-    if (scene_index < 0 || scene_index >= scene_list->shots.count) {
+    if (shot_index < 0 || shot_index >= scene_list->shots.count) {
         return;
     }
     hs_cinematic_shot *scene =
-        &((hs_cinematic_shot *)((s_cinematic_scene *)tag_get('cisc', new_globals->scene_tag_index))->shots.address)[scene_index];
+        &((hs_cinematic_shot *)((s_cinematic_scene *)tag_get('cisc', new_globals->scene_tag_index))->shots.address)[shot_index];
     long time = game_time_globals->time;
     for (long group_index = 0; group_index < scene->group_count; ++group_index) {
         s_cinematics_group_source *source = &scene->groups[group_index];
@@ -1625,9 +1625,9 @@ static __forceinline bool cinematics_weapon_unit_is_dead(const unit_datum *unit)
 }
 
 // @address 0x250658 ?cinematic_create_and_attach_players_weapon@@YAXJJJ@Z
-void cinematic_create_and_attach_players_weapon(long object_index, long parent_marker, long child_marker)
+void cinematic_create_and_attach_players_weapon(long owner_object_index, long parent_marker_label, long child_marker_label)
 {
-    if (object_index == -1)
+    if (owner_object_index == -1)
         return;
     c_static_stack<long, 4> weapons;
     long first_unit_index = -1;
@@ -1667,7 +1667,7 @@ void cinematic_create_and_attach_players_weapon(long object_index, long parent_m
                 weapons.push_back(profile->starting_weapons[1].weapon.index);
         }
         if (weapons.count() == 0) {
-            const object_header_datum *header = object_header_get(object_index);
+            const object_header_datum *header = object_header_get(owner_object_index);
             if (header->object_type == 0) {
                 const unit_definition *definition =
                     (const unit_definition *)
@@ -1709,17 +1709,17 @@ void cinematic_create_and_attach_players_weapon(long object_index, long parent_m
         weapon = selected_weapon;
     if (weapon != -1) {
         object_placement_data placement;
-        object_placement_data_new(&placement, weapon, object_index, 0);
+        object_placement_data_new(&placement, weapon, owner_object_index, 0);
         long new_weapon = object_new(&placement);
         if (new_weapon != -1) {
-            object_attach_to_marker_with_type(object_index, parent_marker, new_weapon, child_marker);
+            object_attach_to_marker_with_type(owner_object_index, parent_marker_label, new_weapon, child_marker_label);
             object_set_scale(new_weapon, 1.0f, 0.0f, true);
         }
     }
 }
 
 // @address 0x250e50 get_cinematic_bounds
-extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *top_bar, rectangle2d *bottom_bar)
+extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *upper_bound, rectangle2d *lower_bound)
 {
     rectangle2d fullscreen_bounds;
     if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
@@ -1739,13 +1739,13 @@ extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *top_bar, 
     float coverage = cinematic_get_letterbox_coverage();
     float height_real = (float)(fullscreen_bounds.y1 - fullscreen_bounds.y0);
     bounds->x0 = 0;
-    top_bar->x0 = 0;
-    top_bar->y0 = 0;
-    bottom_bar->x0 = 0;
+    upper_bound->x0 = 0;
+    upper_bound->y0 = 0;
+    lower_bound->x0 = 0;
     short right = (short)(long)((float)fullscreen_bounds.x1 + 0.5f);
     bounds->x1 = right;
-    top_bar->x1 = right;
-    bottom_bar->x1 = right;
+    upper_bound->x1 = right;
+    lower_bound->x1 = right;
     float bar_height = (float)fullscreen_bounds.y0 + height_real * coverage;
     float bar_height_2 = (float)fullscreen_bounds.x0 + height_real * coverage;
     if (fullscreen_bounds.y0 != 0)
@@ -1756,9 +1756,9 @@ extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *top_bar, 
     float top_bar_bound = (float)fullscreen_bounds.x0 + bar_height_2;
     bounds->y0 = (short)(long)(((float)fullscreen_bounds.y0 + 1.0f) * top_bound + 0.5f);
     bounds->y1 = (short)(long)((float)fullscreen_bounds.y0 + (float)fullscreen_bounds.y1 - bar_height + 0.5f);
-    top_bar->y1 = (short)(long)(((float)fullscreen_bounds.x0 + 1.0f) * top_bar_bound + 0.5f);
-    bottom_bar->y0 = (short)(long)((float)fullscreen_bounds.y1 - bar_height + 0.5f);
-    bottom_bar->y1 = (short)(long)((float)fullscreen_bounds.y1 + 0.5f);
+    upper_bound->y1 = (short)(long)(((float)fullscreen_bounds.x0 + 1.0f) * top_bar_bound + 0.5f);
+    lower_bound->y0 = (short)(long)((float)fullscreen_bounds.y1 - bar_height + 0.5f);
+    lower_bound->y1 = (short)(long)((float)fullscreen_bounds.y1 + 0.5f);
 }
 
 
@@ -1975,7 +1975,7 @@ static __forceinline void cinematics_fix_degenerate_title_bounds(rectangle2d *bo
 }
 
 // @address 0x1a06a0 cinematic_render
-extern "C" void cinematic_render(bool unused, bool render_titles)
+extern "C" void cinematic_render(bool letterbox, bool render_titles)
 {
     if (cinematic_globals)
     {
@@ -2103,10 +2103,10 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
 
 
 // @address 0x251490 ?cinematic_object_create@@YAJPBDJJW4e_scene_object_type@@@Z
-long cinematic_object_create(const char *name, long variant_name, long definition_index, e_scene_object_type object_type)
+long cinematic_object_create(const char *object_name, long variant_name, long object_definition_index, e_scene_object_type group_tag)
 {
     long index = -1;
-    if (name != 0 && cinematic_object_get(name) == -1)
+    if (object_name != 0 && cinematic_object_get(object_name) == -1)
     {
         s_cinematic_new_globals_definition *globals = cinematic_new_globals;
         index = 0;
@@ -2121,15 +2121,15 @@ long cinematic_object_create(const char *name, long variant_name, long definitio
         if (index != -1)
         {
             object_placement_data placement;
-            object_placement_data_new(&placement, definition_index, -1, 0);
+            object_placement_data_new(&placement, object_definition_index, -1, 0);
             placement.position = *global_origin3d;
             placement.variant_name = variant_name;
             s_cinematic_object *entry = &globals->object[index];
             // match: 0x251490: value range assumption guides branch lowering
             __assume(entry != 0);
             entry->object_index = object_new(&placement);
-            csstrnzcpy(cinematic_new_globals->object[index].object_name, name, 32);
-            cinematic_new_globals->object[index].group_tag = object_type;
+            csstrnzcpy(cinematic_new_globals->object[index].object_name, object_name, 32);
+            cinematic_new_globals->object[index].group_tag = group_tag;
             if (cinematic_new_globals->object[index].object_index == -1)
                 index = -1;
         }

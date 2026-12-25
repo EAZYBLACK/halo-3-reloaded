@@ -40,7 +40,7 @@ public:
     virtual unsigned int getFirstKey() const;
     virtual unsigned int getNextKey(unsigned int) const;
     virtual const phys_shape *get_child_shape(unsigned int key, char (&buffer)[512]) const;
-    __forceinline c_cluster_collision_instanced_geometry_shape(phys_fixup_tag flag);
+    __forceinline c_cluster_collision_instanced_geometry_shape(phys_fixup_tag halo);
     s_tag_block m_instances;
     long m_structure_bsp_index;
     long m_cluster_index;
@@ -65,8 +65,8 @@ __forceinline c_instanced_geometry_shape::~c_instanced_geometry_shape() {}
 __forceinline c_instanced_geometry_shape::c_instanced_geometry_shape(const structure_bsp *structure, long instance_index)
     : phys_shape(PHYS_SHAPE_INVALID), m_structure(structure), m_instance_index(instance_index) {}
 __forceinline c_cluster_collision_instanced_geometry_shape::~c_cluster_collision_instanced_geometry_shape() {}
-__forceinline c_cluster_collision_instanced_geometry_shape::c_cluster_collision_instanced_geometry_shape(phys_fixup_tag flag)
-    : phys_compound_shape(flag) {
+__forceinline c_cluster_collision_instanced_geometry_shape::c_cluster_collision_instanced_geometry_shape(phys_fixup_tag halo)
+    : phys_compound_shape(halo) {
     collision_instanced_geometry_definitions_update_shape(this, 0);
 }
 __forceinline c_cluster_collision_instanced_geometry_mopp_bv_tree_shape::~c_cluster_collision_instanced_geometry_mopp_bv_tree_shape() {}
@@ -98,48 +98,48 @@ static __forceinline phys_bvh_bytecode *collision_instanced_geometry_definitions
     return (phys_bvh_bytecode *)tag_block_get_element_with_size(block, index, sizeof(s_havok_mopp_code_definition));
 }
 // @address 0x2742a0 ?collision_instanced_geometry_definition_fixup@@YAXPAUs_collision_instanced_geometry_definition@@JJ@Z
-void collision_instanced_geometry_definition_fixup(s_collision_instanced_geometry_definition *definition, long structure_bsp_index, long instance_index)
+void collision_instanced_geometry_definition_fixup(s_collision_instanced_geometry_definition *collision_instanced_geometry_definition, long structure_bsp_tag_index, long instance_index)
 {
-    ::havok_mopp_code_definitions_fixup(&definition->m_mopp_codes);
+    ::havok_mopp_code_definitions_fixup(&collision_instanced_geometry_definition->m_mopp_codes);
 #ifdef HALO3_64BIT
-    if (*(unsigned long *)definition->m_cluster_shape == k_tag_block_unpacked_64_sentinel)
+    if (*(unsigned long *)collision_instanced_geometry_definition->m_cluster_shape == k_tag_block_unpacked_64_sentinel)
         return;
 
-    if (definition->m_mopp_codes.count > 0) {
+    if (collision_instanced_geometry_definition->m_mopp_codes.count > 0) {
         struct s_cluster_instanced_geometry_shapes_64 {
             c_cluster_collision_instanced_geometry_shape cluster_shape;
             c_cluster_collision_instanced_geometry_mopp_bv_tree_shape mopp_shape;
         };
 
         s_tag_block instances;
-        memcpy(&instances, definition->m_cluster_shape + 0x18, sizeof(s_tag_block));
+        memcpy(&instances, collision_instanced_geometry_definition->m_cluster_shape + 0x18, sizeof(s_tag_block));
         long cluster_index;
-        memcpy(&cluster_index, definition->m_cluster_shape + 0x28, sizeof(long));
+        memcpy(&cluster_index, collision_instanced_geometry_definition->m_cluster_shape + 0x28, sizeof(long));
 
         s_cluster_instanced_geometry_shapes_64 *pair = (s_cluster_instanced_geometry_shapes_64 *)
             havok_unpack_alloc_64(sizeof(s_cluster_instanced_geometry_shapes_64));
         c_cluster_collision_instanced_geometry_shape *cluster_shape = new (&pair->cluster_shape)
             c_cluster_collision_instanced_geometry_shape(phys_fixup_tag());
         cluster_shape->m_instances = instances;
-        cluster_shape->m_structure_bsp_index = structure_bsp_index;
+        cluster_shape->m_structure_bsp_index = structure_bsp_tag_index;
         cluster_shape->m_cluster_index = cluster_index;
 
         c_cluster_collision_instanced_geometry_mopp_bv_tree_shape *mopp_shape = new (&pair->mopp_shape)
             c_cluster_collision_instanced_geometry_mopp_bv_tree_shape(&pair->cluster_shape,
-                collision_instanced_geometry_definitions_get_mopp_code(&definition->m_mopp_codes, 0));
+                collision_instanced_geometry_definitions_get_mopp_code(&collision_instanced_geometry_definition->m_mopp_codes, 0));
 
         const phys_shape *p = mopp_shape;
-        memcpy(definition->m_mopp_shape, &p, sizeof(p));
-        *(unsigned long *)definition->m_cluster_shape = k_tag_block_unpacked_64_sentinel;
+        memcpy(collision_instanced_geometry_definition->m_mopp_shape, &p, sizeof(p));
+        *(unsigned long *)collision_instanced_geometry_definition->m_cluster_shape = k_tag_block_unpacked_64_sentinel;
     }
 #else
-    if (definition->m_mopp_codes.count > 0) {
-        c_cluster_collision_instanced_geometry_shape *cluster_shape = new (definition->m_cluster_shape)
+    if (collision_instanced_geometry_definition->m_mopp_codes.count > 0) {
+        c_cluster_collision_instanced_geometry_shape *cluster_shape = new (collision_instanced_geometry_definition->m_cluster_shape)
             c_cluster_collision_instanced_geometry_shape(phys_fixup_tag());
-        c_cluster_collision_instanced_geometry_mopp_bv_tree_shape *mopp_shape = new (definition->m_mopp_shape)
-            c_cluster_collision_instanced_geometry_mopp_bv_tree_shape((const phys_compound_shape *)definition,
-                collision_instanced_geometry_definitions_get_mopp_code(&definition->m_mopp_codes, 0));
-        cluster_shape->m_structure_bsp_index = structure_bsp_index;
+        c_cluster_collision_instanced_geometry_mopp_bv_tree_shape *mopp_shape = new (collision_instanced_geometry_definition->m_mopp_shape)
+            c_cluster_collision_instanced_geometry_mopp_bv_tree_shape((const phys_compound_shape *)collision_instanced_geometry_definition,
+                collision_instanced_geometry_definitions_get_mopp_code(&collision_instanced_geometry_definition->m_mopp_codes, 0));
+        cluster_shape->m_structure_bsp_index = structure_bsp_tag_index;
     }
 #endif
 }

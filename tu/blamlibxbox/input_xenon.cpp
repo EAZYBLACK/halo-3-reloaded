@@ -138,15 +138,15 @@ bool input_get_gamepad_raw_sticks(short controller_index, point2d sticks[2])
 }
 #endif
 
-const gamepad_state *input_get_gamepad_state(short controller_index)
+const gamepad_state *input_get_gamepad_state(short gamepad_index)
 {
     const gamepad_state *result = 0;
-    if (input_globals.gamepad_connected[controller_index])
+    if (input_globals.gamepad_connected[gamepad_index])
     {
         if (input_globals.input_suppressed)
             result = &input_globals.suppressed_gamepad;
         else
-            result = &input_globals.gamepads[controller_index];
+            result = &input_globals.gamepads[gamepad_index];
     }
     return result;
 }

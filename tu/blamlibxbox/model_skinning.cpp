@@ -96,13 +96,13 @@ static __forceinline long render_model_build_skinning_for_base_nodes(
     return render_model->nodes.count;
 }
 // @address 0x16aeb8 ?render_model_build_skinning@@YAXJJPBUreal_matrix4x3@@PBEJ_NJPAUs_model_skinning@@@Z
-void render_model_build_skinning(long object_index, long render_model_index, const real_matrix4x3 *object_node_matrices,
-    const unsigned char *region_mesh_indices, long level_of_detail, bool use_object_node_matrices, long expected_total_matrix_count,
+void render_model_build_skinning(long object_index, long render_model_index, const real_matrix4x3 *input_object_node_matrices,
+    const unsigned char *region_mesh_indices, long level_of_detail, bool first_person, long expected_total_matrix_count,
     s_model_skinning *skinning)
 {
     render_model_definition *render_model = (render_model_definition *)tag_get('mode', render_model_index);
-    const real_matrix4x3 *node_matrices = object_node_matrices;
-    if (!use_object_node_matrices && object_index != -1) {
+    const real_matrix4x3 *node_matrices = input_object_node_matrices;
+    if (!first_person && object_index != -1) {
         bool is_child = false;
         if (render_model_index != -1) {
             object_datum *object = object_get(object_index);
@@ -116,7 +116,7 @@ void render_model_build_skinning(long object_index, long render_model_index, con
             }
         }
         if (!is_child)
-            node_matrices = object_compute_render_time_node_matrices(object_index, render_model_index, region_mesh_indices, object_node_matrices);
+            node_matrices = object_compute_render_time_node_matrices(object_index, render_model_index, region_mesh_indices, input_object_node_matrices);
     }
     s_model_skinning_matrix base_node_matrices_buffer[255];
     s_model_skinning_matrix *base_node_matrices;
@@ -159,14 +159,14 @@ void render_model_build_skinning(long object_index, long render_model_index, con
     }
 }
 
-void render_mesh_submit_compression(const s_compression_info *compression)
+void render_mesh_submit_compression(const s_compression_info *compression_info)
 {
     static const s_shader_constant_tag tag(12, 3);
-    set_vertex_shader_constant_xyzw(12, compression->x.upper - compression->x.lower, compression->y.upper - compression->y.lower,
-        compression->z.upper - compression->z.lower, 1.0f);
-    set_vertex_shader_constant_xyzw(13, compression->x.lower, compression->y.lower, compression->z.lower, 0.0f);
-    set_vertex_shader_constant_xyzw(14, compression->u.upper - compression->u.lower, compression->v.upper - compression->v.lower,
-        compression->u.lower, compression->v.lower);
+    set_vertex_shader_constant_xyzw(12, compression_info->x.upper - compression_info->x.lower, compression_info->y.upper - compression_info->y.lower,
+        compression_info->z.upper - compression_info->z.lower, 1.0f);
+    set_vertex_shader_constant_xyzw(13, compression_info->x.lower, compression_info->y.lower, compression_info->z.lower, 0.0f);
+    set_vertex_shader_constant_xyzw(14, compression_info->u.upper - compression_info->u.lower, compression_info->v.upper - compression_info->v.lower,
+        compression_info->u.lower, compression_info->v.lower);
     D3DTagCollection_Set(&c_rasterizer::get_device()->m_Pending, tag.index, tag.mask);
 }
 static __forceinline void model_skinning_matrix_to_real_matrix4x3(real_matrix4x3 *matrix4x3, const s_model_skinning_matrix *skinning_matrix) {
@@ -199,9 +199,9 @@ static __forceinline bool model_skinning_can_interpolate(long object_index)
 
 // @address 0x16b158 object_compute_render_time_node_matrices
 extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
-    long object_index, long render_model_index, const unsigned char *region_mesh_indices, const real_matrix4x3 *object_node_matrices)
+    long object_index, long render_model_index, const unsigned char *region_mesh_indices, const real_matrix4x3 *input_node_matrices)
 {
-    const real_matrix4x3 *result = object_node_matrices;
+    const real_matrix4x3 *result = input_node_matrices;
     if (model_skinning_can_interpolate(object_index)) {
         s_object_header *header = object_header_get(object_index);
         object_datum *object = header->datum;

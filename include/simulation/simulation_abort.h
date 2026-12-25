@@ -12,6 +12,6 @@ enum e_simulation_abort_reason
     _simulation_abort_reason_film_playback_error = 9
 };
 
-void simulation_abort_immediate(e_simulation_abort_reason reason);
+void simulation_abort_immediate(e_simulation_abort_reason abort_reason);
 
 #endif // SIMULATION_SIMULATION_ABORT_H

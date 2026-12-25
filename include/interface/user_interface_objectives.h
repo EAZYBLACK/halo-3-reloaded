@@ -4,11 +4,11 @@
 // Functions defined in tu/interfacelibxbox/user_interface_objectives.cpp.
 
 template<long k_maximum_count> class c_static_wchar_string;
-void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *text);
-void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *text);
+void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *objective_text);
+void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *objective_text);
 
-void __tls_set_g_player_control_globals_deterministic_allocator(void *allocation);
-void __tls_set_g_objectives_allocator(void *address);
+void __tls_set_g_player_control_globals_deterministic_allocator(void *new_address);
+void __tls_set_g_objectives_allocator(void *new_address);
 long primary_objectives_string_id_from_index(long index);
 long secondary_objectives_string_id_from_index(long index);
 

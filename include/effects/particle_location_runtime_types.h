@@ -42,7 +42,7 @@ public:
     float calc_lod_amount(long user_index) const;
     __forceinline const real_point3d *get_position() const { return &m_matrix.position; }
     __forceinline const real_matrix4x3 *get_matrix() const { return &m_matrix; }
-    __forceinline void set_matrix(const real_matrix4x3 *value) { memcpy(&m_matrix, value, sizeof(m_matrix)); }
+    __forceinline void set_matrix(const real_matrix4x3 *matrix) { memcpy(&m_matrix, matrix, sizeof(m_matrix)); }
     __forceinline void set_first_person(bool first_person)
     {
         if (first_person)

@@ -48,43 +48,43 @@ union real_vector3d;
 struct s_aim_assist_targeting_result;
 
 void aim_assist_targeting_encode(c_bitstream *bitstream, const s_aim_assist_targeting_result *aim_assist);
-void aim_assist_get_target_position(long object_index, long target_index, union real_point3d * point);
+void aim_assist_get_target_position(long target_object_index, long target_model_index, union real_point3d * target_position_out);
 bool player_aim_projectile(long player_index, const s_aim_assist_targeting_result *targeting, long projectile_definition_index,
-    bool use_primary, const real_point3d *position, const real_point3d *target_position, real_vector3d *aim_direction);
-long player_aim_assist_get_player_under_crosshair(long user_index);
+    bool primary_weapon, const real_point3d *position, const real_point3d *common_position, real_vector3d *aim_direction);
+long player_aim_assist_get_player_under_crosshair(long output_user_index);
 
 struct real_matrix4x3;
 struct s_model_target;
 
-extern "C" bool aim_assist_teamless_vehicle_should_be_aimed_at(long vehicle_index,long source_index,long extra,long team,bool *friendly);
-extern "C" bool aim_assist_teamless_vehicle_has_passenger(long vehicle_index,long team,bool *friendly_passenger);
-void pill_compute_autoaim_target(union real_point3d const * pill_base, union real_vector3d const * pill_axis, float pill_radius,
+extern "C" bool aim_assist_teamless_vehicle_should_be_aimed_at(long vehicle_index,long localized_physics_object_index,long ignore_object_index,long ignore_team_index,bool *friendly_target);
+extern "C" bool aim_assist_teamless_vehicle_has_passenger(long vehicle_index,long ignore_team_index,bool *has_friendly_passenger);
+void pill_compute_autoaim_target(union real_point3d const * pill_base, union real_vector3d const * height, float width,
     union real_point3d const * aim_point, union real_vector3d const * aim_vector, union real_point3d * target);
-int compare_targets(const void *first, const void *second);
+int compare_targets(const void *vt0, const void *vt1);
 bool aim_assist_clear_line_of_sight(const real_point3d *source_point, const real_point3d *destination_point, float target_radius,
-    long shooter_object_index, long destination_object_index, bool is_melee_only);
+    long ignore_object_index, long target_object_index, bool is_melee_only);
 extern "C" bool aim_assist_retrieve_targeting_info(const s_aim_assist_targeting_result *targeting_result,
     long *object_index, long *model_target_index, const s_model_target **model_target,
-    real_matrix4x3 *matrix, real_matrix4x3 *matrix2, bool *has_second);
+    real_matrix4x3 *primary_model_target_matrix, real_matrix4x3 *secondary_model_target_matrix, bool *secondary_target_matrix_valid);
 long unit_ignore_object_index_get(long unit_index);
-bool aim_assist_object_should_be_aimed_at(long object_index,long source_index,long ignored_index,e_game_team team,bool *friendly);
+bool aim_assist_object_should_be_aimed_at(long object_index,long localized_physics_object_index,long ignore_object_index,e_game_team ignore_team_index,bool *friendly_target);
 
 struct s_aim_assist_target;
 
-bool aim_assist_from_targeting(const aim_assist_parameters *parameters, const real_point3d *point, const real_vector3d *vector, long source_index,
-    long ignored_index, e_game_team team, const s_aim_assist_targeting_result *targeting_result, s_aim_assist_target *target);
-extern "C" bool aim_assist_build_target(const aim_assist_parameters *parameters, long object_index, long source_index,
-    bool friendly, long model_target_index, const s_model_target *model_target, const real_matrix4x3 *matrix,
-    const real_matrix4x3 *matrix2, const real_point3d *point, const real_vector3d *vector, s_aim_assist_target *target);
+bool aim_assist_from_targeting(const aim_assist_parameters *query, const real_point3d *position, const real_vector3d *vector, long localized_physics_object_index,
+    long ignore_object_index, e_game_team ignore_team_index, const s_aim_assist_targeting_result *targeting_result, s_aim_assist_target *target);
+extern "C" bool aim_assist_build_target(const aim_assist_parameters *query, long object_index, long localized_physics_object_index,
+    bool friendly_object, long model_target_index, const s_model_target *model_target, const real_matrix4x3 *primary_model_target_matrix,
+    const real_matrix4x3 *secondary_model_target_matrix, const real_point3d *position, const real_vector3d *vector, s_aim_assist_target *target);
 
 struct aim_assist_parameters;
 struct s_cluster_reference;
 template<typename, long> class c_static_array;
 
 long find_aim_assist_targets(const aim_assist_parameters *, s_cluster_reference, const real_point3d *, const real_vector3d *, long,
-    e_game_team, long, c_static_array<s_aim_assist_target, 64> &);
+    long, e_game_team, c_static_array<s_aim_assist_target, 64> &);
 long find_aim_assist_targets_recursive(const aim_assist_parameters *, long, const real_point3d *, const real_vector3d *, float, float,
-    float, long, e_game_team, long, long, c_static_array<s_aim_assist_target, 64> &);
+    float, long, long, e_game_team, long, c_static_array<s_aim_assist_target, 64> &);
 long aim_assist_compute_targets_from_object(const aim_assist_parameters *, long, long, bool, const real_point3d *,
     const real_vector3d *,
     long, c_static_array<s_aim_assist_target, 64> &);

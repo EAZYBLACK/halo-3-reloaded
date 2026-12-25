@@ -151,7 +151,7 @@ bool c_restricted_memory::mirror_contents()
 }
 
 // @address 0x1e5860 ?internal_lock_mirror@c_restricted_memory@@AAAPAX_N@Z
-void *c_restricted_memory::internal_lock_mirror(bool wait)
+void *c_restricted_memory::internal_lock_mirror(bool wait_for_mirror)
 {
     long mirror_index = m_mirror_read_position.peek() % m_mirror_count;
     void *result = m_mirrors[mirror_index].restricted_section->lock();
@@ -172,11 +172,11 @@ void *c_restricted_memory::internal_lock_mirror(bool wait)
 }
 
 // @address 0x1e5988 ?unlock_mirror_internal@c_restricted_memory@@AAAX_N@Z
-void c_restricted_memory::unlock_mirror_internal(bool clear)
+void c_restricted_memory::unlock_mirror_internal(bool clear_user_addresses)
 {
     m_mirror_read_in_progress.peek();
     long mirror_index = m_mirror_read_position.peek() % m_mirror_count;
-    if (clear)
+    if (clear_user_addresses)
         clear_user_addresses_internal();
     m_mirrors[mirror_index].readable_flag.set(0);
     m_mirror_read_position.increment();
@@ -214,11 +214,11 @@ long c_restricted_memory::add_member(const char *name, const char *type, unsigne
 
 // Updates each registered member's user address. March 8296c938 has one index local.
 // @address 0x1e5b48 ?set_user_addresses_internal@c_restricted_memory@@AAAXPAE@Z
-void c_restricted_memory::set_user_addresses_internal(unsigned char *address)
+void c_restricted_memory::set_user_addresses_internal(unsigned char *base_address)
 {
   for (unsigned long member_index = 0; member_index < m_registered_member_count; member_index++) {
     if (m_registered_member[member_index].construct) {
-      m_registered_member[member_index].construct(address + m_registered_member[member_index].offset);
+      m_registered_member[member_index].construct(base_address + m_registered_member[member_index].offset);
     }
   }
 }

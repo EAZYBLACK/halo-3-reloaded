@@ -11,17 +11,17 @@
 #include "math/real_math_types.h"
 
 
-__forceinline void c_network_message_type_collection::encode_message_header(c_bitstream *packet, e_network_message_type type, long size) const
+__forceinline void c_network_message_type_collection::encode_message_header(c_bitstream *packet, e_network_message_type message_type, long message_storage_size) const
 {
-    packet->write_integer("type", type, 8);
-    packet->write_integer("size", size, 16);
+    packet->write_integer("type", message_type, 8);
+    packet->write_integer("size", message_storage_size, 16);
 }
-void c_network_message_type_collection::encode_message(c_bitstream *packet, e_network_message_type type, long size, const void *message) const
+void c_network_message_type_collection::encode_message(c_bitstream *packet, e_network_message_type message_type, long message_storage_size, const void *message_storage) const
 {
-    const s_message_type *definition = &m_message_types[type];
-    encode_message_header(packet, type, size);
+    const s_message_type *definition = &m_message_types[message_type];
+    encode_message_header(packet, message_type, message_storage_size);
     if (!(definition->flags & 2))
-        definition->encode_function(packet, size, message);
+        definition->encode_function(packet, message_storage_size, message_storage);
 }
 bool c_network_message_type_collection::decode_message(
     // match: 0x4078c0: __restrict reuses *size from r30 for memset/decode args (one lwz) instead of two lwz reloads + r28/r29 swap
@@ -41,15 +41,15 @@ bool c_network_message_type_collection::decode_message(
     return result;
 }
 // match: 0x407960: __restrict delays the *size store past the error_occurred loads (lwz 8/18h, slwi) instead of right after the second read
-bool c_network_message_type_collection::decode_message_header(c_bitstream *packet, e_network_message_type *type, long *__restrict size) const
+bool c_network_message_type_collection::decode_message_header(c_bitstream *packet, e_network_message_type *message_type, long *__restrict message_storage_size) const
 {
     bool result = false;
-    *type = (e_network_message_type)packet->read_integer("type", 8);
-    *size = packet->read_integer("size", 16);
-    if (!packet->error_occurred() && *type >= 0 && *type < k_network_message_type_count)
+    *message_type = (e_network_message_type)packet->read_integer("type", 8);
+    *message_storage_size = packet->read_integer("size", 16);
+    if (!packet->error_occurred() && *message_type >= 0 && *message_type < k_network_message_type_count)
     {
-        const s_message_type *definition = &m_message_types[*type];
-        if (definition->initialized && *size >= definition->message_size && *size <= definition->message_size_maximum)
+        const s_message_type *definition = &m_message_types[*message_type];
+        if (definition->initialized && *message_storage_size >= definition->message_size && *message_storage_size <= definition->message_size_maximum)
             result = !packet->error_occurred();
     }
     return result;

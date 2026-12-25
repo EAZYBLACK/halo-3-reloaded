@@ -25,16 +25,16 @@ public:
     real_vector3d velocity;
     real_point3d origin;
     void frame_advance(float delta_time);
-    __forceinline void set_should_frame_advance(bool value) { if (value) flags |= 1; else flags &= ~1u; }
-    static __forceinline c_contrail_location *get(long index)
+    __forceinline void set_should_frame_advance(bool should_frame_advance) { if (should_frame_advance) flags |= 1; else flags &= ~1u; }
+    static __forceinline c_contrail_location *get(long datum_index)
     {
         // match: 0x2cb648: unsigned short truncation keeps the second location_index load as lwz + clrlwi; the bare & 0xffff index narrows it to lhz +22
-        return datum_get<c_contrail_location>(g_contrail_location_data, (unsigned short)index);
+        return datum_get<c_contrail_location>(g_contrail_location_data, (unsigned short)datum_index);
     }
     static void dispose_from_map();
-    static void destroy(long index);
-    void add_sibling(long index);
-    static long create(unsigned char type, long parent, const real_matrix4x3 *matrix, unsigned long seed);
+    static void destroy(long datum_index);
+    void add_sibling(long sibling_index);
+    static long create(unsigned char priority, long parent_index, const real_matrix4x3 *matrix, unsigned long random_seed);
 public:
   void submit();
 };

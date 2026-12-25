@@ -58,20 +58,20 @@ s_multiplayer_customized_model_character *get_multiplayer_customized_model_chara
     return result;
 }
 
-void model_customization_get_overrides_for_placement(struct s_player_appearance const * _sym_p0, struct object_placement_data * _sym_p1)
+void model_customization_get_overrides_for_placement(struct s_player_appearance const * appearance, struct object_placement_data * placement_data)
 {
-    s_multiplayer_customized_model_character *model = get_multiplayer_customized_model_character((e_player_model_choice)_sym_p0->player_model_choice);
-    if (model && _sym_p0->player_model_choice >= 0 && (unsigned long)_sym_p0->player_model_choice < 2) {
-        const unsigned char *choices = _sym_p0->model_permutations[_sym_p0->player_model_choice];
+    s_multiplayer_customized_model_character *model = get_multiplayer_customized_model_character((e_player_model_choice)appearance->player_model_choice);
+    if (model && appearance->player_model_choice >= 0 && (unsigned long)appearance->player_model_choice < 2) {
+        const unsigned char *choices = appearance->model_permutations[appearance->player_model_choice];
         for (long region_index = 0; region_index < 4; ++region_index) {
             s_multiplayer_customized_model_region *region_data = &model->customized_areas[region_index];
             if (choices[region_index] < region_data->permutations.count()) {
                 s_multiplayer_customized_model_selection *choice = &region_data->permutations[choices[region_index]];
                 for (long i = 0; i < choice->customized_bits.count(); ++i) {
                     s_model_customization_region *override_data = &choice->customized_bits[i];
-                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].region = override_data->region;
-                    _sym_p1->model_customization_overrides[_sym_p1->model_customization_override_count].permutation = override_data->permutation;
-                    ++_sym_p1->model_customization_override_count;
+                    placement_data->model_customization_overrides[placement_data->model_customization_override_count].region = override_data->region;
+                    placement_data->model_customization_overrides[placement_data->model_customization_override_count].permutation = override_data->permutation;
+                    ++placement_data->model_customization_override_count;
                 }
             }
         }

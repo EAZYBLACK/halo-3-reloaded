@@ -72,11 +72,11 @@ typedef char gui_roster_speaker_size[(sizeof(void *) != 4 || ((sizeof(s_voice_pl
 // @address 0x1d10f0 ?add_element@c_gui_data@@UAAJXZ
 // @address 0x502ca0 ?get_current_item_count_internal@c_gui_roster_data@@MAAJXZ
 // @address 0x502bf8 ??0c_gui_roster_data@@IAA@W4e_controller_index@@@Z
-c_gui_roster_data::c_gui_roster_data(e_controller_index controller_index) :
+c_gui_roster_data::c_gui_roster_data(e_controller_index driving_controller) :
     m_matchmaking_last_known_good_extra_slots_searching(0),
     m_matchmaking_last_known_good_extra_slots_found(0),
     m_player_count(0),
-    m_driving_controller(controller_index),
+    m_driving_controller(driving_controller),
     m_pause_updating(false)
 {
     memset(m_players, 0, sizeof(m_players));
@@ -168,12 +168,12 @@ void c_gui_roster_data::get_column_names(long *const column_names, long *column_
 }
 
 // @address 0x502fc8 ?get_player_identifier_value@c_gui_roster_data@@UAA_NJPAUs_player_identifier@@@Z
-bool c_gui_roster_data::get_player_identifier_value(long element_handle, s_player_identifier *identifier) {
+bool c_gui_roster_data::get_player_identifier_value(long element_handle, s_player_identifier *player_identifier) {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];
         if (row->player_identifier_valid) {
-            *identifier = row->player_identifier;
+            *player_identifier = row->player_identifier;
             result = true;
         }
     }
@@ -181,12 +181,12 @@ bool c_gui_roster_data::get_player_identifier_value(long element_handle, s_playe
 }
 
 // @address 0x503028 ?get_player_configuration_value@c_gui_roster_data@@UAA_NJPAUs_player_configuration@@@Z
-bool c_gui_roster_data::get_player_configuration_value(long element_handle, s_player_configuration *configuration) {
+bool c_gui_roster_data::get_player_configuration_value(long element_handle, s_player_configuration *player_configuration) {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_player_count) {
         s_player_row *row = &m_players[element_handle];
         if (row->player_configuration_valid) {
-            *configuration = row->player_configuration;
+            *player_configuration = row->player_configuration;
             result = true;
         }
     }
@@ -230,7 +230,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             result = true;
             break;
         case _roster_data_column_base_color:
-            *value = row->player_configuration.client.appearance.change_colors[0];
+            *value = row->player_configuration.client.appearance.change_color_index[0];
             result = true;
             break;
         case _roster_data_column_voice:
@@ -680,29 +680,29 @@ static __forceinline bool gui_roster_data_voice_player_away_in_private_chat(long
     return away;
 }
 // @address 0x503548 ?get_voice_for_player@c_gui_roster_data@@SA?AW4e_voice_talking_state@1@W4e_controller_index@@J@Z
-c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player(e_controller_index controller_index, long player_index)
+c_gui_roster_data::e_voice_talking_state c_gui_roster_data::get_voice_for_player(e_controller_index driving_controller_index, long session_player_index)
 {
     e_voice_talking_state voice = _voice_not_talking;
     if (gui_roster_data_voice_get_session() == 1 || gui_roster_data_voice_get_session() == 2) {
         bool communication = false;
-        if (controller_index == 255) {
-            if (voice_any_local_player_can_communicate(player_index)) communication = true;
+        if (driving_controller_index == 255) {
+            if (voice_any_local_player_can_communicate(session_player_index)) communication = true;
         } else {
-            if (controller_index != -1) {
-                if (voice_controller_can_communicate(controller_index, player_index)) communication = true;
+            if (driving_controller_index != -1) {
+                if (voice_controller_can_communicate(driving_controller_index, session_player_index)) communication = true;
             }
         }
         if (communication) {
-            if (gui_roster_data_voice_player_away_in_private_chat(player_index)) voice = _voice_private_chat;
-            if (voice_player_has_voice(player_index)) {
+            if (gui_roster_data_voice_player_away_in_private_chat(session_player_index)) voice = _voice_private_chat;
+            if (voice_player_has_voice(session_player_index)) {
                 if (voice == _voice_not_talking)
-                    voice = voice_player_is_talking(player_index) ? _voice_talking : _voice_state_has_voice;
-                if (controller_index == 255) {
-                    if (voice_any_local_player_muting(player_index)) voice = _voice_muted;
+                    voice = voice_player_is_talking(session_player_index) ? _voice_talking : _voice_state_has_voice;
+                if (driving_controller_index == 255) {
+                    if (voice_any_local_player_muting(session_player_index)) voice = _voice_muted;
                 } else {
-                    if (controller_index != -1) {
-                        long local_player_index = voice_get_controller_player_index(controller_index);
-                        if (local_player_index != -1 && voice_get_mute(local_player_index, player_index)) voice = _voice_muted;
+                    if (driving_controller_index != -1) {
+                        long local_player_index = voice_get_controller_player_index(driving_controller_index);
+                        if (local_player_index != -1 && voice_get_mute(local_player_index, session_player_index)) voice = _voice_muted;
                     }
                 }
             }

@@ -49,9 +49,9 @@ struct s_network_session_peer_properties
 struct s_network_session_peer
 {
     s_transport_secure_address secure_address;
-    e_network_session_peer_state connection_state; // March get_peer_connection_state
-    long peer_version;
-    unsigned long join_start_time;                 // March get_creation_timestamp
+    e_network_session_peer_state peer_connection_state; // March get_peer_connection_state
+    long network_version_number;
+    unsigned long creation_timestamp;                 // March get_creation_timestamp
     s_network_session_peer_properties properties;
     unsigned __int64 party_nonce;                  // March set_peer_party_nonce (before the join nonce)
     unsigned __int64 join_nonce;                   // March set_join_nonce / get_join_nonce

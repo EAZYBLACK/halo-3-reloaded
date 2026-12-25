@@ -41,7 +41,7 @@ unsigned long sound_pitch_range_get_runtime_permutation_flags(const s_cache_file
     if (!sound_class->is_deterministic() && sound_pitch_range_get_permutation_count(range) > 1) {
         unsigned long byte_count = (sound_pitch_range_get_permutation_count(range) + 7u) / 8;
         const void *flag_data = tag_block_get_range_with_size(
-            &g_sound_cache_file_gestalt.data->runtime_permutation_flags, range->internal_first_flag_index / 8, byte_count, 1);
+            &g_sound_cache_file_gestalt.data->encoded_pitch_range_permutation_flags, range->internal_first_flag_index / 8, byte_count, 1);
         memcpy(&flags, flag_data, byte_count);
 #if defined(_XBOX) && !defined(__clang__)
         // The flag bytes hold permutations 0..7 first. A big-endian host copies them into the high bytes and swaps;
@@ -53,7 +53,7 @@ unsigned long sound_pitch_range_get_runtime_permutation_flags(const s_cache_file
 }
 
 void sound_pitch_range_set_runtime_permutation_flags(
-    const s_cache_file_sound_definition *definition, const s_cache_file_sound_pitch_range *range, unsigned long flags)
+    const s_cache_file_sound_definition *definition, const s_cache_file_sound_pitch_range *range, unsigned long permutation_flags)
 {
     sound_globals_reference *reference = global_game_globals->sound_globals.count()
         ? global_game_globals->sound_globals.begin() : 0;
@@ -62,11 +62,11 @@ void sound_pitch_range_set_runtime_permutation_flags(
     if (!sound_class->is_deterministic() && sound_pitch_range_get_permutation_count(range)>1) {
         unsigned long byte_count=(sound_pitch_range_get_permutation_count(range)+7u)/8;
         void *flag_data=tag_block_get_range_with_size(
-            &g_sound_cache_file_gestalt.data->runtime_permutation_flags, range->internal_first_flag_index / 8, byte_count, 1);
+            &g_sound_cache_file_gestalt.data->encoded_pitch_range_permutation_flags, range->internal_first_flag_index / 8, byte_count, 1);
 #if defined(_XBOX) && !defined(__clang__)
-        flags = byte_swap_long(flags);
+        permutation_flags = byte_swap_long(permutation_flags);
 #endif
-        memcpy(flag_data,&flags,byte_count);
+        memcpy(flag_data,&permutation_flags,byte_count);
     }
 }
 
@@ -92,9 +92,9 @@ void cache_file_sound_definitions_initialize_for_new_map() {
  }
 }
 
-const s_platform_sound_playback_definition *sound_definition_try_and_get_platform_playback(s_cache_file_sound_definition *definition)
+const s_platform_sound_playback_definition *sound_definition_try_and_get_platform_playback(s_cache_file_sound_definition *sound)
 {
-    if (definition->custom_playback_index == -1)
+    if (sound->custom_playback_index == -1)
         return 0;
-    return &g_sound_cache_file_gestalt.data->platform_playbacks[definition->custom_playback_index];
+    return &g_sound_cache_file_gestalt.data->custom_playbacks[sound->custom_playback_index];
 }

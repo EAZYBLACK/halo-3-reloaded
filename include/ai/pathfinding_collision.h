@@ -24,7 +24,7 @@ typedef char path_collision_result_size[(sizeof(path_collision_result) == 0x24) 
 struct path_error_info;
 extern "C" bool pathfinding_test_vector(const real_point3d *, c_sector_ref, c_sector_ref,
     const real_vector3d *, float, const path_error_info *, path_collision_result *);
-bool pathfinding_test_line(const real_point3d *point, c_sector_ref sector_ref, const real_point3d *point2, c_sector_ref sector_ref2,
+bool pathfinding_test_line(const real_point3d *start, c_sector_ref start_sector, const real_point3d *end_point, c_sector_ref end_sector,
     const path_error_info *error_info, path_collision_result *result);
 
 struct obstacles;

@@ -109,7 +109,7 @@ struct s_effect_message
     s_effect_message() {}
     s_effect_message(long effect_index, long event_index);
     s_effect_message(long effect_index);
-    s_effect_message(long effect_index, long event_index, unsigned char limit_type);
+    s_effect_message(long effect_index, long event_datum_index, unsigned char priority);
 };
 typedef char effect_message_size[(sizeof(s_effect_message) == 92) ? 1 : -1];
 #endif // EFFECTS_EFFECT_MESSAGE_H

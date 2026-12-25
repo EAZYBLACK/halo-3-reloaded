@@ -17,11 +17,11 @@
 #include "networking/session/network_session_parameter_variant_types.h"
 
 
-bool c_network_session_parameter_map_variant::set(const c_map_variant *variant)
+bool c_network_session_parameter_map_variant::set(const c_map_variant *map_variant)
 {
     bool result = false;
     if (this->set_allowed()) {
-        if (!variant) {
+        if (!map_variant) {
             if (m_data.valid) {
                 m_data.valid = false;
                 memset(&m_data.map_variant, 0, sizeof(m_data.map_variant));
@@ -30,7 +30,7 @@ bool c_network_session_parameter_map_variant::set(const c_map_variant *variant)
             result = true;
         } else {
             m_data.valid = true;
-            if (variant->m_map_variant_version != 12) {
+            if (map_variant->m_map_variant_version != 12) {
                 c_map_variant temporary;
                 e_campaign_id campaign_id;
                 e_map_id map_id;
@@ -41,7 +41,7 @@ bool c_network_session_parameter_map_variant::set(const c_map_variant *variant)
                 m_data.map_variant = temporary;
             } else {
                 c_map_variant *current_variant = &m_data.map_variant;
-                *current_variant = *variant;
+                *current_variant = *map_variant;
                 if (!map_variant_is_valid((const s_map_variant_validation *)current_variant))
                     current_variant->create_default((e_map_id)current_variant->map_id);
             }
@@ -52,52 +52,52 @@ bool c_network_session_parameter_map_variant::set(const c_map_variant *variant)
     return result;
 }
 
-void c_network_session_parameter_map_variant::encode_update(c_bitstream *packet, const s_network_session_parameter_map_variant *data)
+void c_network_session_parameter_map_variant::encode_update(c_bitstream *bitstream, const s_network_session_parameter_map_variant *map_variant)
 {
-    packet->write_bool("map-variant-valid", data->valid);
-    if (data->valid)
-        data->map_variant.encode(packet);
+    bitstream->write_bool("map-variant-valid", map_variant->valid);
+    if (map_variant->valid)
+        map_variant->map_variant.encode(bitstream);
 }
 
 // @address 0x429c08 ?lossy_compare@c_network_session_parameter_map_variant@@AAA_NPAUs_network_session_parameter_map_variant@@0@Z
 bool c_network_session_parameter_map_variant::lossy_compare(
-    s_network_session_parameter_map_variant *data, s_network_session_parameter_map_variant *other)
+    s_network_session_parameter_map_variant *parameter, s_network_session_parameter_map_variant *compare_to)
 {
     // Clear the padding in the validity word before comparing the two maps.
-    unsigned char *const validity_padding = reinterpret_cast<unsigned char *>(data) + sizeof(data->valid);
+    unsigned char *const validity_padding = reinterpret_cast<unsigned char *>(parameter) + sizeof(parameter->valid);
     validity_padding[2] = 0;
     validity_padding[1] = 0;
     validity_padding[0] = 0;
-    return map_variant_lossily_compare_to(&data->map_variant, &other->map_variant);
+    return map_variant_lossily_compare_to(&parameter->map_variant, &compare_to->map_variant);
 }
 
-void c_network_session_parameter_map_variant::encode_change_request(c_bitstream *packet, const s_network_session_parameter_map_variant *data)
+void c_network_session_parameter_map_variant::encode_change_request(c_bitstream *bitstream, const s_network_session_parameter_map_variant *map_variant)
 {
-    encode_update(packet, data);
+    encode_update(bitstream, map_variant);
 }
 
-bool c_network_session_parameter_map_variant::decode_change_request(c_bitstream *packet, s_network_session_parameter_map_variant *data)
+bool c_network_session_parameter_map_variant::decode_change_request(c_bitstream *bitstream, s_network_session_parameter_map_variant *map_variant_out)
 {
-    return decode_update(packet, data);
+    return decode_update(bitstream, map_variant_out);
 }
 
 // @address 0x42a170 ?lossy_compare@c_network_session_parameter_saved_film_game_options@@AAA_NPAUs_network_session_parameter_saved_film_game_options@@0@Z
 bool c_network_session_parameter_saved_film_game_options::lossy_compare(
-    s_network_session_parameter_saved_film_game_options *data, s_network_session_parameter_saved_film_game_options *other)
+    s_network_session_parameter_saved_film_game_options *parameter, s_network_session_parameter_saved_film_game_options *compared_to)
 {
-    return map_variant_lossily_compare_to(&data->options.map_variant, &other->options.map_variant);
+    return map_variant_lossily_compare_to(&parameter->options.map_variant, &compared_to->options.map_variant);
 }
 
 // @address 0x429b48 ?decode_update@c_network_session_parameter_map_variant@@EAA_NPAVc_bitstream@@PAUs_network_session_parameter_map_variant@@@Z
-bool c_network_session_parameter_map_variant::decode_update(c_bitstream *packet, s_network_session_parameter_map_variant *data)
+bool c_network_session_parameter_map_variant::decode_update(c_bitstream *bitstream, s_network_session_parameter_map_variant *map_variant_out)
 {
     bool success = true;
-    data->valid = packet->read_bool("map-variant-valid");
-    if (data->valid)
-        success = success && map_variant_decode(&data->map_variant, packet);
+    map_variant_out->valid = bitstream->read_bool("map-variant-valid");
+    if (map_variant_out->valid)
+        success = success && map_variant_decode(&map_variant_out->map_variant, bitstream);
     else
-        memset(&data->map_variant, 0, sizeof(data->map_variant));
-    success = success && !packet->error_occurred();
+        memset(&map_variant_out->map_variant, 0, sizeof(map_variant_out->map_variant));
+    success = success && !bitstream->error_occurred();
     return success;
 }
 

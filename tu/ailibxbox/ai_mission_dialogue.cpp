@@ -52,15 +52,15 @@ static __forceinline long ai_mission_dialogue_default_playback()
     return result;
 }
 
-extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, float *p4)
+extern "C" bool mission_dialogue_play_line(long actor_index, long cs_index, bool blocking, long line_name, float *duration_ref)
 {
     bool result = false;
     scenario *scenario_data = global_scenario;
-    if (p4 != 0)
-        *p4 = 0.0f;
+    if (duration_ref != 0)
+        *duration_ref = 0.0f;
     if (scenario_data->ai_mission_dialogue.count > 0)
     {
-        actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), p0);
+        actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
         if (actor->unit_index != -1)
         {
             long tag_index = ((s_tag_reference *)scenario_data->ai_mission_dialogue.address)->index;
@@ -75,7 +75,7 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                     do
                     {
                         mission_dialogue_line *line = &lines[i];
-                        if (line->name == p3)
+                        if (line->name == line_name)
                         {
                             long playback = ai_mission_dialogue_pick(ai_mission_dialogue_default_playback(), line->default_sound_effect_id);
                             unit_datum *object = (unit_datum *)object_get(actor->unit_index);
@@ -99,9 +99,9 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                                             playback = ai_mission_dialogue_pick(playback, variant->sound_effect_id);
                                             if (variant->sound_effect_id != 0 && variant->sound_effect_id != -1)
                                                 playback = variant->sound_effect_id;
-                                            float duration = ai_scripting_play_sound_internal(p0, p1, p2, variant->sound.index, playback, 1.0f, 1.0f);
-                                            if (p4 != 0)
-                                                *p4 = duration;
+                                            float duration = ai_scripting_play_sound_internal(actor_index, cs_index, blocking, variant->sound.index, playback, 1.0f, 1.0f);
+                                            if (duration_ref != 0)
+                                                *duration_ref = duration;
                                             result = true;
                                             break;
                                         }
@@ -123,9 +123,9 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
 // @address 0x1202084 g_scenario_soft_ceilings_globals
 __declspec(thread) unsigned long *g_scenario_soft_ceilings_globals;
 
-void __tls_set_g_scenario_soft_ceilings_allocator(void *allocator)
+void __tls_set_g_scenario_soft_ceilings_allocator(void *new_address)
 {
-    g_scenario_soft_ceilings_globals = (unsigned long *)allocator;
+    g_scenario_soft_ceilings_globals = (unsigned long *)new_address;
 }
 
 mission_dialogue_variant *ai_mission_dialogue_try_and_get_variant(long id, long sub_id, long *out)

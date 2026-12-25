@@ -31,9 +31,9 @@ struct s_depth_of_field {
 private:
   void update_internal(void);
 public:
-  bool get_current_depth_of_field_parameters(const s_observer_depth_of_field *source, float *center,
-      float *inv_scale, float *half_width, float *__restrict value) const;
-  static float get_depth_of_field_blur_sigma(const s_observer_depth_of_field *focus);
+  bool get_current_depth_of_field_parameters(const s_observer_depth_of_field *observer_depth_of_field, float *focus_distance,
+      float *aperture, float *focus_half_width, float *__restrict depth_of_field_blur) const;
+  static float get_depth_of_field_blur_sigma(const s_observer_depth_of_field *observer_depth_of_field);
 };
 
 typedef char depth_of_field_speed_offset[(offsetof(s_depth_of_field, speed) == 4) ? 1 : -1];

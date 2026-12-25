@@ -21,23 +21,23 @@ struct s_havok_globals
     __declspec(align(8)) char base_system_object[sizeof(phys_thread_memory)];
 #ifdef HALO3_64BIT
     __declspec(align(8)) char thread_memory[sizeof(phys_thread_memory)];
-    __declspec(align(8)) char monitor_stream[sizeof(phys_monitor_stream)];
+    __declspec(align(8)) char render_monitor_stream_buffer[sizeof(phys_monitor_stream)];
 #else
     char thread_memory[816];
-    char monitor_stream[20];
+    char render_monitor_stream_buffer[20];
 #endif
-    __declspec(align(16)) char scratch[65536];
-    char monitor_streams[1][sizeof(phys_monitor_stream)];
-    long monitor_stream_count;
+    __declspec(align(16)) char render_thread_memory_stack[65536];
+    char thread_monitor_stream_buffer[1][sizeof(phys_monitor_stream)];
+    long thread_monitor_stream_buffer_count;
 #ifdef HALO3_64BIT
-    __declspec(align(8)) char cached_dispatcher[sizeof(phys_dispatcher)];
+    __declspec(align(8)) char collision_dispatcher_buffer[sizeof(phys_dispatcher)];
 #else
-    char cached_dispatcher[7440];
+    char collision_dispatcher_buffer[7440];
 #endif
-    bool dispatcher_initialized;
+    bool collision_dispatcher_buffer_initialized;
 };
 typedef char havok_base_system_object_offset[(sizeof(void *) != 4 || ((offsetof(s_havok_globals, base_system_object) == 0x58))) ? 1 : -1];
 typedef char havok_thread_memory_offset[(sizeof(void *) != 4 || ((offsetof(s_havok_globals, thread_memory) == 0x388))) ? 1 : -1];
-typedef char havok_scratch_offset[(sizeof(void *) != 4 || ((offsetof(s_havok_globals, scratch) == 0x6d0))) ? 1 : -1];
+typedef char havok_render_thread_memory_stack_offset[(sizeof(void *) != 4 || ((offsetof(s_havok_globals, render_thread_memory_stack) == 0x6d0))) ? 1 : -1];
 extern "C" s_havok_globals g_havok_globals;
 #endif

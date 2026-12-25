@@ -62,7 +62,7 @@ extern "C" void loading_get_campaign_map(int *campaign_id, int *map_id)
     }
 }
 // @address 0x200220 get_next_scenario_path
-char *get_next_scenario_path(char *path,long path_size)
+char *get_next_scenario_path(char *path,long maximum_characters)
 {
     const game_options *options = &tls_game_globals()->options;
     path[0] = 0;
@@ -98,7 +98,7 @@ static __forceinline void main_loading_action_set(s_main_loading_action *action,
     action->map_name[255] = 0;
 }
 // @address 0x2002d0 main_loading_get_action
-extern "C" bool main_loading_get_action(s_main_loading_action *action)
+extern "C" bool main_loading_get_action(s_main_loading_action *out_action)
 {
     scenario *current = global_scenario;
     bool has_scenario = current != 0;
@@ -174,20 +174,20 @@ extern "C" bool main_loading_get_action(s_main_loading_action *action)
         if (map_name[0] != 0)
             main_loading_action_set(&result, map_name, _cache_file_load_action_precache_level);
     }
-    if (action)
-        *action = result;
+    if (out_action)
+        *out_action = result;
     return true;
 }
 // @rdata 0x8202496c k_loading_progress_epsilon
 static const float k_loading_progress_epsilon = 0.0001f;
 
-void loading_basic_progress_update_size(unsigned int units)
+void loading_basic_progress_update_size(unsigned int bytes_remaining)
 {
     if (!loading_globals.visible) return;
     if ((unsigned long)loading_globals.stage > 2) return;
     float weight[3][2] = { {0.0f, 8388608.0f}, {8388608.0f, 16777216.0f}, {8388608.0f, 16777216.0f} };
     float maximum = loading_globals.maximum[loading_globals.stage];
-    float value = (float)units;
+    float value = (float)bytes_remaining;
     loading_globals.maximum[loading_globals.stage] = value > maximum ? value : maximum;
     loading_globals.current[loading_globals.stage] = value;
     float total = 0.0f;
@@ -204,14 +204,14 @@ void loading_basic_progress_update_size(unsigned int units)
     loading_globals.progress = 0.0f;
 }
 // @address 0x200650 main_load_map_with_insertion_point
-extern "C" long main_load_map_with_insertion_point(short progress,const char *path,long type)
+extern "C" long main_load_map_with_insertion_point(short campaign_insertion_point_index,const char *map_name,long map_load_type)
 {
     long result = 1;
-    long state = cache_files_get_file_status(path);
+    long state = cache_files_get_file_status(map_name);
     if (state != 3 && state != 4) {
         bool full = false;
         long level;
-        switch (type) {
+        switch (map_load_type) {
         case 0:
             level = 0;
             break;
@@ -223,45 +223,45 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
             full = true;
             break;
         }
-        long cached = cache_files_get_current_load_action(path);
+        long cached = cache_files_get_current_load_action(map_name);
         if (cached == -1)
-            cached = cache_files_get_pending_load_action(path);
+            cached = cache_files_get_pending_load_action(map_name);
         if (cached < level)
-            cache_files_copy_map(path,level);
+            cache_files_copy_map(map_name,level);
         if (full) {
-            long total = cache_files_individual_map_size(path);
+            long total = cache_files_individual_map_size(map_name);
             if (loading_globals.visible) {
                 loading_globals.stage = 0;
                 loading_basic_progress_update_size((unsigned int)total);
             }
             float one = 1.0f;
             do {
-                float done_fraction = cache_files_individual_map_progress(path);
+                float done_fraction = cache_files_individual_map_progress(map_name);
                 float remain = one - done_fraction;
-                unsigned int done = (unsigned int)cache_files_individual_map_size(path);
+                unsigned int done = (unsigned int)cache_files_individual_map_size(map_name);
                 loading_basic_progress_update_size((unsigned int)((float)done * remain));
                 main_loading_idle();
-                state = cache_files_get_file_status(path);
+                state = cache_files_get_file_status(map_name);
                 if (state == 0)
-                    cache_files_copy_map(path,level);
+                    cache_files_copy_map(map_name,level);
                 cache_files_copy_do_work();
                 SwitchToThread();
                 main_loop_pregame();
-                state = cache_files_get_file_status(path);
+                state = cache_files_get_file_status(map_name);
             } while (state == 2 || state == 1 || state == 0);
             if (loading_globals.visible) {
                 loading_basic_progress_update_size(0);
                 loading_globals.stage = (unsigned long)-1;
             }
-            state = cache_files_get_file_status(path);
+            state = cache_files_get_file_status(map_name);
         }
     }
-    if (type == 2) {
+    if (map_load_type == 2) {
         if (state == 4)
             result = 0;
     }
-    else if (type == 1 && g_resource_runtime_manager.m_live_object != 0) {
-        cache_file_tag_resource_runtime_manager_start_prefetching_map((s_cache_files_windows_load_status *)g_resource_runtime_manager.m_live_object,progress,path);
+    else if (map_load_type == 1 && g_resource_runtime_manager.m_live_object != 0) {
+        cache_file_tag_resource_runtime_manager_start_prefetching_map((s_cache_files_windows_load_status *)g_resource_runtime_manager.m_live_object,campaign_insertion_point_index,map_name);
     }
     return result;
 }
@@ -280,10 +280,10 @@ static __forceinline unsigned char loading_resources_loaded(c_cache_file_tag_res
     return result;
 }
 // @address 0x200838 main_load_map_status_with_insertion_point
-extern "C" long main_load_map_status_with_insertion_point(short map_index, const char *path)
+extern "C" long main_load_map_status_with_insertion_point(short campaign_insertion_point_index, const char *map_name)
 {
     long result;
-    switch (cache_files_get_file_status(path)) {
+    switch (cache_files_get_file_status(map_name)) {
     case 0:
         result = 0;
         break;
@@ -304,7 +304,7 @@ extern "C" long main_load_map_status_with_insertion_point(short map_index, const
     if (game_in_progress_inline() && result == 3) {
         unsigned char loaded = true;
         if (g_resource_runtime_manager.m_live_object)
-            loaded = loading_resources_loaded(g_resource_runtime_manager.m_live_object, map_index, path);
+            loaded = loading_resources_loaded(g_resource_runtime_manager.m_live_object, campaign_insertion_point_index, map_name);
         result = (loaded != 0) + 2;
     }
     return result;

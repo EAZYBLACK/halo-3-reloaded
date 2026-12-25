@@ -20,8 +20,8 @@ public:
         c_gui_screen_widget(name),
         m_histogram_downloader(),
         m_statistics_downloader(),
-        m_histogram_hopper(NONE),
-        m_histogram_loaded(false)
+        m_current_hopper_id(NONE),
+        m_histogram_download_completed(false)
     {
     }
     virtual void initialize();
@@ -29,23 +29,23 @@ public:
     virtual void dispose();
     virtual c_gui_bitmap_widget *create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition);
     virtual void update(unsigned long current_milliseconds);
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
 
     __forceinline const s_matchmaking_single_hopper_statistics *get_hopper_statistics()
     {
         const s_matchmaking_single_hopper_statistics *statistics = 0;
-        if (m_hopper_identifier != 0xffff && m_hopper_identifier == network_squad_session_get_hopper())
+        if (m_statistics_current_hopper_id != 0xffff && m_statistics_current_hopper_id == network_squad_session_get_hopper())
             statistics = &m_hopper_statistics;
         return statistics;
     }
 
     c_http_stored_buffer_downloader<0x19000> m_histogram_downloader;
     c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_statistics_downloader;
-    unsigned short m_hopper_identifier;
+    unsigned short m_statistics_current_hopper_id;
 
     s_matchmaking_single_hopper_statistics m_hopper_statistics;
-    unsigned short m_histogram_hopper;
-    bool m_histogram_loaded;
+    unsigned short m_current_hopper_id;
+    bool m_histogram_download_completed;
 private:
     void update_choices();
     void update_histogram();
@@ -54,8 +54,8 @@ private:
 typedef char advanced_options_statistics_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_statistics_downloader) == 0x1b118))) ? 1 : -1];
 typedef char advanced_options_hopper_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_hopper_identifier) == 0x1c158))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_statistics_current_hopper_id) == 0x1c158))) ? 1 : -1];
 typedef char advanced_options_histogram_hopper_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_histogram_hopper) == 0x1c164))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_screen_matchmaking_advanced_options, m_current_hopper_id) == 0x1c164))) ? 1 : -1];
 
 #endif // INTERFACE_GUI_SCREENS_PREGAME_LOBBY_ADVANCED_SCREEN_GUI_SCREEN_MATCHMAKING_ADVANCED_OPTIONS_H

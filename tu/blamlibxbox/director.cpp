@@ -123,12 +123,12 @@ struct s_director_zero_facing { float unused; real_euler_angles2d facing; };
 #include "game/player_control_types.h"
 
 // Find the next set bit among the four mask bits; -1 starts at the first bit.
-long player_mapping_get_next_output_user(long player_index, long previous_output_user)
+long player_mapping_get_next_output_user(long player_index, long user_index)
 {
   long result = -1;
   unsigned char mask = (*(s_player_mapping_globals **)&player_mapping_globals)->player_output_user_mapping.player_output_user_mapping[datum_index_to_absolute_index(player_index)];
   if (mask) {
-    long first_output_user = previous_output_user == -1 ? 0 : previous_output_user + 1;
+    long first_output_user = user_index == -1 ? 0 : user_index + 1;
     for (long output_user = first_output_user; output_user < 4; output_user++) {
       if ((1 << output_user) & mask) {
         result = output_user;
@@ -200,7 +200,7 @@ bool c_director::player_switch_gui_destroy()
     long controller_index = controller_index_from_user_index(m_user_index);
     bool result = false;
     if (controller_index != -1) {
-        c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(((e_window_index *)g_controller_globals.controller_windows)[controller_index]);
+        c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(((e_window_index *)g_controller_globals.in_use_controller_game_window_indices)[controller_index]);
         if (screen) {
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
             result = true;
@@ -210,9 +210,9 @@ bool c_director::player_switch_gui_destroy()
 }
 
 // 0x2026e0
-void c_camera::set_target(long target)
+void c_camera::set_target(long object_index)
 {
-    m_target_object_index = target;
+    m_target_object_index = object_index;
 }
 
 // @address 0x2a9df8 ?handle_deleted_object@c_camera@@UAAXJ@Z
@@ -276,9 +276,9 @@ void camera_globals_initialize_from_tags(void)
 // @address 0x120201c g_hue_saturation_control_in_gamestate
 __declspec(thread) c_hue_saturation_control *g_hue_saturation_control_in_gamestate;
 
-void __tls_set_g_hue_saturation_control_allocator(void *allocator)
+void __tls_set_g_hue_saturation_control_allocator(void *new_address)
 {
-    g_hue_saturation_control_in_gamestate = static_cast<c_hue_saturation_control *>(allocator);
+    g_hue_saturation_control_in_gamestate = static_cast<c_hue_saturation_control *>(new_address);
 }
 
 // @address 0x120205c g_director_camera_scripted
@@ -569,7 +569,7 @@ __forceinline c_authored_camera::c_authored_camera(long user_index)
     m_last_zoomed = false;
 }
 
-bool c_director::set_camera_mode_internal(e_camera_mode camera_mode, float blend, bool force)
+bool c_director::set_camera_mode_internal(e_camera_mode camera_mode, float interpolation_time, bool force)
 {
     bool changed = camera_mode != ((c_camera *)&this->m_camera)->get_type();
     c_camera *camera = (c_camera *)&this->m_camera;
@@ -633,7 +633,7 @@ bool c_director::set_camera_mode_internal(e_camera_mode camera_mode, float blend
             // match: 0x211dd8: unreachable hint omits dead branch check
             __assume(0);
         }
-        this->m_change_camera_pause = blend;
+        this->m_change_camera_pause = interpolation_time;
     }
     int screen = director_get_effective_perspective(this);
     if (g_director_globals->director_info[this->m_user_index].perspective != screen
@@ -802,8 +802,8 @@ static __forceinline e_director_mode get_director_mode(c_director *director)
 }
 
 // @address 0x212a50 ?player_get_next_player_with_a_unit@c_director@@SAJJJJJ_N00PAJ@Z
-long c_director::player_get_next_player_with_a_unit(long reference_player_index, long current_player_index,
-    long preferred_player_index, long direction, bool same_team_only, bool live_unit_only, bool wrap,
+long c_director::player_get_next_player_with_a_unit(long avoid_player_index, long starting_player_index,
+    long always_player_index, long search_direction, bool match_team, bool match_alive_unit, bool allow_wrapping,
     long *out_unit_index)
 {
     long result = -1;
@@ -812,8 +812,8 @@ long c_director::player_get_next_player_with_a_unit(long reference_player_index,
     long count = 0;
     long match_index = -1;
 
-    if (same_team_only) {
-        long reference = current_player_index == -1 ? reference_player_index : current_player_index;
+    if (match_team) {
+        long reference = starting_player_index == -1 ? avoid_player_index : starting_player_index;
         if (reference != -1)
             team_index = player_get_team_index((unsigned int)reference);
     }
@@ -839,17 +839,17 @@ long c_director::player_get_next_player_with_a_unit(long reference_player_index,
 #endif
                 unsigned short object_flags = ((const biped_datum *)header->datum)->biped.flags;
                 if (header->object_type != 0 || (bool)((object_flags >> 4) & 1) == 0) {
-                    if (player_index == preferred_player_index)
+                    if (player_index == always_player_index)
                         accept = true;
-                    else if (player_index != reference_player_index && (!live_unit_only || unit_index != -1) &&
-                        (!same_team_only || player_get_team_index((unsigned int)player_index) == team_index))
+                    else if (player_index != avoid_player_index && (!match_alive_unit || unit_index != -1) &&
+                        (!match_team || player_get_team_index((unsigned int)player_index) == team_index))
                         accept = true;
                 }
             }
-            if (player_index == current_player_index) {
-                if (direction < 0)
+            if (player_index == starting_player_index) {
+                if (search_direction < 0)
                     match_index = count - 1;
-                else if (direction > 0)
+                else if (search_direction > 0)
                     match_index = count + (accept ? 1 : 0);
                 else
                     match_index = count;
@@ -863,8 +863,8 @@ long c_director::player_get_next_player_with_a_unit(long reference_player_index,
         } while (iterator.next());
     }
     if (match_index == -1)
-        match_index = direction > 0 ? 0 : count - 1;
-    if (wrap) {
+        match_index = search_direction > 0 ? 0 : count - 1;
+    if (allow_wrapping) {
         if (match_index < 0)
             match_index = count - 1;
         else if (match_index >= count)
@@ -943,14 +943,14 @@ static __forceinline s_cinematic_object *cinematic_new_object_entry(long index)
 }
 
 // @address 0x251e70 ?cinematic_object_create_cinematic_anchor@@YAXPBDJ@Z
-void cinematic_object_create_cinematic_anchor(const char *name, long flag_index)
+void cinematic_object_create_cinematic_anchor(const char *object_name, long cutscene_flag_index)
 {
-    if (flag_index != -1) {
-        scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[flag_index];
+    if (cutscene_flag_index != -1) {
+        scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[cutscene_flag_index];
         s_game_globals *globals =
             (s_game_globals *)global_tag_instances[datum_index_to_absolute_index(global_scenario_game_globals_index)].definition;
         s_tag_reference *camera = globals->cinematics_globals.s_tag_block::count ? (s_tag_reference *)globals->cinematics_globals.address : 0;
-        long object_index = cinematic_object_create(name, 0, camera->index, (e_scene_object_type)'scen');
+        long object_index = cinematic_object_create(object_name, 0, camera->index, (e_scene_object_type)'scen');
         if (object_index != -1 && cinematic_new_object_entry(object_index)->object_index != -1) {
             real_vector3d forward;
             real_vector3d up;

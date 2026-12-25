@@ -24,7 +24,7 @@ public:
     virtual void decode(c_bitstream *packet);
     virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
     virtual long get_score_to_win_round() const;
-    virtual void custom_team_score_stats(long team_index, long first_value, long last_value) const;
+    virtual void custom_team_score_stats(long team_index, long old_score, long new_score) const;
     void set(const c_game_engine_oddball_variant *variant);
     void set(const s_game_engine_oddball_variant_definition *definition);
 

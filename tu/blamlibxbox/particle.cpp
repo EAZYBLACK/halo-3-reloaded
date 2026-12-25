@@ -92,26 +92,26 @@ static __forceinline float light_volume_real_random(unsigned long *seed)
 
 
 // @address 0x156308 ?light_volume_location_create@@YAJEJPAUs_light_volume_spawn_parameters@@J@Z
-long light_volume_location_create(unsigned char type, long system_index, s_light_volume_spawn_parameters *spawn, long seed)
+long light_volume_location_create(unsigned char priority, long parent_index, s_light_volume_spawn_parameters *matrix, long random_seed)
 {
     long result = -1;
     if ((unsigned long)(g_light_volume_location_data->actual_count + 1) <=
-        effect_globals->component_holdbacks[_effect_holdback_type_light_volume_location].holdbacks[type].m_budget) {
+        effect_globals->component_holdbacks[_effect_holdback_type_light_volume_location].holdbacks[priority].m_budget) {
         long location_index = datum_new(g_light_volume_location_data);
         c_light_volume *previous = 0;
         long i = 0;
         c_light_volume_location *location = &((c_light_volume_location *)g_light_volume_location_data->data)[(unsigned short)location_index];
         location->m_next_sibling_index = -1;
-        location->m_parent_system_index = system_index;
+        location->m_parent_system_index = parent_index;
         location->m_first_light_volume_index = -1;
-        location->m_origin = spawn->matrix.position;
-        location->m_direction = spawn->matrix.forward;
+        location->m_origin = matrix->matrix.position;
+        location->m_direction = matrix->matrix.forward;
         c_light_volume_system_definition *definition = (c_light_volume_system_definition *)
             global_tag_instances[datum_index_to_absolute_index(((c_light_volume_system *)
-                ((s_data_array *)g_light_volume_system_data)->data)[(unsigned short)system_index].m_definition_index)].definition;
+                ((s_data_array *)g_light_volume_system_data)->data)[(unsigned short)parent_index].m_definition_index)].definition;
         if (definition->m_light_volumes.count() > 0) {
             do {
-                long light_volume_index = light_volume_create(type, location_index, i, seed);
+                long light_volume_index = light_volume_create(priority, location_index, i, random_seed);
                 if (light_volume_index != -1) {
                     if (previous)
                         previous->m_next_sibling_index = light_volume_index;
@@ -122,49 +122,49 @@ long light_volume_location_create(unsigned char type, long system_index, s_light
                 ++i;
             } while (i < definition->m_light_volumes.count());
         }
-        g_light_volume_location_last_allocation_succeeded[type] = true;
+        g_light_volume_location_last_allocation_succeeded[priority] = true;
         result = location_index;
     } else {
-        g_light_volume_location_last_allocation_succeeded[type] = false;
+        g_light_volume_location_last_allocation_succeeded[priority] = false;
     }
     return result;
 }
 
 // @address 0x1564a8 ?light_volume_create@@YAJEJJK@Z
-long light_volume_create(unsigned char type, long location, long definition, unsigned long seed)
+long light_volume_create(unsigned char priority, long parent_index, long definition_block_index, unsigned long random_seed)
 {
     long result = -1;
     if (((s_data_array *)g_light_volume_data)->actual_count + 1 <=
-        effect_globals->component_holdbacks[_effect_holdback_type_light_volume].holdbacks[type].m_budget) {
+        effect_globals->component_holdbacks[_effect_holdback_type_light_volume].holdbacks[priority].m_budget) {
         long index = datum_new((s_data_array *)g_light_volume_data);
         c_light_volume *light_volume = light_volume_get(index);
-        light_volume->m_parent_location_index = location;
+        light_volume->m_parent_location_index = parent_index;
         light_volume->m_next_sibling_index = -1;
-        light_volume->m_definition_block_index = definition;
+        light_volume->m_definition_block_index = definition_block_index;
         light_volume->m_flags = 0;
         light_volume_set_uninitialized(&light_volume->m_length);
         light_volume_set_uninitialized(&light_volume->m_offset);
         light_volume_set_uninitialized(&light_volume->m_profile_density);
         light_volume_set_uninitialized(&light_volume->m_profile_length);
-        light_volume->m_random_seed_starter = seed;
+        light_volume->m_random_seed_starter = random_seed;
         for (long i = 0; i < 2; ++i)
             light_volume->m_random_seed[i] = light_volume_real_random(&light_volume->m_random_seed_starter);
-        light_volume->m_light_volume_gpu_index = light_volume_gpu_create(type, index);
+        light_volume->m_light_volume_gpu_index = light_volume_gpu_create(priority, index);
         if (light_volume->m_light_volume_gpu_index == -1) {
             light_volume_destroy(index);
             index = -1;
         }
-        g_light_volume_last_allocation_succeeded[type] = true;
+        g_light_volume_last_allocation_succeeded[priority] = true;
         result = index;
     } else {
-        g_light_volume_last_allocation_succeeded[type] = false;
+        g_light_volume_last_allocation_succeeded[priority] = false;
     }
     return result;
 }
 
-void __tls_set_g_light_volume_system_allocator(void *object)
+void __tls_set_g_light_volume_system_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_light_volume_system_data, (s_data_array *)new_address);
 }
 
 
@@ -187,49 +187,49 @@ extern "C" void light_volume_system_initialize_for_map(void)
 // differ only in the layout index, the update callback and the handle.
 
 // @address 0x2cbf60 __tls_set_g_light_volume_location_allocator
-void __tls_set_g_light_volume_location_allocator(void *object)
+void __tls_set_g_light_volume_location_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&g_light_volume_location_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_light_volume_location_data, (s_data_array *)new_address);
 }
 
 // @address 0x2cbf78 light_volume_location_destroy
-extern "C" void light_volume_location_destroy(int index)
+extern "C" void light_volume_location_destroy(int datum_index)
 {
     c_light_volume_location *datum =
-        datum_get<c_light_volume_location>(g_light_volume_location_data, index);
+        datum_get<c_light_volume_location>(g_light_volume_location_data, datum_index);
 
     if (datum->m_first_light_volume_index != -1)
         light_volume_destroy(datum->m_first_light_volume_index);
     if (datum->m_next_sibling_index != -1)
         light_volume_location_destroy(datum->m_next_sibling_index);
-    ::datum_delete((s_data_array *)g_light_volume_location_data, index);
+    ::datum_delete((s_data_array *)g_light_volume_location_data, datum_index);
 }
 
 // @address 0x2cbfd8 light_volume_location_add_sibling
-void light_volume_location_add_sibling(c_light_volume_location *node, int value)
+void light_volume_location_add_sibling(c_light_volume_location *node, int sibling_index)
 {
     while (node->m_next_sibling_index != -1)
         node = &((c_light_volume_location *)g_light_volume_location_data->data)
             [datum_index_to_absolute_index(node->m_next_sibling_index)];
-    node->m_next_sibling_index = value;
+    node->m_next_sibling_index = sibling_index;
 }
 
 // @address 0x2cc028 __tls_set_g_light_volume_allocator
-void __tls_set_g_light_volume_allocator(void *object)
+void __tls_set_g_light_volume_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&g_light_volume_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_light_volume_data, (s_data_array *)new_address);
 }
 
 // @address 0x2cc040 light_volume_destroy
-void light_volume_destroy(int index)
+void light_volume_destroy(int datum_index)
 {
-    c_light_volume *light_volume = light_volume_get(index);
+    c_light_volume *light_volume = light_volume_get(datum_index);
 
     if (light_volume->m_light_volume_gpu_index != -1)
         light_volume_gpu_destroy(light_volume->m_light_volume_gpu_index);
     if (light_volume->m_next_sibling_index != -1)
         light_volume_destroy(light_volume->m_next_sibling_index);
-    ::datum_delete((s_data_array *)g_light_volume_data, index);
+    ::datum_delete((s_data_array *)g_light_volume_data, datum_index);
 }
 
 // The owning unit still exports the legacy C entry point.
@@ -258,32 +258,32 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 class c_particle;
 
 // @address 0x1594e8 effect_new_attached_from_particle
-extern "C" void effect_new_attached_from_particle(c_tag_index owner_index, long definition_index, unsigned char flags_a, unsigned char flags_b,
-    const real_point3d *position, const real_vector3d *direction, const real_vector3d *velocity,
-    float scale_a, float scale_b, const unsigned short *bounds)
+extern "C" void effect_new_attached_from_particle(c_tag_index definition_index, long particle_datum_index, unsigned char scale_a_index, unsigned char scale_b_index,
+    const real_point3d *position, const real_vector3d *forward, const real_vector3d *normal,
+    float scale_a, float scale_b, const unsigned short *location)
 {
     s_effect_pool_node *node = (s_effect_pool_node *)InterlockedPopEntrySList(&g_effect_reverse_event_queue.free_list);
     __lwsync();
     if (node != 0) {
         effects_async_payload *payload = &node->creation;
-        node->definition_index = owner_index;
+        node->definition_index = definition_index;
         node->reserved = 0;
         payload->point = *position;
-        payload->forward = *direction;
-        payload->up = *velocity;
+        payload->forward = *forward;
+        payload->up = *normal;
         payload->scale_a = scale_a;
         payload->scale_b = scale_b;
-        payload->object_index = definition_index;
-        payload->lightprobe_slot = flags_a;
-        payload->user_mask = flags_b;
-        payload->location_hint = *(const s_location *)bounds;
+        payload->object_index = particle_datum_index;
+        payload->lightprobe_slot = scale_a_index;
+        payload->user_mask = scale_b_index;
+        payload->location_hint = *(const s_location *)location;
         normalize3d_with_default(&payload->forward, global_down3d);
         __lwsync();
         InterlockedPushEntrySList(&g_effect_reverse_event_queue.pending, node);
     }
 }
 // @address 0x2c9490 ?spawn_sound@c_particle@@ABAXPBUs_particle_attachment@@PBVc_particle_collision_event@@@Z
-void c_particle::spawn_sound(const s_particle_attachment *entry, const c_particle_collision_event *) const
+void c_particle::spawn_sound(const s_particle_attachment *attachment, const c_particle_collision_event *) const
 {
     struct {
         s_sound_location sound;
@@ -298,7 +298,7 @@ void c_particle::spawn_sound(const s_particle_attachment *entry, const c_particl
     scenario_location_from_point(&frame.loc, &frame.sound.position);
     float magnitude = sqrtf(m_velocity.i * m_velocity.i + m_velocity.j * m_velocity.j + m_velocity.k * m_velocity.k) - 0.5f;
     float volume = magnitude > 0.0f ? (magnitude < 1.0f ? magnitude : 1.0f) : 0.0f;
-    unattached_impulse_sound_new(entry->m_tag_reference.index, &frame.sound, volume);
+    unattached_impulse_sound_new(attachment->m_tag_reference.index, &frame.sound, volume);
 }
 
 extern "C" {
@@ -341,32 +341,32 @@ static __forceinline c_global_material_type particle_material_from_index(short i
 }
 
 // @address 0x2c9590 particle_spawn_material_effect
-extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_attachment *source,
-    s_particle_impact_effect *impact, long sweetener_size)
+extern "C" void particle_spawn_material_effect(c_particle *particle, s_particle_attachment *attachment,
+    s_particle_impact_effect *event_info, long sweetener_size)
 {
     s_location location;
     long material_effect_values[7];
     scenario_location_from_point(&location, &particle->m_position);
-    if (impact)
+    if (event_info)
     {
-        short target_material_index = impact->material_type.m_index;
+        short target_material_index = event_info->material_type.m_index;
         float magnitude = sqrtf(particle->m_velocity.j * particle->m_velocity.j + particle->m_velocity.i * particle->m_velocity.i +
             particle->m_velocity.k * particle->m_velocity.k) - 0.5f;
         float intensity = magnitude > 0.0f ? (magnitude < 1.0f ? magnitude : 1.0f) : 0.0f;
-        const real_vector3d *direction = &impact->collision_normal;
-        const real_vector3d *normal = &impact->collision_forward;
-        material_effect_find_effects(false, &impact->collision_point, source->m_tag_reference.index,
+        const real_vector3d *direction = &event_info->collision_normal;
+        const real_vector3d *normal = &event_info->collision_forward;
+        material_effect_find_effects(false, &event_info->collision_point, attachment->m_tag_reference.index,
             k_global_material_type_invalid, particle_material_from_index(target_material_index), true, _material_effect_collision_small,
             (e_sweetener_size)sweetener_size, material_effect_values);
-        material_effect_create_effects(material_effect_values, &impact->collision_point, normal, direction, &location, 0);
-        material_effect_create_sounds(material_effect_values, &impact->collision_point, normal, direction, (const long *)&location, -1, intensity);
+        material_effect_create_effects(material_effect_values, &event_info->collision_point, normal, direction, &location, 0);
+        material_effect_create_sounds(material_effect_values, &event_info->collision_point, normal, direction, (const long *)&location, -1, intensity);
     }
 }
 
 
 // @address 0x2c90f0 particle_play_attachments
-extern "C" void particle_play_attachments(const c_particle *particle, long type, long definition_index,
-    const c_particle_collision_event *collision_event, const c_particle_state_list *state_list)
+extern "C" void particle_play_attachments(const c_particle *particle, long type, long particle_index,
+    const c_particle_collision_event *event_info, const c_particle_state_list *particle_states)
 {
     const s_data_array *emitters = (const s_data_array *)g_particle_emitter_data;
     const s_data_array *locations = (const s_data_array *)g_particle_location_data_array;
@@ -393,19 +393,19 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                 unsigned long group_tag = g_cache_file_globals.tags_header->groups[global_tag_instances[(short)owner].group_index].group_tags[0];
                 if (group_tag != 0x65666665) {
                     if (group_tag != 0x666f6f74) {
-                        particle->spawn_sound(entry, collision_event);
+                        particle->spawn_sound(entry, event_info);
                     } else {
                         particle_spawn_material_effect((c_particle *)particle, (s_particle_attachment *)entry,
-                            (s_particle_impact_effect *)collision_event, !(bool)((def->flags >> 4) & 1) ? -1 : 0);
+                            (s_particle_impact_effect *)event_info, !(bool)((def->flags >> 4) & 1) ? -1 : 0);
                     }
                 } else {
                     const real_point3d *position;
                     const real_vector3d *direction;
                     const real_vector3d *velocity;
-                    if (collision_event) {
-                        position = &collision_event->m_collision_point;
-                        direction = &collision_event->m_collision_forward;
-                        velocity = &collision_event->m_collision_normal;
+                    if (event_info) {
+                        position = &event_info->m_collision_point;
+                        direction = &event_info->m_collision_forward;
+                        velocity = &event_info->m_collision_normal;
                     } else {
                         position = &particle->m_position;
                         direction = &particle->m_velocity;
@@ -415,13 +415,13 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                     float scale_a = zero;
                     float scale_b = zero;
                     if (((1 << flag_a) & 0xffefffff) != 0)
-                        scale_a = state_list->get_state_value(flag_a);
+                        scale_a = particle_states->get_state_value(flag_a);
                     unsigned char flag_b = entry->m_secondary_scale;
                     if (((1 << flag_b) & 0xffefffff) != 0)
-                        scale_b = state_list->get_state_value(flag_b);
+                        scale_b = particle_states->get_state_value(flag_b);
                     long effect_storage;
                     c_tag_index *effect = new (&effect_storage) c_tag_index(owner);
-                    effect_new_attached_from_particle(*effect, definition_index, flag_a, flag_b, position, direction, velocity,
+                    effect_new_attached_from_particle(*effect, particle_index, flag_a, flag_b, position, direction, velocity,
                         scale_a, scale_b, (const unsigned short *)&part->m_location);
                 }
             }

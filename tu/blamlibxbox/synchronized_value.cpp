@@ -3,7 +3,7 @@
 // @address 0x1bc6e0 ?set_bit@c_synchronized_long@@QAAJJ_N@Z
 #include "multithreading/synchronized_value.h"
 
-long c_synchronized_long::set_bit(long bit, bool enabled)
+long c_synchronized_long::set_bit(long bit, bool setting)
 {
-    return enabled ? bitwise_or(1 << bit) : bitwise_and(~(1 << bit));
+    return setting ? bitwise_or(1 << bit) : bitwise_and(~(1 << bit));
 }

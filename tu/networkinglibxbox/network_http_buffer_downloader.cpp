@@ -148,26 +148,26 @@ void c_http_buffer_downloader::update()
     }
 }
 
-long c_http_buffer_downloader::get_data(const char **buffer, long *buffer_size)
+long c_http_buffer_downloader::get_data(const char **out_data, long *out_data_length)
 {
     update();
-    if (buffer)
-        *buffer = 0;
+    if (out_data)
+        *out_data = 0;
     if (m_internal_status == _internal_status_succeeded || m_internal_status == _internal_status_cache_submitting)
     {
-        if (buffer)
-            *buffer = m_download_buffer;
-        if (buffer_size)
-            *buffer_size = m_download_buffer_count;
+        if (out_data)
+            *out_data = m_download_buffer;
+        if (out_data_length)
+            *out_data_length = m_download_buffer_count;
     }
     return get_download_status_from_internal_status(m_internal_status);
 }
 // @address 0x2214f8 ?set_extra_headers@c_http_buffer_downloader@@QAAXPBD@Z
-void c_http_buffer_downloader::set_extra_headers(const char *headers)
+void c_http_buffer_downloader::set_extra_headers(const char *extra_headers)
 {
-    if (headers != 0)
+    if (extra_headers != 0)
     {
-        m_extra_headers.set(headers);
+        m_extra_headers.set(extra_headers);
     }
     else
     {
@@ -435,10 +435,10 @@ static __forceinline void network_http_buffer_downloader_touch_manifest(c_networ
     }
 }
 
-__forceinline void c_http_buffer_downloader::start_cache_submit(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash)
+__forceinline void c_http_buffer_downloader::start_cache_submit(const s_network_storage_cache_key *cache_key, const s_network_http_request_hash *hash)
 {
     m_hash = *hash;
-    if (g_network_storage_cache.add_buffer(key, m_download_buffer, m_download_buffer_count, &m_hash, &m_cache_task_token))
+    if (g_network_storage_cache.add_buffer(cache_key, m_download_buffer, m_download_buffer_count, &m_hash, &m_cache_task_token))
         m_internal_status = _internal_status_cache_submitting;
 }
 

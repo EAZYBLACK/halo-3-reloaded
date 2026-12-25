@@ -66,14 +66,14 @@ void creature_control_clear(s_creature_control_data *data) {
  data->up=*global_up3d;
 }
 
-void creature_set_actively_controlled(long object_index, bool enable)
+void creature_set_actively_controlled(long creature_index, bool actively_controlled)
 {
-  creature_datum *object = (creature_datum *)object_get_and_verify_type(object_index, NONE);
+  creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   bool hidden = TEST_BIT(object->object.damage_flags, 2);
   if (hidden) {
-    enable = false;
+    actively_controlled = false;
   }
-  if (enable) {
+  if (actively_controlled) {
     object->creature.flags |= 1;
   }
   else {
@@ -81,24 +81,24 @@ void creature_set_actively_controlled(long object_index, bool enable)
   }
 }
 
-bool creature_new(long object_index, object_placement_data *placement, bool *out_of_memory)
+bool creature_new(long creature_index, object_placement_data *placement, bool *out_of_memory)
 {
-  creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, NONE);
+  creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
   bool success = true;
   creature->creature.team = -1;
   creature->creature.bank = 0.0f;
-  creature->creature.physics.initialize(object_index);
+  creature->creature.physics.initialize(creature_index);
   creature->creature.m_flags.clear();
   creature->creature.lifetime_ticks = 0;
   creature->creature.destroy_after_death_timer = 0;
   creature_control_clear(&creature->creature.control);
-  success = success && object_has_animation_manager(object_index);
+  success = success && object_has_animation_manager(creature_index);
   if (success) {
     if (placement->ai_state_type != -1) {
       creature->creature.ai_state_type = placement->ai_state_type;
-      success = success && ((unsigned char)::object_header_block_allocate(object_index, 0x174, placement->ai_state_size, placement->ai_state_alignment_bits));
-      creature = (creature_datum *)object_get_and_verify_type(object_index, NONE);
+      success = success && ((unsigned char)::object_header_block_allocate(creature_index, 0x174, placement->ai_state_size, placement->ai_state_alignment_bits));
+      creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
     } else {
       creature->creature.ai_state_type = -1;
     }
@@ -108,9 +108,9 @@ bool creature_new(long object_index, object_placement_data *placement, bool *out
         creature->creature.team = definition->default_team;
       c_motor_program_state *motor = (c_motor_program_state *)((char *)creature + creature->creature.motor_state.offset);
       if (creatures_character_physics_flag_test(definition->physics.flags, 4))
-        motor->set_program(object_index, _motor_program_creature_flying);
+        motor->set_program(creature_index, _motor_program_creature_flying);
       else
-        motor->set_program(object_index, _motor_program_creature_ground);
+        motor->set_program(creature_index, _motor_program_creature_ground);
     } else {
       *out_of_memory = true;
     }
@@ -119,7 +119,7 @@ bool creature_new(long object_index, object_placement_data *placement, bool *out
 }
 
 // @address 0xf4dd0 ?creature_compute_function_value@@YA_NJJJPAMPA_N1@Z
-bool creature_compute_function_value(long creature_index, long function_name, long function_index, float *value, bool *active, bool *deterministic)
+bool creature_compute_function_value(long creature_index, long function_name, long function_owner_definition_index, float *value, bool *active, bool *deterministic)
 {
   bool result = true;
   float zero = k_real_zero;
@@ -171,44 +171,44 @@ extern "C" void creature_cause_attached_damage(long creature_index)
 }
 
 // @address 0x373be8 ?creature_accelerate@@YAXJPBTreal_vector3d@@@Z
-void creature_accelerate(long object_index, union real_vector3d const * acceleration)
+void creature_accelerate(long creature_index, union real_vector3d const * acceleration)
 {
-  creature_datum *object = (creature_datum *)object_get_and_verify_type(object_index, NONE);
+  creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   if ((bool)(_rotl(object->object.physics_flags, 28) & 1))
-    object_in_early_mover_detach(object_index);
-  ::object_set_at_rest(object_index, false);
+    object_in_early_mover_detach(creature_index);
+  ::object_set_at_rest(creature_index, false);
   real_vector3d linear;
-  object_get_velocities(object_index, &linear, 0);
+  object_get_velocities(creature_index, &linear, 0);
   real_vector3d updated;
   add_vectors3d(&linear, acceleration, &updated);
   float x = updated.i;
   float y = updated.j;
   float z = updated.k;
-  ::object_set_velocities_internal(object_index, &updated, 0, false);
-  havok_object_set_velocities(object_index, &updated, 0, true);
+  ::object_set_velocities_internal(creature_index, &updated, 0, false);
+  havok_object_set_velocities(creature_index, &updated, 0, true);
   if (!(x * x + (z * z + y * y) <= 9.999999e-09f)) {
-    ::object_set_at_rest(object_index, false);
-    object_wake(object_index);
-    object_set_requires_motion(object_index);
+    ::object_set_at_rest(creature_index, false);
+    object_wake(creature_index);
+    object_set_requires_motion(creature_index);
   }
 }
 
 
 // @address 0x373d10 ?creature_damage_aftermath_compute@@YAXJJPBUs_damage_data@@PAUs_damage_aftermath_result_data@@@Z
-void creature_damage_aftermath_compute(long creature_index, long damage_flags, const s_damage_data *damage_data, s_damage_aftermath_result_data *result)
+void creature_damage_aftermath_compute(long creature_index, long being_damaged_flags, const s_damage_data *damage_data, s_damage_aftermath_result_data *result_data)
 {
   creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
-  if (TEST_BIT(damage_flags, 0))
+  if (TEST_BIT(being_damaged_flags, 0))
   {
     const _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
-    float lower = definition->destroy_after_death_time_lower;
-    float upper = definition->destroy_after_death_time_upper;
+    float lower = definition->destroy_after_death_timer_min;
+    float upper = definition->destroy_after_death_timer_max;
     if ((lower > upper ? lower : upper) > 0.0f)
       creature->creature.destroy_after_death_timer = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), lower, upper));
     if (creature->creature.ai_state_type != -1)
     {
-      const s_damage_effect_definition *damage_effect = TAG_GET('jpt!', const s_damage_effect_definition, result->damage_definition_index);
-      long damage_owner = result->damage_owner_object_index;
+      const s_damage_effect_definition *damage_effect = TAG_GET('jpt!', const s_damage_effect_definition, result_data->damage_definition_index);
+      long damage_owner = result_data->damage_owner_object_index;
       short damage_type = damage_effect->damage.category;
       switch (((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.ai_state_type)
       {
@@ -261,16 +261,16 @@ bool creature_update(long creature_index)
     }
     if (creature->object.parent_object_index != -1)
     {
-      if (--creature->creature.attached_damage_delay_ticks == 0)
+      if (--creature->creature.attached_damage_timer == 0)
       {
         creature_cause_attached_damage(creature_index);
-        creature->creature.attached_damage_delay_ticks = (signed char)game_seconds_to_ticks_round(0.2f);
+        creature->creature.attached_damage_timer = (signed char)game_seconds_to_ticks_round(0.2f);
       }
       result = true;
     }
     else
     {
-      creature->creature.attached_damage_delay_ticks = -1;
+      creature->creature.attached_damage_timer = -1;
     }
     if (creature->creature.attached_cooldown_timer > 0)
       creature->creature.attached_cooldown_timer--;
@@ -410,7 +410,7 @@ bool creature_try_to_impact(long creature_index)
         real_vector3d_build_axes_from_vectors(&forward, &creature->object.up, &forward, &left, &up);
         object_set_position_direct(creature_index, &impact_point, &forward, &up, &impact_location, false);
         object_attach_to_node_with_type(impact_object_index, creature_index, impact_node_index);
-        creature->creature.attached_damage_delay_ticks = (signed char)(long)(0.2f * (float)tls_game_time_globals()->tick_rate + 0.5f);
+        creature->creature.attached_damage_timer = (signed char)(long)(0.2f * (float)tls_game_time_globals()->tick_rate + 0.5f);
       }
     }
     else

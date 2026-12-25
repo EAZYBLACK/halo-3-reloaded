@@ -137,8 +137,8 @@ public:
     void set(const s_game_engine_map_override_options_definition *definition, bool force);
     long get_weapon_set() const;
     long get_vehicle_set() const;
-    void set_weapon_set_absolute_index(short index);
-    void set_vehicle_set_absolute_index(short index);
+    void set_weapon_set_absolute_index(short weapon_set_absolute_index);
+    void set_vehicle_set_absolute_index(short vehicle_set_absolute_index);
     enum e_game_engine_map_override_option_flags
     {
         _game_engine_map_override_option_grenades_on_map = 0,
@@ -197,7 +197,7 @@ public:
     // Copies another variant's settings into this variant.
     void set(const c_game_engine_base_variant *variant);
     void set(const s_game_engine_base_variant_definition *definition, bool force);
-    void get_game_engine_name(c_static_wchar_string<1024> *name) const;
+    void get_game_engine_name(c_static_wchar_string<1024> *buffer) const;
     void get_game_engine_description(c_static_wchar_string<1024> *description) const;
     const wchar_t *get_name() const { return m_metadata.display_name; }
     // The metadata stores the description as UTF-8 text.

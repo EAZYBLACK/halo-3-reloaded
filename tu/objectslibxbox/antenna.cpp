@@ -136,12 +136,12 @@ static __forceinline void antenna_initialize_vertex(antenna_vertex_datum *vertex
 }
 
 // @address 0x37d440 ?antenna_new@@YAJJJPAUreal_matrix4x3@@@Z
-long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix)
+long antenna_new(long antenna_definition_index, long object_index, real_matrix4x3 *unattached_matrix)
 {
     long index = -1;
-    if (tag_index != -1 && object_index != -1)
+    if (antenna_definition_index != -1 && object_index != -1)
     {
-        antenna_definition *definition = (antenna_definition *)tag_get(NONE, tag_index);
+        antenna_definition *definition = (antenna_definition *)tag_get(NONE, antenna_definition_index);
         index = datum_new(g_antenna_data);
         if (index != -1)
         {
@@ -149,7 +149,7 @@ long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix)
             antenna_datum *antenna = datum_get<antenna_datum>(data, index);
             antenna->first_update = true;
             antenna->invalid = definition->vertex_count < 2;
-            antenna->definition_index = tag_index;
+            antenna->definition_index = antenna_definition_index;
             antenna->object_index = object_index;
             antenna->last_attachment_location.y = 0.0f;
             antenna->last_attachment_location.x = 0.0f;
@@ -173,29 +173,29 @@ long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix)
 
 
 // @address 0x37d9e8 ?antenna_update_attachment@@YAXPAUantenna_datum@@PAUantenna_definition@@PAUs_location@@PATreal_point3d@@PATreal_vector3d@@@Z
-void antenna_update_attachment(antenna_datum *datum, antenna_definition *definition,
-    s_location *location, real_point3d *point, real_vector3d *vector)
+void antenna_update_attachment(antenna_datum *antenna, antenna_definition *definition,
+    s_location *attachment_location, real_point3d *attachment_point, real_vector3d *attachment_vector)
 {
     object_marker marker;
-    internal_object_get_markers_by_string_id(datum->object_index, definition->attachment_marker_id, &marker, 1, false);
-    *point = marker.matrix.position;
-    *vector = marker.matrix.forward;
-    scenario_location_from_point(location, &marker.matrix.position);
+    internal_object_get_markers_by_string_id(antenna->object_index, definition->attachment_marker_id, &marker, 1, false);
+    *attachment_point = marker.matrix.position;
+    *attachment_vector = marker.matrix.forward;
+    scenario_location_from_point(attachment_location, &marker.matrix.position);
     real_vector3d delta;
-    delta.i = point->x - datum->last_attachment_location.x;
-    delta.j = point->y - datum->last_attachment_location.y;
-    delta.k = point->z - datum->last_attachment_location.z;
+    delta.i = attachment_point->x - antenna->last_attachment_location.x;
+    delta.j = attachment_point->y - antenna->last_attachment_location.y;
+    delta.k = attachment_point->z - antenna->last_attachment_location.z;
     if (fabsf(delta.i) > 1.0f || fabsf(delta.j) > 1.0f || fabsf(delta.k) > 1.0f) {
         for (short i = 0; i < 2; i++) {
-            antenna_vertex_datum *vertex = &datum->vertices[i];
+            antenna_vertex_datum *vertex = &antenna->vertices[i];
             vertex->position.x += delta.i;
             vertex->position.y += delta.j;
             vertex->position.z += delta.k;
         }
     }
     // match: 0x37d9e8: pointer __restrict qualifier prevents alias reload
-    real_point3d *__restrict position = &datum->last_attachment_location;
-    *position = *point;
+    real_point3d *__restrict position = &antenna->last_attachment_location;
+    *position = *attachment_point;
 }
 
 // @address 0x37dc28 antenna_compute_sprite_width_scale
@@ -224,9 +224,9 @@ extern "C" float antenna_compute_sprite_width_scale(antenna_definition *definiti
 
 
 // @address 0x37d390 ?__tls_set_g_antenna_data_allocator@@YAXPAX@Z
-void __tls_set_g_antenna_data_allocator(void *address)
+void __tls_set_g_antenna_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_antenna_data, (s_data_array *)address);
+    data_set_new_base_address(&g_antenna_data, (s_data_array *)new_address);
 }
 
 // @address 0x37df18 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_antenna_data_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -328,13 +328,13 @@ static __forceinline void antenna_copy_endpoint(const real_point3d *source, real
 
 // @address 0x37db10 antenna_get_hermite_vectors
 // match: 0x37db10: pointer __restrict qualifier prevents alias reload
-extern "C" void antenna_get_hermite_vectors(const antenna_datum *datum, real_point3d *__restrict first, real_point3d *__restrict second,
+extern "C" void antenna_get_hermite_vectors(const antenna_datum *antenna, real_point3d *__restrict first, real_point3d *__restrict second,
     real_vector3d *acceleration, real_vector3d *displacement)
 {
-    antenna_copy_endpoint(&datum->vertices[0].position, first);
-    const antenna_definition *definition = (const antenna_definition *)tag_get(NONE, (datum->definition_index));
-    antenna_copy_endpoint(&datum->vertices[1].position, second);
-    *acceleration = datum->attachment_vector;
+    antenna_copy_endpoint(&antenna->vertices[0].position, first);
+    const antenna_definition *definition = (const antenna_definition *)tag_get(NONE, (antenna->definition_index));
+    antenna_copy_endpoint(&antenna->vertices[1].position, second);
+    *acceleration = antenna->attachment_vector;
     float length = antenna_spring_reach(definition);
     real_point3d resting_tip;
     compute_resting_tip(first, acceleration, length, &resting_tip);

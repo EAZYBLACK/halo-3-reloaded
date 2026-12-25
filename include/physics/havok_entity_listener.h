@@ -70,11 +70,11 @@ public:
         }
     }
 private:
-    void add_contact_point_to_havok_component(bool fired_from_b, phys_dynamics_contact_manager *contact_manager, unsigned short contact_point_id,
-        const phys_collision_proxy *body, const phys_collision_proxy *other_body, phys_rigid_body *rigid_body, phys_rigid_body *other_rigid_body,
+    void add_contact_point_to_havok_component(bool reversed, phys_dynamics_contact_manager *dynamics_contact_mgr, unsigned short contact_point_id,
+        const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, phys_rigid_body *rigid_body_a, phys_rigid_body *rigid_body_b,
         const phys_collision_proxy *other_cd_body);
-    void calculate_contact_point_properties(float *friction, float *restitution, c_global_material_type *material_a,
-        c_global_material_type *material_b, const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, long component_a, long component_b,
+    void calculate_contact_point_properties(float *friction, float *restitution, c_global_material_type *global_material_type_a,
+        c_global_material_type *global_material_type_b, const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, long havok_component_index_a, long havok_component_index_b,
         const phys_rigid_body *rigid_body_a, const phys_rigid_body *rigid_body_b, unsigned int key_a, unsigned int key_b,
         const real_point3d *position);
 };

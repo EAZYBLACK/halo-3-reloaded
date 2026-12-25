@@ -51,13 +51,13 @@ static __forceinline void scarab_rotate_vector_about_axis(real_vector3d *vector,
 }
 
 // @address 0x5880b8 ?steering_control@@YAXJJMPATreal_vector2d@@PATreal_vector3d@@1@Z
-void steering_control(long actor_index, long object_index, float offset, real_vector2d *forward, real_vector3d *desired, real_vector3d *result)
+void steering_control(long actor_index, long unit_index, float angle_bonus, real_vector2d *current_facing_vector, real_vector3d *desired_facing_vector, real_vector3d *output_facing_vector)
 {
-    (void)offset;
+    (void)angle_bonus;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    unit_datum *object = (unit_datum *)object_header_get(object_index)->datum;
+    unit_datum *object = (unit_datum *)object_header_get(unit_index)->datum;
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->object.definition_index);
-    float angle = signed_angle_between_vectors2d(forward, &desired->xy);
+    float angle = signed_angle_between_vectors2d(current_facing_vector, &desired_facing_vector->xy);
     if (properties->ai_oversteer_scale > 0.0f)
         angle *= properties->ai_oversteer_scale;
     float maximum = properties->ai_max_steering_trigger_angle > 0.0f ? 0.017453292f * properties->ai_max_steering_trigger_angle : 1.5707964f;
@@ -69,18 +69,18 @@ void steering_control(long actor_index, long object_index, float offset, real_ve
     delta = PIN(delta, -delta_maximum, delta_maximum);
     angle = delta + actor->hovering_turn.last_yaw_angle;
     real_vector3d direction;
-    direction.i = forward->i;
-    direction.j = forward->j;
+    direction.i = current_facing_vector->i;
+    direction.j = current_facing_vector->j;
     direction.k = 0.0f;
     float cosine = scarab_cosine(angle);
     float sine = scarab_sine(angle);
     scarab_rotate_vector_about_axis(&direction, global_up3d, sine, cosine);
     actor->hovering_turn.current_yaw_angle = angle;
-    *result = direction;
+    *output_facing_vector = direction;
 }
 
 // @address 0x588288 ?stationary_steering_control@@YAXJJPATreal_vector2d@@PATreal_vector3d@@@Z
-void stationary_steering_control(long actor_index, long object_index, real_vector2d *forward, real_vector3d *result)
+void stationary_steering_control(long actor_index, long unit_index, real_vector2d *current_facing_vector, real_vector3d *output_facing_vector)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     real_vector3d direction;
@@ -95,7 +95,7 @@ void stationary_steering_control(long actor_index, long object_index, real_vecto
     {
         direction = actor->facing_vector;
     }
-    steering_control(actor_index, object_index, 0.0f, forward, &direction, result);
+    steering_control(actor_index, unit_index, 0.0f, current_facing_vector, &direction, output_facing_vector);
 }
 
 
@@ -108,10 +108,10 @@ static __forceinline bool actor_moving_giant_scarab_unit_pathfinding_is_attached
 
 // @address 0xd6920 ?actor_move_calculate_giant_scarab_movement@@YA?AW4e_movement_result@@JJPATreal_vector3d@@00F@Z
 e_movement_result actor_move_calculate_giant_scarab_movement(
-    long actor_index, long object_index, real_vector3d *movement, real_vector3d *desired, real_vector3d *result, short iteration)
+    long actor_index, long unit_index, real_vector3d *desired_movement_vector, real_vector3d *desired_facing_vector, real_vector3d *desired_throttle, short iteration_index)
 {
     actor_datum *actor = &((actor_datum *)((s_data_array *)actor_data)->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_index)];
-    unit_datum *object = (unit_datum *)object_header_get(object_index)->datum;
+    unit_datum *object = (unit_datum *)object_header_get(unit_index)->datum;
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->object.definition_index);
     character_scarab_properties *scarab_properties = NULL;
     for (long tag_index = actor->character_definition_index; tag_index != -1; )
@@ -128,17 +128,17 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
     float threshold = 0.0f;
     short turn = -1;
     actor->flags &= ~0x200;
-    if (iteration == 0)
+    if (iteration_index == 0)
         actor->hovering_turn.last_yaw_angle = actor->hovering_turn.current_yaw_angle;
     real_point3d origin;
-    object_get_origin(object_index, &origin);
+    object_get_origin(unit_index, &origin);
     real_vector3d facing = actor->facing_vector;
     facing.k = 0.0f;
     if (normalize3d(&facing) == 0.0f)
         facing = *global_forward3d;
     if (actor->move_face_exactly)
         actor->flags |= 0x400;
-    real_vector3d move = *movement;
+    real_vector3d move = *desired_movement_vector;
     move.k = 0.0f;
     float dist = normalize3d(&move);
     if (dist == 0.0f)
@@ -154,11 +154,11 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
     {
         if ((actor->flags & 1) == 0)
         {
-            stationary_steering_control(actor_index, object_index, &facing.xy, &desired_facing);
+            stationary_steering_control(actor_index, unit_index, &facing.xy, &desired_facing);
         }
         else if (dist < properties->ai_destination_radius)
         {
-            stationary_steering_control(actor_index, object_index, &facing.xy, &desired_facing);
+            stationary_steering_control(actor_index, unit_index, &facing.xy, &desired_facing);
             movement_result = _movement_complete;
         }
         else
@@ -195,7 +195,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 {
                     point_from_line3d(&point, &perpendicular, -(radius - collision.t), &point);
                     vector_from_points3d(&actor->position.body_position, &point, &move);
-                    *movement = move;
+                    *desired_movement_vector = move;
                     dist = normalize3d(&move);
                 }
             }
@@ -205,15 +205,15 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
             {
                 float limit = actor->hovering_turn.last_mode == 0 ? scarab_properties->snap_forward_angle_max : scarab_properties->snap_forward_angle;
                 limit = PIN(limit, 0.0f, 1.0f);
-                float dot = dot_product2d(&movement->xy, &actor->moving_forced_aim_direction.xy);
+                float dot = dot_product2d(&desired_movement_vector->xy, &actor->moving_forced_aim_direction.xy);
                 dot /= dist;
                 if (dot > limit)
                     slowing = false;
             }
             if (!actor_moving_giant_scarab_unit_pathfinding_is_attached(actor->unit_index) &&
-                (slowing || (dist < threshold && actor->destination_orders.flags.test(_destination_desired_facing_valid_bit))))
+                (slowing || (dist < threshold && actor->destination_orders.m_flags.test(_destination_desired_facing_valid_bit))))
             {
-                real_vector3d movement_direction = *movement;
+                real_vector3d movement_direction = *desired_movement_vector;
                 turn = 0;
                 if (slowing)
                 {
@@ -243,7 +243,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                         }
                     }
                 }
-                else if (actor->destination_orders.flags.test(_destination_desired_facing_valid_bit))
+                else if (actor->destination_orders.m_flags.test(_destination_desired_facing_valid_bit))
                 {
                     desired_facing = actor->destination_orders.m_destination_facing;
                 }
@@ -257,7 +257,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
             }
             else
             {
-                desired_facing = *movement;
+                desired_facing = *desired_movement_vector;
                 desired_facing.k = 0.0f;
                 if (normalize3d(&desired_facing) == 0.0f)
                     desired_facing = actor->facing_vector;
@@ -282,7 +282,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 {
                     throttle = *global_forward3d;
                 }
-                speed = actor_moving_vehicle_desired_speed(actor_index, object_index, &origin.xy,
+                speed = actor_moving_vehicle_desired_speed(actor_index, unit_index, &origin.xy,
                     &move.xy, &desired_facing.xy, &facing.xy, NULL, dist,
                     turn != 1);
                 if (properties->ai_max_throttle > 0.0f)
@@ -295,7 +295,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
             actor->hovering_turn.last_mode = turn;
         }
     }
-    *desired = desired_facing;
-    *result = throttle;
+    *desired_facing_vector = desired_facing;
+    *desired_throttle = throttle;
     return movement_result;
 }

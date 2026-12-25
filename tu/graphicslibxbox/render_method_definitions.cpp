@@ -24,9 +24,9 @@ static unsigned long render_method_definitions_submit_group_tag(long tag_index)
     const s_cache_file_tag_group *group = &g_cache_file_globals.tags_header->groups[instance->group_index];
     return group->group_tags[0];
 }
-bool c_render_method::get_is_decal(long index)
+bool c_render_method::get_is_decal(long tag_index)
 {
-    bool result = index != -1 && render_method_definitions_submit_group_tag(index) == 'rmd ';
+    bool result = tag_index != -1 && render_method_definitions_submit_group_tag(tag_index) == 'rmd ';
     return result;
 }
 

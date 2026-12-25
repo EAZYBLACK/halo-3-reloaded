@@ -106,13 +106,13 @@ static __forceinline bool render_visibility_collection_group_contains(const s_ci
 
 // @address 0x163fa8 render_visibility_camera_collection_compute
 extern "C" void render_visibility_camera_collection_compute(
-    const render_camera *camera, s_cluster_reference cluster, const render_projection *projection, long a, long b, bool flag)
+    const render_camera *camera, s_cluster_reference camera_cluster_reference, const render_projection *projection, long user_index, long player_window_index, bool single_cluster_only)
 {
     visibility_projection visibility;
     ::render_visibility_build_projection(
-        camera, projection, cluster, &visibility);
+        camera, projection, camera_cluster_reference, &visibility);
     ((c_visibility_collection *)&g_visibility_globals.collection_input)
-        ->compute(_visibility_collection_type_camera, flag ? 256 : 0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, cluster, a, b);
+        ->compute(_visibility_collection_type_camera, single_cluster_only ? 256 : 0, &visibility, 1, &visibility.basis_to_world.position, 1024.0f, 0, camera_cluster_reference, user_index, player_window_index);
 }
 
 // @address 0x16a978 render_object_get_object_values
@@ -289,8 +289,8 @@ struct s_model_skinning;
 struct render_lighting;
 
 // @address 0x16a550 visibility_render_objects_get_model_info
-extern "C" bool visibility_render_objects_get_model_info(long object_index, float distance, float lighting_distance,
-                                     unsigned long view_index, s_render_object_info *info)
+extern "C" bool visibility_render_objects_get_model_info(long object_index, float lod_distance, float screen_pixels,
+                                     unsigned long player_window_index, s_render_object_info *info)
 {
     signed char previous_lod = 1;
     signed char original_lod = -1;
@@ -298,7 +298,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
     bool success;
     {
         info->render_info = 0;
-        if (view_index <= 3)
+        if (player_window_index <= 3)
 #if !defined(_XBOX) || defined(__clang__)
         {
             const char *cached_lod = render_object_get_render_state_last_level_of_detail(object_index);
@@ -312,7 +312,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
         // match: 0x16a550: zero-bit rotate preserves 32-bit GPR value
         previous_lod_argument = _rotl(previous_lod, 0);
         success = render_object_get_object_render_info(
-            object_index, distance, view_index, info, previous_lod_argument, &original_lod);
+            object_index, lod_distance, player_window_index, info, previous_lod_argument, &original_lod);
     }
     if (success)
     {
@@ -341,7 +341,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                 info->render_info->cpu_memory_pool_designator != -1 &&
                 info->render_info->render_frame_allocated == (c_render_globals::get_frame_index() & 0x3fffffff);
             bool changed;
-            success = visibility_render_objects_find_geometry(object_index, info->render_model_index, view_index,
+            success = visibility_render_objects_find_geometry(object_index, info->render_model_index, player_window_index,
                                   &info->lod_index, previous_lod_argument,
                                   info->region_mesh_indices, (int *)&info->region_count, &changed);
             reuse_skinning &= !changed;
@@ -383,7 +383,7 @@ extern "C" bool visibility_render_objects_get_model_info(long object_index, floa
                     if (info->render_info)
                     {
                         info->render_info->lighting =
-                            *object_update_cached_render_lighting(object_index, lighting_distance);
+                            *object_update_cached_render_lighting(object_index, screen_pixels);
                     }
                     render_object_update_change_colors(object_index, false);
                 }
@@ -424,7 +424,7 @@ static __forceinline void render_visibility_collection_object_marker_end()
 }
 
 // @address 0x18d390
-long render_visibility_add_object_to_items(long object_index, long view_index, bool lit, bool shadow)
+long render_visibility_add_object_to_items(long object_index, long player_window_index, bool lit, bool shadow_casting)
 {
     real_point3d center;
     float radius;
@@ -436,9 +436,9 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
     s_lod_transparency levels;
     levels.model_alpha = 255;
     levels.instance_alpha = 255;
-    levels.shadow_alpha = shadow ? 255 : 0;
+    levels.shadow_alpha = shadow_casting ? 255 : 0;
     levels.unused_alpha = 255;
-    long hierarchy_index = c_visibility_collection::add_root_object(object_index, &center, radius, view_index, lit, shadow, true, NONE,
+    long hierarchy_index = c_visibility_collection::add_root_object(object_index, &center, radius, player_window_index, lit, shadow_casting, true, NONE,
         levels, false, false, NONE);
     if (hierarchy_index != NONE)
     {
@@ -447,7 +447,7 @@ long render_visibility_add_object_to_items(long object_index, long view_index, b
         SET_BIT(hierarchy->flags, 3, true);
         SET_BIT(hierarchy->flags, 2, true);
         SET_BIT(hierarchy->flags, 0, lit);
-        SET_BIT(hierarchy->flags, 1, shadow);
+        SET_BIT(hierarchy->flags, 1, shadow_casting);
     }
     render_visibility_collection_object_marker_end();
     return hierarchy_index;

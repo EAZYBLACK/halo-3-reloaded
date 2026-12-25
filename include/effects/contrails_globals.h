@@ -10,8 +10,8 @@
 
 class c_contrail;
 
-extern "C" void contrail_extend(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
-    const real_point3d *direction, float delta_distance);
+extern "C" void contrail_extend(c_contrail *contrail, unsigned long priority, c_contrail_states *contrail_states, bool temporary,
+    const real_point3d *direction, float extend_by);
 
 // Address tags stay in contrails.cpp.
 extern "C" {

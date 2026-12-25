@@ -44,7 +44,7 @@ struct _creature_datum {
     float bank;
     c_character_physics_component physics;
     char damage_timers_padding[0x238 - 0x234]; // filler between physics and the damage timer cluster; no creature reader uses these bytes
-    signed char attached_damage_delay_ticks;
+    signed char attached_damage_timer;
     signed char attached_cooldown_timer;
     short destroy_after_death_timer;
     short lifetime_ticks;                                    // (swarm_spawner_set_creature_lifetime)
@@ -63,7 +63,7 @@ typedef char creature_datum_offset_flags[(offsetof(creature_datum, creature.flag
 typedef char creature_datum_offset_control[(offsetof(creature_datum, creature.control) == 0x178) ? 1 : -1];
 typedef char creature_datum_offset_physics[(offsetof(creature_datum, creature.physics) == 0x1b8) ? 1 : -1];
 typedef char creature_datum_offset_lifetime[(offsetof(creature_datum, creature.lifetime_ticks) == 0x23c) ? 1 : -1];
-typedef char creature_datum_offset_attached_damage_delay[(offsetof(creature_datum, creature.attached_damage_delay_ticks) == 0x238) ? 1 : -1];
+typedef char creature_datum_offset_attached_damage_delay[(offsetof(creature_datum, creature.attached_damage_timer) == 0x238) ? 1 : -1];
 typedef char creature_datum_offset_death_delay[(offsetof(creature_datum, creature.destroy_after_death_timer) == 0x23a) ? 1 : -1];
 
 typedef char creature_datum_creature_attached_cooldown_timer_offset[(offsetof(creature_datum, creature.attached_cooldown_timer) == 0x239) ? 1 : -1];

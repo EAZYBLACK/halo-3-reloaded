@@ -71,8 +71,8 @@ typedef char gui_screen_terminal_text_start_time_offset[(sizeof(void *) != 4 || 
 typedef char gui_screen_terminal_size[(sizeof(void *) != 4 || ((sizeof(c_gui_screen_terminal) == 0x2aa8))) ? 1 : -1];
 
 extern "C" int gui_screen_terminal_set_screen_index(c_gui_screen_terminal *terminal, short selected_index);
-extern "C" void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, long elapsed);
-extern "C" void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, float progress);
+extern "C" void gui_screen_terminal_update_text_scroll(c_gui_screen_terminal *terminal, long current_time);
+extern "C" void gui_screen_terminal_update_translation(c_gui_screen_terminal *terminal, float time);
 extern "C" void gui_screen_terminal_set_state(c_gui_screen_terminal *terminal, long state);
 
 // Data the terminal screen reads (defined in gui_screen_terminals.cpp).

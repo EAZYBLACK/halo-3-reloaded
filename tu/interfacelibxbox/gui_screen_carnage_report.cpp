@@ -127,8 +127,8 @@ public:
     }
     virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_integer_value(long element_index, long value_name, long *value);
-    virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_integer_value(long element_handle, long value_name, long *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
 
     long m_element_to_player[4];
     short m_player_count;
@@ -260,7 +260,7 @@ static __forceinline void carnage_add_or_delete(c_gui_screen_carnage_report *scr
 void c_gui_screen_carnage_report::initialize_datasource()
 {
     c_gui_screen_widget::initialize_datasource();
-    if (report_type == 1)
+    if (m_mode == 1)
     {
         c_gui_data *game_results = new(0, 0, _ui_allocation_marker_dummy) c_gui_game_results_data();
         if (game_results)
@@ -272,7 +272,7 @@ void c_gui_screen_carnage_report::initialize_datasource()
         if (top_medals)
             carnage_add_or_delete(this, top_medals, _carnage_report_string_top_medals);
     }
-    else if (report_type == 2)
+    else if (m_mode == 2)
     {
         c_gui_data *subtitle = new(0, 0, _ui_allocation_marker_dummy) c_gui_campaign_results_data();
         if (subtitle)
@@ -285,7 +285,7 @@ void c_gui_screen_carnage_report::initialize_datasource()
 }
 
 // @address 0x4f0358 ?setup_pages@c_gui_screen_carnage_report@@IAAXPBVc_game_results@@@Z
-void c_gui_screen_carnage_report::setup_pages(const c_game_results *results)
+void c_gui_screen_carnage_report::setup_pages(const c_game_results *game_results)
 {
     c_gui_data *pages = find_data(_carnage_report_string_page, 0);
     if (pages) {
@@ -310,10 +310,10 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *results)
             _carnage_report_string_campaign_enemies, _carnage_report_string_campaign_vehicles,
             _carnage_report_string_campaign_field_stats
         };
-        if (report_type == 1) {
+        if (m_mode == 1) {
             long game_engine = 2;
-            if (results)
-                game_engine = results->game_variant.get_game_engine_index();
+            if (game_results)
+                game_engine = game_results->game_variant.get_game_engine_index();
             pages->clear_disabled_elements();
             for (unsigned long index = 0; index < 9; ++index) {
                 if (engine_pages[index].type != game_engine)
@@ -321,7 +321,7 @@ void c_gui_screen_carnage_report::setup_pages(const c_game_results *results)
             }
             for (short index = 0; (unsigned short)index < 5; ++index)
                 pages->set_disabled_element(_string_id_name, player_pages[index]);
-        } else if (report_type == 2) {
+        } else if (m_mode == 2) {
             for (short index = 0; (unsigned short)index < 9; ++index)
                 pages->set_disabled_element(_string_id_name, engine_pages[index].name);
             for (short index = 0; (unsigned short)index < 4; ++index)
@@ -386,7 +386,7 @@ bool parse_xml_rematch_timer(void *context, wchar_t *buffer, long buffer_length)
     return result;
 }
 // @address 0x4f0dd8 ?parse_xml_game_variant@@YA_NPAXPA_WJ@Z
-bool parse_xml_game_variant(void *context, wchar_t *output_buffer, long output_capacity)
+bool parse_xml_game_variant(void *context, wchar_t *output_buffer, long buffer_length)
 {
     int game_engine_type;
     unsigned char results_finalized;
@@ -420,8 +420,8 @@ bool parse_xml_game_variant(void *context, wchar_t *output_buffer, long output_c
         void **functions = *(t_dispatch_table)storage;
         game_engine_get_multiplayer_string(((t_get_game_engine_name_string_id)functions[0])(storage),
             (c_static_wchar_string_1024 *)multiplayer_string);
-        copy_length = output_capacity;
-        if ((unsigned long)output_capacity > 0x400)
+        copy_length = buffer_length;
+        if ((unsigned long)buffer_length > 0x400)
             copy_length = 0x400;
         ustrnzcpy(output_buffer, (const wchar_t *)multiplayer_string, copy_length);
         parse_succeeded = true;
@@ -538,18 +538,18 @@ void c_gui_game_results_data::update()
 
 
 // @address 0x50ed18 ?get_integer_value@c_gui_game_results_data@@UAA_NJJPAJ@Z
-bool c_gui_game_results_data::get_integer_value(long element_index, long value_name, long *value)
+bool c_gui_game_results_data::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
-    if (results && element_index >= 0 && element_index < player_count) {
-        long player_index = m_element_handle_to_game_results_player_index_mapping[element_index];
+    if (results && element_handle >= 0 && element_handle < player_count) {
+        long player_index = m_element_handle_to_game_results_player_index_mapping[element_handle];
         if (player_index != -1) {
             const s_game_results_player_data *player = &results->players[player_index];
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
             switch (value_name) {
             case _scoreboard_column_base_color:
-                *value = player->configuration.client.appearance.primary_color;
+                *value = player->configuration.client.appearance.change_color_index[0];
                 result = true;
                 break;
             case _scoreboard_column_team:
@@ -729,13 +729,13 @@ bool c_gui_game_results_data::get_integer_value(long element_index, long value_n
 }
 
 // @address 0x50f208 ?get_text_value@c_gui_game_results_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_game_results_data::get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_game_results_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
     c_static_wchar_string<256> text;
-    if (results && element_index >= 0 && element_index < player_count) {
-        long player_index = m_element_handle_to_game_results_player_index_mapping[element_index];
+    if (results && element_handle >= 0 && element_handle < player_count) {
+        long player_index = m_element_handle_to_game_results_player_index_mapping[element_handle];
         if (player_index != -1) {
             const s_game_results_player_data *player = &results->players[player_index];
             const s_game_results_player_statistics *statistics = &results->statistics.player[player_index];
@@ -744,31 +744,31 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
                     if (value_name <= _carnage_report_string_results_score) {
                         if (value_name == _carnage_report_string_results_score) {
                             game_engine_get_score_string(player->score, &text);
-                            value->set(text.m_string);
+                            buffer->set(text.m_string);
                             return true;
                         } else if (value_name != _string_id_name) {
                             if (value_name == _carnage_report_string_results_place) {
                                 game_engine_get_place_string(player->standing, &text);
-                                value->set(text.m_string);
+                                buffer->set(text.m_string);
                                 return true;
                             }
                         } else {
-                            value->set(player->configuration.host.player_name);
+                            buffer->set(player->configuration.host.player_name);
                             result = true;
                         }
                     } else if (value_name == _carnage_report_string_carnage_kdspread) {
                         int difference = (statistics->values[8] >> 1) - (statistics->values[10] >> 1);
                         if (difference == 0) {
-                            value->set(L"  0");
+                            buffer->set(L"  0");
                         } else if (difference > 0) {
-                            value->print(L"+ %d", difference);
+                            buffer->print(L"+ %d", difference);
                         } else {
-                            value->print(L"- %d", -difference);
+                            buffer->print(L"- %d", -difference);
                         }
                         result = true;
                     }
                 } else {
-                    return user_interface_get_timespan_string((statistics->values[14] >> 1) / ((statistics->values[10] >> 1) + 1), 1, false, value);
+                    return user_interface_get_timespan_string((statistics->values[14] >> 1) / ((statistics->values[10] >> 1) + 1), 1, false, buffer);
                 }
             } else {
                 long game_engine_index;
@@ -778,22 +778,22 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
                     if (game_engine_index != 3) {
                         if (game_engine_index != 4) {
                             if (game_engine_index == 10) {
-                                user_interface_get_timespan_string(statistics->values[50] >> 1, 1, false, value);
+                                user_interface_get_timespan_string(statistics->values[50] >> 1, 1, false, buffer);
                                 result = true;
                             }
                         } else {
-                            user_interface_get_timespan_string(statistics->values[29] >> 1, 1, false, value);
+                            user_interface_get_timespan_string(statistics->values[29] >> 1, 1, false, buffer);
                             result = true;
                         }
                     } else {
-                        user_interface_get_timespan_string(statistics->values[23] >> 1, 1, false, value);
+                        user_interface_get_timespan_string(statistics->values[23] >> 1, 1, false, buffer);
                         result = true;
                     }
                     break;
                 case 1:
                     game_engine_index = results->game_variant.get_game_engine_index();
                     if (game_engine_index == 4) {
-                        user_interface_get_timespan_string(statistics->values[30] >> 1, 1, false, value);
+                        user_interface_get_timespan_string(statistics->values[30] >> 1, 1, false, buffer);
                         result = true;
                     }
                     break;
@@ -801,18 +801,18 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
                     switch (results->game_variant.get_game_engine_index() - 4) {
                     case 0:
                         game_engine_get_score_string(player->score, &text);
-                        value->set(text.m_string);
+                        buffer->set(text.m_string);
                         return true;
                     case 2:
-                        user_interface_get_timespan_string(statistics->values[37] >> 1, 1, false, value);
+                        user_interface_get_timespan_string(statistics->values[37] >> 1, 1, false, buffer);
                         result = true;
                         break;
                     case 4:
-                        user_interface_get_timespan_string(statistics->values[47] >> 1, 1, false, value);
+                        user_interface_get_timespan_string(statistics->values[47] >> 1, 1, false, buffer);
                         result = true;
                         break;
                     case 3:
-                        user_interface_get_timespan_string(statistics->values[41] >> 1, 1, false, value);
+                        user_interface_get_timespan_string(statistics->values[41] >> 1, 1, false, buffer);
                         result = true;
                         break;
                     }
@@ -825,7 +825,7 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
                     case 5:
                     case 8:
                         game_engine_get_score_string(player->score, &text);
-                        value->set(text.m_string);
+                        buffer->set(text.m_string);
                         return true;
                     case 2:
                     case 3:
@@ -845,15 +845,15 @@ bool c_gui_game_results_data::get_text_value(long element_index, long value_name
 }
 
 // @address 0x50f590 ?get_player_configuration_value@c_gui_game_results_data@@UAA_NJPAUs_player_configuration@@@Z
-bool c_gui_game_results_data::get_player_configuration_value(long element_index, s_player_configuration *configuration)
+bool c_gui_game_results_data::get_player_configuration_value(long element_handle, s_player_configuration *player_configuration)
 {
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
-    if (results && element_index >= 0 && element_index < player_count) {
-        long player_index = m_element_handle_to_game_results_player_index_mapping[element_index];
+    if (results && element_handle >= 0 && element_handle < player_count) {
+        long player_index = m_element_handle_to_game_results_player_index_mapping[element_handle];
         if (player_index != -1) {
             const s_game_results_player_data * player = &results->players[player_index];
-            memcpy(configuration, &player->configuration, sizeof(*configuration));
+            memcpy(player_configuration, &player->configuration, sizeof(*player_configuration));
             result = true;
         }
     }
@@ -861,10 +861,10 @@ bool c_gui_game_results_data::get_player_configuration_value(long element_index,
 }
 
 // @address 0x50f640 ?get_player_appearance@c_gui_game_results_data@@UAA_NJPAUs_player_appearance@@@Z
-bool c_gui_game_results_data::get_player_appearance(long element_index, s_player_appearance *appearance)
+bool c_gui_game_results_data::get_player_appearance(long element_handle, s_player_appearance *appearance)
 {
     s_player_configuration configuration;
-    if (get_player_configuration_value(element_index, &configuration)) {
+    if (get_player_configuration_value(element_handle, &configuration)) {
         *appearance = configuration.client.appearance;
         return true;
     }
@@ -907,12 +907,12 @@ void c_gui_game_results_team_data::update()
 }
 
 // @address 0x50f8b0 ?get_integer_value@c_gui_game_results_team_data@@UAA_NJJPAJ@Z
-bool c_gui_game_results_team_data::get_integer_value(long element_index, long value_name, long *value)
+bool c_gui_game_results_team_data::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
-    if (results && element_index >= 0 && element_index < team_count) {
-        long team_index = element_handle_to_game_results_team_index_mapping[element_index];
+    if (results && element_handle >= 0 && element_handle < team_count) {
+        long team_index = element_handle_to_game_results_team_index_mapping[element_handle];
         if (team_index != -1) {
             switch (value_name) {
             case _scoreboard_column_team:
@@ -925,28 +925,28 @@ bool c_gui_game_results_team_data::get_integer_value(long element_index, long va
     return result;
 }
 // @address 0x50f940 ?get_text_value@c_gui_game_results_team_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_game_results_team_data::get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_game_results_team_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     const c_game_results *results = carnage_final_game_results();
     c_static_wchar_string<256> text;
-    if (results && interface_get_global_datasource(_carnage_report_string_teams) != 0 && element_index >= 0 && element_index < team_count) {
-        long team_index = element_handle_to_game_results_team_index_mapping[element_index];
+    if (results && interface_get_global_datasource(_carnage_report_string_teams) != 0 && element_handle >= 0 && element_handle < team_count) {
+        long team_index = element_handle_to_game_results_team_index_mapping[element_handle];
         if (team_index != -1) {
             switch (value_name) {
             case _string_id_name:
                 game_engine_get_team_name(team_index, &text);
-                value->set(text.m_string);
+                buffer->set(text.m_string);
                 result = true;
                 break;
             case _carnage_report_string_results_score:
                 game_engine_get_score_string(results->teams.team[team_index].score, &text);
-                value->set(text.m_string);
+                buffer->set(text.m_string);
                 result = true;
                 break;
             case _carnage_report_string_results_place:
                 game_engine_get_place_string(results->teams.team[team_index].standing, &text);
-                value->set(text.m_string);
+                buffer->set(text.m_string);
                 result = true;
                 break;
             }
@@ -957,9 +957,9 @@ bool c_gui_game_results_team_data::get_text_value(long element_index, long value
 
 
 // @address 0x50fa60 ?medal_record_compare@@YA_NJJPAX@Z
-bool medal_record_compare(long a,long b,void *context) {
-const s_medal_record *record_a=(const s_medal_record *)&a;
-const s_medal_record *record_b=(const s_medal_record *)&b;
+bool medal_record_compare(long index1,long index2,void *ignored) {
+const s_medal_record *record_a=(const s_medal_record *)&index1;
+const s_medal_record *record_b=(const s_medal_record *)&index2;
 bool result;
 if(g_game_results_medal_info[record_a->m_medal_type].medal_class < g_game_results_medal_info[record_b->m_medal_type].medal_class) result=false;
 else if(g_game_results_medal_info[record_a->m_medal_type].medal_class > g_game_results_medal_info[record_b->m_medal_type].medal_class) result=true;
@@ -1159,34 +1159,34 @@ const long g_game_results_medal_descriptions[58] = {
 // @rdata-end
 
 // @address 0x50fd50 ?get_integer_value@c_gui_top_medals_data@@UAA_NJJPAJ@Z
-bool c_gui_top_medals_data::get_integer_value(long element_index, long value_name, long *value)
+bool c_gui_top_medals_data::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (value_name == _player_select_string_image && element_index >= 0 && element_index < medal_count) {
-        *value = m_medal_records[element_index].m_medal_type;
+    if (value_name == _player_select_string_image && element_handle >= 0 && element_handle < medal_count) {
+        *value = m_medal_records[element_handle].m_medal_type;
         result = true;
     }
     return result;
 }
 
 // @address 0x50fd90 ?get_text_value@c_gui_top_medals_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_top_medals_data::get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_top_medals_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     const c_game_results *results = carnage_final_game_results();
     bool success = false;
-    if (results && element_index >= 0 && element_index < medal_count) {
-        const s_medal_record *record = &m_medal_records[element_index];
+    if (results && element_handle >= 0 && element_handle < medal_count) {
+        const s_medal_record *record = &m_medal_records[element_handle];
         switch (value_name) {
         case _scoreboard_column_name:
             if (results->players[record->m_player_index].exists)
-                value->set(results->players[record->m_player_index].configuration.host.player_name);
+                buffer->set(results->players[record->m_player_index].configuration.host.player_name);
             break;
         case _carnage_report_string_player_medal:
             if (record->m_medal_type < 58) {
                 const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
                 if (globals && globals->ui_string_list.index != -1) {
-                    string_list_get_interface_string(globals->ui_string_list.index, g_game_results_medal_names[record->m_medal_type], value);
-                    value->append_print(L" x%i", record->count);
+                    string_list_get_interface_string(globals->ui_string_list.index, g_game_results_medal_names[record->m_medal_type], buffer);
+                    buffer->append_print(L" x%i", record->count);
                     success = true;
                 }
             }
@@ -1227,7 +1227,7 @@ void c_gui_campaign_results_data::get_column_names(long *const column_names, lon
 }
 
 // @address 0x510240 ?get_integer_value@c_gui_campaign_results_data@@UAA_NJJPAJ@Z
-bool c_gui_campaign_results_data::get_integer_value(long element_index, long value_name, long *value)
+bool c_gui_campaign_results_data::get_integer_value(long element_handle, long value_name, long *value)
 {
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
     s_campaign_metagame_runtime_globals *metagame = 0;
@@ -1237,8 +1237,8 @@ bool c_gui_campaign_results_data::get_integer_value(long element_index, long val
     if (g_campaign_metagame_runtime_globals_secondary.initialized)
         slots = &g_campaign_metagame_runtime_globals_secondary;
     bool result = false;
-    if (metagame && slots && element_index >= 0 && element_index < m_player_count) {
-        long player_index = m_element_to_player[element_index];
+    if (metagame && slots && element_handle >= 0 && element_handle < m_player_count) {
+        long player_index = m_element_to_player[element_handle];
         if ((unsigned long)player_index <= 3) {
             const s_metagame_state *player = &metagame->stats[player_index];
             const s_metagame_state_secondary *slot = &slots->stats[player_index];
@@ -1257,7 +1257,7 @@ bool c_gui_campaign_results_data::get_integer_value(long element_index, long val
                 case _scoreboard_column_base_color:
                 {
                     player_datum *players = (player_datum *)tls_player_data()->data;
-                    *value = players[datum_index_to_absolute_index(datum_index)].configuration.client.appearance.primary_color;
+                    *value = players[datum_index_to_absolute_index(datum_index)].configuration.client.appearance.change_color_index[0];
                     result = true;
                     break;
                 }
@@ -1286,21 +1286,21 @@ bool c_gui_campaign_results_data::get_integer_value(long element_index, long val
 }
 
 // @address 0x510640 ?get_text_value@c_gui_campaign_results_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_campaign_results_data::get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_campaign_results_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     s_campaign_metagame_runtime_globals *globals = 0;
     s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
     if (metagame && (metagame->flags & 2))
         globals = metagame;
     bool result = false;
-    if (globals && element_index >= 0 && element_index < m_player_count) {
-        long player_index = m_element_to_player[element_index];
+    if (globals && element_handle >= 0 && element_handle < m_player_count) {
+        long player_index = m_element_to_player[element_handle];
         if ((unsigned long)player_index <= 3) {
             int index = player_identifier_to_player_index(globals->stats[player_index].player_identifier);
             if (index != -1 && value_name == _string_id_name) {
                 s_data_array *players = tls_player_data();
                 player_datum *player = &((player_datum *)players->data)[datum_index_to_absolute_index(index)];
-                value->set(player->configuration.host.player_name);
+                buffer->set(player->configuration.host.player_name);
                 result = true;
             }
         }
@@ -1330,13 +1330,13 @@ void c_gui_screen_carnage_report::dispose()
 }
 
 // @address 0x50fec8 player_identifier_to_player_index
-extern "C" int player_identifier_to_player_index(const unsigned char *identifier)
+extern "C" int player_identifier_to_player_index(const unsigned char *player_id)
 {
     int result = -1;
     c_data_iterator<player_datum> it;
     gui_screen_carnage_report_iterator_begin(&it, player_data);
     while ((it.m_datum = (player_datum *)data_iterator_next(&it.m_iterator)) != 0) {
-        if (memcmp(it.m_datum->player_identifier.data, identifier, sizeof(it.m_datum->player_identifier)) == 0) {
+        if (memcmp(it.m_datum->player_identifier.data, player_id, sizeof(it.m_datum->player_identifier)) == 0) {
             result = it.m_iterator.index;
             break;
         }
@@ -1357,7 +1357,7 @@ void c_gui_screen_carnage_report::update_render_state(unsigned long current_mill
 }
 
 // @address 0x4effa0 ?update_render_state_for_list@c_gui_screen_carnage_report@@IAAXPAVc_gui_list_widget@@@Z
-void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget *list)
+void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget *list_widget)
 {
     c_gui_data *page_data = 0;
     long data_count = this->m_datasource_count;
@@ -1372,17 +1372,17 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
             index++;
         } while (index < data_count);
     }
-    c_gui_data *list_data = (c_gui_data *)(list)->get_data();
+    c_gui_data *list_data = (c_gui_data *)(list_widget)->get_data();
     c_gui_widget *next;
     long current_page = get_current_page_name();
     bool team_game = false;
-    if (report_type == 1) {
+    if (m_mode == 1) {
         const c_game_results *results = user_interface_networking_get_final_game_results();
         if (results != 0)
             team_game = results->teams_enabled;
     }
     if (list_data != 0 && page_data != 0) {
-        c_gui_widget *head = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, 5);
+        c_gui_widget *head = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list_widget, 5);
         if (head != 0) {
             do {
                 c_gui_widget *item = head->get_children();
@@ -1559,7 +1559,7 @@ static __forceinline cs_point_set *gui_screen_carnage_report_get_point_set(short
 }
 
 // @address 0x524aa8 ai_play_line_on_point_set2
-extern "C" short ai_play_line_on_point_set2(long object, long point_ref, short count, long flags)
+extern "C" short ai_play_line_on_point_set2(long line_name, long point_set_ref, short count, long variant_name)
 {
     scenario *scenario = global_scenario;
 #if defined(_XBOX) && !defined(__clang__)
@@ -1569,7 +1569,7 @@ extern "C" short ai_play_line_on_point_set2(long object, long point_ref, short c
 #endif
     carnage_report_sort_entry entries[32];
     if (scenario->cs_script_data.count > 0) {
-        short set_index = (short)(point_ref >> 16);
+        short set_index = (short)(point_set_ref >> 16);
         if (set_index >= 0 && set_index < ((cs_script_data *)scenario->cs_script_data.address)->point_sets.count) {
             cs_point_set *set = gui_screen_carnage_report_get_point_set(set_index);
             if (count >= 5)
@@ -1591,7 +1591,7 @@ extern "C" short ai_play_line_on_point_set2(long object, long point_ref, short c
                         ::ai_point_get_position(&point->position, &position);
                         vector3d_from_euler_angles2d(&forward, &point->facing);
                         ::ai_reference_frame_transform_vector(point->position.attachment_index, &forward, &forward);
-                        float value = mission_dialogue_play_line_at_point(&position, &forward, object, flags);
+                        float value = mission_dialogue_play_line_at_point(&position, &forward, line_name, variant_name);
                         if (duration <= value)
                             duration = value;
                     }
@@ -1604,16 +1604,16 @@ extern "C" short ai_play_line_on_point_set2(long object, long point_ref, short c
 
 // @address 0x4f0860 ?handle_list_item_chosen@c_gui_screen_carnage_report@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_carnage_report::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (this->report_type == 2) {
+    if (this->m_mode == 2) {
         if (list_name == _player_select_string_player_list) {
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
             if (results_data) {
                 s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
                 if (metagame && (metagame->flags & 2)) {
-                    unsigned long slot = list_item->get_element_handle();
+                    unsigned long slot = list_item_widget->get_element_handle();
                     if (slot <= 3) {
                         unsigned long player_index = results_data->m_element_handle_to_game_results_player_index_mapping[slot];
                         if (player_index <= 3) {
@@ -1646,14 +1646,14 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
                 if (squad_player != -1)
                     local_player = ::user_interface_squad_get_player_identifier(squad_player);
                 if (list_name == _player_select_string_player_list) {
-                    long slot = list_item->get_element_handle();
+                    long slot = list_item_widget->get_element_handle();
                     short player = -1;
-                    if (slot >= 0 && slot < ((c_gui_game_results_data *)data)->player_count)
-                        player = (short)((c_gui_game_results_data *)data)->m_element_handle_to_game_results_player_index_mapping[slot];
+                    if (slot >= 0 && slot < ((c_gui_game_results_data *)datasource)->player_count)
+                        player = (short)((c_gui_game_results_data *)datasource)->m_element_handle_to_game_results_player_index_mapping[slot];
                     result_player = player;
-                } else if (list_name == _carnage_report_string_teams_list && data) {
+                } else if (list_name == _carnage_report_string_teams_list && datasource) {
                     long team;
-                    if (data->get_integer_value(list_item->get_element_handle(), _scoreboard_column_team, &team)) {
+                    if (datasource->get_integer_value(list_item_widget->get_element_handle(), _scoreboard_column_team, &team)) {
                         c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
                         if (results_data)
                             result_player = gui_game_results_data_get_mvp_index(results_data, team);
@@ -1710,7 +1710,7 @@ void c_gui_screen_carnage_report::update(unsigned long current_milliseconds)
     if (!transitioning_out())
     {
         long current_page_name = get_current_page_name();
-        long current_report_type = report_type;
+        long current_report_type = m_mode;
         if (current_report_type == 0)
         {
             transition_out_with_transition_type(0, _screen_transition_normal);

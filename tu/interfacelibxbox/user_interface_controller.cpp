@@ -130,14 +130,14 @@ static __forceinline const wchar_t *controller_display_name(const c_controller_i
 }
 }
 
-bool dpad_button_tabbed(e_controller_index controller_index, unsigned char button_action, unsigned short duration)
+bool dpad_button_tabbed(e_controller_index tab_is_vertical, unsigned char button_frames, unsigned short button_msec)
 {
   bool result = false;
   const s_user_interface_shared_globals *shared_globals = ::user_interface_shared_tag_globals_try_and_get();
   if (shared_globals) {
-    if (button_action == 1) {
+    if (button_frames == 1) {
       result = true;
-    } else if (duration >= shared_globals->navigation_tab_delay) {
+    } else if (button_msec >= shared_globals->navigation_tab_delay) {
       result = true;
     }
   }
@@ -166,9 +166,9 @@ extern "C" long controller_index_from_user_index(long user_index)
   return result;
 }
 
-bool user_interface_controller_is_player_profile_valid(e_controller_index index)
+bool user_interface_controller_is_player_profile_valid(e_controller_index controller_index)
 {
-  c_controller_interface *controller = controller_get(index);
+  c_controller_interface *controller = controller_get(controller_index);
   return controller_in_use(controller);
 }
 
@@ -219,9 +219,9 @@ e_controller_index user_interface_controller_get_first_xbox_live_signed_in_non_g
   return result;
 }
 
-const wchar_t *user_interface_controller_get_player_profile_name(e_controller_index index)
+const wchar_t *user_interface_controller_get_player_profile_name(e_controller_index controller_index)
 {
-  c_controller_interface *controller = controller_get(index);
+  c_controller_interface *controller = controller_get(controller_index);
   if (controller_in_use(controller))
     return controller_display_name(controller);
   else
@@ -350,24 +350,24 @@ static __forceinline long event_manager_abs(long value)
 
 // @address 0x487990 ?event_manager_tab@@YAXW4e_gamepad_stick@@W4e_controller_index@@PBTpoint2d@@KW4e_controller_component@@@Z
 // match: 0x487990: pointer __restrict qualifier prevents alias reload
-void event_manager_tab(e_gamepad_stick gamepad_stick, e_controller_index controller_index, const point2d *__restrict point,
-    unsigned long timestamp, e_controller_component controller_component)
+void event_manager_tab(e_gamepad_stick gamepad_stick, e_controller_index controller_index, const point2d *__restrict vector,
+    unsigned long now, e_controller_component controller_component)
 {
   const s_user_interface_shared_globals *shared_globals = ::user_interface_shared_tag_globals_try_and_get();
   if (!shared_globals)
     return;
   bool moved[2]; bool previous_moved[2];
-  long x = point->x;
+  long x = vector->x;
   moved[0] = event_manager_abs(x) >= 15000;
   previous_moved[0] = event_manager_abs(g_event_manager_previous_stick[controller_index].x) > 15000;
-  long y = point->y;
+  long y = vector->y;
   moved[1] = event_manager_abs(y) >= 15000;
   previous_moved[1] = event_manager_abs(g_event_manager_previous_stick[controller_index].y) > 15000;
   bool repeating = g_event_manager_repeat_start_times[controller_index] != 0 &&
-      timestamp - g_event_manager_repeat_start_times[controller_index] >= (unsigned long)shared_globals->navigation_tab_fast_wait;
+      now - g_event_manager_repeat_start_times[controller_index] >= (unsigned long)shared_globals->navigation_tab_fast_wait;
   bool held = false;
   if (g_event_manager_last_tab_times[controller_index] != 0)
-    held = timestamp - g_event_manager_last_tab_times[controller_index] >=
+    held = now - g_event_manager_last_tab_times[controller_index] >=
         (unsigned long)(repeating ? shared_globals->navigation_tab_fast_delay : shared_globals->navigation_tab_delay);
   bool tab;
   if (g_event_manager_tab_enabled) {
@@ -392,21 +392,21 @@ void event_manager_tab(e_gamepad_stick gamepad_stick, e_controller_index control
       else
         event.type = gamepad_stick ? 10 : 2;
       g_window_manager.handle_global_controller_event(&event);
-      g_event_manager_last_tab_times[controller_index] = timestamp;
+      g_event_manager_last_tab_times[controller_index] = now;
       if (g_event_manager_repeat_start_times[controller_index] == 0)
-        g_event_manager_repeat_start_times[controller_index] = timestamp;
+        g_event_manager_repeat_start_times[controller_index] = now;
     } else if (event_manager_abs(y) >= 15000) {
       if (y != 0 && y >= 0)
         event.type = gamepad_stick ? 9 : 1;
       else
         event.type = gamepad_stick ? 11 : 3;
       g_window_manager.handle_global_controller_event(&event);
-      g_event_manager_last_tab_times[controller_index] = timestamp;
+      g_event_manager_last_tab_times[controller_index] = now;
       if (g_event_manager_repeat_start_times[controller_index] == 0)
-        g_event_manager_repeat_start_times[controller_index] = timestamp;
+        g_event_manager_repeat_start_times[controller_index] = now;
     }
   }
-  g_event_manager_previous_stick[controller_index] = *point;
+  g_event_manager_previous_stick[controller_index] = *vector;
 }
 
 void event_manager_button_pressed(e_controller_index controller_index, unsigned char button)
@@ -544,7 +544,7 @@ static __forceinline void event_manager_stick_moved(e_controller_index controlle
 }
 
 // 0x470398
-void event_manager_update(unsigned long milliseconds)
+void event_manager_update(unsigned long now)
 {
   for (long controller = 0; controller != -1; controller = controller_next(controller)) {
     e_controller_index controller_index = (e_controller_index)controller;
@@ -629,17 +629,17 @@ void event_manager_update(unsigned long milliseconds)
           }
         }
         if (vector.x != 0 || vector.y != 0) {
-          event_manager_tab((e_gamepad_stick)k_ui_left_stick, controller_index, &vector, milliseconds, component);
+          event_manager_tab((e_gamepad_stick)k_ui_left_stick, controller_index, &vector, now, component);
           controller_was_tabbed_last_update[controller] = true;
         } else if (controller_was_tabbed_last_update[controller]) {
-          event_manager_tab((e_gamepad_stick)k_ui_left_stick, controller_index, &vector, milliseconds, component);
+          event_manager_tab((e_gamepad_stick)k_ui_left_stick, controller_index, &vector, now, component);
           controller_was_tabbed_last_update[controller] = false;
         }
         if (input_state->abstract_sticks[1].x != 0 || input_state->abstract_sticks[1].y != 0) {
           vector.x = event_manager_abs(input_state->abstract_sticks[1].x) >= 15000 ? input_state->abstract_sticks[1].x : 0;
           vector.y = event_manager_abs(input_state->abstract_sticks[1].y) >= 15000 ? input_state->abstract_sticks[1].y : 0;
           if (vector.x != 0 || vector.y != 0) {
-            event_manager_tab((e_gamepad_stick)k_ui_right_stick, controller_index, &vector, milliseconds, component);
+            event_manager_tab((e_gamepad_stick)k_ui_right_stick, controller_index, &vector, now, component);
             event_manager_stick_moved(controller_index, &vector, component);
           }
         }
@@ -715,21 +715,21 @@ static __forceinline void user_interface_controller_name_copy(wchar_t *destinati
 
 // @address 0x486908 ?user_interface_controller_get_player_configuration@@YAXW4e_controller_index@@PAUs_player_identifier@@PAUs_player_configuration@@@Z
 void user_interface_controller_get_player_configuration(
-    e_controller_index controller_index, s_player_identifier *identifier, s_player_configuration *configuration)
+    e_controller_index controller_index, s_player_identifier *player_identifier, s_player_configuration *player_data)
 {
   s_user_interface_controller *ui_controller = &g_user_interface_controller_globals.controllers[controller_index];
   c_controller_interface *controller = controller_get(controller_index);
   c_player_profile_interface *profile = controller->get_player_profile_interface();
   long user_index = controller->get_user_index();
   bool user_valid = user_interface_controller_user_valid(user_index);
-  if (identifier)
-    controller->get_player_identifier(identifier);
-  if (configuration) {
+  if (player_identifier)
+    controller->get_player_identifier(player_identifier);
+  if (player_data) {
     unsigned long voice_settings = 0;
     e_controller_index local_controller;
-    s_player_configuration *result = configuration;
+    s_player_configuration *result = player_data;
     user_interface_controller_configuration_initialize(result);
-    if (!user_valid || !network_session_interface_get_local_user_properties(user_index, &local_controller, configuration, &voice_settings))
+    if (!user_valid || !network_session_interface_get_local_user_properties(user_index, &local_controller, player_data, &voice_settings))
       user_interface_controller_configuration_initialize(result);
     memset(result, 0, sizeof(result->client.name));
     user_interface_controller_name_copy(result->client.name, controller_display_name(controller));
@@ -770,7 +770,7 @@ static __forceinline bool user_interface_controller_progress_test(const c_player
 
 
 // @address 0x487ee0 calculate_campaign_completion
-extern "C" long calculate_campaign_completion(c_player_profile_interface *configuration_profile)
+extern "C" long calculate_campaign_completion(c_player_profile_interface *player_profile)
 {
   long result = 4;
   long map_count = levels_get_campaign_level_count(1);
@@ -785,8 +785,8 @@ extern "C" long calculate_campaign_completion(c_player_profile_interface *config
       if (map_count <= 0)
         continue;
       do {
-        completed[difficulty][level] = user_interface_controller_progress_test(configuration_profile, 0, level, difficulty) ||
-            user_interface_controller_progress_test(configuration_profile, 1, level, difficulty);
+        completed[difficulty][level] = user_interface_controller_progress_test(player_profile, 0, level, difficulty) ||
+            user_interface_controller_progress_test(player_profile, 1, level, difficulty);
         bool higher = false;
         any_completed[difficulty] = any_completed[difficulty] || completed[difficulty][level];
         for (long higher_difficulty = difficulty; higher_difficulty < 4; higher_difficulty++)
@@ -815,15 +815,15 @@ extern "C" long calculate_campaign_completion(c_player_profile_interface *config
   return result;
 }
 
-long c_main_menu_screen_widget::get_in_use_controller_count(e_controller_index *first_controller_index)
+long c_main_menu_screen_widget::get_in_use_controller_count(e_controller_index *out_first_in_use_controller)
 {
   long count = 0;
-  if (first_controller_index)
-    *first_controller_index = _controller_none;
+  if (out_first_in_use_controller)
+    *out_first_in_use_controller = _controller_none;
   for (long index = 0; index < 4; index++) {
     if (controller_in_use(controller_get((e_controller_index)index))) {
-      if (first_controller_index && *first_controller_index == _controller_none)
-        *first_controller_index = (e_controller_index)index;
+      if (out_first_in_use_controller && *out_first_in_use_controller == _controller_none)
+        *out_first_in_use_controller = (e_controller_index)index;
       count++;
     }
   }

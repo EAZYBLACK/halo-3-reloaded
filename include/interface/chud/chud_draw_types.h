@@ -170,7 +170,7 @@ class c_curved_hud_test
 public:
     // Projects the HUD onto the curved surface described by g_chud_draw_globals (curvature, pixel bounds).
     c_curved_hud_test();
-    void inverse_transform(real_point2d *point, float *x, float *y);
+    void inverse_transform(real_point2d *source, float *x, float *y);
     void set_constants(long);
 private:
     // Four 16-byte rows uploaded to vertex shader constants 24..27.
@@ -205,8 +205,8 @@ class c_chud_cortana_effect
     friend void chud_persistent_display_state_reset(s_chud_shared_persistent_user_data *);
     friend void chud_dispose_from_old_map();
 public:
-    void set_constants(float blend, float amount, float fade);
-    void update_noise(float blend);
+    void set_constants(float effect_blend, float suck_virtual_x, float suck_virtual_y);
+    void update_noise(float effect_blend);
     void compute_effect_config(long user_index);
     void render_debug(long user_index);
     void update(long user_index);

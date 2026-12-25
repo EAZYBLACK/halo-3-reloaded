@@ -8,16 +8,16 @@
 
 bool main_game_goto_next_level(void);
 void main_menu_launch(void);
-void main_game_unload_and_prepare_for_next_game(const game_options *options);
+void main_game_unload_and_prepare_for_next_game(const game_options *next_game_options);
 void main_game_load_panic();
-void main_game_reset_map(bool reset_random_seed);
+void main_game_reset_map(bool use_new_random_seed);
 bool main_game_change_immediate(const game_options *options);
 extern "C" void main_menu_launch_force(void);
-extern "C" void game_dispose_from_old_structure_bsp(int flags);
+extern "C" void game_dispose_from_old_structure_bsp(int deactivating_structure_bsp_mask);
 extern "C" void main_game_change(const game_options *options);
 void main_menu_build_game_options(game_options *options);
-void data_mine_insert_single_player_game_options(char const * value);
-extern "C" void loading_basic_progress_enable(const char *scenario_path);
+void data_mine_insert_single_player_game_options(char const * event_name);
+extern "C" void loading_basic_progress_enable(const char *map_name);
 extern "C" unsigned char main_game_load_map(game_options *options);
 
 // The main game globals (main_game.obj's main_game_globals, dynamic initializer 0x707ac8).

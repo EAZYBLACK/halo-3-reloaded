@@ -1,7 +1,7 @@
 // blamlibxbox/string_ids.obj: from the records 0x2fe5d8
 // @flags /TP /O1 /Oc
 #include "tag_files/string_ids.h"
-long string_id_number(long number) {
+long string_id_number(long index) {
     long result = 0;
     long number_string_ids[101] = {
         312, 313, 314, 315, 316, 317, 318, 319, 320, 321,
@@ -16,8 +16,8 @@ long string_id_number(long number) {
         402, 403, 404, 405, 406, 407, 408, 409, 410, 411,
         412
     };
-    if (number >= 0 && (unsigned long)number < 101) {
-        result = number_string_ids[number];
+    if (index >= 0 && (unsigned long)index < 101) {
+        result = number_string_ids[index];
     }
     return result;
 }

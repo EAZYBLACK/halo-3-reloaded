@@ -11,7 +11,7 @@ extern "C" { extern __declspec(thread) s_bink_shared_game_state *bink_game_state
 
 // Functions defined in tu/ailibxbox/ai_orders.cpp.
 
-void __tls_set_g_bink_globals_allocator(void *allocator);
+void __tls_set_g_bink_globals_allocator(void *new_address);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;

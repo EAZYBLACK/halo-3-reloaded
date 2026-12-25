@@ -41,7 +41,7 @@ struct s_chud_widget_animation_block
 struct s_chud_widget_animation_data
 {
     s_chud_widget_animation_block animations[6];
-    long compute_type_duration_msec(long animation_index, bool looping);
+    long compute_type_duration_msec(long type_index, bool ignore_loops);
 };
 
 typedef char chud_widget_animation_entry_size[(sizeof(s_chud_widget_animation_block) == 20) ? 1 : -1];
@@ -73,7 +73,7 @@ struct s_chud_widget_base
     s_tag_block animation_data;
     s_tag_block render_data;
 
-    long compute_state_duration_msec(long state, bool looping);
+    long compute_state_duration_msec(long state_index, bool ignore_loops);
 };
 
 typedef char chud_widget_base_size[(sizeof(s_chud_widget_base) == 0x38) ? 1 : -1];
@@ -107,10 +107,10 @@ struct s_chud_widget_collection {
   return &text_widgets[index - bitmap_widget_count].base;
  }
  __forceinline long get_widget_count() { return bitmap_widget_count + text_widget_count; }
- __forceinline long get_widget_runtime_index(long index) {
-  if (index < bitmap_widget_count)
-   return bitmap_widgets[index].runtime_index;
-  return text_widgets[index - bitmap_widget_count].runtime_index;
+ __forceinline long get_widget_runtime_index(long widget_index) {
+  if (widget_index < bitmap_widget_count)
+   return bitmap_widgets[widget_index].runtime_index;
+  return text_widgets[widget_index - bitmap_widget_count].runtime_index;
  }
 };
 
@@ -158,6 +158,6 @@ typedef char chud_animation_definition_period_offset[(offsetof(s_chud_animation_
 
 // Functions defined in tu/interfacelibxbox/chud_definitions.cpp that other units call.
 
-extern "C" void chud_animation_interpolate_reals(const float *a, const float *b, float t, float *out, long count);
+extern "C" void chud_animation_interpolate_reals(const float *a, const float *b, float t, float *result, long count);
 
 #endif // INTERFACE_CHUD_CHUD_DEFINITIONS_H

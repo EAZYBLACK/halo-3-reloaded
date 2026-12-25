@@ -85,7 +85,7 @@ class c_chud_update_user_data;
 struct s_chud_widget_conditions;
 class c_chud_update_user_data {
 public:
- c_chud_update_user_data(long user_index, long last_unit_index, bool force);
+ c_chud_update_user_data(long user_index, long previous_unit_index, bool force_initialization);
 
  long user_index;
  long player_index;
@@ -124,20 +124,20 @@ public:
  union { struct { long latency; long external_types_6e0[3]; }; long m_network_quality[4]; };
 protected:
  void study_autoaim(long unit_index);
- void compute_weapon_update(long weapon_index, long slot, const s_aim_assist_targeting_result *targeting);
+ void compute_weapon_update(long weapon_index, long chud_definition_type, const s_aim_assist_targeting_result *aim_assist_targeting);
 public:
- static bool widget_definition_should_be_impulse(long user_index, s_chud_widget_base *, s_chud_widget_collection *, long object_index, long *count);
- __forceinline s_chud_definition_weapon_state *find_weapon_state(long index) {
+ static bool widget_definition_should_be_impulse(long user_index, s_chud_widget_base *, s_chud_widget_collection *, long weapon_index, long *impulse_value);
+ __forceinline s_chud_definition_weapon_state *find_weapon_state(long weapon_index) {
   s_chud_definition_weapon_state *result=0;
-  if(index != -1) for(long i=0;i<=4;i++) if(m_incoming_definition_infos[i].weapon_index == index) { result=&m_incoming_definition_infos[i].weapon_state; break; }
+  if(weapon_index != -1) for(long i=0;i<=4;i++) if(m_incoming_definition_infos[i].weapon_index == weapon_index) { result=&m_incoming_definition_infos[i].weapon_state; break; }
   return result;
  }
  bool widget_definition_should_be_active(s_chud_widget_base*,s_chud_widget_collection*,long);
  bool widget_definition_should_be_flashing(s_chud_widget_base*,s_chud_widget_collection*,long);
  bool widget_definition_should_be_hidden(s_chud_widget_base*,s_chud_widget_collection*,long);
- __forceinline bool widget_definition_type_is_impulse(s_chud_widget_base *widget, s_chud_widget_collection *collection, long index) {
-  state *widget_state = widget->state_data.count() ? widget->state_data.begin() : 0;
-  state *collection_state = collection->states.count() ? collection->states.begin() : 0;
+ __forceinline bool widget_definition_type_is_impulse(s_chud_widget_base *widget_definition, s_chud_widget_collection *widget_collection, long weapon_index) {
+  state *widget_state = widget_definition->state_data.count() ? widget_definition->state_data.begin() : 0;
+  state *collection_state = widget_collection->states.count() ? widget_collection->states.begin() : 0;
   bool impulse = false;
   if (widget_state || collection_state) {
    for (long i = 0; i < 2; ++i) {
@@ -150,11 +150,11 @@ public:
   }
   return impulse;
  }
- long compute_desired_widget_state(long user_index, long collection_tag_index, long collection_index, long widget_index, long object_index, bool *hidden);
+ long compute_desired_widget_state(long user_index, long chud_definition_index, long collection_index, long widget_index, long weapon_index, bool *hidden);
  long compute_desired_widget_state(long user_index, long collection_tag_index, long collection_index, long widget_index, long object_index, bool *hidden, const s_chud_widget_conditions &conditions);
  long compute_actual_widget_state(long, long, long, long, long, long, long);
  unsigned long get_sound_flags();
- float evaluate_external_input(long input_type, long weapon_index, long state_index, float value);
+ float evaluate_external_input(long external_input_type, long weapon_index, long widget_anchor_type, float previous_value);
  __forceinline bool has_primary_and_backpack_weapons() const
  {
   bool result = false;
@@ -170,12 +170,12 @@ public:
   return result;
  }
  __forceinline float get_score(long count, long index) const { return count > index ? m_saved_film_state.chapter_mark_theta[index] : -1.0f; }
- __forceinline bool contains_chud_definition_index(long definition_index)
+ __forceinline bool contains_chud_definition_index(long chud_definition_index)
  {
   bool result = false;
   for (long i = 0; i < 12; i++)
   {
-   if (m_incoming_definition_infos[i].chud_definition_index == definition_index)
+   if (m_incoming_definition_infos[i].chud_definition_index == chud_definition_index)
    {
     result = true;
     break;

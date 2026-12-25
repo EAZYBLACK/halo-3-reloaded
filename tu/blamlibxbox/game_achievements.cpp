@@ -41,20 +41,20 @@ static __forceinline long game_achievements_local_player_index_get(e_controller_
     return result;
 }
 
-void game_grant_achievement_to_local_player(e_controller_index controller_index, e_achievement achievement, bool force)
+void game_grant_achievement_to_local_player(e_controller_index controller_index, e_achievement achievement, bool skip_validation_checks)
 {
     if (!game_is_playback()) {
         s_controller *controller = controller_get(controller_index);
         if (((c_controller_interface *)controller)->in_use() && !TEST_BIT16(controller->m_state_flags, 2)
             && !((c_controller_interface *)controller)->is_guest()) {
-            bool allowed = force;
+            bool allowed = skip_validation_checks;
             if (!allowed) {
                 long player_index = game_achievements_local_player_index_get(controller_index);
                 if (player_index >= 0 && player_index < 16 && game_conditions_allow_achievement(player_index, achievement))
                     allowed = true;
             }
 #if !defined(_XBOX) || defined(__clang__)
-            PD_EVENT(PD_PROGRESS, 2, achievement, allowed, force);
+            PD_EVENT(PD_PROGRESS, 2, achievement, allowed, skip_validation_checks);
 #endif
             if (allowed)
                 gamer_grant_achievement(controller_index, achievement);
@@ -62,12 +62,12 @@ void game_grant_achievement_to_local_player(e_controller_index controller_index,
     }
 }
 
-bool game_conditions_allow_achievement(long player_index, e_achievement achievement)
+bool game_conditions_allow_achievement(long game_options_absolute_player_index, e_achievement achievement)
 {
     bool result = false;
     if (!game_is_playback()) {
         const game_options *options = &tls_game_globals()->options;
-        if (player_index >= 0 && (unsigned long)player_index < 16) {
+        if (game_options_absolute_player_index >= 0 && (unsigned long)game_options_absolute_player_index < 16) {
             bool campaign = options->game_mode == 1;
             bool multiplayer = options->game_mode == 2;
             s_hopper_information hopper = {};

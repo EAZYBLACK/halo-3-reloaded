@@ -94,27 +94,27 @@ bool c_network_message_broadcast_reply::decode(c_bitstream *packet, long message
 
 inline void c_network_message_type_collection::register_message_type(
         e_network_message_type message_type,
-        const char *name,
-        long flags,
-        long minimum_size,
-        long maximum_size,
-        void (*encode)(c_bitstream *, long, const void *),
-        bool (*decode)(c_bitstream *, long, void *),
-        bool (*compare)(long, void *, void *),
-        void (*dispose)(long, void *))
+        const char *message_type_name,
+        long message_type_flags,
+        long message_size,
+        long message_size_maximum,
+        void (*encode_function)(c_bitstream *, long, const void *),
+        bool (*decode_function)(c_bitstream *, long, void *),
+        bool (*compare_function)(long, void *, void *),
+        void (*dispose_function)(long, void *))
     {
         s_message_type *definition = &m_message_types[message_type];
         if (message_type == _network_message_type_ping)
-            m_message_types[0].name = name;
+            m_message_types[0].name = message_type_name;
         else
-            definition->name = name;
-        definition->flags = flags;
-        definition->message_size = minimum_size;
-        definition->message_size_maximum = maximum_size;
-        definition->encode_function = encode;
-        definition->decode_function = decode;
-        definition->compare_function = compare;
-        definition->dispose_function = dispose;
+            definition->name = message_type_name;
+        definition->flags = message_type_flags;
+        definition->message_size = message_size;
+        definition->message_size_maximum = message_size_maximum;
+        definition->encode_function = encode_function;
+        definition->decode_function = decode_function;
+        definition->compare_function = compare_function;
+        definition->dispose_function = dispose_function;
         definition->initialized = true;
     }
 

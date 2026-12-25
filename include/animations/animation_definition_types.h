@@ -6,7 +6,7 @@
 #include "math/real_math_types.h"
 #include "animations/animation_id.h"
 
-void *find_named_block_entry_with_size(const s_tag_block *block, long key, long element_size);
+void *find_named_block_entry_with_size(const s_tag_block *block, long label, long element_size);
 
 class c_model_animation_graph;
 class c_weapon_type;
@@ -61,23 +61,23 @@ public:
             result = entry->animation;
         return result;
     }
-    __forceinline c_animation_id find_damage_animation(long name, long direction, long region) const {
+    __forceinline c_animation_id find_damage_animation(long name, long direction_index, long region_index) const {
         c_animation_id result;
         result.clear();
         const s_animation_damage_entry *entry = (const s_animation_damage_entry *)
             find_named_block_entry_with_size(&m_damage_animations, name, sizeof(s_animation_damage_entry));
-        if (entry && direction >= 0 && direction < entry->directions.count) {
+        if (entry && direction_index >= 0 && direction_index < entry->directions.count) {
             const s_animation_damage_direction *damage_direction =
-                animation_definitions_tag_block_get_element<s_animation_damage_direction>(&entry->directions, direction);
-            if (region >= 0 && region < damage_direction->region.count) {
-                const c_animation_id *animation = animation_definitions_tag_block_get_element<c_animation_id>(&damage_direction->region, region);
+                animation_definitions_tag_block_get_element<s_animation_damage_direction>(&entry->directions, direction_index);
+            if (region_index >= 0 && region_index < damage_direction->region.count) {
+                const c_animation_id *animation = animation_definitions_tag_block_get_element<c_animation_id>(&damage_direction->region, region_index);
                 result = *animation;
             }
         }
         return result;
     }
-    c_animation_id find_transition(long state, char direction, char region, long destination_mode, long destination_state,
-        char destination_direction, char destination_region, char type) const;
+    c_animation_id find_transition(long src_action, char src_index_a, char src_index_b, long dest_mode, long dest_action,
+        char dest_index_a, char dest_index_b, char transition_type) const;
     long m_name;
     s_tag_block m_actions;
     s_tag_block m_overlays;
@@ -109,8 +109,8 @@ struct s_foot_tracking_foot {
 class c_model_animation
 {
 public:
-    float get_playback_ratio_from_frame_position(float frame) const;
-    float get_frame_position_from_playback_ratio(float fraction) const;
+    float get_playback_ratio_from_frame_position(float frame_position) const;
+    float get_frame_position_from_playback_ratio(float playback_ratio) const;
     __forceinline short get_loop_frame_index() const { return private_loop_frame_index; }
     __forceinline short get_frame_count() const { return frame_count; }
     __forceinline float get_last_frame_index() const { return (float)(frame_count - 1); }
@@ -125,12 +125,12 @@ public:
         }
         return -1;
     }
-    __forceinline short find_next_key_of_type(long type, long after) const
+    __forceinline short find_next_key_of_type(long type, long previous_frame) const
     {
         for (long key_index = 0; key_index < frame_events.count(); ++key_index)
         {
             const s_frame_event *key = &frame_events[key_index];
-            if (key->event_type == type && key->frame_index > after)
+            if (key->event_type == type && key->frame_index > previous_frame)
                 return key->frame_index;
         }
         return -1;
@@ -185,9 +185,9 @@ typedef char model_animation_frame_event_size[(sizeof(s_frame_event) == 4) ? 1 :
 class c_weapon_class
 {
 public:
-    const c_weapon_type *find_type(long name) const
+    const c_weapon_type *find_type(long type_name) const
     {
-        return (const c_weapon_type *)find_named_block_entry_with_size(&m_types, name, sizeof(c_weapon_type));
+        return (const c_weapon_type *)find_named_block_entry_with_size(&m_types, type_name, sizeof(c_weapon_type));
     }
 
     long m_name;
@@ -198,9 +198,9 @@ public:
 class c_animation_mode
 {
 public:
-    __forceinline const c_weapon_class *find_class(long name) const
+    __forceinline const c_weapon_class *find_class(long class_name) const
     {
-        return (const c_weapon_class *)find_named_block_entry_with_size(&m_weapon_class, name, sizeof(c_weapon_class));
+        return (const c_weapon_class *)find_named_block_entry_with_size(&m_weapon_class, class_name, sizeof(c_weapon_class));
     }
 
     long m_name;

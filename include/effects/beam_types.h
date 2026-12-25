@@ -59,20 +59,20 @@ public:
     s_tag_block gpu_colors;
 
     __forceinline const c_render_method *get_shader() const { return &m_shader; }
-    __forceinline void evaluate_length_if_not_constant_over_time(const c_beam_states *states, float *value) const
+    __forceinline void evaluate_length_if_not_constant_over_time(const c_beam_states *particle_states, float *result) const
     {
-        if (!c_editable_property_base::property_value_is_initialized(value) || !m_length.is_constant_over_time())
-            *value = m_length.evaluate(states);
+        if (!c_editable_property_base::property_value_is_initialized(result) || !m_length.is_constant_over_time())
+            *result = m_length.evaluate(particle_states);
     }
-    __forceinline void evaluate_offset_if_not_constant_over_time(const c_beam_states *states, float *value) const
+    __forceinline void evaluate_offset_if_not_constant_over_time(const c_beam_states *particle_states, float *result) const
     {
-        if (!c_editable_property_base::property_value_is_initialized(value) || !m_offset.is_constant_over_time())
-            *value = m_offset.evaluate(states);
+        if (!c_editable_property_base::property_value_is_initialized(result) || !m_offset.is_constant_over_time())
+            *result = m_offset.evaluate(particle_states);
     }
-    __forceinline void evaluate_profile_density_if_not_constant_over_time(const c_beam_states *states, float *value) const
+    __forceinline void evaluate_profile_density_if_not_constant_over_time(const c_beam_states *particle_states, float *result) const
     {
-        if (!c_editable_property_base::property_value_is_initialized(value) || !m_profile_density.is_constant_over_time())
-            *value = m_profile_density.evaluate(states);
+        if (!c_editable_property_base::property_value_is_initialized(result) || !m_profile_density.is_constant_over_time())
+            *result = m_profile_density.evaluate(particle_states);
     }
     __forceinline bool get_fogged() const { return (m_appearance_flags & 8) != 0; }
 };
@@ -81,9 +81,9 @@ class c_beam_system_definition
 {
 public:
     s_tag_block m_beams;
-    const c_beam_definition *get_beam_definition(long index) const
+    const c_beam_definition *get_beam_definition(long block_index) const
     {
-        return (const c_beam_definition *)tag_block_get_element_with_size(&m_beams, index, sizeof(c_beam_definition));
+        return (const c_beam_definition *)tag_block_get_element_with_size(&m_beams, block_index, sizeof(c_beam_definition));
     }
 };
 
@@ -94,38 +94,38 @@ class c_beam_system
 {
 public:
     static void dispose_from_game();
-    void set_should_live(bool value)
+    void set_should_live(bool should_live)
     {
-        if (value)
+        if (should_live)
             m_flags |= 1;
         else
             m_flags &= ~1;
     }
-    void set_should_frame_advance(bool value)
+    void set_should_frame_advance(bool should_frame_advance)
     {
-        if (value)
+        if (should_frame_advance)
             m_flags |= 2;
         else
             m_flags &= ~2;
     }
-    void set_should_render(bool value)
+    void set_should_render(bool should_render)
     {
-        if (value)
+        if (should_render)
             m_flags |= 4;
         else
             m_flags &= ~4;
     }
-    void set_ever_frame_advanced(bool value)
+    void set_ever_frame_advanced(bool ever_frame_advanced)
     {
-        if (value)
+        if (ever_frame_advanced)
             m_flags |= 8;
         else
             m_flags &= ~8;
     }
-    static __forceinline c_beam_system *get(long index);
-    void frame_advance(float dt);
-    static __forceinline void pulse_all(float dt);
-    static __forceinline void destroy(long system_index);
+    static __forceinline c_beam_system *get(long datum_index);
+    void frame_advance(float delta_time);
+    static __forceinline void pulse_all(float delta_time);
+    static __forceinline void destroy(long datum_index);
     bool get_should_live() const { return ((m_flags >> 0) & 1) != 0; }
     bool get_should_frame_advance() const { return ((m_flags >> 1) & 1) != 0; }
 
@@ -148,22 +148,22 @@ public:
 
     static void initialize_for_map();
     static void frame_advance_all(float delta_time);
-    long add_beam_location(const real_matrix4x3 *matrix, unsigned long seed);
+    long add_beam_location(const real_matrix4x3 *matrix, unsigned long random_seed);
     void query_effect(float delta_time);
 };
 
-__forceinline c_beam_system *c_beam_system::get(long index)
+__forceinline c_beam_system *c_beam_system::get(long datum_index)
 {
     s_data_array *systems = (s_data_array *)g_beam_system_data;
-    return datum_get<c_beam_system>(systems, index);
+    return datum_get<c_beam_system>(systems, datum_index);
 }
 
 class c_beam
 {
 public:
     static void dispose_from_game();
-    static long create(unsigned char type, long location, long definition, unsigned long seed);
-    void frame_advance(float dt, c_beam_states *states);
+    static long create(unsigned char priority, long parent_index, long definition_block_index, unsigned long random_seed);
+    void frame_advance(float delta_time, c_beam_states *beam_states);
     __forceinline const c_beam_definition *get_definition() const;
     void submit() const;
     void render() const;
@@ -172,11 +172,11 @@ public:
     __forceinline long get_definition_index() const { return m_definition_block_index; }
     __forceinline const ::c_beam_location *get_parent_location() const;
 private:
-    static void render_callback(const void *beam, long user_data);
+    static void render_callback(const void *user_data, long user_context);
 public:
-    static __forceinline c_beam *get(long beam_index);
+    static __forceinline c_beam *get(long datum_index);
 
-    static void destroy(long beam_index);
+    static void destroy(long datum_index);
     long m_identifier;
     long m_next_sibling_index;
     long m_beam_gpu_index;
@@ -191,9 +191,9 @@ public:
     float m_random_seed[2];
 };
 
-__forceinline c_beam *c_beam::get(long beam_index)
+__forceinline c_beam *c_beam::get(long datum_index)
 {
-    return datum_get<c_beam>(g_beam_data, beam_index);
+    return datum_get<c_beam>(g_beam_data, datum_index);
 }
 
 typedef char beam_length_property_offset[(offsetof(c_beam_definition, m_length) == 0x68) ? 1 : -1];

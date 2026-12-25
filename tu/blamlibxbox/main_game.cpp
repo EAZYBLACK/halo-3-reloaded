@@ -244,13 +244,13 @@ void main_game_internal_pregame_load(void)
     main_game_globals.game_loaded_status = 6;
 }
 
-void main_game_configure_map_memory_push(long state)
+void main_game_configure_map_memory_push(long desired_memory_configuration)
 {
     main_game_physical_memory_stage_push();
-    main_game_globals.map_memory_configuration = state;
+    main_game_globals.map_memory_configuration = desired_memory_configuration;
     for (unsigned long index = 0; index < 8; index++) {
         if (k_main_game_map_memory_callbacks[index].initialize) {
-            k_main_game_map_memory_callbacks[index].initialize(static_cast<e_map_memory_configuration>(state));
+            k_main_game_map_memory_callbacks[index].initialize(static_cast<e_map_memory_configuration>(desired_memory_configuration));
         }
     }
 }
@@ -458,19 +458,19 @@ extern "C" void main_menu_launch_force(void)
 }
 
 // @address 0x1f46e8 ?data_mine_insert_single_player_game_options@@YAXPBD@Z
-void data_mine_insert_single_player_game_options(char const * value)
+void data_mine_insert_single_player_game_options(char const * event_name)
 {
   if (game_in_progress_inline() && tls_game_globals()->options.game_mode == 1 && tls_game_globals()->options.machines.local_machine_exists) {
-    c_datamine event(0, value, 2, "main", "game");
+    c_datamine event(0, event_name, 2, "main", "game");
   }
 }
 
 // @address 0x596da8 ?start@c_online_marketplace_purchase_task@@UAAKPAX@Z
-unsigned long c_online_marketplace_purchase_task::start(void *overlapped)
+unsigned long c_online_marketplace_purchase_task::start(void *platform_handle)
 {
     unsigned long result = 0x80004005;
     if (controller_get(m_controller_index)->is_signed_in_to_live())
-        result = main_game_submit_live_request(m_controller_index, 0x3e9, &m_offer_id, 1, &m_purchase_result, overlapped);
+        result = main_game_submit_live_request(m_controller_index, 0x3e9, &m_offer_id, 1, &m_purchase_result, platform_handle);
     return result;
 }
 
@@ -494,12 +494,12 @@ extern "C" void main_game_sort_heap(s_rollover_entry_estimated *first,
 }
 
 // @address 0xe5160 game_dispose_from_old_structure_bsp
-extern "C" void game_dispose_from_old_structure_bsp(int flags)
+extern "C" void game_dispose_from_old_structure_bsp(int deactivating_structure_bsp_mask)
 {
     game_globals_storage *game_globals = tls_game_globals();
     for (long index = 0; index < 16; index++)
     {
-        if ((flags & (1u << index)) != 0)
+        if ((deactivating_structure_bsp_mask & (1u << index)) != 0)
         {
             for (long word = 0; word < 8; word++)
                 game_globals->cluster_pvs[index][word] = 0;
@@ -507,7 +507,7 @@ extern "C" void game_dispose_from_old_structure_bsp(int flags)
     }
     for (long index = 0; index < 16; index++)
     {
-        if ((flags & (1u << index)) != 0)
+        if ((deactivating_structure_bsp_mask & (1u << index)) != 0)
         {
             for (long word = 0; word < 8; word++)
                 game_globals->cluster_pvs_local[index][word] = 0;
@@ -515,7 +515,7 @@ extern "C" void game_dispose_from_old_structure_bsp(int flags)
     }
     for (long index = 0; index < 16; index++)
     {
-        if ((flags & (1u << index)) != 0)
+        if ((deactivating_structure_bsp_mask & (1u << index)) != 0)
         {
             for (long word = 0; word < 8; word++)
                 game_globals->cluster_activation[index][word] = 0;
@@ -525,7 +525,7 @@ extern "C" void game_dispose_from_old_structure_bsp(int flags)
     for (long system_index = NUMBEROF(g_game_systems) - 1; system_index >= 0; system_index--)
     {
         if (g_game_systems[system_index].dispose_from_old_structure_bsp_proc)
-            g_game_systems[system_index].dispose_from_old_structure_bsp_proc(flags);
+            g_game_systems[system_index].dispose_from_old_structure_bsp_proc(deactivating_structure_bsp_mask);
     }
     ::objects_purge_deleted_objects();
     g_havok_globals.can_modify_state--;
@@ -647,7 +647,7 @@ void main_game_internal_close_caches(void)
 }
 
 
-void main_game_unload_and_prepare_for_next_game(const game_options *options)
+void main_game_unload_and_prepare_for_next_game(const game_options *next_game_options)
 {
     unsigned long lock = ((int)::_internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 970));
     if (game_in_progress_inline())
@@ -680,7 +680,7 @@ void main_game_unload_and_prepare_for_next_game(const game_options *options)
         // match: 0x3d5d4: unreachable hint omits dead branch check
         __assume(0);
     }
-    main_game_configure_map_memory(options);
+    main_game_configure_map_memory(next_game_options);
     unlock_resources_and_resume_render_thread(lock);
 }
 
@@ -743,20 +743,20 @@ bool main_game_start(const game_options *options)
 }
 
 // @address 0x200b90 loading_basic_progress_enable
-extern "C" void loading_basic_progress_enable(const char *scenario_path)
+extern "C" void loading_basic_progress_enable(const char *map_name)
 {
     struct main_game_loading_map_sizes
     {
         const char *scenario;
         unsigned long sizes[3];
     };
-    loading_globals.scenario_path = scenario_path;
+    loading_globals.scenario_path = map_name;
     loading_globals.visible = true;
     loading_globals.stage = -1;
     memset(loading_globals.maximum, 0, sizeof(loading_globals.maximum));
     memset(loading_globals.current, 0, sizeof(loading_globals.current));
     loading_globals.progress = 0.0f;
-    if (scenario_path)
+    if (map_name)
     {
         main_game_loading_map_sizes map_sizes[] = {
             { "005_intro", { 0xec0000, 0x150bd22, 0x3346ef4 } },
@@ -774,7 +774,7 @@ extern "C" void loading_basic_progress_enable(const char *scenario_path)
         for (unsigned long i = 0; i < sizeof(map_sizes) / sizeof(map_sizes[0]); ++i)
         {
             main_game_loading_map_sizes *map = &map_sizes[i];
-            if (strstr(scenario_path, map->scenario))
+            if (strstr(map_name, map->scenario))
             {
                 loading_globals.maximum[1] = (float)map->sizes[0];
                 loading_globals.current[1] = (float)map->sizes[0];
@@ -817,7 +817,7 @@ void main_game_load_panic()
 
 
 // @address 0x1f32d0 ?main_game_reset_map@@YAX_N@Z
-void main_game_reset_map(bool reset_random_seed)
+void main_game_reset_map(bool use_new_random_seed)
 {
     unsigned long resume_token = _internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 250);
     game_options options;
@@ -831,7 +831,7 @@ void main_game_reset_map(bool reset_random_seed)
     {
         game_state_delete_campaign_session_autosave(&options);
     }
-    if (reset_random_seed)
+    if (use_new_random_seed)
         options.random_seed = generate_random_seed();
     game_globals_storage *game_globals = tls_game_globals();
     long zone_set_index = options.initial_zone_set_index;

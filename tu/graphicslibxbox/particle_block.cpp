@@ -206,7 +206,7 @@ struct s_particle_model_variant { float variant_count; float vertex_count; };
 
 class c_particle_model_definition {
 public:
-    static const c_particle_model_definition *get(c_tag_index index) { return TAG_GET('pmdf', const c_particle_model_definition, index); }
+    static const c_particle_model_definition *get(c_tag_index tag_index) { return TAG_GET('pmdf', const c_particle_model_definition, tag_index); }
     __forceinline void set_vertex_stream() const
     {
         c_rasterizer::set_vertex_stream((const c_rasterizer_vertex_buffer *)render_geometry_get_vertex_buffer(&m_render_geometry,
@@ -241,7 +241,7 @@ static __forceinline s_particle_block_element *particle_block_get(long block_ind
 // match: 0x155ae0: the full integer argument passes without byte narrowing.
 
 // @address 0x155ae0 ?allocate_particle@c_particle_emitter_gpu@@QAAHHM@Z
-int c_particle_emitter_gpu::allocate_particle(int priority, float lifetime)
+int c_particle_emitter_gpu::allocate_particle(int priority, float lifespan)
 {
     int result;
     long element_index = m_row_head;
@@ -255,8 +255,8 @@ int c_particle_emitter_gpu::allocate_particle(int priority, float lifetime)
     }
     if (element_index != -1) {
         float maximum = element->lifespan;
-        if (maximum <= lifetime)
-            maximum = lifetime;
+        if (maximum <= lifespan)
+            maximum = lifespan;
         unsigned char state = element->used_count;
         element->lifespan = maximum;
         element->used_count = state + 1;
@@ -423,7 +423,7 @@ static __forceinline void light_volume_gpu_delete(long index)
     }
 }
 // @address 0x156640 light_volume_gpu_create
-extern "C" long light_volume_gpu_create(unsigned char type, long light_volume_index)
+extern "C" long light_volume_gpu_create(unsigned char priority, long light_volume_index)
 {
     long gpu_index = datum_new(g_light_volume_gpu_data);
     c_light_volume_gpu *gpu = light_volume_gpu_get(gpu_index);
@@ -441,10 +441,10 @@ extern "C" long light_volume_gpu_create(unsigned char type, long light_volume_in
         s_effect_globals_definition *limits = effect_globals;
         do
         {
-            long row_index = light_volume_gpu_row_new(limits, type, gpu->m_row_head);
+            long row_index = light_volume_gpu_row_new(limits, priority, gpu->m_row_head);
             if (row_index == -1)
             {
-                g_light_volume_gpu_allocation_succeeded[type] = 0;
+                g_light_volume_gpu_allocation_succeeded[priority] = 0;
                 light_volume_gpu_delete(gpu_index);
                 return -1;
             }
@@ -452,7 +452,7 @@ extern "C" long light_volume_gpu_create(unsigned char type, long light_volume_in
             profile += 16;
         } while (profile < light_volume_definition->m_max_profile_count);
     }
-    g_light_volume_gpu_allocation_succeeded[type] = 1;
+    g_light_volume_gpu_allocation_succeeded[priority] = 1;
     return gpu_index;
 }
 template<> __forceinline c_rasterizer_constant_table_ref s_gpu_pixel_shader<s_gpu_empty_constant_list>::initialize_constant_table() {
@@ -604,7 +604,7 @@ class c_contrail_states;
 // @address 0x94740 ?data_iterator_next@@YAPAXPAUs_data_iterator@@@Z
 class c_contrail_gpu;
 // @address 0x15e1a8 ?frame_advance_all@c_contrail_gpu@@SAXM@Z
-void c_contrail_gpu::frame_advance_all(float elapsed_time)
+void c_contrail_gpu::frame_advance_all(float delta_time)
 {
     if (((s_data_array *)g_contrail_gpu_data)->first_unallocated > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
@@ -628,7 +628,7 @@ void c_contrail_gpu::frame_advance_all(float elapsed_time)
         c_data_iterator<c_contrail_gpu> iterator;
         iterator.begin((s_data_array *)g_contrail_gpu_data);
         while (iterator.next())
-            contrail_gpu_frame_advance(iterator.get_datum(), elapsed_time, &states);
+            contrail_gpu_frame_advance(iterator.get_datum(), delta_time, &states);
         c_rasterizer::get_device()->EndExport(0, c_contrail_gpu::x_overall_storage.get_d3d_buffer(), 0);
         ((s_gpu_constant_table_base *)&g_contrail_update_shaders.constants)->disown_constants();
         ((s_gpu_constant_table_base *)&g_contrail_update_shaders.pixel.constants)->disown_constants();
@@ -822,14 +822,14 @@ void s_gpu_shader<c_particle_emitter_gpu::s_update_vertex_shader_constant_list>:
 }
 
 // @address 0x34b518 ?__tls_set_g_widget_data_allocator@@YAXPAX@Z
-void __tls_set_g_widget_data_allocator(void *object)
+void __tls_set_g_widget_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_widget_data, (s_data_array *)object);
+    data_set_new_base_address(&g_widget_data, (s_data_array *)new_address);
 }
 // @address 0x5735c8 ?__tls_set_g_dynamic_firing_set_allocator@@YAXPAX@Z
-void __tls_set_g_dynamic_firing_set_allocator(void *object)
+void __tls_set_g_dynamic_firing_set_allocator(void *new_address)
 {
-    data_set_new_base_address(&dynamic_firing_set_data, (s_data_array *)object);
+    data_set_new_base_address(&dynamic_firing_set_data, (s_data_array *)new_address);
 }
 __forceinline c_particle_system *system_get(long index) {return &*((c_particle_system *)((s_data_array *)g_particle_system_data_array)->data + (index&0xffff));}
 __forceinline c_particle_system_definition *get_system_definition(c_particle_system *s)
@@ -860,13 +860,13 @@ static __forceinline bool flag_test_mask(unsigned long flags, long bit)
 {
     return (flags & (1UL << bit)) != 0;
 }
-static __forceinline s_particle_block_element *particle_block_element_try_get(long element_index)
+static __forceinline s_particle_block_element *particle_block_element_try_get(long particle)
 {
     s_particle_block_element *result = 0;
     s_data_array *elements = (s_data_array *)g_particle_emitter_gpu_data;
-    if (element_index != -1 && (unsigned short)element_index < elements->first_unallocated) {
-        s_particle_block_element *element = (s_particle_block_element *)(elements->data + (unsigned short)element_index * elements->size);
-        if (element->identifier != 0 && element->identifier == (element_index >> 16))
+    if (particle != -1 && (unsigned short)particle < elements->first_unallocated) {
+        s_particle_block_element *element = (s_particle_block_element *)(elements->data + (unsigned short)particle * elements->size);
+        if (element->identifier != 0 && element->identifier == (particle >> 16))
             result = element;
     }
     return result;
@@ -1222,13 +1222,13 @@ static __forceinline c_contrail_gpu::s_row *particle_block_try_get_row(long inde
     return result;
 }
 // @address 0x478820 contrail_gpu_frame_advance
-extern "C" void contrail_gpu_frame_advance(void *datum, float elapsed, void *states_in)
+extern "C" void contrail_gpu_frame_advance(void *datum, float delta_time, void *contrail_states)
 {
     c_contrail_gpu *self = (c_contrail_gpu *)datum;
-    c_contrail_states *s = (c_contrail_states *)states_in;
+    c_contrail_states *s = (c_contrail_states *)contrail_states;
     if (self->row_head == -1) return;
     const c_contrail *t = datum_get<const c_contrail>(g_contrail_data_array, self->contrail_index);
-    particle_block_upload_vertex_shader_constant(33, 1, (const real_vector4d *)&elapsed);
+    particle_block_upload_vertex_shader_constant(33, 1, (const real_vector4d *)&delta_time);
     particle_block_upload_vertex_shader_constant(32, 1, (const real_vector4d *)g_gpu_particle_default_constants);
     ((c_contrail_states *)(s_state *)s)
         ->set_contrail_system((const c_contrail_system *)((s_object *)c_contrail_system::get(
@@ -1247,7 +1247,7 @@ extern "C" void contrail_gpu_frame_advance(void *datum, float elapsed, void *sta
     c_contrail_gpu::s_row *r = 0;
     long index = self->row_head;
     while ((r = particle_block_try_get_row(index)) != 0) {
-        r->lifespan -= elapsed;
+        r->lifespan -= delta_time;
         if (r->lifespan < 0.0f) {
             self->profile_count -= r->used_count;
             if (index == self->row_head) { self->row_head = r->next; self->flags &= ~1; }
@@ -1340,7 +1340,7 @@ common_gpu_vertex_buffer c_particle_emitter_gpu::x_overall_storage = { 0x10, 0x1
 #endif
 
 // @address 0x1602f8 particle_block_frame_advance_all
-extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
+extern "C" void c_particle_emitter_gpu::frame_advance_all(float delta_time)
 {
     if (g_particle_emitter_gpu_proxy_data->first_unallocated > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
@@ -1358,7 +1358,7 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
             }
             c_rasterizer::set_aliased_surface_as_texture(21, (c_rasterizer::e_surface)2);
         }
-        c_rasterizer::get_device()->SetVertexShaderConstantF(21, &dt, 1);
+        c_rasterizer::get_device()->SetVertexShaderConstantF(21, &delta_time, 1);
         c_particle_state_list states;
         states.set_null_particle();
         ((s_gpu_constant_table_base *)&g_particle_update_shaders.vertex_shader.constants)->own_constants();
@@ -1376,7 +1376,7 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
         c_data_iterator<c_particle_emitter_gpu> iterator;
         iterator.begin(g_particle_emitter_gpu_proxy_data);
         while (iterator.next())
-            iterator.get_datum()->frame_advance(dt, constant_table, &states);
+            iterator.get_datum()->frame_advance(delta_time, constant_table, &states);
         c_rasterizer::get_device()->EndExport(0, c_particle_emitter_gpu::x_overall_storage.get_d3d_buffer(), 0);
         ((s_gpu_constant_table_base *)&g_particle_update_shaders.vertex_shader.constants)->disown_constants();
         ((s_gpu_constant_table_base *)&g_particle_update_shaders.pixel_shader.constants)->disown_constants();
@@ -1700,7 +1700,7 @@ static __forceinline void particle_block_queue_address(s_gpu_storage_ushort2 *st
 }
 
 // @address 0x1555f8 ?queue_particle@c_particle_emitter_gpu@@QAAKHPBVc_particle@@M_N@Z
-unsigned long c_particle_emitter_gpu::queue_particle(int priority, const c_particle *particle, float elapsed_time, bool temporary)
+unsigned long c_particle_emitter_gpu::queue_particle(int priority, const c_particle *particle, float delta_time, bool single_frame)
 {
     unsigned long allocation = (unsigned char)priority;
     unsigned long index = c_particle_emitter_gpu::x_queued_buffer_system.next->count;
@@ -1709,7 +1709,7 @@ unsigned long c_particle_emitter_gpu::queue_particle(int priority, const c_parti
         return -1;
     }
     unsigned long particle_address = particle->m_gpu_address == -1 ?
-        allocate_particle(priority, (1.0f - particle->m_age + elapsed_time) / particle->m_inverse_lifespan) : particle->m_gpu_address;
+        allocate_particle(priority, (1.0f - particle->m_age + delta_time) / particle->m_inverse_lifespan) : particle->m_gpu_address;
     if (particle_address == -1) {
         x_last_allocation_succeeded[allocation] = false;
         return -1;
@@ -1734,7 +1734,7 @@ unsigned long c_particle_emitter_gpu::queue_particle(int priority, const c_parti
     scale.v[3] = 0.0f;
     __vector4 time;
     time.v[0] = particle->m_emission_time;
-    time.v[1] = temporary ? 1.0e10f : particle->m_inverse_lifespan;
+    time.v[1] = single_frame ? 1.0e10f : particle->m_inverse_lifespan;
     time.v[2] = particle->m_age;
     time.v[3] = 0.0f;
     __vector4 size;

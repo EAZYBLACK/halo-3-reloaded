@@ -9,7 +9,7 @@ enum
     k_saved_film_history_record_count = 16
 };
 
-extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_director_state *states);
+extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_director_state *director_state);
 
 extern "C" c_interlocked_long g_saved_film_snippet_tick;
 

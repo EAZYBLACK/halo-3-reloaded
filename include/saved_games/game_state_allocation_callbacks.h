@@ -8,19 +8,19 @@
 class c_gamestate_deterministic_allocation_callbacks : public c_restricted_memory_callbacks
 {
 public:
-    virtual unsigned int filter_size_request(unsigned int size);
-    virtual void handle_allocation(const c_restricted_memory *memory, const char *name, const char *type, long member,
-        void *address, unsigned int size);
-    virtual void handle_release(const c_restricted_memory *memory, long member, void *address, unsigned int size) {}
+    virtual unsigned int filter_size_request(unsigned int in_size);
+    virtual void handle_allocation(const c_restricted_memory *manager, const char *name, const char *type_name, long member_index,
+        void *primary_address, unsigned int size);
+    virtual void handle_release(const c_restricted_memory *manager, long member_index, void *primary_address, unsigned int size) {}
 };
 
 class c_gamestate_nondeterministic_allocation_callbacks : public c_restricted_memory_callbacks
 {
 public:
-    virtual unsigned int filter_size_request(unsigned int size);
-    virtual void handle_allocation(const c_restricted_memory *memory, const char *name, const char *type, long member,
-        void *address, unsigned int size);
-    virtual void handle_release(const c_restricted_memory *memory, long member, void *address, unsigned int size) {}
+    virtual unsigned int filter_size_request(unsigned int in_size);
+    virtual void handle_allocation(const c_restricted_memory *manager, const char *name, const char *type_name, long member_index,
+        void *primary_address, unsigned int size);
+    virtual void handle_release(const c_restricted_memory *manager, long member_index, void *primary_address, unsigned int size) {}
 };
 
 extern c_gamestate_deterministic_allocation_callbacks g_gamestate_deterministic_allocation_callbacks;

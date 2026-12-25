@@ -113,24 +113,24 @@ bool c_gui_network_mode_category_datasource::get_integer_value(long element_hand
 }
 
 void c_gui_network_mode_category_datasource::add_category(
-    long name_handle, long description_handle, e_network_mode_category network_mode, e_network_mode_choice choice, bool special)
+    long name_handle, long description_handle, e_network_mode_category category, e_network_mode_choice choice, bool is_category)
 {
     c_static_wchar_string<1024> name;
     c_static_wchar_string<1024> description;
     if (m_screen->get_string_by_string_id(name_handle, &name) && m_screen->get_string_by_string_id(description_handle, &description))
     {
         ustrnzcpy(m_network_mode_text[m_network_mode_count], name.m_string, 48);
-        c_gui_network_mode_selected_item item(L" ", description.m_string, network_mode, k_network_mode_choice_count,
-            (c_gui_selected_item::e_special_item_type)(special ? 2 : -1));
+        c_gui_network_mode_selected_item item(L" ", description.m_string, category, k_network_mode_choice_count,
+            (c_gui_selected_item::e_special_item_type)(is_category ? 2 : -1));
         m_selected_items[m_network_mode_count] = item;
         m_network_mode_count++;
     }
 }
 
-bool c_gui_network_mode_subitem_selectable_item_datasource::initialize(long name, e_network_mode_category network_mode)
+bool c_gui_network_mode_subitem_selectable_item_datasource::initialize(long name, e_network_mode_category network_mode_category)
 {
     m_name = name;
-    unsigned int category = (unsigned int)network_mode;
+    unsigned int category = (unsigned int)network_mode_category;
     if (category >= 1)
     {
         if (category == 1)
@@ -155,7 +155,7 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::initialize(long name
 }
 
 void c_gui_network_mode_subitem_selectable_item_datasource::add_subitem(
-    long name_handle, long description_handle, e_network_mode_category network_mode, e_network_mode_choice choice)
+    long name_handle, long description_handle, e_network_mode_category category, e_network_mode_choice choice)
 {
     c_static_wchar_string<1024> name;
     c_static_wchar_string<1024> description;
@@ -165,7 +165,7 @@ void c_gui_network_mode_subitem_selectable_item_datasource::add_subitem(
     {
         ustrnzcpy(m_network_mode_text[m_subitem_count], name.m_string, 48);
         long index = m_subitem_count++;
-        c_gui_network_mode_selected_item item(name.m_string, description.m_string, network_mode, choice, c_gui_selected_item::_special_item_type_none);
+        c_gui_network_mode_selected_item item(name.m_string, description.m_string, category, choice, c_gui_selected_item::_special_item_type_none);
         m_selected_items[index] = item;
     }
 }
@@ -203,7 +203,7 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::get_integer_value(lo
     return found;
 }
 
-bool c_gui_network_mode_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_network_mode_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
     if (element_handle >= 0 && element_handle < m_subitem_count)
@@ -211,11 +211,11 @@ bool c_gui_network_mode_subitem_selectable_item_datasource::get_text_value(long 
         switch (value_name)
         {
         case _string_id_title:
-            value->set(m_network_mode_text[element_handle]);
+            buffer->set(m_network_mode_text[element_handle]);
             found = true;
             break;
         case _string_id_description:
-            value->set(m_selected_items[element_handle].get_description());
+            buffer->set(m_selected_items[element_handle].get_description());
             found = true;
             break;
         }
@@ -250,7 +250,7 @@ void c_gui_network_mode_category_datasource::get_column_names(long *const column
 }
 
 // @address 0x50dee0 ?get_text_value@c_gui_network_mode_category_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_network_mode_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_network_mode_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
     if (element_handle >= 0 && element_handle < m_network_mode_count)
@@ -258,11 +258,11 @@ bool c_gui_network_mode_category_datasource::get_text_value(long element_handle,
         switch (value_name)
         {
         case _string_id_title:
-            value->set(m_network_mode_text[element_handle]);
+            buffer->set(m_network_mode_text[element_handle]);
             found = true;
             break;
         case _string_id_description:
-            value->set(m_selected_items[element_handle].get_description());
+            buffer->set(m_selected_items[element_handle].get_description());
             found = true;
             break;
         }

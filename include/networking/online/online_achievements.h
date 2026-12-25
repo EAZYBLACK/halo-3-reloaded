@@ -13,7 +13,7 @@ extern "C" unsigned long g_achievement_progress[79];
 
 void achievements_initialize(void);
 void achievements_dispose();
-void achievements_update(float elapsed);
+void achievements_update(float world_seconds_elapsed);
 bool gamer_has_achievement(e_controller_index controller_index, e_achievement achievement);
 void gamer_grant_achievement(e_controller_index controller_index, e_achievement achievement);
 

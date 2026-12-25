@@ -131,7 +131,7 @@ static __forceinline long controller_window_value(c_enum<e_window_index, long, 0
 }
 
 // @address 0x99640 controllers_update
-extern "C" void controllers_update(unsigned long milliseconds)
+extern "C" void controllers_update(unsigned long current_milliseconds)
 {
     game_globals_storage *game_globals = tls_game_globals();
     bool game_active = false;
@@ -143,8 +143,8 @@ extern "C" void controllers_update(unsigned long milliseconds)
     for (long controller_index = 0; controller_index < sizeof(controller_globals().controllers)
         / sizeof(controller_globals().controllers[0]); ++controller_index)
     {
-        ((c_controller_interface *)&controller_globals().controllers[controller_index])->update(milliseconds);
-        controller_globals().controller_windows[controller_index] = 4;
+        ((c_controller_interface *)&controller_globals().controllers[controller_index])->update(current_milliseconds);
+        controller_globals().in_use_controller_game_window_indices[controller_index] = 4;
     }
 
     if (game_active)
@@ -158,11 +158,11 @@ extern "C" void controllers_update(unsigned long milliseconds)
                 c_controller_interface *controller = (c_controller_interface *)&controller_globals().controllers[controller_index];
                 bool in_use = controller->is_signed_in_to_machine() ||
                     TEST_BIT16(((const c_controller_interface *)controller)->m_state_flags, 2);
-                controller_globals().controller_windows[controller_index] = in_use ? controller_window_value((e_window_index)window_index++) : 4;
+                controller_globals().in_use_controller_game_window_indices[controller_index] = in_use ? controller_window_value((e_window_index)window_index++) : 4;
             }
         }
     }
-    controller_globals().controller_event_pending = false;
+    controller_globals().input_devices_changed = false;
 }
 
 // @address 0x9a238 ?voice_device_is_connected@@YA_NW4e_controller_index@@@Z
@@ -178,14 +178,14 @@ bool voice_device_is_connected(e_controller_index controller_index)
 // The owner's slot key (zeroed when the slot index is out of range or the slot is unused).
 // Without __restrict, update_controller_properties also reorders its presence/purchase_content stores.
 // match: 0x99ae8: without __restrict the inlined copy colours its zero register r14 instead of r24
-struct s_player_identifier const * c_controller_interface::get_player_identifier(struct s_player_identifier *__restrict key) const
+struct s_player_identifier const * c_controller_interface::get_player_identifier(struct s_player_identifier *__restrict player_identifier) const
 {
   const c_controller_interface *owner = this;
   short index = owner->m_user_index;
-  bool found = index >= 0 && index < 4 && network_session_interface_get_local_user_identifier(owner->m_user_index, key, true);
+  bool found = index >= 0 && index < 4 && network_session_interface_get_local_user_identifier(owner->m_user_index, player_identifier, true);
   if (!found)
-    memset(key, 0, sizeof(*key));
-  return key;
+    memset(player_identifier, 0, sizeof(*player_identifier));
+  return player_identifier;
 }
 
 bool c_controller_interface::is_signed_in_to_machine() const
@@ -236,7 +236,7 @@ bool c_controller_interface::is_signed_in_to_live() const
 
 static __forceinline bool user_interface_xbox_guide_is_active()
 {
-    return g_message_globals.flag;
+    return g_message_globals.m_xbox_guide_active;
 }
 
 static __forceinline bool c_controller_online_is_silver_or_gold_live(long controller_index)
@@ -374,14 +374,14 @@ extern "C" short controller_get_or_allocate_user_index(c_controller_interface *c
 
 
 
-void c_controller_interface::set_as_unsigned_in_user(bool unsigned_in)
+void c_controller_interface::set_as_unsigned_in_user(bool activate)
 {
     c_controller_interface *record = (c_controller_interface *)this;
-    if (unsigned_in)
+    if (activate)
         generate_random_display_name();
     else
         memset(record->m_display_name, 0, sizeof(record->m_display_name));
-    m_state_flags.set(_controller_state_temporary_bit, unsigned_in);
+    m_state_flags.set(_controller_state_temporary_bit, activate);
 }
 
 
@@ -391,7 +391,7 @@ static __forceinline s_network_session_interface_user *network_session_interface
     return (s_network_session_interface_user *)&g_network_session_interface_local_users[user_index].state;
 }
 
-static __forceinline void network_session_interface_add_local_user(long user_index, const s_player_identifier *identifier)
+static __forceinline void network_session_interface_add_local_user(long user_index, const s_player_identifier *player_identifier)
 {
     s_network_session_interface_user *user = network_session_interface_get_local_user(user_index);
     for (unsigned long index = 0; index < 4; ++index)
@@ -401,7 +401,7 @@ static __forceinline void network_session_interface_add_local_user(long user_ind
     }
     memset(user, 0, sizeof(*user));
     user->user_state = 1;
-    memcpy(user->player_identifier, identifier, sizeof(*identifier));
+    memcpy(user->player_identifier, player_identifier, sizeof(*player_identifier));
 }
 
 class c_content_catalogue;
@@ -420,10 +420,10 @@ static __forceinline void content_catalogue_controller_sign_in(e_controller_inde
     ((c_content_catalogue *)&g_content_catalogue_globals.user_catalogues[controller_index])->initialize(controller_index);
 }
 
-void c_controller_interface::sign_in_controller(const s_player_identifier *player_identifier, bool unsigned_in)
+void c_controller_interface::sign_in_controller(const s_player_identifier *player_identifier, bool is_temporary)
 {
     network_session_interface_add_local_user(controller_get_or_allocate_user_index(this), player_identifier);
-    m_state_flags.set(_controller_state_temporary_bit, unsigned_in);
+    m_state_flags.set(_controller_state_temporary_bit, is_temporary);
     e_controller_index controller_index = get_controller_index();
     user_interface_controller_update_network_properties(controller_index);
     this->m_hash_bits = 0;
@@ -544,7 +544,7 @@ extern "C" bool controller_interface_is_gold_live(c_controller_interface *contro
     return result;
 }
 
-extern "C" void main_menu_screen_widget_compute_active_players(void *unused, s_player_identifier *identifiers)
+extern "C" void main_menu_screen_widget_compute_active_players(void *unused, s_player_identifier *active_players)
 {
     for (long index = 0; index < 4; ++index)
     {
@@ -552,27 +552,27 @@ extern "C" void main_menu_screen_widget_compute_active_players(void *unused, s_p
         bool valid = controller->is_signed_in_to_machine() ||
                      controller->m_state_flags.test(_controller_state_temporary_bit);
         if (valid)
-            (controller)->get_player_identifier(&identifiers[index]);
+            (controller)->get_player_identifier(&active_players[index]);
         else
-            memset(&identifiers[index], 0, sizeof(identifiers[index]));
+            memset(&active_players[index], 0, sizeof(active_players[index]));
     }
 }
 
 // @address 0x4c8828 gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements
-extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements(e_controller_index controller_index, long *out_fallback)
+extern "C" bool gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements(e_controller_index controller_index, long *out_failure_reason)
 {
     bool result = false;
     if (g_utility_drive_mounted != 0)
     {
         c_controller_interface *controller = controller_get(controller_index);
         result = controller->is_signed_in_to_live() && !controller->is_guest();
-        if (out_fallback)
-            *out_fallback = 0;
+        if (out_failure_reason)
+            *out_failure_reason = 0;
     }
     else
     {
-        if (out_fallback)
-            *out_fallback = 1;
+        if (out_failure_reason)
+            *out_failure_reason = 1;
     }
     return result;
 }
@@ -607,12 +607,12 @@ extern "C" unsigned long get_unlocked_secondary_skulls()
     return result;
 }
 
-unsigned long c_online_marketplace_consume_asset_task::start(void *overlapped)
+unsigned long c_online_marketplace_consume_asset_task::start(void *platform_handle)
 {
     unsigned long result = E_FAIL;
     if (controller_get(m_controller_index)->is_signed_in_to_live())
     {
-        result = XMarketplaceConsumeAssets(m_controller_index, 1, &m_asset, static_cast<XOVERLAPPED *>(overlapped));
+        result = XMarketplaceConsumeAssets(m_controller_index, 1, &m_asset, static_cast<XOVERLAPPED *>(platform_handle));
     }
     return result;
 }
@@ -643,7 +643,7 @@ extern "C" void controllers_process_messages()
                 break;
             }
             case c_xenon_message::_input_devices_changed:
-                handled = controller_globals().controller_event_pending = true;
+                handled = controller_globals().input_devices_changed = true;
                 break;
             case c_xenon_message::_profile_settings_changed:
             {

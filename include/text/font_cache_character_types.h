@@ -12,8 +12,8 @@ struct s_font_cache_range {
 
 struct s_font_package
 {
-    unsigned short entries_offset;
-    unsigned short entry_count;
+    unsigned short table_offset;
+    unsigned short table_count;
     unsigned short data_offset;
     unsigned short data_size;
 };

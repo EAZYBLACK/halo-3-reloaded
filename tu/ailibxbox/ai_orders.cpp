@@ -12,9 +12,9 @@
 // @address 0x1202060 bink_game_state
 __declspec(thread) s_bink_shared_game_state *bink_game_state;
 
-void __tls_set_g_bink_globals_allocator(void *allocator)
+void __tls_set_g_bink_globals_allocator(void *new_address)
 {
-    bink_game_state = static_cast<s_bink_shared_game_state *>(allocator);
+    bink_game_state = static_cast<s_bink_shared_game_state *>(new_address);
 }
 
 

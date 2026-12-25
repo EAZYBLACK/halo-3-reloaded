@@ -9,10 +9,10 @@ class c_first_person_camera : public c_camera
 public:
     // Restores the vtable of a camera whose fields were saved in place.
     c_first_person_camera() {}
-    c_first_person_camera(long target)
+    c_first_person_camera(long unit_index)
     {
         m_allow_controlled_facing = false;
-        m_target_object_index = target;
+        m_target_object_index = unit_index;
         m_last_horizontal_field_of_view = 0.0f;
         m_orientation_offset.yaw = 0.0f;
         m_orientation_offset.pitch = 0.0f;

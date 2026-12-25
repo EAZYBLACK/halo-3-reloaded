@@ -46,8 +46,8 @@ struct s_cluster_working_portals
     short next_working_portal_indices[256];
 
     long get_first(s_cluster_reference cluster_reference);
-    long get_next(s_cluster_reference cluster_reference, long portal_index);
-    void insert(s_cluster_reference cluster_reference, long portal_index);
+    long get_next(s_cluster_reference cluster_reference, long working_portal_index);
+    void insert(s_cluster_reference cluster_reference, long working_portal_index);
     s_cluster_working_portals();
 };
 
@@ -177,9 +177,9 @@ long s_cluster_working_portals::get_first(s_cluster_reference cluster_reference)
     return first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
 }
 
-long s_cluster_working_portals::get_next(s_cluster_reference cluster_reference, long portal_index)
+long s_cluster_working_portals::get_next(s_cluster_reference cluster_reference, long working_portal_index)
 {
-    return next_working_portal_indices[portal_index];
+    return next_working_portal_indices[working_portal_index];
 }
 
 static __forceinline long vpt_active_structure_bsp_first_index_get(void)
@@ -215,16 +215,16 @@ s_transformed_portal_cache::s_transformed_portal_cache(const visibility_projecti
     }
 }
 
-void s_cluster_working_portals::insert(s_cluster_reference cluster_reference, long portal_index)
+void s_cluster_working_portals::insert(s_cluster_reference cluster_reference, long working_portal_index)
 {
     if (!bit_vector_test(first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index)) {
-        next_working_portal_indices[portal_index] = -1;
-        first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
+        next_working_portal_indices[working_portal_index] = -1;
+        first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)working_portal_index;
         bit_vector_set(first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index);
     }
     else {
-        next_working_portal_indices[portal_index] = first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
-        first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
+        next_working_portal_indices[working_portal_index] = first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
+        first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)working_portal_index;
     }
 }
 
@@ -350,31 +350,31 @@ static __forceinline float vpt_rectangle2d_area(const real_rectangle2d *rectangl
 }
 
 // @address 0x2c67f0 build_working_portal_stack_build_region
-extern "C" void build_working_portal_stack_build_region(s_cluster_working_portals *table, s_working_portal_stack *stack, short (*map)[256],
-    const visibility_projection *projections, long type, s_visibility_region *region)
+extern "C" void build_working_portal_stack_build_region(s_cluster_working_portals *cluster_working_portals, s_working_portal_stack *working_portal_stack, short (*clusters_to_region_clusters)[256],
+    const visibility_projection *projections, long projection_index, s_visibility_region *region)
 {
-    long portal_count = stack->m_count;
+    long portal_count = working_portal_stack->m_count;
     for (long portal_index = 0; portal_index < portal_count; portal_index++)
     {
-        s_cluster_reference cluster_reference = stack->m_elements[portal_index].cluster_reference;
+        s_cluster_reference cluster_reference = working_portal_stack->m_elements[portal_index].cluster_reference;
         long first_portal_index;
-        if (bit_vector_test(table->first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index))
-            first_portal_index = table->first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
+        if (bit_vector_test(cluster_working_portals->first_working_portal_indices_flags[cluster_reference.bsp_index], cluster_reference.cluster_index))
+            first_portal_index = cluster_working_portals->first_working_portal_indices[cluster_reference.bsp_index][cluster_reference.cluster_index];
         else
             first_portal_index = -1;
         if (portal_index == first_portal_index)
         {
-            if (!build_working_portal_stack_add_working_portal_to_region(table, stack, map, projections, type, region, portal_index, cluster_reference))
+            if (!build_working_portal_stack_add_working_portal_to_region(cluster_working_portals, working_portal_stack, clusters_to_region_clusters, projections, projection_index, region, portal_index, cluster_reference))
                 break;
         }
     }
 }
 
 // @address 0x2c6ac0 ?compare_region_cluster_indices@@YA_NJJPBUs_visibility_region@@@Z
-static bool compare_region_cluster_indices(long first_cluster_index, long second_cluster_index, const s_visibility_region *region)
+static bool compare_region_cluster_indices(long cluster_a_index, long cluster_b_index, const s_visibility_region *region)
 {
-    const s_cluster_reference *first = &region->clusters[first_cluster_index].cluster_reference;
-    const s_cluster_reference *second = &region->clusters[second_cluster_index].cluster_reference;
+    const s_cluster_reference *first = &region->clusters[cluster_a_index].cluster_reference;
+    const s_cluster_reference *second = &region->clusters[cluster_b_index].cluster_reference;
     if (first->bsp_index != second->bsp_index)
         return first->bsp_index > second->bsp_index;
     return first->cluster_index > second->cluster_index;
@@ -387,15 +387,15 @@ static __forceinline void vpt_qsort_4byte(long *base, unsigned long count, bool 
 }
 
 // @address 0x2c6b18 ?visibility_build_region_from_pvs@@YAXPBUvisibility_projection@@Us_cluster_reference@@PAUs_visibility_region@@@Z
-void visibility_build_region_from_pvs(const visibility_projection *projection, s_cluster_reference source, s_visibility_region *region)
+void visibility_build_region_from_pvs(const visibility_projection *projection, s_cluster_reference initial_cluster_reference, s_visibility_region *region)
 {
     region->projections[0] = *projection;
     region->projection_count = 1;
     region->cluster_count = 0;
     region->volume_count = 0;
-    if (source.bsp_index != -1) {
+    if (initial_cluster_reference.bsp_index != -1) {
         s_game_cluster_bit_vectors pvs;
-        structure_bsp_compute_cluster_active_pvs(source, &pvs);
+        structure_bsp_compute_cluster_active_pvs(initial_cluster_reference, &pvs);
         for (long bsp = vpt_active_structure_bsp_first_index_get(); bsp != -1; bsp = vpt_active_structure_bsp_next_index_get(bsp)) {
             structure_bsp *structure = vpt_structure_bsp_get(bsp);
             for (long index = 0; index < structure->clusters.count; ++index) {
@@ -422,7 +422,7 @@ void visibility_build_region_from_pvs(const visibility_projection *projection, s
 }
 
 // @address 0x2c6320 ?build_working_portal_stack_merge_working_portals@@YAXPAUs_cluster_working_portals@@PAUs_working_portal_stack@@@Z
-void build_working_portal_stack_merge_working_portals(s_cluster_working_portals *cluster_portals, s_working_portal_stack *stack)
+void build_working_portal_stack_merge_working_portals(s_cluster_working_portals *cluster_working_portals, s_working_portal_stack *working_portal_stack)
 {
     for (long bsp_index = vpt_active_structure_bsp_first_index_get(); bsp_index != -1; bsp_index = vpt_active_structure_bsp_next_index_get(bsp_index))
     {
@@ -431,14 +431,14 @@ void build_working_portal_stack_merge_working_portals(s_cluster_working_portals 
         structure_bsp *bsp = vpt_structure_bsp_get(bsp_index);
         for (cluster_reference.cluster_index = 0; cluster_reference.cluster_index < bsp->clusters.count; ++cluster_reference.cluster_index)
         {
-            for (long portal_index = cluster_portals->get_first(cluster_reference); portal_index != -1;
-                portal_index = cluster_portals->get_next(cluster_reference, portal_index))
+            for (long portal_index = cluster_working_portals->get_first(cluster_reference); portal_index != -1;
+                portal_index = cluster_working_portals->get_next(cluster_reference, portal_index))
             {
-                s_working_portal *portal = stack->get(portal_index);
-                for (long merge_index = cluster_portals->get_next(cluster_reference, portal_index); merge_index != -1;
-                    merge_index = cluster_portals->get_next(cluster_reference, merge_index))
+                s_working_portal *portal = working_portal_stack->get(portal_index);
+                for (long merge_index = cluster_working_portals->get_next(cluster_reference, portal_index); merge_index != -1;
+                    merge_index = cluster_working_portals->get_next(cluster_reference, merge_index))
                 {
-                    s_working_portal *merge_portal = stack->get(merge_index);
+                    s_working_portal *merge_portal = working_portal_stack->get(merge_index);
                     real_rectangle2d bounds = merge_portal->hull.bounds;
                     vpt_rectangle2d_union(&bounds, &portal->hull.bounds, &bounds);
                     if (vpt_rectangle2d_area(&bounds) < (vpt_rectangle2d_area(&merge_portal->hull.bounds)
@@ -465,21 +465,21 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_neighbor_pvs_get
  return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[slot];
 }
 // @address 0x2c65a8 ?build_working_portal_stack_add_working_portal_to_region@@YA_NPAUs_cluster_working_portals@@PAUs_working_portal_stack@@QAY0BAA@FPBUvisibility_projection@@JPAUs_visibility_region@@JUs_cluster_reference@@@Z
-bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_portals *table,
+bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_portals *cluster_working_portals,
     // match: 0x2c65a8: pointer __restrict qualifier prevents alias reload
-    s_working_portal_stack *stack, short (*const __restrict map)[256], const visibility_projection *projections,
-    long group, s_visibility_region *region, long portal_index, s_cluster_reference reference)
+    s_working_portal_stack *working_portal_stack, short (*const __restrict clusters_to_region_clusters)[256], const visibility_projection *projections,
+    long projection_index, s_visibility_region *region, long working_portal_index, s_cluster_reference reference)
 {
     visibility_cluster *cluster = 0;
     bool success = true;
-    long cluster_index = map[reference.bsp_index][reference.cluster_index];
+    long cluster_index = clusters_to_region_clusters[reference.bsp_index][reference.cluster_index];
     if (cluster_index != -1) {
         cluster = &region->clusters[cluster_index];
     } else if (region->cluster_count < 128) {
         cluster_index = region->cluster_count;
         ++region->cluster_count;
         region->cluster_remap_table[cluster_index] = cluster_index;
-        map[reference.bsp_index][reference.cluster_index] = cluster_index;
+        clusters_to_region_clusters[reference.bsp_index][reference.cluster_index] = cluster_index;
         cluster = &region->clusters[cluster_index];
         cluster->cluster_reference = reference;
         memset(cluster->volume_counts, 0, sizeof(cluster->volume_counts));
@@ -493,12 +493,12 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
                 success = false;
                 break;
             }
-            s_working_portal *portal = &stack->m_elements[portal_index];
+            s_working_portal *portal = &working_portal_stack->m_elements[working_portal_index];
             if (portal->killed_by_index == -1) {
                 short volume_index = region->volume_count;
                 ++region->volume_count;
                 visibility_volume *volume = &region->volumes[volume_index];
-                if (visibility_volume_build(&projections[group], group, &portal->hull.bounds, volume)) {
+                if (visibility_volume_build(&projections[projection_index], projection_index, &portal->hull.bounds, volume)) {
                     volume->region_cluster_index = cluster_index;
                     volume->portal_nearest_z = portal->nearest_z;
                     s_portal_reference reference = portal->portal_reference;
@@ -513,33 +513,33 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
                         volume->plane_index = -1;
                         volume->plane_bsp_index = -1;
                     }
-                    if ((unsigned short)cluster->first_volume_indices[group] == 0xffff) cluster->first_volume_indices[group] = volume_index;
-                    ++cluster->volume_counts[group];
+                    if ((unsigned short)cluster->first_volume_indices[projection_index] == 0xffff) cluster->first_volume_indices[projection_index] = volume_index;
+                    ++cluster->volume_counts[projection_index];
                 }
             }
-            portal_index = table->next_working_portal_indices[portal_index];
-        } while (portal_index != -1);
+            working_portal_index = cluster_working_portals->next_working_portal_indices[working_portal_index];
+        } while (working_portal_index != -1);
     }
     return success;
 }
 
 // @address 0x2c68d8 visiblility_find_best_initial_cluster_reference
-extern "C" s_cluster_reference visiblility_find_best_initial_cluster_reference(s_cluster_reference reference)
+extern "C" s_cluster_reference visiblility_find_best_initial_cluster_reference(s_cluster_reference initial_cluster_reference)
 {
-    const unsigned long *pvs = (const unsigned long *)vpt_neighbor_pvs_get(reference)->cluster_audio_bit_vector.address;
-    if (bit_vector_test_unsigned(pvs, reference.cluster_index)) {
-        structure_bsp *bsp = vpt_structure_bsp_get(reference.bsp_index);
-        const structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[reference.cluster_index];
+    const unsigned long *pvs = (const unsigned long *)vpt_neighbor_pvs_get(initial_cluster_reference)->cluster_audio_bit_vector.address;
+    if (bit_vector_test_unsigned(pvs, initial_cluster_reference.cluster_index)) {
+        structure_bsp *bsp = vpt_structure_bsp_get(initial_cluster_reference.bsp_index);
+        const structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[initial_cluster_reference.cluster_index];
         for (long portal_index = 0; portal_index < cluster->portal_indices.count; ++portal_index) {
             const cluster_portal *portal = &((cluster_portal *)bsp->cluster_portals.address)[((short *)cluster->portal_indices.address)[portal_index]];
-            bool back_side = portal->cluster_indices[1] == reference.cluster_index;
+            bool back_side = portal->cluster_indices[1] == initial_cluster_reference.cluster_index;
             if (!bit_vector_test(pvs, portal->cluster_indices[!back_side])) {
-                reference.cluster_index = (unsigned char)portal->cluster_indices[!back_side];
+                initial_cluster_reference.cluster_index = (unsigned char)portal->cluster_indices[!back_side];
                 break;
             }
         }
     }
-    return reference;
+    return initial_cluster_reference;
 }
 
 // @rdata 0x82021784 vpt_maximum_depth
@@ -591,16 +591,16 @@ static __forceinline long vpt_polygon2d_from_bounds(const real_rectangle2d *boun
 
 
 static __forceinline long vpt_compute_portal_facing(s_transformed_portal_cache *cache, const cluster_portal *portal,
-    const real_plane3d *plane, long point_count, bool *origin_in_portal)
+    const real_plane3d *plane, long clipped_point_count, bool *projection_origin_in_portal_flag)
 {
     long facing;
     float distance = vpt_plane3d_distance_to_point(plane, &cache->projection->basis_to_world.position);
     if (fabsf(distance) > 0.015625f)
     {
-        *origin_in_portal = false;
-        if (point_count <= 0)
+        *projection_origin_in_portal_flag = false;
+        if (clipped_point_count <= 0)
             facing = _portal_facing_none;
-        else if (point_count < 3)
+        else if (clipped_point_count < 3)
             facing = _portal_facing_both;
         else if (distance < 0.0f)
             facing = _portal_facing_away;
@@ -609,8 +609,8 @@ static __forceinline long vpt_compute_portal_facing(s_transformed_portal_cache *
     }
     else
     {
-        *origin_in_portal = cache->projection_origin_in_portal((const cluster_portal *)portal, plane);
-        if (*origin_in_portal || point_count > 0)
+        *projection_origin_in_portal_flag = cache->projection_origin_in_portal((const cluster_portal *)portal, plane);
+        if (*projection_origin_in_portal_flag || clipped_point_count > 0)
             facing = _portal_facing_both;
         else
             facing = _portal_facing_none;
@@ -764,19 +764,19 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_zone_set_pvs_bsp
 }
 
 // @address 0x2c5a50 ?build_working_portal_stack_traverse_portals@@YA_NFPAUs_working_portal_stack@@PAUs_cluster_working_portals@@PAU?$s_static_index_queue@F$0BAA@@@PAUs_transformed_portal_cache@@PBUvisibility_projection@@@Z
-bool build_working_portal_stack_traverse_portals(short root_portal_index, s_working_portal_stack *working_portals,
-    s_cluster_working_portals *cluster_portals, s_static_index_queue<short, 256> *queue,
-    s_transformed_portal_cache *transformed_portal_cache, const visibility_projection *projection)
+bool build_working_portal_stack_traverse_portals(short projection_index, s_working_portal_stack *working_portal_stack,
+    s_cluster_working_portals *cluster_working_portals, s_static_index_queue<short, 256> *working_portal_index_queue,
+    s_transformed_portal_cache *transformed_portal_cache, const visibility_projection *projections)
 {
     scenario *current_scenario = global_scenario;
     bool success = true;
     bool stack_overflow = false;
     bool queue_overflow = false;
     bool cache_overflow = false;
-    while (!queue->empty())
+    while (!working_portal_index_queue->empty())
     {
-        short working_portal_index = queue->dequeue();
-        s_working_portal *working_portal = working_portals->get(working_portal_index);
+        short working_portal_index = working_portal_index_queue->dequeue();
+        s_working_portal *working_portal = working_portal_stack->get(working_portal_index);
         if (!working_portal->do_not_traverse)
         {
             s_cluster_reference cluster_reference = working_portal->cluster_reference;
@@ -810,14 +810,14 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                 && ((!one_way && !one_way_reversed) || (one_way && above) || (one_way_reversed && !above))))
                         {
                             if (vpt_rectangle_intersects(&working_portal->hull.bounds, &transformed_portal->hull.bounds)
-                                && vpt_working_portal_find_portal(working_portals, working_portal_index, portal_reference.value) == -1
+                                && vpt_working_portal_find_portal(working_portal_stack, working_portal_index, portal_reference.value) == -1
                                 && vpt_portal_is_active(portal_reference))
                             {
-                                if (!working_portals->full() && working_portals->vertices.remaining() >= 128)
+                                if (!working_portal_stack->full() && working_portal_stack->vertices.remaining() >= 128)
                                 {
-                                    short new_working_portal_index = (short)working_portals->push();
-                                    s_working_portal *new_working_portal = working_portals->get(new_working_portal_index);
-                                    new_working_portal->hull.points = working_portals->vertices.allocate(128);
+                                    short new_working_portal_index = (short)working_portal_stack->push();
+                                    s_working_portal *new_working_portal = working_portal_stack->get(new_working_portal_index);
+                                    new_working_portal->hull.points = working_portal_stack->vertices.allocate(128);
                                     if (vpt_polygon_clip(&working_portal->hull,
                                             &transformed_portal->hull, &new_working_portal->hull))
                                     {
@@ -833,12 +833,12 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                         new_working_portal->hull.bounds = *global_null_rectangle2d;
                                         new_working_portal->nearest_z = transformed_portal->nearest_z;
                                         new_working_portal->do_not_traverse = 0;
-                                        working_portals->vertices.reallocate(new_working_portal->hull.points, new_working_portal->hull.point_count);
+                                        working_portal_stack->vertices.reallocate(new_working_portal->hull.points, new_working_portal->hull.point_count);
                                         real_rectangle2d_enclose_points(&new_working_portal->hull.bounds,
                                             new_working_portal->hull.point_count, new_working_portal->hull.points);
-                                        cluster_portals->insert(new_cluster_reference, new_working_portal_index);
-                                        if (!queue->full())
-                                            queue->enqueue(new_working_portal_index);
+                                        cluster_working_portals->insert(new_cluster_reference, new_working_portal_index);
+                                        if (!working_portal_index_queue->full())
+                                            working_portal_index_queue->enqueue(new_working_portal_index);
                                         else
                                             queue_overflow = true;
                                         s_cluster_stack seam_cluster_references;
@@ -849,12 +849,12 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                             {
                                                 s_cluster_reference seam_cluster_reference = seam_cluster_references.m_elements[seam_index];
                                                 long seam_working_portal_index = copy_working_portal(
-                                                    working_portals, new_working_portal_index, seam_cluster_reference.value(), 0);
+                                                    working_portal_stack, new_working_portal_index, seam_cluster_reference.value(), 0);
                                                 if (seam_working_portal_index != -1)
                                                 {
-                                                    cluster_portals->insert(seam_cluster_reference, seam_working_portal_index);
-                                                    if (!queue->full())
-                                                        queue->enqueue((short)seam_working_portal_index);
+                                                    cluster_working_portals->insert(seam_cluster_reference, seam_working_portal_index);
+                                                    if (!working_portal_index_queue->full())
+                                                        working_portal_index_queue->enqueue((short)seam_working_portal_index);
                                                     else
                                                         queue_overflow = true;
                                                 }
@@ -871,15 +871,15 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                             s_cluster_reference pvs_cluster_reference;
                                             vpt_cluster_reference_set(&pvs_cluster_reference, cluster_reference.bsp_index, pvs_clusters[pvs_index]);
                                             if (vpt_working_portal_find_cluster(
-                                                    working_portals, new_working_portal_index, pvs_cluster_reference.value()) == -1)
+                                                    working_portal_stack, new_working_portal_index, pvs_cluster_reference.value()) == -1)
                                             {
                                                 long pvs_working_portal_index = copy_working_portal(
-                                                    working_portals, new_working_portal_index, pvs_cluster_reference.value(), 1);
+                                                    working_portal_stack, new_working_portal_index, pvs_cluster_reference.value(), 1);
                                                 if (pvs_working_portal_index != -1)
                                                 {
-                                                    cluster_portals->insert(pvs_cluster_reference, pvs_working_portal_index);
-                                                    if (!queue->full())
-                                                        queue->enqueue((short)pvs_working_portal_index);
+                                                    cluster_working_portals->insert(pvs_cluster_reference, pvs_working_portal_index);
+                                                    if (!working_portal_index_queue->full())
+                                                        working_portal_index_queue->enqueue((short)pvs_working_portal_index);
                                                     else
                                                         queue_overflow = true;
                                                 }
@@ -892,8 +892,8 @@ bool build_working_portal_stack_traverse_portals(short root_portal_index, s_work
                                     }
                                     else
                                     {
-                                        working_portals->vertices.deallocate(new_working_portal->hull.points);
-                                        working_portals->m_count--;
+                                        working_portal_stack->vertices.deallocate(new_working_portal->hull.points);
+                                        working_portal_stack->m_count--;
                                     }
                                 }
                                 else
@@ -952,17 +952,17 @@ static __forceinline short build_working_portal_stack_add_projection(
 }
 
 // @address 0x164b70 ?visibility_build_region_from_projections@@YAXJPBUvisibility_projection@@Us_cluster_reference@@_NPAUs_visibility_region@@2@Z
-void visibility_build_region_from_projections(long projection_count, const visibility_projection *projections, s_cluster_reference cluster,
-    bool projections_empty, s_visibility_region *region, bool use_pvs)
+void visibility_build_region_from_projections(long projection_count, const visibility_projection *projections, s_cluster_reference initial_cluster_reference,
+    bool region_is_rendered_camera, s_visibility_region *region, bool single_cluster_only)
 {
     region->projection_count = (short)projection_count;
     if (projections != region->projections)
         memcpy(region->projections, projections, projection_count * sizeof(visibility_projection));
     region->cluster_count = 0;
     region->volume_count = 0;
-    if (vpt_cluster_reference_valid(&cluster))
+    if (vpt_cluster_reference_valid(&initial_cluster_reference))
     {
-        s_cluster_reference root_cluster = visiblility_find_best_initial_cluster_reference(cluster);
+        s_cluster_reference root_cluster = visiblility_find_best_initial_cluster_reference(initial_cluster_reference);
         short cluster_portal_map[16][256];
         memset(cluster_portal_map, -1, sizeof(cluster_portal_map));
         for (long projection_index = 0; projection_index < projection_count; projection_index++)
@@ -997,7 +997,7 @@ void visibility_build_region_from_projections(long projection_count, const visib
                 cluster_portals.insert(pvs_cluster_reference, pvs_portal_index);
                 queue.enqueue((short)pvs_portal_index);
             }
-            if (!use_pvs)
+            if (!single_cluster_only)
                 build_working_portal_stack_traverse_portals(
                     (short)projection_index, &working_portals, &cluster_portals, &queue, &transformed_portal_cache, projections);
             build_working_portal_stack_merge_working_portals(&cluster_portals, &working_portals);

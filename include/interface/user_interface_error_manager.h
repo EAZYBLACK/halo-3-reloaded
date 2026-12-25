@@ -56,8 +56,8 @@ public:
     __forceinline bool is_valid() const { return valid; }
     __forceinline int get_error_category() const { return m_error_category; }
     __forceinline long get_posted_time() const { return posted_time; }
-    void set(s_gui_alert_description *description, const wchar_t *custom_title, const wchar_t *custom_message,
-        e_controller_index controller_index, long posted_time, bool requires_resolution, bool final_flag);
+    void set(s_gui_alert_description *alert_description, const wchar_t *custom_title_text, const wchar_t *custom_message_text,
+        e_controller_index controller_index, long posted_time, bool requires_resolution, bool blocking);
     __forceinline void clear() { valid = false; }
     __forceinline long get_error_name() const { return error_name; }
     __forceinline bool get_auto_dismissable() const { return m_allow_auto_dismissal; }
@@ -73,7 +73,7 @@ public:
             return 0;
     }
     __forceinline bool get_resolved() const { return !requires_resolution; }
-    __forceinline void set_resolved(bool resolved) { requires_resolution = !resolved; }
+    __forceinline void set_resolved(bool is_resolved) { requires_resolution = !is_resolved; }
     __forceinline void set_posted_time(long posted_time) { this->posted_time = posted_time; }
     __forceinline e_controller_index get_controller_index() const { return controller_index; }
     __forceinline const wchar_t *get_custom_message() const
@@ -101,12 +101,12 @@ public:
     void update(unsigned long current_milliseconds);
     // Delegates to the custom-message overload, supplying defaults for the
     // custom-title argument and final flag; its callers use null/null/true.
-    void post_error(long error_name, e_controller_index controller_index, bool requires_resolution)
+    void post_error(long error_name, e_controller_index controller_index, bool must_be_cleared_before_ui_dismissal)
     {
-        post_error_with_custom_message(error_name, 0, 0, controller_index, requires_resolution, true);
+        post_error_with_custom_message(error_name, 0, 0, controller_index, must_be_cleared_before_ui_dismissal, true);
     }
-    void post_error_with_custom_message(long error_name, const wchar_t *custom_title, const wchar_t *custom_message,
-        e_controller_index controller_index, bool requires_resolution, bool final_flag);
+    void post_error_with_custom_message(long error_name, const wchar_t *custom_title_text, const wchar_t *custom_message_text,
+        e_controller_index controller_index, bool must_be_cleared_before_ui_dismissal, bool blocking);
     void clear_error(long error_name, e_controller_index controller_index, const wchar_t *custom_message);
     void resolve_error(long error_name, e_controller_index controller_index);
     void clear_all_errors();

@@ -42,9 +42,9 @@ struct s_recorded_animation_codec
 
 
 // @address 0x2527c0 ?__tls_set_g_animation_threads_allocator@@YAXPAX@Z
-void __tls_set_g_animation_threads_allocator(void *allocation)
+void __tls_set_g_animation_threads_allocator(void *new_address)
 {
-    data_set_new_base_address(&animation_threads_data(), (s_data_array *)allocation);
+    data_set_new_base_address(&animation_threads_data(), (s_data_array *)new_address);
 }
 
 // @address 0x2527d8 ?recorded_animations_initialize@@YAXXZ
@@ -120,7 +120,7 @@ static __forceinline void recorded_animations_unit_set_possessed(long unit_index
 }
 
 // @address 0x252850 ?recorded_animation_play_internal@@YA_NJFG@Z
-bool recorded_animation_play_internal(long unit_index, short animation_index, unsigned short play_flags)
+bool recorded_animation_play_internal(long unit_index, short animation_index, unsigned short extra_flags)
 {
     bool result = false;
     if (unit_index != -1)
@@ -157,7 +157,7 @@ bool recorded_animation_play_internal(long unit_index, short animation_index, un
                     thread->flags &= ~4;
                 recorded_animations_unit_set_controllable(unit_index, false);
                 recorded_animations_unit_set_possessed(unit_index, true);
-                thread->flags = thread->flags | play_flags;
+                thread->flags = thread->flags | extra_flags;
                 result = true;
                 }
             }
@@ -186,7 +186,7 @@ bool recorded_animation_controlling_unit(long unit_index)
 
 
 // @address 0x252ab8 ?get_controlling_thread@@YAPAUanimation_thread@@JPAJ@Z
-animation_thread *get_controlling_thread(long unit_index, long *thread_index)
+animation_thread *get_controlling_thread(long unit_index, long *thread_index_reference)
 {
     animation_thread *result = 0;
     long result_index = -1;
@@ -202,8 +202,8 @@ animation_thread *get_controlling_thread(long unit_index, long *thread_index)
             break;
         }
     }
-    if (thread_index)
-        *thread_index = result_index;
+    if (thread_index_reference)
+        *thread_index_reference = result_index;
     return result;
 }
 

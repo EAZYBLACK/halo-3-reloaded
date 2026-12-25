@@ -34,29 +34,29 @@ public:
         m_used_states = c_beam_states::x_force_used_states;
     }
 
-    float get_state_value(long state) const { return m_state_values[state]; }
-    void invalidate_states(unsigned long mask) { m_valid_states &= ~mask; }
-    void set_beam_location(const c_beam_location *location)
+    float get_state_value(long state_index) const { return m_state_values[state_index]; }
+    void invalidate_states(unsigned long states) { m_valid_states &= ~states; }
+    void set_beam_location(const c_beam_location *beam_location)
     {
-        if (location != m_beam_location)
+        if (beam_location != m_beam_location)
         {
-            m_beam_location = location;
+            m_beam_location = beam_location;
             invalidate_states(0);
             update_states(0);
         }
     }
-    void set_beam(const c_beam *light_volume)
+    void set_beam(const c_beam *beam)
     {
-        if (light_volume != m_beam)
+        if (beam != m_beam)
         {
-            m_beam = light_volume;
+            m_beam = beam;
             invalidate_states(96);
             update_states(96);
         }
     }
     unsigned long get_beam_system_used_states();
-    void update_states(unsigned long mask);
-    void set_beam_system(const c_beam_system *system);
+    void update_states(unsigned long states);
+    void set_beam_system(const c_beam_system *beam_system);
 
 private:
     const c_beam_system *m_beam_system;

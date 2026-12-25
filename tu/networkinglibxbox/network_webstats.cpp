@@ -105,7 +105,7 @@ static __forceinline bool network_webstats_runtime_data_compress(const void *buf
 }
 
 bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, const void *buffer,
-    long buffer_size, const char *content_type, long timeout)
+    long buffer_size, const char *content_type, long timeout_seconds)
 {
     bool success = false;
     if (g_webstats_globals_initialized) {
@@ -122,7 +122,7 @@ bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, cons
                 source.set_source_as_buffer((const char *)upload, g_webstats_globals.upload_buffer_count);
                 source.set_content_type(content_type);
                 g_webstats_globals.upload_input_stream.set_source(&source);
-                g_webstats_globals.failure_callback = 0;
+                g_webstats_globals.upload_completed_callback = 0;
                 g_webstats_globals.upload_fail_count = 0;
                 g_webstats_globals.initial_timeout_seconds = -1;
                 g_webstats_globals.timeout_time = -1;
@@ -166,14 +166,14 @@ void do_uploading_work(void)
         g_online_lsp_manager.disconnect_from_server(g_webstats_globals.connection_token, true);
         g_webstats_globals.connection_token = -1;
     }
-    if (g_webstats_globals.failure_callback) {
-        g_webstats_globals.failure_callback(1);
-        g_webstats_globals.failure_callback = 0;
+    if (g_webstats_globals.upload_completed_callback) {
+        g_webstats_globals.upload_completed_callback(true);
+        g_webstats_globals.upload_completed_callback = 0;
     }
 }
 
 // 0x3a7ce0
-void upload_failed(bool immediate)
+void upload_failed(bool force_reset)
 {
   g_webstats_globals.upload_fail_count++;
   g_webstats_globals.http_client.stop();
@@ -191,13 +191,13 @@ void upload_failed(bool immediate)
     }
     g_webstats_globals.timeout_time = deadline;
   }
-  if (immediate) {
+  if (force_reset) {
     upload_complete();
   } else if (g_webstats_globals.upload_fail_count >= 3) {
     upload_complete();
-    if (g_webstats_globals.failure_callback) {
-      g_webstats_globals.failure_callback(0);
-      g_webstats_globals.failure_callback = 0;
+    if (g_webstats_globals.upload_completed_callback) {
+      g_webstats_globals.upload_completed_callback(false);
+      g_webstats_globals.upload_completed_callback = 0;
     }
   }
 }

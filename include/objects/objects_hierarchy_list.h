@@ -23,7 +23,7 @@ struct c_main_render_object_collector {
     s_objects_index_set m_visited_objects;
     s_objects_index_list m_predicted_object_indices;
     s_objects_definition_list m_predicted_object_definition_indices;
-    void visit_cluster(const s_cluster_reference *cluster);
+    void visit_cluster(const s_cluster_reference *cluster_reference);
     void add_object_internal(long object_index);
 };
 

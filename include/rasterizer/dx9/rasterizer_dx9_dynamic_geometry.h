@@ -9,7 +9,7 @@ struct rasterizer_vertex_screen;
 union real_vector2d;
 
 extern "C" void rasterizer_scale_screen_vertices(rasterizer_vertex_screen *vertices, long vertex_count, const real_vector2d *scale);
-extern "C" void water_renderer_render_tessellation(bool enabled);
+extern "C" void water_renderer_render_tessellation(bool is_screenshot);
 extern "C" void rasterizer_draw_screen_facing_lens_flare(const rasterizer_vertex_screen *vertices, long bitmap_group_index,
     long bitmap_index, float amount, float progress, float offset);
 

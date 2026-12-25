@@ -155,9 +155,9 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
 }
 /* natural 0x44de80: sets thread-local address for region 2. */
 // @address 0x464c98 __tls_set_g_render_game_globals_allocator
-void __tls_set_g_render_game_globals_allocator(void *value)
+void __tls_set_g_render_game_globals_allocator(void *new_address)
 {
-    render_game_globals_set_address(value);
+    render_game_globals_set_address(new_address);
 }
 // @address 0x464ca8 ?initialize@s_render_game_state@@SAXXZ
 void s_render_game_state::initialize()

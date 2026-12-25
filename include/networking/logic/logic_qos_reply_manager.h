@@ -30,18 +30,18 @@ public:
 class c_squad_session_qos_reply_manager : public c_session_qos_reply_manager
 {
 protected:
-    virtual bool get_session_id(s_transport_secure_identifier *session_id);
+    virtual bool get_session_id(s_transport_secure_identifier *session_id_out);
     virtual bool desires_qos_reply_block_set();
-    virtual bool get_qos_status(s_network_squad_status_data *status);
+    virtual bool get_qos_status(s_network_squad_status_data *qos_status_out);
     virtual long get_qos_reply_bandwidth_limit();
 };
 
 class c_group_session_qos_reply_manager : public c_session_qos_reply_manager
 {
 protected:
-    virtual bool get_session_id(s_transport_secure_identifier *session_id);
+    virtual bool get_session_id(s_transport_secure_identifier *session_id_out);
     virtual bool desires_qos_reply_block_set();
-    virtual bool get_qos_status(s_network_squad_status_data *status);
+    virtual bool get_qos_status(s_network_squad_status_data *qos_status_out);
     virtual long get_qos_reply_bandwidth_limit();
     virtual void notify_qos_reply_block_set();
 };

@@ -71,7 +71,7 @@ static __forceinline c_message_globals *message_globals_get()
 }
 
 // @address 0x99778 ?user_interface_messaging_get_next_message@@YA_NJW4e_controller_index@@W4e_window_index@@PAPBVc_message@@@Z
-bool user_interface_messaging_get_next_message(long screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference)
+bool user_interface_messaging_get_next_message(long target_screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference)
 {
     // Callers always ask for any controller.
     // match: 0x99778: value range assumption guides branch lowering
@@ -79,13 +79,13 @@ bool user_interface_messaging_get_next_message(long screen_name, e_controller_in
     bool result = false;
     if (game_in_progress_inline())
     {
-        message_globals_get()->get_next_message(screen_name, controller, window, message_reference);
+        message_globals_get()->get_next_message(target_screen_name, controller, window, message_reference);
         result = *message_reference != 0;
     }
     return result;
 }
 
-inline void c_message_globals::get_next_message(long screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference)
+inline void c_message_globals::get_next_message(long target_screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference)
 {
     // The global queue is always read for any controller.
     // match: 0x99828: known any-controller folds the cmpwi-255 re-check and the r31 spill frame
@@ -109,7 +109,7 @@ inline void c_message_globals::get_next_message(long screen_name, e_controller_i
     }
     while (next_node && next_node != message_globals_get()->m_next_write)
     {
-        if (next_node->m_message && message_match(next_node->m_message, screen_name, controller, window))
+        if (next_node->m_message && message_match(next_node->m_message, target_screen_name, controller, window))
         {
             result = next_node->m_message;
             break;
@@ -128,7 +128,7 @@ bool user_interface_message_queue_is_empty()
     return result;
 }
 
-const c_message *c_message_globals::dequeue_node(s_message_queue_node *node, bool unlink)
+const c_message *c_message_globals::dequeue_node(s_message_queue_node *node, bool remove)
 {
     // The node is always unlinked from the global queue.
     const c_message *result = node->m_message;
@@ -197,21 +197,21 @@ c_load_screen_message::c_load_screen_message(long screen_name, e_controller_inde
     m_applies_even_to_codeless_screens = false;
 }
 
-void c_load_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
 }
 
 
 c_load_alert_screen_message::c_load_alert_screen_message(
-    long screen_name, e_controller_index controller, e_window_index window, const c_gui_queued_error *error)
-    : c_load_screen_message(screen_name, controller, window, _string_id_top_most), m_queued_error(*error)
+    long screen_name, e_controller_index controller, e_window_index window, const c_gui_queued_error *queued_error)
+    : c_load_screen_message(screen_name, controller, window, _string_id_top_most), m_queued_error(*queued_error)
 {
 }
 
 // @address 0x49a5c0 ?apply_initial_state@c_load_alert_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_alert_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_alert_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    c_gui_alert_screen_widget *alert_screen = static_cast<c_gui_alert_screen_widget *>(screen);
+    c_gui_alert_screen_widget *alert_screen = static_cast<c_gui_alert_screen_widget *>(screen_widget);
     if (alert_screen->running_in_codeless_mode())
         return;
     // match: 0x49a5c0: taking the source address first puts this+60 in r11 before the destination in r3
@@ -230,10 +230,10 @@ c_load_dialog_screen_message::c_load_dialog_screen_message(
     m_dispose_on_success_screen_index=-1;
 }
 
-void c_load_dialog_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_dialog_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    if (!screen->running_in_codeless_mode()) {
-        c_gui_dialog_screen_widget *dialog_screen = static_cast<c_gui_dialog_screen_widget *>(screen);
+    if (!screen_widget->running_in_codeless_mode()) {
+        c_gui_dialog_screen_widget *dialog_screen = static_cast<c_gui_dialog_screen_widget *>(screen_widget);
         dialog_screen->set_dialog_name(m_dialog_name);
         dialog_screen->set_dialog_invoker(m_dialog_invoker);
         dialog_screen->set_test_mode(m_test_mode);
@@ -255,40 +255,40 @@ c_load_in_progress_screen_message::c_load_in_progress_screen_message(e_controlle
 
 // @address 0x49a778 ??0c_load_in_progress_screen_message@@QAA@JW4e_controller_index@@W4e_window_index@@JJJJ@Z
 c_load_in_progress_screen_message::c_load_in_progress_screen_message(long screen_name, e_controller_index controller, e_window_index window,
-    long title, long message, long respond_to_controller_events, long show_progress)
+    long title, long message, long blocking, long loaded_manually)
     : c_load_screen_message(screen_name, controller,
         // match: 0x49a778: value range assumption guides branch lowering
         (__assume(window == _console_window), window), 0x1000c)
 {
     // The screen always shows on the console window, ignoring input, with the progress shown.
     // match: 0x49a778: value range assumption guides branch lowering
-    __assume(respond_to_controller_events == 0);
+    __assume(blocking == 0);
     // match: 0x49a778: value range assumption guides branch lowering
-    __assume(show_progress == 1);
+    __assume(loaded_manually == 1);
     m_title = title;
     m_message = message;
-    m_blocking = respond_to_controller_events;
-    m_loaded_manually = show_progress;
+    m_blocking = blocking;
+    m_loaded_manually = loaded_manually;
     m_applies_even_to_codeless_screens = true;
 }
 
-void c_load_spartan_milestone_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_spartan_milestone_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    static_cast<c_gui_spartan_milestone *>(screen)->setup(m_player_milestone);
+    static_cast<c_gui_spartan_milestone *>(screen_widget)->setup(m_player_milestone);
 }
 
-void c_load_spartan_rank_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_spartan_rank_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    static_cast<c_gui_spartan_rank *>(screen)->setup(m_old_player_rank, m_old_player_grade, m_new_player_rank, m_new_player_grade);
+    static_cast<c_gui_spartan_rank *>(screen_widget)->setup(m_old_player_rank, m_old_player_grade, m_new_player_rank, m_new_player_grade);
 }
 
 // @address 0x49a7e8 ?apply_initial_state@c_load_in_progress_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_in_progress_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_in_progress_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    c_gui_screen_in_progress *in_progress_screen = static_cast<c_gui_screen_in_progress *>(screen);
+    c_gui_screen_in_progress *in_progress_screen = static_cast<c_gui_screen_in_progress *>(screen_widget);
     in_progress_screen->setup(m_title, m_message);
     if (!m_blocking)
-        screen->set_responds_to_controller_events(false);
+        screen_widget->set_responds_to_controller_events(false);
     in_progress_screen->set_loaded_manually(m_loaded_manually);
 }
 
@@ -348,12 +348,12 @@ void update_xenon_messages()
             case XN_SYS_UI:
                 if (parameter)
                 {
-                    globals->flag = true;
+                    globals->m_xbox_guide_active = true;
                     network_session_interface_handle_message(_session_network_message_guide_opened);
                 }
                 else
                 {
-                    globals->flag = false;
+                    globals->m_xbox_guide_active = false;
                     network_session_interface_handle_message(_session_network_message_guide_closed);
                 }
                 break;

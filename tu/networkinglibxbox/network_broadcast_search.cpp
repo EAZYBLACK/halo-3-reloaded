@@ -79,7 +79,7 @@ bool network_banhammer_controller_idle_for_too_long(e_controller_index controlle
     return idle_for_too_long;
 }
 
-void network_broadcast_search_handle_reply(const transport_address *from, const s_network_message_broadcast_reply *message)
+void network_broadcast_search_handle_reply(const transport_address *incoming_address, const s_network_message_broadcast_reply *message)
 {
     if (g_broadcast_search_globals.search_active) {
         long existing_session_index = -1;

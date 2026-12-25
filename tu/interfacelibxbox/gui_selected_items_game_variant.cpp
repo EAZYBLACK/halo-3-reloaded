@@ -225,24 +225,24 @@ c_gui_game_variant_selected_item::c_gui_game_variant_selected_item() :
 }
 
 c_gui_game_variant_selected_item::c_gui_game_variant_selected_item(const s_ui_saved_game_item_metadata *metadata,
-    e_gui_selected_item_location location, long controller, const s_file_reference *file, long builtin, long sort, bool corrupt,
+    e_gui_selected_item_location location, long controller_index, const s_file_reference *file_reference, long variant_index, long sort_order, bool corrupt,
     bool is_new) :
     c_gui_simple_selected_item(_gui_selected_item_game_variant, metadata, location, corrupt, is_new)
 {
-    this->m_controller_index = controller;
-    this->m_variant_index = builtin;
+    this->m_controller_index = controller_index;
+    this->m_variant_index = variant_index;
     memset(&this->m_file_reference, 0, sizeof(this->m_file_reference));
-    this->m_sort_order = sort;
-    if (file != 0)
-        memcpy(&this->m_file_reference, file, offsetof(s_file_reference, handle));
+    this->m_sort_order = sort_order;
+    if (file_reference != 0)
+        memcpy(&this->m_file_reference, file_reference, offsetof(s_file_reference, handle));
 }
 
-bool c_gui_game_variant_selected_item::get_file_path(char *buffer, long size) const
+bool c_gui_game_variant_selected_item::get_file_path(char *path, long maximum_characters) const
 {
     if (get_location() != 1 && get_location() != 2)
         return false;
     const s_file_reference *reference = &m_file_reference;
-    file_location_get_full_path(reference->location, reference->path, buffer, size);
+    file_location_get_full_path(reference->location, reference->path, path, maximum_characters);
     return true;
 }
 
@@ -300,7 +300,7 @@ __forceinline void c_game_engine_base_variant::get_game_engine_description(c_sta
 }
 
 // 0x4ed368
-void c_gui_game_variant_category_datasource::add_game_engine(c_gui_data *gui_data, e_game_engine_type game_engine_type)
+void c_gui_game_variant_category_datasource::add_game_engine(c_gui_data *datasource, e_game_engine_type game_engine_type)
 {
     c_static_wchar_string<1024> name;
     c_static_wchar_string<1024> description;
@@ -316,13 +316,13 @@ void c_gui_game_variant_category_datasource::add_game_engine(c_gui_data *gui_dat
         m_game_variants[m_game_engine_count].title.set(name.m_string);
         ((c_static_wchar_string<256> *)m_game_variants[m_game_engine_count].description)->set(description.m_string);
         s_game_variant_category *category = &m_game_variants[m_game_engine_count];
-        category->sort_order = get_game_engine_sort_order(gui_data, game_engine_type);
+        category->sort_order = get_game_engine_sort_order(datasource, game_engine_type);
         ++m_game_engine_count;
     }
 }
 
 // 0x4ed4f0
-long c_gui_game_variant_category_datasource::get_game_engine_sort_order(c_gui_data *datasource, long game_engine_type)
+long c_gui_game_variant_category_datasource::get_game_engine_sort_order(c_gui_data *datasource, long game_engine_index)
 {
     long sort_order = 0;
     for (long element_handle = datasource->get_first_element_handle(); element_handle != -1;
@@ -331,7 +331,7 @@ long c_gui_game_variant_category_datasource::get_game_engine_sort_order(c_gui_da
         long engine_type = -1;
         long engine_sort_order = -1;
         if (datasource->get_integer_value(element_handle, 0x1000e, &engine_type) &&
-            engine_type == game_engine_type &&
+            engine_type == game_engine_index &&
             datasource->get_integer_value(element_handle, 0x1000f, &engine_sort_order))
         {
             sort_order = engine_sort_order;
@@ -348,17 +348,17 @@ long c_gui_game_variant_category_datasource::get_current_item_count_internal()
 }
 
 // 0x4ed5e0
-bool c_gui_game_variant_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_game_variant_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
     if (element_handle >= 0 && element_handle < m_game_engine_count) {
         switch (value_name) {
         case _string_id_title:
-            value->set(m_game_variants[element_handle].title);
+            buffer->set(m_game_variants[element_handle].title);
             found = true;
             break;
         case _string_id_description:
-            value->set(m_game_variants[element_handle].description);
+            buffer->set(m_game_variants[element_handle].description);
             found = true;
             break;
         }
@@ -395,11 +395,11 @@ bool c_gui_game_variant_category_datasource::get_integer_value(long element_hand
     return valid;
 }
 // 0x4ed6f8
-bool c_gui_game_variant_category_datasource::get_string_id_value(long context, long string_id, long *result)
+bool c_gui_game_variant_category_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (string_id == _string_id_image_name) {
-        *result = _string_id_gametype_image;
+    if (value_name == _string_id_image_name) {
+        *value = _string_id_gametype_image;
         found = true;
     }
     return found;
@@ -481,14 +481,14 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
 
 // 0x4edc48
 
-bool c_gui_game_variant_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_game_variant_subitem_selectable_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_game_variant_count)
     {
         const c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
         s_ui_saved_game_item_metadata metadata;
-        result = ui_saved_game_item_metadata_get_metadata_text(item->get_metadata(&metadata), value_name, value);
+        result = ui_saved_game_item_metadata_get_metadata_text(item->get_metadata(&metadata), value_name, buffer);
     }
     return result;
 }
@@ -522,11 +522,11 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_string_id_value(
     return found;
 }
 
-const c_gui_selected_item *c_gui_game_variant_subitem_selectable_item_datasource::get_gui_selected_item(long index) const
+const c_gui_selected_item *c_gui_game_variant_subitem_selectable_item_datasource::get_gui_selected_item(long element_handle) const
 {
     const c_gui_game_variant_selected_item *result = 0;
-    if (index >= 0 && index < m_game_variant_count)
-        result = &m_game_variants[index];
+    if (element_handle >= 0 && element_handle < m_game_variant_count)
+        result = &m_game_variants[element_handle];
     return (const c_gui_selected_item *)result;
 }
 
@@ -655,13 +655,13 @@ extern "C" int game_variant_selected_item_sort_proc(const void *a, const void *b
 }
 
 // 0x4f4038
-void c_gui_game_variant_category_datasource::get_column_names(long *const column_names, long *count)
+void c_gui_game_variant_category_datasource::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
+    *column_count = 0;
     column_names[0] = _string_id_category;
-    column_names[++*count] = _string_id_title;
-    column_names[++*count] = _string_id_description;
-    ++*count;
+    column_names[++*column_count] = _string_id_title;
+    column_names[++*column_count] = _string_id_description;
+    ++*column_count;
 }
 
 // 0x4ecf40
@@ -780,18 +780,18 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::initialize(long name
 }
 
 // @address 0x507768 ?get_column_names@c_gui_game_variant_subitem_selectable_item_datasource@@UAAXQAJPAJ@Z
-void c_gui_game_variant_subitem_selectable_item_datasource::get_column_names(long *const names, long *count)
+void c_gui_game_variant_subitem_selectable_item_datasource::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
-    names[(*count)++] = _string_id_title;
-    names[(*count)++] = _string_id_description;
-    names[(*count)++] = _string_id_image_index;
-    names[(*count)++] = _string_id_locked;
-    names[(*count)++] = _string_id_item_saved;
-    names[(*count)++] = _string_id_image_name;
-    names[(*count)++] = _string_id_no_hdd;
-    names[(*count)++] = _string_id_no_items;
-    names[(*count)++] = _string_id_item_can_be_saved;
-    names[(*count)++] = _string_id_item_built_in;
-    names[(*count)++] = _string_id_item_options;
+    *column_count = 0;
+    column_names[(*column_count)++] = _string_id_title;
+    column_names[(*column_count)++] = _string_id_description;
+    column_names[(*column_count)++] = _string_id_image_index;
+    column_names[(*column_count)++] = _string_id_locked;
+    column_names[(*column_count)++] = _string_id_item_saved;
+    column_names[(*column_count)++] = _string_id_image_name;
+    column_names[(*column_count)++] = _string_id_no_hdd;
+    column_names[(*column_count)++] = _string_id_no_items;
+    column_names[(*column_count)++] = _string_id_item_can_be_saved;
+    column_names[(*column_count)++] = _string_id_item_built_in;
+    column_names[(*column_count)++] = _string_id_item_options;
 }

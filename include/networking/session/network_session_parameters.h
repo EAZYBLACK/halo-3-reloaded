@@ -98,7 +98,7 @@ public:
     c_network_session_parameter_session_size();
 
     long get_max_peer_count() const;
-    bool set_max_peer_count(long maximum_peer_count);
+    bool set_max_peer_count(long max_peer_count);
     long get_max_player_count() const;
     bool set_max_player_count(long maximum_player_count);
     bool request_set_max_player_count(long maximum_player_count);
@@ -130,13 +130,13 @@ class c_network_session_parameter_initial_participants : public c_generic_networ
 public:
     c_network_session_parameter_initial_participants();
 
-    __forceinline bool get(const game_machine_options **machine_options, const game_player_options **player_options) const
+    __forceinline bool get(const game_machine_options **out_machines, const game_player_options **out_players) const
     {
         bool result = false;
         if (get_allowed() && m_data.initial_participants_exist)
         {
-            *machine_options = &m_data.initial_machines;
-            *player_options = m_data.initial_players;
+            *out_machines = &m_data.initial_machines;
+            *out_players = m_data.initial_players;
             result = true;
         }
         return result;
@@ -169,14 +169,14 @@ public:
     long get_countdown_timer() const;
     e_network_game_countdown_delayed_reason get_countdown_delayed_reason() const;
     const s_player_identifier *get_countdown_delayed_culprit() const;
-    bool set(bool active, long countdown_seconds, e_network_game_countdown_delayed_reason delayed_reason, const s_player_identifier *delayed_culprit);
-    bool request_change(bool active, long countdown_seconds, e_network_game_countdown_delayed_reason delayed_reason,
-        const s_player_identifier *delayed_culprit);
+    bool set(bool countdown_timer_running, long countdown_timer, e_network_game_countdown_delayed_reason delayed_reason, const s_player_identifier *responsible_player);
+    bool request_change(bool countdown_timer_running, long countdown_timer, e_network_game_countdown_delayed_reason delayed_reason,
+        const s_player_identifier *responsible_player);
 
 private:
     virtual bool handle_change_request_payload(const void *payload);
-    bool set_internal(bool active, long countdown_seconds, long delayed_countdown, e_network_game_countdown_delayed_reason delayed_reason,
-        const s_player_identifier *delayed_culprit);
+    bool set_internal(bool countdown_timer_running, long countdown_timer, long countdown_delayed_timer, e_network_game_countdown_delayed_reason delayed_reason,
+        const s_player_identifier *responsible_player);
 };
 
 class c_network_session_parameter_requested_remote_join_data : public c_generic_network_session_parameter_data<s_network_session_remote_session_join_data>
@@ -267,7 +267,7 @@ public:
         }
         return result;
     }
-    static bool change_request_data_valid(const s_network_session_parameter_matchmaking_rematch_data *rematch_data);
+    static bool change_request_data_valid(const s_network_session_parameter_matchmaking_rematch_data *rematch_change_request);
 
 private:
     virtual bool handle_change_request_payload(const void *payload);
@@ -285,7 +285,7 @@ public:
             result = &m_data;
         return result;
     }
-    bool set(const s_matchmaking_single_hopper_statistics *statistics);
+    bool set(const s_matchmaking_single_hopper_statistics *hopper_statistics);
 };
 
 // Language and host frame quality are distinct parameter types for long payloads.
@@ -331,10 +331,10 @@ private:
     void check_to_send_updates();
     void check_to_send_change_requests();
     unsigned __int64 get_outstanding_parameter_update_mask_for_peer(long peer_index) const;
-    void add_parameters_to_update(long peer_index, bool high_priority_only, unsigned char *buffer, long buffer_size,
-        unsigned __int64 *update_mask, long *update_size);
-    bool parameters_handle_update(unsigned __int64 update_mask, const unsigned char *buffer, long buffer_size,
-        long *update_size, unsigned __int64 *handled_mask);
+    void add_parameters_to_update(long peer_index, bool required_parameters_only, unsigned char *parameter_update_payload, long maximum_update_size,
+        unsigned __int64 *parameters_update_mask_out, long *parameter_update_size_out);
+    bool parameters_handle_update(unsigned __int64 update_parameter_mask, const unsigned char *buffer, long update_max_size,
+        long *updated_size_out, unsigned __int64 *handled_update_mask_out);
 
 public:
     struct s_network_session_parameters_internal
@@ -395,7 +395,7 @@ public:
     c_network_observer *m_observer;
     c_network_session_parameter_base *m_parameter_interfaces[k_network_session_parameter_type_count];
     unsigned long m_flags;
-    unsigned long m_peers_reset_mask;                                                       // one bit per peer, cleared by reset_peer_state
+    unsigned long m_peer_initial_update_sent_flags;                                                       // one bit per peer, cleared by reset_peer_state
 };
 
 #define NETWORK_SESSION_PARAMETERS_OFFSET_CHECK(member, offset) \

@@ -55,7 +55,7 @@ static __forceinline bool simulation_queue_global_events_is_authority(const game
         result = false;
     return result;
 }
-void simulation_queue_game_global_event_insert(e_simulation_queue_game_global_event_type event_type)
+void simulation_queue_game_global_event_insert(e_simulation_queue_game_global_event_type game_global_event_type)
 {
     if (!game_is_playback())
     {
@@ -67,7 +67,7 @@ void simulation_queue_game_global_event_insert(e_simulation_queue_game_global_ev
         c_bitstream packet;
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
-        packet.write_integer("game-global-event-type", event_type, 4);
+        packet.write_integer("game-global-event-type", game_global_event_type, 4);
         packet.finish_writing(0);
         long bit_position = packet.m_bitstream_data.current_memory_bit_position;
         long window_bits_used = packet.m_bitstream_data.accumulator_bit_count;
@@ -197,7 +197,7 @@ void simulation_queue_game_global_bookkeeping_event_insert(void)
         }
     }
 }
-void simulation_queue_player_event_insert(e_simulation_queue_player_event_type type, long player_index, const s_simulation_queue_player_event_data *data)
+void simulation_queue_player_event_insert(e_simulation_queue_player_event_type player_event_type, long player_index, const s_simulation_queue_player_event_data *event_data)
 {
     if (!game_is_playback())
     {
@@ -208,15 +208,15 @@ void simulation_queue_player_event_insert(e_simulation_queue_player_event_type t
         c_bitstream packet;
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
-        packet.write_integer("player-event-type", type, 2);
+        packet.write_integer("player-event-type", player_event_type, 2);
         packet.write_integer("player-index", (unsigned short)player_index, 4);
-        switch (type)
+        switch (player_event_type)
         {
         case _simulation_queue_player_event_active:
-            packet.write_bool("active", data->active_in_game);
+            packet.write_bool("active", event_data->active_in_game);
             break;
         case _simulation_queue_player_event_respawn_target:
-            packet.write_integer("respawn_target_absolute_player_index", data->respawn_target_absolute_player_index + 1, 5);
+            packet.write_integer("respawn_target_absolute_player_index", event_data->respawn_target_absolute_player_index + 1, 5);
             break;
         default:
             // match: 0x3c5c10: type is 0..1; without the hint the switch keeps a bounds branch and repeats the packet setup
@@ -343,7 +343,7 @@ void simulation_queue_player_update_apply(const s_simulation_queue_element *elem
     }
     packet.finish_reading();
 }
-void simulation_queue_gamestates_delete_insert(const s_simulation_queue_gamestate_clear_data *clear_data)
+void simulation_queue_gamestates_delete_insert(const s_simulation_queue_gamestate_clear_data *gamestate_clear_data)
 {
     if (!game_is_playback())
     {
@@ -356,7 +356,7 @@ void simulation_queue_gamestates_delete_insert(const s_simulation_queue_gamestat
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
         for (long word_index = 0; word_index < 64; word_index++)
-            packet.write_integer("clear-data", clear_data->simulation_gamestate_entities_to_clear[word_index], 32);
+            packet.write_integer("clear-data", gamestate_clear_data->simulation_gamestate_entities_to_clear[word_index], 32);
         packet.finish_writing(0);
         long *stream_bit_position = &packet.m_bitstream_data.current_memory_bit_position;
         long bit_position = *stream_bit_position;
@@ -374,11 +374,11 @@ void simulation_queue_gamestates_delete_insert(const s_simulation_queue_gamestat
         }
     }
 }
-static __forceinline void simulation_gamestate_entities_clear_by_flags(const s_simulation_queue_gamestate_clear_data *clear_data)
+static __forceinline void simulation_gamestate_entities_clear_by_flags(const s_simulation_queue_gamestate_clear_data *gamestate_clear_data)
 {
     for (long absolute_index = 0; absolute_index < 2048; absolute_index++)
     {
-        if ((clear_data->simulation_gamestate_entities_to_clear[absolute_index >> 5] & (1UL << (absolute_index & 31))) != 0)
+        if ((gamestate_clear_data->simulation_gamestate_entities_to_clear[absolute_index >> 5] & (1UL << (absolute_index & 31))) != 0)
         {
             s_simulation_gamestate_entity *datum = &((s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data)[absolute_index];
             long gamestate_index = absolute_index | (datum->identifier << 16);
@@ -402,7 +402,7 @@ void simulation_queue_gamestates_delete_apply(const s_simulation_queue_element *
 }
 
 
-extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox_event_data *action)
+extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox_event_data *event_data)
 {
     if (!game_is_playback())
     {
@@ -413,49 +413,49 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
         c_bitstream packet;
         bitstream_initialize(&packet, buffer, sizeof(buffer));
         packet.begin_writing(1, 0, false);
-        packet.write_integer("editor-action-type", action->type, 4);
-        switch (action->type)
+        packet.write_integer("editor-action-type", event_data->type, 4);
+        switch (event_data->type)
         {
         case 0:
-            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
-            simulation_write_definition_index("object-definition-index", &packet, action->object_definition_index);
-            simulation_write_quantized_position(&packet, &action->position, 16, false, 0);
+            packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
+            simulation_write_definition_index("object-definition-index", &packet, event_data->object_definition_index);
+            simulation_write_quantized_position(&packet, &event_data->position, 16, false, 0);
             break;
         case 6:
-            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
-            simulation_write_definition_index("object-definition-index", &packet, action->object_definition_index);
-            packet.write_integer("maximum-count", action->quota_max, 8);
-            packet.write_integer("minimum-count", action->quota_min, 8);
+            packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
+            simulation_write_definition_index("object-definition-index", &packet, event_data->object_definition_index);
+            packet.write_integer("maximum-count", event_data->quota_max, 8);
+            packet.write_integer("minimum-count", event_data->quota_min, 8);
             break;
         case 1:
         case 3:
-            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
-            packet.write_integer("owner-index", action->map_variant_index, 32);
+            packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
+            packet.write_integer("owner-index", event_data->map_variant_index, 32);
             break;
         case 4:
         {
-            packet.write_integer("owner-index", action->map_variant_index, 32);
-            packet.write_quantized_real("throw-force", action->throw_force, 0.0f, 1.0f, 8, false, false);
+            packet.write_integer("owner-index", event_data->map_variant_index, 32);
+            packet.write_quantized_real("throw-force", event_data->throw_force, 0.0f, 1.0f, 8, false, false);
             break;
         }
         case 2:
-            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
+            packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
             break;
         case 7:
-            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
-            packet.write_integer("subtype", action->selected_gametype, 32);
+            packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
+            packet.write_integer("subtype", event_data->selected_gametype, 32);
             break;
         case 5:
-            packet.write_integer("player-index", action->player_absolute_index + 1, 5);
-            packet.write_integer("owner-index", action->map_variant_index, 16);
-            packet.write_integer("game-engine-flags", action->properties.game_engine_flags, 16);
-            packet.write_integer("spawn-rate", action->properties.spawn_time_in_seconds, 8);
-            packet.write_integer("spare-clips", action->properties.shared_storage, 8);
-            packet.write_integer("team-designator", action->properties.team_affiliation, 8);
-            packet.write_integer("placement-flags", action->properties.flags, 8);
-            packet.write_integer("teleporter-channel", action->properties.cached_object_type, 8);
-            packet.write_integer("boundary-shape", action->properties.shape, 8);
-            packet.write_raw_data("boundary", &action->properties.boundary_width, 128);
+            packet.write_integer("player-index", event_data->player_absolute_index + 1, 5);
+            packet.write_integer("owner-index", event_data->map_variant_index, 16);
+            packet.write_integer("game-engine-flags", event_data->properties.game_engine_flags, 16);
+            packet.write_integer("spawn-rate", event_data->properties.spawn_time_in_seconds, 8);
+            packet.write_integer("spare-clips", event_data->properties.shared_storage, 8);
+            packet.write_integer("team-designator", event_data->properties.team_affiliation, 8);
+            packet.write_integer("placement-flags", event_data->properties.flags, 8);
+            packet.write_integer("teleporter-channel", event_data->properties.cached_object_type, 8);
+            packet.write_integer("boundary-shape", event_data->properties.shape, 8);
+            packet.write_raw_data("boundary", &event_data->properties.boundary_width, 128);
             break;
         }
         packet.finish_writing(0);
@@ -476,10 +476,10 @@ extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox
     }
 }
 static __forceinline float simulation_queue_global_events_read_quantized_real(
-    c_bitstream *packet, const char *name, float minimum, float maximum, long size_in_bits, bool exact_midpoint)
+    c_bitstream *packet, const char *debug_string, float min_value, float max_value, long size_in_bits, bool exact_midpoint)
 {
-    long quantized = packet->read_integer(name, size_in_bits);
-    return dequantize_real(quantized, minimum, maximum, size_in_bits, exact_midpoint);
+    long quantized = packet->read_integer(debug_string, size_in_bits);
+    return dequantize_real(quantized, min_value, max_value, size_in_bits, exact_midpoint);
 }
 static __forceinline void simulation_queue_sandbox_event_decode(c_bitstream *packet, s_simulation_queue_sandbox_event_data *action)
 {

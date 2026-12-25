@@ -27,10 +27,10 @@
 #include "interface/c_gui_widget.h"
 #include "interface/gui_screens/gui_screen_maximum_party_size.h"
 
-bool parse_party_size(void *context, wchar_t *buffer, long count)
+bool parse_party_size(void *context, wchar_t *buffer, long buffer_length)
 {
  long party_size = user_interface_networking_get_current_party_size();
- usnzprintf(buffer, count, L"%d", party_size);
+ usnzprintf(buffer, buffer_length, L"%d", party_size);
  return true;
 }
 

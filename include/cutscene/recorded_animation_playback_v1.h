@@ -29,20 +29,20 @@ extern "C" {
 extern animation_event_handler_v1 k_recorded_animation_apply_functions_v1[];
 }
 
-void apply_animation_seat(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_aiming_speed(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_control_flags(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_primary_weapon_index(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_secondary_weapon_index(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_throttle(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_facing_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_aiming_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_looking_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_angle_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream);
-void apply_multi_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream);
+void apply_animation_seat(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_aiming_speed(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_control_flags(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_primary_weapon_index(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_secondary_weapon_index(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_throttle(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_facing_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_aiming_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_looking_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_angle_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
+void apply_multi_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream);
 void recorded_animation_initialize_event_stream_v1(
-    animation_playback_controller *controller, unit_control_data *control, const char **stream, unsigned char version);
+    animation_playback_controller *animation_state, unit_control_data *control, const char **stream, unsigned char unit_control_version);
 bool recorded_animation_apply_event_stream_v1(
-    animation_playback_controller *controller, unit_control_data *control, long *ticks, const char **stream);
+    animation_playback_controller *animation_state, unit_control_data *control, long *ticks, const char **stream);
 
 #endif // CUTSCENE_RECORDED_ANIMATION_PLAYBACK_V1_H

@@ -189,9 +189,9 @@ phys_collision_listener::~phys_collision_listener()
 
 
 __forceinline void c_havok_component::notify_contact_point_process(
-    phys_contact_process_event *e, long bsp, long self, long other, long body, long otherbody)
+    phys_contact_process_event *contact_point_process_event, long structure_bsp_index, long havok_component_index_a, long havok_component_index_b, long rigid_body_index_a, long rigid_body_index_b)
 {
-    if (records_contact_points()) m_rigid_bodies[body].process_contact_point(e, bsp, self, other, body, otherbody);
+    if (records_contact_points()) m_rigid_bodies[rigid_body_index_a].process_contact_point(contact_point_process_event, structure_bsp_index, havok_component_index_a, havok_component_index_b, rigid_body_index_a, rigid_body_index_b);
 }
 void c_entity_listener::contact_process_callback(phys_contact_process_event &event)
 {
@@ -250,32 +250,32 @@ void c_entity_listener::contact_point_added_callback(phys_contact_added_event &e
 }
 
 // @address 0x115d38 ?notify_contact_point_removed@c_havok_component@@QAAXPAUphys_contact_removed_event@@PAVphys_rigid_body@@1@Z
-void c_havok_component::notify_contact_point_removed(phys_contact_removed_event *event, phys_rigid_body *first, phys_rigid_body *second)
+void c_havok_component::notify_contact_point_removed(phys_contact_removed_event *contact_point_removed_event, phys_rigid_body *rigid_body_a, phys_rigid_body *rigid_body_b)
 {
     if (!records_contact_points()) return;
-    long second_rigid_body = ::havok_entity_get_havok_component_rigid_body_index(second);
-    long first_rigid_body = ::havok_entity_get_havok_component_rigid_body_index(first);
-    long second_component = ::havok_entity_get_havok_component_index(second);
-    long bsp = ::havok_entity_get_structure_bsp_index(second);
-    unsigned short contact_id = event->m_process_contact_id;
+    long second_rigid_body = ::havok_entity_get_havok_component_rigid_body_index(rigid_body_b);
+    long first_rigid_body = ::havok_entity_get_havok_component_rigid_body_index(rigid_body_a);
+    long second_component = ::havok_entity_get_havok_component_index(rigid_body_b);
+    long bsp = ::havok_entity_get_structure_bsp_index(rigid_body_b);
+    unsigned short contact_id = contact_point_removed_event->m_process_contact_id;
     c_havok_component::c_rigid_body *body =
-        &m_rigid_bodies[::havok_entity_get_havok_component_rigid_body_index(first)];
+        &m_rigid_bodies[::havok_entity_get_havok_component_rigid_body_index(rigid_body_a)];
     body->remove_contact_point(contact_id, bsp, second_component, first_rigid_body, second_rigid_body);
 }
 
 static unsigned int havok_get_environment_shape_key_from_cd_body(const phys_collision_proxy *body);
 
 // @address 0x116148 ?add_contact_point_to_havok_component@c_entity_listener@@AAAX_NPAVphys_dynamics_contact_manager@@GPBVphys_collision_proxy@@2PAVphys_rigid_body@@32@Z
-void c_entity_listener::add_contact_point_to_havok_component(bool fired_from_b, phys_dynamics_contact_manager *contact_manager,
-    unsigned short contact_point_id, const phys_collision_proxy *body, const phys_collision_proxy *other_body, phys_rigid_body *rigid_body,
-    phys_rigid_body *other_rigid_body, const phys_collision_proxy *contact_body)
+void c_entity_listener::add_contact_point_to_havok_component(bool reversed, phys_dynamics_contact_manager *dynamics_contact_mgr,
+    unsigned short contact_point_id, const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, phys_rigid_body *rigid_body_a,
+    phys_rigid_body *rigid_body_b, const phys_collision_proxy *contact_body)
 {
-    long component_index_a = ::havok_entity_get_havok_component_index((::phys_world_object const *)rigid_body);
-    long component_index_b = ::havok_entity_get_havok_component_index((::phys_world_object const *)other_rigid_body);
-    long bsp_index = ::havok_entity_get_structure_bsp_index((::phys_world_object const *)other_rigid_body);
+    long component_index_a = ::havok_entity_get_havok_component_index((::phys_world_object const *)rigid_body_a);
+    long component_index_b = ::havok_entity_get_havok_component_index((::phys_world_object const *)rigid_body_b);
+    long bsp_index = ::havok_entity_get_structure_bsp_index((::phys_world_object const *)rigid_body_b);
     c_havok_component *component_a = listener_component_get(component_index_a);
     s_havok_contact_point_reference reference = k_invalid_contact_point_reference;
-    long rigid_body_index_a = ::havok_entity_get_havok_component_rigid_body_index((::phys_world_object const *)rigid_body);
+    long rigid_body_index_a = ::havok_entity_get_havok_component_rigid_body_index((::phys_world_object const *)rigid_body_a);
     if ((component_a->m_rigid_bodies[rigid_body_index_a].m_flags & 8) != 0)
         return;
     if (bsp_index == NONE && component_index_b == NONE)
@@ -288,27 +288,27 @@ void c_entity_listener::add_contact_point_to_havok_component(bool fired_from_b, 
     c_global_material_type material_b = k_global_material_type_default;
     float friction_value = 1.0f;
     float restitution_value = 0.0f;
-    phys_contact_point *contact_point = contact_manager->get_process_contact_point(contact_point_id);
+    phys_contact_point *contact_point = dynamics_contact_mgr->get_process_contact_point(contact_point_id);
     const real_point3d *position = real_point3d_from_hkVector4_in_place(&contact_point->get_contact_position());
-    unsigned int shape_key_b = havok_get_environment_shape_key_from_cd_body(other_body);
-    unsigned int shape_key_a = havok_get_environment_shape_key_from_cd_body(body);
-    calculate_contact_point_properties(&friction_value, &restitution_value, &material_a, &material_b, body, other_body, component_index_a,
-        component_index_b, rigid_body, other_rigid_body, shape_key_a, shape_key_b, position);
+    unsigned int shape_key_b = havok_get_environment_shape_key_from_cd_body(body_b);
+    unsigned int shape_key_a = havok_get_environment_shape_key_from_cd_body(body_a);
+    calculate_contact_point_properties(&friction_value, &restitution_value, &material_a, &material_b, body_a, body_b, component_index_a,
+        component_index_b, rigid_body_a, rigid_body_b, shape_key_a, shape_key_b, position);
     const phys_shape *contact_shape = contact_body->get_shape();
     if (contact_shape->get_type_id() == PHYS_SHAPE_USER0) {
         surface_flags = ((const c_collision_surface_shape *)contact_shape)->get_collision_surface_flags();
         surface_index = ((const c_collision_surface_shape *)contact_shape)->get_surface_index();
     }
-    unsigned int environment_shape_key = havok_get_environment_shape_key_from_cd_body(other_body);
+    unsigned int environment_shape_key = havok_get_environment_shape_key_from_cd_body(body_b);
     reference = ((c_havok_component *)component_a)
                     ->notify_contact_point_added(contact_point_id, bsp_index, (unsigned int)environment_shape_key, surface_index, unknown,
-                        surface_flags, rigid_body, other_rigid_body, friction_value, restitution_value, material_a, material_b);
+                        surface_flags, rigid_body_a, rigid_body_b, friction_value, restitution_value, material_a, material_b);
     if (reference.rigid_body_index != -1) {
-        long rigid_body_index = ::havok_entity_get_havok_component_rigid_body_index((::phys_world_object const *)rigid_body);
+        long rigid_body_index = ::havok_entity_get_havok_component_rigid_body_index((::phys_world_object const *)rigid_body_a);
         c_havok_contact_point *contact = component_a->get_contact_point(reference.rigid_body_index, reference.contact_point_index);
-        phys_contact_point *contact_point2 = contact_manager->get_process_contact_point(contact_point_id);
-        contact->update(true, &contact_point2->get_contact_position(), &contact_point2->get_separating_normal(), contact_manager,
-            contact_body->get_shape(), fired_from_b, component_index_a, rigid_body_index);
+        phys_contact_point *contact_point2 = dynamics_contact_mgr->get_process_contact_point(contact_point_id);
+        contact->update(true, &contact_point2->get_contact_position(), &contact_point2->get_separating_normal(), dynamics_contact_mgr,
+            contact_body->get_shape(), reversed, component_index_a, rigid_body_index);
     }
 }
 
@@ -332,12 +332,12 @@ static inline float listener_get_combined_restitution(float restitution_a, float
     return sqrtf(restitution_a * restitution_b);
 }
 
-void c_entity_listener::calculate_contact_point_properties(float *friction, float *restitution, c_global_material_type *material_a,
-    c_global_material_type *material_b, const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, long component_a, long component_b,
+void c_entity_listener::calculate_contact_point_properties(float *friction, float *restitution, c_global_material_type *global_material_type_a,
+    c_global_material_type *global_material_type_b, const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, long havok_component_index_a, long havok_component_index_b,
     const phys_rigid_body *rigid_body_a, const phys_rigid_body *rigid_body_b, unsigned int key_a, unsigned int key_b, const real_point3d *position)
 {
     long body_count = 2;
-    c_global_material_type *materials[2] = { material_a, material_b };
+    c_global_material_type *materials[2] = { global_material_type_a, global_material_type_b };
     const phys_collision_proxy *bodies[2] = { body_a, body_b };
     unsigned int keys[2] = { key_a, key_b };
     float restitutions[2];

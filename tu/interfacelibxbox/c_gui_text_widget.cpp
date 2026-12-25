@@ -105,11 +105,11 @@ c_gui_text_widget::c_gui_text_widget() : c_gui_widget(_gui_text_widget)
 {
 }
 
-void c_gui_text_widget::initialize(const struct s_text_widget_block *text_widget_block)
+void c_gui_text_widget::initialize(const struct s_text_widget_block *template_and_override_block)
 {
-    if (text_widget_block != 0)
+    if (template_and_override_block != 0)
     {
-        const s_text_widget_block *block = text_widget_block;
+        const s_text_widget_block *block = template_and_override_block;
         real_rectangle2d parent_bounds;
         m_parent.get_value()->get_authored_bounds(&parent_bounds);
         s_runtime_text_widget_definition *definition = &this->definition;
@@ -128,17 +128,17 @@ void c_gui_text_widget::initialize(const struct s_text_widget_block *text_widget
     c_gui_widget::initialize();
 }
 
-bool c_gui_text_widget::set_string_from_string_id(c_static_wchar_string<1024> *static_wchar_string, c_gui_widget *gui_widget, long string_id, bool force)
+bool c_gui_text_widget::set_string_from_string_id(c_static_wchar_string<1024> *static_wchar_string, c_gui_widget *string_list_owner, long value_name, bool forcibly_set_text)
 {
     bool result = false;
     s_text_source_data source_data;
-    if (string_id != -1 && string_id != 0)
+    if (value_name != -1 && value_name != 0)
     {
-        if (gui_widget->get_string_by_string_id(string_id, static_wchar_string))
+        if (string_list_owner->get_string_by_string_id(value_name, static_wchar_string))
         {
             source_data.type = 1;
-            source_data.name = string_id;
-            set_text_internal(static_wchar_string->get_string(), &source_data, force);
+            source_data.name = value_name;
+            set_text_internal(static_wchar_string->get_string(), &source_data, forcibly_set_text);
             result = true;
         }
     }
@@ -155,37 +155,37 @@ void c_gui_text_widget::update_render_state(unsigned long current_milliseconds)
     }
 }
 
-void c_gui_text_widget::set_animated_state_baseline(s_animation_transform *baseline)
+void c_gui_text_widget::set_animated_state_baseline(s_animation_transform *transform)
 {
-    c_gui_text_widget_set_animated_state_baseline_base(baseline);
-    c_gui_text_widget_set_real_argb_color(&baseline->color, 1.0f, 1.0f, 1.0f, 1.0f);
-    baseline->font = definition.font;
+    c_gui_text_widget_set_animated_state_baseline_base(transform);
+    c_gui_text_widget_set_real_argb_color(&transform->color, 1.0f, 1.0f, 1.0f, 1.0f);
+    transform->font = definition.font;
 }
 
 // @address 0x4ff2d0 ?compute_text_bounds@c_gui_text_widget@@AAAXPBTrectangle2d@@Treal_point2d@@MMMMMPAT3@PATreal_rectangle2d@@3PAM@Z
-void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_point2d origin, float x,
-    float y, float z, float scale_x, float scale_y, real_point2d *out_origin, real_rectangle2d *out_flat, real_rectangle2d *out_rectangle,
-    float *out_scale)
+void c_gui_text_widget::compute_text_bounds(const rectangle2d *window_bounds, real_point2d rotation_origin, float position_x,
+    float position_y, float depth, float scale_i, float scale_j, real_point2d *out_rotation_origin, real_rectangle2d *out_transformed_text_rect, real_rectangle2d *out_transformed_clip_rect,
+    float *out_glyph_scale)
 {
     s_runtime_core_widget_definition *core_definition = get_core_definition();
-    float origin_dx = x - core_definition->runtime_bounds.x0;
-    float origin_dy = y - core_definition->runtime_bounds.y0;
+    float origin_dx = position_x - core_definition->runtime_bounds.x0;
+    float origin_dy = position_y - core_definition->runtime_bounds.y0;
     gui_real_rectangle2d bounds;
     get_unprojected_bounds(&bounds, true, true, false);
-    origin.x += origin_dx;
-    origin.y += origin_dy;
+    rotation_origin.x += origin_dx;
+    rotation_origin.y += origin_dy;
     real_point3d min_point;
     real_point3d max_point;
-    min_point.z = z;
-    max_point.z = z;
-    float average = (scale_x + scale_y) * 0.5f;
+    min_point.z = depth;
+    max_point.z = depth;
+    float average = (scale_i + scale_j) * 0.5f;
     c_user_interface_text *text_source = get_text_internal();
     min_point.x = text_source->layout_origin.x + bounds.vertex[0].x;
     min_point.y = text_source->layout_origin.y + bounds.vertex[0].y;
     max_point.x = text_source->layout_origin.x + bounds.vertex[3].x;
     max_point.y = text_source->layout_origin.y + bounds.vertex[3].y;
-    gui_real_rectangle2d::transform_real_point3d(&min_point, rectangle);
-    gui_real_rectangle2d::transform_real_point3d(&max_point, rectangle);
+    gui_real_rectangle2d::transform_real_point3d(&min_point, window_bounds);
+    gui_real_rectangle2d::transform_real_point3d(&max_point, window_bounds);
 
     real_rectangle2d flat_bounds;
     flat_bounds.x0 = min_point.x;
@@ -200,10 +200,10 @@ void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_p
         scale = 1.0f;
     scale *= average;
 
-    set_real_point3d(&min_point, bounds.vertex[0].x, bounds.vertex[0].y, z);
-    set_real_point3d(&max_point, bounds.vertex[3].x, bounds.vertex[3].y, z);
-    gui_real_rectangle2d::transform_real_point3d(&min_point, rectangle);
-    gui_real_rectangle2d::transform_real_point3d(&max_point, rectangle);
+    set_real_point3d(&min_point, bounds.vertex[0].x, bounds.vertex[0].y, depth);
+    set_real_point3d(&max_point, bounds.vertex[3].x, bounds.vertex[3].y, depth);
+    gui_real_rectangle2d::transform_real_point3d(&min_point, window_bounds);
+    gui_real_rectangle2d::transform_real_point3d(&max_point, window_bounds);
 
     real_rectangle2d output_bounds;
     output_bounds.x0 = min_point.x;
@@ -211,22 +211,22 @@ void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_p
     output_bounds.x1 = max_point.x;
     output_bounds.y1 = max_point.y;
 
-    if (out_origin != 0)
-        *out_origin = origin;
-    if (out_flat != 0)
-        *out_flat = flat_bounds;
-    if (out_rectangle != 0)
-        *out_rectangle = output_bounds;
-    if (out_scale != 0)
-        *out_scale = scale;
+    if (out_rotation_origin != 0)
+        *out_rotation_origin = rotation_origin;
+    if (out_transformed_text_rect != 0)
+        *out_transformed_text_rect = flat_bounds;
+    if (out_transformed_clip_rect != 0)
+        *out_transformed_clip_rect = output_bounds;
+    if (out_glyph_scale != 0)
+        *out_glyph_scale = scale;
 }
 
 void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *source_definition,
                   s_runtime_text_widget_definition *dest_definition,
-                  real_rectangle2d *positioning_bounds, bool replace)
+                  real_rectangle2d *positioning_bounds, bool was_templated)
 {
     const s_user_interface_shared_globals *globals = (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
-    c_gui_widget::add_definition_fields(_gui_text_widget, &source_definition->core, &dest_definition->core, positioning_bounds, replace);
+    c_gui_widget::add_definition_fields(_gui_text_widget, &source_definition->core, &dest_definition->core, positioning_bounds, was_templated);
     if (source_definition->value_override_list != 0 && source_definition->value_override_list != -1)
         dest_definition->value_override_list = source_definition->value_override_list;
     if (source_definition->value_identifier != 0 && source_definition->value_identifier != -1)
@@ -257,17 +257,17 @@ void c_gui_text_widget::add_definition_fields(const s_text_widget_definition *so
         dest_definition->font = source_definition->font;
 }
 
-real_argb_color *c_gui_text_widget::get_cumulative_color_tint(real_argb_color *color)
+real_argb_color *c_gui_text_widget::get_cumulative_color_tint(real_argb_color *tint)
 {
-    *color = m_animated_state.color;
-    color->alpha = definition.text_color.alpha * color->alpha;
-    color->rgb.red = definition.text_color.rgb.red * color->rgb.red;
-    color->rgb.green = definition.text_color.rgb.green * color->rgb.green;
-    color->rgb.blue = definition.text_color.rgb.blue * color->rgb.blue;
-    return color;
+    *tint = m_animated_state.color;
+    tint->alpha = definition.text_color.alpha * tint->alpha;
+    tint->rgb.red = definition.text_color.rgb.red * tint->rgb.red;
+    tint->rgb.green = definition.text_color.rgb.green * tint->rgb.green;
+    tint->rgb.blue = definition.text_color.rgb.blue * tint->rgb.blue;
+    return tint;
 }
 
-void c_gui_text_widget::set_text_internal(const wchar_t *text, const s_text_source_data *source_data, bool force)
+void c_gui_text_widget::set_text_internal(const wchar_t *string, const s_text_source_data *source_data, bool forcibly_set)
 {
     bool changed = false;
     if (source_data->type != m_text_source_data.type)
@@ -289,27 +289,27 @@ void c_gui_text_widget::set_text_internal(const wchar_t *text, const s_text_sour
         case 2:
             changed = source_data->name != m_text_source_data.name ||
                 source_data->element_handle != m_text_source_data.element_handle ||
-                wcscmp(text, get_text_internal()->get_string()) != 0;
+                wcscmp(string, get_text_internal()->get_string()) != 0;
             break;
         default:
             // match: 0x4ffc20: unreachable default lets the type switch lower to a biased jump table (addi 1, bctr) instead of cmplwi compare chains
             __assume(0);
         }
     }
-    if (changed || force)
+    if (changed || forcibly_set)
     {
         bool overflowed = false;
         bool has_tags = false;
         c_gui_screen_widget *parent_screen = get_parent_screen();
         if (parent_screen != 0)
         {
-            if (text != 0)
+            if (string != 0)
             {
-                const wchar_t *open = wcschr(text, L'<');
+                const wchar_t *open = wcschr(string, L'<');
                 const wchar_t *close = open != 0 ? wcschr(open, L'>') : 0;
                 has_tags = close != 0;
             }
-            get_text_internal()->set_string(text, has_tags, parent_screen->get_screen_index());
+            get_text_internal()->set_string(string, has_tags, parent_screen->get_screen_index());
             if (get_text_internal()->has_overflowed())
                 overflowed = true;
             if (overflowed)
@@ -326,22 +326,22 @@ const wchar_t *c_gui_text_widget::get_text(void)
     return get_text_internal()->get_string();
 }
 
-void c_gui_text_widget::set_text(const wchar_t *text)
+void c_gui_text_widget::set_text(const wchar_t *string)
 {
-    if (text != 0)
+    if (string != 0)
     {
         s_text_source_data source_data;
         source_data.type = 0;
-        set_text_internal(text, &source_data, true);
+        set_text_internal(string, &source_data, true);
     }
 }
 
-void c_gui_text_widget::set_text_from_string_id(c_gui_screen_widget *gui_screen_widget, long string_id)
+void c_gui_text_widget::set_text_from_string_id(c_gui_screen_widget *parent_screen, long parent_screen_string_id)
 {
     c_static_wchar_string<1024> string;
-    if (gui_screen_widget != 0)
+    if (parent_screen != 0)
     {
-        if (gui_screen_widget->get_string_by_string_id(string_id, &string))
+        if (parent_screen->get_string_by_string_id(parent_screen_string_id, &string))
         {
             set_text(string.get_string());
         }
@@ -506,7 +506,7 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
 
 
 // @address 0x4fff10 ?get_text_bounds@c_gui_text_widget@@QAA_NPAVc_font_cache_base@@PATrectangle2d@@@Z
-bool c_gui_text_widget::get_text_bounds(c_font_cache_base *font_cache, rectangle2d *rectangle)
+bool c_gui_text_widget::get_text_bounds(c_font_cache_base *font_cache, rectangle2d *bounds)
 {
     bool result = false;
     rectangle2d screen_bounds;
@@ -537,16 +537,16 @@ bool c_gui_text_widget::get_text_bounds(c_font_cache_base *font_cache, rectangle
         text_rectangle.y1 = (short)flat_bounds.y1;
         text_rectangle.x1 = (short)flat_bounds.x1;
         result = ((c_user_interface_text *)get_text_internal())
-                     ->compute_text_bounds(font_cache, 0, &text_rectangle, (float)definition.core.render_depth_bias, &text_rectangle, rectangle);
+                     ->compute_text_bounds(font_cache, 0, &text_rectangle, (float)definition.core.render_depth_bias, &text_rectangle, bounds);
     }
     return result;
 }
 
 // @address 0x4ff520 ?assemble_render_data@c_gui_text_widget@@UAAXPAUs_gui_widget_render_data@@PBTrectangle2d@@W4e_controller_index@@_N33@Z
 void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
-    e_controller_index local_controller_index, bool a, bool b, bool c)
+    e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation)
 {
-    c_gui_widget::assemble_render_data(render_data, window_bounds, local_controller_index, a, b, c);
+    c_gui_widget::assemble_render_data(render_data, window_bounds, local_controller_index, apply_translation, apply_scale, apply_rotation);
     real_argb_color color;
     bool use_debug_color = (m_flags & (1 << 5)) != 0;
     if (use_debug_color)

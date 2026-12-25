@@ -220,7 +220,7 @@ bool c_active_transfers_datasource::get_string_id_value(long element_handle, lon
 
 
 
-bool c_active_transfers_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_active_transfers_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_transfer_status_count)
@@ -231,12 +231,12 @@ bool c_active_transfers_datasource::get_text_value(long element_handle, long val
             if (value_name == _start_menu_string_progress)
             {
                 if (transfer->progress_ratio > 0.0f)
-                    result = user_interface_get_percentage_string(transfer->progress_ratio, value);
+                    result = user_interface_get_percentage_string(transfer->progress_ratio, buffer);
                 else
                     result = false;
             }
             if (!result)
-                result = transfer->description.metadata.get_metadata_text(value_name, value);
+                result = transfer->description.metadata.get_metadata_text(value_name, buffer);
         }
     }
     return result;
@@ -353,22 +353,22 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
 }
 
 namespace {
-static __forceinline const char *get_transfer_name(const c_online_files_active_transfer_tracker *transfers, long index)
+static __forceinline const char *get_transfer_name(const c_online_files_active_transfer_tracker *transfers, long transfer_index)
 {
     internal_critical_section_enter(29);
-    const char *name = transfers->m_active_transfers[index].filename;
-    if (index >= 0)
+    const char *name = transfers->m_active_transfers[transfer_index].filename;
+    if (transfer_index >= 0)
         internal_critical_section_leave(29);
     return name;
 }
 }
 
 bool c_gui_start_menu_hq_transfers::handle_list_item_chosen(const c_controller_input_message *input, long list_name,
-                                                         c_gui_list_item_widget *item, c_gui_data *data)
+                                                         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _start_menu_string_start_menu_items) {
-        long transfer_index = item->get_element_handle();
+        long transfer_index = list_item_widget->get_element_handle();
         const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
         s_queued_work_item_status status;
         if (transfer_index >= 0 && transfer_index < transfers->get_transfer_count() &&

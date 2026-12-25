@@ -27,12 +27,12 @@ struct c_static_wchar_string_1024;
 typedef c_map_variant s_game_engine_map_info;
 typedef c_map_variant s_game_engine_map_variant_quotas;
 
-extern "C" bool string_list_get_normal_string(long string_list_index, long string_index, c_static_wchar_string<256> *string);
-extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
+extern "C" bool string_list_get_normal_string(long tag_index, long string, c_static_wchar_string<256> *buffer);
+extern "C" void string_list_get_interface_string(long tag_index, long string, c_static_wchar_string_1024 *buffer);
 extern "C" void game_results_award_achievements_from_finalized_results(c_game_results *game_results);
 extern "C" void game_engine_set_map_info_name(s_game_engine_map_info *info, const unsigned short *source);
 extern "C" c_game_variant *game_engine_get_current_variant(void);
-extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_reason);
+extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_show_busy_state);
 extern "C" void simulation_action_object_force_update(long object_index, long x);
 extern "C" void map_variant_copy_quotas_from(s_game_engine_map_info *info, const s_game_engine_map_variant_quotas *map_variant);
 

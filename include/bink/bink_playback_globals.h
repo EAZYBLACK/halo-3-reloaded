@@ -9,7 +9,7 @@ union real_vector4d;
 class c_bink_optional_cache_callback : public c_optional_cache_user_callback
 {
 public:
-    virtual void get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration);
+    virtual void get_memory_configuration(e_map_memory_configuration map_configuration, s_optional_cache_user_memory_configuration *out_memory_configuration);
     virtual void idle(const void *);
     virtual void terminate(const void *);
 };

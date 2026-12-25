@@ -62,10 +62,10 @@ void game_grief_initialize_for_new_map(void)
 }
 
 // @address 0x233b70 ?game_grief_record_betrayal@@YAXJ@Z
-void game_grief_record_betrayal(long player_index)
+void game_grief_record_betrayal(long betraying_player_index)
 {
     if (!game_is_playback()) {
-        long index = tls_player_mapping_globals()->player_input_controller_mapping[datum_index_to_absolute_index(player_index)];
+        long index = tls_player_mapping_globals()->player_input_controller_mapping[datum_index_to_absolute_index(betraying_player_index)];
         long count = global_preferences_get_betrayal_count();
         game_grief_globals.betrayal_decay_time = GetTickCount();
         count++;

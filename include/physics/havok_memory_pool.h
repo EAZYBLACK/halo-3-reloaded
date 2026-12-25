@@ -44,9 +44,9 @@ public:
     virtual void getStatSynopsis(phys_memory_stats *statistics);
 
     // March physics\havok_memory_pool.h:158.
-    __forceinline s_allocation *get_allocation(long index)
+    __forceinline s_allocation *get_allocation(long allocation_index)
     {
-        return (s_allocation *)(m_buffer + m_buffer_count) - (index + 1);
+        return (s_allocation *)(m_buffer + m_buffer_count) - (allocation_index + 1);
     }
 
     __forceinline bool can_create_additional_allocation_record();

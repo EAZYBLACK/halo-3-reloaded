@@ -51,26 +51,26 @@ union real_point3d;
 union real_vector3d;
 struct s_breakable_surface_set;
 
-bool collision_bsp_test_vector(unsigned long flags, const collision_bsp *bsp, const s_collision_materials_extant_flags *materials,
-    short breakable_surface_set_index, const s_breakable_surface_set *breakable_surface_set, const real_point3d *point,
-    const real_vector3d *vector, float max_t, collision_bsp_test_vector_result *result);
+bool collision_bsp_test_vector(unsigned long flags, const collision_bsp *bsp, const s_collision_materials_extant_flags *collision_materials_extant_flags,
+    short breakable_surface_set_count, const s_breakable_surface_set *breakable_surface_sets, const real_point3d *point,
+    const real_vector3d *vector, float maximum_t, collision_bsp_test_vector_result *result);
 bool collision_bsp_test_sphere(const collision_bsp *bsp, c_collision_bsp_test_sphere_flags flags, long breakable_surface_set_count,
-    const s_breakable_surface_set *breakable_surface_sets, const real_point3d *point, float radius,
+    const s_breakable_surface_set *breakable_surface_sets, const real_point3d *center, float radius,
     collision_bsp_test_sphere_result *result);
 
 union real_point2d;
 struct test_sphere_data;
 struct test_vector_data;
 
-void bsp3d_test_sphere_recursive(test_sphere_data *data, long node_index);
-void bsp2d_test_sphere_recursive(test_sphere_data *data, long bsp2d_node_index, long leaf_index);
-void collision_surface_test_sphere(test_sphere_data *data, long surface_index, long plane_index);
-bool collision_bsp_test_vector_recursive(test_vector_data *data, long node_index, float t0, float t1);
+void bsp3d_test_sphere_recursive(test_sphere_data *data, long child_index);
+void bsp2d_test_sphere_recursive(test_sphere_data *data, long child_index, long bsp3d_leaf_index);
+void collision_surface_test_sphere(test_sphere_data *data, long surface_index, long bsp3d_leaf_index);
+bool collision_bsp_test_vector_recursive(test_vector_data *data, long child_index, float t0, float t1);
 bool collision_surface_test_point(const collision_bsp *bsp, short breakable_surface_set_count,
-    const s_breakable_surface_set *breakable_surface_sets, long surface_index, short projection, bool sign,
+    const s_breakable_surface_set *breakable_surface_sets, long surface_index, short projection_axis, bool projection_sign,
     const real_point2d *point);
-long collision_leaf_test_vector(const collision_bsp *bsp, const s_collision_materials_extant_flags *materials,
+long collision_leaf_test_vector(const collision_bsp *bsp, const s_collision_materials_extant_flags *collision_materials_extant_flags,
     short breakable_surface_set_count, const s_breakable_surface_set *breakable_surface_sets, const real_point3d *point,
-    const real_vector3d *vector, long leaf_index, long plane_index, float t, bool test_surface);
+    const real_vector3d *vector, long leaf_index, long plane_index, float t, bool test_surface_flag);
 
 #endif // PHYSICS_COLLISION_BSP_H

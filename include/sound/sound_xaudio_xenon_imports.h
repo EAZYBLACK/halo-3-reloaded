@@ -23,7 +23,7 @@ void *&sound_xaudio_waves_procedure_slot(unsigned int index);
 #endif
 
 extern "C" {
-void platform_sound_get_status(s_platform_sound_status *volatile incoming);
+void platform_sound_get_status(s_platform_sound_status *volatile out_platform_status);
 extern unsigned char g_xaudio_voice_frame_timing_enabled;
 int sound_xaudio_waves_allocation_size(const void *ptr, unsigned long attrs);
 }

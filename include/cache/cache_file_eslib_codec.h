@@ -127,7 +127,7 @@ typedef c_single_instance_cache_file_decompressor_service<c_eslib_cache_file_dec
 class c_eslib_cache_file_decompressor_service : public c_eslib_cache_file_decompressor_service_base
 {
 public:
-    virtual void initialize_decompressor(t_decompressor_storage *decompressor_instance);
+    virtual void initialize_decompressor(t_decompressor_storage *in_out_decompressor_storage);
 };
 
 typedef char inflate_look_up_offset[(offsetof(BInflate, mLookUp1) == 356) ? 1 : -1];

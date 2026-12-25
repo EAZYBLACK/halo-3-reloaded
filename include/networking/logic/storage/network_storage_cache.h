@@ -53,18 +53,18 @@ struct c_network_storage_cache {
   c_synchronized_long m_write_ready;
   c_synchronized_long m_write_overlapped;
  } m_storage;
- bool add_buffer(const s_network_storage_cache_key *key,const char *buffer,long buffer_size,const s_network_http_request_hash *hash,long *cookie);
- bool contains(const s_network_storage_cache_key *key,const s_network_http_request_hash *hash);
+ bool add_buffer(const s_network_storage_cache_key *cache_key,const char *buffer,long buffer_size,const s_network_http_request_hash *hash,long *task_token);
+ bool contains(const s_network_storage_cache_key *cache_key,const s_network_http_request_hash *hash);
  bool begin_get_buffer(const s_network_storage_cache_key *cache_key, const s_network_http_request_hash *hash, char *buffer,
-     long buffer_size, long *file_size_out, long *request_cookie_out);
- bool remove(const s_network_storage_cache_key *key);
+     long buffer_length, long *buffer_count, long *task_token);
+ bool remove(const s_network_storage_cache_key *cache_key);
  void cancel_io_by_cookie(long request_cookie);
- bool initialize(long maximum_size);
+ bool initialize(long max_cache_size);
 private:
- long contains_internal(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash);
+ long contains_internal(const s_network_storage_cache_key *cache_key, const s_network_http_request_hash *hash);
  void cancel_io_internal(long index);
- bool resize_cache(long requested_size);
- void clear_entry(long index) { m_storage.entries[index].state = 0; }
+ bool resize_cache(long new_file_size);
+ void clear_entry(long task_index) { m_storage.entries[task_index].state = 0; }
  bool read_cache_entries();
  void clean_cache_directory();
 public:

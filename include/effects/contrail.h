@@ -34,29 +34,29 @@ public:
     union { unsigned long m_emission_rate; float emission_rate; };
     union { unsigned long m_profile_lifespan; float profile_lifespan; };
     union { real_vector2d uv_offset; struct { float initial0, initial1; }; };
-    static long create(unsigned char type, long parent, long definition_index, unsigned long seed);
-    void pulse(float delta_time, bool force, c_contrail_states *states);
+    static long create(unsigned char priority, long parent_index, long definition_block_index, unsigned long random_seed);
+    void pulse(float delta_time, bool force_profile, c_contrail_states *contrail_states);
 private:
-    void initialize_profile(c_contrail_profile *profile, c_contrail_states *states, const real_point3d *direction, float distance);
-    void create_profile(unsigned long queue_context, c_contrail_states *states, bool temporary, const real_point3d *direction, float distance);
+    void initialize_profile(c_contrail_profile *contrail_profile, c_contrail_states *contrail_states, const real_point3d *direction, float distance);
+    void create_profile(unsigned long priority, c_contrail_states *contrail_states, bool temporary, const real_point3d *direction, float distance);
     friend void contrail_extend(c_contrail *contrail, unsigned long queue_context, c_contrail_states *states, bool temporary,
         const real_point3d *direction, float delta_distance);
 public:
-    __forceinline float real_internal_random_range(float minimum, float maximum) const;
-    static __forceinline c_contrail *get(long index)
+    __forceinline float real_internal_random_range(float lower_bound, float upper_bound) const;
+    static __forceinline c_contrail *get(long datum_index)
     {
-        return datum_get_absolute<c_contrail>(g_contrail_data_array, static_cast<unsigned short>(index));
+        return datum_get_absolute<c_contrail>(g_contrail_data_array, static_cast<unsigned short>(datum_index));
     }
     __forceinline bool get_should_frame_advance() const { return (flags & 1) != 0; }
     __forceinline long get_next_sibling_index() const { return m_next_sibling_index; }
-    __forceinline void set_should_frame_advance(bool value) { if (value) flags |= 1; else flags &= ~1u; }
+    __forceinline void set_should_frame_advance(bool should_frame_advance) { if (should_frame_advance) flags |= 1; else flags &= ~1u; }
     __forceinline void frame_advance(float delta_time);
-    static void destroy(long index);
+    static void destroy(long datum_index);
     static void dispose_from_map();
     void render() const;
     __forceinline void submit() const;
 private:
-    static void render_callback(const void *data, long user_data);
+    static void render_callback(const void *user_data, long user_context);
   friend class c_contrail_location;
 };
 

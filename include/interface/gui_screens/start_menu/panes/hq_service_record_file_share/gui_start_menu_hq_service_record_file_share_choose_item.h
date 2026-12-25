@@ -30,12 +30,12 @@ enum e_file_share_item_string_id
 class c_gui_content_item_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_gui_content_item_datasource(e_controller_index controller, e_saved_game_file_type file_type)
-        : m_controller_index(controller), m_item_type(file_type), m_content_item_count(0), m_enumeration_complete(false) {}
+    __forceinline c_gui_content_item_datasource(e_controller_index controller_index, e_saved_game_file_type item_type)
+        : m_controller_index(controller_index), m_item_type(item_type), m_content_item_count(0), m_enumeration_complete(false) {}
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual long get_current_item_count_internal();
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual void update();
 
     e_controller_index m_controller_index;
@@ -72,7 +72,7 @@ public:
     __forceinline c_gui_start_menu_hq_service_record_file_share_choose_item(long name) :
         c_gui_screen_widget(name),
         m_content_item_datasource(0),
-        m_pending_action(0),
+        m_preparing_to_upload_state(0),
         m_upload_filename(),
         m_string_verify_task("..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
             "gui_start_menu_hq_service_record_file_share_choose_item.cpp", 219),
@@ -88,25 +88,25 @@ public:
     }
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
-    virtual void update(unsigned long milliseconds);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
+    virtual void update(unsigned long current_milliseconds);
     virtual void initialize();
     virtual void initialize_datasource();
     virtual void dispose();
     virtual c_gui_bitmap_widget *create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition);
-    virtual bool handle_dialog_result(const c_dialog_result_message *message);
+    virtual bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
 private:
     void update_prepare_to_upload();
 
 public:
-    void setup(unsigned __int64 owner_xuid, unsigned __int64 target_xuid, long a, long b, long c, e_saved_game_file_type file_type)
+    void setup(unsigned __int64 user_xuid, unsigned __int64 share_xuid, long slot_index, long quota_used, long quota_total, e_saved_game_file_type item_type)
     {
-        m_user_xuid = owner_xuid;
-        m_share_xuid = target_xuid;
-        m_slot_index = a;
-        m_quota_used = b;
-        m_quota_total = c;
-        m_item_type = file_type;
+        m_user_xuid = user_xuid;
+        m_share_xuid = share_xuid;
+        m_slot_index = slot_index;
+        m_quota_used = quota_used;
+        m_quota_total = quota_total;
+        m_item_type = item_type;
     }
     long get_quota_used() { return m_quota_used; }
     long get_quota_total() { return m_quota_total; }
@@ -118,7 +118,7 @@ public:
     long m_quota_total;
     int m_item_type;
     c_gui_content_item_datasource *m_content_item_datasource;
-    long m_pending_action;
+    long m_preparing_to_upload_state;
     s_online_file_description m_upload_description;
     c_static_string<256> m_upload_filename;
     c_string_verify_task m_string_verify_task;

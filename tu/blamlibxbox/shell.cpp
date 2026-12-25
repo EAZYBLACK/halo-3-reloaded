@@ -37,13 +37,13 @@ bool g_shell_application_paused;
 
 
 // @address 0x1a8060 shell_build_string_is_compatible
-extern "C" unsigned char shell_build_string_is_compatible(const char *name)
+extern "C" unsigned char shell_build_string_is_compatible(const char *build_string)
 {
   unsigned int i;
   bool result = false;
 
   for (i = 0; i < 4; i++) {
-    if (strcmp(name, k_compatible_builds.entries[i].name) == 0) {
+    if (strcmp(build_string, k_compatible_builds.entries[i].name) == 0) {
       result = true;
       break;
     }

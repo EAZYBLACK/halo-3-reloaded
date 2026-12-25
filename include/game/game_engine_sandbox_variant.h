@@ -20,8 +20,8 @@ public:
     virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
     virtual bool can_add_to_recent_list() const { return false; }
     virtual long get_score_to_win_round() const { return 0; }
-    void set(const c_game_engine_sandbox_variant *source);
-    void set(const s_game_engine_sandbox_variant_definition *definition);
+    void set(const c_game_engine_sandbox_variant *variant);
+    void set(const s_game_engine_sandbox_variant_definition *variant_definition);
 
     char m_base_padding[4];
     enum e_sandbox_variant_flags { _sandbox_variant_open_channel_voice = 0, k_sandbox_variant_flags = 1 };

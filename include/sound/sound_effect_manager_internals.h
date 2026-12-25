@@ -30,14 +30,14 @@ enum e_sound_identifier_type
     _sound_identifier_type_effect = 2
 };
 
-static __forceinline unsigned short generate_sound_identifier_salt(e_sound_identifier_type type)
+static __forceinline unsigned short generate_sound_identifier_salt(e_sound_identifier_type identifier_type)
 {
-    return (unsigned short)((type << 13) & 0xe000);
+    return (unsigned short)((identifier_type << 13) & 0xe000);
 }
 
-static __forceinline long create_sound_identifier(long index, e_sound_identifier_type type)
+static __forceinline long create_sound_identifier(long datum_index, e_sound_identifier_type type)
 {
-    return index | generate_sound_identifier_salt(type);
+    return datum_index | generate_sound_identifier_salt(type);
 }
 
 struct s_sound_effect_datum
@@ -55,15 +55,15 @@ struct s_sound_effect_datum
     };
     const s_sound_effect_definition *sound_effect_definition;
 
-    long get_identifier(long index) const;
+    long get_identifier(long sound_effect_index) const;
     __forceinline bool source_stopped() const { return (flags >> 4) & 1; }
     __forceinline bool stopping_abnormally() const { return (flags >> 1) & 1; }
 };
 
-inline long s_sound_effect_datum::get_identifier(long index) const
+inline long s_sound_effect_datum::get_identifier(long sound_effect_index) const
 {
     if (source_type == _sound_effect_source_manual)
-        return create_sound_identifier(index, _sound_identifier_type_effect);
+        return create_sound_identifier(sound_effect_index, _sound_identifier_type_effect);
     else
         return source_sound_identifier;
 }

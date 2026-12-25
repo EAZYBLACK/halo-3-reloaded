@@ -82,7 +82,7 @@ inline character_guardian_properties *actor_type_guardian_proximity_properties_g
   }
   return 0;
 }
-short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *state)
+short guardian_proximity_surge_get_impulse(long actor_index, c_behavior_state *new_data)
 {
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
   short result = -1;
@@ -135,16 +135,16 @@ short guardian_danger_surge_get_impulse(long actor_index, c_behavior_state *)
 }
 
 // @address 0x58b500 ?behavior_surge_activate@@YA_NJPAVc_behavior_state@@@Z
-static __forceinline character_guardian_properties *character_definition_guardian_properties_get(long index)
+static __forceinline character_guardian_properties *character_definition_guardian_properties_get(long character_definition_index)
 {
   character_guardian_properties *result = 0;
-  while (index != -1) {
-    character_definition *definition = TAG_GET('char', character_definition, index);
+  while (character_definition_index != -1) {
+    character_definition *definition = TAG_GET('char', character_definition, character_definition_index);
     if (definition->guardian.count > 0) {
       result = (character_guardian_properties *)definition->guardian.address;
       break;
     }
-    index = definition->parent_reference.index;
+    character_definition_index = definition->parent_reference.index;
   }
   return result;
 }
@@ -159,7 +159,7 @@ static __forceinline void actor_type_guardian_path_clear(long actor_index)
   actor->path_status = 0;
   actor->destination_orders.clear();
 }
-bool behavior_surge_activate(long actor_index, c_behavior_state *state)
+bool behavior_surge_activate(long actor_index, c_behavior_state *data)
 {
   bool result = false;
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
@@ -178,7 +178,7 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *state)
     no_firing_position.reference = FP_REF_NONE;
     actor_set_current_firing_position(actor_index, no_firing_position.word);
     actor->flags &= ~0x2000000ul;
-    static_cast<s_guardian_surge_behavior_state *>(state)->performed = false;
+    static_cast<s_guardian_surge_behavior_state *>(data)->performed = false;
     actor->behavior_check_timer[12] = tls_game_time_globals()->time;
     result = true;
   }
@@ -186,11 +186,11 @@ bool behavior_surge_activate(long actor_index, c_behavior_state *state)
 }
 
 // @address 0x58b650 ?behavior_surge_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_surge_next(long surge_actor, c_behavior_state *surge_state, c_behavior_state *)
+short behavior_surge_next(long actor_index, c_behavior_state *surge_state, c_behavior_state *)
 {
   short result;
   result = -2;
-  if ((static_cast<s_guardian_surge_behavior_state *>(surge_state)->performed != '\0') && (guardian_is_surging(surge_actor) == 0)) {
+  if ((static_cast<s_guardian_surge_behavior_state *>(surge_state)->performed != '\0') && (guardian_is_surging(actor_index) == 0)) {
     result = -1;
   }
   return result;

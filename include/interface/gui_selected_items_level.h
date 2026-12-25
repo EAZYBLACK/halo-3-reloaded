@@ -57,18 +57,18 @@ class c_gui_level_subitem_selectable_item_datasource : public c_gui_ordered_data
 public:
     c_gui_level_subitem_selectable_item_datasource();
     // Initializes the level entries for the given controller, name, and campaign.
-    virtual bool initialize(long controller, long name, long campaign);
+    virtual bool initialize(long controller_index, long name, long campaign_id);
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long item_index, long string_id, long *value);
-    virtual bool get_integer_value(long item_index, long string_id, long *value);
-    virtual const c_gui_selected_item *get_gui_selected_item(long item_index) const;
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
+    virtual bool get_integer_value(long element_handle, long value_name, long *value);
+    virtual const c_gui_selected_item *get_gui_selected_item(long element_handle) const;
 protected:
     virtual long get_current_item_count_internal();
 public:
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
 public:
     s_gui_level_list_entry m_entries[64];    // 512 bytes each
-    long m_item_count;
+    long m_level_count;
 };
 
 class c_gui_level_category_datasource : public c_gui_ordered_data
@@ -76,8 +76,8 @@ class c_gui_level_category_datasource : public c_gui_ordered_data
 public:
     c_gui_level_category_datasource();
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
-    virtual bool get_integer_value(long item_index, long string_id, long *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
+    virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool initialize(long name);
 protected:
     virtual long get_current_item_count_internal();

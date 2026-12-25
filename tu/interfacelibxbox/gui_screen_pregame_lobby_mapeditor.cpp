@@ -78,9 +78,9 @@ void c_gui_screen_pregame_lobby_mapeditor::post_initialize()
 }
 
 // @address 0x4dea80 ?update@c_gui_screen_pregame_lobby_mapeditor@@UAAXK@Z
-void c_gui_screen_pregame_lobby_mapeditor::update(unsigned long milliseconds)
+void c_gui_screen_pregame_lobby_mapeditor::update(unsigned long current_milliseconds)
 {
-    c_gui_screen_pregame_lobby::update(milliseconds);
+    c_gui_screen_pregame_lobby::update(current_milliseconds);
 }
 
 // @address 0x4debc0 ?handle_controller_input_message@c_gui_screen_pregame_lobby_mapeditor@@UAA_NPBVc_controller_input_message@@@Z
@@ -103,13 +103,13 @@ bool c_gui_screen_pregame_lobby_mapeditor::handle_controller_input_message(const
 
 // 0x4c69b8
 bool c_gui_screen_pregame_lobby_mapeditor::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _pregame_lobby_string_lobby_list)
     {
         long selected = -1;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_target, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_string_target, &selected))
         {
             e_gui_selected_item_type type = _gui_selected_item_none;
             switch (selected)
@@ -136,7 +136,7 @@ bool c_gui_screen_pregame_lobby_mapeditor::handle_list_item_chosen(
         }
     }
     if (!handled)
-        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 

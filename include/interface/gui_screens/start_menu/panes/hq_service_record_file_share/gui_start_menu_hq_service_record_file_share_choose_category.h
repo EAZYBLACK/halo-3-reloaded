@@ -16,7 +16,7 @@ public:
     virtual void initialize();
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
-        c_gui_list_item_widget *list_item_widget, c_gui_data *data);
+        c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual void update_render_state(unsigned long current_milliseconds);
     __int64 m_user_xuid;
     __int64 m_share_xuid;

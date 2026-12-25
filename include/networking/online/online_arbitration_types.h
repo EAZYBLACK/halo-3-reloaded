@@ -11,7 +11,7 @@ class c_arbitration_overlapped_task : public c_overlapped_task
 public:
     __forceinline c_arbitration_overlapped_task(const char *file, long line) : c_overlapped_task(file, line) {}
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
 
     unsigned char m_registration_result[4096];
     void *m_session;

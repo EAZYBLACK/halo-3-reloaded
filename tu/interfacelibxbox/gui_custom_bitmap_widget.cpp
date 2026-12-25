@@ -78,8 +78,8 @@ c_gui_custom_bitmap_widget::c_gui_custom_bitmap_widget() :
     m_async_task_cancelled(0),
     m_async_task_success(0)
 {
-    memset(m_map_image, 0, sizeof(m_map_image));
-    memset(m_loaded_map_image, 0, sizeof(m_loaded_map_image));
+    memset(m_desired_async_file_to_display, 0, sizeof(m_desired_async_file_to_display));
+    memset(m_current_async_file_to_display, 0, sizeof(m_current_async_file_to_display));
 }
 
 static __forceinline const bitmap_data *gui_custom_bitmap_widget_ready_bitmap(c_gui_custom_bitmap_storage_item *item);
@@ -113,7 +113,7 @@ long c_gui_custom_bitmap_widget::get_current_buffer_length()
 
 // @address 0x4a98e8 ?get_dimensions@c_gui_custom_bitmap_widget@@AAA_NPAJ0@Z
 // match: 0x4a98e8: __restrict on height keeps li r3,1 ahead of the width/height stores
-bool c_gui_custom_bitmap_widget::get_dimensions(long *width, long *__restrict height)
+bool c_gui_custom_bitmap_widget::get_dimensions(long *out_width, long *__restrict out_height)
 {
     bool result = false;
     s_runtime_core_widget_definition *bounds = get_core_definition();
@@ -123,8 +123,8 @@ bool c_gui_custom_bitmap_widget::get_dimensions(long *width, long *__restrict he
         int height_value = (int)(bounds->authored_bounds.y1 - bounds->authored_bounds.y0);
         if (width_value > 0 && height_value > 0)
         {
-            *width = width_value;
-            *height = height_value;
+            *out_width = width_value;
+            *out_height = height_value;
             result = true;
         }
     }
@@ -132,14 +132,14 @@ bool c_gui_custom_bitmap_widget::get_dimensions(long *width, long *__restrict he
 }
 
 // @address 0x4a9690 ?should_render@c_gui_custom_bitmap_widget@@UAA_NPA_N@Z
-bool c_gui_custom_bitmap_widget::should_render(bool *render_with_bounds)
+bool c_gui_custom_bitmap_widget::should_render(bool *add_to_render_list)
 {
     int state = m_type;
     unsigned char visible = m_visible;
-    if (render_with_bounds)
+    if (add_to_render_list)
     {
         bool is_loading = state == 0 || state == 1 || state == 2;
-        *render_with_bounds = is_loading;
+        *add_to_render_list = is_loading;
     }
     return visible && m_async_task_id == -1;
 }
@@ -192,7 +192,7 @@ void c_gui_custom_bitmap_widget::reset()
 
 // @address 0x4a9740 gui_custom_bitmap_widget_load_from_buffer
 extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
-    c_gui_custom_bitmap_widget *widget, bool use_compressed_format, const char *buffer, long size, long aspect_index)
+    c_gui_custom_bitmap_widget *widget, bool use_compressed_format, const char *buffer, long buffer_length, long aspect_ratio)
 {
     bool success = false;
     widget->reset();
@@ -207,9 +207,9 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
         {
             s_gui_custom_bitmap_widget_load_task task;
             task.load.image_data = buffer;
-            task.load.image_size = size;
+            task.load.image_size = buffer_length;
             task.load.bitmap_index = widget->m_storage_item_index;
-            task.load.aspect_index = aspect_index;
+            task.load.aspect_index = aspect_ratio;
             task.load.success = &widget->m_async_task_success;
             widget->m_async_task_success.set(0);
             widget->m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, static_cast<e_async_category>(9),
@@ -223,10 +223,10 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
 }
 
 // @address 0x4a9830 ?acquire_from_custom_bitmap@c_gui_custom_bitmap_widget@@QAAHPAU1@@Z
-int c_gui_custom_bitmap_widget::acquire_from_custom_bitmap(c_gui_custom_bitmap_widget *other)
+int c_gui_custom_bitmap_widget::acquire_from_custom_bitmap(c_gui_custom_bitmap_widget *bitmap_from)
 {
     reset();
-    unsigned long handle = other->m_storage_item_index;
+    unsigned long handle = bitmap_from->m_storage_item_index;
     if (handle != 0xffffffff)
     {
         m_storage_item_index = handle;
@@ -291,13 +291,13 @@ void c_gui_custom_bitmap_widget::set_map_image(e_custom_map_image_type type, e_m
     path.m_string[0] = '\0';
     if (gui_custom_bitmap_widget_get_map_filename(type, map_id, &path))
     {
-        strncpy(m_map_image, path.m_string, sizeof(m_map_image));
+        strncpy(m_desired_async_file_to_display, path.m_string, sizeof(m_desired_async_file_to_display));
         loaded = true;
-        m_loading = loading;
-        m_task_id = 0;
+        m_use_compressed_format = loading;
+        m_desired_aspect_ratio = 0;
     }
     if (!loaded)
-        memset(m_map_image, 0, sizeof(m_map_image));
+        memset(m_desired_async_file_to_display, 0, sizeof(m_desired_async_file_to_display));
 }
 
 void c_gui_custom_bitmap_storage_item::unload_rendered_bitmap()
@@ -321,9 +321,9 @@ static __forceinline const bitmap_data *gui_custom_bitmap_widget_ready_bitmap(c_
 
 // @address 0x4a96f0 ?assemble_render_data@c_gui_custom_bitmap_widget@@UAAXPAUs_gui_widget_render_data@@PBTrectangle2d@@W4e_controller_index@@_N33@Z
 void c_gui_custom_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
-    e_controller_index local_controller_index, bool a, bool b, bool c)
+    e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation)
 {
-    c_gui_bitmap_widget::assemble_render_data(render_data, window_bounds, local_controller_index, a, b, c);
+    c_gui_bitmap_widget::assemble_render_data(render_data, window_bounds, local_controller_index, apply_translation, apply_scale, apply_rotation);
     render_data->flags |= 1;
     static_cast<s_gui_bitmap_widget_render_data *>(render_data)->custom_storage_index = m_storage_item_index;
 }
@@ -334,11 +334,11 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
     c_gui_widget::update(current_milliseconds);
     if (m_async_task_id == -1)
     {
-        if (strncmp(m_map_image, m_loaded_map_image, sizeof(m_map_image)) != 0)
+        if (strncmp(m_desired_async_file_to_display, m_current_async_file_to_display, sizeof(m_desired_async_file_to_display)) != 0)
         {
             reset();
-            strncpy(m_loaded_map_image, m_map_image, sizeof(m_loaded_map_image));
-            if (m_loaded_map_image[0] != '\0')
+            strncpy(m_current_async_file_to_display, m_desired_async_file_to_display, sizeof(m_current_async_file_to_display));
+            if (m_current_async_file_to_display[0] != '\0')
             {
                 long width;
                 long height;
@@ -347,7 +347,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                     bool started = false;
                     m_storage_item_index =
                         g_gui_custom_bitmap_storage_manager.allocate_bitmap(
-                            width, height, m_loading);
+                            width, height, m_use_compressed_format);
                     if (m_storage_item_index != -1)
                     {
                         m_async_load_buffer = user_interface_malloc_tracked(0xc000, 0, 0);
@@ -360,7 +360,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                             } task;
                             task.file_load.state = 0;
                             task.file_load.file = &m_file_reference;
-                            file_reference_create_from_path(&m_file_reference, m_loaded_map_image, false);
+                            file_reference_create_from_path(&m_file_reference, m_current_async_file_to_display, false);
                             task.file_load.offset = 0;
                             task.file_load.storage_index = m_storage_item_index;
                             task.file_load.buffer_size = 0xc000;
@@ -369,7 +369,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                             task.file_load.success = &m_async_task_success;
                             __lwsync();
                             _InterlockedExchange(&task.file_load.success->value, 0);
-                            task.file_load.image_type = m_task_id;
+                            task.file_load.image_type = m_desired_aspect_ratio;
                             task.file_load.flag = false;
                             m_async_task_cancelled.set(0);
                             m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking, &task.storage, static_cast<e_async_category>(9),
@@ -379,7 +379,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                     }
                     else
                     {
-                        m_loaded_map_image[0] = '\0';
+                        m_current_async_file_to_display[0] = '\0';
                     }
                     if (!started)
                     {

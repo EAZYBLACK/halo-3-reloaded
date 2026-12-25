@@ -42,9 +42,9 @@ struct c_cache_file_resource_file_location_table
         m_resource_sections = resource_sections;
     }
 
-    unsigned char get_streaming_location_cached_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
+    unsigned char get_streaming_location_cached_offset(long resource_sections_index, unsigned long offset, long size, unsigned char *out_use_optional_stream, unsigned long *out_actual_offset);
     unsigned char get_streaming_location_io_offset(long index, unsigned long offset, long unused, unsigned char *alternate, unsigned long *result);
-    bool get_streaming_sublocation_offset(long list_index, unsigned long offset, long unused, unsigned long *result);
+    bool get_streaming_sublocation_offset(long sublocation_table_index, unsigned long offset, long size, unsigned long *out_actual_offset);
 };
 STATIC_ASSERT_ABI32(sizeof(c_cache_file_resource_file_location_table) == 0x18, cache_file_resource_fixed_array_size);
 STATIC_ASSERT_ABI32(offsetof(c_cache_file_resource_file_location_table, m_file_locations) == 8, cache_file_resource_elements_offset);

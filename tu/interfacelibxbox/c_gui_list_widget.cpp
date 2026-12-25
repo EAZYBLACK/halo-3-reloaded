@@ -149,15 +149,15 @@ void c_gui_list_widget::update_render_state(unsigned long current_milliseconds)
 // (1 up, 2 left, 3 down, 4 right), wrapping when the widget's wrap flag is set; returns whether
 // the focus moved.
 // @address 0x4fba48 ?handle_grid_tab@c_gui_list_widget@@AAA_NPAVc_gui_list_item_widget@@W4e_event_type@@@Z
-bool c_gui_list_widget::handle_grid_tab(c_gui_list_item_widget *item, e_event_type event_type)
+bool c_gui_list_widget::handle_grid_tab(c_gui_list_item_widget *current_item, e_event_type event_type)
 {
     bool result = false;
     int total = get_item_count(1);
     int count = get_item_count(0);
     int columns = total / (int)this->m_definition.rows;
     if (count > 1 && total % (int)this->m_definition.rows == 0) {
-        int row = item->get_list_item_index() / columns;
-        int column = item->get_list_item_index() % columns;
+        int row = current_item->get_list_item_index() / columns;
+        int column = current_item->get_list_item_index() % columns;
         int limit;
         if ((c_gui_data *)((void *)this->get_data())) {
             c_gui_data *source = (c_gui_data *)((void *)this->get_data());
@@ -203,7 +203,7 @@ bool c_gui_list_widget::handle_grid_tab(c_gui_list_item_widget *item, e_event_ty
             if (index < (last / columns + 1) * columns)
                 index = last;
         }
-        if (item->get_list_item_index() + (int)this->m_scroll_position != index && column >= 0 && column < columns
+        if (current_item->get_list_item_index() + (int)this->m_scroll_position != index && column >= 0 && column < columns
             && (c_gui_data *)((void *)this->get_data()) && index >= 0 && index < limit) {
             set_focused_item_index(index, 1);
             result = true;
@@ -234,14 +234,14 @@ void c_gui_list_widget::create_and_add_additional_items_indicators_bitmaps()
 }
 
 // @address 0x4fc360 ?get_item_count@c_gui_list_widget@@QAAJ_N@Z
-long c_gui_list_widget::get_item_count(bool include_unindexed)
+long c_gui_list_widget::get_item_count(bool include_empty_items)
 {
     int count = 0;
     c_gui_widget *object = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(this, _gui_list_item_widget);
     while (object) {
-        if (include_unindexed || object->get_element_handle() != -1) count++;
+        if (include_empty_items || object->get_element_handle() != -1) count++;
         c_gui_widget *next = (c_gui_widget *)gui_widget_get_next_widget_of_type((c_gui_widget *)object, _gui_list_item_widget);
-        if (next && !include_unindexed && next->get_element_handle() == -1) next = 0;
+        if (next && !include_empty_items && next->get_element_handle() == -1) next = 0;
         object = next;
     }
     return count;
@@ -316,27 +316,27 @@ class c_gui_data * c_gui_list_widget::get_data(void)
 }
 
 // @address 0x4fc6d0 ?set_focused_item_index@c_gui_list_widget@@QAA_NJ_N@Z
-bool c_gui_list_widget::set_focused_item_index(long index, bool transfer_focus)
+bool c_gui_list_widget::set_focused_item_index(long item_index, bool play_animations_on_focus_change)
 {
     bool result = false;
     c_gui_data *data = (c_gui_data *)((void *)this->get_data());
     if (data != 0) {
-        long original_index = index;
-        index = list_minimum(list_maximum(index, 0L), list_maximum(get_selectable_item_count() - 1, 0L));
-        result = (original_index == index);
+        long original_index = item_index;
+        item_index = list_minimum(list_maximum(item_index, 0L), list_maximum(get_selectable_item_count() - 1, 0L));
+        result = (original_index == item_index);
         long total_item_count = get_item_count(1);
         long visible_item_count = get_item_count(0);
-        bool changed = (this->m_focused_item_index != index);
+        bool changed = (this->m_focused_item_index != item_index);
         long items_per_row = this->m_definition.rows > 0 ? total_item_count / this->m_definition.rows : 1;
-        this->m_focused_item_index = index;
+        this->m_focused_item_index = item_index;
         if (visible_item_count == 0) {
             this->m_scroll_position = 0;
-        } else if (index < this->m_scroll_position) {
-            this->m_scroll_position = (index / items_per_row) * items_per_row;
-        } else if (index >= this->m_scroll_position + visible_item_count) {
-            this->m_scroll_position = ((index - visible_item_count + items_per_row) / items_per_row) * items_per_row;
+        } else if (item_index < this->m_scroll_position) {
+            this->m_scroll_position = (item_index / items_per_row) * items_per_row;
+        } else if (item_index >= this->m_scroll_position + visible_item_count) {
+            this->m_scroll_position = ((item_index - visible_item_count + items_per_row) / items_per_row) * items_per_row;
         }
-        if (changed && transfer_focus) {
+        if (changed && play_animations_on_focus_change) {
             c_gui_screen_widget *screen = this->get_parent_screen();
             if (screen != 0)
                 (screen)
@@ -360,7 +360,7 @@ long c_gui_list_widget::get_focused_element_handle(void)
     return element_handle;
 }
 
-bool c_gui_list_widget::set_focused_element_handle(long element_handle, bool animate)
+bool c_gui_list_widget::set_focused_element_handle(long element_handle, bool play_animations_on_focus_change)
 {
     bool result = false;
     c_gui_data *data = get_data();
@@ -368,7 +368,7 @@ bool c_gui_list_widget::set_focused_element_handle(long element_handle, bool ani
         long candidate = data->get_first_element_handle();
         for (long index = 0; index < data->get_current_item_count(); index++) {
             if (element_handle == candidate) {
-                result = set_focused_item_index(index, animate);
+                result = set_focused_item_index(index, play_animations_on_focus_change);
                 break;
             }
             candidate = data->get_next_element_handle(candidate);
@@ -378,7 +378,7 @@ bool c_gui_list_widget::set_focused_element_handle(long element_handle, bool ani
 }
 
 // @address 0x4fc9c0 ?set_focused_datasource_element_from_value@c_gui_list_widget@@QAA_NJJ_N@Z
-bool c_gui_list_widget::set_focused_datasource_element_from_value(long value_name, long value, bool focused)
+bool c_gui_list_widget::set_focused_datasource_element_from_value(long value_name, long value, bool play_animations_on_focus_change)
 {
     c_gui_data *data = (c_gui_data *)((void *)this->get_data());
     bool result = false;
@@ -387,7 +387,7 @@ bool c_gui_list_widget::set_focused_datasource_element_from_value(long value_nam
              element_handle = data->get_next_element_handle(element_handle)) {
             long element_value;
             if (data->get_integer_value(element_handle, value_name, &element_value) && element_value == value) {
-                (this)->set_focused_element_handle(element_handle, focused);
+                (this)->set_focused_element_handle(element_handle, play_animations_on_focus_change);
                 result = true;
                 break;
             }
@@ -411,22 +411,22 @@ long c_gui_list_widget::get_element_handle_from_list_item_index(long list_item_i
 
 // Open the submenu list widget described by a tag block under the focused widget of the
 // owning screen, move focus into it, and animate the siblings out.
-bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *block, long datasource_name, bool transfer_focus)
+bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *submenu_definition, long custom_datasource_name, bool reset_datasource)
 {
     bool result = false;
     c_gui_screen_widget *screen = this->get_parent_screen();
     c_gui_widget *focused = 0;
     if (!screen->m_suppress_focus)
         focused = screen->m_current_focused_widget;
-    c_gui_list_widget *submenu = (c_gui_list_widget *)gui_widget_create_and_add_child_list_widget(focused, block);
+    c_gui_list_widget *submenu = (c_gui_list_widget *)gui_widget_create_and_add_child_list_widget(focused, submenu_definition);
     if (submenu) {
         void *data;
-        if (datasource_name != -1 && datasource_name != 0) {
+        if (custom_datasource_name != -1 && custom_datasource_name != 0) {
             long value;
             c_gui_screen_widget *data_screen = this->get_parent_screen();
-            data = data_screen->get_data(datasource_name, &value);
+            data = data_screen->get_data(custom_datasource_name, &value);
             if (data)
-                submenu->m_datasource_name = datasource_name;
+                submenu->m_datasource_name = custom_datasource_name;
         } else {
             data = ((void *)((c_gui_list_widget *)submenu)->get_data());
         }
@@ -455,18 +455,18 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *block, long da
     return result;
 }
 
-void c_gui_list_widget::dispose_submenu(c_gui_list_widget *object)
+void c_gui_list_widget::dispose_submenu(c_gui_list_widget *submenu_widget)
 {
-    void *parent = object->m_parent.get_value();
-    gui_widget_remove_child_widget((c_gui_widget *)parent, (c_gui_widget *)object);
-    static_cast<c_gui_widget *>(object)->~c_gui_widget();
-    user_interface_free(object);
+    void *parent = submenu_widget->m_parent.get_value();
+    gui_widget_remove_child_widget((c_gui_widget *)parent, (c_gui_widget *)submenu_widget);
+    static_cast<c_gui_widget *>(submenu_widget)->~c_gui_widget();
+    user_interface_free(submenu_widget);
 }
 
 // @address 0x4fcdb8 ?get_child_list_item_widget_bounds@c_gui_list_widget@@QAAXPATreal_rectangle2d@@@Z
-void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *bounds)
+void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *max_bounds)
 {
-    memset(bounds, 0, sizeof(*bounds));
+    memset(max_bounds, 0, sizeof(*max_bounds));
     for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
         list_item = list_item->m_next.get_value())
     {
@@ -476,10 +476,10 @@ void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *boun
             {
                 real_rectangle2d child_bounds;
                 child->get_container_current_bounds(&child_bounds);
-                bounds->x0 = bounds->x0 > child_bounds.x0 ? child_bounds.x0 : bounds->x0;
-                bounds->x1 = bounds->x1 > child_bounds.x1 ? bounds->x1 : child_bounds.x1;
-                bounds->y0 = bounds->y0 > child_bounds.y0 ? child_bounds.y0 : bounds->y0;
-                bounds->y1 = bounds->y1 > child_bounds.y1 ? bounds->y1 : child_bounds.y1;
+                max_bounds->x0 = max_bounds->x0 > child_bounds.x0 ? child_bounds.x0 : max_bounds->x0;
+                max_bounds->x1 = max_bounds->x1 > child_bounds.x1 ? max_bounds->x1 : child_bounds.x1;
+                max_bounds->y0 = max_bounds->y0 > child_bounds.y0 ? child_bounds.y0 : max_bounds->y0;
+                max_bounds->y1 = max_bounds->y1 > child_bounds.y1 ? max_bounds->y1 : child_bounds.y1;
             }
         }
     }
@@ -487,12 +487,12 @@ void c_gui_list_widget::get_child_list_item_widget_bounds(real_rectangle2d *boun
 
 // @address 0x4fcf28 ?get_child_list_item_text_bounds@c_gui_list_widget@@QAAXPAVc_font_cache_base@@PATrectangle2d@@PA_N@Z
 // match: 0x4fcf28: pointer __restrict qualifier prevents alias reload
-void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache_base *font_cache, rectangle2d *__restrict bounds, bool *all_text_precached)
+void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache_base *font_cache, rectangle2d *__restrict max_bounds, bool *all_text_precached)
 {
-    bounds->x0 = 32767;
-    bounds->y0 = 32767;
-    bounds->x1 = -32768;
-    bounds->y1 = -32768;
+    max_bounds->x0 = 32767;
+    max_bounds->y0 = 32767;
+    max_bounds->x1 = -32768;
+    max_bounds->y1 = -32768;
     *all_text_precached = true;
     for (c_gui_widget *list_item = this->m_children.get_value(); list_item;
         list_item = list_item->m_next.get_value())
@@ -505,10 +505,10 @@ void c_gui_list_widget::get_child_list_item_text_bounds(c_font_cache_base *font_
                     c_gui_widget *text_widget = child;
                     rectangle2d text_bounds;
                     if (((c_gui_text_widget *)text_widget)->get_text_bounds(font_cache, &text_bounds)) {
-                        bounds->x0 = bounds->x0 > text_bounds.x0 ? text_bounds.x0 : bounds->x0;
-                        bounds->x1 = bounds->x1 > text_bounds.x1 ? bounds->x1 : text_bounds.x1;
-                        bounds->y0 = bounds->y0 > text_bounds.y0 ? text_bounds.y0 : bounds->y0;
-                        bounds->y1 = bounds->y1 > text_bounds.y1 ? bounds->y1 : text_bounds.y1;
+                        max_bounds->x0 = max_bounds->x0 > text_bounds.x0 ? text_bounds.x0 : max_bounds->x0;
+                        max_bounds->x1 = max_bounds->x1 > text_bounds.x1 ? max_bounds->x1 : text_bounds.x1;
+                        max_bounds->y0 = max_bounds->y0 > text_bounds.y0 ? text_bounds.y0 : max_bounds->y0;
+                        max_bounds->y1 = max_bounds->y1 > text_bounds.y1 ? max_bounds->y1 : text_bounds.y1;
                     } else {
                         *all_text_precached = false;
                     }
@@ -558,13 +558,13 @@ s_list_widget_block::s_list_widget_block()
     widget_template_reference = gui_widget_empty_tag_reference('lst3');
 }
 
-void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *definition, bool require_nonzero_bounds)
+void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *definition, bool was_templated)
 {
     c_gui_group_widget *self = this;
     real_rectangle2d parent_bounds;
     ((c_gui_widget *)((c_gui_widget *)self)->m_parent.get_value())->get_authored_bounds(&parent_bounds);
     c_gui_widget::add_definition_fields((e_gui_widget_type)((c_gui_widget *)self)->type, (const s_core_widget_definition *)definition,
-        (s_runtime_core_widget_definition *)&self->m_definition, &parent_bounds, require_nonzero_bounds);
+        (s_runtime_core_widget_definition *)&self->m_definition, &parent_bounds, was_templated);
     if (definition->list_blocks.count > 0 && definition->list_blocks.address != 0) {
         self->m_definition.list_blocks = definition->list_blocks;
     }
@@ -705,27 +705,27 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
     return handled;
 }
 
-bool c_gui_list_widget::invoke_submenu(long submenu_name, long datasource_name, bool transfer_focus)
+bool c_gui_list_widget::invoke_submenu(long submenu_name, long custom_datasource_name, bool reset_datasource)
 {
     bool result = false;
     c_gui_group_widget *group = (c_gui_group_widget *)gui_widget_get_parent_group(this);
     s_list_widget_block submenu_definition;
     if (group != 0 && group->contains_submenu_control_definition(submenu_name, &submenu_definition))
-        result = invoke_submenu(&submenu_definition, datasource_name, transfer_focus);
+        result = invoke_submenu(&submenu_definition, custom_datasource_name, reset_datasource);
     return result;
 }
 
-void c_gui_list_widget::initialize(const s_list_widget_block *list_widget_block)
+void c_gui_list_widget::initialize(const s_list_widget_block *template_and_override_block)
 {
-    if (list_widget_block != 0) {
+    if (template_and_override_block != 0) {
         bool use_defaults = false;
-        if (list_widget_block->widget_template_reference.index != -1) {
+        if (template_and_override_block->widget_template_reference.index != -1) {
             add_definition_fields(
-                    (const s_list_widget_definition *)tag_get('lst3', list_widget_block->widget_template_reference.index),
+                    (const s_list_widget_definition *)tag_get('lst3', template_and_override_block->widget_template_reference.index),
                     use_defaults);
             use_defaults = true;
         }
-        add_definition_fields((const s_list_widget_definition *)&list_widget_block->override_definition.core, use_defaults);
+        add_definition_fields((const s_list_widget_definition *)&template_and_override_block->override_definition.core, use_defaults);
     }
     this->m_name = this->m_definition.widget_identifier;
     this->create_and_add_child_list_item_widgets((const s_tag_block *)&this->m_definition.list_items, this->m_definition.gui_skin_reference_index);

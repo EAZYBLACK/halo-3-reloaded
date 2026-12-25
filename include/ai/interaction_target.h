@@ -32,16 +32,16 @@ public:
     }
 
     // March 82ed0708: copies the two hint halfwords, then the discriminator.
-    __forceinline void set_hint(c_hint_ref reference)
+    __forceinline void set_hint(c_hint_ref hint_ref)
     {
-        m_hint_ref = reference;
+        m_hint_ref = hint_ref;
         m_object_interaction = 0;
     }
 
     // March 82f85940.
-    __forceinline void set_object(long index)
+    __forceinline void set_object(long object_index)
     {
-        m_object_index = index;
+        m_object_index = object_index;
         m_object_interaction = 1;
     }
 };

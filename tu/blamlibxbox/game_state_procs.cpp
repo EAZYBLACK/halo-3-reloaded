@@ -113,12 +113,12 @@ void (*after_save_procs[3])(long) =
 // @address 0x1a2178 ?unlock_resources_and_resume_render_thread@@YAXK@Z
 
 // @address 0x1e66e8 game_state_call_after_save_procs
-extern "C" void game_state_call_after_save_procs(long arg)
+extern "C" void game_state_call_after_save_procs(long game_state_proc_flags)
 {
     _InterlockedExchange(&g_game_state_locked.value, 0);
     long token = ::tag_resources_lock_game();
     for (short i = 0; (unsigned short)i < 3; ++i) {
-        after_save_procs[i](arg);
+        after_save_procs[i](game_state_proc_flags);
     }
     ::tag_resources_unlock_game(token);
     g_game_state_proc_globals.state.set(0);
@@ -146,7 +146,7 @@ extern "C" {
 // @address 0x9907c0 g_optional_cache_globals
 }
 
-extern "C" void game_state_call_before_save_procs(int lock_mode)
+extern "C" void game_state_call_before_save_procs(int game_state_proc_flags)
 {
     int fence;
     short current;
@@ -161,13 +161,13 @@ extern "C" void game_state_call_before_save_procs(int lock_mode)
     next = 0;
     do {
         current = (short)next;
-        before_save_procs[current](lock_mode);
+        before_save_procs[current](game_state_proc_flags);
         next = (short)(current + 1);
     } while ((unsigned short)next < 4);
     ::tag_resources_unlock_game(token);
     _InterlockedExchange(&g_game_state_locked.value, 1);
-    if ((lock_mode & 0x200) == 0) {
-        game_state_security_write_signature((unsigned char)(((unsigned int)lock_mode >> 8) & 1), 0);
+    if ((game_state_proc_flags & 0x200) == 0) {
+        game_state_security_write_signature((unsigned char)(((unsigned int)game_state_proc_flags >> 8) & 1), 0);
     }
 }
 
@@ -180,12 +180,12 @@ extern "C" void optional_cache_initialize(void)
 }
 
 // @address 0x1fc058 optional_cache_memory_initialize
-extern "C" void optional_cache_memory_initialize(e_map_memory_configuration configuration)
+extern "C" void optional_cache_memory_initialize(e_map_memory_configuration map_configuration)
 {
     s_optional_cache_user_memory_configuration descriptions[6];
 
     c_optional_cache_backend *handler = 0;
-    if (configuration != 1 && configuration != 6) {
+    if (map_configuration != 1 && map_configuration != 6) {
         handler = g_optional_cache_globals.cache_backends[1];
     }
     if (handler == 0) {
@@ -195,14 +195,14 @@ extern "C" void optional_cache_memory_initialize(e_map_memory_configuration conf
 
     for (long index = 0; index < 6; index++) {
         if (g_optional_cache_globals.cache_users[index].callback != 0) {
-            g_optional_cache_globals.cache_users[index].callback->get_memory_configuration(configuration, &descriptions[index]);
+            g_optional_cache_globals.cache_users[index].callback->get_memory_configuration(map_configuration, &descriptions[index]);
         } else {
             descriptions[index].maximum_priority = 0;
             descriptions[index].maximum_size = 0;
         }
     }
 
-    g_optional_cache_globals.active_cache_backend->initialize(configuration, descriptions);
+    g_optional_cache_globals.active_cache_backend->initialize(map_configuration, descriptions);
 }
 
 // @address 0x1fc108 optional_cache_terminate_allocations
@@ -227,12 +227,12 @@ extern "C" void optional_cache_memory_dispose(void)
 }
 
 // @address 0x1fc1d8 _optional_cache_try_to_allocate
-extern "C" void *_optional_cache_try_to_allocate(long index, long allocation_parameter, long allocation_size, c_optional_cache_user_callback *listener)
+extern "C" void *_optional_cache_try_to_allocate(long index, long priority, long allocation_size, c_optional_cache_user_callback *listener)
 {
     void *token = 0;
     c_optional_cache_backend *current = g_optional_cache_globals.active_cache_backend;
     if (current != 0) {
-        token = current->try_to_allocate(index, allocation_parameter, allocation_size, listener);
+        token = current->try_to_allocate(index, priority, allocation_size, listener);
         if (token != 0) {
             s_optional_cache_user *entry = &g_optional_cache_globals.cache_users[index];
             entry->allocated_memory = token;
@@ -244,9 +244,9 @@ extern "C" void *_optional_cache_try_to_allocate(long index, long allocation_par
 }
 
 // @address 0x1fc270 ?_optional_cache_free@@YAXJPAX@Z
-void _optional_cache_free(long index, void *buffer)
+void _optional_cache_free(long index, void *pointer)
 {
-    g_optional_cache_globals.active_cache_backend->deallocate(index, buffer);
+    g_optional_cache_globals.active_cache_backend->deallocate(index, pointer);
     g_optional_cache_globals.active_cache_users[index >> 5] &= ~(1 << (index & 31));
 }
 
@@ -257,14 +257,14 @@ extern "C" {
 }
 
 // @address 0x204b88 cache_file_copy_allocate_buffer
-extern "C" void cache_file_copy_allocate_buffer(long arg)
+extern "C" void cache_file_copy_allocate_buffer(long desired_buffer_size)
 {
-    if (cache_file_copy_globals.buffer_size != arg) {
+    if (cache_file_copy_globals.buffer_size != desired_buffer_size) {
         cache_file_copy_release_buffer();
-        char *buffer = static_cast<char *>(_optional_cache_try_to_allocate(_optional_cache_user_cache_file_copying, _optional_cache_user_can_fail, arg, &g_cache_file_copy_optional_cache_callback));
+        char *buffer = static_cast<char *>(_optional_cache_try_to_allocate(_optional_cache_user_cache_file_copying, _optional_cache_user_can_fail, desired_buffer_size, &g_cache_file_copy_optional_cache_callback));
         cache_file_copy_globals.buffer = buffer;
         if (buffer != 0) {
-            cache_file_copy_globals.buffer_size = arg;
+            cache_file_copy_globals.buffer_size = desired_buffer_size;
         }
     }
 }

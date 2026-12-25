@@ -47,12 +47,12 @@ typedef char animation_thread_control_offset[(sizeof(void *) != 4 || ((offsetof(
 typedef char animation_thread_controller_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, animation_state) == 144) )) ? 1 : -1];
 typedef char animation_thread_codec_offset[(sizeof(void *) != 4 || ((offsetof(animation_thread, version) == 156) )) ? 1 : -1];
 
-bool recorded_animation_play_internal(long unit_index, short animation_index, unsigned short play_flags);
+bool recorded_animation_play_internal(long unit_index, short animation_index, unsigned short extra_flags);
 bool recorded_animation_controlling_unit(long unit_index);
-animation_thread *get_controlling_thread(long unit_index, long *thread_index);
+animation_thread *get_controlling_thread(long unit_index, long *thread_index_reference);
 void recorded_animations_update();
 void __tls_set_g_light_volume_gpu_allocator(void *object);
-void __tls_set_g_animation_threads_allocator(void *allocation);
+void __tls_set_g_animation_threads_allocator(void *new_address);
 
 void recorded_animations_initialize();
 void recorded_animations_dispose();

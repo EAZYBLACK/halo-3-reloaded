@@ -71,7 +71,7 @@ typedef char terminal_final_screen_offset[(offsetof(_terminal_datum, can_exit) =
 
 union real_point3d;
 
-extern "C" bool device_terminal_allow_interaction(long terminal_index, const real_point3d *position);
+extern "C" bool device_terminal_allow_interaction(long terminal_index, const real_point3d *point);
 
 extern "C" const float k_terminal_scroll_rates[];
 

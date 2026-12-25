@@ -23,7 +23,7 @@ __forceinline c_replication_control_view *c_simulation_view::get_control_view()
     return &m_distributed_view->m_control_view;
 }
 
-bool c_simulation_actor::generate_control(long *unit_index, unit_control_data *control)
+bool c_simulation_actor::generate_control(long *control_unit_index, unit_control_data *control)
 {
     bool result = false;
     c_simulation_view *authority_view = m_world->get_authority_view();
@@ -47,7 +47,7 @@ bool c_simulation_actor::generate_control(long *unit_index, unit_control_data *c
         game_ticks_to_seconds((float)(game_time_get() - m_current_control_time)) <
             g_network_configuration.simulation_action_persist_time)
     {
-        *unit_index = m_unit_index;
+        *control_unit_index = m_unit_index;
         memcpy(control, &m_current_control, sizeof(unit_control_data));
         result = true;
     }

@@ -39,11 +39,11 @@ public:
     }
 
     c_gui_network_mode_selected_item(const wchar_t *name, const wchar_t *description, e_network_mode_category network_mode,
-        e_network_mode_choice choice, c_gui_selected_item::e_special_item_type special_type) :
-        c_gui_simple_selected_item(_gui_selection_type_network_mode, name, description, special_type, _gui_selected_item_location_none, 0, 0)
+        e_network_mode_choice network_choice, c_gui_selected_item::e_special_item_type special_item_type) :
+        c_gui_simple_selected_item(_gui_selection_type_network_mode, name, description, special_item_type, _gui_selected_item_location_none, 0, 0)
     {
         m_network_mode = network_mode;
-        m_choice = choice;
+        m_choice = network_choice;
     }
 
     c_gui_network_mode_selected_item &operator=(const c_gui_network_mode_selected_item &other)
@@ -67,7 +67,7 @@ public:
     virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual const c_gui_selected_item *get_gui_selected_item(long element_handle) const;
 
@@ -75,7 +75,7 @@ protected:
     virtual long get_current_item_count_internal();
 
 private:
-    void add_category(long name_handle, long description_handle, e_network_mode_category network_mode, e_network_mode_choice choice, bool special);
+    void add_category(long name_handle, long description_handle, e_network_mode_category category, e_network_mode_choice choice, bool is_category);
 
 public:
     wchar_t m_network_mode_text[3][48];
@@ -88,10 +88,10 @@ class c_gui_network_mode_subitem_selectable_item_datasource : public c_gui_order
 {
 public:
     c_gui_network_mode_subitem_selectable_item_datasource(c_gui_screen_widget *screen);
-    virtual bool initialize(long name, e_network_mode_category network_mode);
+    virtual bool initialize(long name, e_network_mode_category network_mode_category);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual const c_gui_selected_item *get_gui_selected_item(long element_handle) const;
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
@@ -99,7 +99,7 @@ protected:
     virtual long get_current_item_count_internal();
 
 private:
-    void add_subitem(long name_handle, long description_handle, e_network_mode_category network_mode, e_network_mode_choice choice);
+    void add_subitem(long name_handle, long description_handle, e_network_mode_category category, e_network_mode_choice choice);
 
 public:
     wchar_t m_network_mode_text[3][48];

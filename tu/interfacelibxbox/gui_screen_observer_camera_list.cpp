@@ -111,16 +111,16 @@ bool c_camera_list_datasource::get_element(long element_handle, void *element, l
     return result;
 }
 
-bool c_camera_list_datasource::get_integer_value(long element_handle, long column_name, long *value)
+bool c_camera_list_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
-        switch (column_name) {
+        switch (value_name) {
         case _camera_column_player_color:
             if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
-                    *value = player->configuration.client.appearance.primary_color;
+                    *value = player->configuration.client.appearance.change_color_index[0];
                     result = true;
                 }
             }
@@ -139,7 +139,7 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long colum
     return result;
 }
 
-bool c_camera_list_datasource::get_text_value(long element_handle, long column_name, c_static_wchar_string<1024> *buffer)
+bool c_camera_list_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
@@ -174,7 +174,7 @@ long c_camera_list_datasource::get_current_item_count_internal()
     return m_camera_entries.count();
 }
 
-bool c_gui_property_value_datasource::get_integer_value(long element_handle, long column_name, long *value)
+bool c_gui_property_value_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     *value = 0;
     return true;
@@ -188,6 +188,12 @@ template<class t_type> static __forceinline void observer_camera_list_track_dele
 {
     data->~t_type();
     user_interface_free(data);
+}
+
+// The retail compiler gave this the same code as the object property panel's message (0x4bffe8).
+void c_load_game_camera_list_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
+{
+    static_cast<c_observer_camera_list_screen *>(screen_widget)->m_user_index = m_user_index;
 }
 
 // @address 0x4a00c8 ?initialize_datasource@c_observer_camera_list_screen@@UAAXXZ

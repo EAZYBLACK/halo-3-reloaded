@@ -13,7 +13,7 @@ typedef s_tag_data tag_data;
 extern const cache_file_tag_instance *global_tag_instances;
 
 // Out-of-line cache_files.obj functions
-void *tag_try_and_get_unsafe(tag group_tag, datum_index tag_index);
+void *tag_try_and_get_unsafe(tag expected_group_tag, datum_index tag_index);
 datum_index tag_iterator_next(tag_iterator *iterator);
 
 static __forceinline void *tag_get(tag group_tag, datum_index tag_index) {

@@ -63,9 +63,9 @@ namespace {
 class c_periodic_function_compact
 {
 public:
-    float evaluate(float value) const
+    float evaluate(float input) const
     {
-        return periodic_function_evaluate(m_function_index, m_frequency * value + m_phase) * (m_amplitude_max - m_amplitude_min) + m_amplitude_min;
+        return periodic_function_evaluate(m_function_index, m_frequency * input + m_phase) * (m_amplitude_max - m_amplitude_min) + m_amplitude_min;
     }
 private:
     unsigned char m_function_index;
@@ -76,20 +76,20 @@ private:
 };
 }
 
-__forceinline float c_function_definition::exclude_value(float value) const
+__forceinline float c_function_definition::exclude_value(float input) const
 {
-  float result = value;
+  float result = input;
   const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
   float lower = definition->m_exclusion_min;
-  if (!(value <= lower))
-    result = definition->m_exclusion_max - lower + value;
+  if (!(input <= lower))
+    result = definition->m_exclusion_max - lower + input;
   return result;
 }
-__forceinline float c_function_definition::unexclude_value(float value) const
+__forceinline float c_function_definition::unexclude_value(float input) const
 {
-  float result = value;
+  float result = input;
   if (((const s_function_definition_internal *)(const void *)m_data.address)->m_flags & 8)
-    result = exclude_value(value);
+    result = exclude_value(input);
   return result;
 }
 
@@ -235,7 +235,7 @@ float c_function_definition::evaluate_legacy(float input, float range) const
 }
 
 // @address 0xfa758 ?evaluate@c_multi_part_function_compact@@QBAMM@Z
-inline float c_multi_part_function_compact::evaluate(float value) const
+inline float c_multi_part_function_compact::evaluate(float input) const
 {
     bool found = false;
     float result = 0.0f;
@@ -245,23 +245,23 @@ inline float c_multi_part_function_compact::evaluate(float value) const
         switch (part->type)
         {
         case 4:
-            if (value <= part->domain_max)
+            if (input <= part->domain_max)
             {
-                result = ((const c_linear_function_compact *)&part[1])->evaluate(value);
+                result = ((const c_linear_function_compact *)&part[1])->evaluate(input);
                 found = true;
             }
             break;
         case 7:
-            if (value <= part->domain_max)
+            if (input <= part->domain_max)
             {
-                result = ((const c_spline_function_compact *)&part[1])->evaluate(value);
+                result = ((const c_spline_function_compact *)&part[1])->evaluate(input);
                 found = true;
             }
             break;
         case c_function_definition::_function_type_spline2:
-            if (value <= part->domain_max)
+            if (input <= part->domain_max)
             {
-                result = ((const c_spline2_function_compact *)&part[1])->evaluate(value);
+                result = ((const c_spline2_function_compact *)&part[1])->evaluate(input);
                 found = true;
             }
             break;
@@ -272,17 +272,17 @@ inline float c_multi_part_function_compact::evaluate(float value) const
 }
 
 // @address 0xfa870 ?map_to_output_range_legacy@c_function_definition@@QBAMM@Z
-float c_function_definition::map_to_output_range_legacy(float value) const
+float c_function_definition::map_to_output_range_legacy(float normalized_output) const
 {
   const s_function_definition_internal *definition = (const s_function_definition_internal *)(const void *)m_data.address;
   if (!definition->m_color_graph_type) {
     float lower = definition->lower;
     float upper = definition->upper;
     if (definition->m_flags & 4)
-      value = MIN(MAX(value, k_real_zero), k_real_one);
-    value = lower + (upper - lower) * value;
+      normalized_output = MIN(MAX(normalized_output, k_real_zero), k_real_one);
+    normalized_output = lower + (upper - lower) * normalized_output;
   }
-  return value;
+  return normalized_output;
 }
 
 static __forceinline void function_definitions_pixel32_to_real_rgb_color(unsigned long pixel, real_rgb_color *color)
@@ -295,10 +295,10 @@ static __forceinline void function_definitions_pixel32_to_real_rgb_color(unsigne
 
 
 // @address 0x1269d8 ?map_to_color_range_legacy@c_function_definition@@QBAXMPATreal_rgb_color@@@Z
-void c_function_definition::map_to_color_range_legacy(float value, real_rgb_color *out_color) const
+void c_function_definition::map_to_color_range_legacy(float normalized_output, real_rgb_color *out_color) const
 {
     if (m_data.address && m_data.size > 0)
-        function_definitions_pixel32_to_real_rgb_color(map_to_color_range_legacy(value), out_color);
+        function_definitions_pixel32_to_real_rgb_color(map_to_color_range_legacy(normalized_output), out_color);
     else
     {
         const real_argb_color *white = function_get_default_white_color();
@@ -307,7 +307,7 @@ void c_function_definition::map_to_color_range_legacy(float value, real_rgb_colo
 }
 
 // @address 0x126ac0 ?map_to_color_range_legacy@c_function_definition@@QBAKM@Z
-unsigned long c_function_definition::map_to_color_range_legacy(float value) const
+unsigned long c_function_definition::map_to_color_range_legacy(float normalized_output) const
 {
     unsigned long result = 0xffffffff;
     if (m_data.address != 0 && m_data.size > 0)
@@ -317,7 +317,7 @@ unsigned long c_function_definition::map_to_color_range_legacy(float value) cons
             result = definition->m_colors[0];
         else
         {
-            float fraction = MIN(MAX(value, 0.0f), 1.0f);
+            float fraction = MIN(MAX(normalized_output, 0.0f), 1.0f);
             switch (definition->m_color_graph_type)
             {
             case 0:
@@ -382,51 +382,51 @@ unsigned long c_function_definition::map_to_color_range_legacy(float value) cons
 }
 
 // @address 0x2bc368 ?evaluate@c_spline2_function_compact@@QBAMM@Z
-inline float c_spline2_function_compact::evaluate(float value) const
+inline float c_spline2_function_compact::evaluate(float input) const
 {
-    value = (value - m_left_x) / m_width;
-    if (value < 0.0f)
-        value = -power(-value, m_bias);
+    input = (input - m_left_x) / m_width;
+    if (input < 0.0f)
+        input = -power(-input, m_bias);
     else
-        value = power(value, m_bias);
-    return c_spline_function_compact::evaluate(value);
+        input = power(input, m_bias);
+    return c_spline_function_compact::evaluate(input);
 }
 
 // @address 0x2bc3f8 ?evaluate@c_exponent_function_compact@@QBAMM@Z
-inline float c_exponent_function_compact::evaluate(float value) const
+inline float c_exponent_function_compact::evaluate(float input) const
 {
     float result = 0.0f;
     if (fabs(m_exponent - 0.0f) < 0.0001f ||
-        (m_exponent < 0.0f && fabs(value - 0.0f) < 0.0001f))
+        (m_exponent < 0.0f && fabs(input - 0.0f) < 0.0001f))
         result = 1.0f;
     else
     {
-        result = power(value, m_exponent);
+        result = power(input, m_exponent);
         result = interpolate_linear(m_amplitude_min, m_amplitude_max, result);
     }
     return result;
 }
 
 // @address 0x2bc488 ?evaluate@c_linear_key_function@@QBAMM@Z
-inline float c_linear_key_function::evaluate(float value) const
+inline float c_linear_key_function::evaluate(float input) const
 {
     real_vector4d weights;
     weights.x = 1.0f;
-    weights.y = (value - m_keys.x) * m_inverse_ranges.x;
+    weights.y = (input - m_keys.x) * m_inverse_ranges.x;
     weights.y = MIN(MAX(weights.y, 0.0f), 1.0f);
-    weights.z = (value - m_keys.y) * m_inverse_ranges.y;
+    weights.z = (input - m_keys.y) * m_inverse_ranges.y;
     weights.z = MIN(MAX(weights.z, 0.0f), 1.0f);
-    weights.w = (value - m_keys.z) * m_inverse_ranges.z;
+    weights.w = (input - m_keys.z) * m_inverse_ranges.z;
     weights.w = MIN(MAX(weights.w, 0.0f), 1.0f);
     return dot_product4d(&weights, &m_y_delta_vector);
 }
 
 // @address 0x2bc558 ?increment_multi_part_function_pointer@c_multi_part_function_iterator@@SAPAVc_multi_part_function_compact@@PAV2@E@Z
 inline c_multi_part_function_compact *c_multi_part_function_iterator::increment_multi_part_function_pointer(
-    c_multi_part_function_compact *function, unsigned char count)
+    c_multi_part_function_compact *function, unsigned char graph_index)
 {
-    count = 1;
-    for (byte index = 0; index < count; ++index)
+    graph_index = 1;
+    for (byte index = 0; index < graph_index; ++index)
         function = (c_multi_part_function_compact *)((char *)function + function->get_size_in_bytes());
     return function;
 }

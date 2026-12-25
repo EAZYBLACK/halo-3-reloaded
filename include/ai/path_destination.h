@@ -12,12 +12,12 @@ public:
     real_vector3d m_alignment;
     c_sector_ref m_sector_ref;
     float m_target_radius;
-    void set(const c_ai_point3d *new_point, const c_sector_ref *new_sector, float distance)
+    void set(const c_ai_point3d *new_point, const c_sector_ref *sector_ref, float target_radius)
     {
         m_point = *new_point;
-        m_sector_ref = *new_sector;
+        m_sector_ref = *sector_ref;
         m_alignment = *global_zero_vector3d;
-        this->m_target_radius = distance;
+        this->m_target_radius = target_radius;
     }
 };
 

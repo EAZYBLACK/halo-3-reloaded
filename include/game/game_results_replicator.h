@@ -20,7 +20,7 @@ struct s_game_results_incremental
 class c_simulation_view;
 class c_game_results_replicator {
 public:
-    void handle_view_establishment(bool established);
+    void handle_view_establishment(bool simulation_established);
     void update();
 private:
     void send_game_results_update();

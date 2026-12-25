@@ -111,13 +111,13 @@ static __forceinline bool watcher_network_life_cycle_game_is_in_progress()
 
 
 
-    __forceinline long c_network_observer::observer_channel_find_by_machine_identifier(e_network_observer_owner owner,
+    __forceinline long c_network_observer::observer_channel_find_by_machine_identifier(e_network_observer_owner owner_type,
         const s_transport_unique_identifier *identifier) const
     {
         for (long channel_index = 0; channel_index < 32; channel_index++)
         {
             const s_channel_observer *observer = &m_channel_observers[channel_index];
-            if (observer->state != 0 && (observer->owner_flags & (1 << owner)) != 0)
+            if (observer->state != 0 && (observer->owner_flags & (1 << owner_type)) != 0)
             {
                 const s_transport_secure_address *secure_address = &observer->remote_secure_address;
                 s_transport_unique_identifier remote_identifier = *(const s_transport_unique_identifier *)secure_address->identifier;
@@ -257,7 +257,7 @@ static __forceinline bool watcher_players_get_local_machine(s_machine_identifier
 }
 
 // @address 0x3edcf0 ?handle_new_gamestate@c_simulation_watcher@@QAAXK@Z
-void c_simulation_watcher::handle_new_gamestate(unsigned long flags)
+void c_simulation_watcher::handle_new_gamestate(unsigned long game_state_proc_flags)
 {
     long local_machine_index = NONE;
     unsigned long gamestate_machine_valid_mask;
@@ -266,7 +266,7 @@ void c_simulation_watcher::handle_new_gamestate(unsigned long flags)
 
     if (m_world->runs_simulation())
     {
-        if (!TEST_BIT(flags, _gamestate_reset_machines_bit))
+        if (!TEST_BIT(game_state_proc_flags, _gamestate_reset_machines_bit))
         {
             local_machine_index = NONE;
             watcher_players_get_machines(&gamestate_machine_valid_mask, gamestate_machine_identifiers);
@@ -456,20 +456,20 @@ bool c_simulation_watcher::need_to_generate_updates(void) const
 }
 
 bool c_simulation_watcher::get_pending_acknowledgement(
-    bool flag, unsigned long *type, s_machine_identifier *machine, unsigned long *p4, unsigned long *p5, s_player_identifier *player)
+    bool force_acknowledgement, unsigned long *machine_valid_mask, s_machine_identifier *machine_identifiers, unsigned long *player_valid_mask, unsigned long *player_in_game_mask, s_player_identifier *player_identifiers)
 {
     bool result = false;
-    if (flag || m_changes_pending_acknowledgement)
+    if (force_acknowledgement || m_changes_pending_acknowledgement)
     {
-        *type = m_machine_valid_mask;
-        memcpy(machine, m_machine_identifiers, sizeof(m_machine_identifiers));
-        *p4 = m_player_collection.player_valid_mask;
-        *p5 = simulation_player_collection_get_in_game_mask(&m_player_collection);
-        memset(player, 0, sizeof(*player) * NUMBEROF(m_player_collection.players));
+        *machine_valid_mask = m_machine_valid_mask;
+        memcpy(machine_identifiers, m_machine_identifiers, sizeof(m_machine_identifiers));
+        *player_valid_mask = m_player_collection.player_valid_mask;
+        *player_in_game_mask = simulation_player_collection_get_in_game_mask(&m_player_collection);
+        memset(player_identifiers, 0, sizeof(*player_identifiers) * NUMBEROF(m_player_collection.players));
         for (long player_index = 0; player_index < 16; player_index++)
         {
             if (m_player_collection.player_valid_mask & (1 << player_index))
-                player[player_index] = m_player_collection.players[player_index].identifier;
+                player_identifiers[player_index] = m_player_collection.players[player_index].identifier;
         }
         m_changes_pending_acknowledgement = false;
         result = true;
@@ -477,12 +477,12 @@ bool c_simulation_watcher::get_pending_acknowledgement(
     return result;
 }
 
-long c_simulation_watcher::get_machine_index_by_identifier(const s_machine_identifier *identifier) const
+long c_simulation_watcher::get_machine_index_by_identifier(const s_machine_identifier *remote_machine_identifier) const
 {
   long result = -1;
   for (long i = 0; i < 16; i++) {
     if ((1 << i) & m_machine_valid_mask) {
-      if (memcmp(m_machine_identifiers[i].data, identifier->data, sizeof(*identifier)) == 0)
+      if (memcmp(m_machine_identifiers[i].data, remote_machine_identifier->data, sizeof(*remote_machine_identifier)) == 0)
         result = i;
     }
   }
@@ -490,31 +490,31 @@ long c_simulation_watcher::get_machine_index_by_identifier(const s_machine_ident
 }
 
 // @address 0x3ee668 simulation_watcher_boot_machines
-extern "C" void simulation_watcher_boot_machines(c_simulation_watcher *watcher, unsigned long mask,
-    e_network_session_boot_reason reason)
+extern "C" void simulation_watcher_boot_machines(c_simulation_watcher *watcher, unsigned long boot_machine_mask,
+    e_network_session_boot_reason boot_reason)
 {
     long machine_index = 0;
     s_machine_identifier *identifier = watcher->m_machine_identifiers;
     do {
         unsigned long bit = 1 << machine_index;
-        if ((watcher->m_machine_valid_mask & bit) != 0 && (bit & mask) != 0)
+        if ((watcher->m_machine_valid_mask & bit) != 0 && (bit & boot_machine_mask) != 0)
         {
             long peer_index = watcher->m_session->m_session_membership.get_peer_from_unique_identifier(
                 (const s_transport_unique_identifier *)identifier);
             if (peer_index != -1)
-                watcher->m_session->host_boot_machine(peer_index, reason);
+                watcher->m_session->host_boot_machine(peer_index, boot_reason);
         }
         machine_index++;
         identifier++;
     } while (machine_index < 16);
 }
 
-bool c_simulation_watcher::get_player_is_in_game(long index, const s_player_identifier *identifier) const
+bool c_simulation_watcher::get_player_is_in_game(long player_index, const s_player_identifier *player_identifier) const
 {
   bool result = false;
-  if (m_player_collection.player_valid_mask & (1 << index)) {
-    const s_player_collection_player *slot = &m_player_collection.players[index];
-    if (memcmp(identifier->data, slot->identifier.data, sizeof(*identifier)) == 0 && slot->left_game == 0)
+  if (m_player_collection.player_valid_mask & (1 << player_index)) {
+    const s_player_collection_player *slot = &m_player_collection.players[player_index];
+    if (memcmp(player_identifier->data, slot->identifier.data, sizeof(*player_identifier)) == 0 && slot->left_game == 0)
       result = true;
   }
   return result;
@@ -627,7 +627,7 @@ long c_simulation_watcher::channel_get_state(long observer_channel_index) const
 }
 
 // @address 0x1c3400 ?attempt_channel_reconnection@c_simulation_watcher@@UBA_NJ_N@Z
-bool c_simulation_watcher::attempt_channel_reconnection(long observer_channel_index, bool far_side_requested) const
+bool c_simulation_watcher::attempt_channel_reconnection(long observer_channel_index, bool preexisting_connection) const
 {
     return false;
 }
@@ -678,7 +678,7 @@ bool c_simulation_watcher::maintain_simulation_authority(c_network_session *, lo
             if (port_is_virtual_bot_address(&membership->m_shared_network_membership.peers[peer_index].secure_address))
                 continue;
 #endif
-            if (membership->m_shared_network_membership.peers[peer_index].connection_state != 8)
+            if (membership->m_shared_network_membership.peers[peer_index].peer_connection_state != 8)
                 continue;
             if (((1 << peer_index) & live_machine_mask) != 0)
                 continue;
@@ -694,7 +694,7 @@ bool c_simulation_watcher::maintain_simulation_authority(c_network_session *, lo
 }
 
 // @address 0x3ef208 ?maintain_simulation_client@c_simulation_watcher@@AAA_NJ@Z
-bool c_simulation_watcher::maintain_simulation_client(long machine_index)
+bool c_simulation_watcher::maintain_simulation_client(long host_peer_index)
 {
     bool result = true;
     c_simulation_world *world = m_world;
@@ -704,7 +704,7 @@ bool c_simulation_watcher::maintain_simulation_client(long machine_index)
         long death_reason;
         if (authority->is_dead(&death_reason))
             world->disconnect();
-        else if (authority->get_machine_index() != machine_index)
+        else if (authority->get_machine_index() != host_peer_index)
             authority->kill_view(_simulation_view_reason_no_longer_authority);
     }
     else
@@ -717,7 +717,7 @@ bool c_simulation_watcher::maintain_simulation_client(long machine_index)
         {
             const c_network_session_membership *membership = m_session->get_session_membership();
             long observer_channel_index = m_session->get_peer_observer_channel(membership->host_peer_index());
-            setup_view(machine_index, membership->get_host_peer(), observer_channel_index);
+            setup_view(host_peer_index, membership->get_host_peer(), observer_channel_index);
         }
     }
     else
@@ -835,17 +835,17 @@ static __forceinline long watcher_find_machine(const s_machine_identifier *ident
 }
 
 // @address 0x3ee9a0 ?update_machines@c_simulation_watcher@@AAA_NPBUs_transport_secure_address@@JJJV?$c_static_flags@$0BA@@@PBUs_network_session_peer@@@Z
-bool c_simulation_watcher::update_machines(const s_transport_secure_address *address,
-    long local_update, long update, long player_update, c_static_flags<16> valid,
-    const s_network_session_peer *peers)
+bool c_simulation_watcher::update_machines(const s_transport_secure_address *session_host_address,
+    long session_local_update_number, long session_update_number, long session_peer_index, c_static_flags<16> peer_valid_flags,
+    const s_network_session_peer *session_peers)
 {
-    const s_network_session_peer (&peer_array)[16] = *(const s_network_session_peer (*)[16])peers;
+    const s_network_session_peer (&peer_array)[16] = *(const s_network_session_peer (*)[16])session_peers;
     bool success = true;
-    if (m_machine_last_local_membership_update_number != local_update) {
+    if (m_machine_last_local_membership_update_number != session_local_update_number) {
         s_machine_identifier identifiers[16];
         memset(identifiers, 0, sizeof(identifiers));
         for (long i = 0; i < 16; ++i)
-            if (watcher_update_peer_valid(valid,i)) {
+            if (watcher_update_peer_valid(peer_valid_flags,i)) {
                 s_machine_identifier &identifier = identifiers[i];
                 const s_transport_secure_address &peer_address = peer_array[i].secure_address;
                 watcher_update_extract_identifier(&peer_address, &identifier);
@@ -853,7 +853,7 @@ bool c_simulation_watcher::update_machines(const s_transport_secure_address *add
         long current_machine_index = m_world->m_local_machine_index;
         s_machine_identifier local_identifier;
         m_world->get_machine_identifier(&local_identifier);
-        long local_index = watcher_find_machine(identifiers, valid.m_storage[0], &local_identifier);
+        long local_index = watcher_find_machine(identifiers, peer_valid_flags.m_storage[0], &local_identifier);
         if (local_index == -1)
             success = false;
         else if (local_index != current_machine_index)
@@ -865,7 +865,7 @@ bool c_simulation_watcher::update_machines(const s_transport_secure_address *add
             while (m_world->iterator_next(&iterator, &view)) {
                 s_machine_identifier view_identifier = view->m_remote_machine_identifier;
                 long current_view_index = view->m_remote_machine_index;
-                long index = watcher_find_machine(identifiers, valid.m_storage[0], &view_identifier);
+                long index = watcher_find_machine(identifiers, peer_valid_flags.m_storage[0], &view_identifier);
                 if (index == -1)
                     simulation_remove_view_from_world(view);
                 else if (index != current_view_index)
@@ -877,16 +877,16 @@ bool c_simulation_watcher::update_machines(const s_transport_secure_address *add
                     if (m_world->player_is_active(i)) {
                         s_machine_identifier player_identifier;
                         m_world->get_player_machine(i,&player_identifier);
-                        if (watcher_find_machine(identifiers, valid.m_storage[0], &player_identifier) == -1) {
+                        if (watcher_find_machine(identifiers, peer_valid_flags.m_storage[0], &player_identifier) == -1) {
                             m_world->mark_player_pending_deletion(i);
                         }
                     }
                 }
         }
         if (success) {
-            m_machine_last_local_membership_update_number = local_update;
-            m_machine_last_membership_update_number = update;
-            m_machine_valid_mask = valid.m_storage[0];
+            m_machine_last_local_membership_update_number = session_local_update_number;
+            m_machine_last_membership_update_number = session_update_number;
+            m_machine_valid_mask = peer_valid_flags.m_storage[0];
             m_local_machine_index = m_world->m_local_machine_index;
             memcpy(m_machine_identifiers, identifiers, sizeof(identifiers));
             m_machine_update_pending = true;
@@ -1026,13 +1026,13 @@ static __forceinline void simulation_player_update_generate_remove(simulation_pl
 
 static __forceinline void simulation_player_update_generate_add(simulation_player_update *player_update, s_player_collection *players,
     long player_index, const s_player_identifier *player_identifier, const s_machine_identifier *machine_identifier,
-    long machine_user_index, long machine_controller_index, const s_player_configuration *player_data, bool joined_in_progress)
+    long machine_user_index, long machine_controller_index, const s_player_configuration *player_data, bool player_joined_in_progress)
 {
     player_update->update_type = 3;
     player_update->player_index = player_index;
     player_update->player_identifier = *player_identifier;
     player_update->player_left_game = false;
-    player_update->player_joined_in_progress = joined_in_progress;
+    player_update->player_joined_in_progress = player_joined_in_progress;
     player_update->machine_identifier = *machine_identifier;
     player_update->user_index = machine_user_index;
     player_update->controller_index = machine_controller_index;
@@ -1061,10 +1061,10 @@ __forceinline simulation_player_update *c_simulation_watcher::player_update_allo
 
 __forceinline bool c_simulation_watcher::player_update_must_leave_game(long player_index, const s_player_collection_player *player,
     c_static_flags<16> peer_valid_flags, const s_machine_identifier *network_machine_identifiers,
-    c_static_flags<16> network_player_valid_flags, const s_network_session_player *network_players) const
+    c_static_flags<16> valid_network_player_flags, const s_network_session_player *network_players) const
 {
     bool must_leave = true;
-    if (network_player_valid_flags.test(player_index))
+    if (valid_network_player_flags.test(player_index))
     {
         const s_network_session_player *network_player = &network_players[player_index];
         if (memcmp(&player->identifier, &network_player->player_identifier, sizeof(player->identifier)) == 0 &&

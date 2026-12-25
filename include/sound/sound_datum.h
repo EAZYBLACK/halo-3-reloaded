@@ -40,7 +40,7 @@ struct sound_datum
     signed char override_speaker_index;
     long playback_controller_index;
     short playing_channel_index;
-    signed char fade_type;
+    signed char fade_mode;
     char pending_stop_reason;
     real_decibel fade_db_reference;
     long fade_lower_time;

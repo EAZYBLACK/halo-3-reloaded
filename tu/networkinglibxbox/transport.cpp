@@ -41,11 +41,11 @@ unsigned long g_main_last_ethernet_link_status;
 s_data_array *g_transport_qos_data_storage;
 }
 
-void transport_register_transition_functions(void (*startup)(void *), void (*shutdown)(void *), void (*reset)(void *), void *context)
+void transport_register_transition_functions(void (*startup_func)(void *), void (*shutdown_func)(void *), void (*reset_func)(void *), void *context)
 {
-    transport_globals.startup_functions[transport_globals.transition_function_count] = startup;
-    transport_globals.shutdown_functions[transport_globals.transition_function_count] = shutdown;
-    transport_globals.reset_functions[transport_globals.transition_function_count] = reset;
+    transport_globals.startup_functions[transport_globals.transition_function_count] = startup_func;
+    transport_globals.shutdown_functions[transport_globals.transition_function_count] = shutdown_func;
+    transport_globals.reset_functions[transport_globals.transition_function_count] = reset_func;
     transport_globals.transport_function_context[transport_globals.transition_function_count] = context;
     ++transport_globals.transition_function_count;
 }

@@ -12,16 +12,16 @@
 
 
 
-static __forceinline void network_session_parameters_encode_update_message(c_bitstream *packet, const s_network_message_parameters_update *message)
+static __forceinline void network_session_parameters_encode_update_message(c_bitstream *bitstream, const s_network_message_parameters_update *update_message)
 {
-    packet->write_bool("initial-update", message->initial_update);
-    packet->write_raw_data("session-id", &message->session_id, 64);
-    packet->write_raw_data("cleared-parameters", &message->cleared_parameters, 64);
-    packet->write_raw_data("updated-parameters", &message->updated_parameters, 64);
-    unsigned char *payload = (unsigned char *)message->payload;
+    bitstream->write_bool("initial-update", update_message->initial_update);
+    bitstream->write_raw_data("session-id", &update_message->session_id, 64);
+    bitstream->write_raw_data("cleared-parameters", &update_message->cleared_parameters, 64);
+    bitstream->write_raw_data("updated-parameters", &update_message->updated_parameters, 64);
+    unsigned char *payload = (unsigned char *)update_message->payload;
     for (long index = 0; index < 47; ++index)
     {
-        if ((message->updated_parameters & (1ui64 << index)) != 0)
+        if ((update_message->updated_parameters & (1ui64 << index)) != 0)
         {
             long update_size = g_network_session_parameter_type_collection->get_update_size((e_network_session_parameter_type)index);
 #ifdef HALO3_64BIT
@@ -31,7 +31,7 @@ static __forceinline void network_session_parameters_encode_update_message(c_bit
 #endif
             s_network_session_parameter_update *update = (s_network_session_parameter_update *)payload;
             update->payload = payload + sizeof(*update);
-            g_network_session_parameter_type_collection->encode_update((e_network_session_parameter_type)index, packet, update->payload, update_size);
+            g_network_session_parameter_type_collection->encode_update((e_network_session_parameter_type)index, bitstream, update->payload, update_size);
             update->payload = 0;
             payload += parameter_size;
         }
@@ -53,17 +53,17 @@ bool c_network_message_parameters_update::decode(c_bitstream *packet, long messa
     return result;
 }
 
-static __forceinline void network_session_parameters_encode_change_request_message(c_bitstream *packet, const s_network_message_parameters_request *message)
+static __forceinline void network_session_parameters_encode_change_request_message(c_bitstream *bitstream, const s_network_message_parameters_request *request_message)
 {
-    packet->write_raw_data("session-id", &message->session_id, 64);
-    packet->write_raw_data("change-request-parameters", &message->change_request_parameters, 64);
-    unsigned char *payload = (unsigned char *)message->payload;
+    bitstream->write_raw_data("session-id", &request_message->session_id, 64);
+    bitstream->write_raw_data("change-request-parameters", &request_message->change_request_parameters, 64);
+    unsigned char *payload = (unsigned char *)request_message->payload;
     for (long index = 0; index < 47; ++index)
     {
-        if ((message->change_request_parameters & (1ui64 << index)) != 0)
+        if ((request_message->change_request_parameters & (1ui64 << index)) != 0)
         {
             long request_size = g_network_session_parameter_type_collection->get_change_request_size((e_network_session_parameter_type)index);
-            g_network_session_parameter_type_collection->encode_change_request((e_network_session_parameter_type)index, packet, payload, request_size);
+            g_network_session_parameter_type_collection->encode_change_request((e_network_session_parameter_type)index, bitstream, payload, request_size);
             payload += request_size;
         }
     }

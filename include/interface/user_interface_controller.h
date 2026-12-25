@@ -14,18 +14,18 @@ enum e_controller_index;
 struct s_player_identifier;
 struct s_player_configuration;
 
-extern "C" bool dpad_button_tabbed(e_controller_index controller_index, unsigned char button_action, unsigned short duration);
+extern "C" bool dpad_button_tabbed(e_controller_index tab_is_vertical, unsigned char button_frames, unsigned short button_msec);
 void user_interface_controller_update_network_properties(e_controller_index controller_index);
 const wchar_t *user_interface_controller_get_player_profile_name(e_controller_index controller_index);
 bool user_interface_controller_voice_allowed(e_controller_index controller_index);
 bool user_interface_controller_voice_is_for_friends_only(e_controller_index controller_index);
 void user_interface_controller_detached(e_controller_index controller_index);
 void user_interface_controller_reset(e_controller_index controller_index);
-void user_interface_controller_get_player_configuration(e_controller_index controller_index, s_player_identifier *identifier,
-    s_player_configuration *configuration);
+void user_interface_controller_get_player_configuration(e_controller_index controller_index, s_player_identifier *player_identifier,
+    s_player_configuration *player_data);
 
-void event_manager_update(unsigned long milliseconds);
-extern "C" long calculate_campaign_completion(c_player_profile_interface *configuration_profile);
+void event_manager_update(unsigned long now);
+extern "C" long calculate_campaign_completion(c_player_profile_interface *player_profile);
 
 e_controller_index user_interface_controller_get_first_xbox_live_signed_in_non_guest(void);
 

@@ -169,7 +169,7 @@ struct scenario
     s_tag_block campaign_metagame_scenario_block;
     c_typed_tag_block<s_scenario_soft_surface_sink_depths> soft_surfaces_block;
     s_tag_block cubemaps;
-    s_tag_block budget_references;
+    s_tag_block cortana_effects;
 };
 
 typedef char scenario_offset_soft_surfaces_block[(offsetof(scenario, soft_surfaces_block) == 0x77c) ? 1 : -1];
@@ -203,7 +203,7 @@ typedef char scenario_offset_ai_objectives[(offsetof(scenario, ai_objectives) ==
 typedef char scenario_offset_ai_reference_frames[(offsetof(scenario, ai_reference_frames) == 0x710) ? 1 : -1];
 typedef char scenario_offset_subtitles[(offsetof(scenario, subtitles) == 0x618) ? 1 : -1];
 typedef char scenario_offset_cinematics[(offsetof(scenario, cinematics) == 0x74c) ? 1 : -1];
-typedef char scenario_offset_budget_references[(offsetof(scenario, budget_references) == 0x794) ? 1 : -1];
+typedef char scenario_offset_budget_references[(offsetof(scenario, cortana_effects) == 0x794) ? 1 : -1];
 
 
 typedef char scenario_decal_palette_offset[(offsetof(scenario, decal_palette) == 0x35c) ? 1 : -1];

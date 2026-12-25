@@ -20,6 +20,6 @@ struct bsp3d_node {
 #endif
 };
 
-long bsp3d_test_point(const bsp3d *bsp, long unused, const real_point3d *point);
+long bsp3d_test_point(const bsp3d *bsp, long node_index, const real_point3d *point);
 
 #endif // PHYSICS_BSP3D_H

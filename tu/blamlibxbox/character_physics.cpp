@@ -266,39 +266,39 @@ static __forceinline float character_physics_snap_movement(float value) {
 
 
 // @address 0xf2810 ?update_animation@c_character_physics_component@@AAAXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z
-void c_character_physics_component::update_animation(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input)
+void c_character_physics_component::update_animation(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input)
 {
-    if ((input->flags & 256) != 0)
+    if ((physics_input->flags & 256) != 0)
     {
-        output->animation_state_urgent = true;
-        character_physics_set_animation(output, 1);
+        physics_output->animation_state_urgent = true;
+        character_physics_set_animation(physics_output, 1);
         return;
     }
     switch (m_mode)
     {
     case _mode_ground:
-        character_physics_animate_ground(output, input);
+        character_physics_animate_ground(physics_output, physics_input);
         return;
     case _mode_flying:
-        character_physics_animate_flying(output, input);
+        character_physics_animate_flying(physics_output, physics_input);
         return;
     case _mode_dead:
         return;
     case _mode_melee:
-        character_physics_melee_animation(output, input);
+        character_physics_melee_animation(physics_output, physics_input);
         return;
     case _mode_sentinel:
     case _mode_climbing:
         if (!get_mode_sentinel()->is_climbing())
             return;
         {
-            float vertical = input->throttle.k;
+            float vertical = physics_input->throttle.k;
             if (!(vertical >= k_character_physics_real_zero))
-                character_physics_set_animation(output, 11);
+                character_physics_set_animation(physics_output, 11);
             else if (!(vertical <= k_character_physics_real_zero))
-                character_physics_set_animation(output, 10);
+                character_physics_set_animation(physics_output, 10);
             else
-                character_physics_set_animation(output, 1);
+                character_physics_set_animation(physics_output, 1);
         }
         return;
     default:
@@ -308,58 +308,58 @@ void c_character_physics_component::update_animation(s_character_physics_update_
 }
 
 // @address 0x11b4c8 ?character_physics_move_input_datum_initialize@@YAXPAUs_character_physics_move_input_datum@@PAVc_character_physics_component@@PBUs_character_physics_definition@@JJ_N3333333PBTreal_point3d@@PBTreal_vector3d@@55@Z
-void character_physics_move_input_datum_initialize(s_character_physics_move_input_datum *input, c_character_physics_component *component,
-    const s_character_physics_definition *definition, long object_index, long rigid_body_index,
-    bool at_rest, bool airborne, bool interpolating, bool recently_jumped, bool ignored, bool force_ground,
-    bool ignore_climbable_surfaces, bool unused,
-    const real_point3d *position, const real_vector3d *velocity, const real_vector3d *forward, const real_vector3d *up)
+void character_physics_move_input_datum_initialize(s_character_physics_move_input_datum *physics_input, c_character_physics_component *character_physics_component,
+    const s_character_physics_definition *character_physics_definition, long object_index, long havok_component_index,
+    bool at_rest, bool airborne, bool running_custom_animation_with_no_translation, bool recovering_from_jump, bool jumped, bool climb_anything,
+    bool does_not_climb_ladders, bool ground_plane_relative_slopes,
+    const real_point3d *position, const real_vector3d *up, const real_vector3d *aiming, const real_vector3d *throttle)
 {
-    input->accepted_early_mover_object_index = character_physics_object_accepted_physics_get(object_index);
-    input->early_mover_object_index = character_physics_object_local_physics_get(object_index);
-    input->mode = component->m_mode;
-    input->sub_initialized = false;
-    input->character_physics_definition = definition;
-    input->object_index = object_index;
-    input->havok_component_index = rigid_body_index;
-    input->flags = 0;
-    character_physics_flags_set(&input->flags, 0, at_rest);
-    character_physics_flags_set(&input->flags, 1, airborne);
-    character_physics_flags_set(&input->flags, 2, interpolating);
-    character_physics_flags_set(&input->flags, 3, recently_jumped);
-    character_physics_flags_set(&input->flags, 4, false);
-    character_physics_flags_set(&input->flags, 5, force_ground);
-    character_physics_flags_set(&input->flags, 6, force_ground);
-    character_physics_flags_set(&input->flags, 8, ignore_climbable_surfaces);
+    physics_input->accepted_early_mover_object_index = character_physics_object_accepted_physics_get(object_index);
+    physics_input->early_mover_object_index = character_physics_object_local_physics_get(object_index);
+    physics_input->mode = character_physics_component->m_mode;
+    physics_input->sub_initialized = false;
+    physics_input->character_physics_definition = character_physics_definition;
+    physics_input->object_index = object_index;
+    physics_input->havok_component_index = havok_component_index;
+    physics_input->flags = 0;
+    character_physics_flags_set(&physics_input->flags, 0, at_rest);
+    character_physics_flags_set(&physics_input->flags, 1, airborne);
+    character_physics_flags_set(&physics_input->flags, 2, running_custom_animation_with_no_translation);
+    character_physics_flags_set(&physics_input->flags, 3, recovering_from_jump);
+    character_physics_flags_set(&physics_input->flags, 4, false);
+    character_physics_flags_set(&physics_input->flags, 5, climb_anything);
+    character_physics_flags_set(&physics_input->flags, 6, climb_anything);
+    character_physics_flags_set(&physics_input->flags, 8, does_not_climb_ladders);
     real_vector3d angular;
-    if (character_physics_early_mover_velocity(object_index, &input->early_mover_localized_velocity, &angular, true, true)) character_physics_flags_set(&input->flags, 7, true);
-    else input->early_mover_localized_velocity = *global_zero_vector3d;
-    input->position = *position;
-    input->up = *velocity;
-    input->aiming = *forward;
-    input->throttle = *up;
+    if (character_physics_early_mover_velocity(object_index, &physics_input->early_mover_localized_velocity, &angular, true, true)) character_physics_flags_set(&physics_input->flags, 7, true);
+    else physics_input->early_mover_localized_velocity = *global_zero_vector3d;
+    physics_input->position = *position;
+    physics_input->up = *up;
+    physics_input->aiming = *aiming;
+    physics_input->throttle = *throttle;
 }
 
 // @address 0x11b748 ?move@c_character_physics_component@@QAAXPAUs_character_physics_move_output_datum@@PBUs_character_physics_move_input_datum@@@Z
-void c_character_physics_component::move(s_character_physics_move_output_datum *output, const s_character_physics_move_input_datum *in) {
+void c_character_physics_component::move(s_character_physics_move_output_datum *physics_output, const s_character_physics_move_input_datum *physics_input) {
     // match: 0x11b748: pointer __restrict qualifier prevents alias reload
-    s_character_physics_move_output_datum * __restrict out = output;
+    s_character_physics_move_output_datum * __restrict out = physics_output;
     out->flags = 0;
     out->ground = k_invalid_contact_point_reference;
     out->bumped_object_index = -1;
     out->localized_physics_in_use_object_index = -1;
     out->flags |= 1;
     switch (m_mode) {
-    case 1: get_mode_ground()->move(out, in); break;
+    case 1: get_mode_ground()->move(out, physics_input); break;
     case 2: break;
-    case 3: get_mode_dead()->move(out, in); break;
-    case 4: case 5: get_mode_sentinel()->move(out, in); break;
+    case 3: get_mode_dead()->move(out, physics_input); break;
+    case 4: case 5: get_mode_sentinel()->move(out, physics_input); break;
     case 6: break;
     // match: 0x11b748: unreachable hint omits dead branch check
     default: __assume(0);
     }
-    long object_index = out->localized_physics_in_use_object_index != -1 ? out->localized_physics_in_use_object_index : in->accepted_early_mover_object_index;
-    if (in->early_mover_object_index != -1 && object_index == in->early_mover_object_index) {
-        object_datum *object = OBJECT_GET(in->early_mover_object_index, object_datum, NONE);
+    long object_index = out->localized_physics_in_use_object_index != -1 ? out->localized_physics_in_use_object_index : physics_input->accepted_early_mover_object_index;
+    if (physics_input->early_mover_object_index != -1 && object_index == physics_input->early_mover_object_index) {
+        object_datum *object = OBJECT_GET(physics_input->early_mover_object_index, object_datum, NONE);
         if (object->component_index != -1) {
             c_havok_component *component = &(
                 (c_havok_component *)g_havok_component_data->data)[datum_index_to_absolute_index(object->component_index)];
@@ -370,7 +370,7 @@ void c_character_physics_component::move(s_character_physics_move_output_datum *
             for (long index = 0; index < count; index++) {
                 long body_object, body_index, material_index;
                 character_physics_phantom_info(component, index, &body_object, &body_index, &material_index);
-                if (body_object == in->object_index) {
+                if (body_object == physics_input->object_index) {
                     s_physics_model_phantom *material = &((s_physics_model_phantom *)physics->materials.address)[material_index];
                     s_physics_model_phantom_type *phantom = &((s_physics_model_phantom_type *)physics->phantom_types.address)[material->phantom_type_index];
                     if ((phantom->flags >> 24) & 1) { out->flags |= 4; break; }
@@ -482,121 +482,121 @@ static __forceinline real_vector3d *character_physics_cross_product(const real_v
 
 
 // @address 0xf1498 character_physics_update_input_datum_initialize
-extern "C" void character_physics_update_input_datum_initialize(long object_index, s_character_physics_update_input_datum *input,
-        c_character_physics_component *component,
-    const s_character_physics_definition *definition, long havok_component_index, const c_animation_manager *animation_manager,
-    float scale, e_havok_group havok_group, bool connected, bool facing_constrained, bool facing_locked, bool animation_disabled,
-    bool at_rest, bool airborne, bool reduced_adhesion, bool input_gravity, bool stun_active, bool snap_to_ground,
-    bool reference_relative, bool limit_upward,
-    float movement_scale, float acceleration_scale, const real_vector3d *movement, const real_point3d *position,
-    const real_vector3d *forward, const real_vector3d *up, const real_vector3d *facing, const real_vector3d *aiming,
-    const real_vector3d *external_velocity, const phys_shape *shape)
+extern "C" void character_physics_update_input_datum_initialize(long object_index, s_character_physics_update_input_datum *physics_input,
+        c_character_physics_component *character_physics_component,
+    const s_character_physics_definition *character_physics_definition, long havok_component_index, const c_animation_manager *animation_manager,
+    float movement_scale, e_havok_group havok_group, bool connected_to_physics, bool playing_turning_animation, bool animation_control_exact_facing, bool ignore_animation_translation,
+    bool at_rest, bool airborne, bool has_contact_with_ground, bool slipping, bool stunned, bool climb_anything,
+    bool ground_plane_relative_slopes, bool magic_deceleration,
+    float gravity, float boost_power, const real_vector3d *throttle, const real_point3d *position,
+    const real_vector3d *forward, const real_vector3d *up, const real_vector3d *desired_facing_vector, const real_vector3d *aiming,
+    const real_vector3d *velocity, const phys_shape *shape_switch_request)
 {
     c_havok_component *havok_component = character_physics_havok_component_get(havok_component_index);
-    input->accepted_early_mover_object_index = character_physics_accepted_local_physics_object_get(object_index);
-    input->early_mover_object_index = character_physics_local_physics_object_get(object_index);
-    input->mode = component->m_mode;
-    input->character_physics_definition = definition;
-    input->havok_component_index = havok_component_index;
-    input->movement_scale = scale;
-    input->havok_group = havok_group;
-    input->animation_manager = animation_manager;
-    input->flags = 0;
-    character_physics_flags_set(&input->flags, 0, connected);
-    character_physics_flags_set(&input->flags, 1, at_rest);
-    character_physics_flags_set(&input->flags, 2, airborne);
-    character_physics_flags_set(&input->flags, 3, reduced_adhesion);
-    character_physics_flags_set(&input->flags, 4, input_gravity);
-    character_physics_flags_set(&input->flags, 5, stun_active);
-    character_physics_flags_set(&input->flags, 6, snap_to_ground);
-    character_physics_flags_set(&input->flags, 7, reference_relative);
-    character_physics_flags_set(&input->flags, 9, character_physics_controlling_rigid_body_index(havok_component) != -1 &&
+    physics_input->accepted_early_mover_object_index = character_physics_accepted_local_physics_object_get(object_index);
+    physics_input->early_mover_object_index = character_physics_local_physics_object_get(object_index);
+    physics_input->mode = character_physics_component->m_mode;
+    physics_input->character_physics_definition = character_physics_definition;
+    physics_input->havok_component_index = havok_component_index;
+    physics_input->movement_scale = movement_scale;
+    physics_input->havok_group = havok_group;
+    physics_input->animation_manager = animation_manager;
+    physics_input->flags = 0;
+    character_physics_flags_set(&physics_input->flags, 0, connected_to_physics);
+    character_physics_flags_set(&physics_input->flags, 1, at_rest);
+    character_physics_flags_set(&physics_input->flags, 2, airborne);
+    character_physics_flags_set(&physics_input->flags, 3, has_contact_with_ground);
+    character_physics_flags_set(&physics_input->flags, 4, slipping);
+    character_physics_flags_set(&physics_input->flags, 5, stunned);
+    character_physics_flags_set(&physics_input->flags, 6, climb_anything);
+    character_physics_flags_set(&physics_input->flags, 7, ground_plane_relative_slopes);
+    character_physics_flags_set(&physics_input->flags, 9, character_physics_controlling_rigid_body_index(havok_component) != -1 &&
         character_physics_rigid_body_finite_inertia(havok_component, character_physics_controlling_rigid_body_index(havok_component)));
-    character_physics_flags_set(&input->flags, 11, limit_upward);
+    character_physics_flags_set(&physics_input->flags, 11, magic_deceleration);
     real_vector3d angular_velocity;
-    if (character_physics_early_mover_velocity(object_index, &input->early_mover_localized_velocity, &angular_velocity, true, true))
-        character_physics_flags_set(&input->flags, 10, true);
+    if (character_physics_early_mover_velocity(object_index, &physics_input->early_mover_localized_velocity, &angular_velocity, true, true))
+        character_physics_flags_set(&physics_input->flags, 10, true);
     else
-        input->early_mover_localized_velocity = k_real_math_zero_vector3d_storage;
-    input->gravity = movement_scale;
-    input->boost_power = acceleration_scale;
-    input->throttle = *movement;
-    input->position = *position;
-    input->forward = *forward;
-    input->up = *up;
-    input->aiming = *aiming;
-    input->desired_facing_vector = *facing;
-    input->velocity = *external_velocity;
-    input->shape_switch_request = shape;
-    input->desired_movement_speed = k_real_math_zero_vector3d_storage;
-    input->acceleration_maximum = 4.8f;
-    input->airborne_acceleration_maximum = 0.0f;
-    input->sub_initialized = false;
-    if (input->animation_manager->valid() && !animation_disabled)
+        physics_input->early_mover_localized_velocity = k_real_math_zero_vector3d_storage;
+    physics_input->gravity = gravity;
+    physics_input->boost_power = boost_power;
+    physics_input->throttle = *throttle;
+    physics_input->position = *position;
+    physics_input->forward = *forward;
+    physics_input->up = *up;
+    physics_input->aiming = *aiming;
+    physics_input->desired_facing_vector = *desired_facing_vector;
+    physics_input->velocity = *velocity;
+    physics_input->shape_switch_request = shape_switch_request;
+    physics_input->desired_movement_speed = k_real_math_zero_vector3d_storage;
+    physics_input->acceleration_maximum = 4.8f;
+    physics_input->airborne_acceleration_maximum = 0.0f;
+    physics_input->sub_initialized = false;
+    if (physics_input->animation_manager->valid() && !ignore_animation_translation)
     {
         real_vector3d motion;
         float yaw_rate;
         animation_manager->read_state_motion_data(object_index, &motion, &yaw_rate);
-        character_physics_scale_vector(&motion, input->movement_scale, &input->desired_movement_speed);
+        character_physics_scale_vector(&motion, physics_input->movement_scale, &physics_input->desired_movement_speed);
         if (fabs(yaw_rate) >= 0.0001f)
         {
-            real_vector3d new_forward = input->forward;
+            real_vector3d new_forward = physics_input->forward;
             float angle = yaw_rate * game_time_globals->tick_length;
-            rotate_vector_about_axis(&new_forward, &input->up, sin(angle), cos(angle));
+            rotate_vector_about_axis(&new_forward, &physics_input->up, sin(angle), cos(angle));
             normalize3d(&new_forward);
-            if (facing_locked && facing_constrained)
+            if (animation_control_exact_facing && playing_turning_animation)
             {
-                float facing_dot = character_physics_dot_product(facing, &input->forward);
+                float facing_dot = character_physics_dot_product(desired_facing_vector, &physics_input->forward);
                 if (facing_dot > 0.5f)
                 {
                     real_vector3d old_cross, new_cross;
-                    character_physics_cross_product(facing, &input->forward, &old_cross);
-                    character_physics_cross_product(facing, &new_forward, &new_cross);
+                    character_physics_cross_product(desired_facing_vector, &physics_input->forward, &old_cross);
+                    character_physics_cross_product(desired_facing_vector, &new_forward, &new_cross);
                     bool overshoot = false;
                     if (facing_dot > 0.99f)
                     {
-                        float new_dot = character_physics_dot_product(facing, &new_forward);
+                        float new_dot = character_physics_dot_product(desired_facing_vector, &new_forward);
                         if (new_dot < facing_dot)
                             overshoot = true;
                     }
-                    if (character_physics_dot_product(&old_cross, &input->up) * character_physics_dot_product(&new_cross, &input->up) <= 0.0f || overshoot)
+                    if (character_physics_dot_product(&old_cross, &physics_input->up) * character_physics_dot_product(&new_cross, &physics_input->up) <= 0.0f || overshoot)
                     {
-                        new_forward = *facing;
-                        character_physics_cross_product(&input->up, &new_forward, &old_cross);
-                        character_physics_cross_product(&old_cross, &input->up, &new_forward);
+                        new_forward = *desired_facing_vector;
+                        character_physics_cross_product(&physics_input->up, &new_forward, &old_cross);
+                        character_physics_cross_product(&old_cross, &physics_input->up, &new_forward);
                         normalize3d(&new_forward);
-                        input->flags |= 0x100;
+                        physics_input->flags |= 0x100;
                     }
                 }
             }
-            input->forward = new_forward;
+            physics_input->forward = new_forward;
         }
     }
 }
 
 // @address 0xf6cb8 ?character_physics_update_input_datum_initialize_ground@@YAXPAUs_character_physics_update_input_datum@@PAVc_character_physics_component@@_N22MM@Z
-void character_physics_update_input_datum_initialize_ground(s_character_physics_update_input_datum *input,
-    c_character_physics_component *component, bool disable_player_control, bool sprinting, bool ground_contact,
-    float friction, float crouch)
+void character_physics_update_input_datum_initialize_ground(s_character_physics_update_input_datum *physics_input,
+    c_character_physics_component *character_physics_component, bool disable_player_physics, bool walking, bool affected_by_phantom_this_tick,
+    float stun_fraction, float crouch)
 {
-    input->ground.last_support_havok_component_index = component->get_mode_ground()->get_support_havok_component_index();
-    input->ground.last_support_rigid_body_index = component->get_mode_ground()->get_support_rigid_body_index();
-    const real_matrix4x3 *support_matrix = component->get_mode_ground()->get_support_havok_component_matrix();
-    memcpy(&input->ground.last_support_havok_component_matrix, support_matrix, sizeof(real_matrix4x3));
-    input->ground.ground_plane = *component->get_mode_ground()->get_ground_plane();
-    input->ground.stun_fraction = friction;
-    input->ground.adhesion_velocity_scale = k_character_physics_ground_zero;
-    input->ground.affected_by_phantom_this_tick = ground_contact;
-    input->sub_initialized = true;
-    input->ground.movement_forward = input->forward;
-    if (input->flags & 4)
+    physics_input->ground.last_support_havok_component_index = character_physics_component->get_mode_ground()->get_support_havok_component_index();
+    physics_input->ground.last_support_rigid_body_index = character_physics_component->get_mode_ground()->get_support_rigid_body_index();
+    const real_matrix4x3 *support_matrix = character_physics_component->get_mode_ground()->get_support_havok_component_matrix();
+    memcpy(&physics_input->ground.last_support_havok_component_matrix, support_matrix, sizeof(real_matrix4x3));
+    physics_input->ground.ground_plane = *character_physics_component->get_mode_ground()->get_ground_plane();
+    physics_input->ground.stun_fraction = stun_fraction;
+    physics_input->ground.adhesion_velocity_scale = k_character_physics_ground_zero;
+    physics_input->ground.affected_by_phantom_this_tick = affected_by_phantom_this_tick;
+    physics_input->sub_initialized = true;
+    physics_input->ground.movement_forward = physics_input->forward;
+    if (physics_input->flags & 4)
         crouch = k_character_physics_ground_zero;
-    bool player_control = character_physics_uses_player_control(input->character_physics_definition) && !disable_player_control;
+    bool player_control = character_physics_uses_player_control(physics_input->character_physics_definition) && !disable_player_physics;
     if (player_control)
     {
         const s_player_information_definition *control =
             (const s_player_information_definition *)global_game_globals->player_information.address;
-        real_vector2d movement = { input->throttle.i, input->throttle.j };
+        real_vector2d movement = { physics_input->throttle.i, physics_input->throttle.j };
         float magnitude_squared = movement.i * movement.i + movement.j * movement.j;
         if (magnitude_squared > character_physics_ground_one())
         {
@@ -607,24 +607,24 @@ void character_physics_update_input_datum_initialize_ground(s_character_physics_
         movement.i = character_physics_snap_movement(movement.i);
         movement.j = character_physics_snap_movement(movement.j);
         if (movement.i > k_character_physics_ground_zero)
-            input->desired_movement_speed.i = control->run_forward * (character_physics_ground_one() - crouch) + control->sneak_forward * crouch;
+            physics_input->desired_movement_speed.i = control->run_forward * (character_physics_ground_one() - crouch) + control->sneak_forward * crouch;
         else
-            input->desired_movement_speed.i = control->run_backward * (character_physics_ground_one() - crouch) + control->sneak_backward * crouch;
-        input->desired_movement_speed.j = control->run_sideways * (character_physics_ground_one() - crouch) + control->sneak_sideways * crouch;
-        input->desired_movement_speed.k = k_character_physics_ground_zero;
-        input->acceleration_maximum = control->run_acceleration * (character_physics_ground_one() - crouch) + control->sneak_acceleration * crouch;
-        input->airborne_acceleration_maximum = control->airborne_acceleration;
-        if (sprinting)
+            physics_input->desired_movement_speed.i = control->run_backward * (character_physics_ground_one() - crouch) + control->sneak_backward * crouch;
+        physics_input->desired_movement_speed.j = control->run_sideways * (character_physics_ground_one() - crouch) + control->sneak_sideways * crouch;
+        physics_input->desired_movement_speed.k = k_character_physics_ground_zero;
+        physics_input->acceleration_maximum = control->run_acceleration * (character_physics_ground_one() - crouch) + control->sneak_acceleration * crouch;
+        physics_input->airborne_acceleration_maximum = control->airborne_acceleration;
+        if (walking)
         {
-            input->desired_movement_speed.i = movement.i > k_character_physics_ground_zero ? control->walking_speed : k_character_physics_ground_zero;
-            input->desired_movement_speed.j = k_character_physics_ground_zero;
+            physics_input->desired_movement_speed.i = movement.i > k_character_physics_ground_zero ? control->walking_speed : k_character_physics_ground_zero;
+            physics_input->desired_movement_speed.j = k_character_physics_ground_zero;
         }
-        input->desired_movement_speed.i *= movement.i;
-        input->desired_movement_speed.j *= movement.j;
-        input->ground.movement_forward = input->desired_facing_vector;
+        physics_input->desired_movement_speed.i *= movement.i;
+        physics_input->desired_movement_speed.j *= movement.j;
+        physics_input->ground.movement_forward = physics_input->desired_facing_vector;
     }
-    else if (!(input->flags & 16) && !(input->flags & 4))
-        input->acceleration_maximum = k_character_physics_ground_max;
+    else if (!(physics_input->flags & 16) && !(physics_input->flags & 4))
+        physics_input->acceleration_maximum = k_character_physics_ground_max;
 }
 static __forceinline void character_physics_projection_distance(float distance, real_vector3d *result)
 {
@@ -632,46 +632,46 @@ static __forceinline void character_physics_projection_distance(float distance, 
 }
 // @address 0xf22f8 ?character_physics_update_input_datum_initialize_flying@@YAXJPAUs_character_physics_update_input_datum@@PAVc_character_physics_component@@MM@Z
 void character_physics_update_input_datum_initialize_flying(
-    long node_count, s_character_physics_update_input_datum *input, c_character_physics_component *component, float friction, float boost)
+    long object_index, s_character_physics_update_input_datum *physics_input, c_character_physics_component *character_physics_component, float bank, float crouch)
 {
-    input->flying.bank = friction;
-    const s_character_physics_definition *definition = input->character_physics_definition;
-    input->sub_initialized = true;
-    float throttle = 1.0f - MIN(character_physics_magnitude(&input->throttle), 1.0f);
+    physics_input->flying.bank = bank;
+    const s_character_physics_definition *definition = physics_input->character_physics_definition;
+    physics_input->sub_initialized = true;
+    float throttle = 1.0f - MIN(character_physics_magnitude(&physics_input->throttle), 1.0f);
     float acceleration = 1.0f;
     if (definition->flying.flying_crouch_velocity_modifier > 0.0f)
     {
-        if (boost == 1.0f)
+        if (crouch == 1.0f)
             acceleration = definition->flying.flying_crouch_velocity_modifier;
-        else if (boost > 0.0f)
-            acceleration = 1.0f + boost * (definition->flying.flying_crouch_velocity_modifier - 1.0f);
+        else if (crouch > 0.0f)
+            acceleration = 1.0f + crouch * (definition->flying.flying_crouch_velocity_modifier - 1.0f);
     }
-    acceleration *= input->boost_power;
+    acceleration *= physics_input->boost_power;
     real_vector3d acceleration_scale;
-    acceleration_scale.i = acceleration * input->movement_scale * definition->flying.flying_velocity;
-    acceleration_scale.j = acceleration * input->movement_scale * definition->flying.flying_sidestep_velocity;
-    acceleration_scale.k = acceleration * input->movement_scale * definition->flying.flying_sidestep_velocity;
-    input->acceleration_maximum = acceleration * input->movement_scale *
+    acceleration_scale.i = acceleration * physics_input->movement_scale * definition->flying.flying_velocity;
+    acceleration_scale.j = acceleration * physics_input->movement_scale * definition->flying.flying_sidestep_velocity;
+    acceleration_scale.k = acceleration * physics_input->movement_scale * definition->flying.flying_sidestep_velocity;
+    physics_input->acceleration_maximum = acceleration * physics_input->movement_scale *
         ((1.0f - throttle) * definition->flying.flying_acceleration + throttle * definition->flying.flying_deceleration);
-    input->airborne_acceleration_maximum = input->acceleration_maximum;
-    input->desired_movement_speed.i = input->throttle.i * acceleration_scale.i;
-    input->desired_movement_speed.j = input->throttle.j * acceleration_scale.j;
-    input->desired_movement_speed.k = input->throttle.k * acceleration_scale.k;
+    physics_input->airborne_acceleration_maximum = physics_input->acceleration_maximum;
+    physics_input->desired_movement_speed.i = physics_input->throttle.i * acceleration_scale.i;
+    physics_input->desired_movement_speed.j = physics_input->throttle.j * acceleration_scale.j;
+    physics_input->desired_movement_speed.k = physics_input->throttle.k * acceleration_scale.k;
 
     real_vector3d animation_velocity;
     float animation_yaw_rate;
-    input->animation_manager->read_state_motion_data(node_count, &animation_velocity, &animation_yaw_rate);
-    scale_vector3d(&animation_velocity, input->movement_scale, &animation_velocity);
+    physics_input->animation_manager->read_state_motion_data(object_index, &animation_velocity, &animation_yaw_rate);
+    scale_vector3d(&animation_velocity, physics_input->movement_scale, &animation_velocity);
     real_vector3d animation_direction = animation_velocity;
     normalize3d(&animation_direction);
     real_vector3d animation_offset;
-    character_physics_projection_distance(character_physics_dot(&animation_direction, &input->desired_movement_speed), &animation_offset);
-    character_physics_point_from_line(&input->desired_movement_speed, &animation_direction, animation_offset.i, &input->desired_movement_speed);
-    character_physics_add_vectors(&animation_velocity, &input->desired_movement_speed, &input->desired_movement_speed);
+    character_physics_projection_distance(character_physics_dot(&animation_direction, &physics_input->desired_movement_speed), &animation_offset);
+    character_physics_point_from_line(&physics_input->desired_movement_speed, &animation_direction, animation_offset.i, &physics_input->desired_movement_speed);
+    character_physics_add_vectors(&animation_velocity, &physics_input->desired_movement_speed, &physics_input->desired_movement_speed);
 
     if (enable_flight_noise)
     {
-        unsigned long noise_seed = game_time_globals->time * input->havok_component_index;
+        unsigned long noise_seed = game_time_globals->time * physics_input->havok_component_index;
         real_vector3d noise;
         noise.i = TEST_BIT(noise_seed, 0) ? 1.0f : 0.0f;
         noise.j = TEST_BIT(noise_seed, 1) ? 1.0f : 0.0f;
@@ -684,7 +684,7 @@ void character_physics_update_input_datum_initialize_flying(
         noise.k *= TEST_BIT(noise_seed, 8) ? 1.0f : 0.5f;
         scale_vector3d(&noise, 0.2f, &noise);
         character_physics_multiply_vectors(&noise, &acceleration_scale, &noise);
-        character_physics_add_vectors(&noise, &input->desired_movement_speed, &input->desired_movement_speed);
+        character_physics_add_vectors(&noise, &physics_input->desired_movement_speed, &physics_input->desired_movement_speed);
     }
 }
 
@@ -697,47 +697,47 @@ static __forceinline void object_move_position(
 }
 
 // @address 0xbbc20 ?update@c_character_physics_component@@QAAXPAUs_character_physics_update_output_datum@@PBUs_character_physics_update_input_datum@@@Z
-void c_character_physics_component::update(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input)
+void c_character_physics_component::update(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input)
 {
-    output->flags = 0;
-    output->up = input->up;
-    output->forward = input->forward;
-    output->new_velocity = *global_zero_vector3d;
-    output->animation_state = s_character_physics_update_output_datum::_animation_state_none;
-    output->animation_state_urgent = false;
-    output->is_origin_translated_flag = false;
-    output->translated_origin = *global_origin3d;
-    output->surface_velocity = *global_zero_vector3d;
+    physics_output->flags = 0;
+    physics_output->up = physics_input->up;
+    physics_output->forward = physics_input->forward;
+    physics_output->new_velocity = *global_zero_vector3d;
+    physics_output->animation_state = s_character_physics_update_output_datum::_animation_state_none;
+    physics_output->animation_state_urgent = false;
+    physics_output->is_origin_translated_flag = false;
+    physics_output->translated_origin = *global_origin3d;
+    physics_output->surface_velocity = *global_zero_vector3d;
     if (m_collision_damage_immunity_counter != 0)
         m_collision_damage_immunity_counter += 255;
     switch (m_mode - 1) {
     case 0:
-        get_mode_ground()->update(output, input);
+        get_mode_ground()->update(physics_output, physics_input);
         break;
     case 1:
-        get_mode_flying()->update(output, input);
+        get_mode_flying()->update(physics_output, physics_input);
         break;
     case 2:
-        get_mode_dead()->update(output, input);
+        get_mode_dead()->update(physics_output, physics_input);
         break;
     case 5: {
         short tick = game_time_globals->tick_rate;
         m_collision_damage_immunity_counter = (int)((float)tick * 0.3f + 0.5f);
-        get_mode_melee()->update(output, input);
+        get_mode_melee()->update(physics_output, physics_input);
         break;
     }
     case 3:
     case 4:
-        get_mode_sentinel()->update(output, input);
+        get_mode_sentinel()->update(physics_output, physics_input);
         break;
     default:
         // match: 0xbbc20: unreachable hint omits dead branch check
         __assume(0);
     }
-    update_animation(output, input);
-    const phys_shape *shape = input->shape_switch_request;
+    update_animation(physics_output, physics_input);
+    const phys_shape *shape = physics_input->shape_switch_request;
     if (shape != 0) {
-        c_havok_component *havok_component = havok_component_get(input->havok_component_index);
+        c_havok_component *havok_component = havok_component_get(physics_input->havok_component_index);
         const phys_rigid_body *body = havok_component->m_rigid_bodies[0].m_rigid_body;
         if (body->get_collider()->get_shape() != shape) {
             int type = shape->get_type_id();
@@ -751,30 +751,30 @@ void c_character_physics_component::update(s_character_physics_update_output_dat
                 real_matrix4x3 matrix;
                 ((c_havok_component *)havok_component)->get_rigid_body_transform(0, &matrix);
                 matrix.position.z += diameter * 0.5f;
-                if (!havok_world_shape_collides(&capsule, input->havok_component_index, &matrix, (e_havok_group)input->havok_group))
-                    output->flags |= 2;
+                if (!havok_world_shape_collides(&capsule, physics_input->havok_component_index, &matrix, (e_havok_group)physics_input->havok_group))
+                    physics_output->flags |= 2;
                 else
-                    output->flags &= ~2;
+                    physics_output->flags &= ~2;
             }
             else if (type == PHYS_SHAPE_SPHERE || (type == PHYS_SHAPE_CONVEX_OFFSET 
         && ((const phys_convex_offset_shape *)shape)->get_child_shape()->get_type_id() == PHYS_SHAPE_SPHERE)) {
-                output->flags |= 2;
+                physics_output->flags |= 2;
             }
             else {
-                output->flags &= ~2;
+                physics_output->flags &= ~2;
             }
         }
         else {
-            output->flags |= 2;
+            physics_output->flags |= 2;
         }
     }
-    if (character_physics_test_flags(input->character_physics_definition->flags, 5)) {
-        object_set_velocities(m_object_index, &output->new_velocity, 0);
+    if (character_physics_test_flags(physics_input->character_physics_definition->flags, 5)) {
+        object_set_velocities(m_object_index, &physics_output->new_velocity, 0);
         real_point3d origin;
-        point_from_line3d(&input->position, &output->new_velocity, game_tick_length(), &origin);
+        point_from_line3d(&physics_input->position, &physics_output->new_velocity, game_tick_length(), &origin);
         object_move_position(m_object_index, &origin, 0, 0, 0);
     }
-    if (TEST_BIT(output->flags, 0))
+    if (TEST_BIT(physics_output->flags, 0))
         m_flags |= 1;
     else
         m_flags &= ~1;

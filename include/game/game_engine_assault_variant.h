@@ -15,7 +15,7 @@ protected:
     virtual long get_game_engine_default_description_string_id() const;
 public:
     void set(const c_game_engine_assault_variant *variant);
-    void set(const s_game_engine_assault_variant_definition *definition);
+    void set(const s_game_engine_assault_variant_definition *variant_definition);
     virtual void initialize();
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;

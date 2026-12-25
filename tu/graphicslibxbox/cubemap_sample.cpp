@@ -49,7 +49,7 @@ static __forceinline structure_bsp *cubemap_sample_bsp_try_get(long index)
 }
 
 // 0x15c670
-bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_reference cluster_reference, const real_point3d *point, float tolerance)
+bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_reference cluster_reference, const real_point3d *current_position, float minimum_percent_closer)
 {
     bool result;
 
@@ -80,7 +80,7 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_re
         {
             s_structure_cluster_cubemap_info *candidate = (s_structure_cluster_cubemap_info *)cubemap_sample_block_get(
                 &cluster->cluster_cubemaps, index, sizeof(s_structure_cluster_cubemap_info));
-            float distance_squared = distance_squared3d(&candidate->position, point);
+            float distance_squared = distance_squared3d(&candidate->position, current_position);
             if (distance_squared < best_distance_squared)
             {
                 best_distance_squared = distance_squared;
@@ -97,7 +97,7 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample_in_cluster(s_cluster_re
         else if (previous_point && m_current.m_cluster_reference.bsp_index == cluster_reference.bsp_index &&
             m_current.m_cluster_reference.cluster_index == cluster_reference.cluster_index)
         {
-            float previous_distance_squared = distance_squared3d(&previous_point->position, point);
+            float previous_distance_squared = distance_squared3d(&previous_point->position, current_position);
             // the only caller (0x15c608) passes a tolerance of 0.1f
             replace = best_distance_squared < (1.0f - 0.1f) * (1.0f - 0.1f) * previous_distance_squared;
         }

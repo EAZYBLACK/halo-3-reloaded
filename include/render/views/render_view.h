@@ -15,7 +15,7 @@ struct render_projection;
 struct s_oriented_bounding_box;
 
 void render_camera_build_orthogonal_projection(
-    const s_oriented_bounding_box *bounds, const rectangle2d *window_bounds, render_projection *projection);
+    const s_oriented_bounding_box *camera, const rectangle2d *render_pixel_bounds, render_projection *projection);
 
 // The default horizontal field of view (placed by the // @address line in render_view.cpp).
 extern "C" float k_render_default_horizontal_fov;

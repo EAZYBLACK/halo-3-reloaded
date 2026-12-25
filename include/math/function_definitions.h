@@ -19,9 +19,9 @@ public:
 
     float evaluate_scalar(float input, float range) const;
     float evaluate_legacy(float input, float range) const;
-    float map_to_output_range_legacy(float value) const;
-    unsigned long map_to_color_range_legacy(float value) const;
-    void map_to_color_range_legacy(float value, real_rgb_color *out_color) const;
+    float map_to_output_range_legacy(float normalized_output) const;
+    unsigned long map_to_color_range_legacy(float normalized_output) const;
+    void map_to_color_range_legacy(float normalized_output, real_rgb_color *out_color) const;
 
     __forceinline void evaluate_color(float input, float range, real_rgb_color *out_color) const
     {
@@ -31,8 +31,8 @@ public:
     s_tag_data m_data;
 
 private:
-    float exclude_value(float value) const;
-    float unexclude_value(float value) const;
+    float exclude_value(float input) const;
+    float unexclude_value(float input) const;
 };
 
 typedef char function_definition_size[(sizeof(long) != 4 || sizeof(c_function_definition) == 0x14) ? 1 : -1];

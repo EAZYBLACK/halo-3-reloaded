@@ -375,12 +375,12 @@ void c_life_cycle_state_handler_pre_game::host_update_countdown()
 
 // @address 0x427ef8 ?set@c_network_session_parameter_game_start_status@@QAA_NPBUs_network_session_parameter_game_start_status@@@Z
 // match: 0x427ef8: __restrict lets the m_flags load (lwz 0x28) schedule before the 12-byte m_data copy instead of reloading after it
-bool c_network_session_parameter_game_start_status::set(const s_network_session_parameter_game_start_status *__restrict start_status)
+bool c_network_session_parameter_game_start_status::set(const s_network_session_parameter_game_start_status *__restrict game_status)
 {
     bool result = false;
     if (set_allowed()) {
-        if (memcmp(start_status, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
-            m_data = *start_status;
+        if (memcmp(game_status, &m_data, sizeof(m_data)) != 0 || !get_allowed()) {
+            m_data = *game_status;
             set_update_required();
         }
         result = true;

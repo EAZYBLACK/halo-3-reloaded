@@ -56,8 +56,8 @@ struct c_chud_messaging_manager
         return index;
     }
 
-    void post(const wchar_t *text, e_chud_message_context context);
-    void post_medal(long list_index, long medal_value);
+    void post(const wchar_t *buffer, e_chud_message_context context);
+    void post_medal(long skin_index, long medal_value);
 private:
     void update_medals(long);
 public:

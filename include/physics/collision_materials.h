@@ -27,6 +27,6 @@ extern "C" c_global_material_type collision_get_bsp_surface_material(long struct
 
 struct collision_bsp;
 extern "C" c_global_material_type collision_calculate_structure_global_material_type(long structure_bsp_index,
-    const collision_bsp *structure_bsp_tag, const real_point3d *position, long surface_index, long instance_index);
+    const collision_bsp *structure_bsp_tag, const real_point3d *position, long surface_index, long instanced_geometry_index);
 
 #endif // PHYSICS_COLLISION_MATERIALS_H

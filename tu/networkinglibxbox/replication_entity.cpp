@@ -18,10 +18,10 @@ const real_bounds k_node_space_bounds[2][3] =
 };
 // @rdata-end
 
-extern "C" void simulation_read_quantized_node_space_position(c_bitstream *packet, real_point3d *position, long bounds_index, long bits_per_component)
+extern "C" void simulation_read_quantized_node_space_position(c_bitstream *packet, real_point3d *position, long encoding_type, long axis_encoding_bit_count)
 {
     long_point3d quantized_point;
     for (long component = 0; component < 3; ++component)
-        quantized_point.n[component] = packet->read_integer("node-point-quantization", bits_per_component);
-    dequantize_real_point3d(&quantized_point, (const real_rectangle3d *)k_node_space_bounds[bounds_index], bits_per_component, position);
+        quantized_point.n[component] = packet->read_integer("node-point-quantization", axis_encoding_bit_count);
+    dequantize_real_point3d(&quantized_point, (const real_rectangle3d *)k_node_space_bounds[encoding_type], axis_encoding_bit_count, position);
 }

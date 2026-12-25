@@ -256,7 +256,7 @@ void c_gui_screen_spartan_dialog::update_render_state(unsigned long current_mill
             const s_player_configuration *configuration = user_interface_session_get_player_data(result);
             if (configuration != 0)
             {
-                unsigned char team_color = (unsigned char)configuration->client.appearance.primary_color;
+                unsigned char team_color = (unsigned char)configuration->client.appearance.change_color_index[0];
                 tint_widget_to_change_color(get_child_widget(_gui_bitmap_widget, 0x10127), (signed char)team_color, false);
             }
         }

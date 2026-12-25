@@ -115,11 +115,11 @@ c_gui_bitmap_widget::c_gui_bitmap_widget() :
 }
 
 // @address 0x500158 ?initialize@c_gui_bitmap_widget@@UAAXPBUs_bitmap_widget_block@@@Z
-void c_gui_bitmap_widget::initialize(const struct s_bitmap_widget_block *bitmap_widget_block)
+void c_gui_bitmap_widget::initialize(const struct s_bitmap_widget_block *template_and_override_block)
 {
-    if (bitmap_widget_block != 0)
+    if (template_and_override_block != 0)
     {
-        const s_bitmap_widget_block *block = bitmap_widget_block;
+        const s_bitmap_widget_block *block = template_and_override_block;
         real_rectangle2d parent_bounds;
         m_parent.get_value()->get_authored_bounds(&parent_bounds);
         s_runtime_bitmap_widget_definition *definition = &m_definition;
@@ -143,9 +143,9 @@ s_runtime_core_widget_definition *c_gui_bitmap_widget::get_core_definition()
 }
 
 // @address 0x5001f0 ?get_current_bounds@c_gui_bitmap_widget@@UAAPATreal_rectangle2d@@PAT2@@Z
-real_rectangle2d *c_gui_bitmap_widget::get_current_bounds(real_rectangle2d *bounds)
+real_rectangle2d *c_gui_bitmap_widget::get_current_bounds(real_rectangle2d *unanimated_bounds)
 {
-    c_gui_widget::get_current_bounds(bounds);
+    c_gui_widget::get_current_bounds(unanimated_bounds);
     if (!(get_core_definition()->flags & 8))
     {
         const bitmap_data *bitmap = get_current_bitmap();
@@ -168,16 +168,16 @@ real_rectangle2d *c_gui_bitmap_widget::get_current_bounds(real_rectangle2d *boun
                     {
                         width_scale = sprite_bounds->x1 - sprite_bounds->x0;
                         height_scale = sprite_bounds->y1 - sprite_bounds->y0;
-                        bounds->x0 = bounds->x0 - group->sprite_spacing * aspect_scale.i * dimensions_scale.i * 0.5f;
-                        bounds->y0 = bounds->y0 - group->sprite_spacing * aspect_scale.j * dimensions_scale.j * 0.5f;
+                        unanimated_bounds->x0 = unanimated_bounds->x0 - group->sprite_spacing * aspect_scale.i * dimensions_scale.i * 0.5f;
+                        unanimated_bounds->y0 = unanimated_bounds->y0 - group->sprite_spacing * aspect_scale.j * dimensions_scale.j * 0.5f;
                     }
                 }
             }
-            bounds->x1 = bitmap->width * aspect_scale.i * dimensions_scale.i * width_scale + bounds->x0;
-            bounds->y1 = bitmap->height * aspect_scale.j * dimensions_scale.j * height_scale + bounds->y0;
+            unanimated_bounds->x1 = bitmap->width * aspect_scale.i * dimensions_scale.i * width_scale + unanimated_bounds->x0;
+            unanimated_bounds->y1 = bitmap->height * aspect_scale.j * dimensions_scale.j * height_scale + unanimated_bounds->y0;
         }
     }
-    return bounds;
+    return unanimated_bounds;
 }
 
 // @address 0x5003d0 ?update_render_state@c_gui_bitmap_widget@@UAAXK@Z
@@ -241,11 +241,11 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
     }
 }
 
-void c_gui_bitmap_widget::set_animated_state_baseline(s_animation_transform *baseline)
+void c_gui_bitmap_widget::set_animated_state_baseline(s_animation_transform *transform)
 {
-    c_gui_widget::set_animated_state_baseline(baseline);
-    baseline->bitmap_sprite_sequence = m_definition.initial_sprite_sequence;
-    baseline->bitmap_sprite_frame = m_definition.initial_sprite_frame;
+    c_gui_widget::set_animated_state_baseline(transform);
+    transform->bitmap_sprite_sequence = m_definition.initial_sprite_sequence;
+    transform->bitmap_sprite_frame = m_definition.initial_sprite_frame;
 }
 
 // @address 0x500b28 ?get_ambient_state@c_gui_bitmap_widget@@MAA?AW4e_animation_state@@XZ
@@ -277,9 +277,9 @@ bool c_gui_bitmap_widget::within_focus_chain()
 
 // @address 0x500978 ?add_definition_fields@c_gui_bitmap_widget@@SAXPBUs_bitmap_widget_definition@@PAUs_runtime_bitmap_widget_definition@@PATreal_rectangle2d@@_N@Z
 void c_gui_bitmap_widget::add_definition_fields(const s_bitmap_widget_definition *source_definition,
-    s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool replace)
+    s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool was_templated)
 {
-    c_gui_widget::add_definition_fields(_gui_bitmap_widget, &source_definition->core, dest_definition, positioning_bounds, replace);
+    c_gui_widget::add_definition_fields(_gui_bitmap_widget, &source_definition->core, dest_definition, positioning_bounds, was_templated);
     if (source_definition->bitmap_reference.index != -1 && source_definition->bitmap_reference.index != 0)
         dest_definition->bitmap_reference_index = source_definition->bitmap_reference.index;
     if (source_definition->explicit_shader_reference.index != -1 && source_definition->explicit_shader_reference.index != 0)
@@ -330,31 +330,31 @@ const bitmap_data *c_gui_bitmap_widget::get_current_bitmap() const
 }
 
 // @address 0x500bf0 ?get_bitmap_and_hardware_format@@YAPAUbitmap_data@@JJJPAVc_rasterizer_texture_ref@@@Z
-struct bitmap_data * get_bitmap_and_hardware_format(long bitmap_tag, long sequence_index, long frame_index, class c_rasterizer_texture_ref * texture)
+struct bitmap_data * get_bitmap_and_hardware_format(long bitmap_reference_index, long bitmap_sprite_sequence, long bitmap_sprite_frame, class c_rasterizer_texture_ref * bitmap_hardware_format)
 {
     bitmap_data *bitmap = 0;
-    if (bitmap_tag != -1)
+    if (bitmap_reference_index != -1)
     {
-        const bitmap_group *group = (const bitmap_group *)tag_get('bitm', bitmap_tag);
+        const bitmap_group *group = (const bitmap_group *)tag_get('bitm', bitmap_reference_index);
         if (group)
         {
             const bitmap_data *hardware_bitmap;
             if (group->sequences.count > 0)
             {
-                if (sequence_index >= 0 && sequence_index < group->sequences.count && frame_index >= 0 &&
-                    frame_index < ((const bitmap_group_sequence *)group->sequences.address)[sequence_index].sprites.count)
+                if (bitmap_sprite_sequence >= 0 && bitmap_sprite_sequence < group->sequences.count && bitmap_sprite_frame >= 0 &&
+                    bitmap_sprite_frame < ((const bitmap_group_sequence *)group->sequences.address)[bitmap_sprite_sequence].sprites.count)
                 {
-                    long bitmap_index = bitmap_group_get_bitmap_index_from_sequence(bitmap_tag, (short)sequence_index, (short)frame_index);
-                    if (::bitmap_group_get_xenon_hardware_format(bitmap_tag, bitmap_index, texture,
+                    long bitmap_index = bitmap_group_get_bitmap_index_from_sequence(bitmap_reference_index, (short)bitmap_sprite_sequence, (short)bitmap_sprite_frame);
+                    if (::bitmap_group_get_xenon_hardware_format(bitmap_reference_index, bitmap_index, bitmap_hardware_format,
                             &hardware_bitmap, (__int64 *)(0)))
-                        bitmap = bitmap_group_get_bitmap_from_sequence(bitmap_tag, (short)sequence_index, (short)frame_index);
+                        bitmap = bitmap_group_get_bitmap_from_sequence(bitmap_reference_index, (short)bitmap_sprite_sequence, (short)bitmap_sprite_frame);
                 }
             }
-            else if (frame_index >= 0 && frame_index < group->bitmaps.count)
+            else if (bitmap_sprite_frame >= 0 && bitmap_sprite_frame < group->bitmaps.count)
             {
-                if (::bitmap_group_get_xenon_hardware_format(bitmap_tag, frame_index, texture,
+                if (::bitmap_group_get_xenon_hardware_format(bitmap_reference_index, bitmap_sprite_frame, bitmap_hardware_format,
                         &hardware_bitmap, (__int64 *)(0)))
-                    bitmap = ((bitmap_data *)group->bitmaps.address) + frame_index;
+                    bitmap = ((bitmap_data *)group->bitmaps.address) + bitmap_sprite_frame;
             }
         }
     }
@@ -364,9 +364,9 @@ struct bitmap_data * get_bitmap_and_hardware_format(long bitmap_tag, long sequen
 
 // @address 0x5005f8 ?assemble_render_data@c_gui_bitmap_widget@@UAAXPAUs_gui_widget_render_data@@PBTrectangle2d@@W4e_controller_index@@_N33@Z
 void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
-    e_controller_index local_controller_index, bool a, bool b, bool c)
+    e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation)
 {
-    c_gui_widget::assemble_render_data(render_data, window_bounds, local_controller_index, a, b, c);
+    c_gui_widget::assemble_render_data(render_data, window_bounds, local_controller_index, apply_translation, apply_scale, apply_rotation);
     s_gui_bitmap_widget_render_data *bitmap_render_data = static_cast<s_gui_bitmap_widget_render_data *>(render_data);
     s_player_appearance appearance;
     unsigned long definition_flags = m_definition.flags;
@@ -414,7 +414,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
                         if (data && data->get_player_appearance(element_handle, &appearance))
                         {
                             found = true;
-                            bitmap_render_data->emblem = appearance.emblem;
+                            bitmap_render_data->emblem = appearance.emblem_info;
                         }
                     }
                 }
@@ -664,7 +664,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
         else if ((bool)((render_data->flags >> 3) & 1))
         {
             bool valid_emblem =
-                (bool)((render_data->flags >> 4) & 1) ? emblem_set_render_constants_from_user_interface((const emblem_info *)&render_data->emblem) : false;
+                (bool)((render_data->flags >> 4) & 1) ? emblem_set_render_constants_from_user_interface(&render_data->emblem) : false;
             if (valid_emblem)
             {
                 bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.background_emblem_index, &texture);

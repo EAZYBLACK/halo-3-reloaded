@@ -65,8 +65,8 @@ public:
  virtual e_gui_location get_gui_location() const { return _gui_location_postgame_lobby; }
  virtual void initialize_datasource();
  virtual bool handle_controller_input_message(const c_controller_input_message *message);
- virtual bool handle_dialog_result(const c_dialog_result_message *message);
- virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data);
+ virtual bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
+ virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
  protected:
  virtual e_render_data_size get_render_data_size();
  public:
@@ -78,8 +78,8 @@ public:
   return statistics;
  }
 private:
- void update_status(unsigned short hopper_id, s_hopper_information *hopper, s_life_cycle_matchmaking_progress *progress);
- void update_timer(unsigned long current_time, unsigned short hopper_id, s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress);
+ void update_status(unsigned short current_hopper, s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress);
+ void update_timer(unsigned long current_milliseconds, unsigned short current_hopper, s_hopper_information *hopper_information, s_life_cycle_matchmaking_progress *progress);
  public:
  c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics> m_downloader;
  s_life_cycle_matchmaking_progress m_current_progress;

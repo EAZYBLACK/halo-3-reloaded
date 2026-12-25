@@ -8,7 +8,7 @@
 enum e_controller_index;
 enum e_hopper_load_status;
 
-e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index controller_index, bool *unused_status);
+e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index controller_index, bool *refreshing_out);
 
 bool network_banhammer_initialize();
 void network_banhammer_upload_network_statistics();
@@ -20,7 +20,7 @@ class c_life_cycle_state_handler;
 extern "C" bool life_cycle_state_handler_matchmaking_arbitration_ready_to_update_repeated_play(const c_life_cycle_state_handler *owner);
 
 extern "C" void network_banhammer_find_cheaters_in_current_session(void);
-extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned char *signature);
+extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned char *hash);
 extern "C" unsigned short network_life_cycle_session_get_campaign_insertion_point(void);
 extern "C" void online_service_record_manager_update(c_online_service_record_manager *download);
 extern "C" void network_banhammer_update_map_file_manifest();

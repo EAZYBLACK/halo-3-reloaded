@@ -68,25 +68,25 @@ static __forceinline void patchy_fog_find_euler_angles(const real_vector3d *forw
 }
 
 // @address 0x46d930 ?get_relative_movement@c_patchy_fog@@AAAXPBTreal_point3d@@PBTreal_vector3d@@1PAT3@PATreal_euler_angles3d@@@Z
-void c_patchy_fog::get_relative_movement(const real_point3d *point, const real_vector3d *vector, const real_vector3d *vector2,
-    real_vector3d *result, real_euler_angles3d *euler_angles)
+void c_patchy_fog::get_relative_movement(const real_point3d *in_eye_point3d, const real_vector3d *in_forward_vec3d, const real_vector3d *in_up_vec3d,
+    real_vector3d *out_movement, real_euler_angles3d *out_delta_angles)
 {
     real_vector3d cross;
     cross_product3d(&m_data.left, &m_data.forward, &cross);
     real_vector3d forward_row;
-    forward_row.i = dot_product3d(vector, &m_data.forward);
-    forward_row.j = dot_product3d(vector, &cross);
-    forward_row.k = dot_product3d(vector, &m_data.left);
+    forward_row.i = dot_product3d(in_forward_vec3d, &m_data.forward);
+    forward_row.j = dot_product3d(in_forward_vec3d, &cross);
+    forward_row.k = dot_product3d(in_forward_vec3d, &m_data.left);
     real_vector3d up_row;
-    up_row.i = dot_product3d(vector2, &m_data.forward);
-    up_row.j = dot_product3d(vector2, &cross);
-    up_row.k = dot_product3d(vector2, &m_data.left);
-    patchy_fog_find_euler_angles(&forward_row, &up_row, euler_angles);
-    vector_from_points3d(&m_data.position, point, result);
+    up_row.i = dot_product3d(in_up_vec3d, &m_data.forward);
+    up_row.j = dot_product3d(in_up_vec3d, &cross);
+    up_row.k = dot_product3d(in_up_vec3d, &m_data.left);
+    patchy_fog_find_euler_angles(&forward_row, &up_row, out_delta_angles);
+    vector_from_points3d(&m_data.position, in_eye_point3d, out_movement);
 }
 
 // @address 0x46d7f8 ?set_rasterizer_state@c_patchy_fog@@CAXPBUs_tag_reference@@@Z
-void c_patchy_fog::set_rasterizer_state(const s_tag_reference *tag_reference)
+void c_patchy_fog::set_rasterizer_state(const s_tag_reference *patchy_fog_texture)
 {
     if (c_rasterizer::g_current_alpha_blend_mode != 7) {
         D3DDevice *device = c_rasterizer::get_device();
@@ -103,7 +103,7 @@ void c_patchy_fog::set_rasterizer_state(const s_tag_reference *tag_reference)
     c_rasterizer_texture_ref texture;
     const bitmap_data *entry;
     texture.clear();
-    bitmap_group_get_xenon_hardware_format(tag_reference->index, 0, &texture, &entry, 0);
+    bitmap_group_get_xenon_hardware_format(patchy_fog_texture->index, 0, &texture, &entry, 0);
     c_rasterizer::set_sampler_texture(0, texture);
     c_rasterizer::set_sampler_address_mode(1, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
     c_rasterizer::set_sampler_filter_mode(1, c_rasterizer::_sampler_filter_mode_point);
@@ -260,9 +260,9 @@ static __forceinline bool patchy_fog_populate(patchy_fog_atmosphere **atmosphere
 }
 
 // @address 0x190f90 ?render_patchy_fog@c_patchy_fog@@QAAXPBTreal_point3d@@PBTreal_vector3d@@1PBTrectangle2d@@2PBUreal_matrix4x3@@MQAY03$$CBM@Z
-void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vector3d *forward,
-    const real_vector3d *up, const rectangle2d *viewport, const rectangle2d *surface,
-    const real_matrix4x3 *view, float near_distance, const float (*const projection)[4])
+void c_patchy_fog::render_patchy_fog(const real_point3d *in_eye_point3d, const real_vector3d *in_forward_vec3d,
+    const real_vector3d *in_up_vec3d, const rectangle2d *in_window_pixel_bounds, const rectangle2d *in_screen_pixel_bounds,
+    const real_matrix4x3 *in_view_matrix, float near_z, const float (*const in_projection_matrix)[4])
 {
     patchy_fog_atmosphere *atmosphere;
     bool enabled=patchy_fog_populate(&atmosphere);
@@ -272,13 +272,13 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
         set_rasterizer_state(&atmosphere->bitmap);
         real_vector3d movement;
         real_euler_angles3d angles;
-        get_relative_movement(point,forward,up,&movement,&angles);
+        get_relative_movement(in_eye_point3d,in_forward_vec3d,in_up_vec3d,&movement,&angles);
         float yaw=-angles.yaw;
         float roll=-angles.roll;
         float relative_j=yaw, relative_k=yaw;
         m_roll-=angles.pitch;
         XMMATRIX view_matrix, projection_matrix;
-        patchy_fog_build_matrices(view,projection,&view_matrix,&projection_matrix);
+        patchy_fog_build_matrices(in_view_matrix,in_projection_matrix,&view_matrix,&projection_matrix);
 
         XMMATRIX combined=patchy_fog_matrix_multiply(view_matrix,projection_matrix);
         XMVECTOR determinant;
@@ -293,22 +293,22 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
         relative_j=wind.j+movement.j;
         relative_k=wind.k+movement.k;
         real_vector3d left;
-        left.i=forward->j*up->k-forward->k*up->j;
-        left.j=forward->k*up->i-forward->i*up->k;
-        left.k=forward->i*up->j-forward->j*up->i;
-        float along=relative.i*forward->i+relative_j*forward->j+relative_k*forward->k;
-        float vertical=relative.i*up->i+relative_j*up->j+relative_k*up->k;
+        left.i=in_forward_vec3d->j*in_up_vec3d->k-in_forward_vec3d->k*in_up_vec3d->j;
+        left.j=in_forward_vec3d->k*in_up_vec3d->i-in_forward_vec3d->i*in_up_vec3d->k;
+        left.k=in_forward_vec3d->i*in_up_vec3d->j-in_forward_vec3d->j*in_up_vec3d->i;
+        float along=relative.i*in_forward_vec3d->i+relative_j*in_forward_vec3d->j+relative_k*in_forward_vec3d->k;
+        float vertical=relative.i*in_up_vec3d->i+relative_j*in_up_vec3d->j+relative_k*in_up_vec3d->k;
         float horizontal=relative.i*left.i+relative_j*left.j+relative_k*left.k;
         m_distance_to_first_sheet-=along;
-        if(m_distance_to_first_sheet<near_distance)
+        if(m_distance_to_first_sheet<near_z)
         {
-            float count=(float)ceil((near_distance-m_distance_to_first_sheet)/atmosphere->sheet_spacing);
+            float count=(float)ceil((near_z-m_distance_to_first_sheet)/atmosphere->sheet_spacing);
             m_distance_to_first_sheet+=count*atmosphere->sheet_spacing;
             m_starting_sheet_attribute_index=(m_starting_sheet_attribute_index+(long)((double)count+0.000001))%100;
         }
-        else if(m_distance_to_first_sheet>near_distance+atmosphere->sheet_spacing)
+        else if(m_distance_to_first_sheet>near_z+atmosphere->sheet_spacing)
         {
-            float count=(float)floor((m_distance_to_first_sheet-near_distance)/atmosphere->sheet_spacing);
+            float count=(float)floor((m_distance_to_first_sheet-near_z)/atmosphere->sheet_spacing);
             m_distance_to_first_sheet-=count*atmosphere->sheet_spacing;
             m_starting_sheet_attribute_index=(m_starting_sheet_attribute_index-(long)((double)count+0.000001))%100;
         }
@@ -317,12 +317,12 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
             first_sheet=0;
         else
             first_sheet=(unsigned long)(float)ceil((m_closest_fog_z-m_distance_to_first_sheet)/atmosphere->sheet_spacing);
-        if(!(near_distance>m_closest_fog_z)) near_distance=m_closest_fog_z;
+        if(!(near_z>m_closest_fog_z)) near_z=m_closest_fog_z;
         float fade;
-        if((first_sheet*atmosphere->sheet_spacing+m_distance_to_first_sheet-near_distance)/atmosphere->sheet_spacing>1.0f)
+        if((first_sheet*atmosphere->sheet_spacing+m_distance_to_first_sheet-near_z)/atmosphere->sheet_spacing>1.0f)
             fade=1.0f;
         else
-            fade=(first_sheet*atmosphere->sheet_spacing+m_distance_to_first_sheet-near_distance)/atmosphere->sheet_spacing;
+            fade=(first_sheet*atmosphere->sheet_spacing+m_distance_to_first_sheet-near_z)/atmosphere->sheet_spacing;
         float last_fade=1.0f-fade;
         real_vector4d scratch;
         patchy_fog_set_vector(32,patchy_fog_vector_set(inverse_projection._33,inverse_projection._34,inverse_projection._43,inverse_projection._44),&scratch);
@@ -340,13 +340,13 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
                 decay,
                 atmosphere->texture_scale, atmosphere->sheet_spacing),
             &scratch);
-        real_vector4d camera={point->x,point->y,point->z,1.0f};
+        real_vector4d camera={in_eye_point3d->x,in_eye_point3d->y,in_eye_point3d->z,1.0f};
         patchy_fog_set_constant(35,&camera);
         real_vector4d screen;
-        screen.i=(((float)(viewport->x0+viewport->x1)+1.0f)*0.5f)/(float)surface->x1;
-        screen.j=(((float)(viewport->y0+viewport->y1)+1.0f)*0.5f)/(float)surface->y1;
-        screen.k=((float)(viewport->x1-viewport->x0)*0.5f)/(float)surface->x1;
-        screen.l=((float)(viewport->y1-viewport->y0)*-0.5f)/(float)surface->y1;
+        screen.i=(((float)(in_window_pixel_bounds->x0+in_window_pixel_bounds->x1)+1.0f)*0.5f)/(float)in_screen_pixel_bounds->x1;
+        screen.j=(((float)(in_window_pixel_bounds->y0+in_window_pixel_bounds->y1)+1.0f)*0.5f)/(float)in_screen_pixel_bounds->y1;
+        screen.k=((float)(in_window_pixel_bounds->x1-in_window_pixel_bounds->x0)*0.5f)/(float)in_screen_pixel_bounds->x1;
+        screen.l=((float)(in_window_pixel_bounds->y1-in_window_pixel_bounds->y0)*-0.5f)/(float)in_screen_pixel_bounds->y1;
         patchy_fog_set_constant(36,&screen);
         const s_weighted_atmosphere_parameters *parameters=&c_atmosphere_fog_interface::m_default_parameters;
         XMVECTOR near_opacity=patchy_fog_vector_scale(patchy_fog_vector_set(fade,1.0f,1.0f,1.0f),parameters->patchy_fog_density);
@@ -393,8 +393,8 @@ void c_patchy_fog::render_patchy_fog(const real_point3d *point, const real_vecto
         vertices[2]=patchy_fog_vector_transform(patchy_fog_vector_set(1.0f,-1.0f,z,1.0f),inverse_combined);
         vertices[3]=patchy_fog_vector_transform(patchy_fog_vector_set(1.0f,1.0f,z,1.0f),inverse_combined);
         c_rasterizer::get_device()->DrawPrimitiveUP(g_primitive_types[c_rasterizer_index_buffer::_primitive_type_quad_list],1,vertices,16);
-        m_data.position=*point;
-        m_data.forward=*forward;
-        m_data.left=*up;
+        m_data.position=*in_eye_point3d;
+        m_data.forward=*in_forward_vec3d;
+        m_data.left=*in_up_vec3d;
     }
 }

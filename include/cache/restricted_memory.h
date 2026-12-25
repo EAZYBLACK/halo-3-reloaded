@@ -26,7 +26,7 @@ class c_restricted_memory_callbacks
 {
 public:
     virtual unsigned int filter_size_request(unsigned int size);
-    virtual long filter_base_offset(long offset);
+    virtual long filter_base_offset(long base_offset);
     virtual void handle_allocation(const c_restricted_memory *memory, const char *name,
         const char *type, long member_index, void *address, unsigned int size);
     virtual void handle_release(const c_restricted_memory *memory, long member_index,
@@ -211,10 +211,10 @@ private:
     friend unsigned long _internal_halt_render_thread_and_lock_resources(const char *file, long line);
     friend void restricted_region_handle_gamestate_load();
     void uninitialize();
-    void *internal_lock_mirror(bool wait);
-    void unlock_mirror_internal(bool clear);
+    void *internal_lock_mirror(bool wait_for_mirror);
+    void unlock_mirror_internal(bool clear_user_addresses);
     void clear_user_addresses_internal();
-    void set_user_addresses_internal(unsigned char *address);
+    void set_user_addresses_internal(unsigned char *base_address);
 
     struct s_mirror_slot
     {

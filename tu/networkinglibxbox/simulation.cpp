@@ -353,9 +353,9 @@ static __forceinline bool simulation_world_exists(const c_simulation_world *worl
 {
     return world->m_world_type != 0;
 }
-static __forceinline void simulation_world_iterator_begin(s_simulation_world_view_iterator *iterator, unsigned int mask)
+static __forceinline void simulation_world_iterator_begin(s_simulation_world_view_iterator *iterator, unsigned int view_type_mask)
 {
-    iterator->view_type_mask = mask;
+    iterator->view_type_mask = view_type_mask;
     iterator->next_world_view_index = 0;
 }
 static __forceinline c_simulation_view *simulation_world_get_view_by_channel(c_simulation_world *world, c_network_channel *channel)
@@ -619,7 +619,7 @@ static __forceinline void simulation_remove_view_terminate_catchup(c_simulation_
     if (view->m_synchronous_catchup_buffer_offset != -1) {
         view->m_synchronous_catchup_buffer_offset = -1;
         view->m_synchronous_catchup_stage = 0;
-        view->m_catchup_start = -1;
+        view->m_synchronous_catchup_start_update = -1;
         view->m_synchronous_catchup_time_of_last_activity = -1;
     }
 }
@@ -651,9 +651,9 @@ static __forceinline void simulation_remove_view_memory_delete(c_simulation_view
 }
 
 // @address 0x3b5c20 ?simulation_notify_channel_closure@@YAXPAX@Z
-void simulation_notify_channel_closure(void *channel)
+void simulation_notify_channel_closure(void *simulation_context)
 {
-    c_simulation_view *view = (c_simulation_view *)channel;
+    c_simulation_view *view = (c_simulation_view *)simulation_context;
     view->notify_closed();
 }
 
@@ -673,7 +673,7 @@ void simulation_remove_view_from_world(c_simulation_view *view)
 }
 
 // @address 0x3b5c58 simulation_add_view_to_world
-void simulation_add_view_to_world(int view_type, const unsigned char *machine_identifier, long machine_index, const char *name)
+void simulation_add_view_to_world(int view_type, const unsigned char *remote_machine_identifier, long remote_machine_index, const char *remote_machine_name)
 {
     struct { c_simulation_distributed_view *distributed; c_simulation_view *view; } allocation;
     int view_datum_index;
@@ -683,8 +683,8 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
         view->m_view_type = view_type;
         view->m_view_datum_index = view_datum_index;
         view->m_distributed_view = allocation.distributed;
-        memcpy(&view->m_remote_machine_identifier, machine_identifier, sizeof(view->m_remote_machine_identifier));
-        view->m_remote_machine_index = machine_index;
+        memcpy(&view->m_remote_machine_identifier, remote_machine_identifier, sizeof(view->m_remote_machine_identifier));
+        view->m_remote_machine_index = remote_machine_index;
         view->m_world = 0;
         view->m_world_view_index = -1;
         view->m_observer = 0;
@@ -694,23 +694,23 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
         view->m_establishment_identifier = -1;
         view->m_remote_establishment_mode = 0;
         view->m_remote_establishment_identifier = -1;
-        view->m_synchronous_catchup_attempts = 0;
+        view->m_synchronous_catchup_attempt_count = 0;
         view->m_synchronous_catchup_buffer_offset = -1;
-        view->m_catchup_start = -1;
+        view->m_synchronous_catchup_start_update = -1;
         view->m_synchronous_catchup_time_of_last_activity = -1;
-        view->m_catchup_finish_time = -1;
+        view->m_synchronous_catchup_finish_time = -1;
         view->m_synchronous_catchup_stage = 0;
         view->m_channel = 0;
         view->m_channel_connection_identifier = -1;
-        view->m_active = 0;
+        view->m_simulation_active = 0;
         if ((unsigned int)(1 << view_type & 20) != 0) {
-            view->m_acknowledged_player_mask = 0;
+            view->m_simulation_player_acknowledged_mask = 0;
         }
         if (view_type == 2) {
-            view->m_synchronous_action_number = -1;
-            view->m_synchronous_update_number = -1;
+            view->m_synchronous_received_action_number = -1;
+            view->m_synchronous_acknowledged_update_number = -1;
         } else if (view_type == 1) {
-            view->m_synchronous_received_action_number = 0;
+            view->m_synchronous_next_action_number = 0;
         }
         c_simulation_world *world = g_simulation_globals.world;
         c_simulation_view **view_slot = world->m_views;
@@ -730,7 +730,7 @@ void simulation_add_view_to_world(int view_type, const unsigned char *machine_id
 }
 
 // @address 0x3b5eb8 simulation_get_machine_active_in_game
-extern "C" bool simulation_get_machine_active_in_game(const s_machine_identifier *machine)
+extern "C" bool simulation_get_machine_active_in_game(const s_machine_identifier *machine_identifier)
 {
     bool active = false;
     if (g_simulation_globals.initialized) {
@@ -738,14 +738,14 @@ extern "C" bool simulation_get_machine_active_in_game(const s_machine_identifier
         if (world->exists()) {
             s_machine_identifier local_machine;
             world->get_machine_identifier(&local_machine);
-            if (memcmp(machine, &local_machine, sizeof(local_machine)) == 0
+            if (memcmp(machine_identifier, &local_machine, sizeof(local_machine)) == 0
 #if !defined(_XBOX) || defined(__clang__)
-                || (world->is_authority() && port_is_virtual_bot_machine_id(machine))
+                || (world->is_authority() && port_is_virtual_bot_machine_id(machine_identifier))
 #endif
                 )
                 active = true;
             else {
-                c_simulation_view *client = ((c_simulation_world *)g_simulation_globals.world)->get_client_view_by_machine_identifier(machine);
+                c_simulation_view *client = ((c_simulation_world *)g_simulation_globals.world)->get_client_view_by_machine_identifier(machine_identifier);
                 if (client) active = client->active();
             }
         }
@@ -796,9 +796,9 @@ static __forceinline void simulation_clear_errors()
 }
 
 // @address 0x3b5628 ?simulation_initialize_for_saved_game@@YAXJ@Z
-void simulation_initialize_for_saved_game(long flags)
+void simulation_initialize_for_saved_game(long game_state_proc_flags)
 {
-  if (flags & 2) {
+  if (game_state_proc_flags & 2) {
     if (network_life_cycle_globals_get()->manager.get_current_state() == _life_cycle_state_in_game)
       network_life_cycle_globals_get()->in_game.get_flags().bits |= 2;
     network_life_cycle_end();
@@ -868,7 +868,7 @@ void simulation_initialize_for_saved_game(long flags)
   simulation_campaign_state_host_reload_loaded();
 #endif
   ((c_simulation_world *)g_simulation_globals.world)->delete_all_players();
-  ((c_simulation_watcher *)g_simulation_globals.watcher)->handle_new_gamestate(flags);
+  ((c_simulation_watcher *)g_simulation_globals.watcher)->handle_new_gamestate(game_state_proc_flags);
   ((c_simulation_world *)g_simulation_globals.world)->recreate_players((e_game_simulation_type)simulation_game_simulation_type_get());
   if (game_is_playback())
     players_rebuild_user_mapping(1);
@@ -877,7 +877,7 @@ void simulation_initialize_for_saved_game(long flags)
 
 
 // @address 0x3b5fa8 simulation_film_retrieve_updates
-extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, long *updates_read)
+extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates_to_read, long *updates_read_out)
 {
   bool success = true;
   long update_count = 0;
@@ -888,8 +888,8 @@ extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, 
     if (queued_updates == 0 && update_limit < 1)
       update_limit = 1;
   }
-  if (update_limit > maximum_updates)
-    update_limit = maximum_updates;
+  if (update_limit > maximum_updates_to_read)
+    update_limit = maximum_updates_to_read;
   do {
     long queued_updates;
     simulation_world_time_get_available((c_simulation_world *)g_simulation_globals.world, 0, &queued_updates);
@@ -934,21 +934,21 @@ extern "C" unsigned char simulation_film_retrieve_updates(long maximum_updates, 
       success = 0;
     }
   } while (success && update_count < 30);
-  *updates_read = update_count;
+  *updates_read_out = update_count;
   return success;
 }
 
 // @address 0x3b61d0 ?simulation_abort_immediate@@YAXW4e_simulation_abort_reason@@@Z
-void simulation_abort_immediate(e_simulation_abort_reason reason)
+void simulation_abort_immediate(e_simulation_abort_reason abort_reason)
 {
     if (simulation_world_exists(g_simulation_globals.world) && !g_simulation_globals.simulation_aborted) {
         g_simulation_globals.simulation_aborted = true;
-        g_simulation_globals.simulation_aborted_reason = reason;
+        g_simulation_globals.simulation_aborted_reason = abort_reason;
         g_simulation_globals.simulation_aborted_timestamp = network_time_get();
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
 #if !defined(_XBOX) || defined(__clang__)
         const game_globals_storage *game = tls_game_globals();
-        PD_EVENT(PD_FAILURE, 1, reason, world->m_world_type, world->m_world_state);
+        PD_EVENT(PD_FAILURE, 1, abort_reason, world->m_world_type, world->m_world_state);
         if (game && game->options.game_mode == 1 &&
             (world->m_world_type == _simulation_world_type_synchronous_authority ||
                 world->m_world_type == _simulation_world_type_synchronous_client ||
@@ -957,7 +957,7 @@ void simulation_abort_immediate(e_simulation_abort_reason reason)
             char text[256];
             csnzprintf(text, sizeof(text),
                 "port: campaign: simulation abort reason=%d world=%ld state=%d map=%d update=%ld network_ms=%lu\n",
-                (int)reason, world->m_world_type, (int)world->m_world_state, (int)game->options.map_id,
+                (int)abort_reason, world->m_world_type, (int)world->m_world_state, (int)game->options.map_id,
                 world->m_next_update_number, g_simulation_globals.simulation_aborted_timestamp);
             port_write_error(text);
         }
@@ -969,7 +969,7 @@ void simulation_abort_immediate(e_simulation_abort_reason reason)
     }
 }
 
-static __forceinline void simulation_get_game_description(c_static_string<260> *description)
+static __forceinline void simulation_get_game_description(c_static_string<260> *game_description)
 {
     const game_options *options = &tls_game_globals()->options;
     const char *scenario_path = options->scenario_path;
@@ -978,7 +978,7 @@ static __forceinline void simulation_get_game_description(c_static_string<260> *
     char short_name[8];
     strncpy(short_name, scenario_name, sizeof(short_name));
     short_name[sizeof(short_name) - 1] = 0;
-    description->print("%s_%08X", short_name, options->game_instance >> 32);
+    game_description->print("%s_%08X", short_name, options->game_instance >> 32);
 }
 static __forceinline bool simulation_saved_film_write_open(const char *description, const game_options *options)
 {
@@ -1112,12 +1112,12 @@ static __forceinline float simulation_range_fraction(float value, const s_simula
 }
 
 // @address 0x3b68d0 simulation_format_player_netdebug_data
-bool simulation_format_player_netdebug_data(long index, const s_simulation_player_netdebug_data *statistics, long *result)
+bool simulation_format_player_netdebug_data(long player_index, const s_simulation_player_netdebug_data *netdebug_data, long *filled_bar_count)
 {
     bool valid = false;
     long maximum_value = g_network_configuration.netdebug_bar_maximum_count;
     long value = maximum_value;
-    if (statistics->client_rtt_msec != 0 && g_simulation_globals.simulation_in_online_networked_session != 0) {
+    if (netdebug_data->client_rtt_msec != 0 && g_simulation_globals.simulation_in_online_networked_session != 0) {
         valid = true;
     }
     for (unsigned long metric = 0; metric < 4; ++metric) {
@@ -1125,17 +1125,17 @@ bool simulation_format_player_netdebug_data(long index, const s_simulation_playe
         float measured;
         switch (metric) {
         case 0:
-            measured = (float)statistics->client_rtt_msec;
+            measured = (float)netdebug_data->client_rtt_msec;
             break;
         case 1:
-            measured = (float)statistics->client_packet_rate * 0.1f;
+            measured = (float)netdebug_data->client_packet_rate * 0.1f;
             break;
         case 2:
-            measured = (float)statistics->client_bandwidth_bps * 0.1f;
+            measured = (float)netdebug_data->client_bandwidth_bps * 0.1f;
             measured *= 1024.0f;
             break;
         case 3:
-            measured = (float)statistics->client_packet_loss;
+            measured = (float)netdebug_data->client_packet_loss;
             break;
         default:
             // match: 0x3b68d0: unreachable hint omits dead branch check
@@ -1147,7 +1147,7 @@ bool simulation_format_player_netdebug_data(long index, const s_simulation_playe
             value = candidate;
         }
     }
-    *result = value;
+    *filled_bar_count = value;
     return valid;
 }
 
@@ -1195,7 +1195,7 @@ static __forceinline bool simulation_async_usable()
 }
 
 // @address 0xb4100 saved_film_history_update_before_simulation_update
-extern "C" void saved_film_history_update_before_simulation_update(bool force)
+extern "C" void saved_film_history_update_before_simulation_update(bool disable_adding_history_records)
 {
   bool success = false;
   game_globals_storage *game_globals = tls_game_globals();
@@ -1222,7 +1222,7 @@ extern "C" void saved_film_history_update_before_simulation_update(bool force)
     if (found != -1)
       exists = true;
   }
-  if (!exists && !force && cooperative) {
+  if (!exists && !disable_adding_history_records && cooperative) {
     if (!saved_film_history_globals.history_buffer)
       saved_film_history_globals.history_buffer = saved_film_history_buffer_acquire();
 #if !defined(_XBOX) || defined(__clang__)
@@ -1289,12 +1289,12 @@ static __forceinline void simulation_watcher_describe_status(char *buffer, long 
 }
 
 // Describing an initialized simulation delegates to its watcher.
-static __forceinline void simulation_describe_status(char *buffer, long length)
+static __forceinline void simulation_describe_status(char *buffer, long buffer_length)
 {
   if (g_simulation_globals.initialized)
-    simulation_watcher_describe_status(buffer, length);
+    simulation_watcher_describe_status(buffer, buffer_length);
   else
-    csstrnzcpy(buffer, "", length);
+    csstrnzcpy(buffer, "", buffer_length);
 }
 
 // @address 0xa6b40 ?simulation_update@@YAXXZ
@@ -1628,7 +1628,7 @@ static __forceinline bool simulation_update_flags_test(short flags, long bit)
     return (flags & (1 << bit)) != 0;
 }
 // @address 0xb3e78 simulation_build_update
-extern "C" void simulation_build_update(bool in_progress, struct simulation_update *update, s_simulation_update_metadata *metadata)
+extern "C" void simulation_build_update(bool build_for_simulation_in_progress, struct simulation_update *update, s_simulation_update_metadata *metadata)
 {
     memset(update, 0, sizeof(struct simulation_update));
     memset(metadata, 0, sizeof(s_simulation_update_metadata));
@@ -1636,7 +1636,7 @@ extern "C" void simulation_build_update(bool in_progress, struct simulation_upda
     if (saved_film_manager_snippets_available() && saved_film_manager_get_snippet_state() != _saved_film_snippet_state_none)
         recording = true;
     saved_film_history_update_before_simulation_update(recording);
-    simulation_build_update_get_world()->build_update(in_progress, update, metadata);
+    simulation_build_update_get_world()->build_update(build_for_simulation_in_progress, update, metadata);
     long world_type = simulation_build_update_get_world()->m_world_type;
     if ((!simulation_world_type_is_client(world_type) || simulation_world_type_is_networked(world_type))
         && (!simulation_world_type_is_playback(world_type) || simulation_world_type_is_networked(world_type))
@@ -1686,7 +1686,7 @@ extern "C" void simulation_build_update(bool in_progress, struct simulation_upda
                      mismatch | role);
             // A distributed client sees only a subset. Compare the same pre-update phase on
             // synchronous peers only, and never consider this diagnostic a determinism failure.
-            if (in_progress && (world_type == _simulation_world_type_synchronous_authority ||
+            if (build_for_simulation_in_progress && (world_type == _simulation_world_type_synchronous_authority ||
                                 world_type == _simulation_world_type_synchronous_client)) {
                 s_port_diag_world state;
                 c_object_iterator<object_datum> objects;

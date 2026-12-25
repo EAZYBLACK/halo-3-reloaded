@@ -27,11 +27,11 @@ public:
 struct c_fallback_optional_cache_backend : public c_optional_cache_backend
 {
     c_fallback_optional_cache_backend(memory_stage stage) : m_allocation(stage), m_memory_pool(NULL) {}
-    virtual void initialize(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *user_memory_configurations);
+    virtual void initialize(e_map_memory_configuration map_configuration, s_optional_cache_user_memory_configuration *user_memory_configurations);
     virtual void dispose();
     virtual void *try_to_allocate(
-        long index, long allocation_parameter, long allocation_size, c_optional_cache_user_callback *listener);
-    virtual void deallocate(long index, void *buffer);
+        long index, long priority, long allocation_size, c_optional_cache_user_callback *listener);
+    virtual void deallocate(long index, void *pointer);
 
     c_physical_memory_allocation m_allocation;
     s_memory_pool *m_memory_pool;

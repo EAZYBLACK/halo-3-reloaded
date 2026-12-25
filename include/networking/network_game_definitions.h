@@ -9,14 +9,14 @@ class c_bitstream;
 struct s_network_squad_status_data;
 struct s_queried_player_hopper_statistics;
 
-bool network_session_qos_status_decode_from_block(long block_size, void const * block, struct s_network_squad_status_data * status_data_out);
+bool network_session_qos_status_decode_from_block(long block_size, void const * block_data, struct s_network_squad_status_data * status_data_out);
 bool player_configuration_client_hopper_stats_decode(c_bitstream *packet, s_queried_player_hopper_statistics *statistics);
 void squad_status_encode(c_bitstream *packet, const s_network_squad_status_data *status_data);
 bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *status_data);
 
 struct s_game_results_player_data;
 
-extern "C" void game_results_decode_player_data(c_bitstream *packet, s_game_results_player_data *player);
+extern "C" void game_results_decode_player_data(c_bitstream *bitstream, s_game_results_player_data *player_data);
 
 struct s_network_game_definitions_client_configuration;
 struct s_player_configuration_from_client;
@@ -24,11 +24,11 @@ struct s_player_configuration_from_host;
 
 void player_configuration_host_encode(c_bitstream *packet, const s_player_configuration_from_host *player_configuration_from_host,
     e_player_configuration_encoding_type encoding_type);
-bool player_configuration_host_decode(c_bitstream *packet, s_player_configuration_from_host *from_host, e_player_configuration_encoding_type encoding_type);
-bool player_configuration_client_decode( c_bitstream *packet, s_player_configuration_from_client *from_client,
+bool player_configuration_host_decode(c_bitstream *packet, s_player_configuration_from_host *player_from_host, e_player_configuration_encoding_type encoding_type);
+bool player_configuration_client_decode( c_bitstream *packet, s_player_configuration_from_client *player_from_client,
     e_player_configuration_encoding_type encoding_type);
 extern "C" void player_configuration_client_encode(c_bitstream *packet,
-    const s_network_game_definitions_client_configuration *player_configuration_from_client,
+    const s_network_game_definitions_client_configuration *player_from_client,
     e_player_configuration_encoding_type encoding_type);
 
 struct s_player_appearance;

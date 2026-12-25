@@ -46,9 +46,9 @@ float global_slip_surface_maximum_k_get(void)
     return g_physics_constants->slip_surface_maximum_k;
 }
 
-void __tls_set_g_player_effect_globals_allocator(void *allocator)
+void __tls_set_g_player_effect_globals_allocator(void *new_address)
 {
-    g_player_effect_globals = (s_player_effect_globals *)allocator;
+    g_player_effect_globals = (s_player_effect_globals *)new_address;
 }
 
 // @address 0x236eb0 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_physics_constants_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z

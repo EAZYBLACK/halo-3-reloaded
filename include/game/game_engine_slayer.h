@@ -200,9 +200,9 @@ public:
     virtual bool initialize_for_new_map() const;
     virtual void dispose_from_old_map() const;
     virtual void apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const;
-    virtual void player_killed_player(long killer, long dead_unit, long victim, bool betrayal,
-        c_flags<e_game_engine_kill_flags, long, 24> flags, long spree) const;
-    virtual void player_assisted_with_kill(long player_index) const;
+    virtual void player_killed_player(long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire,
+        c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count) const;
+    virtual void player_assisted_with_kill(long assisting_player_index) const;
     virtual bool test_flag(long flag) const;
     virtual e_simulation_entity_type get_simulation_entity_type() const;
     virtual void build_simulation_baseline(long state_data_size, void *state_data) const;

@@ -21,9 +21,9 @@ public:
     }
 
     // March 82ed0680.
-    __forceinline bool operator==(const c_hint_ref &other) const
+    __forceinline bool operator==(const c_hint_ref &other_ref) const
     {
-        return m_structure_index == other.m_structure_index && hint_index == other.hint_index;
+        return m_structure_index == other_ref.m_structure_index && hint_index == other_ref.hint_index;
     }
 
     // March 82f1d160.
@@ -40,9 +40,9 @@ public:
     struct pathfinding_hint_data *get_hint();
 
     // March 82f619c8.
-    __forceinline void set(short bsp_index, short index)
+    __forceinline void set(short structure_index, short index)
     {
-        m_structure_index = bsp_index;
+        m_structure_index = structure_index;
         hint_index = index;
     }
 };

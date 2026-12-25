@@ -27,7 +27,7 @@
 #include "tag_files/string_ids.h"
 
 // @address 0xfe9c8 ?compute_function_value@c_vehicle_type_human_plane@@QAA_NJJPAMPA_N@Z
-bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long function, float *value, bool *)
+bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long function, float *magnitude, bool *)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_human_plane_definition *definition = (const s_vehicle_human_plane_definition *)
@@ -36,19 +36,19 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
     switch (function) {
     case _string_id_hover:
         if (definition->rise.maximum_forward_speed > 0.0001f)
-            *value = m_rise / definition->rise.maximum_forward_speed;
+            *magnitude = m_rise / definition->rise.maximum_forward_speed;
         break;
     case _string_id_turn_absolute: {
         real_vector3d velocities;
         object_get_localized_velocities(vehicle_index, 0, &velocities, 0, 0);
         float xx = velocities.i * velocities.i;
         float yy = velocities.j * velocities.j;
-        *value = sqrtf(xx + yy + velocities.k * velocities.k) * 0.63661975f;
+        *magnitude = sqrtf(xx + yy + velocities.k * velocities.k) * 0.63661975f;
         break;
     }
     case _string_id_thrust:
         if (definition->speed.maximum_forward_speed > 0.0001f)
-            *value = m_speed / definition->speed.maximum_forward_speed;
+            *magnitude = m_speed / definition->speed.maximum_forward_speed;
         break;
     case _string_id_engine_rpm: {
         float max_high;
@@ -122,9 +122,9 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
                 else
                     max_abc = fabsf(m_rise);
             }
-            *value = max_abc / max_limit;
-            float clamped = PIN(*value, 0.0f, 1.0f);
-            *value = clamped;
+            *magnitude = max_abc / max_limit;
+            float clamped = PIN(*magnitude, 0.0f, 1.0f);
+            *magnitude = clamped;
         }
         break;
     }
@@ -132,8 +132,8 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
         result = false;
         break;
     }
-    float clamped = PIN(*value, 0.0f, 1.0f);
-    *value = clamped;
+    float clamped = PIN(*magnitude, 0.0f, 1.0f);
+    *magnitude = clamped;
     return result;
 }
 extern "C" {
@@ -347,7 +347,7 @@ static __forceinline void vehicle_type_human_plane_create_effect(
     effect_new_from_creation_data(&creation_data);
 }
 // @address 0x103230 vehicle_create_ground_effects
-extern "C" void vehicle_create_ground_effects(long vehicle_index, float first_scale, float second_scale)
+extern "C" void vehicle_create_ground_effects(long vehicle_index, float hover_fraction, float speed_fraction)
 {
     object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, 2);
     const vehicle_definition *tag_definition =
@@ -367,7 +367,7 @@ extern "C" void vehicle_create_ground_effects(long vehicle_index, float first_sc
                 real_vector3d random_direction;
                 _random_vector_in_cone3d(get_local_random_seed_address(), 0, "..\\units\\vehicle_utilities.cpp", 0x252,
                     &marker->matrix.forward, 0.0f, 0.2617994f, &random_direction);
-                float magnitude = marker_index < first_count ? first_scale : second_scale;
+                float magnitude = marker_index < first_count ? hover_fraction : speed_fraction;
                 float lateral_direction = random_direction.j;
                 float speed = magnitude * 6.0f + 2.0f;
                 real_vector3d velocity;

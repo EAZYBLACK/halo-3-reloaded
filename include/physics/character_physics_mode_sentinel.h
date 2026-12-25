@@ -13,11 +13,11 @@ class c_character_physics_mode_sentinel_datum
 {
 public:
     // March 82c3c788: no locals; clear the accumulated translation before position.
-    __forceinline void initialize(bool climbing, const real_point3d *position)
+    __forceinline void initialize(bool climbing, const real_point3d *sentinel_physics_position)
     {
         extern const real_vector3d *global_zero_vector3d;
         m_accumulated_sentinel_physics_translation = *global_zero_vector3d;
-        m_sentinel_physics_position = *position;
+        m_sentinel_physics_position = *sentinel_physics_position;
         m_accumulated_sentinel_physics_translation_flag = false;
         m_sentinel_velocity = *global_zero_vector3d;
         m_climbing = climbing;
@@ -25,24 +25,24 @@ public:
     }
     void dispose(long object_index);
     void update(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input);
-    __forceinline void move(s_character_physics_move_output_datum *output, const s_character_physics_move_input_datum *input)
+    __forceinline void move(s_character_physics_move_output_datum *physics_output, const s_character_physics_move_input_datum *physics_input)
     {
-        m_sentinel_physics_position = input->sentinel_physics_position;
+        m_sentinel_physics_position = physics_input->sentinel_physics_position;
     }
-    __forceinline void update_animation(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input)
+    __forceinline void update_animation(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input)
     {
         if (is_climbing())
         {
-            if (input->throttle.k < 0.0f)
-                output->animation_state = (s_character_physics_update_output_datum::e_animation_state)11;
-            else if (input->throttle.k > 0.0f)
-                output->animation_state = (s_character_physics_update_output_datum::e_animation_state)10;
+            if (physics_input->throttle.k < 0.0f)
+                physics_output->animation_state = (s_character_physics_update_output_datum::e_animation_state)11;
+            else if (physics_input->throttle.k > 0.0f)
+                physics_output->animation_state = (s_character_physics_update_output_datum::e_animation_state)10;
             else
-                output->animation_state = (s_character_physics_update_output_datum::e_animation_state)1;
+                physics_output->animation_state = (s_character_physics_update_output_datum::e_animation_state)1;
         }
     }
     // March 82c3d0c0.
-    __forceinline void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input) {}
+    __forceinline void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *physics_input) {}
     // March 82c3d0f8.
     __forceinline void set_accumulated_sentinel_physics_translation(const real_vector3d *translation)
     {

@@ -50,35 +50,35 @@ public:
         parameter->initialized = true;
     }
 
-    __forceinline long get_update_size(long type)
+    __forceinline long get_update_size(long session_parameter_type)
     {
         long result = 0;
-        s_parameter_type *parameter = &m_session_parameter_types[type];
+        s_parameter_type *parameter = &m_session_parameter_types[session_parameter_type];
         result = parameter->update_size;
         return result;
     }
-    __forceinline void encode_update(long type, c_bitstream *stream, const void *data, long size)
+    __forceinline void encode_update(long session_parameter_type, c_bitstream *bitstream, const void *update_message, long update_size)
     {
-        m_session_parameter_types[type].update_encode(stream, data, size);
+        m_session_parameter_types[session_parameter_type].update_encode(bitstream, update_message, update_size);
     }
-    __forceinline void encode_change_request(long type, c_bitstream *stream, const void *data, long size)
+    __forceinline void encode_change_request(long session_parameter_type, c_bitstream *bitstream, const void *change_request_message, long change_request_size)
     {
-        m_session_parameter_types[type].change_request_encode(stream, data, size);
+        m_session_parameter_types[session_parameter_type].change_request_encode(bitstream, change_request_message, change_request_size);
     }
-    __forceinline bool decode_update(long type, c_bitstream *stream, void *data, long size)
+    __forceinline bool decode_update(long session_parameter_type, c_bitstream *bitstream, void *update_message, long update_size)
     {
         bool result = false;
-        s_parameter_type *parameter = &m_session_parameter_types[type];
-        result = parameter->update_decode(stream, data, size);
+        s_parameter_type *parameter = &m_session_parameter_types[session_parameter_type];
+        result = parameter->update_decode(bitstream, update_message, update_size);
         return result;
     }
-    __forceinline long get_change_request_size(long type)
+    __forceinline long get_change_request_size(long session_parameter_type)
     {
-        return m_session_parameter_types[type].change_request_size;
+        return m_session_parameter_types[session_parameter_type].change_request_size;
     }
-    __forceinline bool decode_change_request(long type, c_bitstream *stream, void *data, long size)
+    __forceinline bool decode_change_request(long session_parameter_type, c_bitstream *bitstream, void *change_request_message, long change_request_size)
     {
-        return m_session_parameter_types[type].change_request_decode(stream, data, size);
+        return m_session_parameter_types[session_parameter_type].change_request_decode(bitstream, change_request_message, change_request_size);
     }
 
 private:

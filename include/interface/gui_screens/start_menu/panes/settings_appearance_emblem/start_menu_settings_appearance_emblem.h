@@ -16,7 +16,7 @@ public:
     virtual void post_initialize();
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual void update(unsigned long current_milliseconds);
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return false; }

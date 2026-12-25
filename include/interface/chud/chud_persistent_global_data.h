@@ -28,20 +28,20 @@ public:
     enum { k_maximum_noisemaker_zones = 8 };
 
     __forceinline void initialize();
-    __forceinline void reset_for_new_tick(long tick_index);
+    __forceinline void reset_for_new_tick(long new_tick_index);
     __forceinline void add_noisemaker_zone(long datum_index, const real_point3d *position, float blip_radius, float flash_radius, long blip_count);
     long get_zone_index(long datum_index);
-    long sensor_get_noisemaker_zone(const real_point3d *point, bool use_flash_radius);
-    void noisemaker_zone_calculate_blip(long zone_index, long blip_index, real_point3d *point);
+    long sensor_get_noisemaker_zone(const real_point3d *sensor_origin, bool use_flash_radius);
+    void noisemaker_zone_calculate_blip(long zone_index, long blip_index, real_point3d *blip_position);
     void noisemaker_zone_make_fake_directional_damage(long user_index, long zone_index, c_chud_directional_damage *directional_damage);
 
     s_noisemaker_zone m_noisemaker_zones[k_maximum_noisemaker_zones];
     long m_last_update_tick_index;
 };
 
-__forceinline void c_chud_equipment_effect_manager::reset_for_new_tick(long tick_index)
+__forceinline void c_chud_equipment_effect_manager::reset_for_new_tick(long new_tick_index)
 {
-    m_last_update_tick_index = tick_index;
+    m_last_update_tick_index = new_tick_index;
     for (long zone_index = 0; zone_index < k_maximum_noisemaker_zones; zone_index++)
         m_noisemaker_zones[zone_index].updated_this_tick = false;
 }

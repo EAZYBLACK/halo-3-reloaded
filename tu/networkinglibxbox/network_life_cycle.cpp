@@ -463,39 +463,39 @@ extern "C" bool network_life_cycle_is_squad_host(void)
 }
 
 // 0x3a2908
-void network_life_cycle_get_matchmaking_progress(s_life_cycle_matchmaking_progress *progress)
+void network_life_cycle_get_matchmaking_progress(s_life_cycle_matchmaking_progress *progress_out)
 {
     e_life_cycle_state state = network_life_cycle_current_state();
-    memset(progress, 0, sizeof(*progress));
-    progress->type = 0;
+    memset(progress_out, 0, sizeof(*progress_out));
+    progress_out->type = 0;
     if (g_network_life_cycle_globals.manager.current_state_ready_for_state_transition_or_query()) {
         switch (state) {
         case _life_cycle_state_matchmaking_start:
-            g_network_life_cycle_globals.matchmaking_start.get_progress(progress);
+            g_network_life_cycle_globals.matchmaking_start.get_progress(progress_out);
             break;
         case _life_cycle_state_matchmaking_find_match_client:
-            g_network_life_cycle_globals.matchmaking_find_match_client.get_progress(progress);
+            g_network_life_cycle_globals.matchmaking_find_match_client.get_progress(progress_out);
             break;
         case _life_cycle_state_matchmaking_find_match:
-            g_network_life_cycle_globals.matchmaking_find_match.get_progress(progress);
+            g_network_life_cycle_globals.matchmaking_find_match.get_progress(progress_out);
             break;
         case _life_cycle_state_matchmaking_find_and_assemble_match:
-            g_network_life_cycle_globals.find_and_gather.get_progress(progress);
+            g_network_life_cycle_globals.find_and_gather.get_progress(progress_out);
             break;
         case _life_cycle_state_matchmaking_assemble_match:
-            g_network_life_cycle_globals.assemble.get_progress(progress);
+            g_network_life_cycle_globals.assemble.get_progress(progress_out);
             break;
         case _life_cycle_state_matchmaking_select_host:
-            g_network_life_cycle_globals.matchmaking_select_host.get_progress(progress);
+            g_network_life_cycle_globals.matchmaking_select_host.get_progress(progress_out);
             break;
         case _life_cycle_state_matchmaking_arbitration:
-            g_network_life_cycle_globals.matchmaking_arbitration.get_progress(progress);
+            g_network_life_cycle_globals.matchmaking_arbitration.get_progress(progress_out);
             break;
         case _life_cycle_state_matchmaking_prepare_map:
-            g_network_life_cycle_globals.matchmaking_prepare_map.get_progress(progress);
+            g_network_life_cycle_globals.matchmaking_prepare_map.get_progress(progress_out);
             break;
         case _life_cycle_state_post_match:
-            g_network_life_cycle_globals.post_match.get_progress(progress);
+            g_network_life_cycle_globals.post_match.get_progress(progress_out);
             break;
         }
     }
@@ -560,7 +560,7 @@ extern "C" bool network_life_cycle_can_download_files(void)
 
 
 // 0x3a2d58
-bool network_life_cycle_create_local_squad(e_network_session_class session_class)
+bool network_life_cycle_create_local_squad(e_network_session_class squad_session_class)
 {
     bool result = false;
     c_network_session *session = g_network_life_cycle_globals.manager.get_active_squad_session();
@@ -571,13 +571,13 @@ bool network_life_cycle_create_local_squad(e_network_session_class session_class
     if (session->current_local_state() == 0) {
         c_flags<e_session_creation_flags, unsigned char, 4> creation_flags;
         creation_flags.set(_session_creation_master_bit, true);
-        creation_flags.set(_session_creation_uses_presence_bit, session_class == _network_session_class_xbox_live);
+        creation_flags.set(_session_creation_uses_presence_bit, squad_session_class == _network_session_class_xbox_live);
         s_online_context online_context[2];
         online_context[0].id = 0;
         online_context[0].value = 22;
         online_context[1].id = 1;
         online_context[1].value = 3;
-        if (session->create_host_session(creation_flags, session_class, _transport_platform_xenon, 0, online_context, 2)) {
+        if (session->create_host_session(creation_flags, squad_session_class, _transport_platform_xenon, 0, online_context, 2)) {
             result = true;
             ::network_session_update_properties(session);
         }
@@ -725,7 +725,7 @@ c_network_session_manager *&network_life_cycle_manager_storage()
 }
 
 // @address 0x3b7a78 network_life_cycle_initialize
-extern "C" bool network_life_cycle_initialize(void *observer, void *session_manager, void *squad_session_one, void *squad, void *group)
+extern "C" bool network_life_cycle_initialize(void *observer, void *session_manager, void *squad_session_one, void *squad_session_two, void *group_session)
 {
     s_life_cycle_globals *globals=&g_network_life_cycle_globals;
     for (long index=0; index<18; ++index) globals->manager.m_handlers[index]=0;
@@ -734,12 +734,12 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     globals->manager.m_observer=g_network_observer;
     globals->manager.m_session_manager=g_network_session_manager;
     globals->manager.m_active_squad_session=g_network_sessions;
-    globals->manager.m_target_session=(c_network_session *)squad;
-    globals->manager.m_group_session=(c_network_session *)group;
+    globals->manager.m_target_session=(c_network_session *)squad_session_two;
+    globals->manager.m_group_session=(c_network_session *)group_session;
     globals->manager.m_pending_state_change=false;
-    globals->manager.m_cached_identifier_valid=false;
-    for (long index=0; index<k_transport_secure_identifier_length; ++index) globals->manager.m_cached_identifier.data[index]=0;
-    globals->manager.m_last_game_end_sequence=-1;
+    globals->manager.m_matchmaking_messaging_session_identifier_valid=false;
+    for (long index=0; index<k_transport_secure_identifier_length; ++index) globals->manager.m_matchmaking_messaging_session_identifier.data[index]=0;
+    globals->manager.m_matchmaking_messaging_current_cookie=-1;
     s_life_cycle_globals::initialize_handler(globals,&globals->none,0,0,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->pre_game,1,1,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->start_game,2,1,0,0);

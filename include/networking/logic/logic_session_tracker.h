@@ -7,9 +7,9 @@
 struct s_transport_session_description;
 struct s_session_tracker_globals;
 
-bool network_session_tracker_mark_session_unsuitable(const s_transport_session_description *description,
+bool network_session_tracker_mark_session_unsuitable(const s_transport_session_description *session_description,
     e_network_session_tracker_session_unsuitable_reason reason);
-bool network_session_tracker_mark_session_undesirable(const s_transport_session_description *description,
+bool network_session_tracker_mark_session_undesirable(const s_transport_session_description *session_description,
     e_network_session_tracker_session_undesirable_reason reason);
 
 extern s_session_tracker_globals session_tracker_globals;

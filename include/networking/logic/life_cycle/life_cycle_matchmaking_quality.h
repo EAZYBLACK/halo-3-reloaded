@@ -25,9 +25,9 @@ public:
     void initialize();
     void add_qos_result(const s_transport_session_description *session_description, const s_transport_qos_result *qos_result);
     void submit_to_webstats();
-    __forceinline void set_arbitration_time(unsigned long time) { m_arbitration_time = time; }
-    __forceinline void set_prepare_map_time(unsigned long time) { m_prepare_map_time = time; }
-    __forceinline void set_host_selection_time(unsigned long time) { m_host_selection_time = time; }
+    __forceinline void set_arbitration_time(unsigned long arbitration_time) { m_arbitration_time = arbitration_time; }
+    __forceinline void set_prepare_map_time(unsigned long prepare_map_time) { m_prepare_map_time = prepare_map_time; }
+    __forceinline void set_host_selection_time(unsigned long host_selection_time) { m_host_selection_time = host_selection_time; }
     __forceinline void set_left_host_selection() { m_left_host_selection = true; }
     __forceinline void set_aborted() { m_aborted = true; }
     __forceinline void set_left_arbitration() { m_left_arbitration = true; }
@@ -84,8 +84,8 @@ public:
     c_static_array<s_matchmaking_quality_qos_sample, 400> m_qos_samples;
     long m_session_search_count;
     s_matchmaking_session_search m_session_searches[16];
-    bool hopper_data_valid;
-    s_transport_qos_result hopper_data;
+    bool live_service_qos_result_valid;
+    s_transport_qos_result live_service_qos_result;
     bool nat_type_valid;
     long nat_type;
 };
@@ -98,7 +98,7 @@ typedef char matchmaking_quality_m_left_host_selection_offset[(offsetof(c_matchm
 typedef char matchmaking_quality_in_match_time_offset[(offsetof(c_matchmaking_quality, in_match_time) == 0x9c) ? 1 : -1];
 typedef char matchmaking_quality_m_session_search_count_offset[
     (sizeof(void *) != 4 || ((offsetof(c_matchmaking_quality, m_session_search_count) == 0x64c4))) ? 1 : -1];
-typedef char matchmaking_quality_hopper_data_valid_offset[(sizeof(void *) != 4 || ((offsetof(c_matchmaking_quality, hopper_data_valid) == 0x9848))) ? 1 : -1];
+typedef char matchmaking_quality_live_service_qos_result_valid_offset[(sizeof(void *) != 4 || ((offsetof(c_matchmaking_quality, live_service_qos_result_valid) == 0x9848))) ? 1 : -1];
 
 typedef char matchmaking_quality_qos_count_offset[(offsetof(c_matchmaking_quality, m_qos_sample_count) == 0xc0) ? 1 : -1];
 typedef char matchmaking_quality_qos_samples_offset[(sizeof(void *) != 4 || ((offsetof(c_matchmaking_quality, m_qos_samples) == 0xc4))) ? 1 : -1];

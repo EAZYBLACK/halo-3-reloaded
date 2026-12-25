@@ -51,9 +51,9 @@ public:
     void unlock() { m_button_locked_index = -1; }
     __forceinline void latch() { m_flags |= 1; }
     __forceinline bool latched() const { return (m_flags & 1) != 0; }
-    __forceinline void set_latch_bit(bool latched)
+    __forceinline void set_latch_bit(bool latch)
     {
-        if (latched)
+        if (latch)
             m_flags |= 1;
         else
             m_flags &= ~1;
@@ -61,11 +61,11 @@ public:
     __forceinline bool access_valid() const { return m_button_locked_index == -1 || m_button_locked_index == m_button_accessor_index; }
     signed char access_context() const { return m_button_locked_index; }
     void set_access_context(signed char context) { m_button_locked_index = context; }
-    __forceinline void update(unsigned short milliseconds, unsigned short frames, unsigned char amount)
+    __forceinline void update(unsigned short down_msec, unsigned short down_frames, unsigned char down_amount)
     {
-        m_down_msec = milliseconds;
-        m_down_frames = (unsigned char)frames;
-        m_down_amount = (float)amount / 255.0f;
+        m_down_msec = down_msec;
+        m_down_frames = (unsigned char)down_frames;
+        m_down_amount = (float)down_amount / 255.0f;
         if (!m_down_frames && latched())
             set_latch_bit(false);
     }
@@ -92,7 +92,7 @@ public:
             result = m_down_msec;
         return result;
     }
-    void set_accessor(long action) { m_button_accessor_index = (signed char)action; }
+    void set_accessor(long button_index) { m_button_accessor_index = (signed char)button_index; }
     void lock()
     {
         if (access_valid() && m_button_locked_index != -1)
@@ -155,10 +155,10 @@ struct s_game_input_state
     float lookstick_pitch;
     bool aim_instantaneously;
 
-    c_abstract_button &get_button(long action)
+    c_abstract_button &get_button(long button_index)
     {
-        abstract_gamepad_buttons[button_remap[action]].set_accessor(action);
-        return abstract_gamepad_buttons[button_remap[action]];
+        abstract_gamepad_buttons[button_remap[button_index]].set_accessor(button_index);
+        return abstract_gamepad_buttons[button_remap[button_index]];
     }
 };
 

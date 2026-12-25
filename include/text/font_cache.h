@@ -3,7 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/font_cache.cpp.
 
-void internal_critical_section_leave(long index);
+void internal_critical_section_leave(long critical_section_id);
 void font_cache_delete();
 
 extern "C" void font_cache_new(void);
@@ -26,7 +26,7 @@ extern "C" unsigned long font_cache_compute_hash(void *character_key);
 extern "C" unsigned char font_cache_test_keys_equal(void *first_key, void *second_key);
 extern "C" void font_package_do_work(unsigned char flag, s_font_package_cache_entry *channel);
 extern "C" void font_cache_handle_exit(void);
-extern "C" unsigned char font_package_make_ready(void *data);
+extern "C" unsigned char font_package_make_ready(void *package);
 void font_cache_idle();
 
 // Data defined in tu/blamlibxbox/font_cache.cpp that other units use.

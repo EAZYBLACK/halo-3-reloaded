@@ -16,9 +16,9 @@ static __forceinline float wind_interpolate_component(float p0, float p1, float 
 }
 
 // @address 0x2a7728 uniform_cubic_spline_vector3d
-extern "C" void uniform_cubic_spline_vector3d(float *out, const float *p0, const float *p1, const float *p2, const float *p3, float start, float step, float time)
+extern "C" void uniform_cubic_spline_vector3d(float *result, const float *f0, const float *f1, const float *f2, const float *f3, float start, float step, float time)
 {
-    out[0] = wind_interpolate_component(p0[0], p1[0], p2[0], p3[0], start, step, time);
-    out[1] = wind_interpolate_component(p0[1], p1[1], p2[1], p3[1], start, step, time);
-    out[2] = wind_interpolate_component(p0[2], p1[2], p2[2], p3[2], start, step, time);
+    result[0] = wind_interpolate_component(f0[0], f1[0], f2[0], f3[0], start, step, time);
+    result[1] = wind_interpolate_component(f0[1], f1[1], f2[1], f3[1], start, step, time);
+    result[2] = wind_interpolate_component(f0[2], f1[2], f2[2], f3[2], start, step, time);
 }

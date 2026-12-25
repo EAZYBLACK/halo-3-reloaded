@@ -29,7 +29,7 @@ struct s_user_interface_networking_globals {
     s_transport_secure_identifier remote_session_id;
     s_transport_secure_address remote_host_address;
     s_transport_secure_key remote_session_key;
-    bool show_teams;
+    bool last_known_good_matchmaking_team_setting;
 };
 extern "C" s_user_interface_networking_globals user_interface_networking_globals;
 typedef char ui_networking_join_offset[(offsetof(s_user_interface_networking_globals, showing_join_dialog) == 0x8) ? 1 : -1];

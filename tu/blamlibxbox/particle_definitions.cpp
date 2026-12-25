@@ -42,9 +42,9 @@ typedef char particle_location_m_matrix_offset[(offsetof(s_particle_location_dat
 typedef char particle_location_radius_offset[(offsetof(s_particle_location_datum, m_bounding_sphere_radius) == 0x5c) ? 1 : -1];
 
 // @address 0x192788 particle_emitter_gpu_render_callback
-extern "C" void particle_emitter_gpu_render_callback(const void *data, long user_data)
+extern "C" void particle_emitter_gpu_render_callback(const void *user_data, long user_context)
 {
-    static_cast<const c_particle_emitter_gpu *>(data)->render();
+    static_cast<const c_particle_emitter_gpu *>(user_data)->render();
 }
 
 

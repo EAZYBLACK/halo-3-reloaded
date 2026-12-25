@@ -43,8 +43,8 @@ static __forceinline s_tag_reference gui_widget_empty_tag_reference(unsigned lon
 union gui_real_rectangle2d {
     real_point2d vertex[4];
 
-    static void transform_real_point3d(real_point3d *point, const rectangle2d *rectangle);
-    gui_real_rectangle2d *rotate_about_local_point(const real_point2d *origin, float angle, float aspect);
+    static void transform_real_point3d(real_point3d *point, const rectangle2d *window_bounds);
+    gui_real_rectangle2d *rotate_about_local_point(const real_point2d *local_point, float sine_angle, float cosine_angle);
     gui_real_rectangle2d *scale_about_local_point(const real_point2d *origin, const real_vector2d *scale);
 };
 

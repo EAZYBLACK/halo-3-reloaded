@@ -17,37 +17,37 @@ class c_settings_controls_sidebar_items_datasource : public c_gui_data_proxy
 {
 public:
     __forceinline c_settings_controls_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        m_player_profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
     c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
 };
 
-extern "C" bool parse_xml_service_tag(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_gender(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_service_tag(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_gender(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar_t *buffer, long buffer_length);
 
 // The voice and film auto-save settings panes proxy the same 0x1010f list; each answers its own current values.
 class c_settings_voice_sidebar_items_datasource : public c_gui_data_proxy
 {
 public:
     __forceinline c_settings_voice_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        m_player_profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
     c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
@@ -57,14 +57,14 @@ class c_settings_film_autosave_sidebar_items_datasource : public c_gui_data_prox
 {
 public:
     __forceinline c_settings_film_autosave_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        m_player_profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
     c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
@@ -75,14 +75,14 @@ class c_settings_camera_sidebar_items_datasource : public c_gui_data_proxy
 {
 public:
     __forceinline c_settings_camera_sidebar_items_datasource(c_gui_data *base_datasource,
-        c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
+        c_player_profile_interface *player_profile, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        m_player_profile = profile_interface;
+        m_player_profile = player_profile;
         screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_string_id_value(long element, long value_name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 
     c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *screen;
@@ -111,7 +111,7 @@ public:
     virtual void initialize();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual void initialize_datasource();
-    virtual void submenu_invoked(c_gui_list_widget *list_widget);
+    virtual void submenu_invoked(c_gui_list_widget *submenu_widget);
 
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *message) { return false; }
@@ -130,7 +130,7 @@ public:
     virtual void update(unsigned long current_milliseconds);
     virtual void initialize_datasource();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual void submenu_invoked(c_gui_list_widget *list_widget);
+    virtual void submenu_invoked(c_gui_list_widget *submenu_widget);
 
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return false; }
@@ -148,7 +148,7 @@ public:
     virtual void initialize();
     virtual void initialize_datasource();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual void submenu_invoked(c_gui_list_widget *list_widget);
+    virtual void submenu_invoked(c_gui_list_widget *submenu_widget);
 
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return false; }

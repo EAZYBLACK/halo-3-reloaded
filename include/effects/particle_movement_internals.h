@@ -53,21 +53,21 @@ public:
         return *TAG_BLOCK_GET_ELEMENT(&m_parameters, index, const c_particle_controller_parameter);
     }
     __forceinline void update_particles(
-        const c_particle_system *system, const c_particle_location *location, long particle_count, float dt, unsigned long flags) const
+        const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time, unsigned long flags) const
     {
         switch (get_type())
         {
         case _particle_controller_type_physics:
-            update_particles_physics(system, location, particle_count, dt);
+            update_particles_physics(system, location, particle_list_head, delta_time);
             break;
         case _particle_controller_type_collider:
-            update_particles_collider(system, location, particle_count, dt, flags);
+            update_particles_collider(system, location, particle_list_head, delta_time, flags);
             break;
         case _particle_controller_type_flocking:
-            update_particles_flocking(system, location, particle_count, dt);
+            update_particles_flocking(system, location, particle_list_head, delta_time);
             break;
         case _particle_controller_type_wind:
-            update_particles_wind(system, location, particle_count, dt);
+            update_particles_wind(system, location, particle_list_head, delta_time);
             break;
         }
     }
@@ -104,8 +104,8 @@ public:
         }
         return result;
     }
-    const c_editable_property<c_particle_state_list> *get_property_by_index(long type, long index) const;
-    void update_particles(const c_particle_system *system, const c_particle_location *location, long particle_count, float dt) const;
+    const c_editable_property<c_particle_state_list> *get_property_by_index(long controller_type, long parameter_index) const;
+    void update_particles(const c_particle_system *system, const c_particle_location *location, long particle_list_head, float delta_time) const;
 
     char m_template[16];
     unsigned long m_flags;

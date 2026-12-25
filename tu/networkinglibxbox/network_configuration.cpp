@@ -680,23 +680,23 @@ void network_configuration_initialize_observer_constants(void)
 }
 
 // 0x4f32b8
-extern "C" bool parse_xml_lobby_film_max_players(void *, wchar_t *buffer, int size)
+extern "C" bool parse_xml_lobby_film_max_players(void *, wchar_t *buffer, int buffer_length)
 {
-    usnzprintf(buffer, size, network_configuration_player_count_format(), g_network_configuration.networked_playback_maximum_player_count);
+    usnzprintf(buffer, buffer_length, network_configuration_player_count_format(), g_network_configuration.networked_playback_maximum_player_count);
     return true;
 }
 
 // 0x4f3360
-extern "C" bool parse_xml_lobby_forge_max_players(void *, wchar_t *buffer, int size)
+extern "C" bool parse_xml_lobby_forge_max_players(void *, wchar_t *buffer, int buffer_length)
 {
-    usnzprintf(buffer, size, network_configuration_player_count_format(), g_network_configuration.maximum_players_in_forge);
+    usnzprintf(buffer, buffer_length, network_configuration_player_count_format(), g_network_configuration.maximum_players_in_forge);
     return true;
 }
 
 // 0x4f33a0
-extern "C" bool parse_xml_lobby_coop_max_players(void *, wchar_t *buffer, int size)
+extern "C" bool parse_xml_lobby_coop_max_players(void *, wchar_t *buffer, int buffer_length)
 {
-    usnzprintf(buffer, size, network_configuration_player_count_format(), g_network_configuration.maximum_players_in_coop);
+    usnzprintf(buffer, buffer_length, network_configuration_player_count_format(), g_network_configuration.maximum_players_in_coop);
     return true;
 }
 
@@ -1467,7 +1467,7 @@ extern "C" void network_configuration_update(void)
 }
 
 // @address 0x3bb3e8 ?network_configuration_initialize_private@@YAX_N@Z
-void network_configuration_initialize_private(bool unused)
+void network_configuration_initialize_private(bool building_for_network_file_output)
 {
     s_network_configuration *block = &g_network_configuration;
     memset(block, 0, sizeof(*block));

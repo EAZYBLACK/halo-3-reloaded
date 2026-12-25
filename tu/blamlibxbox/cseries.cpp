@@ -83,14 +83,14 @@ extern "C" {
 bool g_catch_exceptions = true;
 }
 
-static unsigned char ascii_isupper(int c)
+static unsigned char ascii_isupper(int character_code)
 {
-    return c >= 'A' && c <= 'Z';
+    return character_code >= 'A' && character_code <= 'Z';
 }
-static int ascii_tolower(int c)
+static int ascii_tolower(int character_code)
 {
-    if (ascii_isupper(c)) return c + 32;
-    return c;
+    if (ascii_isupper(character_code)) return character_code + 32;
+    return character_code;
 }
 
 char *csstrnlwr(char *string, unsigned int size)
@@ -226,11 +226,11 @@ int csstricmp(const char *s1, const char *s2)
     }
 }
 
-int csstrnicmp(const char *s1, const char *s2, unsigned int n)
+int csstrnicmp(const char *s1, const char *s2, unsigned int count)
 {
     for (unsigned int i = 0; ; i++)
     {
-        if (i == n)
+        if (i == count)
             return 0;
         long c1 = towlower(s1[i]);
         long c2 = towlower(s2[i]);
@@ -244,13 +244,13 @@ int csstrnicmp(const char *s1, const char *s2, unsigned int n)
 }
 
 
-char *csstrtok(char *data, const char *delimiters, bool skip_delimiters, csstrtok_data *state)
+char *csstrtok(char *s, const char *delimiters, bool skip_multiple_delimiters, csstrtok_data *data)
 {
     char *current;
-    if (data == 0)
-        current = state->next_string;
+    if (s == 0)
+        current = data->next_string;
     else
-        current = data;
+        current = s;
 
     if (current != 0) {
         current += strspn(current, "\\");
@@ -266,7 +266,7 @@ char *csstrtok(char *data, const char *delimiters, bool skip_delimiters, csstrto
             current++;
         }
     }
-    state->next_string = current;
+    data->next_string = current;
     return token;
 }
 
@@ -295,16 +295,16 @@ static __forceinline void *system_malloc(unsigned int size)
 {
     return RtlAllocateHeap(GetProcessHeap(), 0, size);
 }
-static __forceinline void system_free(void *memory)
+static __forceinline void system_free(void *pointer)
 {
-    if (memory)
-        RtlFreeHeap(GetProcessHeap(), 0, memory);
+    if (pointer)
+        RtlFreeHeap(GetProcessHeap(), 0, pointer);
 }
 
 // 0x19a7c0
-void c_normal_allocation::deallocate(void *memory)
+void c_normal_allocation::deallocate(void *ptr)
 {
-    system_free(memory);
+    system_free(ptr);
 }
 
 // 0x19a800
@@ -492,11 +492,11 @@ e_language get_e_language_from_xbox_language(unsigned long xbox_language)
   }
 }
 
-const char *get_language_suffix(e_language language, bool english_no_suffix)
+const char *get_language_suffix(e_language language, bool english_is_empty)
 {
     switch (language)
     {
-    case _language_english: return english_no_suffix ? "" : "en";
+    case _language_english: return english_is_empty ? "" : "en";
     case _language_japanese: return "jpn";
     case _language_german: return "de";
     case _language_french: return "fr";

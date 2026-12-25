@@ -9,8 +9,8 @@ struct collision_bsp;
 // hkVector4 members supply this class's natural alignment.
 class c_collision_geometry_shape : public phys_compound_shape {
 public:
-    __forceinline c_collision_geometry_shape(phys_fixup_tag flag, const collision_bsp *bsp)
-        : phys_compound_shape(flag)
+    __forceinline c_collision_geometry_shape(phys_fixup_tag halo, const collision_bsp *bsp)
+        : phys_compound_shape(halo)
     {
         m_bsp = bsp;
         initialize_tag_shape_reference_count_and_user_data(this, 0);

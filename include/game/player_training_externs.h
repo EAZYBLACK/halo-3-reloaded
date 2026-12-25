@@ -14,7 +14,7 @@ struct s_player_training_entry_data;
 struct s_player_training_state;
 
 bool increment_training_completion(long, struct s_player_training_user *, struct s_player_training_entry_data const *, struct s_player_training_state *);
-void player_training_save_changes_to_profiles(e_training_data_save training_data_save);
+void player_training_save_changes_to_profiles(e_training_data_save save_type);
 
 struct s_data_array;
 #include "game/game_time_types.h"

@@ -60,9 +60,9 @@ void muffins_dispose()
     }
 }
 
-void __tls_set_g_havok_proxy_data_allocator(void *object)
+void __tls_set_g_havok_proxy_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_havok_proxy_data, (s_data_array *)object);
+    data_set_new_base_address(&g_havok_proxy_data, (s_data_array *)new_address);
 }
 
 static __forceinline long object_get_first_widget(long object_index)
@@ -74,11 +74,11 @@ static __forceinline widget_datum *widget_get(long widget_index)
 {
     return datum_get<widget_datum>(tls_widget_data(), widget_index);
 }
-static __forceinline void widget_get_type_data(long widget_index, long *type, long *type_data)
+static __forceinline void widget_get_type_data(long widget_index, long *widget_type, long *widget_type_datum_index)
 {
     widget_datum *widget = widget_get(widget_index);
-    *type = widget->type;
-    *type_data = widget->type_datum_index;
+    *widget_type = widget->type;
+    *widget_type_datum_index = widget->type_datum_index;
 }
 static __forceinline long widget_get_next_widget(long widget_index)
 {
@@ -86,25 +86,25 @@ static __forceinline long widget_get_next_widget(long widget_index)
     return widget->next_widget_index;
 }
 namespace {
-static __forceinline void widget_transfer_objects(long widget_index, long old_object_index, long new_object_index)
+static __forceinline void widget_transfer_objects(long object_widget_index, long old_object_index, long new_object_index)
 {
-    widget_datum *widget = widget_get(widget_index);
+    widget_datum *widget = widget_get(object_widget_index);
     bool delete_datum = false;
     widget_delete_type_datum(old_object_index, widget->type_datum_index, delete_datum);
     object_datum *object = (object_datum *)object_get_and_verify_type(new_object_index, _object_mask_all);
     long next_widget = object->first_widget_index;
-    object->first_widget_index = widget_index;
+    object->first_widget_index = object_widget_index;
     widget->next_widget_index = next_widget;
     widget_type_definition *definition = &widget_type_table()[widget->type];
     if (definition->transfer_objects_proc)
-        definition->transfer_objects_proc(widget_index, old_object_index, new_object_index);
+        definition->transfer_objects_proc(object_widget_index, old_object_index, new_object_index);
 }
 }
 
 // @address 0x381da0 ?__tls_set_g_muffin_data_allocator@@YAXPAX@Z
-void __tls_set_g_muffin_data_allocator(void *object)
+void __tls_set_g_muffin_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_muffin_data(), (s_data_array *)object);
+    data_set_new_base_address(&tls_muffin_data(), (s_data_array *)new_address);
 }
 
 // @address 0x381db8 ?muffins_transfer_to_new_object@@YAXJJ@Z
@@ -148,9 +148,9 @@ void muffins_initialize(void)
 }
 
 // @address 0x381fb8 ?muffins_delete@@YAXJ@Z
-void muffins_delete(long muffin_index)
+void muffins_delete(long muffin_datum_index)
 {
-    ::datum_delete(tls_muffin_data(), muffin_index);
+    ::datum_delete(tls_muffin_data(), muffin_datum_index);
 }
 
 // @address 0x382018 muffins_initialize_for_new_map
@@ -168,25 +168,25 @@ void muffins_dispose_from_old_map()
 namespace {
 }
 
-__forceinline s_muffin_datum *s_muffin_datum::get(long muffin_index)
+__forceinline s_muffin_datum *s_muffin_datum::get(long muffin_datum_index)
 {
-    return datum_get<s_muffin_datum>(tls_muffin_data(), muffin_index);
+    return datum_get<s_muffin_datum>(tls_muffin_data(), muffin_datum_index);
 }
 
 // @address 0x381f10 ?muffins_new@@YAJJJPAUreal_matrix4x3@@@Z
-long muffins_new(long object_index, long widget_index, real_matrix4x3 *matrix)
+long muffins_new(long muffin_definition_index, long object_index, real_matrix4x3 *unattached_matrix)
 {
     long muffin_index = -1;
-    if (object_index != -1 && widget_index != -1)
+    if (muffin_definition_index != -1 && object_index != -1)
     {
         muffin_index = datum_new(tls_muffin_data());
         if (muffin_index != -1)
         {
             s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
-            muffin->definition_index = object_index;
-            muffin->object_index = widget_index;
+            muffin->definition_index = muffin_definition_index;
+            muffin->object_index = object_index;
             muffin->time_accumulator = 0.0f;
-            if (!muffin_create(muffin_index, widget_index))
+            if (!muffin_create(muffin_index, object_index))
             {
                 ::datum_delete(tls_muffin_data(), muffin_index);
                 muffin_index = -1;
@@ -279,9 +279,9 @@ void muffins_render_opaque(long muffin_index, long entry_point)
 }
 
 // @address 0x3824c8 ?muffin_check_for_delete@@YAXJ@Z
-void muffin_check_for_delete(long muffin_index)
+void muffin_check_for_delete(long muffin_datum_index)
 {
-    s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
+    s_muffin_datum *muffin = s_muffin_datum::get(muffin_datum_index);
     long object_index = muffin->object_index;
     bool delete_muffin = false;
     if (object_index != -1)
@@ -308,7 +308,7 @@ void muffin_check_for_delete(long muffin_index)
         }
     }
     if (delete_muffin)
-        widget_delete_type_datum(object_index, muffin_index, true);
+        widget_delete_type_datum(object_index, muffin_datum_index, true);
 }
 
 // @address 0x136d88 ?muffins_update@@YAXM@Z
@@ -385,11 +385,11 @@ extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
 }
 
 // @address 0x382308 ?muffins_transfer@@YAXJJJ@Z
-void muffins_transfer(long widget_index, long old_object_index, long new_object_index)
+void muffins_transfer(long object_widget_index, long old_object_index, long new_object_index)
 {
     long widget_type;
     long muffin_index;
-    widget_get_type_data(widget_index, &widget_type, &muffin_index);
+    widget_get_type_data(object_widget_index, &widget_type, &muffin_index);
     s_muffin_datum *muffin = datum_get<s_muffin_datum>(tls_muffin_data(), muffin_index);
     s_muffin_definition *definition = TAG_GET('mufn', s_muffin_definition, muffin->definition_index);
     muffin->object_index = new_object_index;
@@ -424,9 +424,9 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
 }
 
 // @address 0x3825f0 ?muffin_create@@YA_NJJ@Z
-bool muffin_create(long muffin_index, long widget_index)
+bool muffin_create(long muffin_datum_index, long object_index)
 {
-    s_muffin_datum *muffin = s_muffin_datum::get(muffin_index);
+    s_muffin_datum *muffin = s_muffin_datum::get(muffin_datum_index);
     const s_muffin_definition *definition = TAG_GET('mufn', s_muffin_definition, muffin->definition_index);
     const render_model_definition *render_model = TAG_GET('mode', render_model_definition, definition->render_model.index);
     const render_model_region *region = TAG_BLOCK_GET_ELEMENT(&render_model->regions, 0, render_model_region);
@@ -467,7 +467,7 @@ bool muffin_create(long muffin_index, long widget_index)
         const render_model_permutation *permutation = &((const render_model_permutation *)region->permutations.address)[permutation_index];
         long marker_name = entry->marker_name;
         object_marker marker;
-        if (internal_object_get_markers_by_string_id(widget_index, marker_name, &marker, 1, false) <= 0)
+        if (internal_object_get_markers_by_string_id(object_index, marker_name, &marker, 1, false) <= 0)
             continue;
         s_muffin *piece = &muffin->muffins[muffin->muffin_count];
         piece->flags = 0;

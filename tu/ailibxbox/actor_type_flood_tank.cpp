@@ -63,7 +63,7 @@ short tank_morph_get_desire(long actor_index, const s_behavior_input *input, con
     return result;
 }
 
-short tank_morph_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short tank_morph_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     actor_datum *actor = actor_get(actor_index);
     short result = -2;
@@ -80,7 +80,7 @@ short tank_morph_next(long actor_index, c_behavior_state *state, c_behavior_stat
 }
 
 // @address 0x58d970 ?tank_morph_perform@@YA_NJPAVc_behavior_state@@@Z
-bool tank_morph_perform(long actor_index, c_behavior_state *state)
+bool tank_morph_perform(long actor_index, c_behavior_state *data)
 {
     bool reached = false;
     bool failed = false;
@@ -112,7 +112,7 @@ bool tank_morph_perform(long actor_index, c_behavior_state *state)
 
 
 // 0x573ca0
-short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = actor_get(actor_index);
     character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);
@@ -174,7 +174,7 @@ short pureform_tank_throttle_control_get_impulse(long actor_index, c_behavior_st
 
 // 0x573e68 (pureform_tank_distance_damage_morph_get_impulse)
 // @address 0x58dc30 ?pureform_tank_distance_damage_morph_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_tank_distance_damage_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = actor_get(actor_index);
     character_morph_properties *morph = character_definition_morph_properties_get(actor->character_index);

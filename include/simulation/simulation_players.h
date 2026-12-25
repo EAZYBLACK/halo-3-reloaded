@@ -53,13 +53,13 @@ typedef char simulation_player_update_swap_offset[(offsetof(simulation_player_up
 
 void simulation_player_collection_clear(s_player_collection *collection);
 unsigned long simulation_player_collection_get_in_game_mask(const s_player_collection *collection);
-void simulation_player_collection_apply_update(s_player_collection *collection, const simulation_player_update *update);
-bool simulation_player_update_apply_remove(const simulation_player_update *update);
-bool simulation_player_update_apply_added(const simulation_player_update *update);
-bool simulation_player_update_apply_configuration(const simulation_player_update *update);
+void simulation_player_collection_apply_update(s_player_collection *collection, const simulation_player_update *player_update);
+bool simulation_player_update_apply_remove(const simulation_player_update *player_update);
+bool simulation_player_update_apply_added(const simulation_player_update *player_update);
+bool simulation_player_update_apply_configuration(const simulation_player_update *player_update);
 
 extern "C" void simulation_player_collection_build(s_player_collection *collection);
-extern "C" bool simulation_player_update_apply_left_game(const simulation_player_update *update);
-extern "C" bool simulation_player_update_apply_swap(const simulation_player_update *update);
+extern "C" bool simulation_player_update_apply_left_game(const simulation_player_update *player_update);
+extern "C" bool simulation_player_update_apply_swap(const simulation_player_update *player_update);
 
 #endif // SIMULATION_SIMULATION_PLAYERS_H

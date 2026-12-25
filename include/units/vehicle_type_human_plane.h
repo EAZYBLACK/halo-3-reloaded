@@ -22,9 +22,9 @@ struct s_havok_vehicle_physics_instance;
 class c_vehicle_type_human_plane {
 public:
     void update_control(long vehicle_index);
-    __forceinline bool kills_riders_at_terminal_velocity(long object_index);
-    __forceinline bool should_override_deactivation(long object_index);
-    bool compute_function_value(long vehicle_index, long function, float *value, bool *active);
+    __forceinline bool kills_riders_at_terminal_velocity(long vehicle_index);
+    __forceinline bool should_override_deactivation(long vehicle_index);
+    bool compute_function_value(long vehicle_index, long function, float *magnitude, bool *active);
     void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
     float m_speed;
     float m_slide;
@@ -41,7 +41,7 @@ typedef char human_plane_steering_animation_offset[(offsetof(s_vehicle_human_pla
 
 // Functions defined in tu/objectslibxbox/vehicle_type_human_plane.cpp that other units call.
 
-extern "C" void vehicle_create_ground_effects(long vehicle_index, float first_scale, float second_scale);
+extern "C" void vehicle_create_ground_effects(long vehicle_index, float hover_fraction, float speed_fraction);
 
 extern "C" {
 extern float air_friction_force_scale;

@@ -46,10 +46,10 @@ c_asynchronous_io_arena g_cache_file_io_arena = { INVALID_HANDLE_VALUE, { 0 }, {
 #include "cache/cache_file_tag_resource_runtime_window_allocator_storage.h"
 #include "cache/cache_file_bulk_reader_callbacks.h"
 
-static __forceinline void cache_file_bulk_reader_set_io_status(c_asynchronous_io_marker *marker, long status)
+static __forceinline void cache_file_bulk_reader_set_io_status(c_asynchronous_io_marker *marker, long io_status)
 {
     __lwsync();
-    _InterlockedExchange(&marker->io_status, status);
+    _InterlockedExchange(&marker->io_status, io_status);
 }
 
 // @address 0x94d28 ?pump_io@c_cache_file_tag_resource_runtime_manager@@QAAXXZ
@@ -150,44 +150,44 @@ void c_cache_file_async_decompression_task::cleanup_decompression_task(c_cache_f
 
 
 bool c_asynchronous_io_arena::submit_async_read(
-    long file_index, unsigned long offset, unsigned long size, c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker)
+    long file_index, unsigned long offset, unsigned long unaligned_size, c_basic_buffer<void> output_buffer, c_asynchronous_io_marker *in_out_asynchronous_marker)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (!port_cache_io_available(marker)) return false;
+    if (!port_cache_io_available(in_out_asynchronous_marker)) return false;
     if ((unsigned long)file_index >= 32 || !valid_files.test(file_index)) {
-        cache_file_bulk_reader_set_io_status(marker, 0);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, 0);
         return false;
     }
 #endif
     void *handle = files[file_index].file;
-    marker->offset = offset;
-    marker->overlapped_offset_high = 0;
-    marker->overlapped_event = 0;
-    marker->unaligned_requested_size = size;
+    in_out_asynchronous_marker->offset = offset;
+    in_out_asynchronous_marker->overlapped_offset_high = 0;
+    in_out_asynchronous_marker->overlapped_event = 0;
+    in_out_asynchronous_marker->unaligned_requested_size = unaligned_size;
 #if !defined(_XBOX) || defined(__clang__)
-    bool success = port_cache_io_submit(this, file_index, handle, offset, size,
-        buffer.m_size, buffer.m_address, marker) != 0;
+    bool success = port_cache_io_submit(this, file_index, handle, offset, unaligned_size,
+        output_buffer.m_size, output_buffer.m_address, in_out_asynchronous_marker) != 0;
 #else
-    unsigned long aligned_size = (size + 4095) & ~4095;
-    unsigned long count = aligned_size <= buffer.m_size ? aligned_size : buffer.m_size;
+    unsigned long aligned_size = (unaligned_size + 4095) & ~4095;
+    unsigned long count = aligned_size <= output_buffer.m_size ? aligned_size : output_buffer.m_size;
     unsigned long bytes_read;
-    long submitted = ReadFile(handle, buffer.m_address, count, &bytes_read, (struct _OVERLAPPED *)marker);
+    long submitted = ReadFile(handle, output_buffer.m_address, count, &bytes_read, (struct _OVERLAPPED *)in_out_asynchronous_marker);
     unsigned long error = GetLastError();
     bool success = submitted != 0 || error == 997;
 #endif
     if (success) {
         ++outstanding_io_requests;
         ++files[file_index].outstanding_io_count;
-        unsigned long read_offset = marker->offset;
+        unsigned long read_offset = in_out_asynchronous_marker->offset;
         if (last_read.state < 3) {
             last_read.file_index = file_index;
             last_read.offset = read_offset;
             if (last_read.state < 1)
                 last_read.state = 1;
         }
-        cache_file_bulk_reader_set_io_status(marker, 2);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, 2);
     } else {
-        cache_file_bulk_reader_set_io_status(marker, 0);
+        cache_file_bulk_reader_set_io_status(in_out_asynchronous_marker, 0);
     }
     return success;
 }
@@ -234,41 +234,41 @@ static __forceinline long cache_file_bulk_reader_first_slot(unsigned long mask)
 
 // @address 0x1c34f0 ?resource_stream_async@c_cache_file_tag_resource_runtime_manager@@QAAEJEJJV?$c_basic_buffer@X@@PAVc_asynchronous_io_marker@@@Z
 unsigned char c_cache_file_tag_resource_runtime_manager::resource_stream_async(
-    long index, unsigned char high_priority, long offset, long size, c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker)
+    long resource_handle, unsigned char allowed_to_stream_unconditionally, long offset, long used_size, c_basic_buffer<void> stream_destination, c_asynchronous_io_marker *io_marker)
 {
     bool success = false;
-    if (index != -1)
+    if (resource_handle != -1)
     {
         s_cache_file_tag_resource_data *entry = (s_cache_file_tag_resource_data *)get_gestalt()->resources.address
-            + (index & 0xffff);
-        if (entry->resource_handle_salt == (index >> 16))
+            + (resource_handle & 0xffff);
+        if (entry->resource_handle_salt == (resource_handle >> 16))
         {
             if (m_cache_streaming_data)
             {
                 unsigned char alternate = false;
                 unsigned long result = 0xFFFFFFFF;
-                if (m_uber_location_table.m_file_location_table->get_streaming_location_cached_offset(entry->location_index, offset, size, &alternate, &result))
+                if (m_uber_location_table.m_file_location_table->get_streaming_location_cached_offset(entry->location_index, offset, used_size, &alternate, &result))
                 {
-                    success = tag_resource_cache_new_copy_resource_data(&m_threaded_tag_resource_cache, index, alternate != 0, result, size, buffer);
+                    success = tag_resource_cache_new_copy_resource_data(&m_threaded_tag_resource_cache, resource_handle, alternate != 0, result, used_size, stream_destination);
                     if (success)
-                        cache_file_bulk_reader_set_io_status(marker, 1);
+                        cache_file_bulk_reader_set_io_status(io_marker, 1);
                 }
             }
             if (!success)
             {
                 const s_cache_file_zone_manifest *bits =
                     get_gestalt()->dvd_always_streaming_zone_manifests.begin();
-                long absolute_index = index & 0xffff;
+                long absolute_index = resource_handle & 0xffff;
                 bool loaded = bit_vector_test(bits->required_resources_bitvector.begin(), absolute_index) ||
                     bit_vector_test(bits->streamed_resources_bitvector.begin(), absolute_index);
-                if (!m_cache_streaming_data || high_priority || loaded)
+                if (!m_cache_streaming_data || allowed_to_stream_unconditionally || loaded)
                 {
                     long sel = entry->location_index;
                     s_indirect_cache_file_read_request request;
-                    request.storage = buffer;
+                    request.storage = stream_destination;
                     unsigned char alternate;
                     unsigned long result;
-                    if (m_uber_location_table.m_file_location_table->get_streaming_location_io_offset(sel, offset, size, &alternate, &result))
+                    if (m_uber_location_table.m_file_location_table->get_streaming_location_io_offset(sel, offset, used_size, &alternate, &result))
                     {
                         long location;
                         if (alternate)
@@ -277,11 +277,11 @@ unsigned char c_cache_file_tag_resource_runtime_manager::resource_stream_async(
                             location = cache_file_resource_uber_location_table_get_pageable_location_handle(&m_uber_location_table, sel);
                         request.location_identifier = m_resource_location_handler.get_location_indirect_identifier(location);
                         request.offset = result;
-                        request.unaligned_read_size = size;
-                        request.used_storage_size = size;
+                        request.unaligned_read_size = used_size;
+                        request.used_storage_size = used_size;
                         request.decompressor_identifier = -1;
                         request.valid_checksum = false;
-                        return g_cache_file_io_arena.submit_indirect_async_read(get_location_atlas(), &request, marker);
+                        return g_cache_file_io_arena.submit_indirect_async_read(get_location_atlas(), &request, io_marker);
                     }
                 }
             }
@@ -499,12 +499,12 @@ e_async_completion async_decompress_file_section_callback(s_async_task *in_task,
 
 // @address 0x111828 ?submit_indirect_async_read@c_asynchronous_io_arena@@QAA_NPAVc_indirect_cache_file_location_atlas@@PBUs_indirect_cache_file_read_request@@PAVc_asynchronous_io_marker@@@Z
 bool c_asynchronous_io_arena::submit_indirect_async_read(
-    c_indirect_cache_file_location_atlas *atlas, const s_indirect_cache_file_read_request *request, c_asynchronous_io_marker *marker)
+    c_indirect_cache_file_location_atlas *location_atlas, const s_indirect_cache_file_read_request *read_request, c_asynchronous_io_marker *out_async_request_done)
 {
     s_indirect_cache_file_location location;
     bool result = false;
-    if (atlas->get_location(request->location_identifier, &location)) {
-        result = submit_async_read(location.file_index, location.offset + request->offset, request->unaligned_read_size, request->storage, marker);
+    if (location_atlas->get_location(read_request->location_identifier, &location)) {
+        result = submit_async_read(location.file_index, location.offset + read_request->offset, read_request->unaligned_read_size, read_request->storage, out_async_request_done);
     }
     return result;
 }
@@ -607,12 +607,12 @@ void c_cache_file_decompression_task::try_to_read_another_buffer(c_cache_file_re
         *free_packets = *free_packets & (unsigned char)~mask;
         s_simple_io_pipe_identifiers identifiers;
         identifiers.value = pipe->m_identifiers.value;
-        pipe->m_packets[index].identifier.sequence_id = identifiers.next_read_id;
+        pipe->m_packets[index].sequence_id.sequence_id = identifiers.next_read_id;
         s_simple_io_pipe_identifiers next_identifiers;
         next_identifiers.value = pipe->m_identifiers.value;
         ++next_identifiers.next_read_id;
         pipe->m_identifiers.value = next_identifiers.value;
-        pipe->m_packets[index].identifier.used_size = 0;
+        pipe->m_packets[index].sequence_id.used_size = 0;
         unsigned long used_size;
         const c_simple_io_pipe::s_pipe_packet *packet = &pipe->m_packets[index];
         if (read_stream->read(packet->buffer, task->m_total_bytes_initiated, &used_size, index))
@@ -620,7 +620,7 @@ void c_cache_file_decompression_task::try_to_read_another_buffer(c_cache_file_re
         else
         {
             c_simple_io_pipe *failed_pipe = &task->m_io_pipe;
-            failed_pipe->m_packets[index].identifier.used_size = 0;
+            failed_pipe->m_packets[index].sequence_id.used_size = 0;
             failed_pipe->m_valid_packets |= mask;
             task->m_failed = true;
         }
@@ -649,7 +649,7 @@ void c_cache_file_decompression_task::try_to_read_another_buffer(c_cache_file_re
                         c_simple_io_pipe *pipe = &task->m_io_pipe;
                         long index = packet_index;
                         task->m_total_bytes_completed += used_size;
-                        pipe->m_packets[index].identifier.used_size = used_size;
+                        pipe->m_packets[index].sequence_id.used_size = used_size;
                         pipe->m_valid_packets |= (1 << index);
                     }
                     else
@@ -677,7 +677,7 @@ void c_cache_file_decompression_task::try_to_decompress_another_buffer()
         pipe->m_identifiers.value = identifiers.value;
         c_simple_io_pipe::s_pipe_packet *packet = &pipe->m_packets[index];
         s_simple_io_pipe_packet_identifier packet_identifier;
-        packet_identifier.value = packet->identifier.value;
+        packet_identifier.value = packet->sequence_id.value;
         c_basic_buffer<void> buffer = packet->buffer;
         c_basic_buffer<void> input_buffer;
         input_buffer.m_address = buffer.m_address;

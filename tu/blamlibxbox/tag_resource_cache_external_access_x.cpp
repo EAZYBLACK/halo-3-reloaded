@@ -23,13 +23,13 @@ static __forceinline long tag_resource_cache_external_access_make_internal_handl
     return base | (low + 1);
 }
 static __forceinline void *tag_resource_cache_external_access_get_permanent_resource_root_address(
-    c_tag_resource_cache_controller *controller, long handle)
+    c_tag_resource_cache_controller *controller, long resource_handle)
 {
-    int hi = handle >> 16;
-    bool optional = ((unsigned short)(handle >> 16) & 0x8000) != 0;
+    int hi = resource_handle >> 16;
+    bool optional = ((unsigned short)(resource_handle >> 16) & 0x8000) != 0;
     c_tag_resource_cache_file_datum_handler *handler = controller->m_resource_datum_handler;
     unsigned short salt = (unsigned short)~hi;
-    long external = (0x80000000 | ((salt << 16) & 0x7fff0000)) | ((((unsigned long)handle >> 1)) & 0x7fff);
+    long external = (0x80000000 | ((salt << 16) & 0x7fff0000)) | ((((unsigned long)resource_handle >> 1)) & 0x7fff);
     return handler->get_permanent_resource_root_address(external, optional);
 }
 static __forceinline void tag_resource_cache_external_access_add_page_reference(c_tag_resource_cache_new *cache, long page_index, long handle)

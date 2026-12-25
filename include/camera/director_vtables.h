@@ -38,10 +38,10 @@ public:
     virtual void handle_deleted_player(long player_index);
     virtual void handle_deleted_object(long object_index);
     virtual bool can_use_camera_mode(e_camera_mode) const { return true; }
-    __forceinline bool set_camera_mode(e_camera_mode camera_mode, float blend) { return set_camera_mode_internal(camera_mode, blend, false); }
-    __forceinline bool force_set_camera_mode(e_camera_mode camera_mode, float blend) { return set_camera_mode_internal(camera_mode, blend, true); }
+    __forceinline bool set_camera_mode(e_camera_mode camera_mode, float interpolation_time) { return set_camera_mode_internal(camera_mode, interpolation_time, false); }
+    __forceinline bool force_set_camera_mode(e_camera_mode camera_mode, float interpolation_time) { return set_camera_mode_internal(camera_mode, interpolation_time, true); }
 private:
-    bool set_camera_mode_internal(e_camera_mode camera_mode, float blend, bool force);
+    bool set_camera_mode_internal(e_camera_mode camera_mode, float interpolation_time, bool force);
 public:
     bool player_switch_gui_destroy();
 private:
@@ -66,8 +66,8 @@ public:
         bool m_player_switch_gui_activated;
     };
 public:
-    static long player_get_next_player_with_a_unit(long reference_player_index, long current_player_index,
-        long preferred_player_index, long direction, bool same_team_only, bool live_unit_only, bool wrap,
+    static long player_get_next_player_with_a_unit(long avoid_player_index, long starting_player_index,
+        long always_player_index, long search_direction, bool match_team, bool match_alive_unit, bool allow_wrapping,
         long *out_unit_index);
 };
 

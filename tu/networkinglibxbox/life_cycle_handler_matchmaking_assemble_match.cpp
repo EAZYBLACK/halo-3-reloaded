@@ -55,12 +55,12 @@ extern "C" void port_matchmaking_note_disband(const char *where, int line);
 
 
 // @address 0x3ec088 transport_qos_listener_get_stats
-extern "C" bool transport_qos_listener_get_stats(const void *description, s_transport_qos_listener_stats *request)
+extern "C" bool transport_qos_listener_get_stats(const void *secure_id, s_transport_qos_listener_stats *transport_qos_listener_stats_out)
 {
     bool result = false;
-    memset(request, 0, sizeof(*request));
-    request->data_size = sizeof(*request);
-    if (XNetQosGetListenStats(description, request) == 0)
+    memset(transport_qos_listener_stats_out, 0, sizeof(*transport_qos_listener_stats_out));
+    transport_qos_listener_stats_out->data_size = sizeof(*transport_qos_listener_stats_out);
+    if (XNetQosGetListenStats(secure_id, transport_qos_listener_stats_out) == 0)
         result = true;
     return result;
 }
@@ -108,7 +108,7 @@ static __forceinline const long &assemble_match_maximum(const long &a, const lon
 
 // @address 0x3ff180 ?get_gather_party_properties@c_life_cycle_state_handler_matchmaking_assemble_match@@QAA_NPAUs_matchmaking_gather_party_properties@@@Z
 bool c_life_cycle_state_handler_matchmaking_assemble_match::get_gather_party_properties(
-    s_matchmaking_gather_party_properties *properties)
+    s_matchmaking_gather_party_properties *gather_party_properties_out)
 {
     bool result = false;
     c_life_cycle_state_manager *manager = get_manager();
@@ -123,7 +123,7 @@ bool c_life_cycle_state_handler_matchmaking_assemble_match::get_gather_party_pro
         long preference = 0;
         if (parameters->m_parameters.matchmaking_search_preference.get_allowed())
             preference = *parameters->m_parameters.matchmaking_search_preference.get();
-        network_matchmaking_build_gather_party_properties(&composition.session_properties, seconds, preference, properties);
+        network_matchmaking_build_gather_party_properties(&composition.session_properties, seconds, preference, gather_party_properties_out);
         result = true;
     }
     return result;
@@ -664,7 +664,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
             long established_count = 0;
             for (long player_index = group_membership->get_first_player(); player_index != -1;
                  player_index = group_membership->get_next_player(player_index)) {
-                if (group_membership->m_shared_network_membership.peers[group_membership->m_shared_network_membership.players[player_index].peer_index].connection_state == 8)
+                if (group_membership->m_shared_network_membership.peers[group_membership->m_shared_network_membership.players[player_index].peer_index].peer_connection_state == 8)
                     established_count++;
             }
             progress_out->current_group_player_count = established_count;

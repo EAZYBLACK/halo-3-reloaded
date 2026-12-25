@@ -400,10 +400,10 @@ __forceinline c_network_session_parameter_base::c_network_session_parameter_base
     m_update_priority = -1; m_change_request_access = -1; m_parameter_type = -1;
     m_parameter_type_description = NULL; m_session = NULL; m_transmitted_peer_updates.set_all(false); m_flags = 0;
 }
-__forceinline void c_network_session_parameter_base::initialize(e_network_session_parameter_type type, const char *name,
+__forceinline void c_network_session_parameter_base::initialize(e_network_session_parameter_type parameter_type, const char *parameter_type_description,
     e_parameter_update_priority update_priority, e_parameter_change_request_access change_request_access, c_network_session *session)
 {
-    m_parameter_type = type; m_parameter_type_description = name; m_update_priority = update_priority;
+    m_parameter_type = parameter_type; m_parameter_type_description = parameter_type_description; m_update_priority = update_priority;
     m_change_request_access = change_request_access; m_session = session;
 }
 __forceinline void c_network_session_parameter_base::clear()
@@ -427,19 +427,19 @@ __forceinline long c_network_session_parameter_base::get_update_size() const
     long result = get_update_payload_size() + 4; return result;
 #endif
 }
-__forceinline void c_network_session_parameter_base::build_update(long peer_index, s_network_session_parameter_update *update, long size) const
+__forceinline void c_network_session_parameter_base::build_update(long peer_index, s_network_session_parameter_update *update, long update_size) const
 {
     get_update_payload(peer_index, update->payload);
 }
-__forceinline bool c_network_session_parameter_base::handle_update(const s_network_session_parameter_update *update, long size)
+__forceinline bool c_network_session_parameter_base::handle_update(const s_network_session_parameter_update *update, long update_size)
 {
     bool result = handle_update_payload(update->payload);
     if (result && parameter_data_ready_for_consumption()) m_flags |= 1;
     return result;
 }
-__forceinline bool c_network_session_parameter_base::handle_change_request(const void *request, long request_size)
+__forceinline bool c_network_session_parameter_base::handle_change_request(const void *change_request, long change_request_size)
 {
-    return handle_change_request_payload(request);
+    return handle_change_request_payload(change_request);
 }
 __forceinline void c_network_session_parameter_base::notify_update_sent_to_peer(long peer_index)
 {
@@ -448,8 +448,8 @@ __forceinline void c_network_session_parameter_base::notify_update_sent_to_peer(
         m_transmitted_peer_updates[peer_index] = 1;
 }
 inline long c_network_session_parameter_base::get_change_request_size() const { return get_change_request_payload_size(); }
-inline void c_network_session_parameter_base::build_change_request(long peer_index, void *buffer,
-    long size) const { get_change_request_payload(peer_index, buffer); }
+inline void c_network_session_parameter_base::build_change_request(long peer_index, void *payload,
+    long payload_size) const { get_change_request_payload(peer_index, payload); }
 inline void c_network_session_parameter_base::notify_change_request_sent()
 {
     notify_change_request_payload_sent(); if (can_clear_change_request_desired()) m_flags &= ~2;
@@ -689,19 +689,19 @@ template<typename t_type> __forceinline void c_network_session_parameter_chunked
 void c_network_session_parameters::clear()
 {
     m_flags = 0;
-    m_peers_reset_mask = 0;
+    m_peer_initial_update_sent_flags = 0;
     for (unsigned long index = 0; index < 47; index++)
         m_parameter_interfaces[index]->clear();
 }
 
 // 0x3f7940
-void c_network_session_parameters::clear_parameters_with_mask(unsigned __int64 mask)
+void c_network_session_parameters::clear_parameters_with_mask(unsigned __int64 parameter_mask)
 {
   unsigned __int64 bit = 0;
   c_network_session_parameter_base **pointer = (c_network_session_parameter_base **)m_parameter_interfaces;
   int remaining = 47;
   do {
-    if ((1ui64 << bit & mask) != 0) {
+    if ((1ui64 << bit & parameter_mask) != 0) {
       c_network_session_parameter_base *object = *pointer;
       object->clear();
     }
@@ -712,12 +712,12 @@ void c_network_session_parameters::clear_parameters_with_mask(unsigned __int64 m
 }
 
 // 0x3f7a68
-void c_network_session_parameters::reset_peer_state(long slot)
+void c_network_session_parameters::reset_peer_state(long peer_index)
 {
-  m_peers_reset_mask &= ~(1 << slot);
+  m_peer_initial_update_sent_flags &= ~(1 << peer_index);
   for (int i = 0; i < 47; i++) {
     c_network_session_parameter_base *object = (c_network_session_parameter_base *)m_parameter_interfaces[i];
-    object->reset_peer_state(slot);
+    object->reset_peer_state(peer_index);
   }
 }
 
@@ -752,25 +752,25 @@ bool c_network_session_parameters::handle_update(const s_network_message_paramet
 }
 
 // @address 0x411a70 ?handle_change_request@c_network_session_parameters@@QAA_NW4e_parameter_change_request_source@@PBUs_network_message_parameters_request@@@Z
-bool c_network_session_parameters::handle_change_request(e_parameter_change_request_source source,
-    const s_network_message_parameters_request *request)
+bool c_network_session_parameters::handle_change_request(e_parameter_change_request_source change_request_source,
+    const s_network_message_parameters_request *change_request)
 {
     bool result = true;
     c_network_session *m_session = this->m_session;
-    if (m_session->compare_session_id(&request->session_id) && m_session->is_host())
+    if (m_session->compare_session_id(&change_request->session_id) && m_session->is_host())
     {
-        const unsigned char *payload = request->payload;
+        const unsigned char *payload = change_request->payload;
         long total_size = 0;
         long parameter_index = 0;
         do
         {
             if ((unsigned long)parameter_index >= 47)
                 break;
-            if (((1i64 << parameter_index) & request->change_request_parameters) != 0)
+            if (((1i64 << parameter_index) & change_request->change_request_parameters) != 0)
             {
                 c_network_session_parameter_base *parameter = m_parameter_interfaces[parameter_index];
                 long size = parameter->get_change_request_size();
-                if ((unsigned long)(size + total_size) <= sizeof(request->payload))
+                if ((unsigned long)(size + total_size) <= sizeof(change_request->payload))
                 {
                     result = parameter->handle_change_request(payload, size);
                     if (result)
@@ -1019,13 +1019,13 @@ bool c_network_session_parameters::initial_update_received() const
 }
 
 // 0x3f8ac0
-bool c_network_session_parameters::parameters_valid(unsigned __int64 mask) const
+bool c_network_session_parameters::parameters_valid(unsigned __int64 parameter_mask) const
 {
     bool result = true;
     long index = 0;
     c_network_session_parameter_base *const *parameter = m_parameter_interfaces;
     do {
-        if (((((unsigned __int64)1) << index) & mask) != 0 && !parameter[0]->get_allowed()) {
+        if (((((unsigned __int64)1) << index) & parameter_mask) != 0 && !parameter[0]->get_allowed()) {
             result = false;
             break;
         }
@@ -1040,7 +1040,7 @@ extern "C" bool port_is_virtual_bot_address(const void *secure_address);
 #endif
 
 // 0x3f8b20
-bool c_network_session_parameters::parameters_transmitted_to_peers(unsigned __int64 mask) const
+bool c_network_session_parameters::parameters_transmitted_to_peers(unsigned __int64 parameter_mask) const
 {
     const c_network_session_membership *membership = m_session->get_session_membership();
     long host_peer_index = membership->m_shared_network_membership.host_peer_index;
@@ -1063,7 +1063,7 @@ bool c_network_session_parameters::parameters_transmitted_to_peers(unsigned __in
             if (requires_update)
                 parameters_requiring_update |= 1ui64 << parameter_index;
         }
-        if ((parameters_requiring_update & mask) != 0)
+        if ((parameters_requiring_update & parameter_mask) != 0)
         {
             result = false;
             break;
@@ -1073,25 +1073,25 @@ bool c_network_session_parameters::parameters_transmitted_to_peers(unsigned __in
 }
 
 // 0x3f8e70
-void c_network_session_parameters::add_parameters_to_update(long peer_index, bool high_priority_only,
-    unsigned char *buffer, long buffer_size, unsigned __int64 *update_mask, long *update_size)
+void c_network_session_parameters::add_parameters_to_update(long peer_index, bool required_parameters_only,
+    unsigned char *parameter_update_payload, long maximum_update_size, unsigned __int64 *parameters_update_mask_out, long *parameter_update_size_out)
 {
     long size = 0;
-    unsigned __int64 included_mask = *update_mask;
+    unsigned __int64 included_mask = *parameters_update_mask_out;
     for (unsigned long index = 0; index < 47; index++)
     {
         c_network_session_parameter_base *parameter = m_parameter_interfaces[index];
         if (parameter->peer_requires_update(peer_index) &&
-            (!high_priority_only || parameter->get_update_priority() == 1))
+            (!required_parameters_only || parameter->get_update_priority() == 1))
         {
             long parameter_size = parameter->get_update_size();
             if (size + parameter_size < 6144)
             {
-                s_network_session_parameter_update *update = (s_network_session_parameter_update *)buffer;
-                update->payload = buffer + sizeof(*update);
+                s_network_session_parameter_update *update = (s_network_session_parameter_update *)parameter_update_payload;
+                update->payload = parameter_update_payload + sizeof(*update);
                 parameter->build_update(peer_index, update, parameter_size);
                 update->payload = 0;
-                buffer += parameter_size;
+                parameter_update_payload += parameter_size;
                 size += parameter_size;
                 included_mask |= 1i64 << (long)index;
                 continue;
@@ -1100,13 +1100,13 @@ void c_network_session_parameters::add_parameters_to_update(long peer_index, boo
                 break;
         }
     }
-    *update_mask = included_mask;
-    *update_size = size;
+    *parameters_update_mask_out = included_mask;
+    *parameter_update_size_out = size;
 }
 
 // 0x3f8f78
-bool c_network_session_parameters::parameters_handle_update(unsigned __int64 update_mask,
-    const unsigned char *buffer, long buffer_size, long *update_size, unsigned __int64 *handled_mask)
+bool c_network_session_parameters::parameters_handle_update(unsigned __int64 update_parameter_mask,
+    const unsigned char *buffer, long update_max_size, long *updated_size_out, unsigned __int64 *handled_update_mask_out)
 {
     bool result = true;
     unsigned __int64 included_mask = 0;
@@ -1114,7 +1114,7 @@ bool c_network_session_parameters::parameters_handle_update(unsigned __int64 upd
     for (unsigned long index = 0; result && index < 47; index++)
     {
         c_network_session_parameter_base *parameter = m_parameter_interfaces[index];
-        if ((update_mask & (1i64 << (long)index)) != 0)
+        if ((update_parameter_mask & (1i64 << (long)index)) != 0)
         {
             long parameter_size = parameter->get_update_size();
             s_network_session_parameter_update update = *(const s_network_session_parameter_update *)buffer;
@@ -1128,8 +1128,8 @@ bool c_network_session_parameters::parameters_handle_update(unsigned __int64 upd
             }
         }
     }
-    *update_size = size;
-    *handled_mask = included_mask;
+    *updated_size_out = size;
+    *handled_update_mask_out = included_mask;
     return result;
 }
 
@@ -3044,68 +3044,68 @@ bool c_network_session_parameter_ui_game_mode::handle_change_request_payload(con
     return set(*(const e_gui_game_mode *)payload);
 }
 
-void c_network_session_parameter_game_variant::encode_change_request(c_bitstream *packet, const s_network_session_parameter_game_variant *variant)
+void c_network_session_parameter_game_variant::encode_change_request(c_bitstream *bitstream, const s_network_session_parameter_game_variant *variant)
 {
-    packet->write_bool("variant-valid", variant->valid);
+    bitstream->write_bool("variant-valid", variant->valid);
     if (variant->valid)
     {
-        variant->game_variant.encode(packet);
+        variant->game_variant.encode(bitstream);
     }
 }
 
 
-bool c_network_session_parameter_game_variant::decode_update(c_bitstream *packet, s_network_session_parameter_game_variant *variant)
+bool c_network_session_parameter_game_variant::decode_update(c_bitstream *bitstream, s_network_session_parameter_game_variant *variant_out)
 {
     bool success = true;
-    variant->valid = packet->read_bool("variant-valid");
-    if (variant->valid)
+    variant_out->valid = bitstream->read_bool("variant-valid");
+    if (variant_out->valid)
     {
-        success = success && game_variant_decode(&variant->game_variant, packet);
-        success = success && variant_valid(&variant->game_variant);
+        success = success && game_variant_decode(&variant_out->game_variant, bitstream);
+        success = success && variant_valid(&variant_out->game_variant);
     }
     else
     {
-        memset(&variant->game_variant, 0, sizeof(variant->game_variant));
+        memset(&variant_out->game_variant, 0, sizeof(variant_out->game_variant));
     }
-    return success && !packet->error_occurred();
+    return success && !bitstream->error_occurred();
 }
 
 
-void c_network_session_parameter_saved_film_game_options::encode_update(c_bitstream *stream, const s_network_session_parameter_saved_film_game_options *values)
+void c_network_session_parameter_saved_film_game_options::encode_update(c_bitstream *bitstream, const s_network_session_parameter_saved_film_game_options *options)
 {
-    stream->write_integer("length-in-ticks", values->length_in_ticks, 32);
-    stream->write_integer("start-ticks", values->start_tick, 32);
-    game_options_encode(stream, &values->options);
+    bitstream->write_integer("length-in-ticks", options->length_in_ticks, 32);
+    bitstream->write_integer("start-ticks", options->start_tick, 32);
+    game_options_encode(bitstream, &options->options);
 }
 
-void c_network_session_parameter_saved_film_game_options::encode_change_request(c_bitstream *stream,
-    const s_network_session_parameter_saved_film_game_options *values)
+void c_network_session_parameter_saved_film_game_options::encode_change_request(c_bitstream *bitstream,
+    const s_network_session_parameter_saved_film_game_options *options)
 {
-    stream->write_integer("length-in-ticks", values->length_in_ticks, 32);
-    stream->write_integer("start-ticks", values->start_tick, 32);
-    game_options_encode(stream, &values->options);
+    bitstream->write_integer("length-in-ticks", options->length_in_ticks, 32);
+    bitstream->write_integer("start-ticks", options->start_tick, 32);
+    game_options_encode(bitstream, &options->options);
 }
 
-bool c_network_session_parameter_saved_film_game_options::decode_update(c_bitstream *stream, s_network_session_parameter_saved_film_game_options *values)
+bool c_network_session_parameter_saved_film_game_options::decode_update(c_bitstream *bitstream, s_network_session_parameter_saved_film_game_options *options)
 {
-    values->length_in_ticks = stream->read_integer("length-in-ticks", 32);
-    values->start_tick = stream->read_integer("start-ticks", 32);
+    options->length_in_ticks = bitstream->read_integer("length-in-ticks", 32);
+    options->start_tick = bitstream->read_integer("start-ticks", 32);
     bool result = true;
-    unsigned char decoded = game_options_decode(stream, &values->options);
+    unsigned char decoded = game_options_decode(bitstream, &options->options);
     result = result && decoded != 0;
-    result = result && !stream->error_occurred();
+    result = result && !bitstream->error_occurred();
     return result;
 }
 
-bool c_network_session_parameter_saved_film_game_options::decode_change_request(c_bitstream *stream,
-    s_network_session_parameter_saved_film_game_options *values)
+bool c_network_session_parameter_saved_film_game_options::decode_change_request(c_bitstream *bitstream,
+    s_network_session_parameter_saved_film_game_options *options)
 {
-    values->length_in_ticks = stream->read_integer("length-in-ticks", 32);
-    values->start_tick = stream->read_integer("start-ticks", 32);
+    options->length_in_ticks = bitstream->read_integer("length-in-ticks", 32);
+    options->start_tick = bitstream->read_integer("start-ticks", 32);
     bool result = true;
-    unsigned char decoded = game_options_decode(stream, &values->options);
+    unsigned char decoded = game_options_decode(bitstream, &options->options);
     result = result && decoded != 0;
-    result = result && !stream->error_occurred();
+    result = result && !bitstream->error_occurred();
     return result;
 }
 
@@ -3133,20 +3133,20 @@ c_network_session_parameters::s_network_session_parameters_internal::s_network_s
 }
 
 // @address 0x40f548 network_session_parameters_decode_change_request_message
-extern "C" bool network_session_parameters_decode_change_request_message(c_bitstream *stream,s_network_message_parameters_request *request){
+extern "C" bool network_session_parameters_decode_change_request_message(c_bitstream *bitstream,s_network_message_parameters_request *request_message){
  bool success=true;
- stream->read_raw_data("session-id", &request->session_id,64);
- stream->read_raw_data("change-request-parameters", &request->change_request_parameters,64);
- unsigned char *payload=request->payload;
+ bitstream->read_raw_data("session-id", &request_message->session_id,64);
+ bitstream->read_raw_data("change-request-parameters", &request_message->change_request_parameters,64);
+ unsigned char *payload=request_message->payload;
  long storage_size=0;
  for(long type=0;type<47;++type){
- if(request->change_request_parameters & (1ui64<<type)){
+ if(request_message->change_request_parameters & (1ui64<<type)){
  long size=g_network_session_parameter_type_collection->get_change_request_size(type);
- success=success && g_network_session_parameter_type_collection->decode_change_request(type,stream,payload,size);
+ success=success && g_network_session_parameter_type_collection->decode_change_request(type,bitstream,payload,size);
  if(success){payload+=size;storage_size+=size;}else{break;}
  }
  }
- success=success && !stream->error_occurred();
+ success=success && !bitstream->error_occurred();
  return success;
 }
 
@@ -3163,7 +3163,7 @@ void c_network_session_parameters::check_to_send_updates()
         if (port_is_virtual_bot_address(&membership->get_peer(peer_index)->secure_address))
             continue;
 #endif
-        bool connected = membership->get_peer(peer_index)->connection_state >= 4;
+        bool connected = membership->get_peer(peer_index)->peer_connection_state >= 4;
         if (!connected)
             continue;
         if (membership->get_peer_needs_reestablishment(peer_index))
@@ -3175,7 +3175,7 @@ void c_network_session_parameters::check_to_send_updates()
         memset(&message.initial_update, 0, sizeof(message) - 8);
         unsigned __int64 update_mask = 0;
         long update_size = 0;
-        add_parameters_to_update(peer_index, membership->get_peer(peer_index)->connection_state != 8, message.payload,
+        add_parameters_to_update(peer_index, membership->get_peer(peer_index)->peer_connection_state != 8, message.payload,
             sizeof(message.payload), &update_mask, &update_size);
         if (update_mask == 0)
             continue;
@@ -3193,7 +3193,7 @@ void c_network_session_parameters::check_to_send_updates()
             m_session->get_session_id((s_transport_secure_identifier *)&message.session_id);
             long peer_bit = 1 << peer_index;
             message.updated_parameters = update_mask;
-            message.initial_update = (peer_bit & m_peers_reset_mask) == 0;
+            message.initial_update = (peer_bit & m_peer_initial_update_sent_flags) == 0;
             for (long parameter_index = 0; parameter_index < 47; parameter_index++)
             {
                 if (!m_parameter_interfaces[parameter_index]->get_allowed())
@@ -3201,7 +3201,7 @@ void c_network_session_parameters::check_to_send_updates()
             }
             m_observer->observer_channel_send_message(m_session->observer_owner(), channel_index, false,
                 _network_message_type_parameters_update, sizeof(message), &message);
-            m_peers_reset_mask |= peer_bit;
+            m_peer_initial_update_sent_flags |= peer_bit;
             for (long parameter_index = 0; parameter_index < 47; parameter_index++)
             {
                 if ((update_mask & (1i64 << parameter_index)) != 0)

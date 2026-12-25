@@ -209,10 +209,10 @@ static __forceinline long dialogue_unit_inventory_get_weapon(long index, short s
 
 
 // @address 0x524478 play_line_compare
-extern "C" bool play_line_compare(long first_actor_index, long second_actor_index, const void *context)
+extern "C" bool play_line_compare(long actor_index1, long actor_index2, const void *ignored)
 {
-    actor_datum *first = datum_get<actor_datum>(tls_actor_data(), first_actor_index);
-    actor_datum *second = datum_get<actor_datum>(tls_actor_data(), second_actor_index);
+    actor_datum *first = datum_get<actor_datum>(tls_actor_data(), actor_index1);
+    actor_datum *second = datum_get<actor_datum>(tls_actor_data(), actor_index2);
     bool result = false;
     if (first->unit_index != NONE)
     {
@@ -253,7 +253,7 @@ static __forceinline long ai_dialogue_creature_get_actor(long index)
 
 
 // @address 0x53cc38 ?dialogue_find_speaker_clump@@YAJPAUai_dialogue_definitions@@PAVc_dialogue_event@@PAUvocalization_pattern@@PAJPAFPAM5@Z
-long dialogue_find_speaker_clump(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern,
+long dialogue_find_speaker_clump(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern,
     long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor, float *player_factor)
 {
     const float zero = k_real_zero_storage;
@@ -279,7 +279,7 @@ long dialogue_find_speaker_clump(ai_dialogue_definitions *definitions, c_dialogu
                 {
                     float factor;
                     long sound;
-                    short vocalization = dialogue_unit_can_vocalize(definitions, event, pattern, actor->unit_index, &sound, &factor);
+                    short vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, actor->unit_index, &sound, &factor);
                     if (vocalization != NONE && factor > zero)
                     {
                         float current_factor = factor;
@@ -307,8 +307,8 @@ long dialogue_find_speaker_clump(ai_dialogue_definitions *definitions, c_dialogu
 }
 
 // @address 0x53cd78 ?dialogue_task_find_speaker@@YAJPAUai_dialogue_definitions@@PAVc_dialogue_event@@PAUvocalization_pattern@@PAJPAFPAM5@Z
-long dialogue_task_find_speaker(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern,
-    long *out_datum, short *out_index, float *out_score, float *out_weight)
+long dialogue_task_find_speaker(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern,
+    long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor, float *player_factor)
 {
     actor_datum *speaker = event->subject_actor;
     long best_unit = -1;
@@ -334,7 +334,7 @@ long dialogue_task_find_speaker(ai_dialogue_definitions *definitions, c_dialogue
                     {
                         float score;
                         long datum;
-                        short can_speak = dialogue_unit_can_vocalize(definitions, event, pattern, actor->unit_index, &datum, &score);
+                        short can_speak = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, actor->unit_index, &datum, &score);
                         if (can_speak != -1 && score > 0.0f)
                         {
                             float speaker_score = score;
@@ -356,16 +356,16 @@ long dialogue_task_find_speaker(ai_dialogue_definitions *definitions, c_dialogue
             }
         }
     }
-    *out_score = best_score;
-    *out_weight = best_weight;
-    *out_datum = best_datum;
-    *out_index = best_index;
+    *vocalization_factor = best_score;
+    *player_factor = best_weight;
+    *sound_definition_index = best_datum;
+    *chosen_vocalization_index = best_index;
     return best_unit;
 }
 
-static __forceinline short dialogue_team_get(short team)
+static __forceinline short dialogue_team_get(short team_index)
 {
-    if (team != _ai_dialogue_team_player && !game_team_is_ally((e_game_team)team, _ai_dialogue_team_player))
+    if (team_index != _ai_dialogue_team_player && !game_team_is_ally((e_game_team)team_index, _ai_dialogue_team_player))
         return 1;
     else
         return 0;
@@ -404,9 +404,9 @@ ai_dialogue_definitions *ai_dialogue_globals_get()
 }
 
 // 0x51e388
-void __tls_set_g_team_dialogue_state_allocator(void *allocator)
+void __tls_set_g_team_dialogue_state_allocator(void *new_address)
 {
-    g_team_dialogue_state = (team_dialogue_state *)allocator;
+    g_team_dialogue_state = (team_dialogue_state *)new_address;
 }
 
 // 0x51e3b0
@@ -491,31 +491,31 @@ short ai_dialogue_get_involuntary_vocalization_index(short involuntary_index)
 
 // 0x51e6d0
 // @address 0x538540 actor_grunt
-extern "C" bool actor_grunt(long actor_index, short type)
+extern "C" bool actor_grunt(long actor_index, short grunt_type)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (actor->unit_index != NONE)
-        unit_grunt(actor->unit_index, type, NONE, 11, 0);
+        unit_grunt(actor->unit_index, grunt_type, NONE, 11, 0);
     return false;
 }
 
 // 0x51e728
-void ai_dialogue_event_aggregate_options(c_dialogue_event *event, c_dialogue_option *options, short *option_out, short)
+void ai_dialogue_event_aggregate_options(c_dialogue_event *event, c_dialogue_option *options, short *num_options, short)
 {
     ai_dialogue_definitions *definitions = dialogue_globals_get_inline();
     if (ai_dialogue_aggregate_enabled() && definitions) {
-        ai_dialogue_event_internal(definitions, event, options, 100, option_out);
+        ai_dialogue_event_internal(definitions, event, options, 100, num_options);
     }
 }
 
 // 0x51e7d0
-short ai_dialogue_event(c_dialogue_option *options, short option_count)
+short ai_dialogue_event(c_dialogue_option *options, short num_options)
 {
     ai_dialogue_definitions *definitions = dialogue_globals_get_inline();
     short result = NONE;
     if (definitions) {
-        if (option_count > 0) {
-            short option = dialogue_choose_option(options, option_count);
+        if (num_options > 0) {
+            short option = dialogue_choose_option(options, num_options);
             if (option != NONE) {
                 if (dialogue_speak(definitions, game_time_get(), &options[option], 0))
                     result = option;
@@ -557,7 +557,7 @@ extern "C" bool ai_dialogue_test(c_dialogue_event *event)
 
 // 0x51f3a0
 // @address 0x539210 ?pattern_match_ai_type_name@@YA_NJJPAM@Z
-bool pattern_match_ai_type_name(long object_index, long name, float * weight)
+bool pattern_match_ai_type_name(long object_index, long type_name, float * pattern_specificity)
 {
     bool matched = false;
     if (object_index != -1) {
@@ -565,7 +565,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
         _object_definition *d = (_object_definition *)dialogue_tag_get(0x6f626a65, o->object.definition);
         if (d->ai_properties.count > 0) {
             object_ai_properties *p = (object_ai_properties *)d->ai_properties.address;
-            if (p->type_name == name)
+            if (p->type_name == type_name)
                 matched = true;
         }
         if (!matched && ((1 << o->object.type) & 0x1003)) {
@@ -577,7 +577,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
                     _object_definition *vd = (_object_definition *)dialogue_tag_get(0x76656869, vehicle->object.definition);
                     if (vd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)vd->ai_properties.address;
-                        if (p->type_name == name)
+                        if (p->type_name == type_name)
                             matched = true;
                     }
                 }
@@ -590,34 +590,34 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
                     _object_definition *wd = (_object_definition *)dialogue_tag_get(0x77656170, w->object.definition);
                     if (wd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)wd->ai_properties.address;
-                        if (p->type_name == name)
+                        if (p->type_name == type_name)
                             matched = true;
                     }
                 }
             }
         }
-        if (matched && weight)
-            *weight *= 2.0f;
+        if (matched && pattern_specificity)
+            *pattern_specificity *= 2.0f;
     }
     return matched;
 }
 
 // 0x520130
 bool ai_dialogue_event_internal(
-    ai_dialogue_definitions *definitions, c_dialogue_event *event, c_dialogue_option *options, short maximum_options, short *option_out)
+    ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, c_dialogue_option *options, short max_num_options, short *num_options)
 {
     bool result = false;
-    if (event->dialogue_index < 0 || event->dialogue_index >= definitions->dialogue_data.s_tag_block::count) {
-        if (option_out)
-            *option_out = 0;
+    if (event->dialogue_index < 0 || event->dialogue_index >= dialogue_globals->dialogue_data.s_tag_block::count) {
+        if (num_options)
+            *num_options = 0;
     } else {
-        vocalization_pattern_range *range = &((vocalization_pattern_range *)definitions->dialogue_data.address)[event->dialogue_index];
+        vocalization_pattern_range *range = &((vocalization_pattern_range *)dialogue_globals->dialogue_data.address)[event->dialogue_index];
         if (range->count > 0) {
             for (short index = range->start;
-                 index < range->start + range->count && (!options || *option_out < maximum_options);
+                 index < range->start + range->count && (!options || *num_options < max_num_options);
                  index++) {
-                vocalization_pattern *pattern = &((vocalization_pattern *)definitions->patterns.address)[index];
-                result |= ai_dialogue_event_evaluate_pattern(definitions, event, pattern, options, maximum_options, option_out);
+                vocalization_pattern *pattern = &((vocalization_pattern *)dialogue_globals->patterns.address)[index];
+                result |= ai_dialogue_event_evaluate_pattern(dialogue_globals, event, pattern, options, max_num_options, num_options);
                 if (result && !options)
                     break;
             }
@@ -628,7 +628,7 @@ bool ai_dialogue_event_internal(
 
 
 // 0x5205d0
-bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long parameter, c_dialogue_option *option, long *queue_index)
+bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long vocalization_start_time, c_dialogue_option *option, long *record_index_out)
 {
     bool result = false;
     ai_information_packet ai_packet = { 0 };
@@ -636,17 +636,17 @@ bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long parameter, c
     long speaker_object_index = option->speaker_unit_index;
     unit_datum *object = dialogue_object_get_and_verify_type(speaker_object_index, 0x2003);
     long *team_state = (long *)team_dialogue_state_get((short)object->unit.team);
-    if (queue_index)
-        *queue_index = -1;
+    if (record_index_out)
+        *record_index_out = -1;
     memset(&ai_packet, 0, sizeof(ai_packet));
     ai_packet.dialogue_index = option->event.dialogue_index;
     ai_packet.listener_object_index = option->listener_object_index;
     ai_packet.information_data = option->event.info;
     long index = ai_queue_dialogue((c_dialogue_event *)&option->event, speaker_object_index, option->vocalization_index, option->sound_definition_index,
-        parameter, option->event.record_im_responding_to_index, &ai_packet);
+        vocalization_start_time, option->event.record_im_responding_to_index, &ai_packet);
     if (index != -1) {
-        if (queue_index)
-            *queue_index = index;
+        if (record_index_out)
+            *record_index_out = index;
         result = true;
     }
     if (result) {
@@ -659,13 +659,13 @@ bool dialogue_speak(ai_dialogue_definitions *dialogue_globals, long parameter, c
 }
 
 // 0x521138
-void dialogue_emotion(long actor_index, short emotion, short emotion_type)
+void dialogue_emotion(long actor_index, short emotion, short duration)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     if (emotion >= 0 && emotion < 9)
     {
         unit_set_emotional_state(actor->unit_index, emotion, 1.0f, 0.5f);
-        actor->emotion_ticks = emotion_type;
+        actor->emotion_ticks = duration;
     }
 }
 
@@ -741,8 +741,8 @@ extern "C" bool actor_can_vocalize(long actor_index, c_dialogue_event *event, s_
 }
 
 // 0x5227a0
-long dialogue_find_speaker(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern, bool non_enemies,
-    bool leader, bool same_type, long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor,
+long dialogue_find_speaker(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern, bool friendly,
+    bool leader, bool peer, long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor,
     float *player_factor)
 {
 #if defined(_XBOX) && !defined(__clang__)
@@ -762,9 +762,9 @@ long dialogue_find_speaker(ai_dialogue_definitions *definitions, c_dialogue_even
     actor_nearby_actors_iterator nearby;
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x53c610: the float loads through the constant-pool base register the function already holds
-    actor_nearby_actors_iterator_new(&nearby, &origin, k_ai_dialogue_real_constants[424], (short)event->subject_unit->unit.team, (short)!non_enemies);
+    actor_nearby_actors_iterator_new(&nearby, &origin, k_ai_dialogue_real_constants[424], (short)event->subject_unit->unit.team, (short)!friendly);
 #else
-    actor_nearby_actors_iterator_new(&nearby, &origin, 15.0f, (short)event->subject_unit->unit.team, (short)!non_enemies);
+    actor_nearby_actors_iterator_new(&nearby, &origin, 15.0f, (short)event->subject_unit->unit.team, (short)!friendly);
 #endif
     for (;;) {
         actor_datum *actor = actor_nearby_actors_iterator_next(&nearby);
@@ -775,12 +775,12 @@ long dialogue_find_speaker(ai_dialogue_definitions *definitions, c_dialogue_even
             bool valid = true;
             if (!event->subject_actor)
                 valid = true;
-            else if (same_type)
+            else if (peer)
                 valid = event->subject_actor->type == actor->type;
             if (valid) {
                 long sound;
                 float factor;
-                short vocalization = dialogue_unit_can_vocalize(definitions, event, pattern, actor->unit_index, &sound, &factor);
+                short vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, actor->unit_index, &sound, &factor);
                 if (vocalization != NONE && factor > zero) {
                     float player = dialogue_player_weighting(actor->unit_index);
                     float weight = player * factor;
@@ -804,8 +804,8 @@ long dialogue_find_speaker(ai_dialogue_definitions *definitions, c_dialogue_even
 }
 
 // 0x522940
-long dialogue_find_speaker_vehicle(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern,
-    bool leader, long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor, float *player_factor)
+long dialogue_find_speaker_vehicle(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern,
+    bool friendly, long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor, float *player_factor)
 {
     long speaker = NONE;
     s_dialogue_vocalization *vocalization = 0;
@@ -826,7 +826,7 @@ long dialogue_find_speaker_vehicle(ai_dialogue_definitions *definitions, c_dialo
                 if (!game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)event->subject_unit->unit.team) && unit->unit.actor_index != NONE) {
                     long sound;
                     float factor;
-                    short vocalization = dialogue_unit_can_vocalize(definitions, event, pattern, occupant, &sound, &factor);
+                    short vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, occupant, &sound, &factor);
                     if (vocalization != NONE && factor > 0.0f) {
                         float player = dialogue_player_weighting(occupant);
                         float weight = player * factor;
@@ -851,7 +851,7 @@ long dialogue_find_speaker_vehicle(ai_dialogue_definitions *definitions, c_dialo
 }
 
 // 0x522b20
-long dialogue_find_speaker_joint(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern, bool leader,
+long dialogue_find_speaker_joint(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern, bool leader,
     long *sound_definition_index, short *chosen_vocalization_index, float *vocalization_factor, float *player_factor)
 {
     long speaker = NONE;
@@ -893,7 +893,7 @@ long dialogue_find_speaker_joint(ai_dialogue_definitions *definitions, c_dialogu
                         if (candidate->unit_index != NONE) {
                             long sound;
                             float factor;
-                            short vocalization = dialogue_unit_can_vocalize(definitions, event, pattern, candidate->unit_index, &sound, &factor);
+                            short vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, candidate->unit_index, &sound, &factor);
                             if (vocalization != NONE && factor > 0.0f) {
                                 float player = dialogue_player_weighting(candidate->unit_index);
                                 float weight = player * factor;
@@ -920,16 +920,16 @@ long dialogue_find_speaker_joint(ai_dialogue_definitions *definitions, c_dialogu
 }
 
 // 0x523068
-team_dialogue_state *team_dialogue_state_get(short team)
+team_dialogue_state *team_dialogue_state_get(short team_index)
 {
-    return &((team_dialogue_state *)g_team_dialogue_state)[dialogue_team_get(team)];
+    return &((team_dialogue_state *)g_team_dialogue_state)[dialogue_team_get(team_index)];
 }
 
 // 0x5230c8
-short dialogue_choose_option(c_dialogue_option *options, short option_count)
+short dialogue_choose_option(c_dialogue_option *options, short num_options)
 {
     short result = NONE;
-    if (option_count == 1)
+    if (num_options == 1)
     {
         result = 0;
     }
@@ -937,12 +937,12 @@ short dialogue_choose_option(c_dialogue_option *options, short option_count)
     {
         float maximum_weight = 0.0f;
         float total_weight = 0.0f;
-        for (short i = 0; i < option_count; i++)
+        for (short i = 0; i < num_options; i++)
         {
             if (options[i].weight > maximum_weight)
                 maximum_weight = options[i].weight;
         }
-        for (short j = 0; j < option_count; j++)
+        for (short j = 0; j < num_options; j++)
         {
             if (options[j].weight >= 0.6f * maximum_weight)
                 total_weight += options[j].weight;
@@ -951,7 +951,7 @@ short dialogue_choose_option(c_dialogue_option *options, short option_count)
         }
         float random_weight = _real_random_range(tls_random_seed(), 0.0f, total_weight);
         total_weight = 0.0f;
-        for (short k = 0; k < option_count; k++)
+        for (short k = 0; k < num_options; k++)
         {
             if (options[k].weight > 0.0f)
             {
@@ -1050,7 +1050,7 @@ static __forceinline long pattern_unit_get_dialogue(unit_datum *unit)
 {
     return *(long *)((char *)unit + unit->unit.speech_storage_offset);
 }
-bool pattern_match_object_type(short pattern, long object_index, float *weight)
+bool pattern_match_object_type(short pattern, long object_index, float *pattern_specificity)
 {
     bool result = true;
     unit_seat_source seats[64];
@@ -1077,8 +1077,8 @@ bool pattern_match_object_type(short pattern, long object_index, float *weight)
         switch (pattern)
         {
         case _dialogue_object_any:
-            if (weight != 0)
-                *weight = *weight * ai_dialogue_vocalization_fallback_scale;
+            if (pattern_specificity != 0)
+                *pattern_specificity = *pattern_specificity * ai_dialogue_vocalization_fallback_scale;
             result = true;
             break;
         case _dialogue_object_player:
@@ -1330,14 +1330,14 @@ __forceinline void c_dialogue_option::set(c_dialogue_event *source, short vocali
     weight = option_weight;
 }
 
-static __forceinline short vocalization_get_ultimate_parent(ai_dialogue_definitions *definitions, short vocalization_index)
+static __forceinline short vocalization_get_ultimate_parent(ai_dialogue_definitions *dialogue_globals, short vocalization_index)
 {
     long ultimate_index = vocalization_index;
     while (vocalization_index != NONE)
     {
-        if (vocalization_index >= 0 && vocalization_index < definitions->vocalizations.s_tag_block::count)
+        if (vocalization_index >= 0 && vocalization_index < dialogue_globals->vocalizations.s_tag_block::count)
         {
-            s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
+            s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
             ultimate_index = vocalization_index;
             vocalization_index = vocalization->parent_index;
         }
@@ -1346,8 +1346,8 @@ static __forceinline short vocalization_get_ultimate_parent(ai_dialogue_definiti
 }
 
 // @address 0x539770 ?ai_dialogue_event_evaluate_pattern@@YA_NPAUai_dialogue_definitions@@PAVc_dialogue_event@@PAUvocalization_pattern@@PAVc_dialogue_option@@FPAF@Z
-bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern,
-    c_dialogue_option *options, short maximum_options, short *option_out)
+bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern,
+    c_dialogue_option *options, short max_num_options, short *num_options)
 {
     long speaker = NONE;
     s_dialogue_vocalization *vocalization = 0;
@@ -1359,13 +1359,13 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
     float player_weight = 0.0f;
     bool valid = true;
 
-    if (pattern->vocalization_index < 0 || pattern->vocalization_index >= definitions->vocalizations.s_tag_block::count)
+    if (pattern->vocalization_index < 0 || pattern->vocalization_index >= dialogue_globals->vocalizations.s_tag_block::count)
     {
         valid = false;
     }
     else
     {
-        vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[pattern->vocalization_index];
+        vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[pattern->vocalization_index];
         total_weight = vocalization->weight;
 
         if (pattern->hostility == 0)
@@ -1446,7 +1446,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
             if (event->subject_unit_index != NONE)
             {
                 speaker = event->subject_unit_index;
-                out_vocalization = dialogue_unit_can_vocalize(definitions, event, pattern, speaker, &parameter, &factor);
+                out_vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, speaker, &parameter, &factor);
                 if (factor > 0.0f)
                     player_weight = dialogue_player_weighting(speaker);
             }
@@ -1455,30 +1455,30 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
             if (event->cause_unit_index != NONE)
             {
                 speaker = event->cause_unit_index;
-                out_vocalization = dialogue_unit_can_vocalize(definitions, event, pattern, speaker, &parameter, &factor);
+                out_vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, speaker, &parameter, &factor);
                 if (factor > 0.0f)
                     player_weight = dialogue_player_weighting(speaker);
             }
             break;
         case _dialogue_speaker_nearby_non_enemy:
-            speaker = dialogue_find_speaker(definitions, event, pattern, true, false, false, &parameter, &out_vocalization, &factor, &player_weight);
+            speaker = dialogue_find_speaker(dialogue_globals, event, pattern, true, false, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_nearby_non_enemy_same_type:
-            speaker = dialogue_find_speaker(definitions, event, pattern, true, false, true, &parameter, &out_vocalization, &factor, &player_weight);
+            speaker = dialogue_find_speaker(dialogue_globals, event, pattern, true, false, true, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_nearby_enemy:
-            speaker = dialogue_find_speaker(definitions, event, pattern, false, false, false, &parameter, &out_vocalization, &factor, &player_weight);
+            speaker = dialogue_find_speaker(dialogue_globals, event, pattern, false, false, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_vehicle_occupant:
             if (event->subject_unit_index != NONE)
-                speaker = dialogue_find_speaker_vehicle(definitions, event, pattern, false, &parameter, &out_vocalization, &factor, &player_weight);
+                speaker = dialogue_find_speaker_vehicle(dialogue_globals, event, pattern, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_joint_member:
             if (event->subject_unit_index != NONE)
-                speaker = dialogue_find_speaker_joint(definitions, event, pattern, false, &parameter, &out_vocalization, &factor, &player_weight);
+                speaker = dialogue_find_speaker_joint(dialogue_globals, event, pattern, false, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_task_member:
-            speaker = dialogue_task_find_speaker(definitions, event, pattern, &parameter, &out_vocalization, &factor, &player_weight);
+            speaker = dialogue_task_find_speaker(dialogue_globals, event, pattern, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_squad_leader:
             if (event->subject_actor != 0 && event->subject_actor->squad_index != NONE)
@@ -1490,7 +1490,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
                     if (leader->unit_index != NONE && leader != event->subject_actor)
                     {
                         speaker = leader->unit_index;
-                        out_vocalization = dialogue_unit_can_vocalize(definitions, event, pattern, speaker, &parameter, &factor);
+                        out_vocalization = dialogue_unit_can_vocalize(dialogue_globals, event, pattern, speaker, &parameter, &factor);
                         if (factor > 0.0f)
                             player_weight = dialogue_player_weighting(speaker);
                     }
@@ -1498,10 +1498,10 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
             }
             break;
         case _dialogue_speaker_joint_leader:
-            speaker = dialogue_find_speaker_joint(definitions, event, pattern, true, &parameter, &out_vocalization, &factor, &player_weight);
+            speaker = dialogue_find_speaker_joint(dialogue_globals, event, pattern, true, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_clump_member:
-            speaker = dialogue_find_speaker_clump(definitions, event, pattern, &parameter, &out_vocalization, &factor, &player_weight);
+            speaker = dialogue_find_speaker_clump(dialogue_globals, event, pattern, &parameter, &out_vocalization, &factor, &player_weight);
             break;
         case _dialogue_speaker_none:
             speaker = NONE;
@@ -1538,20 +1538,20 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
                 break;
             }
 
-            options[*option_out].set(event, out_vocalization, speaker, listener, parameter, total_weight);
-            *option_out = *option_out + 1;
+            options[*num_options].set(event, out_vocalization, speaker, listener, parameter, total_weight);
+            *num_options = *num_options + 1;
         }
 
-        long ultimate_index = vocalization_get_ultimate_parent(definitions, pattern->vocalization_index);
+        long ultimate_index = vocalization_get_ultimate_parent(dialogue_globals, pattern->vocalization_index);
         if (ultimate_index != NONE)
         {
-            s_dialogue_vocalization *ultimate = &((s_dialogue_vocalization *)definitions->vocalizations.address)[ultimate_index];
+            s_dialogue_vocalization *ultimate = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[ultimate_index];
             if (ultimate->proxy_dialogue_index >= 0 && ultimate->proxy_dialogue_index < 112)
             {
                 c_dialogue_event internal_event;
                 memcpy(&internal_event, event, sizeof(internal_event));
                 internal_event.dialogue_index = ultimate->proxy_dialogue_index;
-                ai_dialogue_event_internal(definitions, &internal_event, options, 100, option_out);
+                ai_dialogue_event_internal(dialogue_globals, &internal_event, options, 100, num_options);
             }
         }
     }
@@ -1611,19 +1611,19 @@ static __forceinline void ai_dialogue_direction_clear(c_ai_direction *direction)
     direction->direction_type = NONE;
     direction->m_ai_point.set(global_z_axis3d);
 }
-static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action, const c_ai_direction *direction, long animation)
+static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action, const c_ai_direction *alignment, long animation_name)
 {
     action->m_ai_action = 5;
     action->m_point_valid = false;
-    if (direction)
+    if (alignment)
     {
-        action->m_alignment = *direction;
+        action->m_alignment = *alignment;
     }
     else
     {
         ai_dialogue_direction_clear(&action->m_alignment);
     }
-    action->m_animation_name = animation;
+    action->m_animation_name = animation_name;
 }
 static __forceinline void ai_dialogue_actor_look_at(actor_datum *actor, float seconds, const ai_information_packet *information)
 {
@@ -1636,17 +1636,17 @@ static __forceinline void ai_dialogue_actor_look_at(actor_datum *actor, float se
 }
 
 // @address 0x53a5b8 ?ai_dialogue_started@@YAXJPAUunit_speech_item@@@Z
-void ai_dialogue_started(long unit_index, unit_speech_item *item)
+void ai_dialogue_started(long unit_index, unit_speech_item *speech)
 {
     unit_datum *unit = dialogue_object_get_and_verify_type(unit_index, 0x1003);
     unit_datum *target = 0;
     s_vocalization_record *record = 0;
     actor_datum *actor = 0;
-    ai_information_packet *information = &item->ai;
+    ai_information_packet *information = &speech->ai;
     if (information->listener_object_index != NONE)
         target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
-    if (item->vocalization_record_index != NONE)
-        record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, item->vocalization_record_index);
+    if (speech->vocalization_record_index != NONE)
+        record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, speech->vocalization_record_index);
     if (unit->unit.actor_index != NONE)
         actor = datum_get<actor_datum>(tls_actor_data(), unit->unit.actor_index);
 
@@ -1659,9 +1659,9 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
     }
 
     ai_dialogue_definitions *definitions;
-    if (item->vocalization_index != NONE && (definitions = ai_dialogue_globals_get()) != 0)
+    if (speech->vocalization_index != NONE && (definitions = ai_dialogue_globals_get()) != 0)
     {
-        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[item->vocalization_index];
+        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[speech->vocalization_index];
         if (actor && vocalization->speaker_freeze_time > 0.0f)
             ai_dialogue_actor_move_freeze(unit->unit.actor_index, ai_dialogue_seconds_to_ticks_round(vocalization->speaker_freeze_time));
         if (vocalization->listener_freeze_time > 0.0f && target && ((1 << target->object.type) & 0x1003) && target->unit.actor_index != NONE)
@@ -1711,7 +1711,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
             dialogue_emotion(unit->unit.actor_index, vocalization->emotion, (short)(tls_game_time_globals()->tick_rate + record->duration));
     }
 
-    if (actor && item->vocalization_index != NONE && item->vocalization_record_index != NONE && actor->clump_index != NONE)
+    if (actor && speech->vocalization_index != NONE && speech->vocalization_record_index != NONE && actor->clump_index != NONE)
     {
         character_general_properties *properties = character_definition_general_properties_get(actor->character_index);
         if (properties && (properties->flags & 0x10))
@@ -1724,9 +1724,9 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
             {
                 if (other != actor)
                 {
-                    other->chorus_vocalization_index = item->vocalization_index;
-                    other->chorus_pitch_range_index = item->deterministic_permutation.pitch_range_index;
-                    other->chorus_permutation_index = item->deterministic_permutation.permutation_index;
+                    other->chorus_vocalization_index = speech->vocalization_index;
+                    other->chorus_pitch_range_index = speech->deterministic_permutation.pitch_range_index;
+                    other->chorus_permutation_index = speech->deterministic_permutation.permutation_index;
                     other->chorus_vocalization_delay_ticks = ai_dialogue_seconds_to_ticks_round(_real_random_range(tls_random_seed(), 0.1f, 0.5f));
                 }
             }
@@ -1765,17 +1765,17 @@ static __forceinline float ai_dialogue_range_back_dot(const real_vector3d *facin
     return (facing->j * delta->j + facing->k * delta->k) + facing->i * x;
 }
 // @address 0x5393d0 pattern_match_spatial
-extern "C" bool pattern_match_spatial(long object_index, long other_index, short range_type)
+extern "C" bool pattern_match_spatial(long object_index1, long object_index2, short spatial_relation)
 {
     bool result = false;
-    unit_datum *object = (unit_datum *)dialogue_object_get_and_verify_type(object_index, 0xffffffff);
+    unit_datum *object = (unit_datum *)dialogue_object_get_and_verify_type(object_index1, 0xffffffff);
     real_point3d origin, target;
-    object_get_origin(object_index, &origin);
-    object_get_origin(other_index, &target);
+    object_get_origin(object_index1, &origin);
+    object_get_origin(object_index2, &target);
     real_vector3d delta;
     ai_dialogue_range_vector_from_points(&origin, &target, &delta);
     float distance_squared = (delta.j * delta.j + delta.k * delta.k) + delta.i * delta.i;
-    switch (range_type) {
+    switch (spatial_relation) {
     case _dialogue_spatial_within_1m:
         result = distance_squared <= ai_dialogue_range_one;
         break;
@@ -1935,7 +1935,7 @@ static __forceinline bool ai_dialogue_actor_type_is_ally(actor_datum *actor)
     return ((1 << actor->type) & 0x780e00) != 0;
 }
 // @address 0x53b2f8 ?dialogue_unit_can_vocalize@@YAFPAUai_dialogue_definitions@@PAVc_dialogue_event@@PAUvocalization_pattern@@JPAJPAM@Z
-short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogue_event *event, vocalization_pattern *pattern,
+short dialogue_unit_can_vocalize(ai_dialogue_definitions *dialogue_globals, c_dialogue_event *event, vocalization_pattern *pattern,
     long unit_index, long *sound_definition_index_reference, float *vocalization_factor_reference)
 {
     bool valid = true;
@@ -1944,14 +1944,14 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
     actor_datum *actor = 0;
     short vocalization_index = pattern->vocalization_index;
     long sound_index;
-    if (vocalization_index < 0 || vocalization_index >= definitions->vocalizations.s_tag_block::count)
+    if (vocalization_index < 0 || vocalization_index >= dialogue_globals->vocalizations.s_tag_block::count)
     {
         vocalization_index = NONE;
         valid = false;
     }
     else
     {
-        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
+        s_dialogue_vocalization *vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
         long game_time = game_time_get();
         long *team_state = (long *)team_dialogue_state_get((short)unit->unit.team);
         if (unit->unit.actor_index != NONE)
@@ -2304,7 +2304,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
                     factor *= ai_dialogue_vocalization_fallback_scale;
                     vocalization_index = vocalization->parent_index;
                     if (vocalization_index != NONE)
-                        vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
+                        vocalization = &((s_dialogue_vocalization *)dialogue_globals->vocalizations.address)[vocalization_index];
                 }
                 if (valid)
                 {
@@ -2330,12 +2330,12 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
 
 
 // @address 0x53a0b8 ?dialogue_reply_event@@YA_NJJJPAVc_dialogue_option@@PAJ@Z
-bool dialogue_reply_event(long unit_index, long object_index, long reply_record_index, c_dialogue_option *, long *)
+bool dialogue_reply_event(long speaker_unit_index, long listener_object_index, long original_record_index, c_dialogue_option *, long *)
 {
     ai_dialogue_definitions *definitions = dialogue_globals_get_inline();
     s_data_array *record_data = (s_data_array *)vocalization_record_data;
-    s_vocalization_record *record = datum_get<s_vocalization_record>(record_data, reply_record_index);
-    void *object = object_try_and_get_and_verify_type(object_index, -1);
+    s_vocalization_record *record = datum_get<s_vocalization_record>(record_data, original_record_index);
+    void *object = object_try_and_get_and_verify_type(listener_object_index, -1);
     short vocalization_index = record->vocalization_index;
     short option_count = 0;
     c_dialogue_option options[100];
@@ -2345,7 +2345,7 @@ bool dialogue_reply_event(long unit_index, long object_index, long reply_record_
         s_dialogue_vocalization *chain = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
         if (chain->reply_count > 0)
         {
-            c_dialogue_event event(-1, unit_index, object_index, reply_record_index, -1, 0);
+            c_dialogue_event event(-1, speaker_unit_index, listener_object_index, original_record_index, -1, 0);
             for (short i = 0; i < chain->reply_count; i++)
             {
                 if (option_count >= 100)
@@ -2414,7 +2414,7 @@ bool dialogue_reply_event(long unit_index, long object_index, long reply_record_
                     if (vocalization != 0xFFFF && object != 0
                         && (((1 << ((unit_datum *)object )->object.type) & 0x1003) != 0))
                     {
-                        c_dialogue_event reply_event((short)vocalization, object_index, unit_index, reply_record_index, -1, 0);
+                        c_dialogue_event reply_event((short)vocalization, listener_object_index, speaker_unit_index, original_record_index, -1, 0);
                         ai_dialogue_event_internal(definitions, &reply_event, options, 100, &option_count);
                     }
                 }

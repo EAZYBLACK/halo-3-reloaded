@@ -18,7 +18,7 @@ struct s_game_state_globals_storage
     bool pending;
     long size;
     long index;
-    s_game_state_header_layout headers[2];
+    game_state_header headers[2];
     unsigned long last_time;
     short count;
     // Address of the game-state header.

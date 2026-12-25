@@ -28,8 +28,8 @@ static __forceinline long data_allocation_size(long maximum_count, long size, lo
     return sizeof(s_data_array) + ((maximum_count + 31) >> 5) * 4 + maximum_count * size + alignment_mask;
 }
 
-s_data_array *data_new(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator);
-void *data_new_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator);
+s_data_array *data_new(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation);
+void *data_new_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation);
 void data_dispose(s_data_array *data);
 
 // Mark the array valid and clear all entries.
@@ -38,11 +38,11 @@ static __forceinline void data_make_valid(s_data_array *data)
     data->valid = true;
     data_delete_all(data);
 }
-void data_set_new_base_address(s_data_array **out, s_data_array *block);
+void data_set_new_base_address(s_data_array **pointer_to_set, s_data_array *new_address);
 void data_connect(s_data_array *data, long maximum_count, void *datums);
 
 long datum_new_at_absolute_index(s_data_array *data, long absolute_index);
-void datum_initialize(s_data_array *data, s_datum_header *datum);
+void datum_initialize(s_data_array *data, s_datum_header *header);
 void *datum_try_and_get(const s_data_array *data, long datum_index);
 void datum_delete(s_data_array *data, long index);
 
@@ -66,7 +66,7 @@ static __forceinline void *inl_datum_try_and_get(const s_data_array *data, long 
 
 void *data_iterator_next(s_data_iterator *iterator);
 long data_next_index(s_data_array *data, long index);
-long data_next_absolute_index(const s_data_array *data, long index);
+long data_next_absolute_index(const s_data_array *data, long absolute_index);
 
 static __forceinline void *datum_get(s_data_array *data, long index) {
     return data->data + (unsigned short)index * data->size;
@@ -140,8 +140,8 @@ typedef char data_h_size_iterator[(sizeof(void *) != 4 || ((sizeof(c_data_iterat
 
 // Functions defined in tu/blamlibxbox/data.cpp that other units call.
 
-extern "C" void *data_iterator_next_with_byte_flags(s_data_iterator *iterator, long offset, unsigned char mask, unsigned char match);
+extern "C" void *data_iterator_next_with_byte_flags(s_data_iterator *iterator, long flag_offset, unsigned char flag_mask, unsigned char flag_value);
 extern "C" void data_initialize_disconnected(s_data_array *data, const char *name, long maximum_count,
-    long size, long alignment_bits, c_allocation_base *allocator, char *end);
+    long size, long alignment_bits, c_allocation_base *allocation, char *in_use_bit_vector);
 
 #endif // INCLUDE_MEMORY_DATA_H

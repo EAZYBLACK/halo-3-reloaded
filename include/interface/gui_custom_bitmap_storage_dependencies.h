@@ -7,7 +7,7 @@ class c_synchronized_long;
 template<typename T> class c_basic_buffer;
 
 extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
-    c_gui_custom_bitmap_widget *widget, bool a, const char *buffer, long size, long aspect_index);
+    c_gui_custom_bitmap_widget *widget, bool a, const char *buffer, long buffer_length, long aspect_ratio);
 extern "C" bool internal_async_yield_until_done(
     c_synchronized_long *done, bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line);
 extern "C" long screenshots_handler_reset_screenshot_enumeration(c_screenshots_handler *manager);

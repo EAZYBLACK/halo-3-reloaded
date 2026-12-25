@@ -97,7 +97,7 @@ bool c_gui_data::get_real_value(long element_handle, long value_name, float *val
     return false;
 }
 
-bool c_gui_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     return false;
 }
@@ -126,15 +126,15 @@ void c_gui_data::clear_disabled_elements()
 {
 }
 
-void c_gui_data::set_disabled_element(long element_handle, long reason)
+void c_gui_data::set_disabled_element(long string_id_column_name, long string_id_value)
 {
 }
 
-void c_gui_data::disable_all_elements(long reason)
+void c_gui_data::disable_all_elements(long string_id_column_name)
 {
 }
 
-void c_gui_data::enable_element(long element_handle, long reason)
+void c_gui_data::enable_element(long string_id_column_name, long string_id_value)
 {
 }
 
@@ -525,13 +525,13 @@ long c_gui_ordered_data::get_previous_element_handle(long element_handle)
     return element_handle;
 }
 // @address 0x4b8eb0 ?is_enabled@c_gui_ordered_data@@AAA_NJ@Z
-bool c_gui_ordered_data::is_enabled(long element_handle)
+bool c_gui_ordered_data::is_enabled(long absolute_index)
 {
     bool result = true;
     long value = -1;
     for (long index = 0; index < m_disabled_element_count; index++)
     {
-        if (get_string_id_value(element_handle, m_disabled_elements[index].name, &value) && value == m_disabled_elements[index].value)
+        if (get_string_id_value(absolute_index, m_disabled_elements[index].name, &value) && value == m_disabled_elements[index].value)
         {
             result = false;
             break;
@@ -545,32 +545,32 @@ void c_gui_ordered_data::clear_disabled_elements()
     m_disabled_element_count = 0;
 }
 // @address 0x4b8f60 ?set_disabled_element@c_gui_ordered_data@@UAAXJJ@Z
-void c_gui_ordered_data::set_disabled_element(long element_handle, long reason)
+void c_gui_ordered_data::set_disabled_element(long string_id_column_name, long string_id_value)
 {
     if (m_disabled_element_count + 1 >= 0 && (unsigned long)(m_disabled_element_count + 1) < k_maximum_ordered_elements)
     {
-        m_disabled_elements[m_disabled_element_count].name = element_handle;
-        m_disabled_elements[m_disabled_element_count].value = reason;
+        m_disabled_elements[m_disabled_element_count].name = string_id_column_name;
+        m_disabled_elements[m_disabled_element_count].value = string_id_value;
         m_disabled_element_count++;
     }
 }
 // @address 0x4b8fa0 ?disable_all_elements@c_gui_ordered_data@@UAAXJ@Z
-void c_gui_ordered_data::disable_all_elements(long reason)
+void c_gui_ordered_data::disable_all_elements(long string_id_column_name)
 {
     clear_disabled_elements();
     for (long element_handle = get_first_element_handle(); element_handle != -1; element_handle = get_next_element_handle(element_handle))
     {
         long value = -1;
-        if (get_string_id_value(element_handle, reason, &value) && value != -1)
-            set_disabled_element(reason, value);
+        if (get_string_id_value(element_handle, string_id_column_name, &value) && value != -1)
+            set_disabled_element(string_id_column_name, value);
     }
 }
 // @address 0x4b9068 ?enable_element@c_gui_ordered_data@@UAAXJJ@Z
-void c_gui_ordered_data::enable_element(long element_handle, long reason)
+void c_gui_ordered_data::enable_element(long string_id_column_name, long string_id_value)
 {
     for (long index = 0; index < m_disabled_element_count; index++)
     {
-        if (m_disabled_elements[index].name == element_handle && m_disabled_elements[index].value == reason)
+        if (m_disabled_elements[index].name == string_id_column_name && m_disabled_elements[index].value == string_id_value)
         {
             m_disabled_element_count--;
             memmove(&m_disabled_elements[index], &m_disabled_elements[index + 1], (m_disabled_element_count - index) * sizeof(s_disabled_element));

@@ -31,7 +31,7 @@ public:
 private:
     e_gui_location get_current_ui_location();
     static long get_pregame_lobby_name(e_gui_game_mode game_mode);
-    void change_location(long screen_name);
+    void change_location(long new_location_name);
 };
 
 extern "C" c_gui_location_manager g_lobby_location_manager;

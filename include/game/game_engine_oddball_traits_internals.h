@@ -21,12 +21,12 @@ struct s_game_engine_slayer_variant_definition
     signed char betrayal;
     signed char leader_killed;
     signed char elimination;
-    signed char assassination;
-    signed char headshot;
-    signed char melee;
-    signed char sticky;
-    signed char splatter;
-    signed char killing_spree;
+    signed char assassination_bonus_points;
+    signed char headshot_bonus_points;
+    signed char melee_bonus_points;
+    signed char sticky_bonus_points;
+    signed char splatter_bonus_points;
+    signed char killing_spree_bonus_points;
     long leader_traits;
 };
 

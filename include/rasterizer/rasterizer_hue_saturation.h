@@ -6,8 +6,8 @@
 
 // Functions and data defined in tu/graphicslibxbox/rasterizer_hue_saturation.cpp that other units use.
 
-extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(const c_hue_saturation_control *parameters, float hue_delta,
-    float saturation_delta, float brightness, const real_rgb_color *filter, const real_rgb_color *offset);
+extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(const c_hue_saturation_control *parameters, float hue_bias,
+    float saturation_bias, float contrast_enhance, const real_rgb_color *color_scale, const real_rgb_color *color_offset);
 
 // The neutral color tweaking (no hue shift, full saturation, white filter) that resets copy from.
 

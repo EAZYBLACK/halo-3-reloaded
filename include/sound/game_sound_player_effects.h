@@ -8,7 +8,7 @@ void game_sound_player_effects_update(float elapsed);
 // Named allocator objects owned by this unit.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-void __tls_set_g_player_effects_globals_allocator(void *allocation);
+void __tls_set_g_player_effects_globals_allocator(void *new_address);
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effects_globals_allocator> g_player_effects_globals_allocator;
 

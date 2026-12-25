@@ -99,7 +99,7 @@ struct _unit_datum {
     float primary_trigger;
     float secondary_trigger;
     s_aim_assist_targeting_result aim_assist_data;
-    long persistent_control_ticks;
+    long persistent_control_timer;
     unsigned long persistent_control_flags;
     signed char weapon_drop_delay_ticks;
     signed char left_eye_node;
@@ -154,7 +154,7 @@ struct _unit_datum {
     long motion_control_unit_index;
     long weapon_control_unit_index;
     long last_vehicle_index;
-    long last_vehicle_exit_time;
+    long game_time_at_last_vehicle_exit;
     short fake_squad_index;
     union {
         unsigned char impulse_vehicle_from_seat_ticks;             // PC port: aliased with seat_impulse_ticks counter (>1)
@@ -172,7 +172,7 @@ struct _unit_datum {
     real_vector3d seat_acceleration;
     real_point3d seat_acceleration_memory[6];
     short seat_acceleration_memory_index;
-    long seat_acceleration_reset_time;
+    long seat_acceleration_reset_from_warping_time;
     union {
         short predicted_seat_index;
         short predicted_vehicle_seat_index;
@@ -239,7 +239,7 @@ struct unit_datum {
 typedef unit_datum s_unit_datum;
 
 typedef char unit_types_last_vehicle_offset[(offsetof(unit_datum, unit.last_vehicle_index) == 0x2a0) ? 1 : -1];
-typedef char unit_types_last_vehicle_exit_offset[(offsetof(unit_datum, unit.last_vehicle_exit_time) == 0x2a4) ? 1 : -1];
+typedef char unit_types_last_vehicle_exit_offset[(offsetof(unit_datum, unit.game_time_at_last_vehicle_exit) == 0x2a4) ? 1 : -1];
 typedef char unit_types_seat_impulse_ticks_offset[(offsetof(unit_datum, unit.seat_impulse_ticks) == 0x2aa) ? 1 : -1];
 typedef char unit_types_seat_power_valid_flags_offset[(offsetof(_unit_datum, seat_power_valid_flags) == 0x14b) ? 1 : -1];
 typedef char unit_types_last_in_soft_kill_volume_time_offset[(offsetof(_unit_datum, last_in_soft_kill_volume_time) == 0x290) ? 1 : -1];
@@ -256,7 +256,7 @@ typedef char unit_types_offset_player_index[(offsetof(unit_datum, unit.player_in
 typedef char unit_types_offset_seat_acceleration[(offsetof(unit_datum, unit.seat_acceleration) == 0x2c0) ? 1 : -1];
 typedef char unit_types_offset_acceleration_history[(offsetof(unit_datum, unit.seat_acceleration_memory) == 0x2cc) ? 1 : -1];
 typedef char unit_types_offset_acceleration_cursor[(offsetof(unit_datum, unit.seat_acceleration_memory_index) == 0x314) ? 1 : -1];
-typedef char unit_types_offset_acceleration_reset[(offsetof(unit_datum, unit.seat_acceleration_reset_time) == 0x318) ? 1 : -1];
+typedef char unit_types_offset_acceleration_reset[(offsetof(unit_datum, unit.seat_acceleration_reset_from_warping_time) == 0x318) ? 1 : -1];
 typedef char unit_types_offset_motor_state[(offsetof(unit_datum, unit.motor_state) == 0x164) ? 1 : -1];
 typedef char unit_types_offset_action[(offsetof(unit_datum, unit.action) == 0x168) ? 1 : -1];
 typedef char unit_types_offset_mouth_aperture[(offsetof(unit_datum, unit.mouth_aperture) == 0x250) ? 1 : -1];
@@ -271,7 +271,7 @@ typedef char unit_types_offset_last_nearby_enemies[(offsetof(unit_datum, unit.la
 typedef char unit_types_offset_last_phantom_volume[(offsetof(unit_datum, unit.last_in_phantom_volume_time) == 0x3f4) ? 1 : -1];
 typedef char unit_types_offset_debug_unit_input[(offsetof(unit_datum, unit.debug_unit_input) == 0x408) ? 1 : -1];
 
-typedef char unit_types_offset_persistent_control[(offsetof(unit_datum, unit.persistent_control_ticks) == 0x238) ? 1 : -1];
+typedef char unit_types_offset_persistent_control[(offsetof(unit_datum, unit.persistent_control_timer) == 0x238) ? 1 : -1];
 typedef char unit_types_offset_dialogue[(offsetof(unit_datum, unit.speech_storage) == 0x3fc) ? 1 : -1];
 
 typedef char unit_desired_aiming_offset[(offsetof(unit_datum, unit.desired_aiming_vector) == 0x19c) ? 1 : -1];

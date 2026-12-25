@@ -74,7 +74,7 @@ enum e_render_texture_camera_target_type
 
 
 typedef char texture_camera_offset_check_129[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_lights_view) == 0xbe0))) ? 1 : -1];
-typedef char texture_camera_offset_check_130[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, user_index) == 0x29b4))) ? 1 : -1];
+typedef char texture_camera_offset_check_130[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, player_window_index) == 0x29b4))) ? 1 : -1];
 typedef char texture_camera_offset_check_131[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_texture) == 0x29e0))) ? 1 : -1];
 typedef char texture_camera_offset_check_132[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_flags) == 0x2a04))) ? 1 : -1];
 typedef char texture_camera_offset_check_133[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_render_callback) == 0x2a0c))) ? 1 : -1];
@@ -103,14 +103,14 @@ static __forceinline long render_texture_camera_get_target_object_index()
 }
 
 // @address 0x47d568 ?compute_visibility@c_texture_camera_view@@UAAXJ@Z
-void c_texture_camera_view::compute_visibility(long user_index)
+void c_texture_camera_view::compute_visibility(long player_window_index)
 {
     c_texture_camera_view *view = this;
     if (render_texture_camera_get_render_mode() == _render_texture_camera_mode_object)
     {
         long object_index = render_texture_camera_get_target_object_index();
         if (object_index != -1)
-            render_visibility_add_object_to_items(object_index, user_index, true, true);
+            render_visibility_add_object_to_items(object_index, player_window_index, true, true);
     }
     else
     {
@@ -119,7 +119,7 @@ void c_texture_camera_view::compute_visibility(long user_index)
         memcpy(&starting_cluster, &invalid_cluster, sizeof(starting_cluster));
         view->get_starting_cluster(&starting_cluster);
         render_visibility_camera_collection_compute(view->get_render_camera(), starting_cluster, view->get_render_projection(),
-            view->m_user_index, user_index, (view->m_flags & 0x400) != 0);
+            view->m_user_index, player_window_index, (view->m_flags & 0x400) != 0);
     }
 }
 
@@ -190,9 +190,9 @@ static __forceinline void render_texture_camera_object_pop()
 
 
 // @address 0x47dc78 texture_camera_view_render_texture_camera
-extern "C" void texture_camera_view_render_texture_camera(c_texture_camera_view *view, long view_index)
+extern "C" void texture_camera_view_render_texture_camera(c_texture_camera_view *view, long player_window_index)
 {
-    render_prepare_for_window(view_index, view->view_index);
+    render_prepare_for_window(player_window_index, view->user_index);
     c_visible_items::clear_all();
     c_transparency_renderer::m_current_marker_index = -1;
     c_transparency_renderer::m_total_transparent_count = 0;
@@ -203,7 +203,7 @@ extern "C" void texture_camera_view_render_texture_camera(c_texture_camera_view 
     render_texture_camera_object_push();
     c_transparency_renderer::push_marker();
     render_texture_camera_structure_push();
-    view->compute_visibility(view_index);
+    view->compute_visibility(player_window_index);
     view->render_submit_visibility();
     view->render();
     render_texture_camera_structure_pop();
@@ -355,7 +355,7 @@ void c_texture_camera_view::render()
         if (view->m_flags & 4)
             c_structure_renderer::render_albedo();
         if (view->m_flags & 8)
-            object_renderer_submit_and_render_sky(0, view->user_index);
+            object_renderer_submit_and_render_sky(0, view->player_window_index);
         c_player_view::render_albedo_decals((view->m_flags >> 3) & 1, 0);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 0, view->m_albedo_surface);
         D3DDevice_SetRenderTarget_External(c_rasterizer::get_device(), 1, view->m_normal_surface);
@@ -384,7 +384,7 @@ void c_texture_camera_view::render()
         if (view->m_flags & 4)
             structure_renderer_render_static_lighting();
         if (view->m_flags & 8)
-            object_renderer_submit_and_render_sky(1, view->user_index);
+            object_renderer_submit_and_render_sky(1, view->player_window_index);
         c_rasterizer::begin_high_quality_blend();
     }
     else if (view->m_flags & 0x40)
@@ -401,14 +401,14 @@ void c_texture_camera_view::render()
     }
 
     if (view->m_flags & 0x200)
-        render_texture_camera_render_lights(&view->m_lights_view, view->view_index, view->user_index, view->m_render_surface, 0, view->m_depth_surface);
+        render_texture_camera_render_lights(&view->m_lights_view, view->user_index, view->player_window_index, view->m_render_surface, 0, view->m_depth_surface);
     if (view->m_flags & 0x100)
         player_view_render_lightmap_shadows(this);
     if ((view->m_flags & 0x20) && (view->m_flags & 0x80))
     {
         render_texture_camera_submit_simple_lights(&view->m_lights_view);
         c_rasterizer::set_using_albedo_sampler(false);
-        unsigned int window_index = view->user_index;
+        unsigned int window_index = view->player_window_index;
         unsigned short count = (unsigned short)c_transparency_renderer::m_total_transparent_count;
         long index = ++c_transparency_renderer::m_current_marker_index;
         render_texture_camera_object_push();
@@ -448,7 +448,7 @@ void c_texture_camera_view::render_setup()
     c_texture_camera_view *view = this;
     render_texture_camera_view_begin(view->get_rasterizer_camera()->render_pixel_bounds, view->get_rasterizer_camera()->render_pixel_bounds);
     render_setup_window(view->get_rasterizer_camera(), view->get_rasterizer_projection());
-    particle_system_begin_view(view->view_index);
+    particle_system_begin_view(view->user_index);
     s_cluster_reference cluster;
     view->get_starting_cluster(&cluster);
     atmosphere_fog_interface_compute_cluster_weights(cluster, &view->get_rasterizer_camera()->position);
@@ -476,10 +476,10 @@ void c_texture_camera_view::setup_camera(const s_observer_result *observer, long
 {
     render_camera *camera = &rasterizer_camera;
     m_user_index = -1;
-    memset(&this->user_index, 0, 7 * sizeof(long));
+    memset(&this->player_window_index, 0, 7 * sizeof(long));
     long width = 0;
     long height = 0;
-    window_count = 1;
+    player_window_count = 1;
     m_texture.get_width_height(0, &width, &height);
     camera->render_pixel_bounds.x0 = camera->render_title_safe_pixel_bounds.x0 =
         camera->window_pixel_bounds.x0 = camera->window_title_safe_pixel_bounds.x0 = 0;

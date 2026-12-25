@@ -7,13 +7,13 @@
 class c_chud_point_tracker
 {
 public:
-    __forceinline void prepare_for_draw(float maximum_distance);
-    void update(const real_point3d *position, bool valid)
+    __forceinline void prepare_for_draw(float circular_clamp);
+    void update(const real_point3d *position, bool active)
     {
-        m_active = valid;
+        m_active = active;
         m_position = *position;
     }
-    void get_position_virtual(real_point2d *position) const { *position = m_position_virtual; }
+    void get_position_virtual(real_point2d *position_virtual) const { *position_virtual = m_position_virtual; }
     float get_offscreen_amount() const { return m_offscreen_amount; }
 
 public:

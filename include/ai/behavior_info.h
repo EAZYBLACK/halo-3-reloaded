@@ -32,8 +32,8 @@ protected:
 class Behavior_impulse : public Behavior_header
 {
 public:
-    Behavior_impulse(short index, long flags, short (*impulse)(long, c_behavior_state *))
-        : Behavior_header(index, 0, flags), get_impulse(impulse) {}
+    Behavior_impulse(short index, long condition_flags, short (*impulse)(long, c_behavior_state *))
+        : Behavior_header(index, 0, condition_flags), get_impulse(impulse) {}
 
     short (*get_impulse)(long, c_behavior_state *);
 };

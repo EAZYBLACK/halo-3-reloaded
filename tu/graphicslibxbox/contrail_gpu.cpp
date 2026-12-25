@@ -705,25 +705,25 @@ unsigned char g_contrail_row_alloc_success[4];
 // 0x461308: allocates a row for limit type `allocation` while the thread's row array is under that type's limit,
 // links it to the datum `owner` names and returns its index; else -1. Records the outcome per type in g_contrail_row_alloc_success.
 // @address 0x478120 contrail_gpu_row_create
-extern "C" long contrail_gpu_row_create(unsigned long allocation_context, long owner)
+extern "C" long contrail_gpu_row_create(unsigned long priority, long contrail_index)
 {
     long result = -1;
     if (((s_data_array *)g_contrail_gpu_row_data)->actual_count + 1
-        <= effect_globals->component_holdbacks[_effect_holdback_type_contrail_profile_row].holdbacks[(unsigned char)allocation_context].m_budget) {
+        <= effect_globals->component_holdbacks[_effect_holdback_type_contrail_profile_row].holdbacks[(unsigned char)priority].m_budget) {
         long index = ::datum_new((s_data_array *)g_contrail_gpu_row_data);
         c_contrail_gpu::s_row *row = datum_get<c_contrail_gpu::s_row>((s_data_array *)g_contrail_gpu_row_data, index);
         row->lifespan = 0.0f;
         row->row = (unsigned short)index;
         row->used_count = 0;
         row->prev = -1;
-        row->next = owner;
-        c_contrail_gpu::s_row *previous_row = (c_contrail_gpu::s_row *)contrail_gpu_row_try_and_get(owner);
+        row->next = contrail_index;
+        c_contrail_gpu::s_row *previous_row = (c_contrail_gpu::s_row *)contrail_gpu_row_try_and_get(contrail_index);
         if (previous_row)
             previous_row->prev = index;
-        g_contrail_row_alloc_success[(unsigned char)allocation_context] = 1;
+        g_contrail_row_alloc_success[(unsigned char)priority] = 1;
         result = index;
     } else {
-        g_contrail_row_alloc_success[(unsigned char)allocation_context] = 0;
+        g_contrail_row_alloc_success[(unsigned char)priority] = 0;
     }
     return result;
 }
@@ -731,14 +731,14 @@ extern "C" long contrail_gpu_row_create(unsigned long allocation_context, long o
 // (chain element: release the chain its head names, then free the element itself)
 
 // @address 0x47a7f0 light_volume_gpu_destroy
-extern "C" void light_volume_gpu_destroy(unsigned long handle)
+extern "C" void light_volume_gpu_destroy(unsigned long datum_index)
 {
-    if (handle != 0xffffffff) {
-        c_light_volume_gpu *gpu = &((c_light_volume_gpu *)g_light_volume_gpu_data->data)[(unsigned short)handle];
+    if (datum_index != 0xffffffff) {
+        c_light_volume_gpu *gpu = &((c_light_volume_gpu *)g_light_volume_gpu_data->data)[(unsigned short)datum_index];
         light_volume_gpu_row_destroy(gpu->m_row_head, 1);
         gpu->m_row_head = 0xffffffff;
         gpu->m_flags = 0;
-        ::datum_delete(g_light_volume_gpu_data, handle);
+        ::datum_delete(g_light_volume_gpu_data, datum_index);
     }
 }
 
@@ -1198,14 +1198,14 @@ void c_light_volume_gpu::frame_advance_all(float delta_time)
 }
 
 // @address 0x478390 ?allocate_profile@c_contrail_gpu@@AAAKKPBVc_contrail_profile@@@Z
-unsigned long c_contrail_gpu::allocate_profile(unsigned long allocation, const c_contrail_profile *profile)
+unsigned long c_contrail_gpu::allocate_profile(unsigned long priority, const c_contrail_profile *profile)
 {
     s_row *row = 0;
     if (row_head != -1)
         row = contrail_gpu_row_get(row_head);
     if (!get_prev_profile_temporary()) {
         if (!row || row->used_count >= 16) {
-            long index = contrail_gpu_row_create(allocation, row_head);
+            long index = contrail_gpu_row_create(priority, row_head);
             if (index != -1) {
                 row_head = index;
                 row = contrail_gpu_row_get(row_head);
@@ -1392,12 +1392,12 @@ static __forceinline void contrail_gpu_queue_address(s_gpu_storage_ushort2 *stor
 }
 
 // @address 0x4784b8 ?queue_profile@c_contrail_gpu@@QAAXKPBVc_contrail_profile@@_N@Z
-void c_contrail_gpu::queue_profile(unsigned long queue_context, const c_contrail_profile *profile, bool temporary)
+void c_contrail_gpu::queue_profile(unsigned long priority, const c_contrail_profile *profile, bool temporary)
 {
-    unsigned long allocation = queue_context & 0xff;
+    unsigned long allocation = priority & 0xff;
     unsigned long index = x_queued_buffer_system.next->count;
     if (index + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_contrail_queue].holdbacks[allocation].m_budget && profile_count < 128) {
-        unsigned long profile_address = allocate_profile(queue_context, profile);
+        unsigned long profile_address = allocate_profile(priority, profile);
         if (profile_address != -1) {
             if (temporary)
                 flags |= 1;

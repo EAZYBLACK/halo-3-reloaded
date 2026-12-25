@@ -5,7 +5,7 @@
 #include "interface/user_interface_shared_globals.h"
 
 #if !defined(_XBOX) || defined(__clang__)
-extern "C" bool string_list_get_interface_string(int controller, int id, wchar_t *buffer);
+extern "C" bool string_list_get_interface_string(int controller, int string, wchar_t *buffer);
 #else
 // Xbox codegen uses the full result register.
 extern "C" int string_list_get_interface_string(int controller, int id, wchar_t *buffer);

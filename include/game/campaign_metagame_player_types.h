@@ -5,12 +5,12 @@
 #pragma pack(push, 1)
 struct s_metagame_state_secondary
 {
-    unsigned char key[8];
+    unsigned char player_identifier[8];
     union {
         struct { long deaths; long betrayals; };
         struct { long score_without_bonus; long bonus; long : 32; };
     };
-    long score;
+    long secondary_subtotal;
 };
 #pragma pack(pop)
 typedef char campaign_metagame_player_slot_deaths_offset[(offsetof(s_metagame_state_secondary, deaths) == 8) ? 1 : -1];

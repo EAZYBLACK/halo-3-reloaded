@@ -115,7 +115,7 @@ typedef char equipment_definition_sound_offset[(offsetof(s_equipment_definition,
 typedef char equipment_definition_size[(sizeof(s_equipment_definition) == 0x280) ? 1 : -1];
 typedef char equipment_definition_hud_offset[(offsetof(s_equipment_definition, hud_interface_index) == 0x23c) ? 1 : -1];
 
-e_equipment_type equipment_definition_get_type(long tag_index, long which);
+e_equipment_type equipment_definition_get_type(long equipment_definition_index, long type_index);
 
 typedef char equipment_ai_throw_distance_offset[(offsetof(s_equipment_definition, ai_throw_distance) == 0x1bc) ? 1 : -1];
 

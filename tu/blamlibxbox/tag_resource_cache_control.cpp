@@ -208,13 +208,13 @@ bool c_tag_resource_control_datum::deferred() const
 }
 
 // @address 0x1c2a38 ?try_to_grab_restore_range@c_cache_file_tag_resource_runtime_manager@@UAA_NV?$c_basic_buffer@X@@PAV2@@Z
-bool c_cache_file_tag_resource_runtime_manager::try_to_grab_restore_range(c_basic_buffer<void> window, c_basic_buffer<void> *out_buffer)
+bool c_cache_file_tag_resource_runtime_manager::try_to_grab_restore_range(c_basic_buffer<void> desired_range, c_basic_buffer<void> *out_range)
 {
     char *base = static_cast<char *>(m_resource_storage_range.m_address);
-    c_basic_buffer<void> result(base, static_cast<char *>(window.m_address) + window.m_size - base);
+    c_basic_buffer<void> result(base, static_cast<char *>(desired_range.m_address) + desired_range.m_size - base);
     m_desired_resource_storage_range = result;
     m_actual_resource_storage_range = result;
-    *out_buffer = result;
+    *out_range = result;
     return true;
 }
 
@@ -227,10 +227,10 @@ void c_cache_file_tag_resource_runtime_manager::shrink_for_buyback(c_basic_buffe
     *in_out_range = result;
 }
 
- __forceinline c_tag_resource_control_datum c_tag_resource_cache_controller::get_resource_control_from_handle(long h)
+ __forceinline c_tag_resource_control_datum c_tag_resource_cache_controller::get_resource_control_from_handle(long resource_handle)
  {
-     return c_tag_resource_control_datum(m_optional_caching_enabled, h, &m_control_datum_info,
-         datum_get<s_tag_resource_control_datum>(m_resource_control_data, h),
+     return c_tag_resource_control_datum(m_optional_caching_enabled, resource_handle, &m_control_datum_info,
+         datum_get<s_tag_resource_control_datum>(m_resource_control_data, resource_handle),
          (c_resource_buffer_handler *)m_resource_datum_handler);
  }
  __forceinline void c_tag_resource_cache_controller::set_bit(long index, bool value)
@@ -241,34 +241,34 @@ void c_cache_file_tag_resource_runtime_manager::shrink_for_buyback(c_basic_buffe
      else
          bits[index >> 5] &= ~(1 << (index & 31));
  }
- __forceinline void c_tag_resource_cache_controller::record_new_resource_state(long handle, long old_state, long new_state)
+ __forceinline void c_tag_resource_cache_controller::record_new_resource_state(long resource_handle, long old_state, long new_state)
  {
      if (old_state < new_state)
      {
          if (new_state == 4)
-             set_bit(handle & 65535, true);
+             set_bit(resource_handle & 65535, true);
      }
      else if (new_state < old_state)
      {
          if (old_state == 4)
-             set_bit(handle & 65535, false);
+             set_bit(resource_handle & 65535, false);
      }
  }
-static __forceinline void tag_cache_ctl_set_state(c_tag_resource_control_datum *resource, long state)
+static __forceinline void tag_cache_ctl_set_state(c_tag_resource_control_datum *resource, long new_state)
 {
     long old_state = resource->m_resource_datum->m_state;
-    resource->m_resource_datum->m_state = (unsigned char)state;
-    resource->m_datum_info->m_cache_controller->record_new_resource_state(resource->m_internal_resource_handle, old_state, state);
+    resource->m_resource_datum->m_state = (unsigned char)new_state;
+    resource->m_datum_info->m_cache_controller->record_new_resource_state(resource->m_internal_resource_handle, old_state, new_state);
 }
-void c_tag_resource_control_datum::set_state(e_tag_resource_control_datum_state state)
+void c_tag_resource_control_datum::set_state(e_tag_resource_control_datum_state new_state)
 {
     long old_state = m_resource_datum->m_state;
-    m_resource_datum->m_state = (unsigned char)state;
-    m_datum_info->m_cache_controller->record_new_resource_state(m_internal_resource_handle, old_state, state);
+    m_resource_datum->m_state = (unsigned char)new_state;
+    m_datum_info->m_cache_controller->record_new_resource_state(m_internal_resource_handle, old_state, new_state);
 }
 // @address 0x2c3f38 ?begin_tracking_resource@c_tag_resource_cache_controller@@QAAXJ_N@Z
-void c_tag_resource_cache_controller::begin_tracking_resource(long resource_handle, bool unused) {
- long cache_handle=datum_new_at_index(this->m_resource_control_data,resource_handle);
+void c_tag_resource_cache_controller::begin_tracking_resource(long cache_resource_handle, bool tracked_externally) {
+ long cache_handle=datum_new_at_index(this->m_resource_control_data,cache_resource_handle);
  c_tag_resource_control_datum resource=this->get_resource_control_from_handle(cache_handle);
  tag_cache_ctl_set_state(&resource, 0);
  resource.set_flag(4,false);
@@ -348,20 +348,20 @@ void c_tag_resource_cache_controller::resource_decommit(long resource_handle)
 
 
 // @address 0x2c4098 ?end_tracking_resource@c_tag_resource_cache_controller@@QAAXJ@Z
-void c_tag_resource_cache_controller::end_tracking_resource(long resource_handle)
+void c_tag_resource_cache_controller::end_tracking_resource(long cache_resource_handle)
 {
-    c_tag_resource_control_datum resource = this->get_resource_control_from_handle(resource_handle);
+    c_tag_resource_control_datum resource = this->get_resource_control_from_handle(cache_resource_handle);
     resource.set_flag(1, false);
     unsigned char *flags = &resource.m_resource_datum->m_flags;
     *flags &= ~4;
-    resource_decommit(resource_handle);
-    release_page_reservation(resource_handle);
+    resource_decommit(cache_resource_handle);
+    release_page_reservation(cache_resource_handle);
     if (resource.m_is_optional) {
         unsigned long *bits = m_optional_resources.m_bit_storage;
         long index = resource.m_internal_resource_handle & 0xffff;
         bits[index >> 5] &= ~(1 << (index & 31));
     }
-    ::datum_delete(m_resource_control_data, resource_handle);
+    ::datum_delete(m_resource_control_data, cache_resource_handle);
 }
 
 // @address 0x41934 ??_7c_data_array_allocation_description@@6B@
@@ -369,29 +369,29 @@ void c_tag_resource_cache_controller::end_tracking_resource(long resource_handle
 // @address 0x1fca48 ?data_delete_all@@YAXPAUs_data_array@@@Z
 
 // @address 0x2c3148 ?initialize_for_new_map@c_tag_resource_cache_controller@@QAAXKPAVc_tag_resource_page_table_control_interface@@PAVc_tag_resource_runtime_listener@@PAVc_tag_resource_cache_file_datum_handler@@PAVc_allocation_base@@@Z
-void c_tag_resource_cache_controller::initialize_for_new_map(unsigned long maximum_control_count,
-    c_tag_resource_page_table_control_interface *page_table, c_tag_resource_runtime_listener *runtime_listener,
-    c_tag_resource_cache_file_datum_handler *file_datum_handler, c_allocation_base *allocator)
+void c_tag_resource_cache_controller::initialize_for_new_map(unsigned long maximum_tracked_resource_count,
+    c_tag_resource_page_table_control_interface *resource_page_table, c_tag_resource_runtime_listener *resource_listener,
+    c_tag_resource_cache_file_datum_handler *resource_datum_handler, c_allocation_base *tracking_data_allocator)
 {
-    m_tracking_data_allocator = allocator;
-    m_resource_page_table = page_table;
-    m_resource_listener = runtime_listener;
-    m_resource_datum_handler = file_datum_handler;
+    m_tracking_data_allocator = tracking_data_allocator;
+    m_resource_page_table = resource_page_table;
+    m_resource_listener = resource_listener;
+    m_resource_datum_handler = resource_datum_handler;
     s_allocation_description_holder descriptions[] = {
         { c_data_array_allocation_description(m_resource_control_data.get_restricted_data_array_address(),
-            "tag resource cache control state", maximum_control_count * 2, 8, 2) },
-        { c_wrapped_flags_allocation_description(m_last_published_deferred_resources, maximum_control_count * 2) },
-        { c_wrapped_flags_allocation_description(m_demanded_deferred_resources, maximum_control_count * 2) },
-        { c_wrapped_flags_allocation_description(m_optional_resources, maximum_control_count * 2) },
-        { c_wrapped_flags_allocation_description(m_usable_resources, maximum_control_count * 2) },
-        { c_wrapped_flags_allocation_description(m_potentially_active_resources, maximum_control_count * 2) },
-        { c_wrapped_flags_allocation_description(m_pages_ready_resources, maximum_control_count * 2) },
-        { c_wrapped_flags_allocation_description(m_pending_resources, maximum_control_count * 2) }
+            "tag resource cache control state", maximum_tracked_resource_count * 2, 8, 2) },
+        { c_wrapped_flags_allocation_description(m_last_published_deferred_resources, maximum_tracked_resource_count * 2) },
+        { c_wrapped_flags_allocation_description(m_demanded_deferred_resources, maximum_tracked_resource_count * 2) },
+        { c_wrapped_flags_allocation_description(m_optional_resources, maximum_tracked_resource_count * 2) },
+        { c_wrapped_flags_allocation_description(m_usable_resources, maximum_tracked_resource_count * 2) },
+        { c_wrapped_flags_allocation_description(m_potentially_active_resources, maximum_tracked_resource_count * 2) },
+        { c_wrapped_flags_allocation_description(m_pages_ready_resources, maximum_tracked_resource_count * 2) },
+        { c_wrapped_flags_allocation_description(m_pending_resources, maximum_tracked_resource_count * 2) }
     };
     c_wrapped_array_no_init<s_allocation_description_holder> list_storage;
     c_wrapped_array<s_allocation_description_holder> *list =
         new (&list_storage) c_wrapped_array<s_allocation_description_holder>(descriptions);
-    allocate_list_contiguous(allocator, *list, "tag resource cache controller", &m_tracking_allocation_base, 0);
+    allocate_list_contiguous(tracking_data_allocator, *list, "tag resource cache controller", &m_tracking_allocation_base, 0);
     s_data_array *control_data = m_resource_control_data;
     control_data->valid = 1;
     data_delete_all(control_data);
@@ -600,10 +600,10 @@ static __forceinline void tag_resource_set_wrapped_flag(c_wrapped_flags *flags, 
         bits[index >> 5] &= ~(1 << (index & 31));
 }
 // @address 0x2c4258 tag_resource_cache_controller_acquire_page_reservation
-extern "C" void tag_resource_cache_controller_acquire_page_reservation(c_tag_resource_cache_controller *controller, long handle)
+extern "C" void tag_resource_cache_controller_acquire_page_reservation(c_tag_resource_cache_controller *controller, long resource_handle)
 {
-    c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, handle, &controller->m_control_datum_info,
-        (s_tag_resource_control_datum *)controller->m_resource_control_data->data + (handle & 0xffff),
+    c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, resource_handle, &controller->m_control_datum_info,
+        (s_tag_resource_control_datum *)controller->m_resource_control_data->data + (resource_handle & 0xffff),
         (c_resource_buffer_handler *)controller->m_resource_datum_handler);
     if (resource.should_have_page_data())
     {
@@ -689,7 +689,7 @@ void c_tag_resource_cache_controller::release_resource_page_references(
 }
 
 // @address 0x2c3360 ?prepare_for_disposal_from_old_map@c_tag_resource_cache_controller@@QAAXPAVc_tag_resource_address_cache_control_interface@@@Z
-void c_tag_resource_cache_controller::prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *old_map)
+void c_tag_resource_cache_controller::prepare_for_disposal_from_old_map(c_tag_resource_address_cache_control_interface *address_cache)
 {
     c_data_iterator<void> iterator;
     iterator.begin(m_resource_control_data);
@@ -703,9 +703,9 @@ void c_tag_resource_cache_controller::prepare_for_disposal_from_old_map(c_tag_re
         datum->m_flags &= ~8;
 
         release_page_reservation(index);
-        old_map->mark_unrequired_resource(cache_index);
+        address_cache->mark_unrequired_resource(cache_index);
     }
-    orphan_unnecessary_unlocked_resources(old_map);
+    orphan_unnecessary_unlocked_resources(address_cache);
 }
 
 // @address 0x2c39f8 ?update_required_resources@c_tag_resource_cache_controller@@QAAXPAVc_tag_resource_address_cache_control_interface@@@Z
@@ -741,13 +741,13 @@ void c_tag_resource_cache_controller::resource_prepare_for_unloading(long resour
 }
 
 
-static __forceinline void tag_resource_tear_down_cache_data_references(s_tag_resource_fixup_setup *setup)
+static __forceinline void tag_resource_tear_down_cache_data_references(s_tag_resource_fixup_setup *fixup_setup)
 {
-    if (setup->control_data.m_size != 0) {
-        c_basic_buffer<void> data_to_fixup = setup->control_data;
-        long fixup_count = setup->control_data_fixups.count();
+    if (fixup_setup->control_data.m_size != 0) {
+        c_basic_buffer<void> data_to_fixup = fixup_setup->control_data;
+        long fixup_count = fixup_setup->control_data_fixups.count();
         if (fixup_count > 0) {
-            const s_tag_resource_fixup_location *fixup = setup->control_data_fixups.begin();
+            const s_tag_resource_fixup_location *fixup = fixup_setup->control_data_fixups.begin();
             unsigned long remaining = (unsigned long)fixup_count;
             do {
                 *data_to_fixup.get_as_type_from_offset<unsigned long>(fixup->address_offset) = 0;
@@ -771,9 +771,9 @@ static __forceinline c_tag_resource_control_datum tag_resource_cache_control_get
     return c_tag_resource_control_datum(controller->m_optional_caching_enabled, handle, &controller->m_control_datum_info,
         datum, (c_resource_buffer_handler *)controller->m_resource_datum_handler);
 }
-static __forceinline void tag_resource_cache_control_unpin_resource_pages(c_tag_resource_cache_controller *controller, long handle)
+static __forceinline void tag_resource_cache_control_unpin_resource_pages(c_tag_resource_cache_controller *controller, long resource_handle)
 {
-    c_tag_resource_control_datum resource = tag_resource_cache_control_get_resource(controller, handle);
+    c_tag_resource_control_datum resource = tag_resource_cache_control_get_resource(controller, resource_handle);
     const unsigned long &flags = resource.m_resource_datum->m_flags;
     if ((flags & 0x20) != 0) {
         c_tag_resource_page_table_control_interface *pages = (c_tag_resource_page_table_control_interface *)controller->m_resource_page_table;
@@ -940,13 +940,13 @@ static __forceinline bool tag_resource_cache_control_valid_state(const c_tag_res
 }
 
 // @address 0x95c20 tag_resource_cache_controller_fixup_resource
-extern "C" void tag_resource_cache_controller_fixup_resource(c_tag_resource_cache_controller *controller, bool required, long resource_handle,
-    bool *fixed_up, c_tag_resource_address_cache_control_interface *address_cache_control)
+extern "C" void tag_resource_cache_controller_fixup_resource(c_tag_resource_cache_controller *controller, bool is_demanded, long resource_handle,
+    bool *out_state_change, c_tag_resource_address_cache_control_interface *address_cache_control)
 {
     c_tag_resource_control_datum resource(controller->m_optional_caching_enabled, resource_handle, &controller->m_control_datum_info,
         (s_tag_resource_control_datum *)controller->m_resource_control_data->data + (resource_handle & 0xffff),
         (c_resource_buffer_handler *)controller->m_resource_datum_handler);
-    if (required)
+    if (is_demanded)
     {
         if (resource.m_resource_datum->m_state == 1 && c_tag_resource_cache_controller::_symfix_all_pages_loaded(controller, resource_handle))
             resource.m_resource_datum->m_state = 2;
@@ -961,7 +961,7 @@ extern "C" void tag_resource_cache_controller_fixup_resource(c_tag_resource_cach
             s_tag_resource_state_snapshot address = tag_resource_control_datum_get_state_snapshot_slowish((const c_tag_resource_control_datum *)&resource);
             address_cache_control->publish_resource_address(resource_handle, address);
             if (!was_published)
-                *fixed_up = true;
+                *out_state_change = true;
         }
     }
     else if (resource.deferred())
@@ -970,7 +970,7 @@ extern "C" void tag_resource_cache_controller_fixup_resource(c_tag_resource_cach
         controller->m_last_published_deferred_resources.set(resource.get_absolute_internal_index(), false);
         address_cache_control->staleify_resource_address(resource_handle);
         if (was_published)
-            *fixed_up = true;
+            *out_state_change = true;
     }
 }
 
@@ -980,7 +980,7 @@ extern "C" void tag_resource_cache_controller_fixup_resource(c_tag_resource_cach
 // release, leaving only the scan).
 // @address 0x957a8 tag_resource_cache_controller_fixup_available_and_necessary_resources
 extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_resources(
-    c_tag_resource_cache_controller *controller, bool *any_changed, c_tag_resource_address_cache_control_interface *address_cache_control)
+    c_tag_resource_cache_controller *controller, bool *out_state_change, c_tag_resource_address_cache_control_interface *address_cache_control)
 {
     const c_wrapped_flags &published_flags = address_cache_control->m_address_cache->m_ready_resource_addresses;
     const c_wrapped_flags &available_flags = controller->m_pages_ready_resources;
@@ -1003,7 +1003,7 @@ extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_reso
             tag_resource_cache_controller_fixup_resource(controller, false,
                 datum_absolute_index_to_index(controller->m_resource_control_data, absolute_index), &fixed_up,
                 address_cache_control);
-            *any_changed = *any_changed || fixed_up;
+            *out_state_change = *out_state_change || fixed_up;
         }
     }
     {
@@ -1026,7 +1026,7 @@ extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_reso
             tag_resource_cache_controller_fixup_resource(controller, true,
                 datum_absolute_index_to_index(controller->m_resource_control_data, absolute_index), &fixed_up,
                 address_cache_control);
-            *any_changed = *any_changed || fixed_up;
+            *out_state_change = *out_state_change || fixed_up;
         }
     }
     {
@@ -1064,7 +1064,7 @@ extern "C" void tag_resource_cache_controller_fixup_available_and_necessary_reso
 
 // @address 0x2c3430 tag_resource_cache_controller_mark_necessary_resources
 extern "C" void tag_resource_cache_controller_mark_necessary_resources(c_tag_resource_cache_controller *controller,
-    c_tag_resource_runtime_active_set *active_set, c_tag_resource_address_cache_control_interface *address_cache_control, bool *changed)
+    c_tag_resource_runtime_active_set *zone_set_resource_set, c_tag_resource_address_cache_control_interface *address_cache_control, bool *out_memory_state_change)
 {
     c_data_iterator<void> iterator;
     iterator.begin(controller->m_resource_control_data);
@@ -1081,9 +1081,9 @@ extern "C" void tag_resource_cache_controller_mark_necessary_resources(c_tag_res
         resource.set_flag(3, false);
         long external_handle = resource.m_external_resource_handle;
         long owner = resource.m_resource_datum_handler->get_resource_owner(external_handle);
-        bool necessary = active_set->is_resource_required(owner, external_handle);
-        bool deferred = active_set->is_resource_deferred(owner, external_handle);
-        bool unneeded = active_set->is_resource_pending(owner, external_handle);
+        bool necessary = zone_set_resource_set->is_resource_required(owner, external_handle);
+        bool deferred = zone_set_resource_set->is_resource_deferred(owner, external_handle);
+        bool unneeded = zone_set_resource_set->is_resource_pending(owner, external_handle);
         resource.set_flag(1, necessary);
         resource.set_flag(2, deferred);
         resource.set_flag(3, resource.should_have_page_data() && unneeded);
@@ -1117,5 +1117,5 @@ extern "C" void tag_resource_cache_controller_mark_necessary_resources(c_tag_res
         else
             address_cache_control->mark_unrequired_resource(resource.get_absolute_internal_index());
     }
-    *changed = new_resources;
+    *out_memory_state_change = new_resources;
 }

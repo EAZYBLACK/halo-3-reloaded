@@ -18,7 +18,7 @@ public:
         m_max_readers = -1;
     }
 
-    void setup(e_critical_sections section, e_synchronization_semaphore semaphore);
+    void setup(e_critical_sections critical_section_index, e_synchronization_semaphore semaphore_index);
     __forceinline void read_lock() { internal_semaphore_take(m_read_lock); }
     __forceinline void read_unlock() { internal_semaphore_release(m_read_lock); }
     void write_lock();

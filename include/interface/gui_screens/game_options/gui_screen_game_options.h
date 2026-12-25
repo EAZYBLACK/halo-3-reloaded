@@ -22,14 +22,14 @@ public:
         e_controller_index controller_index,
         e_window_index window_index,
         long layered_position,
-        const c_game_variant *original_variant,
-        const c_game_variant *edited_variant,
-        e_game_engine_category category,
-        e_game_engine_category subcategory,
-        long item,
-        s_game_options_history_stack_node *history,
-        long history_depth);
-    virtual void apply_initial_state(c_gui_screen_widget *widget) const;
+        const c_game_variant *edit_game_variant,
+        const c_game_variant *revert_game_variant,
+        e_game_engine_category template_category,
+        e_game_engine_category interface_category,
+        long focused_element_handle,
+        s_game_options_history_stack_node *settings_history_stack,
+        long history_stack_depth);
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     c_game_variant m_edit_game_variant;
     c_game_variant m_revert_game_variant;
@@ -79,9 +79,9 @@ class c_game_engine_base_variant;
 
 extern "C" void gui_screen_game_options_set_variant_name(c_game_engine_base_variant *variant, const wchar_t *source);
 extern "C" bool gui_screen_game_options_allow_user_to_transition(c_gui_screen_widget *screen);
-bool parse_current_selected_item_nugget(void *context, long value_name, wchar_t *output, long capacity);
-bool parse_current_selected_value(void *context, wchar_t *output, long capacity);
-bool parse_current_selected_name(void *context, wchar_t *output, long capacity);
+bool parse_current_selected_item_nugget(void *context, long nugget_id, wchar_t *buffer, long buffer_length);
+bool parse_current_selected_value(void *context, wchar_t *buffer, long buffer_length);
+bool parse_current_selected_name(void *context, wchar_t *buffer, long buffer_length);
 
 extern "C" const long k_game_engine_type_string_ids[];
 
@@ -111,11 +111,11 @@ public:
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
-        c_gui_list_item_widget *item, c_gui_data *data);
+        c_gui_list_item_widget *list_item_widget, c_gui_data *data);
 protected:
-    void begin_save_current_edited_variant(e_controller_index controller);
+    void begin_save_current_edited_variant(e_controller_index controller_index);
     void begin_save_as_current_edited_variant(e_controller_index controller_index);
-    bool start_create_game_variant(const wchar_t *path);
+    bool start_create_game_variant(const wchar_t *name);
     void propagate_changes_to_variant_without_saving(e_controller_index controller);
     void propagate_changes_from_newly_created_game_variant_file(e_controller_index controller, long content_item_index);
 public:
@@ -124,14 +124,14 @@ public:
     void update_save_as_new_operation();
     void update_rename_operation();
     void apply_initial_state(
-        const c_game_variant *original_variant,
-        const c_game_variant *edited_variant,
-        e_game_engine_category category,
-        e_game_engine_category parent_category,
-        long selected_item,
-        const s_game_options_history_stack_node *history,
-        long depth,
-        long item);
+        const c_game_variant *edit_game_variant,
+        const c_game_variant *revert_game_variant,
+        e_game_engine_category template_category,
+        e_game_engine_category interface_category,
+        long focused_element_handle,
+        const s_game_options_history_stack_node *settings_history_stack,
+        long history_stack_depth,
+        long layered_position);
 
     c_game_variant m_edit_game_variant;
     c_game_variant m_revert_game_variant;
@@ -160,7 +160,7 @@ public:
     unsigned long m_progress_dialog_start_time_milliseconds;
 
 private:
-    void setup_game_variant_for_write(s_blffile_game_variant *blf, const wchar_t *name, const c_game_variant *variant, bool use_string_table);
+    void setup_game_variant_for_write(s_blffile_game_variant *variant_on_disk, const wchar_t *game_file_name, const c_game_variant *game_variant, bool use_generic_game_engine_name_for_description);
 protected:
   bool back_out_from_current_editing_category(enum e_controller_index controller_index);
 public:

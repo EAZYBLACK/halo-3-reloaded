@@ -75,14 +75,14 @@ float game_difficulty_get_value(short value_type)
     return game_difficulty_get_value_by_difficulty(value_type, (short)difficulty);
 }
 // @address 0xda300 ?game_difficulty_get_team_value@@YAMFW4e_game_team@@@Z
-float game_difficulty_get_team_value(short value_type, enum e_game_team team)
+float game_difficulty_get_team_value(short value_type, enum e_game_team team_index)
 {
   short difficulty = tls_game_globals()->options.game_mode == 1 ? tls_game_globals()->options.campaign_difficulty : 1;
   if (tls_game_globals()->options.game_mode == 2)
   {
     difficulty = 1;
   }
-  else if (tls_game_globals()->options.game_mode == 1 && !(unsigned char)game_team_is_enemy(_game_team_player, team))
+  else if (tls_game_globals()->options.game_mode == 1 && !(unsigned char)game_team_is_enemy(_game_team_player, team_index))
   {
     if (global_difficulty_friend_settings[value_type] == -1)
       difficulty = 1;

@@ -55,9 +55,9 @@ enum e_joint_type
     _joint_type_blackboard = 2
 };
 
-bool joint_primitive_behavior_activate(long actor_index, c_behavior_state *state);
+bool joint_primitive_behavior_activate(long actor_index, c_behavior_state *data);
 bool joint_primitive_behavior_perform(long actor_index, c_behavior_state *state);
-void joint_primitive_behavior_control(long actor_index, c_behavior_state *state);
+void joint_primitive_behavior_control(long actor_index, c_behavior_state *data);
 void joint_primitive_behavior_debug(long actor_index, c_behavior_state *state);
 
 class Joint_primitive_behavior : public Primitive_behavior
@@ -124,27 +124,27 @@ struct Joint_mutex_group : public Mutex_group
 
     Joint_mutex_group(
         short behavior_index,
-        long flags,
+        long condition_flags,
         short (*get_desire_fn)(long, const s_behavior_input *, const s_behavior_arguments *),
         short (*next_fn)(long, c_behavior_state *, c_behavior_state *),
         long (*activate_fn)(long, c_behavior_state *),
         void (*deactivate_fn)(long, c_behavior_state *, joint_state_datum *),
         short layer_behavior_index_arg,
         short (*decide_fn)(long, short, c_behavior_state *, joint_state_datum *),
-        short child_count,
+        short num_children,
         child_entry *children_arg,
         e_joint_type joint_type,
-        short (*count_fn)(long, long, c_behavior_state *),
+        short (*select_actors)(long, long, c_behavior_state *),
         short min_participants,
         short max_participants,
-        float weight_arg,
-        void (*flush_object_fn)(long, c_behavior_state *, long),
+        float wait_seconds,
+        void (*flush_actor)(long, c_behavior_state *, long),
         void (*flush_prop_fn)(long, c_behavior_state *, long),
-        void (*flush_firing_pos_fn)(long, c_behavior_state *, long),
-        void (*flush_struct_fn)(long, c_behavior_state *),
-        void (*flush_firing_position_fn)(long, c_behavior_state *, bool),
-        void (*update_fn)(long, c_behavior_state *, joint_state_datum *),
-        void (*debug_fn)(c_behavior_state *));
+        void (*flush_object)(long, c_behavior_state *, long),
+        void (*flush_structure_indices)(long, c_behavior_state *),
+        void (*flush_firing_position_indices)(long, c_behavior_state *, bool),
+        void (*behavior_debug)(long, c_behavior_state *, joint_state_datum *),
+        void (*clear_non_deterministic_behavior_state)(c_behavior_state *));
 };
 
 typedef char joint_mutex_group_size_check[(sizeof(void *) != 4 || sizeof(Joint_mutex_group) == 0x70) ? 1 : -1];

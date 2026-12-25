@@ -100,7 +100,7 @@ static __forceinline void ai_direction_object_get_position(long object_index, bo
 }
 
 // @address 0x1a6320 ?get@c_ai_direction@@QAA_NJW4e_ai_direction_mode@@PBTreal_point3d@@PATreal_vector3d@@PA_NPAT3@@Z
-bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_point3d *point, real_vector3d *direction, bool *unknown, real_point3d *result)
+bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_point3d *estimated_actor_position, real_vector3d *direction, bool *point_valid_ref, real_point3d *point_target_ref)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool aiming = (mode == 3);
@@ -254,8 +254,8 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         {
             long weapon_index = actor_get_weapon(actor_index);
             real_point3d origin;
-            if (point)
-                origin = *point;
+            if (estimated_actor_position)
+                origin = *estimated_actor_position;
             else
                 actor_get_gun_position(actor_index, !TEST_BIT(actor->flags, 13), &origin);
 
@@ -312,18 +312,18 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
 
     if (success && has_point)
     {
-        if (unknown && result)
+        if (point_valid_ref && point_target_ref)
         {
-            *unknown = true;
-            *result = target_point;
+            *point_valid_ref = true;
+            *point_target_ref = target_point;
         }
     }
     return success;
 }
 
 // @address 0x568a38 ?get_entry_point@c_ai_action@@QAA_NJPBVc_ai_point3d@@PBVc_sector_ref@@PAV2@PATreal_vector3d@@PAV3@@Z
-bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, const c_sector_ref *sector, c_ai_point3d *out_point,
-    real_vector3d *out_vector, c_sector_ref *out_sector)
+bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point_in, const c_sector_ref *sector_in, c_ai_point3d *point_out,
+    real_vector3d *alignment_out, c_sector_ref *sector_out)
 {
     bool result = false;
     c_sector_ref tmp_sector;
@@ -334,18 +334,18 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, c
     switch (m_ai_action - 1)
     {
     case 1:
-        if (this->m_point.location[0] != point->location[0] || !m_point_valid)
+        if (this->m_point.location[0] != point_in->location[0] || !m_point_valid)
             break;
         if (m_alignment.direction_type == -1)
             break;
         if (!m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &tmp_vector, 0, 0))
             break;
-        if (!runtime_cornering_get_entry(actor_index, point, *sector, &this->m_point, &tmp_vector, m_corner.m_corner_type, m_corner.m_open, &tmp_out, &tmp_sector))
+        if (!runtime_cornering_get_entry(actor_index, point_in, *sector_in, &this->m_point, &tmp_vector, m_corner.m_corner_type, m_corner.m_open, &tmp_out, &tmp_sector))
             break;
         result = true;
         break;
     case 0:
-        if (this->m_point.location[0] != point->location[0] || !m_point_valid)
+        if (this->m_point.location[0] != point_in->location[0] || !m_point_valid)
             break;
         if (m_alignment.direction_type == -1)
             break;
@@ -359,7 +359,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, c
         result = true;
         break;
     case 2:
-        if (this->m_point.location[0] != point->location[0] || !m_point_valid)
+        if (this->m_point.location[0] != point_in->location[0] || !m_point_valid)
             break;
         if (m_alignment.direction_type == -1)
             break;
@@ -384,7 +384,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, c
         tmp_out = this->m_point;
         if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_a, &tmp_out.m_point))
             break;
-        tmp_sector = *sector;
+        tmp_sector = *sector_in;
         result = true;
         break;
     default:
@@ -393,21 +393,21 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, c
     }
     if (result)
     {
-        if (out_point)
-            *out_point = tmp_out;
-        if (out_sector)
-            *out_sector = tmp_sector;
-        if (out_vector)
-            *out_vector = tmp_vector;
+        if (point_out)
+            *point_out = tmp_out;
+        if (sector_out)
+            *sector_out = tmp_sector;
+        if (alignment_out)
+            *alignment_out = tmp_vector;
     }
     return result;
 }
 
 // @address 0x569630 ?actor_stow_weapon@@YAXJ_N0@Z
-void actor_stow_weapon(long actor_index, bool stow, bool force)
+void actor_stow_weapon(long actor_index, bool desired_stow_state, bool force)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (actor->desired_stowed == stow)
+    if (actor->desired_stowed == desired_stow_state)
         return;
 
     if (!force && actor->berserk != 0)
@@ -416,7 +416,7 @@ void actor_stow_weapon(long actor_index, bool stow, bool force)
     if (actor->unit_index != -1)
     {
         bool can_stow = true;
-        if (stow)
+        if (desired_stow_state)
         {
             unit_datum *unit = (unit_datum *)object_get(actor->unit_index);
             if (unit->unit.current_weapon_index != -1)
@@ -428,7 +428,7 @@ void actor_stow_weapon(long actor_index, bool stow, bool force)
         }
 
         if (can_stow)
-            actor->desired_stowed = stow;
+            actor->desired_stowed = desired_stow_state;
     }
 }
 
@@ -489,7 +489,7 @@ extern "C" bool ai_posture_allow_automatic_exit(unsigned short actor_index)
     return result;
 }
 
-bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *marker_up)
+bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *front_ref)
 {
     bool result = false;
     bool up = false;
@@ -518,16 +518,16 @@ bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *mar
         }
     }
 
-    if (marker_up)
+    if (front_ref)
     {
-        *marker_up = up;
+        *front_ref = up;
     }
 
     return result;
 }
 
 // @address 0x56a358 ai_object_match_change_colors
-extern "C" void ai_object_match_change_colors(long object_index, object_placement_data *out)
+extern "C" void ai_object_match_change_colors(long object_index, object_placement_data *placement_data)
 {
     object_datum *object = (object_datum *)object_get(object_index);
     real_rgb_color *colors = (real_rgb_color *)object_header_block_get(object, &object->change_colors);
@@ -536,8 +536,8 @@ extern "C" void ai_object_match_change_colors(long object_index, object_placemen
         short count = (short)((int)(object->change_colors.size / sizeof(real_rgb_color)) / 2);
         for (short i = 0; i < count; i++)
         {
-            out->change_color_overrides[i] = colors[i];
-            out->change_color_override_mask |= 1 << i;
+            placement_data->change_color_overrides[i] = colors[i];
+            placement_data->change_color_override_mask |= 1 << i;
         }
     }
 }
@@ -558,36 +558,36 @@ static __forceinline unsigned long ai_actions_teams_are_friendly(e_game_team tea
     return game_team_is_ally(team_a, team_b);
 }
 // @address 0x56a140 ?actor_resurrect@@YAJJFFF@Z
-long actor_resurrect(long unit_index, short team, short resurrect_type, short squad_index)
+long actor_resurrect(long biped_index, short team_index, short resurrection_type, short squad_index)
 {
     long actor_index = -1;
-    biped_datum *unit = (biped_datum *)object_get(unit_index);
+    biped_datum *unit = (biped_datum *)object_get(biped_index);
     long character_index;
-    if (unit->biped.character_definition_index != -1 && ai_actions_teams_are_friendly((e_game_team)unit->unit.team, (e_game_team)team))
+    if (unit->biped.character_definition_index != -1 && ai_actions_teams_are_friendly((e_game_team)unit->unit.team, (e_game_team)team_index))
         character_index = unit->biped.character_definition_index;
     else
         character_index =
             ((biped_definition *)tag_get(0, unit->object.definition_index))
                 ->reanimation_character.index;
     if (character_index != -1) {
-        actor_index = ::actor_create(unit_index, character_index, squad_index, false);
+        actor_index = ::actor_create(biped_index, character_index, squad_index, false);
         if (actor_index != -1) {
             if (squad_index == -1) {
                 actor_set_active(actor_index, true);
-                actor_set_team(actor_index, team);
+                actor_set_team(actor_index, team_index);
             }
             action_request request;
             memset(&request, 0, sizeof(request));
             request.type = _action_resurrect;
             request.resurrect.thrash_ticks = (short)game_seconds_integer_to_ticks(3);
-            request.resurrect.type = resurrect_type;
-            if (action_submit(unit_index, &request)) {
-                unit = (biped_datum *)object_get(unit_index);
+            request.resurrect.type = resurrection_type;
+            if (action_submit(biped_index, &request)) {
+                unit = (biped_datum *)object_get(biped_index);
                 if (*(long *)((char *)unit + unit->unit.speech_storage.offset) == -1)
-                    actor_select_character_voice(character_index, unit_index);
-                actor_customize_unit(character_index, unit_index, -1, -1, -1, -1);
+                    actor_select_character_voice(character_index, biped_index);
+                actor_customize_unit(character_index, biped_index, -1, -1, -1, -1);
                 ai_actions_actor_scream(actor_index, 32);
-                c_dialogue_event event(100, unit_index, -1, -1, -1, 0);
+                c_dialogue_event event(100, biped_index, -1, -1, -1, 0);
                 ai_dialogue_event(&event);
             } else {
                 actor_delete(actor_index, false);
@@ -599,7 +599,7 @@ long actor_resurrect(long unit_index, short team, short resurrect_type, short sq
 }
 
 // @address 0x569378 actor_berserk
-extern "C" void actor_berserk(long actor_index, bool berserk, bool latch)
+extern "C" void actor_berserk(long actor_index, bool berserk, bool immediate)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (berserk == (unsigned char)actor->desired_berserk)
@@ -608,7 +608,7 @@ extern "C" void actor_berserk(long actor_index, bool berserk, bool latch)
     actor->desired_berserk = berserk;
     bool found = false;
     actor->berserk_ticks = -1;
-    if (latch)
+    if (immediate)
         actor->berserk = berserk;
     if (charge)
     {
@@ -1050,9 +1050,9 @@ static __forceinline float ai_actions_resurrection_distance3d(const real_point3d
 }
 
 // @address 0x56a428
-bool ai_handle_resurrection(long unit_index)
+bool ai_handle_resurrection(long biped_index)
 {
-    unit_datum *unit = (unit_datum *)object_get(unit_index);
+    unit_datum *unit = (unit_datum *)object_get(biped_index);
     bool result = false;
     if (unit->unit.actor_index != -1)
     {
@@ -1066,7 +1066,7 @@ bool ai_handle_resurrection(long unit_index)
             {
                 object_placement_data placement;
                 long new_unit_index = -1;
-                long old_unit_index = unit_index;
+                long old_unit_index = biped_index;
                 object_placement_data_new(&placement, character->unit_reference.index, -1, 0);
                 object_get_origin(old_unit_index, &placement.position);
                 object_get_orientation(old_unit_index, &placement.forward, &placement.up);
@@ -1093,8 +1093,8 @@ bool ai_handle_resurrection(long unit_index)
                 }
             }
         }
-        unit_datum *inventory_unit = (unit_datum *)object_get(unit_index);
-        if (ai_actions_resurrection_weapon_get(unit_index, inventory_unit->unit.current_weapon_index) == -1)
+        unit_datum *inventory_unit = (unit_datum *)object_get(biped_index);
+        if (ai_actions_resurrection_weapon_get(biped_index, inventory_unit->unit.current_weapon_index) == -1)
         {
             float nearest_distance = k_ai_actions_resurrection_max_distance;
             long nearest_weapon_index = -1;
@@ -1119,12 +1119,12 @@ bool ai_handle_resurrection(long unit_index)
                 if (vitality && vitality->resurrect_weapon_reference.index != -1)
                 {
                     object_placement_data placement;
-                    object_placement_data_new(&placement, vitality->resurrect_weapon_reference.index, unit_index, 0);
+                    object_placement_data_new(&placement, vitality->resurrect_weapon_reference.index, biped_index, 0);
                     nearest_weapon_index = object_new(&placement);
                 }
             }
             if (nearest_weapon_index != -1)
-                unit_add_weapon_to_inventory(unit_index, nearest_weapon_index, _unit_add_weapon_silently);
+                unit_add_weapon_to_inventory(biped_index, nearest_weapon_index, _unit_add_weapon_silently);
         }
         unit->unit.weapon_drop_delay_ticks = false;
     }

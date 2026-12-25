@@ -16,7 +16,7 @@ public:
         m_bit_storage = static_cast<unsigned long *>(storage);
         m_bit_count = bit_count;
     }
-    __forceinline void set_bits(c_basic_buffer<void> buffer, unsigned long bit_count);
+    __forceinline void set_bits(c_basic_buffer<void> storage, unsigned long max_bit_count);
 
     __forceinline bool test(long index) const
     {

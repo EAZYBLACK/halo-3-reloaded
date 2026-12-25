@@ -9,7 +9,7 @@ class c_gui_data_array_test : public c_gui_data_array
 public:
     __forceinline c_gui_data_array_test() : c_gui_data_array() { m_list_data = 0; }
     virtual bool initialize(long name);
-    virtual void get_column_names(long *const names, long *count) { *count = 0; }
+    virtual void get_column_names(long *const column_names, long *column_count) { *column_count = 0; }
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);

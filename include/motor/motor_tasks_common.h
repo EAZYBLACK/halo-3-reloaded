@@ -12,10 +12,10 @@ struct s_motor_task_definition;
 // The ping task; climbing_ping_task_submit runs it before re-standing the biped
 extern s_motor_task_definition g_ping_task;
 
-extern "C" int animated_task_submit(long object_index, long task, const c_motor_request *request);
+extern "C" int animated_task_submit(long biped_index, long motor_task, const c_motor_request *request);
 
 class c_motor_task;
 
-bool weapon_draw_event(long object_index, class c_motor_task *motor_task, enum e_motor_event motor_event);
+bool weapon_draw_event(long unit_index, class c_motor_task *motor_task, enum e_motor_event event_type);
 
 #endif // MOTOR_MOTOR_TASKS_COMMON_H

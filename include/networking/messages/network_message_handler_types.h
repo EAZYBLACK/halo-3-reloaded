@@ -1,13 +1,9 @@
 #ifndef INCLUDE_NETWORKING_MESSAGES_NETWORK_MESSAGE_HANDLER_TYPES_H
 #define INCLUDE_NETWORKING_MESSAGES_NETWORK_MESSAGE_HANDLER_TYPES_H
 
+#include "networking/messages/network_message_synchronous_gamestate.h"
 #include "simulation/player_action.h"
 
-struct s_network_message_synchronous_gamestate {
-    unsigned char message_type;
-    long chunk_offset;
-    long chunk_size;
-};
 struct s_network_message_synchronous_actions {
     long action_number;
     long current_update_number;

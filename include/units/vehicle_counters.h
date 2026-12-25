@@ -4,7 +4,7 @@
 struct c_vehicle_stop_counter
 {
     unsigned char m_stop_ticks;
-    void update(long vehicle_index, float throttle, bool force);
+    void update(long vehicle_index, float throttle, bool is_braking);
     float calculate_fraction(long vehicle_index);
 };
 struct c_vehicle_braking_counter

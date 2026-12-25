@@ -102,9 +102,9 @@ template<> void t_restricted_allocation_manager<2,
 }
 
 // @address 0x2cc4b0 ?__tls_set_g_beam_system_allocator@@YAXPAX@Z
-void __tls_set_g_beam_system_allocator(void *object)
+void __tls_set_g_beam_system_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&g_beam_system_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_beam_system_data, (s_data_array *)new_address);
 }
 
 // @address 0x2cc4c8 ?initialize_for_map@c_beam_system@@SAXXZ
@@ -119,45 +119,45 @@ void c_beam_system::initialize_for_map()
 }
 
 // @address 0x2cc550 beam_system_create
-extern "C" long beam_system_create(unsigned char type, long effect_index, long handle, unsigned char pad8, long pad_a, long unused, unsigned char pad_1a)
+extern "C" long beam_system_create(unsigned char priority, long definition_index, long effect_index, unsigned char event_block_index, long event_counter, long effect_definition_index, unsigned char camera_mode)
 {
     long index = -1;
-    if (((s_data_array *)g_beam_system_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam_system].holdbacks[type].m_budget)
+    if (((s_data_array *)g_beam_system_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam_system].holdbacks[priority].m_budget)
     {
         index = ::datum_new((s_data_array *)g_beam_system_data);
         c_beam_system *system = c_beam_system::get(index);
         system->m_age = 0.0f;
         system->m_effect_scale_a = 0.0f;
-        system->m_definition_index = effect_index;
+        system->m_definition_index = definition_index;
         system->m_effect_scale_b = 0.0f;
-        system->m_priority = type;
-        system->m_effect_index = handle;
-        system->m_event_block_index = pad8;
-        system->m_event_counter = pad_a;
+        system->m_priority = priority;
+        system->m_effect_index = effect_index;
+        system->m_event_block_index = event_block_index;
+        system->m_event_counter = event_counter;
         system->m_first_location_index = -1;
-        system->m_camera_mode = pad_1a;
+        system->m_camera_mode = camera_mode;
         system->m_first_person_user_mask = -1;
         system->m_lod = 0;
         system->set_should_live(true);
         system->set_should_frame_advance(true);
         system->set_should_render(true);
         system->set_ever_frame_advanced(false);
-        g_beam_system_last_allocation_succeeded[type] = 1;
+        g_beam_system_last_allocation_succeeded[priority] = 1;
     }
     else
     {
-        g_beam_system_last_allocation_succeeded[type] = 0;
+        g_beam_system_last_allocation_succeeded[priority] = 0;
     }
     return index;
 }
 
 // @address 0x2cc650 ?add_beam_location@c_beam_system@@QAAJPBUreal_matrix4x3@@K@Z
-long c_beam_system::add_beam_location(struct real_matrix4x3 const * matrix, unsigned long value)
+long c_beam_system::add_beam_location(struct real_matrix4x3 const * matrix, unsigned long random_seed)
 {
     s_data_array *systems = (s_data_array *)g_beam_system_data;
     long handle = (long)(this - (c_beam_system *)systems->data) |
         ((unsigned long)this->m_identifier << 16);
-    long index = beam_location_create(this->m_priority, handle, matrix, value);
+    long index = beam_location_create(this->m_priority, handle, matrix, random_seed);
     if (index != -1)
     {
         if (this->m_first_location_index == -1)
@@ -183,14 +183,14 @@ __forceinline const c_beam_location *c_beam::get_parent_location() const
 }
 
 // @address 0x2ccbb0 ?destroy@c_beam_location@@SAXJ@Z
-void c_beam_location::destroy(long location_index)
+void c_beam_location::destroy(long datum_index)
 {
-    c_beam_location *location = get(location_index);
+    c_beam_location *location = get(datum_index);
     if (location->m_first_beam_index != -1)
         c_beam::destroy(location->m_first_beam_index);
     if (location->m_next_sibling_index != -1)
         c_beam_location::destroy(location->m_next_sibling_index);
-    ::datum_delete((s_data_array *)g_beam_location_data, location_index);
+    ::datum_delete((s_data_array *)g_beam_location_data, datum_index);
 }
 
 // @address 0x2ccc18 ?add_sibling@c_beam_location@@QAAXJ@Z
@@ -205,9 +205,9 @@ void c_beam_location::add_sibling(long sibling_index)
     }
 }
 
-void __tls_set_g_beam_allocator(void *object)
+void __tls_set_g_beam_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&g_beam_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&g_beam_data, (s_data_array *)new_address);
 }
 
 static __forceinline void beams_set_uninitialized(float *value)
@@ -217,48 +217,48 @@ static __forceinline void beams_set_uninitialized(float *value)
 
 
 // @address 0x2ccc88 ?create@c_beam@@SAJEJJK@Z
-long c_beam::create(unsigned char type, long location, long definition, unsigned long seed)
+long c_beam::create(unsigned char priority, long parent_index, long definition_block_index, unsigned long random_seed)
 {
     long result = -1;
-    if (((s_data_array *)g_beam_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam].holdbacks[type].m_budget)
+    if (((s_data_array *)g_beam_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam].holdbacks[priority].m_budget)
     {
         long index = ::datum_new((s_data_array *)g_beam_data);
         c_beam *volume = c_beam::get(index);
-        volume->m_parent_location_index = location;
+        volume->m_parent_location_index = parent_index;
         volume->m_next_sibling_index = -1;
-        volume->m_definition_block_index = definition;
+        volume->m_definition_block_index = definition_block_index;
         volume->m_flags = 0;
         beams_set_uninitialized(&volume->m_uncapped_length);
         beams_set_uninitialized(&volume->m_offset);
         beams_set_uninitialized(&volume->m_profile_density);
-        volume->m_random_seed_starter = seed;
+        volume->m_random_seed_starter = random_seed;
         for (long i = 0; i < 2; ++i)
             volume->m_random_seed[i] = _real_random_range(&volume->m_random_seed_starter, 0.0f, 1.0f);
-        volume->m_beam_gpu_index = c_beam_gpu::create(type, index);
+        volume->m_beam_gpu_index = c_beam_gpu::create(priority, index);
         if (volume->m_beam_gpu_index == -1)
         {
             c_beam::destroy(index);
             index = -1;
         }
-        g_beam_last_allocation_succeeded[type] = true;
+        g_beam_last_allocation_succeeded[priority] = true;
         result = index;
     }
     else
     {
-        g_beam_last_allocation_succeeded[type] = false;
+        g_beam_last_allocation_succeeded[priority] = false;
     }
     return result;
 }
 
 // @address 0x2cce18 ?destroy@c_beam@@SAXJ@Z
-void c_beam::destroy(long beam_index)
+void c_beam::destroy(long datum_index)
 {
-    c_beam *light_volume = get(beam_index);
+    c_beam *light_volume = get(datum_index);
     if (light_volume->m_beam_gpu_index != -1)
         c_beam_gpu::destroy(light_volume->m_beam_gpu_index);
     if (light_volume->m_next_sibling_index != -1)
         c_beam::destroy(light_volume->m_next_sibling_index);
-    ::datum_delete((s_data_array *)g_beam_data, beam_index);
+    ::datum_delete((s_data_array *)g_beam_data, datum_index);
 }
 
 struct s_function_definition;
@@ -271,10 +271,10 @@ unsigned long c_beam_states::x_force_used_states;
 
 
 // @address 0x2cc738 ?query_effect@c_beam_system@@QAAXM@Z
-void c_beam_system::query_effect(float dt)
+void c_beam_system::query_effect(float delta_time)
 {
-    if (!(dt <= 0.0f))
-        effect_update_beam_system(this, dt);
+    if (!(delta_time <= 0.0f))
+        effect_update_beam_system(this, delta_time);
     unsigned long status = effect_get_event_status(m_effect_index, m_event_block_index, m_event_counter, &m_age);
     if (status >= 1) {
         if (status != 1)
@@ -287,7 +287,7 @@ void c_beam_system::query_effect(float dt)
 }
 
 // @address 0x2cc7b8 ?frame_advance@c_beam_system@@QAAXM@Z
-void c_beam_system::frame_advance(float dt)
+void c_beam_system::frame_advance(float delta_time)
 {
     c_beam_states states;
     (&states)->set_beam_system(this);
@@ -298,7 +298,7 @@ void c_beam_system::frame_advance(float dt)
         for (long volume_index = location->m_first_beam_index; volume_index != -1; )
         {
             c_beam *volume = c_beam::get(volume_index);
-            volume->frame_advance(dt, &states);
+            volume->frame_advance(delta_time, &states);
             volume_index = volume->m_next_sibling_index;
         }
         location_index = location->m_next_sibling_index;
@@ -307,11 +307,11 @@ void c_beam_system::frame_advance(float dt)
 }
 
 // @address 0x2cc8c0 beam_system_submit
-extern "C" void beam_system_submit(c_beam_system *system, long user_index, long pass)
+extern "C" void beam_system_submit(c_beam_system *system, long first_person_user_index, long pass)
 {
     bool visible = true;
     long mode = system->m_camera_mode;
-    bool user_bit = (system->m_first_person_user_mask & (1 << user_index)) != 0;
+    bool user_bit = (system->m_first_person_user_mask & (1 << first_person_user_index)) != 0;
     if ((mode == 1 && !user_bit) || (mode == 2 && user_bit))
         visible = false;
     if (pass != 1)
@@ -336,32 +336,32 @@ extern "C" void beam_system_submit(c_beam_system *system, long user_index, long 
     }
 }
 
-__forceinline void c_beam_system::pulse_all(float dt)
+__forceinline void c_beam_system::pulse_all(float delta_time)
 {
     c_data_iterator<c_beam_system> iterator;
     iterator.begin((s_data_array *)g_beam_system_data);
     while (iterator.next())
-        iterator.get_datum()->query_effect(dt);
+        iterator.get_datum()->query_effect(delta_time);
 }
 
-__forceinline void c_beam_system::destroy(long system_index)
+__forceinline void c_beam_system::destroy(long datum_index)
 {
-    if (system_index != -1)
+    if (datum_index != -1)
     {
-        c_beam_system *system = get(system_index);
+        c_beam_system *system = get(datum_index);
         long location_index = system->m_first_location_index;
         system->m_first_location_index = -1;
         if (location_index != -1)
             c_beam_location::destroy(location_index);
-        datum_delete((s_data_array *)g_beam_system_data, system_index);
+        datum_delete((s_data_array *)g_beam_system_data, datum_index);
     }
 }
 
 // @address 0x15bfa0 ?frame_advance_all@c_beam_system@@SAXM@Z
-void c_beam_system::frame_advance_all(float dt)
+void c_beam_system::frame_advance_all(float delta_time)
 {
-    if (dt > 0.0f)
-        pulse_all(dt);
+    if (delta_time > 0.0f)
+        pulse_all(delta_time);
     c_data_iterator<c_beam_system> iterator;
     iterator.begin((s_data_array *)g_beam_system_data);
     while (iterator.next())
@@ -370,7 +370,7 @@ void c_beam_system::frame_advance_all(float dt)
         if (!system->get_should_live())
             c_beam_system::destroy(iterator.get_index());
         else if (system->get_should_frame_advance())
-            system->frame_advance(dt);
+            system->frame_advance(delta_time);
     }
 }
 
@@ -378,24 +378,24 @@ void c_beam_system::frame_advance_all(float dt)
 
 
 // @address 0x2cca08 beam_location_create
-extern "C" long beam_location_create(unsigned char type, unsigned long handle, const real_matrix4x3 *matrix, unsigned long value)
+extern "C" long beam_location_create(unsigned char priority, unsigned long parent_index, const real_matrix4x3 *matrix, unsigned long random_seed)
 {
     long index = -1;
-    if (((s_data_array *)g_beam_location_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam_location].holdbacks[type].m_budget)
+    if (((s_data_array *)g_beam_location_data)->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_beam_location].holdbacks[priority].m_budget)
     {
         index = ::datum_new((s_data_array *)g_beam_location_data);
         c_beam_location *location = c_beam_location::get(index);
         location->m_next_sibling_index = -1;
-        location->m_parent_system_index = handle;
+        location->m_parent_system_index = parent_index;
         location->m_first_beam_index = -1;
         location->m_origin = matrix->position;
         location->m_direction = matrix->forward;
-        c_beam_system *system = c_beam_system::get(handle);
+        c_beam_system *system = c_beam_system::get(parent_index);
         c_beam_system_definition *block = TAG_GET('ltvl', c_beam_system_definition, system->m_definition_index);
         c_beam *previous = 0;
         for (long definition_index = 0; definition_index < block->m_beams.count; definition_index++)
         {
-            long beam_index = c_beam::create(type, index, definition_index, value);
+            long beam_index = c_beam::create(priority, index, definition_index, random_seed);
             if (beam_index != -1)
             {
                 if (previous)
@@ -405,23 +405,23 @@ extern "C" long beam_location_create(unsigned char type, unsigned long handle, c
                 previous = c_beam::get(beam_index);
             }
         }
-        g_beam_location_last_allocation_succeeded[type] = true;
+        g_beam_location_last_allocation_succeeded[priority] = true;
     }
     else
     {
-        g_beam_location_last_allocation_succeeded[type] = false;
+        g_beam_location_last_allocation_succeeded[priority] = false;
     }
     return index;
 }
 
 // @address 0x2cce78 ?frame_advance@c_beam@@QAAXMPAVc_beam_states@@@Z
-void c_beam::frame_advance(float dt, c_beam_states *states)
+void c_beam::frame_advance(float delta_time, c_beam_states *beam_states)
 {
-    states->set_beam(this);
+    beam_states->set_beam(this);
     const c_beam_definition *definition = get_definition();
-    definition->evaluate_length_if_not_constant_over_time(states, &m_uncapped_length);
-    definition->evaluate_offset_if_not_constant_over_time(states, &m_offset);
-    definition->evaluate_profile_density_if_not_constant_over_time(states, &m_profile_density);
+    definition->evaluate_length_if_not_constant_over_time(beam_states, &m_uncapped_length);
+    definition->evaluate_offset_if_not_constant_over_time(beam_states, &m_offset);
+    definition->evaluate_profile_density_if_not_constant_over_time(beam_states, &m_profile_density);
     float length = c_beam_location::get(m_parent_location_index)->m_length_cap;
     if (length == 0.0f || length > m_uncapped_length)
         length = m_uncapped_length;
@@ -467,9 +467,9 @@ static __forceinline c_visibility_collection *beams_get_global_camera_collection
 }
 
 // @address 0x2ccff8 ?render_callback@c_beam@@CAXPBXJ@Z
-void c_beam::render_callback(const void *light_volume, long user_data)
+void c_beam::render_callback(const void *user_data, long user_context)
 {
-    static_cast<const c_beam *>(light_volume)->render();
+    static_cast<const c_beam *>(user_data)->render();
 }
 
 // @address 0x2cd128 ?submit@c_beam@@QBAXXZ

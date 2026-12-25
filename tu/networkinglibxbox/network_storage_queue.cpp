@@ -46,15 +46,15 @@ static __forceinline t_network_storage_queue *network_storage_queue_lists_end(s_
 static __forceinline s_network_storage_queue_member *network_storage_queue_get_member(long index);
 
 static __forceinline void network_storage_queue_clear_member(
-    c_network_storage_item_interface **active, long *item_index, long *buffer_size, s_network_storage_file_header **buffer, long clear_value, long **current);
+    c_network_storage_item_interface **item_instance, long *online_task_index, long *buffer_size, s_network_storage_file_header **buffer, long clear_value, long **current);
 
 // @address 0x41afe8 ?network_storage_queue_dispose_member@@YAXJW4e_network_storage_queue_task_result@@@Z
-void network_storage_queue_dispose_member(long member_index, e_network_storage_queue_task_result task_result)
+void network_storage_queue_dispose_member(long member_index, e_network_storage_queue_task_result result_code)
 {
     s_network_storage_queue_member *members = g_network_storage_queue_members;
     s_network_storage_queue_member *entry = &members[member_index];
     if (entry->item_instance != 0) {
-        entry->item_instance->notify_task_completed(task_result);
+        entry->item_instance->notify_task_completed(result_code);
         // match: 0x41afe8: zero-bit rotate preserves 32-bit GPR value
         const long clear_value = (long)_rotl(0, 0);
         long *current;
@@ -94,16 +94,16 @@ static __forceinline s_network_storage_queue_member *network_storage_queue_get_m
     return &g_network_storage_queue_members[index];
 }
 
-static __forceinline void network_storage_queue_clear_member(c_network_storage_item_interface ** active,
-    // match: 0x41afe8: __restrict keeps the *active/*item_index stores ahead of the *current store
-    long *__restrict item_index, long *__restrict buffer_size, s_network_storage_file_header ** buffer, long clear_value, long **__restrict current)
+static __forceinline void network_storage_queue_clear_member(c_network_storage_item_interface ** item_instance,
+    // match: 0x41afe8: __restrict keeps the *item_instance/*online_task_index stores ahead of the *current store
+    long *__restrict online_task_index, long *__restrict buffer_size, s_network_storage_file_header ** buffer, long clear_value, long **__restrict current)
 {
     const long store_value = (long)clear_value;
     *buffer = (s_network_storage_file_header *)(ptrdiff_t)store_value;
     *buffer_size = store_value;
     *current = (long *)network_storage_queue_lists(g_network_storage_queue_members);
-    *active = (c_network_storage_item_interface *)(ptrdiff_t)store_value;
-    *item_index = -1;
+    *item_instance = (c_network_storage_item_interface *)(ptrdiff_t)store_value;
+    *online_task_index = -1;
 }
 
 // @address 0x41b0f0 ?network_storage_queue_clear@@YAXXZ

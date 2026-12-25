@@ -76,7 +76,7 @@ short behavior_blind_panic_get_desire(long actor_index, const s_behavior_input *
     return 0;
 }
 
-void behavior_blind_panic_deactivate(long actor_index, c_behavior_state *state)
+void behavior_blind_panic_deactivate(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     unit_datum *unit = OBJECT_GET(actor->unit_index, unit_datum, 0xffffffff);
@@ -84,10 +84,10 @@ void behavior_blind_panic_deactivate(long actor_index, c_behavior_state *state)
     unit->unit.unit_flags &= ~0x100000;
 }
 
-short behavior_blind_panic_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short behavior_blind_panic_next(long actor_index, c_behavior_state *data, c_behavior_state *next_state)
 {
     const float panic_interval = 0.5f;
-    s_blind_panic_timer_state *timer = (s_blind_panic_timer_state *)state;
+    s_blind_panic_timer_state *timer = (s_blind_panic_timer_state *)data;
     short result = -2;
 
     --timer->ticks;
@@ -119,10 +119,10 @@ short behavior_blind_panic_next(long actor_index, c_behavior_state *state, c_beh
     return result;
 }
 
-void behavior_blind_panic_control(long actor_index, c_behavior_state *state)
+void behavior_blind_panic_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    s_blind_panic_state *blind_panic_state = (s_blind_panic_state *)state;
+    s_blind_panic_state *blind_panic_state = (s_blind_panic_state *)data;
 
     actor->override_movement_direction_vector_as_point = blind_panic_state->direction;
     actor->override_movement_type = 145;
@@ -134,10 +134,10 @@ static __forceinline sector_link *behavior_misc_link_get(pathfinding_data *data,
     return &((sector_link *)data->sector_links.address)[index];
 }
 // @address 0x589ca8 ?smash_obstacle_test_direction@@YA_NJPBTreal_point3d@@PBTreal_vector3d@@Vc_sector_ref@@PAM@Z
-bool smash_obstacle_test_direction(long actor_index, const real_point3d *point, const real_vector3d *direction, c_sector_ref sector, float *distance)
+bool smash_obstacle_test_direction(long object_index, const real_point3d *local_point, const real_vector3d *direction, c_sector_ref sector_ref, float *distance_ref)
 {
     path_collision_result collision;
-    pathfinding_test_vector(point, sector, g_sector_none, direction, 1.5f, 0, &collision);
+    pathfinding_test_vector(local_point, sector_ref, g_sector_none, direction, 1.5f, 0, &collision);
     if (collision.collision && collision.link_index != -1 && collision.link_index != 0xffff)
     {
         pathfinding_data *data = pathfinding_data_get(collision.sector_ref.m_bsp_index);
@@ -148,8 +148,8 @@ bool smash_obstacle_test_direction(long actor_index, const real_point3d *point, 
             collision.t = 1.5f;
         }
     }
-    if (distance)
-        *distance = collision.t;
+    if (distance_ref)
+        *distance_ref = collision.t;
     return !collision.collision;
 }
 
@@ -161,7 +161,7 @@ static __forceinline long behavior_misc_unit_get_motor_program(long unit_index)
 }
 
 // @address 0x589d70 ?behavior_plan_grenade_throw@@YA_NJPBVc_ai_point3d@@JF@Z
-bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *target, long target_unit, short flags)
+bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *grenade_target, long grenade_target_prop_index, short flags)
 {
     bool success = false;
     long target_object_index = -1;
@@ -177,7 +177,7 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *target, l
                 used_default_mode_reference = &used_default_mode;
         }
         real_point3d target_position;
-        ai_point_get_position(target, &target_position);
+        ai_point_get_position(grenade_target, &target_position);
         if (motor_animation_validate_animation(unit_index, 226, 34, used_default_mode_reference))
         {
             real_vector3d direction;
@@ -188,7 +188,7 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *target, l
                 if (forced || dot_product3d(&actor->facing_vector, &direction) >= 0.0f)
                 {
                     character_grenade_properties *properties = actor_grenade_properties_get(actor_index);
-                    if (properties && actor_combat_find_grenade_target(actor_index, &target_position, target_unit, &target_object_index))
+                    if (properties && actor_combat_find_grenade_target(actor_index, &target_position, grenade_target_prop_index, &target_object_index))
                     {
                         bool valid = false;
                         if (forced)
@@ -202,7 +202,7 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *target, l
                         }
                         if (valid &&
                             actor_combat_plan_grenade_trajectory(
-                                actor_index, properties->trajectory_type, target, target_unit, target_object_index, flags))
+                                actor_index, properties->trajectory_type, grenade_target, grenade_target_prop_index, target_object_index, flags))
                             success = true;
                     }
                 }
@@ -274,13 +274,13 @@ static __forceinline c_character_physics_component::e_mode behavior_misc_actor_g
 }
 
 // @address 0x589858 ?behavior_blind_panic_activate@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
+bool behavior_blind_panic_activate(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool result = false;
     if (actor->unit_index != -1)
     {
-        s_blind_panic_activate_state *panic = (s_blind_panic_activate_state *)state;
+        s_blind_panic_activate_state *panic = (s_blind_panic_activate_state *)data;
         panic->ticks = (short)(TLS_GAME_TIME_GLOBALS->tick_rate * 10);
         panic->direction = actor->facing_vector;
         panic->direction.k = 0.0f;
@@ -329,7 +329,7 @@ bool behavior_blind_panic_activate(long actor_index, c_behavior_state *state)
 
 
 // @address 0xd2760 ?smash_obstacle_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
+short smash_obstacle_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     actor_path *path = &actor->path;

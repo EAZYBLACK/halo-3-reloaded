@@ -18,7 +18,7 @@ public:
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual bool get_qword_value(long element_handle, long value_name, unsigned __int64 *value);
     virtual bool get_real_value(long element_handle, long value_name, float *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     s_queued_work_item_status m_transfer_status[16];
     long m_transfer_status_count;
 protected:

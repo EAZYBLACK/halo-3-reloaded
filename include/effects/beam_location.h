@@ -9,10 +9,10 @@
 
 #include "effects/beam_location_types.h"
 
-__forceinline c_beam_location *c_beam_location::get(long index)
+__forceinline c_beam_location *c_beam_location::get(long datum_index)
     {
         s_data_array *locations = (s_data_array *)g_beam_location_data;
-        return datum_get<c_beam_location>(locations, index);
+        return datum_get<c_beam_location>(locations, datum_index);
     }
 
 __forceinline const c_beam_definition *c_beam::get_definition() const

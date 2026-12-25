@@ -110,7 +110,7 @@ s_posture_info *activities_try_and_get_posture(int key)
     return result;
 }
 
-unsigned char activity_index_get_by_name(int activity_name, short *found_posture, short *found_variant)
+unsigned char activity_index_get_by_name(int activity_name, short *activity_index_ref, short *variant_index_ref)
 {
     short posture_scan_index;
     const long *posture_variant_table;
@@ -128,11 +128,11 @@ unsigned char activity_index_get_by_name(int activity_name, short *found_posture
         if (posture_scan_index >= 35)
             break;
         if (activity_name == k_behavior_posture_type_names[posture_scan_index]) {
-            if (found_posture != NULL) {
-                *found_posture = posture_index;
+            if (activity_index_ref != NULL) {
+                *activity_index_ref = posture_index;
             }
-            if (found_variant != NULL) {
-                *found_variant = -1;
+            if (variant_index_ref != NULL) {
+                *variant_index_ref = -1;
             }
             matched = 1;
         } else {
@@ -146,11 +146,11 @@ unsigned char activity_index_get_by_name(int activity_name, short *found_posture
                         break;
                     variant_info_index = posture_variant_table[variant_scan_index];
                     if (k_behavior_posture_info[variant_info_index].posture_name == activity_name) {
-                        if (found_posture != NULL) {
-                            *found_posture = posture_index;
+                        if (activity_index_ref != NULL) {
+                            *activity_index_ref = posture_index;
                         }
-                        if (found_variant != NULL) {
-                            *found_variant = variant_index;
+                        if (variant_index_ref != NULL) {
+                            *variant_index_ref = variant_index;
                         }
                         matched = 1;
                     }
@@ -163,7 +163,7 @@ unsigned char activity_index_get_by_name(int activity_name, short *found_posture
     return matched;
 }
 
-bool actor_activity_set(long actor_datum_index, short new_activity_index, short activity_variant, short new_activity_parameter, bool new_activity_flag)
+bool actor_activity_set(long actor_datum_index, short new_activity_index, short variant_index, short point_set_index, bool starting_location_activity)
 {
     short activity_index = new_activity_index;
     bool result = false;
@@ -171,33 +171,33 @@ bool actor_activity_set(long actor_datum_index, short new_activity_index, short 
     if (!activities_posture_out_of_range(activity_index)) {
         if (g_activity_info[activity_index].type == 2) {
             if (g_behavior_posture_variant_counts[activity_index] > 0) {
-                if (activity_variant < 0 || activity_variant >= g_behavior_posture_variant_counts[activity_index])
-                    activity_variant = 0;
+                if (variant_index < 0 || variant_index >= g_behavior_posture_variant_counts[activity_index])
+                    variant_index = 0;
                 result = true;
             }
         } else {
-            activity_variant = -1;
+            variant_index = -1;
             result = true;
         }
     }
     if (result) {
         actor->activity_index = new_activity_index;
-        actor->activity_variant_index = activity_variant;
-        actor->activity_point_set_index = new_activity_parameter;
-        actor->starting_location_activity = new_activity_flag;
+        actor->activity_variant_index = variant_index;
+        actor->activity_point_set_index = point_set_index;
+        actor->starting_location_activity = starting_location_activity;
         stimulus_register(actor_datum_index, _behavior_stimulus_activity,
             (short)game_seconds_to_ticks_round(0.2f), 3);
     }
     return result;
 }
 
-s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
+s_tag_block *actor_get_patrol_block(long actor_index, short *mode_ref)
 {
     s_tag_block *patrol_block = 0;
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
 
-    if (patrol_point_count)
-        *patrol_point_count = NONE;
+    if (mode_ref)
+        *mode_ref = NONE;
 
     if (actor->activity_index > 0 && (unsigned short)actor->activity_point_set_index != 0xffff && actor->squad_index != NONE)
     {
@@ -214,15 +214,15 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
                     actor_starting_location_definition *starting_location = (actor_starting_location_definition *)tag_block_get_element_with_size(
                         &cell->starting_locations, actor->starting_location_index, sizeof(actor_starting_location_definition));
                     patrol_block = &starting_location->patrol_points;
-                    if (patrol_point_count)
-                        *patrol_point_count = starting_location->patrol_mode;
+                    if (mode_ref)
+                        *mode_ref = starting_location->patrol_mode;
                 }
             }
             else
             {
                 patrol_block = &cell->patrol_points;
-                if (patrol_point_count)
-                    *patrol_point_count = cell->patrol_mode;
+                if (mode_ref)
+                    *mode_ref = cell->patrol_mode;
             }
         }
     }

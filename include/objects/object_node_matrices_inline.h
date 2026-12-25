@@ -6,9 +6,9 @@
 #include "math/matrix_math_types.h"
 
 namespace {
-static __forceinline real_matrix4x3 *object_get_node_matrices(long object_index, long *count) {
+static __forceinline real_matrix4x3 *object_get_node_matrices(long object_index, long *out_node_count) {
     object_datum *object = object_get(object_index);
-    *count = object->node_matrices.size / sizeof(real_matrix4x3);
+    *out_node_count = object->node_matrices.size / sizeof(real_matrix4x3);
     return (real_matrix4x3 *)((char *)object + object->node_matrices.offset);
 }
 static __forceinline real_matrix4x3 *object_get_node_matrix(long object_index, short node_index) {

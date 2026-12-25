@@ -55,18 +55,18 @@ class c_gui_model_widget;
 struct s_group_widget_definition;
 struct s_button_key_definition;
 struct s_model_widget_block;
-void c_gui_model_widget::initialize(const s_model_widget_block *model_widget_block)
+void c_gui_model_widget::initialize(const s_model_widget_block *template_and_override_block)
 {
-    if (model_widget_block != 0)
+    if (template_and_override_block != 0)
     {
         bool require_nonzero_bounds = false;
-        if (model_widget_block->widget_template_reference.index != -1)
+        if (template_and_override_block->widget_template_reference.index != -1)
         {
-            const cache_file_tag_instance *instance = &global_tag_instances[datum_index_to_absolute_index(model_widget_block->widget_template_reference.index)];
+            const cache_file_tag_instance *instance = &global_tag_instances[datum_index_to_absolute_index(template_and_override_block->widget_template_reference.index)];
             add_definition_fields((const s_model_widget_definition *)instance->definition, require_nonzero_bounds);
             require_nonzero_bounds = true;
         }
-        add_definition_fields(&model_widget_block->override_definition, require_nonzero_bounds);
+        add_definition_fields(&template_and_override_block->override_definition, require_nonzero_bounds);
     }
     m_name = m_definition.widget_identifier;
     c_gui_widget::initialize();
@@ -78,12 +78,12 @@ s_runtime_core_widget_definition *c_gui_model_widget::get_core_definition()
     return &m_definition;
 }
 
-void c_gui_model_widget::add_definition_fields(const s_model_widget_definition *model_widget_definition, bool require_nonzero_bounds)
+void c_gui_model_widget::add_definition_fields(const s_model_widget_definition *model_widget_definition, bool was_templated)
 {
     long bounds[6];
     m_parent.get_value()->get_authored_bounds((real_rectangle2d *)bounds);
     ::c_gui_widget::add_definition_fields((e_gui_widget_type)m_type, (s_core_widget_definition const *)model_widget_definition,
-        (s_runtime_core_widget_definition *)&m_definition, (real_rectangle2d const *)bounds, require_nonzero_bounds);
+        (s_runtime_core_widget_definition *)&m_definition, (real_rectangle2d const *)bounds, was_templated);
     const s_model_widget_definition *definition = model_widget_definition;
     for (long i = 0; i < definition->camera_settings_block.count(); i++)
     {
@@ -114,7 +114,7 @@ float user_interface_pass_console_frames();
 #endif
 
 // @address 0x501f30 ?handle_camera_input@c_gui_model_widget@@QAA_NMM@Z
-bool c_gui_model_widget::handle_camera_input(float angle_delta, float position_factor)
+bool c_gui_model_widget::handle_camera_input(float yaw_delta, float zoom_delta)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // tmp/probe (GAME-CHANGES "High-Hz camera"): gui_screen_widget_handle_controller_alt_stick_attempt steps the model one degree
@@ -123,14 +123,14 @@ bool c_gui_model_widget::handle_camera_input(float angle_delta, float position_f
     // part, so the model turns 60 degrees a second at any frame rate and by an even step every frame. Up to 60 Hz the
     // steps are the console's.
     const float console_frames = user_interface_pass_console_frames();
-    angle_delta *= console_frames;
-    position_factor *= console_frames;
+    yaw_delta *= console_frames;
+    zoom_delta *= console_frames;
 #endif
     s_model_widget_camera_settings_block *slot = get_camera_settings_block();
-    float displacement = slot->camera_radial_step_size * position_factor;
+    float displacement = slot->camera_radial_step_size * zoom_delta;
     float span = slot->final_camera_radial_offset - slot->initial_camera_radial_offset;
     float position = m_zoom_factor + displacement;
-    float angle = m_yaw_degrees + angle_delta;
+    float angle = m_yaw_degrees + yaw_delta;
     m_yaw_degrees = angle;
     // match: 0x501f30: value range assumption guides branch lowering
     __assume(m_yaw_degrees == angle);
@@ -204,19 +204,19 @@ void c_gui_model_widget::reset_player_appearance()
             const c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             s_player_appearance appearance;
             memset(&appearance, 0, sizeof(appearance));
-            appearance.primary_color = (signed char)profile->m_appearance.primary_change_color;
-            appearance.secondary_color = (signed char)profile->m_appearance.secondary_change_color;
-            appearance.tertiary_color = (signed char)profile->m_appearance.tertiary_change_color;
+            appearance.change_color_index[0] = (signed char)profile->m_appearance.primary_change_color;
+            appearance.change_color_index[1] = (signed char)profile->m_appearance.secondary_change_color;
+            appearance.change_color_index[2] = (signed char)profile->m_appearance.tertiary_change_color;
             unsigned int model = profile->m_appearance.player_model_choice;
             if (model >= 2)
                 model = 0;
-            appearance.model_choice = (signed char)model;
-            appearance.emblem = profile->m_appearance.emblem_info;
+            appearance.player_model_choice = (signed char)model;
+            appearance.emblem_info = profile->m_appearance.emblem_info;
             int choice = 0;
             do {
                 int index = 0;
                 do {
-                    appearance.selections[choice][index] = profile->get_model_customization_selection((e_player_model_choice)choice, index);
+                    appearance.model_permutations[choice][index] = profile->get_model_customization_selection((e_player_model_choice)choice, index);
                     index++;
                 } while (index < 4);
                 choice++;
@@ -231,12 +231,12 @@ extern "C" {
 }
 
 // @address 0x501d38 ?set_player_appearance@c_gui_model_widget@@QAAXPBUs_player_appearance@@J@Z
-void c_gui_model_widget::set_player_appearance(const s_player_appearance *appearance, long appearance_index)
+void c_gui_model_widget::set_player_appearance(const s_player_appearance *appearance, long team_index)
 {
-    if (memcmp(&m_player_appearance, appearance, sizeof(s_player_appearance)) != 0 || m_team_index != appearance_index)
+    if (memcmp(&m_player_appearance, appearance, sizeof(s_player_appearance)) != 0 || m_team_index != team_index)
     {
         memcpy(&m_player_appearance, appearance, sizeof(s_player_appearance));
-        m_team_index = appearance_index;
+        m_team_index = team_index;
         user_interface_update_main_menu_character_model(appearance);
     }
 }
@@ -255,7 +255,7 @@ static __forceinline unsigned long c_gui_model_widget_get_pixel_tint(c_gui_widge
 static __forceinline void c_gui_model_widget_set_biped_change_colors(long object_index, e_game_team team_index, const s_player_appearance *appearance)
 {
     real_rgb_color colors[4];
-    network_get_player_colors(team_index, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->primary_color, colors);
+    network_get_player_colors(team_index, false, (const c_enum<e_player_color_index, char, -1, 32> *)&appearance->change_color_index[0], colors);
     if (object_header_get(object_index)->object_type == 0)
         object_set_base_change_color_by_index(object_index, 0, &colors[0]);
     if (object_header_get(object_index)->object_type == 0)

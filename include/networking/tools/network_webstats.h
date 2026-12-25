@@ -3,7 +3,7 @@
 
 // Functions defined in tu/networkinglibxbox/network_webstats.cpp.
 
-void upload_failed(bool immediate);
+void upload_failed(bool force_reset);
 bool update_lsp(void);
 void network_webstats_update(void);
 extern "C" void network_webstats_initialize(void);
@@ -15,7 +15,7 @@ bool upload_step_is_taking_too_long(void);
 enum e_online_lsp_service_type;
 
 bool network_webstats_submit_buffer(e_online_lsp_service_type service_type, const void *buffer, long buffer_size,
-    const char *content_type, long timeout);
+    const char *content_type, long timeout_seconds);
 
 // Data defined in tu/networkinglibxbox/network_webstats.cpp that other units use.
 

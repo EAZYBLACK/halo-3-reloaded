@@ -48,12 +48,12 @@ unsigned long crc_checksum_buffer(unsigned long crc, const void *buffer, long bu
 }
 
 // @address 0x1d2000 ?fast_checksum_buffer@@YAKKPBXJ@Z
-unsigned long fast_checksum_buffer(unsigned long checksum, const void *buffer, long buffer_size)
+unsigned long fast_checksum_buffer(unsigned long crc, const void *buffer, long buffer_size)
 {
     unsigned long a, b, c;
     unsigned long length = buffer_size;
     const unsigned long *words = (const unsigned long *)buffer;
-    a = b = c = 0xdeadbeef + length + checksum;
+    a = b = c = 0xdeadbeef + length + crc;
     while (length > 12)
     {
         a += words[0];

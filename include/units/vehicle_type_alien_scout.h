@@ -12,17 +12,17 @@ class c_vehicle_type_alien_scout {
     friend class c_vehicle_type_component;
 public:
     void update_control(long vehicle_index);
-    __forceinline bool kills_riders_at_terminal_velocity(long object_index);
-    __forceinline bool should_override_deactivation(long object_index);
+    __forceinline bool kills_riders_at_terminal_velocity(long vehicle_index);
+    __forceinline bool should_override_deactivation(long vehicle_index);
 
     void process_animation_channels(long vehicle_index,
         void (*callback)(long, const render_model_definition *, c_animation_channel *, float, float, float, void *),
-        void *context, c_animation_channel *channel, bool refresh);
+        void *context, c_animation_channel *channel, bool find_animations);
 private:
-  static void compute_throttle(long object_index, real_vector3d *throttle);
+  static void compute_throttle(long vehicle_index, real_vector3d *throttle);
 public:
   void update_physics(long vehicle_index, struct s_havok_vehicle_physics_instance *instance);
-  bool compute_function_value(long vehicle_index, long function, float *value, bool *active);
+  bool compute_function_value(long vehicle_index, long function, float *magnitude, bool *force_active);
   static void create_effects(long vehicle_index);
 private:
   real_vector3d m_throttle;

@@ -127,7 +127,7 @@ public:
         __forceinline s_pipe_packet() : buffer(c_basic_buffer<void>::_uninitialized) {}
         __forceinline void reset() { buffer.m_address = 0; buffer.m_size = 0; }
 
-        volatile s_simple_io_pipe_packet_identifier identifier;
+        volatile s_simple_io_pipe_packet_identifier sequence_id;
         c_basic_buffer<void> buffer;
     };
 

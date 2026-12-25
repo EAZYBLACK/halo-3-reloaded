@@ -8,7 +8,7 @@
 struct s_game_cluster_bit_vectors;
 struct s_scenario_pvs_row;
 
-void scenario_zone_set_pvs_write_row(s_game_cluster_bit_vectors *clusters, const s_scenario_pvs_row *row);
-void scenario_zone_set_pvs_get_row(long scenario_index,s_scenario_pvs_row *output,long zone_index,s_cluster_reference reference,bool doors);
+void scenario_zone_set_pvs_write_row(s_game_cluster_bit_vectors *pvs, const s_scenario_pvs_row *row);
+void scenario_zone_set_pvs_get_row(long scenario_definition_index,s_scenario_pvs_row *row,long zone_set_index,s_cluster_reference cluster_reference,bool doors_closed);
 
 #endif // SCENARIO_SCENARIO_PVS_H

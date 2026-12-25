@@ -11,7 +11,7 @@ struct utf8;
 struct s_string_definition;
 template<long k_maximum_count> class c_static_wchar_string;
 
-extern "C" bool string_list_get_string(long tag_index, long string_id, wchar_t *string, long maximum_string_length);
+extern "C" bool string_list_get_string(long tag_index, long string, wchar_t *buffer, long buffer_count);
 
 // One entry of a language pack's string reference table: the string's id and the offset of its utf8 text in the
 // pack's string data (c_language_pack::get_string_utf8).
@@ -29,7 +29,7 @@ public:
     bool load_data();
     TAG_POINTER(s_language_pack_string_reference) strings;
     TAG_POINTER(char) data;
-    long count;
+    long string_count;
     long m_string_data_size;
     long m_string_references_offset;
     long m_string_data_offset;
@@ -37,7 +37,7 @@ public:
     s_network_http_request_hash m_string_data_checksum;
     long m_data_loaded;
 private:
-    const utf8 *get_string_utf8(long string_id, long offset, long length);
+    const utf8 *get_string_utf8(long string_id, long start_index, long length);
     friend bool language_pack_get_string(c_language_pack *, long, s_string_definition *, long, c_static_wchar_string<256> *);
     friend bool language_pack_get_string_1024(c_language_pack *, long, s_string_definition *, long, c_static_wchar_string<1024> *);
     friend bool string_list_get_string(long, long, wchar_t *, long);

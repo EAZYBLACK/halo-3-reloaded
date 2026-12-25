@@ -5,10 +5,10 @@
 #include "memory/data.h"
 #include "memory/tls_globals.h"
 
-static __forceinline prop_view *prop_view_get(const prop_ref_datum *ref)
+static __forceinline prop_view *prop_view_get(const prop_ref_datum *prop_ref)
 {
     prop_view *result = 0;
-    long prop_index = ref->tracking_index;
+    long prop_index = prop_ref->tracking_index;
     if (prop_index != NONE) {
         tracking_datum *prop = datum_get<tracking_datum>(tls_prop_data(), prop_index);
         if (prop)

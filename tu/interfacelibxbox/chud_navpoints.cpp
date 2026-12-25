@@ -167,10 +167,10 @@ extern "C" {
 
 }
 
-void c_infection_engine::submit_nav_points(long user_index, long target_player_index) const
+void c_infection_engine::submit_nav_points(long user_index, long named_player_index) const
 {
     long player_index = player_index_from_user_index_render(user_index);
-    c_game_engine::submit_nav_points(user_index, target_player_index);
+    c_game_engine::submit_nav_points(user_index, named_player_index);
     if (!player_is_zombie(player_index))
     {
         c_area *selected_area = ((game_engine_infection_engine_globals *)tls_game_engine_globals())->infection.safe_havens.find_selected_area();
@@ -195,14 +195,14 @@ void c_infection_engine::submit_nav_points(long user_index, long target_player_i
 
 
 // @address 0x4a8c98 chud_deactivate_team_nav_point_with_flag
-extern "C" void chud_deactivate_team_nav_point_with_flag(short user_index, short navpoint_id)
+extern "C" void chud_deactivate_team_nav_point_with_flag(short team_index, short flag_index)
 {
   for (long list_index = 0; list_index < 4; list_index++) {
     c_chud_navpoint_manager *list = &chud_persistent_user_data()[list_index].m_navpoint_manager;
-    if (user_index != -1) {
-      if (navpoint_id != -1) {
+    if (team_index != -1) {
+      if (flag_index != -1) {
         for (long index = 0; index < list->scripted_navpoint_count; index++) {
-          if ((short)list->m_scripted_navpoints[index] == navpoint_id) {
+          if ((short)list->m_scripted_navpoints[index] == flag_index) {
             if (index + 1 < list->scripted_navpoint_count) {
               list->m_scripted_navpoints[index] = list->m_scripted_navpoints[list->scripted_navpoint_count - 1];
               list->m_scripted_navpoint_vertical_offsets[index] = list->m_scripted_navpoint_vertical_offsets[list->scripted_navpoint_count - 1];
@@ -221,10 +221,10 @@ extern "C" {
 typedef char navpoints_draw_string_size[(sizeof(void *) != 4 || ((sizeof(c_draw_string) == 0x100))) ? 1 : -1];
 
 // @address 0x4b5100 chud_build_text_geometry
-extern "C" bool chud_build_text_geometry(s_widget_geometry *geometry, const wchar_t *string, long font_index,
-    unsigned char centered, float scale, const real_rectangle2d *clip)
+extern "C" bool chud_build_text_geometry(s_widget_geometry *result_geometry, const wchar_t *text, long text_widget_font,
+    unsigned char center, float character_scale, const real_rectangle2d *pixel_clip)
 {
-    geometry->quad_count = 0;
+    result_geometry->quad_count = 0;
     bool result = false;
     c_chud_draw_string draw;
     c_font_cache_base cache;
@@ -233,28 +233,28 @@ extern "C" bool chud_build_text_geometry(s_widget_geometry *geometry, const wcha
     bounds.y0 = 0;
     bounds.x1 = 1000;
     bounds.y1 = 1000;
-    long font = (font_index > 0 ? font_index : 0) < 10 ? (font_index > 0 ? font_index : 0) : 10;
+    long font = (text_widget_font > 0 ? text_widget_font : 0) < 10 ? (text_widget_font > 0 ? text_widget_font : 0) : 10;
     draw.m_font_id = (e_font_id)font;
     draw.m_styled_font_header = font_get_header(font);
     draw.m_style = _text_style_plain;
-    draw.m_justification = centered ? _text_justification_center : _text_justification_left;
-    draw.m_geometry = geometry;
+    draw.m_justification = center ? _text_justification_center : _text_justification_left;
+    draw.m_geometry = result_geometry;
     draw.set_bounds(&bounds);
-    draw.m_scale = scale;
-    if (clip != 0) {
-        draw.m_clip = *clip;
+    draw.m_scale = character_scale;
+    if (pixel_clip != 0) {
+        draw.m_clip = *pixel_clip;
     }
-    if (draw.precache_wchar_string_for_font(&cache, string, (e_font_id)font_index)) {
+    if (draw.precache_wchar_string_for_font(&cache, text, (e_font_id)text_widget_font)) {
         rectangle2d text_bounds;
 #if !defined(_XBOX) || defined(__clang__)
         draw.m_flags.set(c_draw_string::_text_flag_hud_line_bounds, true);
 #endif
-        draw.compute_wchar_string_bounds(&cache, string, &bounds, &text_bounds);
-        draw.c_draw_string::draw(&cache, string);
-        geometry->bounds.x0 = (float)(double)bounds.x0;
-        geometry->bounds.x1 = (float)(double)bounds.x1;
-        geometry->bounds.y0 = (float)(double)bounds.y0;
-        geometry->bounds.y1 = (float)(double)bounds.y1;
+        draw.compute_wchar_string_bounds(&cache, text, &bounds, &text_bounds);
+        draw.c_draw_string::draw(&cache, text);
+        result_geometry->bounds.x0 = (float)(double)bounds.x0;
+        result_geometry->bounds.x1 = (float)(double)bounds.x1;
+        result_geometry->bounds.y0 = (float)(double)bounds.y0;
+        result_geometry->bounds.y1 = (float)(double)bounds.y1;
         long invalid_texture;
         const long *active_font;
         const s_hardware_character_cache_globals *glyph_globals = &hardware_character_cache_globals;
@@ -265,8 +265,8 @@ extern "C" bool chud_build_text_geometry(s_widget_geometry *geometry, const wcha
             active_font = &invalid_texture;
         }
         long texture_handle = *active_font;
-        geometry->texture_address_mode = 3;
-        geometry->texture_handle = texture_handle;
+        result_geometry->texture_address_mode = 3;
+        result_geometry->texture_handle = texture_handle;
         result = true;
     }
 
@@ -279,7 +279,7 @@ long g_chud_navpoint_companion_search_timer;
 }
 
 // @address 0x142d58 chud_navpoint_manager_submit_campaign_navpoints
-extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_manager *manager, long user_index, long target_player_index)
+extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_manager *manager, long user_index, long named_player_index)
 {
     long player_index = player_index_from_user_index_render(user_index);
     if (tls_game_globals()->options.game_mode == 1 && !game_is_cooperative() && manager->show_arbiter_ai_navpoint) {
@@ -325,7 +325,7 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                     navpoint.navpoint_text[0] = 0;
                     s_player_navpoint_data *waypoint = &c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index];
                     c_static_wchar_string<4> name;
-                    navpoint.flags = (other_player_index == target_player_index) ? 32 : 0;
+                    navpoint.flags = (other_player_index == named_player_index) ? 32 : 0;
                     ustrnzcpy_inline(name.get_buffer(), player->configuration.client.appearance.service_tag, 4);
                     ustrnzcpy(navpoint.navpoint_text, name.get_string(), 4);
                     if (player->unit_index != -1) {

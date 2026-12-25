@@ -95,15 +95,15 @@ static __forceinline bool life_cycle_handler_post_match_is_guest_account(unsigne
 }
 
 // @address 0x404128 get_leader_player_index_from_session_membership
-long get_leader_player_index_from_session_membership(const c_network_session_membership *membership, long peer_index)
+long get_leader_player_index_from_session_membership(const c_network_session_membership *session_membership, long leader_peer_index)
 {
     long lowest_player_index = -1;
     long lowest_controller_index = -1;
-    for (long player_index = (membership)->get_first_player(); player_index != -1;
-        player_index = (membership)->get_next_player(player_index))
+    for (long player_index = (session_membership)->get_first_player(); player_index != -1;
+        player_index = (session_membership)->get_next_player(player_index))
     {
-        const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
-        if (player->peer_index == peer_index) {
+        const s_network_session_player *player = &session_membership->m_shared_network_membership.players[player_index];
+        if (player->peer_index == leader_peer_index) {
             if (lowest_controller_index == -1 || player->controller_index < lowest_controller_index) {
                 if (!life_cycle_handler_post_match_is_guest_account(player->player_data.client.xuid)) {
                     lowest_controller_index = player->controller_index;
@@ -116,7 +116,7 @@ long get_leader_player_index_from_session_membership(const c_network_session_mem
 }
 
 // @address 0x4041e8 ?get_progress@c_life_cycle_state_handler_post_match@@QAAXPAUs_life_cycle_matchmaking_progress@@@Z
-void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmaking_progress *progress)
+void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmaking_progress *progress_out)
 {
     c_life_cycle_state_manager *manager = get_manager();
     c_network_session *group_session = manager->get_group_session();
@@ -134,10 +134,10 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
 
     const s_network_session_matchmaking_hopper *hopper_map = parameters->m_parameters.matchmaking_hopper.get();
     long local_team_index = get_peer_rematch_team_index(progress_membership->local_peer_index());
-    progress->type = 5;
-    progress->post_match = status->post_match;
-    progress->rematch_requested = (_rotl(m_flags, 26) & 1) != 0;
-    progress->rematch_enabled = hopper_map->rematch_allowed;
+    progress_out->type = 5;
+    progress_out->post_match = status->post_match;
+    progress_out->rematch_requested = (_rotl(m_flags, 26) & 1) != 0;
+    progress_out->rematch_enabled = hopper_map->rematch_allowed;
     bool rematch_room = hopper_map->rematch_allowed &&
         squad_session->get_session_membership()->m_shared_network_membership.player_count < hopper_map->maximum_party_size;
 
@@ -158,10 +158,10 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
             squad_session->get_session_membership()->m_shared_network_membership.player_count;
     else
         rematch_ready = false;
-    progress->rematch_available_to_squad_leader = rematch_ready;
-    progress->rematch_team_player_mask = 0;
-    progress->rematch_requested_player_mask = 0;
-    progress->rematch_party_player_mask = 0;
+    progress_out->rematch_available_to_squad_leader = rematch_ready;
+    progress_out->rematch_team_player_mask = 0;
+    progress_out->rematch_requested_player_mask = 0;
+    progress_out->rematch_party_player_mask = 0;
 
     if (rematch_ready && local_team_index != -1) {
         for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
@@ -170,9 +170,9 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
             if ((_rotl(progress_membership->m_shared_network_membership.peers[peer_index].properties.flags.get_unsafe(), 17) & 1) != 0) {
                 long player_index = get_leader_player_index_from_session_membership(membership, peer_index);
                 if (player_index != -1 && local_team_index == get_player_rematch_team_index(player_index)) {
-                    SET_BIT(progress->rematch_team_player_mask, player_index, true);
+                    SET_BIT(progress_out->rematch_team_player_mask, player_index, true);
                     bool rematch_requested_player = progress_membership->m_shared_network_membership.players[player_index].player_data.client.desires_rematch;
-                    unsigned long *requested_mask = &progress->rematch_requested_player_mask;
+                    unsigned long *requested_mask = &progress_out->rematch_requested_player_mask;
                     *requested_mask = rematch_requested_player ? (*requested_mask | FLAG(player_index))
                         : (*requested_mask & ~FLAG(player_index));
                 }
@@ -183,16 +183,16 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
             player_index = (membership)->get_next_player(player_index))
         {
             unsigned long player_bit = FLAG(player_index);
-            if ((player_bit & progress->rematch_requested_player_mask) != 0) {
+            if ((player_bit & progress_out->rematch_requested_player_mask) != 0) {
                 unsigned __int64 party_nonce = progress_membership
                     ->m_shared_network_membership.peers[progress_membership->m_shared_network_membership.players[player_index].peer_index].party_nonce;
-                SET_BIT(progress->rematch_party_player_mask, player_index, true);
+                SET_BIT(progress_out->rematch_party_player_mask, player_index, true);
                 for (long other_player_index = (membership)->get_first_player(); other_player_index != -1;
                      other_player_index = (membership)->get_next_player(other_player_index)) {
                     if (other_player_index != player_index &&
                         party_nonce == progress_membership
                         ->m_shared_network_membership.peers[progress_membership->m_shared_network_membership.players[other_player_index].peer_index].party_nonce)
-                        SET_BIT(progress->rematch_party_player_mask, other_player_index, true);
+                        SET_BIT(progress_out->rematch_party_player_mask, other_player_index, true);
                 }
             }
         }
@@ -202,14 +202,14 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
     for (long map_index = 0; map_index < hopper->hopper_count; map_index++) {
         if (hopper->hoppers[map_index].hopper_identifier == hopper_map->hopper_identifier) {
             ::utf8_string_to_wchar_string(
-                (utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name, (wchar_t *)(progress->hopper_name), 32, (long *)(0));
+                (utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name, (wchar_t *)(progress_out->hopper_name), 32, (long *)(0));
             break;
         }
     }
-    progress->hopper_is_ranked = hopper_map->is_ranked;
-    progress->hopper_is_team_value = hopper_map->team_game;
-    progress->squad_player_count = squad_session->get_session_membership()->m_shared_network_membership.player_count;
-    progress->current_group_player_count = progress_membership->m_shared_network_membership.player_count;
+    progress_out->hopper_is_ranked = hopper_map->is_ranked;
+    progress_out->hopper_is_team_value = hopper_map->team_game;
+    progress_out->squad_player_count = squad_session->get_session_membership()->m_shared_network_membership.player_count;
+    progress_out->current_group_player_count = progress_membership->m_shared_network_membership.player_count;
 }
 
 // @address 0x404850 ?update_for_state_transition@c_life_cycle_state_handler_post_match@@UAA?AW4e_life_cycle_state_transition_type@@XZ
@@ -527,15 +527,15 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
 
 // @address 0x405570 ?get_state_from_progress@c_life_cycle_state_handler_post_match@@AAAXPAUs_replicated_life_cycle_progress_post_match@@@Z
 // match: 0x405570: pointer __restrict qualifier prevents alias reload
-void c_life_cycle_state_handler_post_match::get_state_from_progress(struct s_replicated_life_cycle_progress_post_match * __restrict progress)
+void c_life_cycle_state_handler_post_match::get_state_from_progress(struct s_replicated_life_cycle_progress_post_match * __restrict progress_out)
 {
   const c_network_session_parameters *parameters = get_manager()->get_group_session()->get_session_parameters();
-  memset(progress, 0, sizeof(*progress));
-  progress->countdown_timer = parameters->m_parameters.matchmaking_hopper.get()->rematch_countdown_timer;
+  memset(progress_out, 0, sizeof(*progress_out));
+  progress_out->countdown_timer = parameters->m_parameters.matchmaking_hopper.get()->rematch_countdown_timer;
   if (parameters->m_parameters.matchmaking_progress.get_allowed()) {
     const s_replicated_life_cycle_matchmaking_progress *value = parameters->m_parameters.matchmaking_progress.get();
     if (value->progress_type == 5)
-      *progress = value->post_match;
+      *progress_out = value->post_match;
   }
 }
 

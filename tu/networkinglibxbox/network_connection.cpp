@@ -67,7 +67,7 @@ void c_network_connection::reset()
     m_incoming_window_fully_retired = false;
     m_outgoing_window_fully_retired = true;
 }
-bool c_network_connection::has_data_to_transmit(bool *urgent) const
+bool c_network_connection::has_data_to_transmit(bool *data_requires_acknowledgement) const
 {
     bool result = false;
     if (m_incoming_window.initialized())
@@ -93,24 +93,24 @@ c_network_connection::s_connection_outgoing_packet *c_network_connection::get_ou
     return result;
 }
 e_network_read_result c_network_connection::handle_sequence_number(
-    bool new_packet, long sequence_bits, long acknowledgement_range, long *incoming_sequence_number)
+    bool incoming_packet_is_sequenced, long incoming_sequence_identifier, long incoming_window_size, long *incoming_sequence_number)
 {
     e_network_read_result result = _network_read_result_success;
-    if (!m_incoming_window.initialized()) m_incoming_window.reset(true, sequence_bits - 1);
+    if (!m_incoming_window.initialized()) m_incoming_window.reset(true, incoming_sequence_identifier - 1);
     long sequence_range = 256;
     long newest_sequence_bits = (unsigned char)m_incoming_window.newest_sequence_number();
-    long sequence_delta = sequence_bits - newest_sequence_bits;
+    long sequence_delta = incoming_sequence_identifier - newest_sequence_bits;
     if (sequence_delta > sequence_range / 2) sequence_delta -= sequence_range;
     else if (sequence_delta <= -sequence_range / 2) sequence_delta += sequence_range;
     long sequence_number = m_incoming_window.newest_sequence_number() + sequence_delta;
 #if !defined(_XBOX) || defined(__clang__)
-    if (new_packet && sequence_delta < 0) PD_ADD(PM_PACKET_REORDERS, 1);
-    PD_EVENT(PD_PACKET, sequence_delta, acknowledgement_range, new_packet, sequence_bits);
+    if (incoming_packet_is_sequenced && sequence_delta < 0) PD_ADD(PM_PACKET_REORDERS, 1);
+    PD_EVENT(PD_PACKET, sequence_delta, incoming_window_size, incoming_packet_is_sequenced, incoming_sequence_identifier);
 #endif
-    if (new_packet) *incoming_sequence_number = sequence_number;
+    if (incoming_packet_is_sequenced) *incoming_sequence_number = sequence_number;
     else *incoming_sequence_number = -1;
-    m_incoming_window_fully_retired = acknowledgement_range == 0;
-    long retired_sequence_number = sequence_number - acknowledgement_range;
+    m_incoming_window_fully_retired = incoming_window_size == 0;
+    long retired_sequence_number = sequence_number - incoming_window_size;
     m_highest_incoming_known_retired_sequence_number = retired_sequence_number > m_highest_incoming_known_retired_sequence_number
         ? retired_sequence_number
         : m_highest_incoming_known_retired_sequence_number;
@@ -123,17 +123,17 @@ e_network_read_result c_network_connection::handle_sequence_number(
             m_incoming_window.close(oldest_sequence_number);
         }
     }
-    if (sequence_number <= m_incoming_window.trailing_edge() && (sequence_number != m_incoming_window.trailing_edge() || new_packet))
+    if (sequence_number <= m_incoming_window.trailing_edge() && (sequence_number != m_incoming_window.trailing_edge() || incoming_packet_is_sequenced))
         result = _network_read_result_discard;
     return result;
 }
 e_network_read_result c_network_connection::handle_acknowledgements(
-    long channel_identifier, long acknowledged_sequence_bits, long bitvector_size, unsigned long *bitvector, bool remote_window_closed)
+    long packet_sequence_number, long remote_sequence_identifier, long missing_packet_bitvector_size, unsigned long *missing_packet_bitvector, bool remote_acknowledge_fully_retired)
 {
     e_network_read_result result = _network_read_result_success;
     long sequence_range = 256;
     long newest_sequence_bits = (unsigned char)m_outgoing_window.newest_sequence_number();
-    long sequence_delta = newest_sequence_bits - acknowledged_sequence_bits;
+    long sequence_delta = newest_sequence_bits - remote_sequence_identifier;
     if (sequence_delta < 0) sequence_delta += sequence_range;
     long acknowledged_sequence_number = m_outgoing_window.newest_sequence_number() - sequence_delta;
     s_connection_outgoing_packet *acknowledged_packet = get_outgoing_packet(acknowledged_sequence_number);
@@ -160,7 +160,7 @@ e_network_read_result c_network_connection::handle_acknowledgements(
                 else
                 {
                     long index = latest_sequence_number - sequence_number;
-                    if (index < bitvector_size) acknowledged = !(bitvector[index >> 5] & (1 << (index & 31)));
+                    if (index < missing_packet_bitvector_size) acknowledged = !(missing_packet_bitvector[index >> 5] & (1 << (index & 31)));
                     else if (sequence_number > m_outgoing_retired_sequence_number) acknowledged = true;
                     else if (sequence_number > oldest_acknowledged) acknowledged = true;
                     else acknowledged = false;
@@ -178,13 +178,13 @@ e_network_read_result c_network_connection::handle_acknowledgements(
         }
     }
     if (acknowledged_sequence_number == m_outgoing_window.newest_sequence_number() &&
-        m_outgoing_retired_sequence_number == m_outgoing_window.newest_sequence_number() && remote_window_closed)
+        m_outgoing_retired_sequence_number == m_outgoing_window.newest_sequence_number() && remote_acknowledge_fully_retired)
         m_outgoing_window_fully_retired = true;
     return result;
 }
 bool c_network_connection::retire_packet(
     // match: 0x42e590: out-pointer stores reload packet->flags (lhz +0xE) without it
-    e_network_packet_event *__restrict event, long *__restrict sequence_number, long *__restrict size, long *__restrict round_trip_time)
+    e_network_packet_event *__restrict packet_event, long *__restrict sequence_number, long *__restrict packet_size_bytes, long *__restrict round_trip_msec)
 {
     long number = m_outgoing_retired_sequence_number + 1;
     s_connection_outgoing_packet *packet = get_outgoing_packet(number);
@@ -193,12 +193,12 @@ bool c_network_connection::retire_packet(
     {
         if (packet->flags & 1)
         {
-            if (packet->flags & 2) *event = _network_packet_event_retired;
-            else { *event = _network_packet_event_retired_acknowledged; packet->flags |= 2; }
+            if (packet->flags & 2) *packet_event = _network_packet_event_retired;
+            else { *packet_event = _network_packet_event_retired_acknowledged; packet->flags |= 2; }
             *sequence_number = number;
-            *size = packet->size_on_wire;
-            if (packet->flags & 32) *round_trip_time = packet->round_trip_msec;
-            else *round_trip_time = -1;
+            *packet_size_bytes = packet->size_on_wire;
+            if (packet->flags & 32) *round_trip_msec = packet->round_trip_msec;
+            else *round_trip_msec = -1;
             packet->flags |= 4;
         }
         else
@@ -207,19 +207,19 @@ bool c_network_connection::retire_packet(
             if (elapsed >= m_current_timeout_msec)
             {
                 packet->round_trip_msec = elapsed;
-                *event = _network_packet_event_lost;
+                *packet_event = _network_packet_event_lost;
                 *sequence_number = number;
-                *size = packet->size_on_wire;
-                *round_trip_time = packet->round_trip_msec;
+                *packet_size_bytes = packet->size_on_wire;
+                *round_trip_msec = packet->round_trip_msec;
                 packet->flags |= 8;
             }
             else if (m_highest_outgoing_acknowledged_sequence_number - number >= g_network_configuration.packet_skipped_outoforder_threshold)
             {
                 packet->round_trip_msec = elapsed;
-                *event = _network_packet_event_lost;
+                *packet_event = _network_packet_event_lost;
                 *sequence_number = number;
-                *size = packet->size_on_wire;
-                *round_trip_time = packet->round_trip_msec;
+                *packet_size_bytes = packet->size_on_wire;
+                *round_trip_msec = packet->round_trip_msec;
                 packet->flags |= 8;
             }
         }
@@ -247,7 +247,7 @@ void c_network_connection::retire_incoming_packets()
     }
 }
 // match: 0x42e810: initial *packet_event store sinks below the frame addi without it
-bool c_network_connection::remove_retired_packet(bool force, long *__restrict packet_event, long *sequence_number)
+bool c_network_connection::remove_retired_packet(bool window_critical, long *__restrict packet_event, long *sequence_number)
 {
     bool retired = false;
     *packet_event = 0;
@@ -260,7 +260,7 @@ bool c_network_connection::remove_retired_packet(bool force, long *__restrict pa
             if (packet->flags & 4) retired = true;
             else if (packet->flags & 8)
             {
-                if (force) retired = true;
+                if (window_critical) retired = true;
                 else if ((packet->flags & 1) && (packet->flags & 2)) retired = true;
                 else if (connection_time_since(packet->send_timestamp) >= m_current_timeout_msec + g_network_configuration.retain_lost_packets_msec) retired = true;
             }
@@ -276,7 +276,7 @@ bool c_network_connection::remove_retired_packet(bool force, long *__restrict pa
     }
     return retired;
 }
-long c_network_connection::space_required_bits(long maximum_bits, long available_bits)
+long c_network_connection::space_required_bits(long packet_size_bits, long packet_remaining_bits)
 {
     retire_incoming_packets();
     if (m_incoming_window.initialized())
@@ -366,7 +366,7 @@ bool c_network_connection::write_to_packet(long packet_sequence_number, c_bitstr
 
     return false;
 }
-long c_network_connection::generate_sequence_number(unsigned long timestamp)
+long c_network_connection::generate_sequence_number(unsigned long send_timestamp)
 {
     long sequence_number = -1;
     if (!connection_lost(0))
@@ -387,7 +387,7 @@ long c_network_connection::generate_sequence_number(unsigned long timestamp)
             long unretired_window_size = sequence_number - m_outgoing_retired_sequence_number;
             s_connection_outgoing_packet *packet = get_outgoing_packet(sequence_number);
             memset(packet, 0, sizeof(*packet));
-            packet->send_timestamp = timestamp;
+            packet->send_timestamp = send_timestamp;
             packet->round_trip_msec = -1;
             packet->unretired_window_size = (unsigned short)unretired_window_size;
         }
@@ -399,10 +399,10 @@ long c_network_connection::generate_sequence_number(unsigned long timestamp)
     return sequence_number;
 }
 // match: 0x42df70: out-pointer stores reload packet->flags (lhz +0xE) without it
-e_network_packet_event c_network_connection::get_packet_event(long *__restrict sequence_number, long *__restrict size_on_wire, long *__restrict round_trip_msec)
+e_network_packet_event c_network_connection::get_packet_event(long *__restrict sequence_number, long *__restrict packet_size_bytes, long *__restrict round_trip_msec)
 {
     e_network_packet_event packet_event = _network_packet_event_none;
-    if (!retire_packet(&packet_event, sequence_number, size_on_wire, round_trip_msec) && !m_outgoing_window.empty())
+    if (!retire_packet(&packet_event, sequence_number, packet_size_bytes, round_trip_msec) && !m_outgoing_window.empty())
     {
         for (long packet_sequence_number = m_outgoing_window.oldest_sequence_number();
             packet_sequence_number < m_outgoing_window.newest_sequence_number(); packet_sequence_number++)
@@ -416,7 +416,7 @@ e_network_packet_event c_network_connection::get_packet_event(long *__restrict s
                 else
                     acknowledged_event = _network_packet_event_acknowledged;
                 *sequence_number = packet_sequence_number;
-                *size_on_wire = packet->size_on_wire;
+                *packet_size_bytes = packet->size_on_wire;
                 if (packet->flags & 32)
                     *round_trip_msec = packet->round_trip_msec;
                 else

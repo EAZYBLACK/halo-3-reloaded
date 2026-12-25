@@ -88,13 +88,13 @@ bool c_rasterizer::clear_vertex_stream(const c_rasterizer_vertex_buffer *stream)
     return true;
 }
 
-extern "C" c_rasterizer_index_buffer *render_geometry_get_index_buffer(const s_render_geometry *geometry, long entry_index)
+extern "C" c_rasterizer_index_buffer *render_geometry_get_index_buffer(const s_render_geometry *render_geometry, long index_buffer_index)
 {
-    long resource_handle = geometry->api_resource_handle;
+    long resource_handle = render_geometry->api_resource_handle;
     c_tag_resource_thread_access *base = &g_resource_runtime_manager.m_live_object->m_threaded_tag_resource_cache;
     const c_tag_resource_cache_file_access_cache *cache = base->m_per_thread_access_cache[get_current_thread_index()];
     const s_geometry_block *block = static_cast<const s_geometry_block *>(cache->m_cached_resources[datum_index_to_absolute_index(resource_handle)]);
-    return block->entries[entry_index].index_buffer;
+    return block->entries[index_buffer_index].index_buffer;
 }
 
 bool c_rasterizer_index_buffer_factory_interface::unlock(c_rasterizer_index_buffer *buffer)

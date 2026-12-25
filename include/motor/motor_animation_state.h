@@ -4,9 +4,9 @@
 #include "objects/objects.h"
 #include "animations/animation_manager.h"
 
-__forceinline long motor_animation_get_state(long i)
+__forceinline long motor_animation_get_state(long mover_index)
 {
-    object_datum *o = object_get(i);
+    object_datum *o = object_get(mover_index);
     c_animation_manager *m = (c_animation_manager *)object_header_block_get(o, &o->animation);
     long state = -1;
     if ((bool)((m->m_flags >> 6) & 1))

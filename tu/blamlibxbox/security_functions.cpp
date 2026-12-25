@@ -37,12 +37,12 @@ void *security_get_module_handle(const char *module_name)
 
 
 // @address 0x1aefc8 ?security_calculate_hash@@YA_NPBDK_NPAUs_network_http_request_hash@@@Z
-bool security_calculate_hash(const char *data, unsigned long size, bool salted, s_network_http_request_hash *hash)
+bool security_calculate_hash(const char *buffer, unsigned long buffer_size, bool use_secret_hash_salt, s_network_http_request_hash *hash)
 {
     XHASH_STATE state;
     bool result = false;
-    if (security_initialize_hash(&state, 88, salted)) {
-        XHashMemoryUpdate(&state, data, size);
+    if (security_initialize_hash(&state, 88, use_secret_hash_salt)) {
+        XHashMemoryUpdate(&state, buffer, buffer_size);
         XHashMemoryEnd(&state, hash->hash);
         result = true;
     }
@@ -74,7 +74,7 @@ bool security_initialize_hash(XHASH_STATE *state, int size, bool salted)
 }
 
 // 0x19f1d0
-extern "C" bool security_rsa_compute_and_verify_signature(const void *digest, void *signature)
+extern "C" bool security_rsa_compute_and_verify_signature(const void *hash, void *rsa_signature)
 {
     const unsigned char *section = 0;
     unsigned long section_data_size;
@@ -89,10 +89,10 @@ extern "C" bool security_rsa_compute_and_verify_signature(const void *digest, vo
             section = (const unsigned char *)data;
     }
     if (section != 0 && section_data_size == 0x138) {
-        XeCryptBnQw_SwapDwQwLeBe(signature, signature, 32);
-        if (XeCryptBnQwNeRsaPubCrypt(signature, signature, section + 40) != 0) {
-            XeCryptBnQw_SwapDwQwLeBe(signature, signature, 32);
-            if (XeCryptBnDwLePkcs1Verify(digest, signature, 0x100) != 0)
+        XeCryptBnQw_SwapDwQwLeBe(rsa_signature, rsa_signature, 32);
+        if (XeCryptBnQwNeRsaPubCrypt(rsa_signature, rsa_signature, section + 40) != 0) {
+            XeCryptBnQw_SwapDwQwLeBe(rsa_signature, rsa_signature, 32);
+            if (XeCryptBnDwLePkcs1Verify(hash, rsa_signature, 0x100) != 0)
                 result = true;
         }
     }
@@ -114,7 +114,7 @@ template long c_static_string<1024>::length() const;
 
 // @address 0x9fef0 security_get_working_memory
 // match: 0x9fef0: pointer __restrict qualifier prevents alias reload
-void security_get_working_memory(long index, const void **address, unsigned long *__restrict size)
+void security_get_working_memory(long region, const void **out_working_memory, unsigned long *__restrict out_working_memory_size)
 {
     void *section_data = 0;
     unsigned long section_data_size = 0;
@@ -122,11 +122,11 @@ void security_get_working_memory(long index, const void **address, unsigned long
     if (module != 0)
         XGetModuleSection(module, "01", &section_data, &section_data_size);
     if (section_data != 0 && (int)section_data_size >= 0xa000) {
-        const char *section_address = (const char *)section_data + k_security_section_entries[index * 2];
-        *size = k_security_section_entries[index * 2 + 1];
-        *address = section_address;
+        const char *section_address = (const char *)section_data + k_security_section_entries[region * 2];
+        *out_working_memory_size = k_security_section_entries[region * 2 + 1];
+        *out_working_memory = section_address;
         return;
     }
-    *address = 0;
-    *size = 0;
+    *out_working_memory = 0;
+    *out_working_memory_size = 0;
 }

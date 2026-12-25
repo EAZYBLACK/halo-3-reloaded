@@ -13,9 +13,9 @@ enum e_soft_surface_sink_class { _soft_surface_sink_class_default = 0, k_soft_su
 // Leaf convex shape wrapping a single collision surface.
 class c_collision_surface_shape : public phys_convex_shape {
 public:
-    c_collision_surface_shape(unsigned long user_data, long structure_bsp_index, const collision_bsp *bsp, float scale,
-        bool collidable, bool unpooled, long instance_index, long surface_index, const real_matrix4x3 *matrix,
-        e_soft_surface_sink_class sink_class, float sink_scale);
+    c_collision_surface_shape(unsigned long shape_key, long structure_bsp_index, const collision_bsp *bsp, float scale,
+        bool structure_bsp_surface, bool is_dead, long model_definition_index, long surface_index, const real_matrix4x3 *transform,
+        e_soft_surface_sink_class sink_class, float maximum_soft_surface_sink_depth);
     virtual __forceinline ~c_collision_surface_shape() {}
     virtual void get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const;
     virtual phys_bool trace_ray_impl(const phys_ray_input &input, phys_ray_output &output) const;

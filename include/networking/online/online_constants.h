@@ -1,9 +1,9 @@
 #ifndef NETWORKING_ONLINE_ONLINE_CONSTANTS_H
 #define NETWORKING_ONLINE_ONLINE_CONSTANTS_H
 
-static __forceinline long online_constant_get_game_mode_by_xlast_index(long index)
+static __forceinline long online_constant_get_game_mode_by_xlast_index(long xlast_index)
 {
-    return index + 23;
+    return xlast_index + 23;
 }
 static __forceinline long online_constant_get_game_type(bool ranked)
 {

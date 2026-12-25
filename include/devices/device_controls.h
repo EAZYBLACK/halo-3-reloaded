@@ -28,7 +28,7 @@ typedef char scenario_control_size[(sizeof(s_scenario_control) == 0x64) ? 1 : -1
 
 // Functions defined in tu/objectslibxbox/device_controls.cpp that other units call.
 
-void control_place(long object_index, s_scenario_control *placement);
-void control_toggle(long object_index);
+void control_place(long control_index, s_scenario_control *scenario_control);
+void control_toggle(long control_index);
 
 #endif // DEVICES_DEVICE_CONTROLS_H

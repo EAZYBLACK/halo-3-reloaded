@@ -17,6 +17,6 @@ static __forceinline void replication_entity_index_decode(c_bitstream *packet, l
 }
 union real_point3d;
 
-extern "C" void simulation_read_quantized_node_space_position(c_bitstream *packet, real_point3d *position, long bounds_index, long bits_per_component);
+extern "C" void simulation_read_quantized_node_space_position(c_bitstream *packet, real_point3d *position, long encoding_type, long axis_encoding_bit_count);
 
 #endif // NETWORKING_REPLICATION_REPLICATION_ENTITY_H

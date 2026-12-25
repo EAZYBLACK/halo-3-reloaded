@@ -8,6 +8,7 @@
 #include "game/game.h"
 #include "simulation/simulation.h"
 #include "networking/messages/network_messages_simulation_synchronous.h"
+#include "networking/messages/network_message_synchronous_gamestate.h"
 #include "simulation/simulation_encoding.h"
 #include "game/game_results.h"
 #include "simulation/simulation_queue.h"
@@ -32,7 +33,7 @@ public:
 
 class c_network_message_synchronous_actions {
 public:
-    static bool compare(long message_storage_size, void *first_storage, void *second_storage);
+    static bool compare(long message_storage_size, void *message1_storage, void *message2_storage);
     static void dispose(long message_storage_size, void *message_storage);
 };
 
@@ -42,18 +43,9 @@ struct s_network_message_simulation_synchronous_entry {
     long value;
 };
 
-struct s_network_message_simulation_synchronous_payload
-{
-    unsigned char type;
-    long chunk_offset_next_update_compressed_checksum;
-    long chunk_size;
-    long decompressed_checksum;
-    unsigned char data[1];
-};
-
 class c_network_message_synchronous_gamestate {
 public:
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 // The first eight bytes are the two raw 32-bit words emitted by encode_game_results.
@@ -62,7 +54,6 @@ struct s_network_message_synchronous_client_ready
     unsigned char header[8];
     unsigned char game_results[1];
 };
-typedef char synchronous_payload_data_offset[(offsetof(s_network_message_simulation_synchronous_payload, data) == 16) ? 1 : -1];
 typedef char synchronous_update_metadata_offset[
     (sizeof(void *) != 4 || ((offsetof(s_network_message_synchronous_update, metadata.saved_film_position) == 0x14ac))) ? 1 : -1];
 
@@ -83,26 +74,26 @@ static __forceinline void network_messages_simulation_synchronous_clear_words(vo
 }
 
 // @address 0x40c2e0 ?compare@c_network_message_synchronous_update@@SA_NJPAX0@Z
-bool c_network_message_synchronous_update::compare(long, void *p1, void *p2)
+bool c_network_message_synchronous_update::compare(long, void *message1_storage, void *message2_storage)
 {
-    bool result = simulation_update_compare((const simulation_update *)p1, (simulation_update *)p2);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p1)->bookkeeping_simulation_queue);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p2)->bookkeeping_simulation_queue);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p1)->game_simulation_queue);
-    network_messages_simulation_synchronous_clear_words(&((simulation_update *)p2)->game_simulation_queue);
+    bool result = simulation_update_compare((const simulation_update *)message1_storage, (simulation_update *)message2_storage);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)message1_storage)->bookkeeping_simulation_queue);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)message2_storage)->bookkeeping_simulation_queue);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)message1_storage)->game_simulation_queue);
+    network_messages_simulation_synchronous_clear_words(&((simulation_update *)message2_storage)->game_simulation_queue);
     return result;
 }
 
 // @address 0x40c390 ?dispose@c_network_message_synchronous_update@@SAXJPAX@Z
-void c_network_message_synchronous_update::dispose(long, void *p1)
+void c_network_message_synchronous_update::dispose(long, void *message_storage)
 {
-    c_simulation_queue *queue = &((simulation_update *)p1)->bookkeeping_simulation_queue;
+    c_simulation_queue *queue = &((simulation_update *)message_storage)->bookkeeping_simulation_queue;
     if (queue->initialized != 0)
     {
         queue->clear();
         queue->initialized = 0;
     }
-    c_simulation_queue *second_queue = &((simulation_update *)p1)->game_simulation_queue;
+    c_simulation_queue *second_queue = &((simulation_update *)message_storage)->game_simulation_queue;
     if (second_queue->initialized != 0)
     {
         second_queue->clear();
@@ -113,35 +104,35 @@ void c_network_message_synchronous_update::dispose(long, void *p1)
 // @address 0xb25f0 ?player_action_encode@@YAXPAVc_bitstream@@PBUplayer_action@@@Z
 
 // @address 0x40c548 network_message_synchronous_actions_encode
-void network_message_synchronous_actions_encode(c_bitstream *stream, long message_storage_size, const void *message_data)
+void network_message_synchronous_actions_encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
-    const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)message_data;
-    stream->write_integer("action-number", message->action_number, 32);
-    stream->write_integer("current-update-number", message->current_update_number + 1, 32);
-    stream->write_integer("user-flags", message->valid_user_mask, 4);
+    const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)message_storage;
+    packet->write_integer("action-number", message->action_number, 32);
+    packet->write_integer("current-update-number", message->current_update_number + 1, 32);
+    packet->write_integer("user-flags", message->valid_user_mask, 4);
     for (long action_index = 0; action_index < 4; action_index++)
     {
         if (((1 << action_index) & message->valid_user_mask) != 0)
-            player_action_encode(stream, (const player_action *)&message->user_actions[action_index]);
+            player_action_encode(packet, (const player_action *)&message->user_actions[action_index]);
     }
-    stream->write_integer("action-test-flags", message->action_test_flags, 27);
+    packet->write_integer("action-test-flags", message->action_test_flags, 27);
 }
 
 // @address 0x40c5d8 network_message_synchronous_actions_decode
-bool network_message_synchronous_actions_decode(c_bitstream *stream, long message_storage_size, void *message_storage)
+bool network_message_synchronous_actions_decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_synchronous_actions *message = (s_network_message_synchronous_actions *)message_storage;
     bool success = true;
-    message->action_number = stream->read_integer("action-number", 32);
-    message->current_update_number = stream->read_integer("current-update-number", 32) - 1;
-    message->valid_user_mask = stream->read_integer("user-flags", 4);
+    message->action_number = packet->read_integer("action-number", 32);
+    message->current_update_number = packet->read_integer("current-update-number", 32) - 1;
+    message->valid_user_mask = packet->read_integer("user-flags", 4);
     for (long action_index = 0; action_index < 4; action_index++)
     {
         if (((1 << action_index) & message->valid_user_mask) != 0)
-            success = success && player_action_decode(stream, (player_action *)&message->user_actions[action_index]);
+            success = success && player_action_decode(packet, (player_action *)&message->user_actions[action_index]);
     }
-    message->action_test_flags = stream->read_integer("action-test-flags", 27);
-    success = success && !stream->error_occurred();
+    message->action_test_flags = packet->read_integer("action-test-flags", 27);
+    success = success && !packet->error_occurred();
     success = success && message->action_number >= 0;
     success = success && message->current_update_number >= -1;
     return success;
@@ -149,42 +140,42 @@ bool network_message_synchronous_actions_decode(c_bitstream *stream, long messag
 
 // @address 0x40c3e8 network_message_synchronous_playback_control_encode
 void network_message_synchronous_playback_control_encode(
-    c_bitstream *stream, long message_storage_size, const s_network_message_simulation_synchronous_entry *message)
+    c_bitstream *packet, long message_storage_size, const s_network_message_simulation_synchronous_entry *message_storage)
 {
-    stream->write_integer("ack-flag", message->flag, 1);
-    stream->write_integer("ack-index", message->index + 1, 5);
-    stream->write_bool("ack-value-valid", message->value != -1);
-    if (message->value != -1)
+    packet->write_integer("ack-flag", message_storage->flag, 1);
+    packet->write_integer("ack-index", message_storage->index + 1, 5);
+    packet->write_bool("ack-value-valid", message_storage->value != -1);
+    if (message_storage->value != -1)
     {
-        stream->write_integer("ack-value", message->value, 32);
+        packet->write_integer("ack-value", message_storage->value, 32);
     }
 }
 
 // @address 0x40c458 network_message_synchronous_playback_control_decode
-bool network_message_synchronous_playback_control_decode(c_bitstream *stream, long message_storage_size, s_network_message_simulation_synchronous_entry *message)
+bool network_message_synchronous_playback_control_decode(c_bitstream *packet, long message_storage_size, s_network_message_simulation_synchronous_entry *message_storage)
 {
-    message->flag = stream->read_integer("ack-flag", 1);
-    message->index = stream->read_integer("ack-index", 5) - 1;
-    if (stream->read_bool("ack-value-valid"))
+    message_storage->flag = packet->read_integer("ack-flag", 1);
+    message_storage->index = packet->read_integer("ack-index", 5) - 1;
+    if (packet->read_bool("ack-value-valid"))
     {
-        message->value = stream->read_integer("ack-value", 32);
+        message_storage->value = packet->read_integer("ack-value", 32);
     }
     else
     {
-        message->value = -1;
+        message_storage->value = -1;
     }
     bool success = true;
-    success = success && !stream->error_occurred();
-    success = success && message->flag >= 0 && message->flag < 2;
+    success = success && !packet->error_occurred();
+    success = success && message_storage->flag >= 0 && message_storage->flag < 2;
     return success;
 }
 
 // @address 0x3c4470 ?player_action_compare@@YA_NPBUplayer_action@@PAU1@@Z
 // @address 0x40c738 ?compare@c_network_message_synchronous_actions@@SA_NJPAX0@Z
-bool c_network_message_synchronous_actions::compare(long message_storage_size, void *first_storage, void *second_storage)
+bool c_network_message_synchronous_actions::compare(long message_storage_size, void *message1_storage, void *message2_storage)
 {
-    s_network_message_synchronous_actions *first_message = (s_network_message_synchronous_actions *)first_storage;
-    s_network_message_synchronous_actions *second_message = (s_network_message_synchronous_actions *)second_storage;
+    s_network_message_synchronous_actions *first_message = (s_network_message_synchronous_actions *)message1_storage;
+    s_network_message_synchronous_actions *second_message = (s_network_message_synchronous_actions *)message2_storage;
     bool result = true;
     if (first_message->valid_user_mask == second_message->valid_user_mask) {
         for (long i = 0; i < 4; i++) {
@@ -209,47 +200,47 @@ void network_message_synchronous_encode_update_received(c_bitstream *stream, lon
 }
 
 // @address 0x40c7e8 network_message_synchronous_acknowledge_decode
-int network_message_synchronous_acknowledge_decode(c_bitstream *stream, long message_storage_size, long *value)
+int network_message_synchronous_acknowledge_decode(c_bitstream *packet, long message_storage_size, long *message_storage)
 {
-    *value = stream->read_integer("update-number", 32) - 1;
+    *message_storage = packet->read_integer("update-number", 32) - 1;
     bool success = true;
-    success = success && !stream->error_occurred();
-    success = success && *value >= -1;
+    success = success && !packet->error_occurred();
+    success = success && *message_storage >= -1;
     return success;
 }
 
 // @address 0x40c888 network_message_synchronous_gamestate_encode
 void network_message_synchronous_gamestate_encode(
-    c_bitstream *stream, long message_storage_size, const s_network_message_simulation_synchronous_payload *message)
+    c_bitstream *packet, long message_storage_size, const s_network_message_synchronous_gamestate *message_storage)
 {
-    const unsigned char *data = message->data;
-    stream->write_integer("message-type", message->type, 8);
-    stream->write_integer("chunk-offset-next-update-compressed-checksum", message->chunk_offset_next_update_compressed_checksum, 32);
-    stream->write_integer("chunk-size", message->chunk_size, 13);
-    if (message->type == 2)
-        stream->write_integer("decompressed-checksum", message->decompressed_checksum, 32);
-    if (message->chunk_size > 0)
-        stream->write_raw_data("additional-data", data, message->chunk_size << 3);
+    const unsigned char *data = (const unsigned char *)(message_storage + 1);
+    packet->write_integer("message-type", message_storage->message_type, 8);
+    packet->write_integer("chunk-offset-next-update-compressed-checksum", message_storage->chunk_offset, 32);
+    packet->write_integer("chunk-size", message_storage->chunk_size, 13);
+    if (message_storage->message_type == _synchronous_gamestate_message_checksums)
+        packet->write_integer("decompressed-checksum", message_storage->decompressed_checksum, 32);
+    if (message_storage->chunk_size > 0)
+        packet->write_raw_data("additional-data", data, message_storage->chunk_size << 3);
 }
 
 // @address 0x40c910 ?decode@c_network_message_synchronous_gamestate@@SA_NPAVc_bitstream@@JPAX@Z
-bool c_network_message_synchronous_gamestate::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
+bool c_network_message_synchronous_gamestate::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
-    s_network_message_simulation_synchronous_payload *message = (s_network_message_simulation_synchronous_payload *)message_storage;
-    unsigned char *data = message->data;
-    message->type = (unsigned char)stream->read_integer("message-type", 8);
-    message->chunk_offset_next_update_compressed_checksum = stream->read_integer("chunk-offset-next-update-compressed-checksum", 32);
-    message->chunk_size = stream->read_integer("chunk-size", 13);
-    if (message->type == 2)
-        message->decompressed_checksum = stream->read_integer("decompressed-checksum", 32);
+    s_network_message_synchronous_gamestate *message = (s_network_message_synchronous_gamestate *)message_storage;
+    unsigned char *data = (unsigned char *)(message + 1);
+    message->message_type = (unsigned char)packet->read_integer("message-type", 8);
+    message->chunk_offset = packet->read_integer("chunk-offset-next-update-compressed-checksum", 32);
+    message->chunk_size = packet->read_integer("chunk-size", 13);
+    if (message->message_type == _synchronous_gamestate_message_checksums)
+        message->decompressed_checksum = packet->read_integer("decompressed-checksum", 32);
     bool success = true;
-    success = success && !stream->error_occurred();
+    success = success && !packet->error_occurred();
     success = success && message->chunk_size >= 0 && message->chunk_size <= 0x10000;
     success = success && message_storage_size == message->chunk_size + 16;
     if (success && message->chunk_size > 0)
     {
-        stream->read_raw_data("additional-data", data, message->chunk_size << 3);
-        success = success && !stream->error_occurred();
+        packet->read_raw_data("additional-data", data, message->chunk_size << 3);
+        success = success && !packet->error_occurred();
     }
     return success;
 }
@@ -259,14 +250,14 @@ bool c_network_message_synchronous_gamestate::decode(c_bitstream *stream, long m
 // @address 0x12a990 ?simulation_destroy_update@@YAXPAUsimulation_update@@@Z
 
 // @address 0x40c0d8 network_message_synchronous_update_encode
-void network_message_synchronous_update_encode(c_bitstream *stream, long message_storage_size, s_network_message_synchronous_update *message)
+void network_message_synchronous_update_encode(c_bitstream *packet, long message_storage_size, s_network_message_synchronous_update *message_storage)
 {
-    simulation_update_encode(stream, &message->update);
-    stream->write_integer("key-flags", message->metadata.flags, 3);
-    if ((bool)((message->metadata.flags >> 2) & 1))
+    simulation_update_encode(packet, &message_storage->update);
+    packet->write_integer("key-flags", message_storage->metadata.flags, 3);
+    if ((bool)((message_storage->metadata.flags >> 2) & 1))
     {
-        stream->write_integer("saved-film-position", message->metadata.saved_film_position, 32);
-        stream->write_integer("saved-film-tick", message->metadata.saved_film_tick, 32);
+        packet->write_integer("saved-film-position", message_storage->metadata.saved_film_position, 32);
+        packet->write_integer("saved-film-tick", message_storage->metadata.saved_film_tick, 32);
     }
 }
 
@@ -274,7 +265,7 @@ void network_message_synchronous_update_encode(c_bitstream *stream, long message
 
 
 // @address 0x40c150 network_message_synchronous_update_decode
-bool network_message_synchronous_update_decode(c_bitstream *stream, long message_storage_size, s_network_message_synchronous_update *message)
+bool network_message_synchronous_update_decode(c_bitstream *packet, long message_storage_size, s_network_message_synchronous_update *message_storage)
 {
     bool result = false;
     bool game_ready = false;
@@ -285,19 +276,19 @@ bool network_message_synchronous_update_decode(c_bitstream *stream, long message
     {
         if (!(game_is_playback() && game->options.game_mode == 2 && game->active_structure_bsp_mask == 0))
         {
-            bool success = simulation_update_decode(stream, &message->update);
-            unsigned short key_flags = (unsigned short)stream->read_integer("key-flags", 3);
-            message->metadata.flags = key_flags;
+            bool success = simulation_update_decode(packet, &message_storage->update);
+            unsigned short key_flags = (unsigned short)packet->read_integer("key-flags", 3);
+            message_storage->metadata.flags = key_flags;
             if ((bool)(((key_flags >> 2) & 0x3fff) & 1))
             {
-                message->metadata.saved_film_position = stream->read_integer("saved-film-position", 32);
-                message->metadata.saved_film_tick = stream->read_integer("saved-film-tick", 32);
+                message_storage->metadata.saved_film_position = packet->read_integer("saved-film-position", 32);
+                message_storage->metadata.saved_film_tick = packet->read_integer("saved-film-tick", 32);
             }
             bool ok = true;
-            ok = ok && !stream->error_occurred();
+            ok = ok && !packet->error_occurred();
             ok = ok && success;
             if (success && !ok)
-                simulation_destroy_update(&message->update);
+                simulation_destroy_update(&message_storage->update);
             result = ok;
         }
     }

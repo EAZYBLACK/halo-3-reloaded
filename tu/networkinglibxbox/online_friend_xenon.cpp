@@ -21,21 +21,21 @@ const char *c_online_find_friend_task::get_context_string() const
     return "XFriendsCreateEnumerator";
 }
 // @address 0x3eb2d0 ?start@c_online_find_friend_task@@UAAKPAX@Z
-unsigned long c_online_find_friend_task::start(void *overlapped)
+unsigned long c_online_find_friend_task::start(void *platform_handle)
 {
     DWORD buffer_size = 0;
     DWORD result = controller_get(m_controller_index)->is_signed_in_to_live()
         ? XFriendsCreateEnumerator(m_controller_index, 0, 100, &buffer_size, &m_enumeration_handle)
         : E_FAIL;
     if (result == ERROR_SUCCESS)
-        result = XEnumerate(m_enumeration_handle, m_friends, sizeof(m_friends), NULL, (PXOVERLAPPED)overlapped);
+        result = XEnumerate(m_enumeration_handle, m_friends, sizeof(m_friends), NULL, (PXOVERLAPPED)platform_handle);
     if (result != ERROR_IO_PENDING)
         cleanup();
     return result;
 }
-void c_online_find_friend_task::success(unsigned long friend_count)
+void c_online_find_friend_task::success(unsigned long return_result)
 {
-    m_friend_count = friend_count;
+    m_friend_count = return_result;
 }
 void c_online_find_friend_task::complete()
 {

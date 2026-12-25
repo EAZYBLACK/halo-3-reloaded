@@ -63,7 +63,7 @@ long simulation_entity_create(e_simulation_entity_type entity_type, long object_
     return entity_index;
 }
 
-void simulation_entity_update(long entity_index, long unused, unsigned long update_mask)
+void simulation_entity_update(long entity_index, long object_index, unsigned long update_mask)
 {
     c_simulation_world *world = simulation_get_world();
     if (world->is_distributed() && world->is_authority())
@@ -112,14 +112,14 @@ static __forceinline bool simulation_game_entities_has_multiplayer_properties(_o
 }
 
 // @address 0x3eae98 ?simulation_entity_type_from_object_creation@@YA?AW4e_simulation_entity_type@@JJ_N@Z
-enum e_simulation_entity_type simulation_entity_type_from_object_creation(long definition_index, long object_index, bool dynamic)
+enum e_simulation_entity_type simulation_entity_type_from_object_creation(long object_definition_index, long parent_object_index, bool is_garbage)
 {
-    _object_definition *definition = TAG_GET('obje', _object_definition, definition_index);
+    _object_definition *definition = TAG_GET('obje', _object_definition, object_definition_index);
     long result = -1;
     switch (definition->type)
     {
     case _object_type_biped: result = _simulation_entity_type_unit; break;
-    case _object_type_weapon: if (object_index == -1) result = _simulation_entity_type_weapon; break;
+    case _object_type_weapon: if (parent_object_index == -1) result = _simulation_entity_type_weapon; break;
     case _object_type_vehicle: result = _simulation_entity_type_vehicle; break;
     case _object_type_equipment: result = _simulation_entity_type_item; break;
     case _object_type_crate:
@@ -134,7 +134,7 @@ enum e_simulation_entity_type simulation_entity_type_from_object_creation(long d
             }
             if (!physics_only)
             {
-                if (dynamic) result = _simulation_entity_type_generic_garbage;
+                if (is_garbage) result = _simulation_entity_type_generic_garbage;
                 else result = _simulation_entity_type_generic;
             }
         }
@@ -202,9 +202,9 @@ extern "C" bool simulation_entity_is_object_entity(long entity_index)
     return result;
 }
 
-void c_simulation_map_variant_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long size, void *state)
+void c_simulation_map_variant_entity_definition::prepare_state_data_for_gameworld(unsigned long update_mask, long state_data_size, void *state_data)
 {
-    s_simulation_game_entity_entry *entries = static_cast<s_simulation_game_entity_entry *>(state);
+    s_simulation_game_entity_entry *entries = static_cast<s_simulation_game_entity_entry *>(state_data);
     for (long i = 0; i < 8; ++i)
     {
         if ((update_mask & (1 << (1 + i * 4))) != 0)

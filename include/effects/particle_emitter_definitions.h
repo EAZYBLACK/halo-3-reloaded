@@ -39,22 +39,22 @@ public:
         _particle_axis_random_direction,
         k_number_of_particle_axes
     };
-    void initialize_particle(const c_particle_state_list *state_list, c_particle *particle, c_particle_emitter *emitter, const c_particle_system *system) const;
+    void initialize_particle(const c_particle_state_list *particle_states, c_particle *particle, c_particle_emitter *emitter, const c_particle_system *system) const;
     __forceinline bool is_cpu() const { return (m_flags & 2) != 0; }
     __forceinline bool is_gpu() const { return (m_flags & 4) != 0; }
     __forceinline bool is_gpu_when_at_rest() const { return (m_flags & 8) != 0; }
     __forceinline unsigned char get_emission_shape() const { return m_emission_shape; }
-    const real_point3d evaluate_emitter_offset(const c_particle_state_list *states) const { return m_emitter_offset.evaluate(states); }
-    const real_vector3d evaluate_emitter_direction(const c_particle_state_list *states) const { return m_emitter_direction.evaluate(states); }
-    void evaluate_emitter_offset_if_not_constant_over_time(const c_particle_state_list *states, real_point3d *offset) const
+    const real_point3d evaluate_emitter_offset(const c_particle_state_list *particle_states) const { return m_emitter_offset.evaluate(particle_states); }
+    const real_vector3d evaluate_emitter_direction(const c_particle_state_list *particle_states) const { return m_emitter_direction.evaluate(particle_states); }
+    void evaluate_emitter_offset_if_not_constant_over_time(const c_particle_state_list *particle_states, real_point3d *result) const
     {
-        if (!c_editable_property_base::property_value_is_initialized(offset) || !m_emitter_offset.is_constant_over_time())
-            *offset = evaluate_emitter_offset(states);
+        if (!c_editable_property_base::property_value_is_initialized(result) || !m_emitter_offset.is_constant_over_time())
+            *result = evaluate_emitter_offset(particle_states);
     }
-    void evaluate_emitter_direction_if_not_constant_over_time(const c_particle_state_list *states, real_vector3d *direction) const
+    void evaluate_emitter_direction_if_not_constant_over_time(const c_particle_state_list *particle_states, real_vector3d *direction) const
     {
         if (!c_editable_property_base::property_value_is_initialized(direction) || !m_emitter_direction.is_constant_over_time())
-            *direction = evaluate_emitter_direction(states);
+            *direction = evaluate_emitter_direction(particle_states);
     }
 private:
     long m_name;
@@ -115,9 +115,9 @@ public:
     __forceinline unsigned long get_used_particle_states() const { return m_used_particle_states; }
 };
 
-__forceinline const c_particle_emitter_definition *c_particle_system_definition::get_emitter(long index) const
+__forceinline const c_particle_emitter_definition *c_particle_system_definition::get_emitter(long emitter_index) const
 {
-    return &m_emitters[index];
+    return &m_emitters[emitter_index];
 }
 
 typedef char particle_emitter_definition_size[(sizeof(void *) != 4 || sizeof(c_particle_emitter_definition) == 0x2f0) ? 1 : -1];

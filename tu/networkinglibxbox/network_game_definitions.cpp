@@ -94,9 +94,9 @@ bool c_bitstream::read_bit_internal()
 }
 
 
-static __forceinline long network_game_definitions_read_signed_integer(c_bitstream *packet, const char *name, long size_in_bits)
+static __forceinline long network_game_definitions_read_signed_integer(c_bitstream *packet, const char *debug_string, long size_in_bits)
 {
-    long value = packet->read_integer(name, size_in_bits);
+    long value = packet->read_integer(debug_string, size_in_bits);
     if (size_in_bits < 32 && (unsigned long)(value & (1 << (size_in_bits - 1))) != 0)
     {
         long sign_extension = (long)~((1i64 << size_in_bits) - 1);
@@ -106,13 +106,13 @@ static __forceinline long network_game_definitions_read_signed_integer(c_bitstre
 }
 
 // @address 0x3de8f0 ?network_session_qos_status_decode_from_block@@YA_NJPBXPAUs_network_squad_status_data@@@Z
-bool network_session_qos_status_decode_from_block(long block_size, void const * block, struct s_network_squad_status_data * status_data_out)
+bool network_session_qos_status_decode_from_block(long block_size, void const * block_data, struct s_network_squad_status_data * status_data_out)
 {
     bool success = false;
-    if (block_size > 0 && block != 0)
+    if (block_size > 0 && block_data != 0)
     {
         c_bitstream packet;
-        bitstream_initialize(&packet, (const unsigned char *)block, block_size);
+        bitstream_initialize(&packet, (const unsigned char *)block_data, block_size);
         packet.reset(3);
         success = squad_status_decode(&packet, status_data_out);
         success = success && !packet.overflowed();
@@ -123,33 +123,33 @@ bool network_session_qos_status_decode_from_block(long block_size, void const * 
 
 // @address 0x3de9e0 ?player_configuration_client_global_stats_encode@@YAXPAVc_bitstream@@PBUs_queried_player_global_statistics@@W4e_player_configuration_encoding_type@@@Z
 void player_configuration_client_global_stats_encode(
-    c_bitstream *packet, const s_queried_player_global_statistics *statistics, e_player_configuration_encoding_type encoding_type)
+    c_bitstream *packet, const s_queried_player_global_statistics *global_statistics, e_player_configuration_encoding_type encoding_type)
 {
-    packet->write_bool("global-stats-valid", statistics->valid);
-    if (statistics->valid)
+    packet->write_bool("global-stats-valid", global_statistics->valid);
+    if (global_statistics->valid)
     {
         if (encoding_type == _player_configuration_encoding_full)
         {
-            packet->write_integer("global-stats-experience-base", statistics->experience_base, 17);
-            packet->write_signed_integer("global-stats-experience-penalty", statistics->experience_penalty, 18);
+            packet->write_integer("global-stats-experience-base", global_statistics->experience_base, 17);
+            packet->write_signed_integer("global-stats-experience-penalty", global_statistics->experience_penalty, 18);
         }
-        packet->write_integer("global-stats-highest-skill", statistics->highest_skill_attained, 6);
+        packet->write_integer("global-stats-highest-skill", global_statistics->highest_skill_attained, 6);
     }
 }
 
 // @address 0x3dea58 ?player_configuration_client_global_stats_decode@@YA_NPAVc_bitstream@@PAUs_queried_player_global_statistics@@W4e_player_configuration_encoding_type@@@Z
 bool player_configuration_client_global_stats_decode(
-    c_bitstream *packet, s_queried_player_global_statistics *statistics, e_player_configuration_encoding_type encoding_type)
+    c_bitstream *packet, s_queried_player_global_statistics *global_statistics, e_player_configuration_encoding_type encoding_type)
 {
-    statistics->valid = packet->read_bool("global-stats-valid");
-    if (statistics->valid)
+    global_statistics->valid = packet->read_bool("global-stats-valid");
+    if (global_statistics->valid)
     {
         if (encoding_type == _player_configuration_encoding_full)
         {
-            statistics->experience_base = packet->read_integer("global-stats-experience-base", 17);
-            statistics->experience_penalty = network_game_definitions_read_signed_integer(packet, "global-stats-experience-penalty", 18);
+            global_statistics->experience_base = packet->read_integer("global-stats-experience-base", 17);
+            global_statistics->experience_penalty = network_game_definitions_read_signed_integer(packet, "global-stats-experience-penalty", 18);
         }
-        statistics->highest_skill_attained = packet->read_integer("global-stats-highest-skill", 6);
+        global_statistics->highest_skill_attained = packet->read_integer("global-stats-highest-skill", 6);
     }
     return true;
 }
@@ -231,58 +231,58 @@ void player_configuration_host_encode(c_bitstream *packet, const s_player_config
 }
 
 // @address 0x3df3c8 ?player_configuration_host_decode@@YA_NPAVc_bitstream@@PAUs_player_configuration_from_host@@W4e_player_configuration_encoding_type@@@Z
-bool player_configuration_host_decode(c_bitstream *packet, s_player_configuration_from_host *from_host, e_player_configuration_encoding_type encoding_type)
+bool player_configuration_host_decode(c_bitstream *packet, s_player_configuration_from_host *player_from_host, e_player_configuration_encoding_type encoding_type)
 {
     bool success = true;
-    packet->read_string_alphanumeric("player-name", (unsigned short *)from_host->name, 16);
+    packet->read_string_alphanumeric("player-name", (unsigned short *)player_from_host->name, 16);
     if (packet->read_bool("player-team-valid"))
     {
-        from_host->team_index = packet->read_integer("player-team", 5);
+        player_from_host->team_index = packet->read_integer("player-team", 5);
     }
     else
     {
-        from_host->team_index = -1;
+        player_from_host->team_index = -1;
     }
     if (encoding_type == _player_configuration_encoding_full && packet->read_bool("player-user-team-valid"))
     {
-        from_host->assigned_team_index = packet->read_integer("player-user-team", 5);
+        player_from_host->assigned_team_index = packet->read_integer("player-user-team", 5);
     }
     else
     {
-        from_host->assigned_team_index = -1;
+        player_from_host->assigned_team_index = -1;
     }
-    from_host->global_stats_valid = packet->read_bool("stats-global-valid");
-    if (from_host->global_stats_valid)
+    player_from_host->global_stats_valid = packet->read_bool("stats-global-valid");
+    if (player_from_host->global_stats_valid)
     {
-        from_host->global_experience = network_game_definitions_read_signed_integer(packet, "stats-global-experience", 18);
-        from_host->global_rank = packet->read_integer("stats-global-rank", 4);
-        from_host->global_grade = packet->read_integer("stats-global-grade", 2);
+        player_from_host->global_experience = network_game_definitions_read_signed_integer(packet, "stats-global-experience", 18);
+        player_from_host->global_rank = packet->read_integer("stats-global-rank", 4);
+        player_from_host->global_grade = packet->read_integer("stats-global-grade", 2);
     }
-    from_host->hopper_stats_valid = packet->read_bool("stats-hopper-valid");
-    if (from_host->hopper_stats_valid)
+    player_from_host->hopper_stats_valid = packet->read_bool("stats-hopper-valid");
+    if (player_from_host->hopper_stats_valid)
     {
-        from_host->hopper_skill_display = packet->read_integer("stats-hopper-skill-display", 6);
+        player_from_host->hopper_skill_display = packet->read_integer("stats-hopper-skill-display", 6);
         if (encoding_type == _player_configuration_encoding_full)
         {
-            from_host->hopper_skill = packet->read_integer("stats-hopper-skill", 6);
-            from_host->hopper_skill_update_weight = packet->read_integer("stats-hopper-weight", 7);
+            player_from_host->hopper_skill = packet->read_integer("stats-hopper-skill", 6);
+            player_from_host->hopper_skill_update_weight = packet->read_integer("stats-hopper-weight", 7);
         }
     }
 
-    success = success && (from_host->team_index == -1 || (from_host->team_index >= 0 && from_host->team_index < 16));
-    success = success && (from_host->assigned_team_index == -1 || (from_host->assigned_team_index >= 0 && from_host->assigned_team_index < 16));
-    if (from_host->global_stats_valid)
+    success = success && (player_from_host->team_index == -1 || (player_from_host->team_index >= 0 && player_from_host->team_index < 16));
+    success = success && (player_from_host->assigned_team_index == -1 || (player_from_host->assigned_team_index >= 0 && player_from_host->assigned_team_index < 16));
+    if (player_from_host->global_stats_valid)
     {
-        success = success && from_host->global_rank >= 0 && from_host->global_rank < 14;
-        success = success && from_host->global_grade >= 0 && from_host->global_grade < 4;
+        success = success && player_from_host->global_rank >= 0 && player_from_host->global_rank < 14;
+        success = success && player_from_host->global_grade >= 0 && player_from_host->global_grade < 4;
     }
-    if (from_host->hopper_stats_valid)
+    if (player_from_host->hopper_stats_valid)
     {
-        success = success && from_host->hopper_skill_display >= 1 && from_host->hopper_skill_display <= 50;
+        success = success && player_from_host->hopper_skill_display >= 1 && player_from_host->hopper_skill_display <= 50;
         if (encoding_type == _player_configuration_encoding_full)
         {
-            success = success && from_host->hopper_skill >= 1 && from_host->hopper_skill <= 50;
-            success = success && from_host->hopper_skill_update_weight >= 0 && from_host->hopper_skill_update_weight < 101;
+            success = success && player_from_host->hopper_skill >= 1 && player_from_host->hopper_skill <= 50;
+            success = success && player_from_host->hopper_skill_update_weight >= 0 && player_from_host->hopper_skill_update_weight < 101;
         }
     }
     return success;
@@ -294,16 +294,16 @@ extern "C" {
 }
 // @address 0x3df668 matchmaking_calculate_best_possible_host
 void matchmaking_calculate_best_possible_host(
-    const c_network_session_membership *membership_pointer, long *peer_index, long *downstream_bandwidth_bps, long *upstream_bandwidth_bps, long *maximum_player_count, long *good_host_count)
+    const c_network_session_membership *session_membership, long *out_peer_index, long *out_downstream_bandwidth_bps, long *out_upstream_bandwidth_bps, long *out_maximum_player_count, long *out_good_host_count)
 {
- const c_network_session_membership *m = membership_pointer;
+ const c_network_session_membership *m = session_membership;
  long best_host=m->host_peer_index();
      long best_downstream_bandwidth_bps=m->get_host_peer()->properties.peer_estimated_downstream_bandwidth_bps;
      long best_upstream_bandwidth_bps=m->get_host_peer()->properties.peer_estimated_upstream_bandwidth_bps;
      long max=0;
      long good_count=0;
- for (long i = (membership_pointer)->get_first_peer(); i != -1;
-     i = (membership_pointer)->get_next_peer(i))
+ for (long i = (session_membership)->get_first_peer(); i != -1;
+     i = (session_membership)->get_next_peer(i))
  {
      const s_network_session_peer *p = m->get_peer(i);
      bool skip = g_network_configuration.perform_nat_check;
@@ -326,7 +326,7 @@ void matchmaking_calculate_best_possible_host(
  }
  for(long i=16;i>0;i--) {if(best_upstream_bandwidth_bps>=g_network_configuration.upstream_bandwidth_requirement_bps[i]) {max=i;break;}}
  max=max>g_network_configuration.minimum_player_restricted_count?max:g_network_configuration.minimum_player_restricted_count;
- if(downstream_bandwidth_bps) *downstream_bandwidth_bps=best_downstream_bandwidth_bps;if(upstream_bandwidth_bps) *upstream_bandwidth_bps=best_upstream_bandwidth_bps;if(good_host_count) *good_host_count=good_count;
+ if(out_downstream_bandwidth_bps) *out_downstream_bandwidth_bps=best_downstream_bandwidth_bps;if(out_upstream_bandwidth_bps) *out_upstream_bandwidth_bps=best_upstream_bandwidth_bps;if(out_good_host_count) *out_good_host_count=good_count;
 }
 
 
@@ -339,9 +339,9 @@ void player_appearance_encode(c_bitstream *packet, const s_player_appearance *ap
     appearance = &wire;
 #endif
     packet->write_bool("appearance-flags", (appearance->flags & 1) != 0);
-    packet->write_integer("primary-color", appearance->change_colors[0] + 1, 6);
-    packet->write_integer("secondary-color", appearance->change_colors[1] + 1, 6);
-    packet->write_integer("tertiary-color", appearance->change_colors[2] + 1, 6);
+    packet->write_integer("primary-color", appearance->change_color_index[0] + 1, 6);
+    packet->write_integer("secondary-color", appearance->change_color_index[1] + 1, 6);
+    packet->write_integer("tertiary-color", appearance->change_color_index[2] + 1, 6);
     packet->write_integer("player-model-choice", appearance->player_model_choice, 1);
     if (encoding_type == _player_configuration_encoding_full)
     {
@@ -359,12 +359,12 @@ void player_appearance_encode(c_bitstream *packet, const s_player_appearance *ap
         }
     }
     packet->write_string_alphanumeric("service-tag", (const unsigned short *)appearance->service_tag, 4);
-    packet->write_integer("foreground-emblem", appearance->foreground_emblem, 7);
-    packet->write_integer("background-emblem", appearance->background_emblem, 7);
-    packet->write_integer("emblem-flags", appearance->emblem_flags, 3);
-    packet->write_integer("emblem-primary-color", appearance->primary_color_index, 6);
-    packet->write_integer("emblem-secondary-color", appearance->secondary_color_index, 6);
-    packet->write_integer("emblem-background-color", appearance->background_color_index, 6);
+    packet->write_integer("foreground-emblem", appearance->emblem_info.foreground_emblem_index, 7);
+    packet->write_integer("background-emblem", appearance->emblem_info.background_emblem_index, 7);
+    packet->write_integer("emblem-flags", appearance->emblem_info.emblem_info_flags, 3);
+    packet->write_integer("emblem-primary-color", appearance->emblem_info.primary_color_index, 6);
+    packet->write_integer("emblem-secondary-color", appearance->emblem_info.secondary_color_index, 6);
+    packet->write_integer("emblem-background-color", appearance->emblem_info.background_color_index, 6);
 }
 
 // @address 0x3df8a8 ?player_appearance_decode@@YA_NPAVc_bitstream@@PAUs_player_appearance@@W4e_player_configuration_encoding_type@@@Z
@@ -375,9 +375,9 @@ bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearan
         appearance->flags |= 1;
     else
         appearance->flags &= ~1;
-    appearance->change_colors[0] = (signed char)(packet->read_integer("primary-color", 6) - 1);
-    appearance->change_colors[1] = (signed char)(packet->read_integer("secondary-color", 6) - 1);
-    appearance->change_colors[2] = (signed char)(packet->read_integer("tertiary-color", 6) - 1);
+    appearance->change_color_index[0] = (signed char)(packet->read_integer("primary-color", 6) - 1);
+    appearance->change_color_index[1] = (signed char)(packet->read_integer("secondary-color", 6) - 1);
+    appearance->change_color_index[2] = (signed char)(packet->read_integer("tertiary-color", 6) - 1);
     appearance->player_model_choice = (signed char)packet->read_integer("player-model-choice", 1);
     if (encoding_type == _player_configuration_encoding_full)
     {
@@ -396,12 +396,12 @@ bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearan
         }
     }
     packet->read_string_alphanumeric("service-tag", (unsigned short *)appearance->service_tag, 4);
-    appearance->foreground_emblem = (unsigned char)packet->read_integer("foreground-emblem", 7);
-    appearance->background_emblem = (unsigned char)packet->read_integer("background-emblem", 7);
-    appearance->emblem_flags = (unsigned char)packet->read_integer("emblem-flags", 3);
-    appearance->primary_color_index = (signed char)packet->read_integer("emblem-primary-color", 6);
-    appearance->secondary_color_index = (signed char)packet->read_integer("emblem-secondary-color", 6);
-    appearance->background_color_index = (signed char)packet->read_integer("emblem-background-color", 6);
+    appearance->emblem_info.foreground_emblem_index = (unsigned char)packet->read_integer("foreground-emblem", 7);
+    appearance->emblem_info.background_emblem_index = (unsigned char)packet->read_integer("background-emblem", 7);
+    appearance->emblem_info.emblem_info_flags = (unsigned char)packet->read_integer("emblem-flags", 3);
+    appearance->emblem_info.primary_color_index = (signed char)packet->read_integer("emblem-primary-color", 6);
+    appearance->emblem_info.secondary_color_index = (signed char)packet->read_integer("emblem-secondary-color", 6);
+    appearance->emblem_info.background_color_index = (signed char)packet->read_integer("emblem-background-color", 6);
 #if !defined(_XBOX) || defined(__clang__)
     if (encoding_type == _player_configuration_encoding_full)
         player_colors_from_wire(*appearance);
@@ -503,85 +503,85 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
 
 // @address 0x3dee70 ?player_configuration_client_decode@@YA_NPAVc_bitstream@@PAUs_player_configuration_from_client@@W4e_player_configuration_encoding_type@@@Z
 bool player_configuration_client_decode(
-    c_bitstream *packet, s_player_configuration_from_client *from_client, e_player_configuration_encoding_type encoding_type)
+    c_bitstream *packet, s_player_configuration_from_client *player_from_client, e_player_configuration_encoding_type encoding_type)
 {
     bool success = true;
     if (encoding_type == _player_configuration_encoding_full)
-        packet->read_string_alphanumeric("player-name", (unsigned short *)from_client->name, 16);
-    bool appearance_valid = player_appearance_decode(packet, &from_client->appearance, encoding_type);
-    packet->read_raw_data("player-xuid", &from_client->xuid, 64);
-    from_client->is_silver_or_gold_live = packet->read_bool("is-silver-or-gold-live");
-    from_client->is_online_enabled = packet->read_bool("is-online-enabled");
-    from_client->is_controller_attached = packet->read_bool("is-controller-attached");
+        packet->read_string_alphanumeric("player-name", (unsigned short *)player_from_client->name, 16);
+    bool appearance_valid = player_appearance_decode(packet, &player_from_client->appearance, encoding_type);
+    packet->read_raw_data("player-xuid", &player_from_client->xuid, 64);
+    player_from_client->is_silver_or_gold_live = packet->read_bool("is-silver-or-gold-live");
+    player_from_client->is_online_enabled = packet->read_bool("is-online-enabled");
+    player_from_client->is_controller_attached = packet->read_bool("is-controller-attached");
     if (packet->read_bool("player-last-team-valid"))
-        from_client->user_selected_team_index = (signed char)packet->read_integer("player-last-team", 5);
+        player_from_client->user_selected_team_index = (signed char)packet->read_integer("player-last-team", 5);
     else
-        from_client->user_selected_team_index = -1;
+        player_from_client->user_selected_team_index = -1;
     if (encoding_type == _player_configuration_encoding_full)
     {
-        from_client->desires_veto = packet->read_bool("desires-veto");
-        from_client->desires_rematch = packet->read_bool("desires-rematch");
-        from_client->hopper_access_flags = (unsigned char)packet->read_integer("hopper-access-flags", 8);
-        from_client->is_free_live_gold_account = packet->read_bool("is-free-live-gold-account");
-        from_client->is_user_created_content_allowed = packet->read_bool("is-user-created-content-allowed");
-        from_client->is_friend_created_content_allowed = packet->read_bool("is-friend-created-content-allowed");
-        from_client->is_griefer = packet->read_bool("player-is-griefer") != 0;
-        from_client->bungienet_user = packet->read_integer("bungienet-user", 32);
-        from_client->cheat_flags = packet->read_integer("cheat-flags", 1);
-        from_client->ban_flags = packet->read_integer("ban-flags", 10);
-        from_client->gamer_region = packet->read_integer("gamer-region", 7);
-        from_client->gamer_zone = packet->read_integer("gamer-zone", 3);
-        from_client->repeated_play_coefficient = packet->read_integer("repeated-play-coefficient", 7) - 1;
-        from_client->experience_growth_banned = packet->read_bool("experience-growth-banned");
+        player_from_client->desires_veto = packet->read_bool("desires-veto");
+        player_from_client->desires_rematch = packet->read_bool("desires-rematch");
+        player_from_client->hopper_access_flags = (unsigned char)packet->read_integer("hopper-access-flags", 8);
+        player_from_client->is_free_live_gold_account = packet->read_bool("is-free-live-gold-account");
+        player_from_client->is_user_created_content_allowed = packet->read_bool("is-user-created-content-allowed");
+        player_from_client->is_friend_created_content_allowed = packet->read_bool("is-friend-created-content-allowed");
+        player_from_client->is_griefer = packet->read_bool("player-is-griefer") != 0;
+        player_from_client->bungienet_user = packet->read_integer("bungienet-user", 32);
+        player_from_client->cheat_flags = packet->read_integer("cheat-flags", 1);
+        player_from_client->ban_flags = packet->read_integer("ban-flags", 10);
+        player_from_client->gamer_region = packet->read_integer("gamer-region", 7);
+        player_from_client->gamer_zone = packet->read_integer("gamer-zone", 3);
+        player_from_client->repeated_play_coefficient = packet->read_integer("repeated-play-coefficient", 7) - 1;
+        player_from_client->experience_growth_banned = packet->read_bool("experience-growth-banned");
     }
-    from_client->campaign_difficulty_completed = (signed char)packet->read_integer("campaign-completion", 4);
-    success = success && player_configuration_client_global_stats_decode(packet, &from_client->global_statistics, encoding_type);
+    player_from_client->campaign_difficulty_completed = (signed char)packet->read_integer("campaign-completion", 4);
+    success = success && player_configuration_client_global_stats_decode(packet, &player_from_client->global_statistics, encoding_type);
     if (encoding_type == _player_configuration_encoding_full)
     {
-        from_client->displayed_statistics.valid = packet->read_bool("displayed-stats-valid");
-        if (from_client->displayed_statistics.valid)
+        player_from_client->displayed_statistics.valid = packet->read_bool("displayed-stats-valid");
+        if (player_from_client->displayed_statistics.valid)
         {
-            from_client->displayed_statistics.matchmade_ranked_games_completed = packet->read_integer("displayed-stats-ranked-completed", 17);
-            from_client->displayed_statistics.matchmade_unranked_games_completed = packet->read_integer("displayed-stats-unranked-completed", 17);
-            from_client->displayed_statistics.custom_games_completed = packet->read_integer("displayed-stats-custom-completed", 17);
-            from_client->displayed_statistics.matchmade_ranked_games_won = packet->read_integer("displayed-stats-ranked-won", 17);
-            from_client->displayed_statistics.hopper_experience_base = packet->read_integer("hopper-experience-base", 17);
-            from_client->displayed_statistics.hopper_experience_penalty = packet->read_integer("hopper-experience-penalty", 17);
-            from_client->displayed_statistics.matchmade_ranked_games_played = packet->read_integer("displayed-stats-ranked-played", 17);
-            from_client->displayed_statistics.matchmade_unranked_games_played = packet->read_integer("displayed-stats-unranked-played", 17);
-            from_client->displayed_statistics.first_game_played_date = packet->read_integer("displayed-stats-first-played", 32);
-            from_client->displayed_statistics.last_game_played_date = packet->read_integer("displayed-stats-last-played", 32);
+            player_from_client->displayed_statistics.matchmade_ranked_games_completed = packet->read_integer("displayed-stats-ranked-completed", 17);
+            player_from_client->displayed_statistics.matchmade_unranked_games_completed = packet->read_integer("displayed-stats-unranked-completed", 17);
+            player_from_client->displayed_statistics.custom_games_completed = packet->read_integer("displayed-stats-custom-completed", 17);
+            player_from_client->displayed_statistics.matchmade_ranked_games_won = packet->read_integer("displayed-stats-ranked-won", 17);
+            player_from_client->displayed_statistics.hopper_experience_base = packet->read_integer("hopper-experience-base", 17);
+            player_from_client->displayed_statistics.hopper_experience_penalty = packet->read_integer("hopper-experience-penalty", 17);
+            player_from_client->displayed_statistics.matchmade_ranked_games_played = packet->read_integer("displayed-stats-ranked-played", 17);
+            player_from_client->displayed_statistics.matchmade_unranked_games_played = packet->read_integer("displayed-stats-unranked-played", 17);
+            player_from_client->displayed_statistics.first_game_played_date = packet->read_integer("displayed-stats-first-played", 32);
+            player_from_client->displayed_statistics.last_game_played_date = packet->read_integer("displayed-stats-last-played", 32);
         }
     }
     success = success &&
         (encoding_type == _player_configuration_encoding_full
-                ? player_configuration_client_hopper_stats_decode(packet, &from_client->hopper_statistics)
+                ? player_configuration_client_hopper_stats_decode(packet, &player_from_client->hopper_statistics)
                 : true);
-    success = success && wcslen(from_client->name) < 16;
+    success = success && wcslen(player_from_client->name) < 16;
     success = success && appearance_valid;
-    success = success && (from_client->user_selected_team_index == -1 || (from_client->user_selected_team_index >= 0 && from_client->user_selected_team_index < 16));
-    success = success && from_client->campaign_difficulty_completed >= 0 && from_client->campaign_difficulty_completed < 9;
+    success = success && (player_from_client->user_selected_team_index == -1 || (player_from_client->user_selected_team_index >= 0 && player_from_client->user_selected_team_index < 16));
+    success = success && player_from_client->campaign_difficulty_completed >= 0 && player_from_client->campaign_difficulty_completed < 9;
     if (encoding_type == _player_configuration_encoding_full)
         success = success &&
-            (from_client->repeated_play_coefficient == -1 ||
-                (from_client->repeated_play_coefficient >= 0 && from_client->repeated_play_coefficient <= 100));
-    if (from_client->global_statistics.valid)
-        success = success && from_client->global_statistics.highest_skill_attained >= 1 && from_client->global_statistics.highest_skill_attained <= 50;
+            (player_from_client->repeated_play_coefficient == -1 ||
+                (player_from_client->repeated_play_coefficient >= 0 && player_from_client->repeated_play_coefficient <= 100));
+    if (player_from_client->global_statistics.valid)
+        success = success && player_from_client->global_statistics.highest_skill_attained >= 1 && player_from_client->global_statistics.highest_skill_attained <= 50;
     return success;
 }
 
 // @address 0x258088 game_results_decode_player_data
 
-void game_results_decode_player_data(c_bitstream *packet, s_game_results_player_data *player)
+void game_results_decode_player_data(c_bitstream *bitstream, s_game_results_player_data *player_data)
 {
-    player->exists = packet->read_bool("player-exists");
-    player->machine_index = (signed char)(packet->read_integer("machine-index", 5) - 1);
-    packet->read_raw_data("data", player->identifier, 64);
-    player_configuration_client_decode(packet, &player->configuration.client, _player_configuration_encoding_full);
-    player_configuration_host_decode(packet, &player->configuration.host, _player_configuration_encoding_full);
-    player->standing = (signed char)(packet->read_integer("standing", 5) - 1);
-    unsigned char *buffer = (unsigned char *)&player->score;
-    unsigned __int64 value = bitstream_read_window_bits(packet, 16) << 48;
+    player_data->exists = bitstream->read_bool("player-exists");
+    player_data->machine_index = (signed char)(bitstream->read_integer("machine-index", 5) - 1);
+    bitstream->read_raw_data("data", player_data->identifier, 64);
+    player_configuration_client_decode(bitstream, &player_data->configuration.client, _player_configuration_encoding_full);
+    player_configuration_host_decode(bitstream, &player_data->configuration.host, _player_configuration_encoding_full);
+    player_data->standing = (signed char)(bitstream->read_integer("standing", 5) - 1);
+    unsigned char *buffer = (unsigned char *)&player_data->score;
+    unsigned __int64 value = bitstream_read_window_bits(bitstream, 16) << 48;
     unsigned long bytes = 2;
     do {
         *buffer++ = (unsigned char)(value >> 56);
@@ -595,11 +595,11 @@ void game_results_decode_player_data(c_bitstream *packet, s_game_results_player_
 
 // @address 0x3dec58 player_configuration_client_encode
 void player_configuration_client_encode(c_bitstream *packet,
-    const s_network_game_definitions_client_configuration *client_pointer,
+    const s_network_game_definitions_client_configuration *player_from_client,
     e_player_configuration_encoding_type encoding_type)
 {
     const s_player_configuration_from_client *player_configuration_from_client =
-        (const s_player_configuration_from_client *)client_pointer;
+        (const s_player_configuration_from_client *)player_from_client;
     if (encoding_type == _player_configuration_encoding_full)
     {
         packet->write_string_alphanumeric("player-name", (const unsigned short *)player_configuration_from_client->name, 16);

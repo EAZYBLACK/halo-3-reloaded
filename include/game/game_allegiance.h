@@ -7,18 +7,18 @@
 
 struct game_allegiance;
 
-void game_allegiance_broken(struct game_allegiance * _sym_p0, bool broken, bool force, bool notify);
-void __tls_set_g_game_allegiance_globals_allocator(void *value);
+void game_allegiance_broken(struct game_allegiance * _sym_p0, bool currently_broken, bool permanently_broken, bool propagate_broken);
+void __tls_set_g_game_allegiance_globals_allocator(void *new_address);
 extern "C" long game_get_player_team(long player_index);
-extern "C" void game_allegiance_propogate_broken(long team_a, long team_b, bool broken, bool permanently);
-bool game_team_is_friendly(e_game_team team, e_game_team other_team);
-bool game_team_is_enemy(e_game_team team_a, e_game_team team_b);
-bool game_team_is_ally(e_game_team a, e_game_team b);
-bool game_team_is_traitor(e_game_team team_a, e_game_team team_b);
-bool game_allegiance_remove(e_game_team team, e_game_team other_team);
-bool game_allegiance_incident(e_game_team team, e_game_team other_team, short incident);
-void game_allegiance_provoke(e_game_team team, e_game_team other_team);
-void game_allegiance_create(e_game_team team, bool reverse, e_game_team other_team, bool forward, short threshold, short delay);
+extern "C" void game_allegiance_propogate_broken(long team1_index, long team2_index, bool currently_broken, bool permanently_broken);
+bool game_team_is_friendly(e_game_team our_team, e_game_team other_team);
+bool game_team_is_enemy(e_game_team our_team, e_game_team other_team);
+bool game_team_is_ally(e_game_team our_team, e_game_team other_team);
+bool game_team_is_traitor(e_game_team our_team, e_game_team other_team);
+bool game_allegiance_remove(e_game_team team1_index, e_game_team team2_index);
+bool game_allegiance_incident(e_game_team aggressor_team_index, e_game_team victim_team_index, short incident);
+void game_allegiance_provoke(e_game_team aggressor_team_index, e_game_team victim_team_index);
+void game_allegiance_create(e_game_team team1_index, bool team1_suspicious, e_game_team team2_index, bool team2_suspicious, short incident_threshold, short incident_decay_time);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;

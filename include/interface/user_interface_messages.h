@@ -155,7 +155,7 @@ public:
     e_gui_dialog_choice get_dialog_result() const { return m_dialog_result; }
     long get_dialog_name() const { return m_dialog_name; }
     long get_dispose_on_success_screen_index() const { return m_dispose_on_success_screen_index; }
-    void set_dispose_on_success_screen_index(long screen_index) { m_dispose_on_success_screen_index = screen_index; }
+    void set_dispose_on_success_screen_index(long dispose_on_success_screen_index) { m_dispose_on_success_screen_index = dispose_on_success_screen_index; }
 
     e_gui_dialog_choice m_dialog_result;
     long m_dialog_name;
@@ -167,7 +167,7 @@ class c_load_screen_message : public c_message
 {
 public:
     c_load_screen_message(long screen_name, e_controller_index controller, e_window_index window, long layered_position);
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const; // Empty in the base class.
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const; // Empty in the base class.
 
     e_screen_transition_type get_transition_type() const { return m_transition_type; }
     bool get_respond_to_controller_events() const { return m_respond_to_controller_events; }
@@ -208,8 +208,8 @@ typedef char user_interface_messages_size_c_load_screen_message[(sizeof(void *) 
 class c_load_alert_screen_message : public c_load_screen_message
 {
 public:
-    c_load_alert_screen_message(long screen_name, e_controller_index controller, e_window_index window, const c_gui_queued_error *error);
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    c_load_alert_screen_message(long screen_name, e_controller_index controller, e_window_index window, const c_gui_queued_error *queued_error);
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     c_gui_queued_error m_queued_error;
 };
@@ -219,10 +219,10 @@ class c_load_dialog_screen_message : public c_load_screen_message
 {
 public:
     c_load_dialog_screen_message(e_controller_index controller, e_window_index window, long layered_position, long dialog_name, long dialog_invoker);
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     void set_test_mode(bool test_mode) { m_test_mode = test_mode; }
-    void set_dispose_on_success_screen_index(long screen_index) { m_dispose_on_success_screen_index = screen_index; }
+    void set_dispose_on_success_screen_index(long dispose_on_success_screen_index) { m_dispose_on_success_screen_index = dispose_on_success_screen_index; }
 
     long m_dialog_name;
     long m_dialog_invoker;
@@ -240,8 +240,8 @@ public:
     c_load_in_progress_screen_message(e_controller_index controller, e_window_index window, long title, long message);
     // Overload that also specifies the screen and display options.
     c_load_in_progress_screen_message(long screen_name, e_controller_index controller, e_window_index window,
-        long title, long message, long respond_to_controller_events, long show_progress);
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+        long title, long message, long blocking, long loaded_manually);
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     long m_title;
     long m_message;
@@ -262,7 +262,7 @@ public:
         , m_error_state(false)
     {
     }
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     bool m_error_state;
 };
@@ -275,7 +275,7 @@ typedef char user_interface_messages_size_c_load_in_progress_mini_screen_message
 bool user_interface_message_queue_is_empty();
 void user_interface_messaging_pop(const c_message *message);
 void update_xenon_messages();
-bool user_interface_messaging_get_next_message(long screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference);
+bool user_interface_messaging_get_next_message(long target_screen_name, e_controller_index controller, e_window_index window, const c_message **message_reference);
 
 class c_message_globals;
 extern c_message_globals g_message_globals;

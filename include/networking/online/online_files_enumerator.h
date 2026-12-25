@@ -23,10 +23,10 @@ public:
     __forceinline long get_quota_slot_count() const { return m_visible_slots; }
     __forceinline unsigned __int64 get_file_share_xuid() const { return m_share_xuid; }
     __forceinline unsigned __int64 get_quota_byte_count() const { return m_quota_bytes; }
-    __forceinline const s_file_share_slot *get_file_share_slot(long index) const
+    __forceinline const s_file_share_slot *get_file_share_slot(long slot_index) const
     {
-        if (index >= 0 && (unsigned long)index < 25)
-            return &m_online_files[index];
+        if (slot_index >= 0 && (unsigned long)slot_index < 25)
+            return &m_online_files[slot_index];
         return 0;
     }
 private:

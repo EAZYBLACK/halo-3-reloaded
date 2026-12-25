@@ -70,9 +70,9 @@ private:
     }
 
 public:
-    static long create(unsigned char type, long system_index, long definition_index);
+    static long create(unsigned char priority, long parent_index, long definition_block_index);
     static const s_shader_extern_info x_shader_extern_info;
-    static float shader_function_callback(long object_index, long function_name, long definition_index);
+    static float shader_function_callback(long object_index, long function_name, long function_owner_tag_index);
     static __forceinline void initialize_for_game();
     void render() const;
     void choose_sprite();
@@ -104,12 +104,12 @@ public:
     // March decals.cpp: each allocator's create_buffer makes the D3D buffer its mesh allocator manages.
     class c_vertex_allocator : public c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_world> {
     public:
-        c_vertex_allocator(unsigned long maximum_count) : c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_world>(maximum_count) {}
+        c_vertex_allocator(unsigned long max_elements) : c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_world>(max_elements) {}
         virtual void create_buffer();
     };
     class c_index_allocator : public c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> {
     public:
-        c_index_allocator(unsigned long maximum_count) : c_mesh_allocator<c_rasterizer_index_buffer, unsigned short>(maximum_count) {}
+        c_index_allocator(unsigned long max_elements) : c_mesh_allocator<c_rasterizer_index_buffer, unsigned short>(max_elements) {}
         virtual void create_buffer();
     };
 };

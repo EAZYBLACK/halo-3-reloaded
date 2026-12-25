@@ -113,13 +113,13 @@ void c_gui_screen_pregame_lobby_theater::initialize()
 }
 
 bool c_gui_screen_pregame_lobby_theater::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _pregame_lobby_theater_string_lobby_list)
     {
         long selected = -1;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_theater_string_target, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_theater_string_target, &selected))
         {
             e_gui_selected_item_type type = _gui_selected_item_none;
             switch (selected)
@@ -146,11 +146,11 @@ bool c_gui_screen_pregame_lobby_theater::handle_list_item_chosen(
         }
     }
     if (!handled)
-        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 
-bool parse_xml_lobby_theater_film(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_theater_film(void *context, wchar_t *buffer, long buffer_length)
 {
     (void)context;
     c_static_wchar_string<1024> string;
@@ -159,11 +159,11 @@ bool parse_xml_lobby_theater_film(void *context, wchar_t *output, long capacity)
     {
         string.set(film->film_name);
     }
-    string.copy_to(output, capacity);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
-bool parse_xml_lobby_theater_game(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_theater_game(void *context, wchar_t *buffer, long buffer_length)
 {
     (void)context;
     bool result = false;
@@ -178,7 +178,7 @@ bool parse_xml_lobby_theater_game(void *context, wchar_t *output, long capacity)
             {
                 string.set(game_variant->get_name());
             }
-            string.copy_to(output, capacity);
+            string.copy_to(buffer, buffer_length);
             result = true;
         }
     }
@@ -186,7 +186,7 @@ bool parse_xml_lobby_theater_game(void *context, wchar_t *output, long capacity)
 }
 
 // @address 0x4df5a0 parse_xml_lobby_theater_film_length
-bool parse_xml_lobby_theater_film_length(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_theater_film_length(void *context, wchar_t *buffer, long buffer_length)
 {
     (void)context;
     bool result = false;
@@ -198,10 +198,10 @@ bool parse_xml_lobby_theater_film_length(void *context, wchar_t *output, long ca
             c_static_wchar_string<1024> string;
             if (user_interface_get_timespan_string(film->length_seconds, 0, false, &string))
             {
-                long copy_size = capacity;
+                long copy_size = buffer_length;
                 if ((unsigned long)copy_size > 0x400)
                     copy_size = 0x400;
-                ustrnzcpy(output, string.m_string, copy_size);
+                ustrnzcpy(buffer, string.m_string, copy_size);
                 result = true;
             }
         }
@@ -242,7 +242,7 @@ static __forceinline void gui_screen_pregame_lobby_theater_set_widget_visible(
 }
 
 // @address 0x4defb8 ?update@c_gui_screen_pregame_lobby_theater@@UAAXK@Z
-void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
+void c_gui_screen_pregame_lobby_theater::update(unsigned long current_milliseconds)
 {
     c_gui_data *film_data = 0;
     for (long i = 0; i < m_datasource_count; i++)
@@ -254,7 +254,7 @@ void c_gui_screen_pregame_lobby_theater::update(unsigned long milliseconds)
         }
     }
 
-    c_gui_screen_pregame_lobby::update(milliseconds);
+    c_gui_screen_pregame_lobby::update(current_milliseconds);
 
     gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_gametype_image, false);
     gui_screen_pregame_lobby_theater_set_widget_visible(this, _gui_bitmap_widget, _pregame_lobby_theater_string_difficulty_image, false);

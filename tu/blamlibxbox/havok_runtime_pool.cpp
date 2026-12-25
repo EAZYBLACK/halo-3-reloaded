@@ -341,12 +341,12 @@ namespace
 
 
 // @address 0x1139b0 ?allocate_chunk_internal@c_runtime_pool@@QAAPAXHW4phys_memory_class@@@Z
-void *c_runtime_pool::allocate_chunk_internal(int size, phys_memory_class memory_class)
+void *c_runtime_pool::allocate_chunk_internal(int nbytes, phys_memory_class memory_class)
 {
     void *block = 0;
-    if (size <= k_runtime_pool_max_chunk_size)
+    if (nbytes <= k_runtime_pool_max_chunk_size)
     {
-        int row = get_row(size);
+        int row = get_row(nbytes);
         m_allocations_in_use[row].allocations_in_use++;
         void **entry = (void **)m_free_lists[row];
         if (entry)
@@ -355,7 +355,7 @@ void *c_runtime_pool::allocate_chunk_internal(int size, phys_memory_class memory
             block = record_chopped_allocation_state_change(entry, row, true);
         }
         else
-            block = allocate_and_chop_page(size, row);
+            block = allocate_and_chop_page(nbytes, row);
     }
     return block;
 }
@@ -451,9 +451,9 @@ void c_runtime_pool::free_chunk(void *block, int size, phys_memory_class memory_
     m_critical_section.leave();
 }
 
-void c_runtime_pool::deallocate_chunk_internal(void *block, int size, phys_memory_class memory_class)
+void c_runtime_pool::deallocate_chunk_internal(void *block, int nbytes, phys_memory_class memory_class)
 {
-    deallocate_chunk(block, size);
+    deallocate_chunk(block, nbytes);
 }
 
 // The runtime pool serves paged chunks only; runtime blocks trap if reached.

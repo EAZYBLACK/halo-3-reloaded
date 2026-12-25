@@ -27,7 +27,7 @@ public:
     bool is_selected() const;
     __forceinline long get_object_index() const { return m_object_index; }
     __forceinline void set_object_index(long object_index) { m_object_index = object_index; }
-    __forceinline void get_center(real_point3d *center) const { *center = m_boundary_data.boundary_transform.position; }
+    __forceinline void get_center(real_point3d *area_center) const { *area_center = m_boundary_data.boundary_transform.position; }
     __forceinline float get_radius() const { return m_boundary_data.bounding_sphere_radius; }
     __forceinline const s_multiplayer_object_boundary_geometry_data *get_boundary_geometry() const { return &m_boundary_data; }
     __forceinline const real_argb_color *get_color() const { return &m_area_color; }

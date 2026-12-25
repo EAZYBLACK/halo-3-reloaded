@@ -39,8 +39,8 @@ const unsigned long g_gputextureformat_to_srgb_gputextureformat_table[64] = {
 // @rdata-end
 
 c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(
-    long width, long height, long levels, long d3d_format, long unused_allocation_mode,
-    bool use_srgb_curve, e_bitmap_type bitmap_type, bool unused_option, void *initial_data)
+    long width, long height, long mipmaps, long d3d_format, long multisample_type,
+    bool use_srgb_curve, e_bitmap_type bitmap_type, bool render_surface, void *base_address)
 {
     D3DTexture *allocated_texture = 0;
     D3DTexture *texture = 0;
@@ -48,14 +48,14 @@ c_rasterizer_texture_ref c_rasterizer_texture_ref::allocate(
     if (c_d3d_resource_allocator::create_texture(
         (unsigned int)(width > 0 ? width : 1),
         (unsigned int)(height > 0 ? height : 1),
-        (unsigned int)(levels > 0 ? levels : 1),
-        0, (_D3DFORMAT)d3d_format, 1, &texture, 0, (unsigned char *)initial_data, initial_data ? 3 : 0) >= 0)
+        (unsigned int)(mipmaps > 0 ? mipmaps : 1),
+        0, (_D3DFORMAT)d3d_format, 1, &texture, 0, (unsigned char *)base_address, base_address ? 3 : 0) >= 0)
     {
         allocated_texture = texture;
     }
 #else
     if (c_d3d_resource_allocator::create_texture(0x180, 0x180, 1, 0, (_D3DFORMAT)d3d_format, 1,
-        &texture, 0, (unsigned char *)initial_data, initial_data ? 3 : 0) >= 0)
+        &texture, 0, (unsigned char *)base_address, base_address ? 3 : 0) >= 0)
     {
         allocated_texture = texture;
     }
@@ -106,7 +106,7 @@ extern "C" bool get_texture_level_desc(D3DBaseTexture *texture, int unused, D3DS
     return true;
 }
 
-bool c_rasterizer_texture_ref::get_width_height(long level, long *width, long *height)
+bool c_rasterizer_texture_ref::get_width_height(long mipmap_level, long *width, long *height)
 {
     c_rasterizer_texture_ref reference(*this);
     bool success = false;

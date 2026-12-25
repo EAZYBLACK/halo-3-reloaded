@@ -119,9 +119,9 @@ void c_gui_screen_alpha_motd::post_initialize()
     if (text_widget != 0) {
         wchar_t text[4096];
         text[0] = 0;
-        if (m_text_length >= 0 && (unsigned long)m_text_length < 4096)
-            m_text[m_text_length] = 0;
-        gui_screen_alpha_motd_ascii_to_wchar(m_text, text, 4096);
+        if (m_buffer_length >= 0 && (unsigned long)m_buffer_length < 4096)
+            m_buffer[m_buffer_length] = 0;
+        gui_screen_alpha_motd_ascii_to_wchar(m_buffer, text, 4096);
         text_widget->set_text(text);
     }
 }
@@ -142,7 +142,7 @@ bool c_gui_screen_alpha_motd::handle_controller_input_message(const c_controller
 // @address 0x4eef48 ?post_initialize@c_gui_screen_alpha_locked_down@@UAAXXZ
 void c_gui_screen_alpha_locked_down::post_initialize()
 {
-    m_timeout_time = GetTickCount() + 2000;
+    m_allow_dismissal_milliseconds = GetTickCount() + 2000;
 }
 
 // @address 0x4eef80 ?handle_controller_input_message@c_gui_screen_alpha_locked_down@@UAA_NPBVc_controller_input_message@@@Z

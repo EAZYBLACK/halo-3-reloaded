@@ -90,7 +90,7 @@ static __forceinline bool visibility_collection_objects_point_in_sphere_k_first(
     return visibility_collection_objects_distance_squared_k_first(point, center) <= radius * radius;
 }
 // @address 0x16c1f0 ?light_try_and_add_to_collection@c_visibility_collection@@IAAXJJ_N@Z
-void c_visibility_collection::light_try_and_add_to_collection(long light_index, long cluster_index, bool skip_test)
+void c_visibility_collection::light_try_and_add_to_collection(long light_index, long region_cluster_index, bool force_visible)
 {
     long index = datum_index_to_absolute_index(light_index);
     long * const mark = visibility_collection_objects_light_mark_slot(index);
@@ -112,7 +112,7 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
     radius = light->bounding_radius;
     center = light->bounding_center;
     if (collection_shape == 0)
-        visible = visibility_region_test_sphere(&input->region, cluster_index, &center, radius, &inside);
+        visible = visibility_region_test_sphere(&input->region, region_cluster_index, &center, radius, &inside);
     else if (collection_shape == 1)
         visible = visibility_collection_objects_point_in_sphere_k_first(&input->sphere_center, &center, input->sphere_radius + radius);
     if (!visible && !(this->m_input->flags & (1 << 6)))
@@ -147,9 +147,9 @@ __forceinline e_collection_type c_visibility_collection::get_collection_type()
 {
     return (e_collection_type)m_input->collection_type;
 }
-__forceinline void c_visibility_collection::region_cluster_bitvector_add_index(short region_index, short cluster_index)
+__forceinline void c_visibility_collection::region_cluster_bitvector_add_index(short array_index, short region_cluster_index)
 {
-    c_visible_items::get_global_items().visibility_region_cluster_bitvector[region_index][cluster_index >> 5] |= FLAG(cluster_index & 31);
+    c_visible_items::get_global_items().visibility_region_cluster_bitvector[array_index][region_cluster_index >> 5] |= FLAG(region_cluster_index & 31);
 }
 static __forceinline bool visibility_collection_objects_is_object_shadow_visible(long object_index)
 {
@@ -157,7 +157,7 @@ static __forceinline bool visibility_collection_objects_is_object_shadow_visible
     return shadow_visible != 0;
 }
 // @address 0x169260 ?object_try_and_add_to_collection@c_visibility_collection@@IAAXJJPBUs_object_cluster_payload@@@Z
-void c_visibility_collection::object_try_and_add_to_collection(long object_index, long cluster_index, const s_object_cluster_payload *payload)
+void c_visibility_collection::object_try_and_add_to_collection(long object_index, long region_cluster_index, const s_object_cluster_payload *payload)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // the level's own scenery: not what Forge places and moves, its spawn points' markers among it
@@ -177,7 +177,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         alphas.model_alpha = 255;
         const unsigned long &payload_flags = payload->object_visibility_cull_flags;
         bool cached_alpha = !TEST_BIT(payload_flags, 1);
-        bool result = object_is_visible(object_index, cluster_index, &lit, &shadow, &visible, &fully_contained, payload);
+        bool result = object_is_visible(object_index, region_cluster_index, &lit, &shadow, &visible, &fully_contained, payload);
         __dcbt(0, object_get(object_index));
         if (!TEST_BIT(payload->object_visibility_cull_flags, 1) && get_collection_type() == _visibility_collection_type_camera && !result && shadow && visible)
         {
@@ -209,14 +209,14 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         visibility_collection_objects_object_mark_get_user_data(object_index, &user_data);
         s_visible_object_hierarchy &hierarchy = c_visible_items::get_global_items().root_objects[user_data];
         if (!TEST_BIT(hierarchy.flags, 2) && hierarchy.region_cluster_bitvector_start_index != 0xffff)
-            region_cluster_bitvector_add_index(hierarchy.region_cluster_bitvector_start_index, (short)cluster_index);
+            region_cluster_bitvector_add_index(hierarchy.region_cluster_bitvector_start_index, (short)region_cluster_index);
         if (get_collection_type() == _visibility_collection_type_camera && !TEST_BIT(hierarchy.flags, 0))
         {
             bool lit = true;
             bool shadow = true;
             bool visible = true;
             bool fully_contained = true;
-            if (object_is_visible(object_index, cluster_index, &lit, &shadow, &visible, &fully_contained, payload))
+            if (object_is_visible(object_index, region_cluster_index, &lit, &shadow, &visible, &fully_contained, payload))
                 hierarchy.flags = (lit ? 1 : 0) | (shadow ? 2 : 0) | (fully_contained ? 4 : 0);
         }
     }
@@ -224,8 +224,8 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
 
 // @address 0x169600 ?object_is_visible@c_visibility_collection@@IAA_NJJPA_N000PBUs_object_cluster_payload@@@Z
 // match: 0x169600: the caller retains lit in r24 and shadow in r21 across visibility tests when both outputs are restricted.
-bool c_visibility_collection::object_is_visible(long object_index, long cluster_index, bool *__restrict lit, bool *__restrict shadow,
-    bool *visible, bool *fully_contained, const s_object_cluster_payload *payload)
+bool c_visibility_collection::object_is_visible(long object_index, long region_cluster_index, bool *__restrict lit, bool *__restrict shadow_casting,
+    bool *shadow_potentially_visible, bool *fully_contained, const s_object_cluster_payload *payload)
 {
     bool inside_out;
     visibility_position_words center;
@@ -246,10 +246,10 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
             center.point = object->dynamic_light_sphere_center;
             visible_center.point = center.point;
         }
-        // match: 0x169600: passing cluster_index directly assigns shadow to r25 at the sphere_is_visible call.
-        const long &cluster = (long)_rotl(cluster_index, 0);
+        // match: 0x169600: passing region_cluster_index directly assigns shadow to r25 at the sphere_is_visible call.
+        const long &cluster = (long)_rotl(region_cluster_index, 0);
         const unsigned long &sphere_result = sphere_is_visible(&visible_center.point, radius, (short)cluster, false,
-            fully_contained, lit, shadow);
+            fully_contained, lit, shadow_casting);
         result = (unsigned char)sphere_result || (m_input->flags & 64);
     }
     const s_visibility_input *input = m_input;
@@ -263,7 +263,7 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
     const long &col_type_2 = _rotl(col_type_1, 32);
     // match: 0x169600: testing the preceding long directly moves the shadow center stores to r28/r27/r26.
     const e_collection_type &collection_type = (e_collection_type)_rotl(col_type_2, 0);
-    *shadow = shadow_flag;
+    *shadow_casting = shadow_flag;
     if (collection_type == _visibility_collection_type_camera && shadow_flag)
     {
         bool shadow_visible;
@@ -272,9 +272,9 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
         else
         {
             real_point3d shadow_center = center.point;
-            shadow_visible = visibility_region_test_sphere(shadow_region, cluster_index, &shadow_center, radius * 3.0f, &inside_out);
+            shadow_visible = visibility_region_test_sphere(shadow_region, region_cluster_index, &shadow_center, radius * 3.0f, &inside_out);
         }
-        *visible = shadow_visible;
+        *shadow_potentially_visible = shadow_visible;
     }
     return result;
 }
@@ -334,27 +334,27 @@ static __forceinline long visibility_collection_objects_cluster_partition_get_fi
     return datum_index;
 }
 static __forceinline long cluster_get_first_collideable_object_and_payload(
-    long *iterator, s_cluster_reference cluster, const s_object_cluster_payload **payload)
+    long *reference_index, s_cluster_reference cluster_reference, const s_object_cluster_payload **payload)
 {
     return cluster_partition_get_first_datum_and_payload(
-        &tls_collideable_object_cluster_partition(), iterator, cluster, sizeof(s_object_cluster_payload), (const void **)payload);
+        &tls_collideable_object_cluster_partition(), reference_index, cluster_reference, sizeof(s_object_cluster_payload), (const void **)payload);
 }
-static __forceinline long cluster_get_next_collideable_object_and_payload(long *iterator, const s_object_cluster_payload **payload)
+static __forceinline long cluster_get_next_collideable_object_and_payload(long *reference_index, const s_object_cluster_payload **payload)
 {
     const cluster_partition *partition = &tls_collideable_object_cluster_partition();
     const void *next_payload;
     s_data_array *array = partition->data_reference_data;
     long datum_index;
-    if (*iterator != -1)
+    if (*reference_index != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *iterator);
+        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *reference_index);
         long next = element->next;
         next_payload = element + 1;
         *payload = (const s_object_cluster_payload *)next_payload;
         if (next != -1)
             __dcbt(0, datum_get(array, next));
         datum_index = element->datum_index;
-        *iterator = next;
+        *reference_index = next;
     }
     else
     {
@@ -363,23 +363,23 @@ static __forceinline long cluster_get_next_collideable_object_and_payload(long *
     return datum_index;
 }
 static __forceinline long cluster_get_first_noncollideable_object_and_payload(
-    long *iterator, s_cluster_reference cluster, const s_object_cluster_payload **payload)
+    long *reference_index, s_cluster_reference cluster_reference, const s_object_cluster_payload **payload)
 {
     const cluster_partition *partition = &tls_noncollideable_object_cluster_partition();
     const void *next_payload;
-    *iterator = *visibility_collection_objects_cluster_partition_get_cluster_head(partition, cluster);
+    *reference_index = *visibility_collection_objects_cluster_partition_get_cluster_head(partition, cluster_reference);
     s_data_array *array = partition->data_reference_data;
     long datum_index;
-    if (*iterator != -1)
+    if (*reference_index != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *iterator);
+        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *reference_index);
         long next = element->next;
         next_payload = element + 1;
         *payload = (const s_object_cluster_payload *)next_payload;
         if (next != -1)
             __dcbt(0, datum_get(array, next));
         datum_index = element->datum_index;
-        *iterator = next;
+        *reference_index = next;
     }
     else
     {
@@ -387,22 +387,22 @@ static __forceinline long cluster_get_first_noncollideable_object_and_payload(
     }
     return datum_index;
 }
-static __forceinline long cluster_get_next_noncollideable_object_and_payload(long *iterator, const s_object_cluster_payload **payload)
+static __forceinline long cluster_get_next_noncollideable_object_and_payload(long *reference_index, const s_object_cluster_payload **payload)
 {
     const cluster_partition *partition = &tls_noncollideable_object_cluster_partition();
     const void *next_payload;
     s_data_array *array = partition->data_reference_data;
     long datum_index;
-    if (*iterator != -1)
+    if (*reference_index != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *iterator);
+        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *reference_index);
         long next = element->next;
         next_payload = element + 1;
         *payload = (const s_object_cluster_payload *)next_payload;
         if (next != -1)
             __dcbt(0, datum_get(array, next));
         datum_index = element->datum_index;
-        *iterator = next;
+        *reference_index = next;
     }
     else
     {
@@ -410,13 +410,13 @@ static __forceinline long cluster_get_next_noncollideable_object_and_payload(lon
     }
     return datum_index;
 }
-static __forceinline long cluster_get_first_light(long *iterator, s_cluster_reference cluster)
+static __forceinline long cluster_get_first_light(long *state, s_cluster_reference cluster_reference)
 {
-    return visibility_collection_objects_cluster_partition_get_first_datum(&light_cluster_partition, iterator, cluster);
+    return visibility_collection_objects_cluster_partition_get_first_datum(&light_cluster_partition, state, cluster_reference);
 }
-static __forceinline long cluster_get_next_light(long *iterator)
+static __forceinline long cluster_get_next_light(long *state)
 {
-    return visibility_collection_objects_cluster_partition_get_next_datum(&light_cluster_partition, iterator);
+    return visibility_collection_objects_cluster_partition_get_next_datum(&light_cluster_partition, state);
 }
 static __forceinline void visibility_collection_objects_prefetch_memory(const void *base, unsigned long offset)
 {

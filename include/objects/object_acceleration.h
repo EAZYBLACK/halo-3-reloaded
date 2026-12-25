@@ -4,7 +4,7 @@
 union real_point3d;
 union real_vector3d;
 
-void object_apply_acceleration(long object_index, long unknown, const real_point3d *position,
+void object_apply_acceleration(long object_index, long node_index, const real_point3d *location,
     const real_vector3d *linear_acceleration, const real_vector3d *angular_acceleration);
 
 #endif

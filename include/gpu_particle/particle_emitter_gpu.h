@@ -32,10 +32,10 @@ public:
     static __forceinline void dispose_from_map();
     static __forceinline void dispose_shaders();
     static void spawn_all();
-    static void frame_advance_all(float elapsed_time);
+    static void frame_advance_all(float delta_time);
     void render() const;
-    unsigned long queue_particle(int priority, const c_particle *particle, float elapsed_time, bool temporary);
-    int allocate_particle(int priority, float lifetime);
+    unsigned long queue_particle(int priority, const c_particle *particle, float delta_time, bool single_frame);
+    int allocate_particle(int priority, float lifespan);
     void frame_advance(float elapsed_time, const s_gpu_constant_table_base *table, c_particle_state_list *states);
     void set_shader_functions(const s_gpu_constant_table_base *table) const;
 public:

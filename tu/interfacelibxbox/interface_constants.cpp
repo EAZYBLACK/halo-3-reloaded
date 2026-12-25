@@ -34,19 +34,19 @@ int x_target_height;
 }
 
 // 0x18e730
-void interface_get_current_window_settings(rectangle2d *bounds, rectangle2d *, rectangle2d *scaled_bounds, rectangle2d *)
+void interface_get_current_window_settings(rectangle2d *out_render_window_bounds, rectangle2d *, rectangle2d *out_display_window_bounds, rectangle2d *)
 {
     const render_camera *camera = c_player_view::get_global_player_view()->get_rasterizer_camera();
-    if (bounds)
-        *bounds = camera->window_pixel_bounds;
-    if (scaled_bounds)
+    if (out_render_window_bounds)
+        *out_render_window_bounds = camera->window_pixel_bounds;
+    if (out_display_window_bounds)
     {
         calculate_aspect_ratio_scaling();
         real_vector2d inverse_scale = g_aspect_ratio_scale;
         inverse_scale.i = 1.0f / g_aspect_ratio_scale.i;
         inverse_scale.j = 1.0f / inverse_scale.j;
-        *scaled_bounds = camera->window_pixel_bounds;
-        interface_scale_bounds(scaled_bounds, &inverse_scale);
+        *out_display_window_bounds = camera->window_pixel_bounds;
+        interface_scale_bounds(out_display_window_bounds, &inverse_scale);
     }
 }
 
@@ -64,13 +64,13 @@ extern "C" void interface_scale_bounds(rectangle2d *bounds, const real_vector2d 
     bounds->y1 = bottom;
 }
 
-real_vector2d interface_get_authoring_aspect_conversion_scaling(e_authored_ui_aspect_ratio aspect_ratio)
+real_vector2d interface_get_authoring_aspect_conversion_scaling(e_authored_ui_aspect_ratio destination_aspect)
 {
     real_vector2d scaling = { 1.0f, 1.0f };
     const s_user_interface_shared_globals *globals =
         (const s_user_interface_shared_globals *)((char *)::user_interface_shared_tag_globals_try_and_get());
     if (globals)
-        scaling = globals->aspect_ratio_content_scale_factor[aspect_ratio];
+        scaling = globals->aspect_ratio_content_scale_factor[destination_aspect];
     return scaling;
 }
 

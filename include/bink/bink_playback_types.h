@@ -204,12 +204,12 @@ struct s_bink_runtime
     long bink_playback_stop;
     s_bink_info *bink;
     s_bink_video_frame video_frame;
-    bool have_decoded_texture;
-    long decoded_texture;
-    unsigned long next_frame;
-    long movie_width;
-    long movie_height;
-    c_synchronized_long prediction_state_lock;
+    bool force_frame_and_bink_is_done;
+    long actual_bink_frame_num;
+    unsigned long force_bink_frame_num;
+    long bink_frame_width;
+    long bink_frame_height;
+    c_synchronized_long release_texture_index;
     s_bink_prediction_message predict_message;
 };
 struct _bink_globals {
@@ -223,9 +223,9 @@ struct _bink_globals {
     long bink_resource_tag_index;
     void *movie_data;
     unsigned __int64 movie_resource_flags;
-    unsigned long control_flags;
+    unsigned long playback_flags;
     s_bink_prediction_message message;
-    bool recording_enabled;
+    bool use_large_bink_size;
     s_bink_runtime runtime;
     void *pending_load_procs;
     unsigned long load_procs_pending;
@@ -244,13 +244,13 @@ typedef char bink_globals_load_procs_offset[(sizeof(void *) != 4 || ((offsetof(_
 
 
 typedef char bink_runtime_buffer_sizes_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame.buffer_sizes) == 0x264))) ? 1 : -1];
-typedef char bink_runtime_next_frame_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, next_frame) == 0x274))) ? 1 : -1];
+typedef char bink_runtime_force_bink_frame_num_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, force_bink_frame_num) == 0x274))) ? 1 : -1];
 
 typedef char bink_runtime_video_frame_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, video_frame) == 0x30))) ? 1 : -1];
 typedef char bink_prediction_flags_offset[(offsetof(s_bink_prediction_message, flags) == 0x10c) ? 1 : -1];
 typedef char bink_texture_fence_pending_offset[(offsetof(s_bink_prepare_texture_set, fence_pending) == 0xd4) ? 1 : -1];
 typedef char bink_video_texture_sets_offset[(offsetof(s_bink_video_frame, texture_sets) == 4) ? 1 : -1];
 typedef char bink_runtime_fade_time_offset[(offsetof(s_bink_runtime, bink_fade_out_start_time) == 4) ? 1 : -1];
-typedef char bink_runtime_decoded_texture_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, decoded_texture) == 0x270))) ? 1 : -1];
+typedef char bink_runtime_actual_bink_frame_num_offset[(sizeof(void *) != 4 || ((offsetof(s_bink_runtime, actual_bink_frame_num) == 0x270))) ? 1 : -1];
 typedef char bink_globals_resource_flags_offset[(offsetof(_bink_globals, movie_resource_flags) == 0x18) ? 1 : -1];
 #endif // BINK_BINK_PLAYBACK_TYPES_H

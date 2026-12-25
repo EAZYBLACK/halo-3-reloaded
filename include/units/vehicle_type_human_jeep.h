@@ -30,9 +30,9 @@ typedef char vehicle_human_jeep_definition_engine_offset[(offsetof(s_vehicle_hum
 
 struct c_vehicle_type_human_jeep {
 public:
-    __forceinline bool kills_riders_at_terminal_velocity(long object_index);
-    __forceinline bool should_override_deactivation(long object_index);
-    __forceinline void adjust_gravity(long vehicle_index, real_vector3d *gravity);
+    __forceinline bool kills_riders_at_terminal_velocity(long vehicle_index);
+    __forceinline bool should_override_deactivation(long vehicle_index);
+    __forceinline void adjust_gravity(long vehicle_index, real_vector3d *gravity_acceleration);
 
     void process_animation_channels(long vehicle_index,
         void (*callback)(long, const render_model_definition *, c_animation_channel *, float, float, float, void *),
@@ -45,7 +45,7 @@ public:
  c_vehicle_braking_counter m_braking_counter;
  bool m_control_e_brake;
  void update_control(long vehicle_index);
- bool compute_function_value(long vehicle_index, long function_name, float *value, bool *active);
+ bool compute_function_value(long vehicle_index, long function_name, float *magnitude, bool *force_active);
  void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
 };
 

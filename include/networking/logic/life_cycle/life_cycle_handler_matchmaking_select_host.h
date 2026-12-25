@@ -8,7 +8,7 @@ class c_life_cycle_state_handler_matchmaking_select_host : public c_life_cycle_s
 public:
     c_life_cycle_state_handler_matchmaking_select_host() : flags(0) {}
     virtual const char *get_state_string();
-    __forceinline void get_progress(s_life_cycle_matchmaking_progress *progress) { get_matchmaking_progress_for_setting_up_match(progress); }
+    __forceinline void get_progress(s_life_cycle_matchmaking_progress *progress_out) { get_matchmaking_progress_for_setting_up_match(progress_out); }
     unsigned char flags;
     unsigned long m_select_host_start_time;
     bool attempted_delegation;

@@ -97,7 +97,7 @@ enum
 
 
 // @address 0x4f3d50 ?parse_xml_playlist_name@@YA_NPAXPA_WJ@Z
-bool parse_xml_playlist_name(void *context, wchar_t *buffer, long count)
+bool parse_xml_playlist_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -109,7 +109,7 @@ bool parse_xml_playlist_name(void *context, wchar_t *buffer, long count)
             ((c_static_wchar_string<256> *)string)->set((const wchar_t *)block->hopper_name);
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -120,7 +120,7 @@ bool parse_xml_playlist_name(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f3dd0 ?parse_xml_current_players@@YA_NPAXPA_WJ@Z
-static bool parse_xml_current_players(void *context, wchar_t *buffer, long count)
+static bool parse_xml_current_players(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -132,7 +132,7 @@ static bool parse_xml_current_players(void *context, wchar_t *buffer, long count
             string.print(L"%d", block->current_group_player_count);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -140,7 +140,7 @@ static bool parse_xml_current_players(void *context, wchar_t *buffer, long count
 }
 
 // @address 0x4f3ef0 ?parse_xml_current_veto_count@@YA_NPAXPA_WJ@Z
-bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long count)
+bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -152,7 +152,7 @@ bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long count)
             string.print(L"%d", veto->m_current_progress.configuring_match.current_veto_count);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -160,7 +160,7 @@ bool parse_xml_current_veto_count(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f3f80 ?parse_xml_max_veto_count@@YA_NPAXPA_WJ@Z
-bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long count)
+bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -172,7 +172,7 @@ bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long count)
             string.print(L"%d", veto->m_current_progress.configuring_match.max_veto_count);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -180,7 +180,7 @@ bool parse_xml_max_veto_count(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f4010 ?parse_xml_local_veto_indicators@@YA_NPAXPA_WJ@Z
-bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long count)
+bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -212,7 +212,7 @@ bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long count)
         }
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -223,7 +223,7 @@ bool parse_xml_local_veto_indicators(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f3e58 ?parse_xml_game_start_countdown_seconds@@YA_NPAXPA_WJ@Z
-bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long count)
+bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -239,7 +239,7 @@ bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long
         }
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -247,7 +247,7 @@ bool parse_xml_game_start_countdown_seconds(void *context, wchar_t *buffer, long
 }
 
 // @address 0x4f4140 ?parse_xml_game_start_map_load_progress_percentage@@YA_NPAXPA_WJ@Z
-bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *buffer, long count)
+bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -259,7 +259,7 @@ bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *b
             string.print(L"%d", veto->m_current_progress.configuring_match.map_load_progress_percentage);
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -267,7 +267,7 @@ bool parse_xml_game_start_map_load_progress_percentage(void *context, wchar_t *b
 }
 
 // @address 0x4f41d0 ?parse_xml_game_variant_name@@YA_NPAXPA_WJ@Z
-bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long count)
+bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -279,7 +279,7 @@ bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long count)
             ((c_static_wchar_string<256> *)string)->set(block->game_variant_name);
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -290,7 +290,7 @@ bool parse_xml_game_variant_name(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f4258 ?parse_xml_map_variant_name@@YA_NPAXPA_WJ@Z
-bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
+bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -313,7 +313,7 @@ bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
         }
         if (((const c_static_wchar_string<256> *)string)->length() > 0)
         {
-            unsigned long size = count;
+            unsigned long size = buffer_length;
             if (size > 256)
                 size = 256;
             ustrnzcpy(buffer, string, size);
@@ -324,7 +324,7 @@ bool parse_xml_map_variant_name(void *context, wchar_t *buffer, long count)
 }
 
 // @address 0x4f4328 ?parse_xml_party_leader@@YA_NPAXPA_WJ@Z
-static bool parse_xml_party_leader(void *context, wchar_t *buffer, long count)
+static bool parse_xml_party_leader(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     if (context != 0)
@@ -339,14 +339,14 @@ static bool parse_xml_party_leader(void *context, wchar_t *buffer, long count)
                 const s_player_configuration *leader = user_interface_squad_get_player_data(leader_player_index);
                 if (leader != 0)
                 {
-                    ustrnzcpy(buffer, leader->host.player_name, count);
+                    ustrnzcpy(buffer, leader->host.player_name, buffer_length);
                     success = true;
                 }
             }
         }
         if (string.length() > 0)
         {
-            string.copy_to(buffer, count);
+            string.copy_to(buffer, buffer_length);
             success = true;
         }
     }
@@ -656,12 +656,12 @@ void c_gui_screen_matchmaking_match_found::initialize_datasource()
 
 // @address 0x4e46f0 ?handle_list_item_chosen@c_gui_screen_matchmaking_match_found@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
  bool handled = false;
  if (list_name == _pregame_lobby_string_roster) {
   long selected = -1;
-  if (data->get_integer_value(list_item->get_element_handle(), _pregame_lobby_string_player_index, &selected)) {
+  if (datasource->get_integer_value(list_item_widget->get_element_handle(), _pregame_lobby_string_player_index, &selected)) {
    long player = ::user_interface_session_get_player_at_local_controller(message->get_controller());
    if (player != -1) {
     const s_player_identifier *local_id = user_interface_session_get_player_identifier(player);
@@ -685,6 +685,6 @@ bool c_gui_screen_matchmaking_match_found::handle_list_item_chosen(
   }
   handled = true;
  }
- if (!handled) handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item, data);
+ if (!handled) handled = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
  return handled;
 }

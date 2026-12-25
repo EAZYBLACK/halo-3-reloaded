@@ -44,21 +44,21 @@ public:
   __forceinline c_simulation_entity_definition *get_entity_definition(long entity_type) { return m_type_collection->get_entity_definition(entity_type); }
   __forceinline void entity_create_internal(long entity_index, e_simulation_entity_type entity_type, long creation_data_size,
       void *creation_data, long state_data_size, void *state_data);
-  __forceinline bool entity_allocate_creation_data(e_simulation_entity_type entity_type, long *creation_data_size, void **creation_data);
-  __forceinline bool entity_allocate_state_data(e_simulation_entity_type entity_type, long *state_data_size, void **state_data);
+  __forceinline bool entity_allocate_creation_data(e_simulation_entity_type entity_type, long *out_creation_data_size, void **out_creation_data);
+  __forceinline bool entity_allocate_state_data(e_simulation_entity_type entity_type, long *out_state_data_size, void **out_state_data);
   e_network_read_result read_creation_from_packet(long, long *, unsigned long *, long, long *, s_replication_allocation_block *, c_bitstream *);
   e_network_read_result read_update_from_packet(long, unsigned long *, long, long *, s_replication_allocation_block *, c_bitstream *);
   long entity_create(e_simulation_entity_type entity_type);
   void reset();
   void process_pending_updates();
   void entity_capture_creation_data(long entity_index);
-  void entity_update(long entity_index, unsigned long update_mask, bool latch);
+  void entity_update(long entity_index, unsigned long update_mask, bool force_update);
   bool write_creation_to_packet(
-      long entity_index, unsigned long update_mask, const void *data, c_bitstream *packet, long bits_reserved, unsigned long *written_mask);
+      long entity_index, unsigned long update_mask, const void *in_telemetry_data, c_bitstream *packet, long must_leave_space_bits, unsigned long *out_update_mask);
   unsigned long generate_current_entity_update_mask(long entity_index);
-  long calculate_creation_requirements(long entity_index, unsigned long update_mask, const void *data, long *priority);
-  void notify_mark_entity_for_deletion(long entity_index, bool force_cleanup);
-  void process_creation(long entity_index, long entity_type, unsigned long update_mask, long block_count, s_replication_allocation_block *blocks);
+  long calculate_creation_requirements(long entity_index, unsigned long update_mask, const void *in_telemetry_data, long *fixed_priority);
+  void notify_mark_entity_for_deletion(long entity_index, bool deletion_from_entity_collision);
+  void process_creation(long entity_index, long entity_type, unsigned long initial_update_mask, long block_count, s_replication_allocation_block *blocks);
 
 private:
   friend class c_replication_entity_manager;

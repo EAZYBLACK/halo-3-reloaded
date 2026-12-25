@@ -5,7 +5,7 @@
 
 void render_water_set_enabled_flags(bool interaction, bool refraction);
 extern "C" void water_renderer_render_underwater_fog();
-extern "C" void water_renderer_ripple_add(unsigned long event_count);
+extern "C" void water_renderer_ripple_add(unsigned long valid_event_count);
 
 // Data defined in tu/graphicslibxbox/render_water.cpp that other units use.
 extern long g_water_new_interaction_event_count;

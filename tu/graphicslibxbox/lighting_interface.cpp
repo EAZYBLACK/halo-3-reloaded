@@ -111,14 +111,14 @@ static s_debug_sh_probe debug_probes[5] = {
 #include "visibility/visible_items_types.h"
 
 // @address 0x189a48 ?calculate_and_set_ravi_constants@c_lighting_interface@@SAXPBM00M@Z
-void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,const float *green,const float *blue,float scale) {
+void c_lighting_interface::calculate_and_set_ravi_constants(const float *sh_r,const float *sh_g,const float *sh_b,float scale) {
  if (c_lighting_interface::m_render_debug_lightprobes == _lighting_debug_disabled) {
   float local_red[9];
   float local_green[9];
   float local_blue[9];
-  memcpy(local_red, red, sizeof(float) * 9);
-  memcpy(local_green, green, sizeof(float) * 9);
-  memcpy(local_blue, blue, sizeof(float) * 9);
+  memcpy(local_red, sh_r, sizeof(float) * 9);
+  memcpy(local_green, sh_g, sizeof(float) * 9);
+  memcpy(local_blue, sh_b, sizeof(float) * 9);
   calculate_and_set_ravi_constants_internal(local_red, local_green, local_blue, scale);
  } else {
   float sh_red[16];
@@ -208,20 +208,20 @@ void c_lighting_interface::calculate_and_set_ravi_constants(const float *red,con
 // @address 0x11bd78c ?sqrt_pi@?1??calculate_and_set_ravi_constants_internal@c_lighting_interface@@CAXPBM00M@Z@4MA
 // @address 0x11bd790 ?$S1@?1??calculate_and_set_ravi_constants_internal@c_lighting_interface@@CAXPBM00M@Z@4IA
 // @address 0x189fb8 ?calculate_and_set_ravi_constants_internal@c_lighting_interface@@CAXPBM00M@Z
-void c_lighting_interface::calculate_and_set_ravi_constants_internal(const float *red,const float *green,const float *blue,float scale) {
+void c_lighting_interface::calculate_and_set_ravi_constants_internal(const float *sh_r,const float *sh_g,const float *sh_b,float scale) {
  float root3=sqrt(3.0);
  static float sqrt_pi = sqrt(k_pi);
  XMFLOAT4 constants[10];
- constants[0]=XMFLOAT4(red[0],green[0],blue[0],0.0f);
- constants[1]=XMFLOAT4(red[3],red[1],-red[2],0.0f);
- constants[2]=XMFLOAT4(green[3],green[1],-green[2],0.0f);
- constants[3]=XMFLOAT4(blue[3],blue[1],-blue[2],0.0f);
- constants[4]=XMFLOAT4(-red[4],red[5],red[7],0.0f);
- constants[5]=XMFLOAT4(-green[4],green[5],green[7],0.0f);
- constants[6]=XMFLOAT4(-blue[4],blue[5],blue[7],0.0f);
- constants[7]=XMFLOAT4(-red[8],red[8],-red[6]*root3,red[6]*root3);
- constants[8]=XMFLOAT4(-green[8],green[8],-green[6]*root3,green[6]*root3);
- constants[9]=XMFLOAT4(-blue[8],blue[8],-blue[6]*root3,blue[6]*root3);
+ constants[0]=XMFLOAT4(sh_r[0],sh_g[0],sh_b[0],0.0f);
+ constants[1]=XMFLOAT4(sh_r[3],sh_r[1],-sh_r[2],0.0f);
+ constants[2]=XMFLOAT4(sh_g[3],sh_g[1],-sh_g[2],0.0f);
+ constants[3]=XMFLOAT4(sh_b[3],sh_b[1],-sh_b[2],0.0f);
+ constants[4]=XMFLOAT4(-sh_r[4],sh_r[5],sh_r[7],0.0f);
+ constants[5]=XMFLOAT4(-sh_g[4],sh_g[5],sh_g[7],0.0f);
+ constants[6]=XMFLOAT4(-sh_b[4],sh_b[5],sh_b[7],0.0f);
+ constants[7]=XMFLOAT4(-sh_r[8],sh_r[8],-sh_r[6]*root3,sh_r[6]*root3);
+ constants[8]=XMFLOAT4(-sh_g[8],sh_g[8],-sh_g[6]*root3,sh_g[6]*root3);
+ constants[9]=XMFLOAT4(-sh_b[8],sh_b[8],-sh_b[6]*root3,sh_b[6]*root3);
  for (long i = 0; i < 10; i++)
  {
      constants[i].x = scale * constants[i].x;
@@ -243,7 +243,7 @@ void c_lighting_interface::set_object_dominant_light_direction_and_intensity(con
 }
 
 // @address 0x4731c0 lighting_interface_get_default_sky_lightprobe
-extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity)
+extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst0, long *dst1, long *dst2, real_vector3d *dominant_light_dir, real_rgb_color *dominant_light_intensity)
 {
     bool result = false;
     if (c_visible_items::m_items.skies.m_count != 0) {
@@ -265,7 +265,7 @@ extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst
                             memcpy(dst1, def3->default_lightprobe_g, 9 * sizeof(long));
                             memcpy(dst2, def3->default_lightprobe_b, 9 * sizeof(long));
                             float out_value;
-                            calculate_dominant_light_from_lightprobe(def3->default_lightprobe_r, def3->default_lightprobe_g, def3->default_lightprobe_b, dir, intensity, &out_value);
+                            calculate_dominant_light_from_lightprobe(def3->default_lightprobe_r, def3->default_lightprobe_g, def3->default_lightprobe_b, dominant_light_dir, dominant_light_intensity, &out_value);
                             result = true;
                         }
                     }

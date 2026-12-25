@@ -44,7 +44,7 @@ public:
     virtual void initialize_datasource(); // slot 35
     virtual bool process_message(const c_message *message); // slot 40
     virtual bool handle_controller_input_message(const c_controller_input_message *message); // slot 43
-    virtual void transition_out_with_transition_type(long transition_out, e_screen_transition_type transition_type); // slot 48
+    virtual void transition_out_with_transition_type(long transition_out_type, e_screen_transition_type transition_type); // slot 48
 #if !defined(_XBOX) || defined(__clang__)
 protected:
     // Shares the alert screens' body (0x4c0e90): alert-sized render data.
@@ -54,20 +54,20 @@ public:
     // Both loaders take a trailing bool; every caller passes 1 in it (online_guide_xenon,
     // gui_screen_pregame_selection). The bodies at 0x498ef0 / 0x499030 do not read it; both pass
     // load_start_menu_internal a constant true in its new last bool.
-    static bool load_start_menu_for_service_record(e_controller_index controller, const s_player_identifier *identifier,
-        const unsigned __int64 *xuid, const s_service_record_identity *identity, bool immediate);
-    static bool load_start_menu_for_file_share(e_controller_index controller, const s_player_identifier *identifier,
-        const unsigned __int64 *xuid, const s_service_record_identity *identity, long slot_index, bool immediate);
+    static bool load_start_menu_for_service_record(e_controller_index controller_index, const s_player_identifier *target_player_identifier,
+        const unsigned __int64 *target_player_xuid, const s_service_record_identity *service_record_identity, bool immediate);
+    static bool load_start_menu_for_file_share(e_controller_index controller_index, const s_player_identifier *target_player_identifier,
+        const unsigned __int64 *target_player_xuid, const s_service_record_identity *service_record_identity, long slot_index, bool immediate);
     static bool handle_global_start_button_press(const c_controller_input_message *controller_input_message);
     void back_out_current_pane();
-    void load_pane_direct(long name, e_screen_transition_type transition, long focus, long item, float translation, float rotation);
-    void load_pane(long pane, bool clear, e_screen_transition_type transition, long focus, long item,
-        float translation, float rotation);
+    void load_pane_direct(long pane_to_load, e_screen_transition_type transition_type, long focus_on_load_list_name, long focus_on_load_element_handle, float camera_zoom, float camera_yaw);
+    void load_pane(long pane_to_load, bool is_top_level_pane, e_screen_transition_type transition_type, long focus_on_load_list_name, long focus_on_load_element_handle,
+        float appearance_camera_zoom, float appearance_camera_yaw);
 
     // Small helpers kept inline in their callers.
-    __forceinline void set_target_player_id(const s_player_identifier *identifier) { m_owner_player_id = *identifier; }
-    __forceinline void set_target_player_xuid(const unsigned __int64 *xuid) { m_target_player_id = *xuid; }
-    __forceinline void set_service_record_identity(const s_service_record_identity *identity) { m_service_record_identity = *identity; }
+    __forceinline void set_target_player_id(const s_player_identifier *target_player_id) { m_owner_player_id = *target_player_id; }
+    __forceinline void set_target_player_xuid(const unsigned __int64 *target_player_xuid) { m_target_player_xuid = *target_player_xuid; }
+    __forceinline void set_service_record_identity(const s_service_record_identity *service_record_identity) { m_service_record_identity = *service_record_identity; }
     __forceinline void add_breadcrumb(const s_start_menu_breadcrumb *breadcrumb)
     {
         if (m_breadcrumbs.count() < 7)
@@ -75,9 +75,9 @@ public:
     }
 
 private:
-    static bool load_start_menu_internal(e_controller_index controller, const s_player_identifier *identifier,
-        const unsigned __int64 *xuid, const s_service_record_identity *identity,
-        const s_start_menu_breadcrumb *breadcrumbs, long breadcrumb_count, bool force_reload, bool immediate);
+    static bool load_start_menu_internal(e_controller_index controller_index, const s_player_identifier *target_player_identifier,
+        const unsigned __int64 *target_player_xuid, const s_service_record_identity *service_record_identity,
+        const s_start_menu_breadcrumb *initial_breadcrumbs, long initial_breadcrumb_count, bool load_even_if_already_present, bool show_transition);
     void update_pane();
     void clean_up_old_panes();
 
@@ -85,7 +85,7 @@ public:
     // Units read some of these directly; Bungie's access for data members is not attested.
     s_player_identifier m_owner_player_identifier;          // pane setup()'s first argument
     s_player_identifier m_owner_player_id;         // March: set_target_player_id
-    unsigned __int64 m_target_player_id;                         // March: set_target_player_xuid
+    unsigned __int64 m_target_player_xuid;                         // March: set_target_player_xuid
     s_service_record_identity m_service_record_identity;    // March: set_service_record_identity
     float m_old_film_playback_speed;                      // use: saved by initialize, restored by dispose
     c_static_stack<s_start_menu_breadcrumb, 8> m_breadcrumbs;
@@ -93,7 +93,7 @@ public:
     bool m_breadcrumb_to_load_valid;                                       // use: set by the back handler with m_return_breadcrumb
     s_start_menu_breadcrumb m_breadcrumb_to_load;
     bool m_is_rooted;                                 // use: update_pane found no breadcrumb (sidebar pane)
-    bool m_pause_game;                                      // use: update() pauses game time once, then clears it
+    bool m_wants_to_pause_game_time;                                      // use: update() pauses game time once, then clears it
 };
 
 typedef char start_menu_screen_widget_size[(sizeof(void *) != 4 || ((sizeof(c_start_menu_screen_widget) == 0x1b58) )) ? 1 : -1];

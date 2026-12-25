@@ -118,9 +118,9 @@ public:
     c_simulation_event_handler *get_event_handler();
 
     // March 824ffc50: only the two stores remain after assertions are stripped.
-    void iterator_begin(s_simulation_world_view_iterator *iterator, unsigned long mask) const
+    void iterator_begin(s_simulation_world_view_iterator *iterator, unsigned long view_type_mask) const
     {
-        iterator->view_type_mask = mask;
+        iterator->view_type_mask = view_type_mask;
         iterator->next_world_view_index = 0;
     }
     bool iterator_next(s_simulation_world_view_iterator *, c_simulation_view **) const;
@@ -184,18 +184,18 @@ public:
     long update_queue_get_available_updates() const;
     void gamestate_flush();
 
-    bool player_is_active(long index) const
+    bool player_is_active(long player_index) const
     {
-        long player_absolute_index = (unsigned short)index;
+        long player_absolute_index = (unsigned short)player_index;
         const c_simulation_player *player = &m_players[player_absolute_index];
         bool result = false;
         if (player->exists()) result = player->active();
         return result;
     }
-    void get_player_machine(long index, s_machine_identifier *identifier) const { *identifier = m_players[index].m_player_machine_identifier; }
-    void mark_player_pending_deletion(long index)
+    void get_player_machine(long player_index, s_machine_identifier *machine_identifier) const { *machine_identifier = m_players[player_index].m_player_machine_identifier; }
+    void mark_player_pending_deletion(long player_index)
     {
-        c_simulation_player *player = &m_players[index];
+        c_simulation_player *player = &m_players[player_index];
         if (player->active()) player->set_active(false);
         player->set_pending_deletion(true);
     }
@@ -211,7 +211,7 @@ public:
         m_local_machine_identifier_valid = true;
     }
     void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_local_machine_identifier; }
-    void set_machine_index(long index) { m_local_machine_index = index; }
+    void set_machine_index(long machine_index) { m_local_machine_index = machine_index; }
 
     c_simulation_watcher *m_watcher;
     c_simulation_distributed_world *m_distributed_world;
@@ -302,7 +302,7 @@ typedef char simulation_world_simulation_queue_offset[(sizeof(void *) != 4 || ((
 // March 82507280; defined here where both classes are complete.
 inline bool c_simulation_world::view_has_acknowledged_active_players(const c_simulation_view *view) const
 {
-    unsigned long acknowledged_player_mask = view->m_acknowledged_player_mask;
+    unsigned long acknowledged_player_mask = view->m_simulation_player_acknowledged_mask;
     unsigned long active_player_mask = get_player_active_mask();
     bool result = (acknowledged_player_mask & active_player_mask) == active_player_mask;
     return result;

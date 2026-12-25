@@ -99,7 +99,7 @@ typedef char atom_control_offset_directmovement_start_position[((offsetof(s_atom
 
 class c_behavior_state;
 
-short cs_command_end(long actor_index, long script_index, cs_command *command, s_atom_control *control, long argument);
+short cs_command_end(long actor_index, long object_index, cs_command *dont_use_me_command, s_atom_control *control, long cs_index);
 bool valid_point_ref(long point_reference);
 bool valid_point_set(long point_set_reference);
 
@@ -118,16 +118,16 @@ long cs_attach_command_script(long actor_index, short script_index, long thread_
 long cs_stack_command_script(long actor_index, short script_index, long thread_index);
 long cs_queue_command_script(long actor_index, short script_index, long thread_index);
 long cs_reserve(long actor_index, long thread_index, bool mandatory, short priority);
-void cs_handle_deleted_object(long actor_index, long thread_index);
+void cs_handle_deleted_object(long actor_index, long deleted_object_index);
 void cs_actor_update(long actor_index);
-void cs_actor_execute_command_script(long actor_index, long script_index, short *result, c_behavior_state *behavior_state);
-bool cs_atom_executing(long actor_handle, long command_script_handle, short atom_mask);
+void cs_actor_execute_command_script(long actor_index, long cs_index, short *new_behavior, c_behavior_state *new_state_data);
+bool cs_atom_executing(long actor_index, long cs_index, short channel_flags);
 bool cs_blocked(long thread_index);
-long cs_index_from_thread(long actor_index, long thread_index, bool create);
-bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, long *role_names, short role_count);
+long cs_index_from_thread(long actor_index, long thread_index, bool allow_creation);
+bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, long *role_line_string, short role_count);
 void cs_apply_persistent_state(long actor_index);
-extern "C" void cs_remove_command_script(long owner_index, long member_index);
-extern "C" bool point_ref_get_position_and_orientation(long point_reference, real_point3d *position, real_vector3d *forward, real_vector3d *up);
+extern "C" void cs_remove_command_script(long actor_index, long cs_index);
+extern "C" bool point_ref_get_position_and_orientation(long point_ref, real_point3d *position, real_vector3d *forward, real_vector3d *up);
 
 // Data defined in tu/ailibxbox/cl_engine.cpp that other units use.
 
@@ -137,7 +137,7 @@ extern c_behavior_state *global_new_state_data;
 typedef short (*cs_callback)(long, long, cs_command *, s_atom_control *, long);
 short cs_helper(long actor_index, short atom, cs_callback callback, long script_index);
 
-extern "C" cs_command *cs_initialize_command(long owner_index, short type, bool active);
-void __tls_set_g_prop_data_allocator(void *object);
+extern "C" cs_command *cs_initialize_command(long cs_index, short atom_type, bool blocking);
+void __tls_set_g_prop_data_allocator(void *new_address);
 
 #endif

@@ -89,19 +89,19 @@ static __forceinline void interpolator_disable(c_interpolator_control *control)
     control->m_flags = 0;
 }
 
-void c_interpolator_control::set_status(bool on, float duration)
+void c_interpolator_control::set_status(bool on_off, float duration_seconds)
 {
     c_interpolator_control *control = this;
-    if (duration > 0.0001f)
+    if (duration_seconds > 0.0001f)
     {
-        if (!interpolator_enabled(control) || on != interpolator_interpolating_on(control) || fabsf(duration - control->m_seconds_total) >= 0.0001f)
+        if (!interpolator_enabled(control) || on_off != interpolator_interpolating_on(control) || fabsf(duration_seconds - control->m_seconds_total) >= 0.0001f)
         {
-            float elapsed = on ? 0.0f : duration;
+            float elapsed = on_off ? 0.0f : duration_seconds;
             if (interpolator_enabled(control))
-                elapsed = duration * control->get_ratio();
+                elapsed = duration_seconds * control->get_ratio();
             control->m_seconds_elapsed = elapsed;
-            control->m_seconds_total = duration;
-            control->m_flags = (on != 0);
+            control->m_seconds_total = duration_seconds;
+            control->m_flags = (on_off != 0);
             if (!control->update())
                 interpolator_disable(control);
         }

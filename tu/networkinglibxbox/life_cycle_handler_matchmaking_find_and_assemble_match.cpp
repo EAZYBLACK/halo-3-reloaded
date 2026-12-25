@@ -163,7 +163,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_leav
 }
 
 // @address 0x3fe1b0 ?get_search_party_properties@c_life_cycle_state_handler_matchmaking_find_and_assemble_match@@QAA_NPAUs_matchmaking_search_party_properties@@@Z
-bool c_life_cycle_state_handler_matchmaking_find_and_assemble_match::get_search_party_properties(s_matchmaking_search_party_properties *properties)
+bool c_life_cycle_state_handler_matchmaking_find_and_assemble_match::get_search_party_properties(s_matchmaking_search_party_properties *search_party_properties_out)
 {
     bool result = false;
     c_life_cycle_state_manager *state_manager = m_manager;
@@ -172,14 +172,14 @@ bool c_life_cycle_state_handler_matchmaking_find_and_assemble_match::get_search_
     if (squad->is_host() && state_manager->m_group_session->is_host() &&
         network_session_build_matchmaking_composition(squad, &composition) == _network_session_matchmaking_composition_build_result_success) {
         long seconds = find_assemble_network_time_since(m_matchmaking_seeker.get_initial_search_start_time()) / 1000;
-        network_matchmaking_build_search_party_properties(&composition.session_properties, seconds, m_matchmaking_seeker.m_search_preference, properties);
+        network_matchmaking_build_search_party_properties(&composition.session_properties, seconds, m_matchmaking_seeker.m_search_preference, search_party_properties_out);
         result = true;
     }
     return result;
 }
 
 // @address 0x3fe278 ?get_gather_party_properties@c_life_cycle_state_handler_matchmaking_find_and_assemble_match@@QAA_NPAUs_matchmaking_gather_party_properties@@@Z
-bool c_life_cycle_state_handler_matchmaking_find_and_assemble_match::get_gather_party_properties(s_matchmaking_gather_party_properties *properties)
+bool c_life_cycle_state_handler_matchmaking_find_and_assemble_match::get_gather_party_properties(s_matchmaking_gather_party_properties *gather_party_properties_out)
 {
     bool result = false;
     c_network_session *group = m_manager->m_group_session;
@@ -191,7 +191,7 @@ bool c_life_cycle_state_handler_matchmaking_find_and_assemble_match::get_gather_
         long preference = 0;
         if (parameters->m_parameters.matchmaking_search_preference.get_allowed())
             preference = *parameters->m_parameters.matchmaking_search_preference.get();
-        network_matchmaking_build_gather_party_properties(&composition.session_properties, seconds, preference, properties);
+        network_matchmaking_build_gather_party_properties(&composition.session_properties, seconds, preference, gather_party_properties_out);
         result = true;
     }
     return result;
@@ -256,15 +256,15 @@ static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match
     ++seeker->m_session_searches[seeker->m_current_session_search_index].join_results[reason];
     network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_join_failed);
 }
-static __forceinline void network_join_local_squad_to_remote_target_group(const s_transport_secure_identifier *secure_identifier,
-    const s_transport_secure_address *host_address, const s_transport_secure_key *key, const s_matchmaking_search_party_properties *properties)
+static __forceinline void network_join_local_squad_to_remote_target_group(const s_transport_secure_identifier *session_id,
+    const s_transport_secure_address *remote_address, const s_transport_secure_key *key, const s_matchmaking_search_party_properties *properties)
 {
     s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();
     join->group_join_result = 1;
     join->requested_group_join.session_class = _network_session_class_xbox_live;
-    join->requested_group_join.session_id = *secure_identifier;
+    join->requested_group_join.session_id = *session_id;
     memcpy(&join->requested_group_join.session_key, key, sizeof(join->requested_group_join.session_key));
-    memcpy(&join->requested_group_join.host_secure_address, host_address, sizeof(join->requested_group_join.host_secure_address));
+    memcpy(&join->requested_group_join.host_secure_address, remote_address, sizeof(join->requested_group_join.host_secure_address));
     join->requested_group_join.join_nonce = transport_secure_nonce_generate();
     join->requested_group_join.platform = 0;
     join->requested_group_join.join_to_public_slots = true;

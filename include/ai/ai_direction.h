@@ -25,10 +25,10 @@ public:
     __forceinline void clear() { direction_type = -1; m_ai_point.set((const real_point3d *)global_forward3d); } // Reset to invalid, facing forward.
     __forceinline bool valid() { return direction_type != -1; }
     void flush_object(long object_index);
-    bool get(long actor_index, e_ai_direction_mode mode, const real_point3d *point, real_vector3d *direction, bool *valid, real_point3d *result);
+    bool get(long actor_index, e_ai_direction_mode mode, const real_point3d *estimated_actor_position, real_vector3d *direction, bool *point_valid_ref, real_point3d *point_target_ref);
 
     __forceinline void to_movement() { direction_type = 0; }
-    __forceinline void to_prop(long index) { direction_type = 1; object_index = index; }
+    __forceinline void to_prop(long prop_ref_index) { direction_type = 1; object_index = prop_ref_index; }
     __forceinline void to_target() { direction_type = 2; }
     __forceinline void to_point(const real_point3d *p) { direction_type = 3; point = *p; }
     __forceinline void set_point(const real_point3d *p) { m_type = 3; m_ai_point.m_point = *p; }

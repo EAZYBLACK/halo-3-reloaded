@@ -3,7 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/visibility_portal_activation.cpp that other units call.
 
-void __tls_set_g_active_portal_bitvectors_allocator(void *allocator);
+void __tls_set_g_active_portal_bitvectors_allocator(void *new_address);
 void portal_activation_clear_portals(void);
 
 #include "cache/restricted_memory_regions.h"
@@ -15,6 +15,6 @@ void portal_activation_initialize(void);
 void portal_activation_dispose(void);
 void portal_activation_initialize_for_new_map(void);
 void portal_activation_dispose_from_old_map(void);
-void portal_activation_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
+void portal_activation_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask);
 
 #endif // VISIBILITY_VISIBILITY_PORTAL_ACTIVATION_H

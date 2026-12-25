@@ -142,54 +142,54 @@ long g_experience_rank_icon_element_handles[k_experience_rank_count][k_experienc
 
 struct s_user_interface_sound_effects { s_tag_reference effects[20]; };
 
-bool s_saved_game_item_metadata::get_metadata_text(long metadata_string_id, c_static_wchar_string<1024> *output_string) const
+bool s_saved_game_item_metadata::get_metadata_text(long line_name, c_static_wchar_string<1024> *output_string) const
 {
     wchar_t description_text[NUMBEROF(description)];
     utf8_string_to_wchar_string((const utf8 *)description, description_text, NUMBEROF(description_text), NULL);
     return get_saved_game_metadata_text(unique_id, display_name, description_text, author,
         file_type, author_is_xuid_online, author_xuid, size_in_bytes, date, length_seconds, campaign_id, map_id,
-        game_engine_index, campaign_difficulty, hopper_id, game_id, metadata_string_id, output_string);
+        game_engine_index, campaign_difficulty, hopper_id, game_id, line_name, output_string);
 }
-void tint_widget_to_change_color(c_gui_widget *widget, long color_index, bool team_color)
+void tint_widget_to_change_color(c_gui_widget *widget, long change_color_index, bool change_color_is_team_color)
 {
     if (widget) {
         long tint_type = -1;
         switch (widget->get_type()) {
         case _gui_text_widget:
-            tint_type = team_color ? 1 : 0;
+            tint_type = change_color_is_team_color ? 1 : 0;
             break;
         case _gui_bitmap_widget:
-            tint_type = (team_color ? 1 : 0) + 2;
+            tint_type = (change_color_is_team_color ? 1 : 0) + 2;
             break;
         }
         if (tint_type != -1) {
             real_argb_color tint;
-            widget->modulate_tint_color(get_tint_color(tint_type, color_index, &tint));
+            widget->modulate_tint_color(get_tint_color(tint_type, change_color_index, &tint));
         }
     }
 }
 
-real_argb_color *get_tint_color(int tint_type, int color_index, real_argb_color *color)
+real_argb_color *get_tint_color(int tint_color_type, int change_color_index, real_argb_color *tint_color)
 {
     s_user_interface_shared_globals *definition = ((s_user_interface_shared_globals *)::user_interface_shared_tag_globals_try_and_get());
     const real_argb_color &default_color = global_real_argb_colors[_real_argb_white];
-    *color = default_color;
+    *tint_color = default_color;
 #if !defined(_XBOX) || defined(__clang__)
-    if ((tint_type == 0 || tint_type == 2) && color_index == k_old_white) color_index = 2;
+    if ((tint_color_type == 0 || tint_color_type == 2) && change_color_index == k_old_white) change_color_index = 2;
     // Player text and plate backgrounds have separate tints. Keep team tints untouched.
-    if ((tint_type == 0 || tint_type == 2) && player_color_needs_custom_tint(color_index)) {
-        const bool text = tint_type == 0;
+    if ((tint_color_type == 0 || tint_color_type == 2) && player_color_needs_custom_tint(change_color_index)) {
+        const bool text = tint_color_type == 0;
         if (text) {
-            color->rgb.red = color->rgb.green = color->rgb.blue = color_index == k_zombie ? 0.0f : 1.0f;
+            tint_color->rgb.red = tint_color->rgb.green = tint_color->rgb.blue = change_color_index == k_zombie ? 0.0f : 1.0f;
         } else {
-            player_profile_get_rgb_color(&color->rgb, color_index);
+            player_profile_get_rgb_color(&tint_color->rgb, change_color_index);
         }
-        return color;
+        return tint_color;
     }
 #endif
     if (definition && definition->tint_colors.count > 0) {
         s_tint_color_list *list = (s_tint_color_list *)definition->tint_colors.address;
-        switch (tint_type) {
+        switch (tint_color_type) {
         case 0: break;
         case 1: list += 1; break;
         case 2: list += 2; break;
@@ -197,21 +197,21 @@ real_argb_color *get_tint_color(int tint_type, int color_index, real_argb_color 
         // match: 0x49be00: __assume(0) keeps the 4-case jump table instead of compare chains
         default: __assume(0);
         }
-        if (list && color_index >= 0 && color_index < list->count)
-            *color = list->colors[color_index];
+        if (list && change_color_index >= 0 && change_color_index < list->count)
+            *tint_color = list->colors[change_color_index];
     }
-    return color;
+    return tint_color;
 }
 
 
-bool user_interface_global_string_get(int handle, unsigned short *out)
+bool user_interface_global_string_get(int handle, unsigned short *text)
 {
     bool result = false;
-    *out = 0;
+    *text = 0;
     if (handle != -1) {
         const s_user_interface_shared_globals *definition = ::user_interface_shared_tag_globals_try_and_get();
         if (definition && definition->ui_string_list.index != -1)
-            result = string_list_get_interface_string(definition->ui_string_list.index, handle, out);
+            result = string_list_get_interface_string(definition->ui_string_list.index, handle, text);
     }
     return result;
 }
@@ -233,14 +233,14 @@ static __forceinline bool user_interface_utilities_global_string_get(long string
 #define user_interface_utilities_pin(v, l, u) (((v) > (l)) ? (((v) < (u)) ? (v) : (u)) : (l))
 
 
-extern "C" bool user_interface_global_string_get_and_parse_xml(long user_index, long id, long string_id, wchar_t *output, long capacity)
+extern "C" bool user_interface_global_string_get_and_parse_xml(long user_index, long screen_index, long id, wchar_t *parsed_text_buffer, long maximum_characters)
 {
     bool result = false;
     c_static_wchar_string<1024> string;
     bool overflowed;
-    if (user_interface_global_string_get(string_id, (unsigned short *)string.m_string) &&
-        user_interface_text_parse_xml(string.m_string, output, capacity, &overflowed, id) &&
-        user_interface_parse_string(user_index, output, capacity))
+    if (user_interface_global_string_get(id, (unsigned short *)string.m_string) &&
+        user_interface_text_parse_xml(string.m_string, parsed_text_buffer, maximum_characters, &overflowed, screen_index) &&
+        user_interface_parse_string(user_index, parsed_text_buffer, maximum_characters))
     {
         result = true;
     }
@@ -257,32 +257,32 @@ __forceinline long user_interface_get_player_rank_element_handle(e_experience_ra
     return element_handle;
 }
 
-bool user_interface_get_player_rank_string(e_experience_rank experience_rank, e_experience_grade experience_grade, c_static_wchar_string<1024> *string)
+bool user_interface_get_player_rank_string(e_experience_rank experience_rank, e_experience_grade experience_grade, c_static_wchar_string<1024> *text)
 {
     bool result = false;
     long element_handle = user_interface_get_player_rank_element_handle(experience_rank, experience_grade);
     c_gui_data *datasource = interface_get_global_datasource(_user_interface_utilities_string_player_rank);
     long string_id = -1;
     if (datasource && element_handle != -1 && datasource->get_string_id_value(element_handle, _string_id_name, &string_id))
-        result = user_interface_global_string_get(string_id, (unsigned short *)string);
+        result = user_interface_global_string_get(string_id, (unsigned short *)text);
     return result;
 }
 
-bool user_interface_get_player_grade_string(e_experience_rank experience_rank, e_experience_grade experience_grade, bool long_form,
-    bool use_blank, c_static_wchar_string<1024> *string)
+bool user_interface_get_player_grade_string(e_experience_rank experience_rank, e_experience_grade experience_grade, bool use_short_string,
+    bool succeeds_on_gradeless_rank, c_static_wchar_string<1024> *text)
 {
     bool result = false;
     long element_handle = user_interface_get_player_rank_element_handle(experience_rank, experience_grade);
     c_gui_data *datasource = interface_get_global_datasource(_user_interface_utilities_string_player_rank);
     long string_id = -1;
     if (datasource && element_handle != -1 && datasource->get_string_id_value(element_handle,
-        long_form ? _user_interface_utilities_string_player_grade_short : _user_interface_utilities_string_player_grade, &string_id))
+        use_short_string ? _user_interface_utilities_string_player_grade_short : _user_interface_utilities_string_player_grade, &string_id))
     {
-        result = user_interface_global_string_get(string_id, (unsigned short *)string);
+        result = user_interface_global_string_get(string_id, (unsigned short *)text);
     }
-    else if (use_blank)
+    else if (succeeds_on_gradeless_rank)
     {
-        string->set(L" ");
+        text->set(L" ");
         result = true;
     }
     return result;
@@ -290,7 +290,7 @@ bool user_interface_get_player_grade_string(e_experience_rank experience_rank, e
 
 // 0x484158
 bool user_interface_get_player_rank_and_grade_string(
-    e_experience_rank experience_rank, e_experience_grade experience_grade, bool long_form, c_static_wchar_string<1024> *string)
+    e_experience_rank experience_rank, e_experience_grade experience_grade, bool use_short_string, c_static_wchar_string<1024> *text)
 {
     bool success = false;
     c_static_wchar_string<1024> rank_string;
@@ -302,13 +302,13 @@ bool user_interface_get_player_rank_and_grade_string(
             c_static_wchar_string<1024> format_string;
             if (user_interface_utilities_global_string_get(_user_interface_utilities_string_player_rank_and_grade, &format_string))
             {
-                string->print(format_string.get_string(), rank_string.get_string(), grade_string.get_string());
+                text->print(format_string.get_string(), rank_string.get_string(), grade_string.get_string());
                 success = true;
             }
         }
         else
         {
-            string->set(rank_string.get_string());
+            text->set(rank_string.get_string());
             success = true;
         }
     }
@@ -316,53 +316,53 @@ bool user_interface_get_player_rank_and_grade_string(
 }
 
 // 0x484240
-bool user_interface_get_player_total_xp(long total_xp, c_static_wchar_string<1024> *string)
+bool user_interface_get_player_total_xp(long total_xp, c_static_wchar_string<1024> *text)
 {
     bool success = false;
     c_static_wchar_string<1024> format_string;
     if (user_interface_utilities_global_string_get(_user_interface_utilities_string_xp_format, &format_string))
     {
-        string->print(format_string.get_string(), total_xp);
+        text->print(format_string.get_string(), total_xp);
         success = true;
     }
     return success;
 }
 
 
-bool user_interface_get_bytes_size_string(long bytes, c_static_wchar_string<1024> *string)
+bool user_interface_get_bytes_size_string(long size_bytes, c_static_wchar_string<1024> *text)
 {
     bool success = false;
     long string_id;
     float value;
-    if (bytes < 0)
-        bytes = 0;
-    if (bytes < 1024)
+    if (size_bytes < 0)
+        size_bytes = 0;
+    if (size_bytes < 1024)
     {
         string_id = _user_interface_utilities_string_bytes;
-        value = (float)bytes;
+        value = (float)size_bytes;
     }
-    else if (bytes < 1024 * 1024)
+    else if (size_bytes < 1024 * 1024)
     {
         string_id = _user_interface_utilities_string_kilobytes;
-        value = (float)bytes * (1.0f / 1024.0f);
+        value = (float)size_bytes * (1.0f / 1024.0f);
     }
-    else if (bytes < 1024 * 1024 * 1024)
+    else if (size_bytes < 1024 * 1024 * 1024)
     {
         string_id = _user_interface_utilities_string_megabytes;
-        value = (float)bytes * (1.0f / (1024.0f * 1024.0f));
+        value = (float)size_bytes * (1.0f / (1024.0f * 1024.0f));
     }
     else
     {
         string_id = _user_interface_utilities_string_gigabytes;
-        value = (float)bytes * (1.0f / (1024.0f * 1024.0f * 1024.0f));
+        value = (float)size_bytes * (1.0f / (1024.0f * 1024.0f * 1024.0f));
     }
     c_static_wchar_string<1024> suffix;
     if (user_interface_global_string_get(string_id, (unsigned short *)suffix.m_string))
     {
         if ((long)(value * 10.0f) % 10 == 0)
-            string->print(L"%d %s", (long)value, suffix.m_string);
+            text->print(L"%d %s", (long)value, suffix.m_string);
         else
-            string->print(L"%.1f %s", (double)value, suffix.m_string);
+            text->print(L"%.1f %s", (double)value, suffix.m_string);
         success = true;
     }
     return success;
@@ -482,7 +482,7 @@ static __forceinline bool user_interface_controller_in_use(const c_controller_in
 }
 
 // 0x483d68
-extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_controller_index controller_index, long screen_name, long parent_screen_index)
+extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_controller_index controller_index, long parent_screen_name, long parent_screen_index)
 {
     const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
     if (user_interface_controller_in_use(controller))
@@ -493,8 +493,8 @@ extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_cont
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), NULL, 0);
             if (memory)
                 message = new (memory) c_load_dialog_screen_message(
-                    controller_index, _console_window, screen_name,
-                    _user_interface_utilities_string_need_to_select_storage_device_to_save, screen_name);
+                    controller_index, _console_window, parent_screen_name,
+                    _user_interface_utilities_string_need_to_select_storage_device_to_save, parent_screen_name);
             if (message)
             {
                 message->set_parent_screen_index(parent_screen_index);
@@ -513,7 +513,7 @@ extern "C" void user_interface_offer_opportunity_to_select_storage_device(e_cont
 
 
 // 0x483a10
-extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *appearance)
+extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *player_appearance)
 {
     long object_index = NONE;
     if (tls_game_globals()->options.game_mode == 3)
@@ -524,13 +524,13 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
             const char *object_name = 0;
             const char *squad_name = 0;
             long starting_location_name = NONE;
-            if (appearance->model_choice == 0)
+            if (player_appearance->player_model_choice == 0)
             {
                 object_name = shared_globals->characters[0].object_name;
                 squad_name = shared_globals->characters[0].squad_name;
                 starting_location_name = shared_globals->characters[0].starting_location_name;
             }
-            else if (appearance->model_choice == 1)
+            else if (player_appearance->player_model_choice == 1)
             {
                 object_name = shared_globals->characters[1].object_name;
                 squad_name = shared_globals->characters[1].squad_name;
@@ -578,11 +578,11 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
 }
 
 
-void user_interface_update_main_menu_character_model(const s_player_appearance *appearance)
+void user_interface_update_main_menu_character_model(const s_player_appearance *player_appearance)
 {
     if (tls_game_globals()->options.game_mode == 3)
     {
-        long object_index = user_interface_get_player_appearance_biped(appearance);
+        long object_index = user_interface_get_player_appearance_biped(player_appearance);
         if (object_index != NONE)
         {
             scenario *scenario = global_scenario;
@@ -602,7 +602,7 @@ void user_interface_update_main_menu_character_model(const s_player_appearance *
                         (s_tag_block *)((char *)scenario + palette_offset), true, false, &placement)
                     && placement.definition_index != NONE)
                 {
-                    ::model_customization_get_overrides_for_placement(appearance, &placement);
+                    ::model_customization_get_overrides_for_placement(player_appearance, &placement);
                     object_type_unplace(object_index);
                     object_reinitialize_from_placement(object_index, &placement, false);
                     object_type_place(object_index, scenario_object);
@@ -614,25 +614,25 @@ void user_interface_update_main_menu_character_model(const s_player_appearance *
 
 
 // 0x484520
-bool user_interface_get_percentage_string(float percentage, c_static_wchar_string<1024> *output)
+bool user_interface_get_percentage_string(float ratio_value, c_static_wchar_string<1024> *text)
 {
     bool success = false;
-    long value = (long)(user_interface_utilities_pin(percentage, 0.0f, 1.0f) * 100.0f);
+    long value = (long)(user_interface_utilities_pin(ratio_value, 0.0f, 1.0f) * 100.0f);
     c_static_wchar_string<1024> suffix;
     if (user_interface_utilities_global_string_get(_user_interface_utilities_string_percentage, &suffix))
     {
-        output->print(L"%d%s", value, suffix.get_string());
+        text->print(L"%d%s", value, suffix.get_string());
         success = true;
     }
     return success;
 }
 
 // 0x4845f0
-bool user_interface_get_date_string(__int64 time, c_static_wchar_string<1024> *string)
+bool user_interface_get_date_string(__int64 date, c_static_wchar_string<1024> *text)
 {
     bool success = false;
     struct tm local_time;
-    if (_localtime64_s(&local_time, &time) == 0)
+    if (_localtime64_s(&local_time, &date) == 0)
     {
         wchar_t date_text[1024];
         date_text[0] = *(const wchar_t *)k_empty_wide_string;
@@ -645,7 +645,7 @@ bool user_interface_get_date_string(__int64 time, c_static_wchar_string<1024> *s
         g_parse_manager.register_parser(&year_parser, 'date');
         if (user_interface_global_string_get_and_parse_xml(NONE, 'date', _user_interface_utilities_string_ui_date_format, date_text, 1024))
         {
-            string->set(date_text);
+            text->set(date_text);
             success = date_text[0] != 0;
         }
         user_interface_text_parser_unregister(&day_parser, 'date');
@@ -736,14 +736,14 @@ static __forceinline long user_interface_utilities_pitch_range_name(const s_cach
 
 // 0x483698
 // @address 0x49a948 ?user_interface_play_sound@@YAXW4e_user_interface_sound_effect@@J@Z
-void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, long override_index)
+void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, long override_sound_tag_index)
 {
     const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
     if (globals) {
         long sound_index = -1;
         if (((int)sound_effect) < 20) {
-            if (override_index != -1) {
-                s_user_interface_sound_effects *effects = (s_user_interface_sound_effects *)tag_get(0x75697365, override_index);
+            if (override_sound_tag_index != -1) {
+                s_user_interface_sound_effects *effects = (s_user_interface_sound_effects *)tag_get(0x75697365, override_sound_tag_index);
                 sound_index = effects->effects[((int)sound_effect)].index;
             }
             if (sound_index == -1 && globals->ui_default_sounds.index != -1) {
@@ -824,13 +824,13 @@ extern "C" void user_interface_build_local_machine_and_players(
 }
 
 // @address 0x49ba10 user_interface_get_timespan_string
-extern "C" bool user_interface_get_timespan_string(long seconds, long format, bool leading_zero, c_static_wchar_string<1024> *output)
+extern "C" bool user_interface_get_timespan_string(long length_in_seconds, long format, bool show_unused_components, c_static_wchar_string<1024> *text)
 {
     bool result = false;
-    long days = seconds / 60 / 60 / 24;
-    long hours = (seconds / 60 / 60) % 24;
-    long minutes = (seconds / 60) % 60;
-    long remainder = seconds % 60;
+    long days = length_in_seconds / 60 / 60 / 24;
+    long hours = (length_in_seconds / 60 / 60) % 24;
+    long minutes = (length_in_seconds / 60) % 60;
+    long remainder = length_in_seconds % 60;
     c_static_wchar_string<1024> format_string;
     if (format == 0 && days == 0)
         format = 1;
@@ -841,25 +841,25 @@ extern "C" bool user_interface_get_timespan_string(long seconds, long format, bo
     switch (format) {
     case 0:
         if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_days_hours_minutes_seconds, &format_string)) {
-            output->print(format_string.get_string(), days, hours, minutes, remainder);
+            text->print(format_string.get_string(), days, hours, minutes, remainder);
             result = true;
         }
         break;
     case 1:
         if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_hours_minutes_seconds, &format_string)) {
-            output->print(format_string.get_string(), hours, minutes, remainder);
+            text->print(format_string.get_string(), hours, minutes, remainder);
             result = true;
         }
         break;
     case 2:
         if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_minutes_seconds, &format_string)) {
-            output->print(format_string.get_string(), minutes, remainder);
+            text->print(format_string.get_string(), minutes, remainder);
             result = true;
         }
         break;
     case 3:
         if (user_interface_utilities_global_string_get(_user_interface_utilities_string_date_format_seconds, &format_string)) {
-            output->print(format_string.get_string(), remainder);
+            text->print(format_string.get_string(), remainder);
             result = true;
         }
         break;

@@ -89,14 +89,14 @@ static __forceinline bool animation_channel_analog_blending_weights_locked(const
 {
     return object->m_state_flags.test(_animation_state_blending_locked_bit);
 }
-static __forceinline void animation_channel_pause_playback(c_animation_channel *object, bool pause)
+static __forceinline void animation_channel_pause_playback(c_animation_channel *object, bool pause_setting)
 {
     if (object->autoplay_enabled())
-        object->m_state_flags.set(_animation_state_paused_bit, pause);
+        object->m_state_flags.set(_animation_state_paused_bit, pause_setting);
 }
-static __forceinline void animation_channel_lock_analog_blending_weights(c_animation_channel *object, bool lock)
+static __forceinline void animation_channel_lock_analog_blending_weights(c_animation_channel *object, bool lock_setting)
 {
-    object->m_state_flags.set(_animation_state_blending_locked_bit, lock);
+    object->m_state_flags.set(_animation_state_blending_locked_bit, lock_setting);
 }
 static __forceinline float animation_channel_get_playback_rate(const c_animation_channel *object)
 {
@@ -143,7 +143,7 @@ const c_model_animation *c_animation_channel::get_dominant_animation() const
 }
 
 // @address 0x3106d0 ?enable_looping@c_animation_channel@@QAAX_N@Z
-void c_animation_channel::enable_looping(bool enable)
+void c_animation_channel::enable_looping(bool setting)
 {
     c_flags<e_animation_playback_flag_bits, unsigned short, 16> playback_flags = m_playback_flags;
     playback_flags.set(_animation_playback_looping_bit, false);
@@ -192,13 +192,13 @@ void c_animation_channel::set_frame_position_from_playback_ratio(float playback_
 }
 // @address 0x310880 ?update_to_playback_ratio@c_animation_channel@@QAA_NMPBVc_animation_manager@@P6AXPBUs_animation_event_data@@J@ZJ@Z
 bool c_animation_channel::update_to_playback_ratio(
-    float playback_ratio, const c_animation_manager *manager, void (*callback)(const s_animation_event_data *, long), long user_data)
+    float playback_ratio, const c_animation_manager *manager, void (*callback)(const s_animation_event_data *, long), long user_param)
 {
     // every caller passes object_animation_callback (giant_scarab_motor_program.cpp)
     callback = object_animation_callback;
     const c_model_animation *animation = get_animation();
     float frame_position = animation->get_frame_position_from_playback_ratio(playback_ratio);
-    return update_to_frame_position(frame_position, manager, callback, user_data);
+    return update_to_frame_position(frame_position, manager, callback, user_param);
 }
 
 static __forceinline real_vector3d *animation_channel16_scale_vector3d(const real_vector3d *source, float scale, real_vector3d *output)
@@ -240,7 +240,7 @@ static __forceinline float animation_channel16_export_weight(const t_short_fixed
 #pragma inline_depth()
 
 // @address 0x3109b8 ?get_pill_offset_data_for_frame@c_animation_channel@@QBA_NMPATreal_point3d@@PATreal_vector3d@@@Z
-bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point3d *position, real_vector3d *delta) const
+bool c_animation_channel::get_pill_offset_data_for_frame(float frame_position, real_point3d *position, real_vector3d *position_delta) const
 {
     const c_animation_channel *self = this;
     bool result = false;
@@ -256,8 +256,8 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
             if (!(animation_definitions_try_and_get_data((const c_channel_base *)self, &animation_data) &&
                     animation_data.m_data_sizes->contains_pill_offset_data()))
                 break;
-            long frame_index = (long)frame;
-            animation_data_get_pill_offset_for_frame(&animation_data, frame_index, position, delta);
+            long frame_index = (long)frame_position;
+            animation_data_get_pill_offset_for_frame(&animation_data, frame_index, position, position_delta);
         }
         result = true;
         {
@@ -267,7 +267,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
             if (base_weight.m_value == t_short_fixed<13>::k_fixed_one)
                 break;
             float base_scale = animation_channel16_export_weight(&base_weight);
-            animation_channel16_scale_vector3d(delta, base_scale, delta);
+            animation_channel16_scale_vector3d(position_delta, base_scale, position_delta);
             animation_channel16_scale_point3d(position, base_scale, position);
         }
         const c_model_animation *animation = self->get_animation();
@@ -282,7 +282,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
                     blended_animation = 
                         TAG_GET('jmad', const c_model_animation_graph, self->m_graph_index)->get_animation(self->m_additional_id[animation_index]);
                 }
-                long blended_frame_index = (long)compute_relative_frame_index(animation, blended_animation, frame);
+                long blended_frame_index = (long)compute_relative_frame_index(animation, blended_animation, frame_position);
                 c_animation_data blended_data; blended_data.m_data = 0; blended_data.m_data_sizes = 0; blended_data.m_node_count = 0;
                     blended_data.m_movement_data_type = 0;
                 if (animation_channel_get_blended_animation_data(self, animation_index, &blended_data))
@@ -291,7 +291,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
                     real_vector3d blended_delta;
                     animation_data_get_pill_offset_for_frame(&blended_data, blended_frame_index, &blended_position, &blended_delta);
                     animation_channel16_scale_vector3d(&blended_delta, weight, &blended_delta);
-                    animation_channel16_add_vectors3d(delta, &blended_delta, delta);
+                    animation_channel16_add_vectors3d(position_delta, &blended_delta, position_delta);
                     animation_channel16_scale_point3d(&blended_position, weight, &blended_position);
                     animation_channel16_add_points3d(position, &blended_position, position);
                 }
@@ -301,7 +301,7 @@ bool c_animation_channel::get_pill_offset_data_for_frame(float frame, real_point
     return result;
 }
 // @address 0x3108f8 ?get_pill_offset_data@c_animation_channel@@QBA_NPATreal_point3d@@PATreal_vector3d@@@Z
-bool c_animation_channel::get_pill_offset_data(real_point3d *position, real_vector3d *delta) const
+bool c_animation_channel::get_pill_offset_data(real_point3d *position, real_vector3d *velocity) const
 {
     bool valid_channel;
     bool result = false;
@@ -310,9 +310,9 @@ bool c_animation_channel::get_pill_offset_data(real_point3d *position, real_vect
     if (valid_channel && get_pill_offset_data_for_frame(m_frame_position, position, &frame_delta))
     {
         result = true;
-        delta->i = frame_delta.i * 30.0f;
-        delta->j = frame_delta.j * 30.0f;
-        delta->k = frame_delta.k * 30.0f;
+        velocity->i = frame_delta.i * 30.0f;
+        velocity->j = frame_delta.j * 30.0f;
+        velocity->k = frame_delta.k * 30.0f;
     }
     return result;
 }
@@ -342,10 +342,10 @@ bool c_animation_channel::contains_motion_data() const
 }
 
 // @address 0x311498 ?internal_apply_weighted_node_orientations@c_animation_channel@@AAAXVc_animation_id@@MPBUrender_model_definition@@MPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@P6AXJPBVc_model_animation_graph@@0PBKM@ZJ@Z
-void c_animation_channel::internal_apply_weighted_node_orientations(c_animation_id animation_id, float ratio,
-    const render_model_definition *render_model, float blend_ratio, const c_static_flags<255> *node_mask, long node_orientations_count,
-    real_orientation *node_orientations,
-    void (*animation_function)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long user_data)
+void c_animation_channel::internal_apply_weighted_node_orientations(c_animation_id animation_id, float frame_index,
+    const render_model_definition *render_model, float weight, const c_static_flags<255> *node_mask, long node_orientations_count,
+    real_orientation *out_node_orientations,
+    void (*profile_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long profile_user_data)
 {
     bool use_frame_rate_scale = m_playback_flags.test(_animation_playback_force_subframe_interpolation);
     if (m_playback_flags.test(_animation_playback_autoplay_bit) && m_playback_speed != 0.0f)
@@ -354,20 +354,20 @@ void c_animation_channel::internal_apply_weighted_node_orientations(c_animation_
         if (!(fabs((float)game_tick_rate() - m_playback_speed * k_animation_channel_tick_scale) < tolerance))
             use_frame_rate_scale = true;
     }
-    c_channel_base::internal_apply_weighted_node_orientations(animation_id, ratio, render_model, blend_ratio, node_mask,
-        node_orientations_count, node_orientations, 0, user_data, use_frame_rate_scale);
+    c_channel_base::internal_apply_weighted_node_orientations(animation_id, frame_index, render_model, weight, node_mask,
+        node_orientations_count, out_node_orientations, 0, profile_user_data, use_frame_rate_scale);
 }
 
 // @address 0xf0038 ?compute_relative_frame_index@@YAMPBVc_model_animation@@0M@Z
 // @address 0x311038 ?apply_weighted_node_orientations@c_animation_channel@@QAAXPBUrender_model_definition@@MPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@P6AXJPBVc_model_animation_graph@@Vc_animation_id@@PBKM@ZJ@Z
 void c_animation_channel::apply_weighted_node_orientations(const render_model_definition *render_model, float blend_ratio,
-    const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations,
-    void (*animation_function)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long user_data)
+    const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *out_node_orientations,
+    void (*profile_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long profile_user_data)
 {
     if (!valid())
         return;
     internal_apply_weighted_node_orientations(
-        m_animation_id, m_frame_position, render_model, blend_ratio, node_mask, node_orientations_count, node_orientations, 0, user_data);
+        m_animation_id, m_frame_position, render_model, blend_ratio, node_mask, node_orientations_count, out_node_orientations, 0, profile_user_data);
     short base_weight;
     animation_channel_compute_base_weight(&base_weight, this);
     if (base_weight == t_short_fixed<13>::k_fixed_one)
@@ -384,7 +384,7 @@ void c_animation_channel::apply_weighted_node_orientations(const render_model_de
             float relative_frame = compute_relative_frame_index(animation, weight_animation, m_frame_position);
             float weight = m_additional_blend_weight[animation_index].export_real();
             internal_apply_weighted_node_orientations(m_additional_id[animation_index], relative_frame, render_model, weight *blend_ratio,
-                node_mask, node_orientations_count, node_orientations, 0, user_data);
+                node_mask, node_orientations_count, out_node_orientations, 0, profile_user_data);
         }
     }
 }
@@ -500,14 +500,14 @@ c_animation_id c_animation_channel::get_dominant_animation_id() const
 }
 
 // @address 0xf9600 ?get_blended_animation_id@c_animation_channel@@QBA?AVc_animation_id@@JPAM@Z
-c_animation_id c_animation_channel::get_blended_animation_id(long index, float *weight) const
+c_animation_id c_animation_channel::get_blended_animation_id(long index, float *current_weight) const
 {
-    if (weight)
+    if (current_weight)
     {
         if (m_additional_id[index].valid())
-            *weight = m_additional_blend_weight[index].export_real();
+            *current_weight = m_additional_blend_weight[index].export_real();
         else
-            *weight = 0.0f;
+            *current_weight = 0.0f;
     }
     return m_additional_id[index];
 }
@@ -552,7 +552,7 @@ void c_animation_channel::prepare_animation_weights()
     }
 }
 
-extern "C" bool animation_channel_get_blended_animation_data(const c_animation_channel *channel, long index, c_animation_data *out_data)
+extern "C" bool animation_channel_get_blended_animation_data(const c_animation_channel *channel, long index, c_animation_data *animation_data)
 {
     bool result = false;
     float weight;
@@ -561,26 +561,26 @@ extern "C" bool animation_channel_get_blended_animation_data(const c_animation_c
     {
         const c_model_animation_graph *graph = TAG_GET('jmad', const c_model_animation_graph, channel->m_graph_index);
         if (graph)
-            result = graph->get_animation_data(blended_id, out_data);
+            result = graph->get_animation_data(blended_id, animation_data);
     }
     return result;
 }
 
 extern "C" {
-extern "C" void animation_data_get_pill_offset_for_frame(const c_animation_data *animation,long frame,real_point3d *position,real_vector3d *delta)
+extern "C" void animation_data_get_pill_offset_for_frame(const c_animation_data *animation,long frame_index,real_point3d *position,real_vector3d *position_delta)
 {
  *position=k_real_math_origin3d;
- memcpy(delta,&k_real_math_origin3d,sizeof(*delta));
+ memcpy(position_delta,&k_real_math_origin3d,sizeof(*position_delta));
  if(animation->contains_pill_offset_data()) {
   const real_point3d *pill=(const real_point3d*)animation->get_pill_offset_data();
-  *position=pill[frame];
-  if(frame+1<animation->m_frame_count) vector_from_points3d(&pill[frame],&pill[frame+1],delta);
+  *position=pill[frame_index];
+  if(frame_index+1<animation->m_frame_count) vector_from_points3d(&pill[frame_index],&pill[frame_index+1],position_delta);
  }
 }
 }
 
 // @address 0x3142e8 facial_animation_channel_get_nodes_moved_by_animation
-extern "C" void facial_animation_channel_get_nodes_moved_by_animation(const c_facial_animation_channel *channel, unsigned char *destination)
+extern "C" void facial_animation_channel_get_nodes_moved_by_animation(const c_facial_animation_channel *channel, unsigned char *node_flags)
 {
     if (channel->valid())
     {
@@ -594,7 +594,7 @@ extern "C" void facial_animation_channel_get_nodes_moved_by_animation(const c_fa
             {
                 c_animation_data animation_data;
                 if (graph->get_animation_data(reference, &animation_data) && animation_data.valid())
-                    animation_data_merge_flags(&animation_data, destination);
+                    animation_data_merge_flags(&animation_data, node_flags);
             }
         }
     }
@@ -659,7 +659,7 @@ float c_animation_channel::get_playback_time_remaining() const
 }
 
 // Direction selects pending events (1) or handled events (0).
-void c_animation_channel::internal_note_all_events(long direction)
+void c_animation_channel::internal_note_all_events(long past_or_future)
 {
     m_future_event_flags.clear();
     if (valid()) {
@@ -667,7 +667,7 @@ void c_animation_channel::internal_note_all_events(long direction)
         if (!paused) {
         const c_model_animation *animation = get_dominant_animation();
         float frame = m_frame_position;
-        if (direction == 1) {
+        if (past_or_future == 1) {
             if (m_playback_speed >= 0.0f) {
                 long count = animation->frame_events.begin() ? animation->frame_events.count() : 0;
                 for (long i = 0; count > i; i++) {
@@ -681,7 +681,7 @@ void c_animation_channel::internal_note_all_events(long direction)
                         m_future_event_flags.m_storage |= 1 << (short)animation->frame_events[i].event_type;
                 }
             }
-        } else if (direction == 0) {
+        } else if (past_or_future == 0) {
             if (m_playback_speed >= 0.0f) {
                 long count = animation->frame_events.begin() ? animation->frame_events.count() : 0;
                 for (long i = 0; count > i; i++) {
@@ -745,8 +745,8 @@ static __forceinline void animation_channel_compute_node_orientations_at_playbac
 
 // @address 0x3111e0 ?apply_weighted_blend_screen_node_orientations@c_animation_channel@@QAAXMMMPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@P6AXJPBVc_model_animation_graph@@Vc_animation_id@@PBKM@ZJ@Z
 void c_animation_channel::apply_weighted_blend_screen_node_orientations(float yaw, float pitch, float weight,
-    const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations,
-    void (*animation_function)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long user_data)
+    const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *orientation_list,
+    void (*profile_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long profile_user_data)
 {
     if (valid())
     {
@@ -754,7 +754,7 @@ void c_animation_channel::apply_weighted_blend_screen_node_orientations(float ya
         animation_channel_compute_base_weight((short *)&base_weight, this);
         float base_weight_ratio = base_weight.export_real();
         internal_apply_weighted_blend_screen_node_orientations(
-            m_animation_id, yaw, pitch, base_weight_ratio *weight, node_mask, node_orientations_count, node_orientations, 0, user_data);
+            m_animation_id, yaw, pitch, base_weight_ratio *weight, node_mask, node_orientations_count, orientation_list, 0, profile_user_data);
         if (base_weight.m_value != t_short_fixed<13>::k_fixed_one)
         {
             for (long animation_index = 0; animation_index < 2; animation_index++)
@@ -763,7 +763,7 @@ void c_animation_channel::apply_weighted_blend_screen_node_orientations(float ya
                 {
                     float blend_weight = m_additional_blend_weight[animation_index].export_real();
                     internal_apply_weighted_blend_screen_node_orientations(m_additional_id[animation_index], yaw, pitch,
-                        blend_weight *weight, node_mask, node_orientations_count, node_orientations, 0, user_data);
+                        blend_weight *weight, node_mask, node_orientations_count, orientation_list, 0, profile_user_data);
                 }
             }
         }
@@ -772,9 +772,9 @@ void c_animation_channel::apply_weighted_blend_screen_node_orientations(float ya
 
 // @address 0x311340 ?apply_weighted_node_orientations_at_playback_ratio@c_animation_channel@@QBAXPBUrender_model_definition@@MMPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@P6AXJPBVc_model_animation_graph@@Vc_animation_id@@PBKM@ZJ@Z
 void c_animation_channel::apply_weighted_node_orientations_at_playback_ratio(const render_model_definition *render_model,
-    float playback_ratio, float blend_ratio, const c_static_flags<255> *node_mask, long node_orientations_count,
-    real_orientation *node_orientations,
-    void (*animation_function)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long user_data) const
+    float playback_ratio, float weight_override, const c_static_flags<255> *node_mask, long node_orientations_count,
+    real_orientation *orientation_list,
+    void (*profile_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float), long profile_user_data) const
 {
     if (valid())
     {
@@ -782,7 +782,7 @@ void c_animation_channel::apply_weighted_node_orientations_at_playback_ratio(con
         animation_channel_compute_base_weight((short *)&base_weight, this);
         float base_weight_ratio = base_weight.export_real();
         internal_apply_weighted_node_orientations_at_playback_ratio(m_animation_id, render_model, playback_ratio,
-            base_weight_ratio *blend_ratio, node_mask, node_orientations_count, node_orientations, 0, user_data);
+            base_weight_ratio *weight_override, node_mask, node_orientations_count, orientation_list, 0, profile_user_data);
         if (base_weight.m_value != t_short_fixed<13>::k_fixed_one)
         {
             for (long animation_index = 0; animation_index < 2; animation_index++)
@@ -791,7 +791,7 @@ void c_animation_channel::apply_weighted_node_orientations_at_playback_ratio(con
                 {
                     float weight = m_additional_blend_weight[animation_index].export_real();
                     internal_apply_weighted_node_orientations_at_playback_ratio(m_additional_id[animation_index], render_model,
-                        playback_ratio, weight *blend_ratio, node_mask, node_orientations_count, node_orientations, 0, user_data);
+                        playback_ratio, weight *weight_override, node_mask, node_orientations_count, orientation_list, 0, profile_user_data);
                 }
             }
         }
@@ -849,14 +849,14 @@ static __forceinline const c_model_animation *animation_channel17_get_blended_an
 }
 // @address 0xf1bf8 ?get_motion_data_for_frame@c_animation_channel@@ABA_NJPATreal_point3d@@PAM@Z
 // match: 0xf1bf8: pointer __restrict qualifier prevents alias reload
-bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point3d *position, float *__restrict position_delta) const
+bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point3d *translation, float *__restrict yaw) const
 {
     const c_animation_channel *self = this;
-    position->x = 0.0f;
-    position->y = 0.0f;
-    position->z = 0.0f;
+    translation->x = 0.0f;
+    translation->y = 0.0f;
+    translation->z = 0.0f;
     bool result = false;
-    *position_delta = 0.0f;
+    *yaw = 0.0f;
     if (self->valid())
     do
     {
@@ -869,7 +869,7 @@ bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point
             if (!animation_definitions_try_and_get_data((const c_channel_base *)self, &data))
                 break;
             result = true;
-            data.get_motion_data_for_frame(frame_index, position, (real_vector3d *)position_delta);
+            data.get_motion_data_for_frame(frame_index, translation, (real_vector3d *)yaw);
         }
         {
             t_short_fixed<13> base_weight;
@@ -877,8 +877,8 @@ bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point
             if (base_weight.m_value == t_short_fixed<13>::k_fixed_one)
                 break;
             float scale = animation_channel16_export_weight(&base_weight);
-            animation_channel16_scale_point3d(position, scale, position);
-            *position_delta = *position_delta * scale;
+            animation_channel16_scale_point3d(translation, scale, translation);
+            *yaw = *yaw * scale;
         }
             const c_model_animation *animation = self->get_animation();
             for (long i = 0; i < 2; i++)
@@ -900,9 +900,9 @@ bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point
                         float blended_delta;
                         blended_data.get_motion_data_for_frame(blended_frame_index, &blended_position, (real_vector3d *)&blended_delta);
                         float blend_scale = frame_ratio * blend_weight;
-                        *position_delta = blended_delta * blend_weight * frame_ratio + *position_delta;
+                        *yaw = blended_delta * blend_weight * frame_ratio + *yaw;
                         animation_channel16_scale_point3d(&blended_position, blend_scale, &blended_position);
-                        animation_channel16_add_points3d(position, &blended_position, position);
+                        animation_channel16_add_points3d(translation, &blended_position, translation);
                     }
                 }
             }
@@ -913,38 +913,38 @@ bool c_animation_channel::get_motion_data_for_frame(long frame_index, real_point
 
 // @address 0x310dc0 ?get_motion_data@c_animation_channel@@QBAXPATreal_vector3d@@PAM@Z
 // match: 0x310dc0: pointer __restrict qualifier prevents alias reload
-void c_animation_channel::get_motion_data(real_vector3d *vector, float *__restrict scalar) const
+void c_animation_channel::get_motion_data(real_vector3d *velocity, float *__restrict yaw_rate) const
 {
-    *vector = *global_zero_vector3d;
-    *scalar = 0.0f;
+    *velocity = *global_zero_vector3d;
+    *yaw_rate = 0.0f;
     bool valid_channel = m_initialized != 0 && m_graph_index != -1 && (unsigned short)m_animation_id.m_animation_index < 0x8000;
     if (valid_channel) {
         float scale = m_playback_speed * 30.0f;
         real_point3d direction;
         float spin;
         get_motion_data_for_frame((int)m_frame_position, &direction, &spin);
-        vector->i = direction.x * scale;
-        vector->j = direction.y * scale;
-        vector->k = direction.z * scale;
-        *scalar = spin * scale;
+        velocity->i = direction.x * scale;
+        velocity->j = direction.y * scale;
+        velocity->k = direction.z * scale;
+        *yaw_rate = spin * scale;
     }
 }
 
 // @address 0x22578 k_real_zero_storage
 // @address 0x310ec0 ?get_motion_offsets@c_animation_channel@@QBAXPATreal_vector3d@@PAM@Z
 // match: 0x310ec0: pointer __restrict qualifier prevents alias reload
-void c_animation_channel::get_motion_offsets(union real_vector3d * __restrict translation, float * __restrict yaw) const
+void c_animation_channel::get_motion_offsets(union real_vector3d * __restrict translation_offset, float * __restrict yaw) const
 {
-    memcpy(translation, &k_real_math_origin3d, sizeof(*translation));
+    memcpy(translation_offset, &k_real_math_origin3d, sizeof(*translation_offset));
     *yaw = k_real_zero_storage;
     if (this->valid())
     {
         real_point3d offset;
         float yaw_offset;
         this->get_motion_data_for_frame((long)this->m_frame_position, &offset, &yaw_offset);
-        translation->i = offset.x * this->m_playback_speed;
-        translation->j = offset.y * this->m_playback_speed;
-        translation->k = offset.z * this->m_playback_speed;
+        translation_offset->i = offset.x * this->m_playback_speed;
+        translation_offset->j = offset.y * this->m_playback_speed;
+        translation_offset->k = offset.z * this->m_playback_speed;
         *yaw = yaw_offset * this->m_playback_speed;
     }
 }
@@ -959,7 +959,7 @@ static const float animation_channel_blend_zero = 0.0f;
 // @address 0x7e9914 ?s_real_one@?1??import_real@?$t_short_fixed@$0N@@@QAAXM@Z@4MB
 // @address 0x7e9918 ??_B?1??import_real@?$t_short_fixed@$0N@@@QAAXM@Z@51
 // @address 0xf91f0 ?update_analog_blend_from_throttle@c_animation_channel@@QAA_NPBTreal_vector3d@@M_N@Z
-bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d *throttle, float blend_ratio, bool limited)
+bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d *throttle, float force_blend_damping_scale, bool force_walking)
 {
     bool result = false;
     bool ready = this->valid();
@@ -973,13 +973,13 @@ bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d 
                 __int64 ticks = (__int64)game_tick_rate();
                 scale_vector3d(&animation->movement_heading, (float)(double)ticks * animation->average_translation_magnitude *
                     weight, &velocity);
-                result = animation_channel_update_analog_blend_from_velocity(this, &velocity, blend_ratio, limited);
+                result = animation_channel_update_analog_blend_from_velocity(this, &velocity, force_blend_damping_scale, force_walking);
             } else if (!animation_channel_analog_blending_weights_locked(this)) {
                 float rate = 0.25f;
                 float playback = weight * 0.2f + 0.8f;
                 float previous_playback = this->m_playback_speed;
-                if (blend_ratio > zero)
-                    rate = blend_ratio;
+                if (force_blend_damping_scale > zero)
+                    rate = force_blend_damping_scale;
                 playback = (playback - previous_playback) * rate + previous_playback;
                 if (!(playback > 0.0001f))
                     playback = 0.0001f;
@@ -994,7 +994,7 @@ bool c_animation_channel::update_analog_blend_from_throttle(const real_vector3d 
 }
 // @address 0xf9420 animation_channel_update_analog_blend_from_velocity
 extern "C" bool animation_channel_update_analog_blend_from_velocity(c_animation_channel *channel, const real_vector3d *velocity, float
-    blend_ratio, bool limited)
+    force_blend_damping_scale, bool force_walking)
 {
     bool result = false;
     bool ready = channel->valid();
@@ -1004,10 +1004,10 @@ extern "C" bool animation_channel_update_analog_blend_from_velocity(c_animation_
             result = true;
             if (!animation_channel_analog_blending_weights_locked(channel)) {
                 float ratio = animation_channel_default_blend;
-                if (blend_ratio > animation_channel_blend_zero) {
+                if (force_blend_damping_scale > animation_channel_blend_zero) {
                     ratio = animation_channel_blend_one;
-                    if (blend_ratio < animation_channel_blend_one)
-                        ratio = blend_ratio;
+                    if (force_blend_damping_scale < animation_channel_blend_one)
+                        ratio = force_blend_damping_scale;
                 }
                 float blend;
                 float playback;
@@ -1015,7 +1015,7 @@ extern "C" bool animation_channel_update_analog_blend_from_velocity(c_animation_
                 const c_model_animation_graph *graph = TAG_GET('jmad', const c_model_animation_graph, channel->m_graph_index);
                 c_animation_id primary = channel->m_animation_id;
                 compute_blend_ratio_between_animations_from_desired_velocity(
-                    graph, primary, channel->get_blended_animation_id(0, &weight), velocity, limited, &blend, &playback);
+                    graph, primary, channel->get_blended_animation_id(0, &weight), velocity, force_walking, &blend, &playback);
                 float previous_weight = channel->m_additional_blend_weight[0].export_real();
                 channel->m_additional_blend_weight[0].import_real((blend - previous_weight) * ratio + previous_weight);
                 channel->m_additional_blend_weight[1] = 0;
@@ -1034,7 +1034,7 @@ extern "C" bool animation_channel_update_analog_blend_from_velocity(c_animation_
 
 // @address 0xef718 ?update_to_frame_position@c_animation_channel@@QAA_NMPBVc_animation_manager@@P6AXPBUs_animation_event_data@@J@ZJ@Z
 bool c_animation_channel::update_to_frame_position(
-    float frame_position, const c_animation_manager *manager, void (*callback)(const s_animation_event_data *, long), long user_data)
+    float desired_frame_position, const c_animation_manager *manager, void (*callback)(const s_animation_event_data *, long), long user_param)
 {
     const c_model_animation_graph *graph = TAG_GET('jmad', const c_model_animation_graph, m_graph_index);
     const c_model_animation_graph *subgraph = 0;
@@ -1044,7 +1044,7 @@ bool c_animation_channel::update_to_frame_position(
     graph->get_graph_and_animation(animation_id, &subgraph, &primary_animation);
 
     float start_frame = MAX(0.0f, m_frame_position);
-    float end_frame = MAX(0.0f, frame_position);
+    float end_frame = MAX(0.0f, desired_frame_position);
     float frame_count = (float)primary_animation->get_frame_count();
     float last_frame = frame_count - 1.0f;
     if (m_impulse_name == 182 && playing() && playback_flags.test(_animation_playback_looping_bit) && m_playback_speed < 0.95f)
@@ -1079,7 +1079,7 @@ bool c_animation_channel::update_to_frame_position(
         }
 
         unsigned long events = check_animation_frame_range_for_events(
-            dominant_subgraph, dominant_animation, &playback_flags, relative_start_frame, relative_end_frame, callback, user_data);
+            dominant_subgraph, dominant_animation, &playback_flags, relative_start_frame, relative_end_frame, callback, user_param);
         if (animation_id == get_animation_id())
         {
             m_event_flags |= c_flags<e_animation_frame_event_types, unsigned short, 13>((unsigned short)events);
@@ -1091,7 +1091,7 @@ bool c_animation_channel::update_to_frame_position(
                 m_frame_position = last_frame;
                 m_frame_ratio = 1.0f;
                 events = check_animation_frame_range_for_events(
-                    dominant_subgraph, dominant_animation, &playback_flags, relative_end_frame, k_real_max, callback, user_data);
+                    dominant_subgraph, dominant_animation, &playback_flags, relative_end_frame, k_real_max, callback, user_param);
                 bool unchanged = animation_id == get_animation_id() && dominant_animation_id == get_dominant_animation_id();
                 if (unchanged)
                 {
@@ -1105,7 +1105,7 @@ bool c_animation_channel::update_to_frame_position(
                             s_animation_event_data event_data;
                             event_data.event_type = 4;
                             event_data.frame_index = (long)last_frame;
-                            callback(&event_data, user_data);
+                            callback(&event_data, user_param);
                         }
                     }
                     else
@@ -1116,7 +1116,7 @@ bool c_animation_channel::update_to_frame_position(
                             s_animation_event_data event_data;
                             event_data.event_type = 5;
                             event_data.frame_index = (long)last_frame;
-                            callback(&event_data, user_data);
+                            callback(&event_data, user_param);
                             bool changed = animation_id != get_animation_id() || dominant_animation_id != get_dominant_animation_id() ||
                                 looping != animation_channel_looping_enabled(this);
                             if (changed)
@@ -1145,7 +1145,7 @@ bool c_animation_channel::update_to_frame_position(
                             m_frame_position = MIN(MAX(loop_frame + overshoot, 0.0f), last_frame);
                             m_frame_ratio = primary_animation->get_playback_ratio_from_frame_position(m_frame_position);
                             events = check_animation_frame_range_for_events(
-                                dominant_subgraph, dominant_animation, &playback_flags, loop_frame, m_frame_position, callback, user_data);
+                                dominant_subgraph, dominant_animation, &playback_flags, loop_frame, m_frame_position, callback, user_param);
                             unchanged = animation_id == get_animation_id() && dominant_animation_id == get_dominant_animation_id();
                             if (unchanged)
                                 m_event_flags |= c_flags<e_animation_frame_event_types, unsigned short, 13>((unsigned short)events);
@@ -1168,12 +1168,12 @@ bool c_animation_channel::update_to_frame_position(
 }
 
 // @address 0x10e258 ?update@c_animation_channel@@QAA_NPBVc_animation_manager@@P6AXPBUs_animation_event_data@@J@ZJ@Z
-bool c_animation_channel::update(const c_animation_manager *manager, void (*callback)(const s_animation_event_data *, long), long user_data)
+bool c_animation_channel::update(const c_animation_manager *manager, void (*callback)(const s_animation_event_data *, long), long user_param)
 {
     bool result = false;
     m_past_event_flags |= m_event_flags;
     m_event_flags = c_flags<e_animation_frame_event_types, unsigned short, 13>(0);
     if (playing())
-        result = update_to_frame_position(m_frame_position + animation_channel_get_frame_position_step(this), manager, callback, user_data);
+        result = update_to_frame_position(m_frame_position + animation_channel_get_frame_position_step(this), manager, callback, user_param);
     return result;
 }

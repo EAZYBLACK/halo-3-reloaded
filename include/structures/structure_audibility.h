@@ -33,7 +33,7 @@ struct structure_bsp;
 
 extern "C" unsigned char structure_get_cluster_ai_deafening(s_structure_cluster_mapping *table, s_cluster_reference a, s_cluster_reference b);
 
-extern "C" float structure_get_cluster_distance(const structure_bsp *structure, int a, int b);
+extern "C" float structure_get_cluster_distance(const structure_bsp *structure, int start_cluster_index, int end_cluster_index);
 extern "C" float structure_audibility_get_distance(s_structure_cluster_mapping *mapping, unsigned short first_reference, unsigned short second_reference);
 bool structure_audibility_is_valid(const structure_bsp *structure);
 

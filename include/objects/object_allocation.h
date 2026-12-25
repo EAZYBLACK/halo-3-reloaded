@@ -6,15 +6,15 @@
 #include "interface/first_person_weapons.h"
 #include "cache/restricted_memory.h"
 
-void adopt_old_object_render_message_queue(void *address);
-void set_memory_pool_address(void *address);
-void __tls_set_g_collideable_first_data_allocator(void *address);
-void __tls_set_g_collideable_data_reference_allocator(void *address);
-void __tls_set_g_collideable_cluster_reference_allocator(void *address);
-void __tls_set_g_noncollideable_first_data_allocator(void *address);
-void __tls_set_g_noncollideable_data_reference_allocator(void *address);
-void __tls_set_g_noncollideable_cluster_reference_allocator(void *address);
-void __tls_set_g_damage_globals_allocator(void *address);
+void adopt_old_object_render_message_queue(void *old_base_address);
+void set_memory_pool_address(void *new_address);
+void __tls_set_g_collideable_first_data_allocator(void *new_address);
+void __tls_set_g_collideable_data_reference_allocator(void *new_address);
+void __tls_set_g_collideable_cluster_reference_allocator(void *new_address);
+void __tls_set_g_noncollideable_first_data_allocator(void *new_address);
+void __tls_set_g_noncollideable_data_reference_allocator(void *new_address);
+void __tls_set_g_noncollideable_cluster_reference_allocator(void *new_address);
+void __tls_set_g_damage_globals_allocator(void *new_address);
 
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *),
     void (*k_set_allocator_function)(void *)>
@@ -29,7 +29,7 @@ template<> void t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
     &__tls_set_g_object_header_data_allocator>::deallocate(void *address);
 
-void __tls_set_g_object_message_queue_allocator(void *object);
+void __tls_set_g_object_message_queue_allocator(void *new_address);
 typedef t_restricted_allocation_manager<3,
     &adopt_old_object_render_message_queue,
     static_cast<void (*)(void *)>(0),

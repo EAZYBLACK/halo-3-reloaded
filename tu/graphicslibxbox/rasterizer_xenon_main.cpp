@@ -212,16 +212,16 @@ void c_rasterizer::begin_high_quality_blend()
 }
 
 // @address 0x178e10 ?clearf@c_rasterizer@@SAXKPBTreal_vector4d@@MK@Z
-void c_rasterizer::clearf(unsigned long flags, const real_vector4d *color, float z, unsigned long stencil)
+void c_rasterizer::clearf(unsigned long clear_channels, const real_vector4d *color, float clear_z, unsigned long clear_stencil)
 {
     if (m_use_floating_point_z_buffer)
-        z = real_constant_pool_one() - z;
+        clear_z = real_constant_pool_one() - clear_z;
     D3DVECTOR4 clear_color;
     clear_color.x = color->i;
     clear_color.y = color->j;
     clear_color.z = color->k;
     clear_color.w = color->l;
-    g_device->ClearF(flags, NULL, &clear_color, z, stencil);
+    g_device->ClearF(clear_channels, NULL, &clear_color, clear_z, clear_stencil);
 }
 
 // @address 0x17d238 ?get_is_tiling_enabled@c_rasterizer@@SA_NXZ
@@ -267,9 +267,9 @@ void c_rasterizer::refresh_tiling_render_targets()
 }
 
 // @address 0x17ec88 ?clear@c_rasterizer@@SAXKKME@Z
-void c_rasterizer::clear(unsigned long flags, unsigned long color, float z, unsigned char stencil)
+void c_rasterizer::clear(unsigned long clear_channels, unsigned long clear_color, float clear_z, unsigned char clear_stencil)
 {
-    if (flags & D3DCLEAR_STENCIL) {
+    if (clear_channels & D3DCLEAR_STENCIL) {
         g_device->SetRenderState(D3DRS_HISTENCILENABLE, FALSE);
         g_device->SetRenderState(D3DRS_HISTENCILWRITEENABLE, TRUE);
         g_device->SetRenderState(D3DRS_HISTENCILREF, 0);
@@ -277,8 +277,8 @@ void c_rasterizer::clear(unsigned long flags, unsigned long color, float z, unsi
         g_device->FlushHiZStencil(D3DFHZS_ASYNCHRONOUS);
     }
     if (m_use_floating_point_z_buffer)
-        z = real_constant_pool_one() - z;
-    g_device->Clear(0, NULL, flags, color, z, 0);
+        clear_z = real_constant_pool_one() - clear_z;
+    g_device->Clear(0, NULL, clear_channels, clear_color, clear_z, 0);
     g_device->SetRenderState(D3DRS_HISTENCILWRITEENABLE, FALSE);
 }
 
@@ -652,19 +652,19 @@ static __forceinline unsigned long rasterizer_xenon_main_byteswap_long(unsigned 
 }
 
 // @address 0x45ee80 rasterizer_dump_display_to_dds
-extern "C" bool rasterizer_dump_display_to_dds(const char *path, bool supersample)
+extern "C" bool rasterizer_dump_display_to_dds(const char *file_name, bool downsample)
 {
     bool success = false;
-    if (path != NULL && c_render_surfaces_interface::initialized())
+    if (file_name != NULL && c_render_surfaces_interface::initialized())
     {
         s_file_reference file;
         union { unsigned long error; unsigned short swapped; } scratch;
         scratch.error = 0;
-        if (file_reference_create_from_path(&file, path, false) && ::file_create(&file) && file_open(&file, 2, &scratch.error))
+        if (file_reference_create_from_path(&file, file_name, false) && ::file_create(&file) && file_open(&file, 2, &scratch.error))
         {
             c_render_surface *render_surface = rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)1);
             D3DTexture *texture = rasterizer_xenon_main_get_d3d_texture(render_surface);
-            long scale = supersample ? 2 : 1;
+            long scale = downsample ? 2 : 1;
             long scale_squared = scale * scale;
             s_rasterizer_screenshot_file_writer screenshot;
             screenshot.writer.m_write_buffer_count = 0;
@@ -841,7 +841,7 @@ extern "C" void rasterizer_setup_targets_dynamic_light(D3DSurface *render_target
 }
 
 // @address 0x465988 render_state_cache_initialize_for_new_structure_bsp
-extern "C" void render_state_cache_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+extern "C" void render_state_cache_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     g_command_buffer_cache.reset();
 }

@@ -113,7 +113,7 @@ extern "C" void gui_screen_campaign_select_difficulty_check_blocked(bool *blocke
 }
 
 // @address 0x4db4f0 ?difficulty_chosen_immediate@c_gui_screen_campaign_select_difficulty@@AAAXW4e_controller_index@@@Z
-void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_controller_index controller)
+void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_controller_index controller_index)
 {
     c_gui_data *data = find_data(626, 0);
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, 626);
@@ -123,10 +123,10 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
             s_gui_game_setup_storage setup;
             s_gui_game_setup_storage::s_campaign_settings &campaign_settings = setup.campaign;
             long difficulty = item->m_difficulty;
-            c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
+            c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
             if (profile && difficulty >= 0)
                 profile->set_campaign_difficulty((e_campaign_difficulty_level)difficulty, true);
-            switch (m_mode) {
+            switch (m_campaign_setup_mode) {
             case 0:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
                 campaign_settings.difficulty = difficulty;
@@ -135,7 +135,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
                 if (user_interface_networking_enter_pregame_location(0))
-                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller);
+                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index);
                 break;
             case 1:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
@@ -145,10 +145,10 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
                 if (user_interface_networking_enter_pregame_location(0))
-                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller);
+                    GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_START_GAME_WHEN_READY(controller_index);
                 break;
             case 2:
-                g_gui_pregame_setup_manager.set_selected_item(controller, (c_gui_selected_item const *)item, false, -1);
+                g_gui_pregame_setup_manager.set_selected_item(controller_index, (c_gui_selected_item const *)item, false, -1);
                 transition_out_with_transition_type(0, _screen_transition_normal);
                 break;
             }
@@ -187,12 +187,12 @@ bool c_gui_screen_campaign_select_difficulty::handle_dialog_result(const c_dialo
 
 // @address 0x4db700 ?handle_list_item_chosen@c_gui_screen_campaign_select_difficulty@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_campaign_select_difficulty::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool choice_handled = false;
     if (list_name == _string_id_difficulty)
     {
-        bool show_overwrite_dialog = (long)m_mode == 2
+        bool show_overwrite_dialog = (long)m_campaign_setup_mode == 2
             && user_interface_squad_exists()
             && user_interface_networking_has_matching_saved_game(message->get_controller());
         if (show_overwrite_dialog != 0)

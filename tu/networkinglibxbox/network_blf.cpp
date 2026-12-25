@@ -70,12 +70,12 @@ s_blf_chunk_content_header::s_blf_chunk_content_header()
 #pragma pack(pop)
 
 
-bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, bool *out_byte_swap, long *out_file_size)
+bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, bool *out_must_byte_swap, long *out_chunk_size)
 {
     bool result = false;
     const s_blf_chunk_start_of_file *start_of_file = (const s_blf_chunk_start_of_file *)buffer;
-    if (out_file_size)
-        *out_file_size = 0;
+    if (out_chunk_size)
+        *out_chunk_size = 0;
     if (buffer_count >= sizeof(s_blf_chunk_start_of_file))
     {
         do
@@ -88,16 +88,16 @@ bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, boo
                 chunk_type = start_of_file->header.chunk_type;
                 chunk_size = start_of_file->header.chunk_size;
                 major_version = start_of_file->header.version_major;
-                if (out_byte_swap)
-                    *out_byte_swap = false;
+                if (out_must_byte_swap)
+                    *out_must_byte_swap = false;
             }
             else if ((unsigned short)network_blf_byte_swap_word((unsigned short)start_of_file->byte_order_mark) == 0xfffe)
             {
                 chunk_type = byte_swap_long(start_of_file->header.chunk_type);
                 chunk_size = byte_swap_long(start_of_file->header.chunk_size);
                 major_version = network_blf_byte_swap_word(start_of_file->header.version_major);
-                if (out_byte_swap)
-                    *out_byte_swap = true;
+                if (out_must_byte_swap)
+                    *out_must_byte_swap = true;
             }
             else
             {
@@ -105,8 +105,8 @@ bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, boo
             }
             if (chunk_type == '_blf' && major_version == 1 && chunk_size >= sizeof(s_blf_chunk_start_of_file))
             {
-                if (out_file_size)
-                    *out_file_size = chunk_size;
+                if (out_chunk_size)
+                    *out_chunk_size = chunk_size;
                 result = true;
             }
         } while (false);
@@ -114,34 +114,34 @@ bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, boo
     return result;
 }
 
-bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type, short major_version,
-    long *out_chunk_size, const char **out_chunk_buffer, long *out_chunk_buffer_size, short *out_minor_version, bool *out_eof_found)
+bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, bool must_byte_swap, long desired_chunk_type, short desired_version_major,
+    long *out_chunk_size, const char **found_chunk_data, long *out_found_chunk_data_size, short *out_version_minor, bool *out_eof_found)
 {
     bool result = false;
     *out_chunk_size = 0;
-    if (out_chunk_buffer)
-        *out_chunk_buffer = 0;
-    if (out_chunk_buffer_size)
-        *out_chunk_buffer_size = 0;
+    if (found_chunk_data)
+        *found_chunk_data = 0;
+    if (out_found_chunk_data_size)
+        *out_found_chunk_data_size = 0;
     if (out_eof_found)
         *out_eof_found = false;
     if (buffer_count >= sizeof(s_blf_header))
     {
         const s_blf_header *source = (const s_blf_header *)buffer;
         s_blf_header header;
-        header.chunk_type = byte_swap ? byte_swap_long(source->chunk_type) : source->chunk_type;
-        header.chunk_size = byte_swap ? byte_swap_long(source->chunk_size) : source->chunk_size;
-        header.version_major = byte_swap ? network_blf_byte_swap_word(source->version_major) : source->version_major;
-        header.version_minor = byte_swap ? network_blf_byte_swap_word(source->version_minor) : source->version_minor;
+        header.chunk_type = must_byte_swap ? byte_swap_long(source->chunk_type) : source->chunk_type;
+        header.chunk_size = must_byte_swap ? byte_swap_long(source->chunk_size) : source->chunk_size;
+        header.version_major = must_byte_swap ? network_blf_byte_swap_word(source->version_major) : source->version_major;
+        header.version_minor = must_byte_swap ? network_blf_byte_swap_word(source->version_minor) : source->version_minor;
         if (header.chunk_size >= sizeof(s_blf_header) && header.chunk_size <= buffer_count && header.version_major >= 0 && header.version_minor >= 0)
         {
             *out_chunk_size = header.chunk_size;
-            if (header.chunk_type == chunk_type && header.version_major == major_version)
+            if (header.chunk_type == desired_chunk_type && header.version_major == desired_version_major)
             {
-                if (out_chunk_buffer)
-                    *out_chunk_buffer = buffer + sizeof(s_blf_header);
-                if (out_chunk_buffer_size)
-                    *out_chunk_buffer_size = header.chunk_size - sizeof(s_blf_header);
+                if (found_chunk_data)
+                    *found_chunk_data = buffer + sizeof(s_blf_header);
+                if (out_found_chunk_data_size)
+                    *out_found_chunk_data_size = header.chunk_size - sizeof(s_blf_header);
                 result = true;
                 if (header.chunk_type == '_eof' && header.chunk_size >= sizeof(s_blf_chunk_end_of_file) &&
                     buffer_count >= sizeof(s_blf_chunk_end_of_file) && out_eof_found)
@@ -168,8 +168,8 @@ bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, boo
 
 
 
-bool network_blf_find_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type, short major_version,
-    long *out_chunk_size, const char **out_chunk_buffer, long *out_chunk_buffer_size, short *out_minor_version, bool *out_eof_found)
+bool network_blf_find_chunk(const char *buffer, long buffer_count, bool must_byte_swap, long desired_chunk_type, short desired_version_major,
+    long *out_chunk_size, const char **found_chunk_data, long *out_found_chunk_data_size, short *out_version_minor, bool *out_eof_found)
 {
     bool found;
     do
@@ -178,11 +178,11 @@ bool network_blf_find_chunk(const char *buffer, long buffer_count, bool byte_swa
         long chunk_size = 0;
         bool eof_found = false;
         bool read_ok = network_blf_read_for_known_chunk(
-            buffer, buffer_count, byte_swap, chunk_type, major_version, &chunk_size, &chunk_buffer, 0, 0, &eof_found);
+            buffer, buffer_count, must_byte_swap, desired_chunk_type, desired_version_major, &chunk_size, &chunk_buffer, 0, 0, &eof_found);
         if (out_chunk_size)
             *out_chunk_size = chunk_size;
-        if (out_chunk_buffer)
-            *out_chunk_buffer = chunk_buffer;
+        if (found_chunk_data)
+            *found_chunk_data = chunk_buffer;
         if (out_eof_found)
             *out_eof_found = eof_found;
         found = chunk_buffer != 0 && chunk_size > 0;
@@ -195,16 +195,16 @@ bool network_blf_find_chunk(const char *buffer, long buffer_count, bool byte_swa
 }
 
 bool network_blf_verify_end_of_file(
-    const char *buffer, long buffer_count, bool byte_swap, const char *chunk, e_blf_file_authentication_type authentication_type)
+    const char *buffer, long buffer_count, bool must_byte_swap, const char *eof_chunk_buffer, e_blf_file_authentication_type expected_authentication_type)
 {
     bool result = false;
-    const s_blf_chunk_end_of_file_with_rsa *end_of_file = (const s_blf_chunk_end_of_file_with_rsa *)chunk;
+    const s_blf_chunk_end_of_file_with_rsa *end_of_file = (const s_blf_chunk_end_of_file_with_rsa *)eof_chunk_buffer;
     long total_file_size;
-    if (byte_swap)
+    if (must_byte_swap)
         total_file_size = byte_swap_long(end_of_file->total_file_size);
     else
         total_file_size = end_of_file->total_file_size;
-    if (authentication_type == end_of_file->authentication_type)
+    if (expected_authentication_type == end_of_file->authentication_type)
     {
         switch (end_of_file->authentication_type)
         {
@@ -219,7 +219,7 @@ bool network_blf_verify_end_of_file(
                 {
                     unsigned long crc = crc_checksum_buffer(0xffffffff, buffer, chunk_offset);
                     unsigned long stored_crc = *(const unsigned long *)end_of_file->signature;
-                    if (byte_swap)
+                    if (must_byte_swap)
                         stored_crc = byte_swap_long(stored_crc);
                     if (stored_crc == crc)
                         result = true;
@@ -263,8 +263,8 @@ bool network_blf_verify_end_of_file(
     return result;
 }
 
-void *network_blf_buffer_reader_find_chunk(const char *buffer, unsigned long size, long chunk_type, short major_version,
-    e_blf_file_authentication_type authentication_type, unsigned long *out_size)
+void *network_blf_buffer_reader_find_chunk(const char *buffer, unsigned long buffer_count, long desired_chunk_type, short desired_version_major,
+    e_blf_file_authentication_type authentication_type, unsigned long *out_data_length)
 {
     const char *chunk = 0;
     bool byte_swap;
@@ -274,37 +274,37 @@ void *network_blf_buffer_reader_find_chunk(const char *buffer, unsigned long siz
     bool eof_found;
     bool valid = false;
     void *result = 0;
-    if (out_size)
-        *out_size = 0;
-    if (size >= 77)
+    if (out_data_length)
+        *out_data_length = 0;
+    if (buffer_count >= 77)
     {
         offset = 0;
-        if (network_blf_verify_start_of_file(buffer, size, &byte_swap, &offset))
+        if (network_blf_verify_start_of_file(buffer, buffer_count, &byte_swap, &offset))
         {
             chunk = buffer + offset;
             found = 0;
             eof_found = false;
             if (network_blf_read_for_known_chunk(
-                    chunk, buffer - chunk + size, byte_swap, chunk_type, major_version, &offset, &found, &found_size, 0, &eof_found))
+                    chunk, buffer - chunk + buffer_count, byte_swap, desired_chunk_type, desired_version_major, &offset, &found, &found_size, 0, &eof_found))
             {
                 do
                 {
                     if (found)
                     {
                         result = (void *)found;
-                        if (out_size)
-                            *out_size = found_size;
+                        if (out_data_length)
+                            *out_data_length = found_size;
                     }
                     if (eof_found)
                     {
-                        if (network_blf_verify_end_of_file(buffer, size, byte_swap, chunk, authentication_type))
+                        if (network_blf_verify_end_of_file(buffer, buffer_count, byte_swap, chunk, authentication_type))
                             valid = true;
                         break;
                     }
                     chunk += offset;
                 }
                 while (network_blf_read_for_known_chunk(
-                    chunk, buffer - chunk + size, byte_swap, chunk_type, major_version, &offset, &found, &found_size, 0, &eof_found))
+                    chunk, buffer - chunk + buffer_count, byte_swap, desired_chunk_type, desired_version_major, &offset, &found, &found_size, 0, &eof_found))
                     ;
             }
         }

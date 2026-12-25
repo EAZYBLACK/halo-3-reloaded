@@ -51,11 +51,11 @@ extern "C" void progress_new(const char *description)
     }
 }
 
-extern "C" long progress_update_with_description(long current, long total, const char *description)
+extern "C" long progress_update_with_description(long current_amount, long total_amount, const char *optional_description)
 {
     unsigned long now = GetTickCount();
-    __int64 numerator = MIN(MAX(current, 0), total);
-    __int64 denominator = MAX(total, 1);
+    __int64 numerator = MIN(MAX(current_amount, 0), total_amount);
+    __int64 denominator = MAX(total_amount, 1);
     long percentage = (long)(numerator * 100 / denominator);
     if (progress_globals.currently_valid)
     {

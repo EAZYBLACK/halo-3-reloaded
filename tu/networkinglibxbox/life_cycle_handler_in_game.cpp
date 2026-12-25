@@ -261,9 +261,9 @@ void c_life_cycle_state_handler_in_game::update()
 }
 
 // @address 0x3fa670 life_cycle_state_handler_in_game_update_simulation_aborted
-extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_network_session *session, bool *error_posted, unsigned long *start_time) {
+extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_network_session *session, bool *handled_simulation_abort, unsigned long *simulation_aborted_timestamp) {
     bool result = true;
-    if (!*error_posted) {
+    if (!*handled_simulation_abort) {
         switch (g_simulation_globals.simulation_aborted_reason) {
         case 6:
             if (game_in_progress() && game_is_playback() && !game_is_film_playback_active())
@@ -288,7 +288,7 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
                         0x2005b, (wchar_t const *)(0), (wchar_t const *)(0), k_any_controller, false, true);
             break;
         }
-        *error_posted = true;
+        *handled_simulation_abort = true;
     }
     if (!gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x20059, 0) &&
         !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x2005a, 0) &&
@@ -296,11 +296,11 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
         gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x20033, 0);
     }
     long elapsed;
-    if (*start_time == ~0u) {
-        *start_time = life_cycle_in_game_network_time_get();
+    if (*simulation_aborted_timestamp == ~0u) {
+        *simulation_aborted_timestamp = life_cycle_in_game_network_time_get();
         elapsed = 0;
     } else {
-        elapsed = life_cycle_in_game_network_time_since(*start_time);
+        elapsed = life_cycle_in_game_network_time_since(*simulation_aborted_timestamp);
     }
     if (session->is_host()) {
         if (elapsed > g_network_configuration.simulation_aborted_host_delay_ms) result = false;

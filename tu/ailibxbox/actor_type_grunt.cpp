@@ -101,22 +101,22 @@ void behavior_scared_by_leader_control(long actor_index, c_behavior_state *behav
     }
 }
 
-void behavior_scared_by_leader_flush_actor(long actor_index, c_behavior_state *behavior_state, long flushed_actor_index)
+void behavior_scared_by_leader_flush_actor(long actor_index, c_behavior_state *behavior_state, long deleted_actor_index)
 {
     c_joint_behavior_data *joint_data = (c_joint_behavior_data *)behavior_state;
     joint_state_datum *leader_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_data->jindex);
-    if (leader_state->scared_actor_index == flushed_actor_index || leader_state->leader_actor_index == flushed_actor_index) {
+    if (leader_state->scared_actor_index == deleted_actor_index || leader_state->leader_actor_index == deleted_actor_index) {
         leader_state->scared_actor_index = -1;
         leader_state->leader_actor_index = -1;
     }
 }
 
 // 0x575878
-short behavior_scared_by_leader_select_actors(long actor_index, long joint_index, c_behavior_state *behavior_state)
+short behavior_scared_by_leader_select_actors(long actor_index, long jindex, c_behavior_state *behavior_state)
 {
     short invited_count = 0;
-    joint_state_datum *leader_state = datum_get<joint_state_datum>(tls_joint_state_data(), joint_index);
-    if (invite_actor(actor_index, leader_state->leader_actor_index, joint_index, 3, 1.0f))
+    joint_state_datum *leader_state = datum_get<joint_state_datum>(tls_joint_state_data(), jindex);
+    if (invite_actor(actor_index, leader_state->leader_actor_index, jindex, 3, 1.0f))
         invited_count++;
     return invited_count;
 }
@@ -136,8 +136,8 @@ bool behavior_scared_by_leader_perform(long actor_index, c_behavior_state *behav
                     actor_datum *leader = (actor_datum *)datum_try_and_get(tls_actor_data(), second_leader);
                     if (leader != 0) {
                         c_destination_orders orders;
-                        memset(&orders.action.m_alignment, 0, sizeof(orders.action.m_alignment));
-                        memset(&orders.action, 0, sizeof(orders.action));
+                        memset(&orders.m_destination_action.m_alignment, 0, sizeof(orders.m_destination_action.m_alignment));
+                        memset(&orders.m_destination_action, 0, sizeof(orders.m_destination_action));
                         memset(&orders, 0, sizeof(orders));
                         actor_find_pathfinding_location(second_leader);
                         orders.to_point(&leader->pathfinding_point, &leader->sector_ref);

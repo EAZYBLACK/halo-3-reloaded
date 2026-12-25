@@ -48,12 +48,12 @@ public:
     static void initialize_for_map();
     static void dispose_from_map();
     static __forceinline void dispose_from_game();
-    static c_contrail_gpu *get(long index);
+    static c_contrail_gpu *get(long datum_index);
     static __forceinline long create(long owner);
     static void spawn_all();
     static void frame_advance_all(float delta_time);
     void render(const c_contrail_states *contrail_states) const;
-    void queue_profile(unsigned long queue_context, const c_contrail_profile *profile, bool temporary);
+    void queue_profile(unsigned long priority, const c_contrail_profile *profile, bool temporary);
     struct s_row {
         short identifier;
         long prev;
@@ -71,7 +71,7 @@ private:
     template<typename ConstantList> void set_shader_strip(const s_gpu_constant_table<ConstantList> *table) const;
     template<typename ConstantList> void set_shader_state(const s_gpu_constant_table<ConstantList> *table, const c_contrail_states *contrail_states) const;
     template<typename ConstantList> void set_shader_functions(const s_gpu_constant_table<ConstantList> *table) const;
-    unsigned long allocate_profile(unsigned long allocation, const c_contrail_profile *profile);
+    unsigned long allocate_profile(unsigned long priority, const c_contrail_profile *profile);
     friend void contrail_gpu_frame_advance(void *, float, void *);
     __forceinline bool get_prev_profile_temporary() const { return (flags & 1) != 0; }
     long identifier;

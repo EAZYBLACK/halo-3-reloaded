@@ -11,7 +11,7 @@ class c_synchronized_long;
 
 // Task submission, defined in gui_custom_bitmap_storage.cpp.
 long async_task_add_ex(e_async_priority priority, s_async_task *task, e_async_category category,
-    e_async_completion (*work_callback)(s_async_task *), c_synchronized_long *done, bool block);
+    e_async_completion (*work_callback)(s_async_task *), c_synchronized_long *done, bool block_if_task_list_is_full);
 
 void async_idle();
 void async_initialize(void);
@@ -25,6 +25,6 @@ void async_work_function(void);
 class c_synchronized_long;
 
 bool simple_yield_function(c_synchronized_long *completion_flag);
-bool async_task_change_priority(long task_id, e_async_priority priority);
+bool async_task_change_priority(long task_id, e_async_priority new_priority);
 
 #endif // CSERIES_ASYNC_H

@@ -40,7 +40,7 @@ class c_rasterizer_vertex_buffer_factory_interface
 {
 public:
     static void *write_lock(c_rasterizer_vertex_buffer *buffer);
-    static const void *read_lock(c_rasterizer_vertex_buffer *buffer, bool read_only);
+    static const void *read_lock(c_rasterizer_vertex_buffer *buffer, bool manually_flush);
     static bool unlock(c_rasterizer_vertex_buffer *buffer);
 };
 

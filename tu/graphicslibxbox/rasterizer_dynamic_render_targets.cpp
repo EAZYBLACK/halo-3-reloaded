@@ -154,19 +154,19 @@ void c_dynamic_render_targets::initialize() {
 }
 
 // @address 0x47ec10 ?allocate_target@c_dynamic_render_targets@@SAJW4e_render_target_type@@JJJJPAD@Z
-long c_dynamic_render_targets::allocate_target(e_render_target_type target_type, long width, long height, long old_index, long reference, char *name)
+long c_dynamic_render_targets::allocate_target(e_render_target_type target_type, long width, long height, long target_handle, long frame_index, char *name)
 {
     (void)name;
     long req_w = width > 0 ? width : 384;
     long req_h = height > 0 ? height : 384;
-    if (old_index != -1) {
+    if (target_handle != -1) {
         if (req_w != g_dynamic_render_target_width || req_h != g_dynamic_render_target_height ||
             !g_rasterizer_accumulation_texture.valid() || !g_rasterizer_albedo_texture.valid() || !g_rasterizer_normal_texture.valid())
             rasterizer_dynamic_render_targets_allocate_for_size(req_w, req_h);
-        s_dynamic_render_target *existing = get_target(old_index);
+        s_dynamic_render_target *existing = get_target(target_handle);
         if (existing)
-            existing->frame_allocated = reference;
-        return old_index;
+            existing->frame_allocated = frame_index;
+        return target_handle;
     }
     long target_index = -1;
     bool available = target_type == _dynamic_render_target_type_code || (c_dynamic_render_targets::allocated_flags & (1 << target_type)) == 0;
@@ -181,7 +181,7 @@ long c_dynamic_render_targets::allocate_target(e_render_target_type target_type,
         if (target_index != -1) {
             s_dynamic_render_target *target = &((s_dynamic_render_target *)targets->data)[(unsigned short)target_index];
             target->target_type = target_type;
-            target->frame_allocated = reference;
+            target->frame_allocated = frame_index;
             target->accumulation_texture = g_rasterizer_accumulation_texture;
             target->albedo_texture = g_rasterizer_albedo_texture;
             target->normal_texture = g_rasterizer_normal_texture;

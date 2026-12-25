@@ -104,21 +104,21 @@ static __forceinline c_game_variant *game_engine_spawn_influencer_multiplayer_ge
 }
 
 // @address 0x21a788 game_engine_get_damage_multiplier
-extern "C" float game_engine_get_damage_multiplier(long a, long b)
+extern "C" float game_engine_get_damage_multiplier(long attacker_player_index, long defender_player_index)
 {
     float result = 1.0f;
-    if (current_game_engine_entry() && a != b)
+    if (current_game_engine_entry() && attacker_player_index != defender_player_index)
     {
         c_game_variant *mp = game_engine_spawn_influencer_multiplayer_get();
-        if (a != -1)
+        if (attacker_player_index != -1)
         {
-            player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), a);
+            player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), attacker_player_index);
             if (player)
             {
                 if ((mp->social_options_flags & 1) != 0 ||
-                    b == -1 ||
+                    defender_player_index == -1 ||
                     ::game_engine_team_is_enemy((e_game_team)player->configuration.host.team,
-                    (e_game_team)datum_get((player_datum *)tls_player_data()->data, b)->configuration.host.team))
+                    (e_game_team)datum_get((player_datum *)tls_player_data()->data, defender_player_index)->configuration.host.team))
                 {
                     result = player->player_traits.get_weapons_traits()->get_damage_modifier_percentage();
                 }
@@ -174,22 +174,22 @@ static __forceinline bool game_engine_spawn_influencer_game_options_valid()
 }
 
 // @address 0x28cfa0 ?game_engine_spawn_influencers_build_collection_for_player@@YAXJPAUs_dynamic_spawn_influencer_collection@@@Z
-void game_engine_spawn_influencers_build_collection_for_player(long player_index, s_dynamic_spawn_influencer_collection *collection)
+void game_engine_spawn_influencers_build_collection_for_player(long player_index, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     player_datum *player = (player_datum *)(tls_player_data()->data + (player_index & 0xffff) * sizeof(player_datum));
-    collection->absolute_player_index = (short)player_index;
-    collection->count = 0;
-    game_engine_spawn_influencers_add_user_placed_influence(player_index, collection);
+    spawn_influencer_collection->absolute_player_index = (short)player_index;
+    spawn_influencer_collection->count = 0;
+    game_engine_spawn_influencers_add_user_placed_influence(player_index, spawn_influencer_collection);
     if (game_engine_spawn_influencer_current_engine_inline())
-        game_engine_spawn_influence_add_netgame_goal_object_influence(player_index, collection);
-    game_engine_spawn_influencers_add_enemy_forbid_influence(player_index, player, collection);
-    game_engine_spawn_influencers_add_enemy_bias_influence(player_index, player, collection);
-    game_engine_spawn_influencers_add_ally_bias(player_index, player, collection);
-    game_engine_spawn_influencers_add_dead_teammate_influence(player_index, player, collection);
-    game_engine_spawn_influencers_add_weapon_influence(player_index, player, collection);
-    game_engine_spawn_influencers_add_vehicle_influence(player, collection);
-    game_engine_spawn_influence_add_projectile_influence(player, collection);
-    game_engine_spawn_influence_add_equipment_influence(player, collection);
+        game_engine_spawn_influence_add_netgame_goal_object_influence(player_index, spawn_influencer_collection);
+    game_engine_spawn_influencers_add_enemy_forbid_influence(player_index, player, spawn_influencer_collection);
+    game_engine_spawn_influencers_add_enemy_bias_influence(player_index, player, spawn_influencer_collection);
+    game_engine_spawn_influencers_add_ally_bias(player_index, player, spawn_influencer_collection);
+    game_engine_spawn_influencers_add_dead_teammate_influence(player_index, player, spawn_influencer_collection);
+    game_engine_spawn_influencers_add_weapon_influence(player_index, player, spawn_influencer_collection);
+    game_engine_spawn_influencers_add_vehicle_influence(player, spawn_influencer_collection);
+    game_engine_spawn_influence_add_projectile_influence(player, spawn_influencer_collection);
+    game_engine_spawn_influence_add_equipment_influence(player, spawn_influencer_collection);
 }
 
 
@@ -209,10 +209,10 @@ static __forceinline void game_engine_spawn_influencer_distance_weight(const s_d
 
 // @address 0x28d1b8 game_engine_spawn_influencer_test_point
 // match: 0x28d1b8: pointer __restrict qualifier prevents alias reload
-extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *point, const s_dynamic_spawn_influencer *influencer, float *__restrict weight)
+extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *point, const s_dynamic_spawn_influencer *influencer, float *__restrict out_percentage_of_nominal_weight)
 {
     bool result;
-    *weight = 0.0f;
+    *out_percentage_of_nominal_weight = 0.0f;
     switch (influencer->shape)
     {
     case 0:
@@ -222,14 +222,14 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
                 influencer->inner_radius > influencer->outer_radius ? influencer->inner_radius : influencer->outer_radius,
                 influencer->height, (float *)(&distance));
             if (result)
-                game_engine_spawn_influencer_distance_weight(influencer, distance, weight);
+                game_engine_spawn_influencer_distance_weight(influencer, distance, out_percentage_of_nominal_weight);
         }
         break;
     case 1:
         result = ::collision_point_in_pill(point, &influencer->transform,
             influencer->inner_radius, influencer->outer_radius, (float *)(0));
         if (result)
-            *weight = 1.0f;
+            *out_percentage_of_nominal_weight = 1.0f;
         break;
     case 2:
         {
@@ -242,44 +242,44 @@ extern "C" bool game_engine_spawn_influencer_test_point(const real_point3d *poin
                 influencer->inner_radius > influencer->outer_radius ? influencer->inner_radius : influencer->outer_radius,
                 influencer->height, (float *)(&distance), (float *)(0));
             if (result)
-                game_engine_spawn_influencer_distance_weight(influencer, distance, weight);
+                game_engine_spawn_influencer_distance_weight(influencer, distance, out_percentage_of_nominal_weight);
         }
         break;
     case 3:
         result = ::collision_point_in_box(point, &influencer->transform,
             influencer->inner_radius, influencer->outer_radius, influencer->height);
         if (result)
-            *weight = 1.0f;
+            *out_percentage_of_nominal_weight = 1.0f;
         break;
     case 4:
         result = ::collision_point_in_sphere(
             point, &influencer->transform.position, influencer->inner_radius);
         if (result)
-            *weight = 1.0f;
+            *out_percentage_of_nominal_weight = 1.0f;
         break;
     default:
         // match: 0x28d1b8: unreachable hint omits dead branch check
         __assume(0);
     }
-    *weight = (*weight > 0.0f ? *weight : 0.0f) < 1.0f ? (*weight > 0.0f ? *weight : 0.0f) : 1.0f;
+    *out_percentage_of_nominal_weight = (*out_percentage_of_nominal_weight > 0.0f ? *out_percentage_of_nominal_weight : 0.0f) < 1.0f ? (*out_percentage_of_nominal_weight > 0.0f ? *out_percentage_of_nominal_weight : 0.0f) : 1.0f;
     return result;
 }
 
 const float k_real_max = 3.4028234663852886e+38f;
 const float k_real_min = -3.4028234663852886e+38f;
 // @address 0x28d3d0 game_engine_calculate_cumulative_spawn_location_weight
-extern "C" float game_engine_calculate_cumulative_spawn_location_weight(const real_point3d *point, bool enabled, bool unbounded, float initial,
-    float adjustment, const s_dynamic_spawn_influencer_collection *collection)
+extern "C" float game_engine_calculate_cumulative_spawn_location_weight(const real_point3d *spawn_point, bool spawn_is_initial_player_spawn, bool spawn_point_is_initial_spawn_point_type, float natural_spawn_point_weight,
+    float randomness, const s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
-    float total = initial + adjustment;
-    for (long i = 0; i < collection->count; i++)
+    float total = natural_spawn_point_weight + randomness;
+    for (long i = 0; i < spawn_influencer_collection->count; i++)
     {
-        const s_dynamic_spawn_influencer *influencer = &collection->influencers[i];
+        const s_dynamic_spawn_influencer *influencer = &spawn_influencer_collection->influencers[i];
         float factor;
-        if (game_engine_spawn_influencer_test_point(point, influencer, &factor))
+        if (game_engine_spawn_influencer_test_point(spawn_point, influencer, &factor))
         {
             total += influencer->raw_weight * factor;
-            if (!enabled || !unbounded)
+            if (!spawn_is_initial_player_spawn || !spawn_point_is_initial_spawn_point_type)
             {
                 float minimum;
                 long type = influencer->type;
@@ -392,16 +392,16 @@ static __forceinline const s_player_spawn_influence *game_engine_spawn_influence
 struct s_netgame_goal_spawn_influence;
 
 // @address 0x28d508 ?game_engine_spawn_influencer_build@@YA_NW4e_dynamic_spawn_influencer_type@@JPAUs_dynamic_spawn_influencer@@PAM@Z
-bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, long object_index, s_dynamic_spawn_influencer *influencer, float *duration)
+bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, long object_index, s_dynamic_spawn_influencer *out_influencer, float *out_duration_seconds)
 {
     bool result = false;
-    memset(influencer, 0, sizeof(*influencer));
-    influencer->type = (unsigned char)type;
-    influencer->team_designator = 8;
+    memset(out_influencer, 0, sizeof(*out_influencer));
+    out_influencer->type = (unsigned char)type;
+    out_influencer->team_designator = 8;
     if (object_index != NONE)
-        object_get_world_matrix(object_index, &influencer->transform);
+        object_get_world_matrix(object_index, &out_influencer->transform);
     else
-        memcpy(&influencer->transform, &k_real_math_identity_matrix_storage, sizeof(real_matrix4x3));
+        memcpy(&out_influencer->transform, &k_real_math_identity_matrix_storage, sizeof(real_matrix4x3));
 
     real_matrix4x3 matrix;
     switch (type)
@@ -410,58 +410,58 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_player_influence<0, &s_multiplayer_constants::ally_bias_influence>();
             if (influence)
-                result = game_engine_build_player_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _dynamic_spawn_influencer_type_enemy_bias:
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_player_influence<1, &s_multiplayer_constants::enemy_bias_influence>();
             if (influence)
-                result = game_engine_build_player_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _dynamic_spawn_influencer_type_ally_bias:
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_player_influence<2, &s_multiplayer_constants::vehicle_spawn_influencers>();
             if (influence)
-                result = game_engine_build_player_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_selected_ally_bias:
         {
             const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_player_influence<3, &s_multiplayer_constants::projectile_spawn_influencers>();
             if (influence)
-                result = game_engine_build_player_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _dynamic_spawn_influencer_type_dead_teammate:
         {
-            const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_dead_teammate_influence(duration);
+            const s_player_spawn_influence *influence = game_engine_spawn_influencer_get_dead_teammate_influence(out_duration_seconds);
             if (influence)
-                result = game_engine_build_player_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_player_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _dynamic_spawn_influencer_type_respawn_zone:
-        result = game_engine_build_respawn_zone_influencer(object_index, influencer);
+        result = game_engine_build_respawn_zone_influencer(object_index, out_influencer);
         break;
     case _dynamic_spawn_influencer_type_weapon:
-        result = game_engine_build_weapon_spawn_influencer(object_index, influencer);
+        result = game_engine_build_weapon_spawn_influencer(object_index, out_influencer);
         break;
     case _dynamic_spawn_influencer_type_vehicle:
-        result = game_engine_build_vehicle_spawn_influencer(object_index, influencer);
+        result = game_engine_build_vehicle_spawn_influencer(object_index, out_influencer);
         break;
     case _dynamic_spawn_influencer_type_projectile:
-        result = game_engine_build_projectile_spawn_influencer(object_index, influencer);
+        result = game_engine_build_projectile_spawn_influencer(object_index, out_influencer);
         break;
     case _dynamic_spawn_influencer_type_equipment:
-        result = game_engine_build_equipment_spawn_influencer(object_index, influencer);
+        result = game_engine_build_equipment_spawn_influencer(object_index, out_influencer);
         break;
     case _spawn_influencer_type_koth_hill:
         {
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[0], netgame_goal_influences[0]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_oddball:
@@ -469,7 +469,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[1], netgame_goal_influences[1]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_ctf_flag_away:
@@ -477,7 +477,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[2], netgame_goal_influences[2]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_territory_ally:
@@ -485,7 +485,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[3], netgame_goal_influences[3]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_territory_enemy:
@@ -493,7 +493,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[4], netgame_goal_influences[4]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_infection_safe_zone_human:
@@ -501,7 +501,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[5], netgame_goal_influences[5]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_infection_safe_zone_zombie:
@@ -509,7 +509,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[6], netgame_goal_influences[6]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     case _spawn_influencer_type_vip:
@@ -517,7 +517,7 @@ bool game_engine_spawn_influencer_build(e_dynamic_spawn_influencer_type type, lo
             const s_netgame_goal_spawn_influence *influence = 0;
             SPAWN_INFLUENCER_PICK(map->netgame_goal_influences[7], netgame_goal_influences[7]);
             if (influence)
-                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, influencer);
+                result = game_engine_build_netgame_goal_spawn_influencer(influence, &matrix, out_influencer);
             break;
         }
     default:
@@ -562,10 +562,10 @@ static __forceinline bool game_engine_spawn_influencer_flag_is_away(e_game_team 
 // have identical bodies; the linker folded them (ICF), so they share one address here
 // @address 0x28dc68 ?game_engine_build_player_spawn_influencer@@YA_NPBUs_player_spawn_influence@@PBUreal_matrix4x3@@PAUs_dynamic_spawn_influencer@@@Z
 bool game_engine_build_player_spawn_influencer(
-    struct s_player_spawn_influence const *influence, struct real_matrix4x3 const *matrix, struct s_dynamic_spawn_influencer *out)
+    struct s_player_spawn_influence const *source_influencer, struct real_matrix4x3 const *matrix, struct s_dynamic_spawn_influencer *out_influencer)
 {
-    float height = fabs(influence->lower_height) + influence->upper_height;
-    float offset = influence->upper_height - height * 0.5f;
+    float height = fabs(source_influencer->lower_height) + source_influencer->upper_height;
+    float offset = source_influencer->upper_height - height * 0.5f;
     bool result = true;
     if (fabs(offset) > 0.0001f)
     {
@@ -573,16 +573,16 @@ bool game_engine_build_player_spawn_influencer(
         point.x = 0.0f;
         point.y = 0.0f;
         point.z = offset;
-        matrix4x3_transform_point(&out->transform, &point, &out->transform.position);
+        matrix4x3_transform_point(&out_influencer->transform, &point, &out_influencer->transform.position);
     }
-    spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.forward, &out->transform.forward);
-    spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.left, &out->transform.left);
-    spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.up, &out->transform.up);
-    out->shape = 0;
-    out->inner_radius = influence->full_weight_radius;
-    out->outer_radius = influence->falloff_radius;
-    out->height = height;
-    out->raw_weight = influence->weight;
+    spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.forward, &out_influencer->transform.forward);
+    spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.left, &out_influencer->transform.left);
+    spawn_influencer_copy_vector3d(&k_real_math_identity_matrix_storage.up, &out_influencer->transform.up);
+    out_influencer->shape = 0;
+    out_influencer->inner_radius = source_influencer->full_weight_radius;
+    out_influencer->outer_radius = source_influencer->falloff_radius;
+    out_influencer->height = height;
+    out_influencer->raw_weight = source_influencer->weight;
     return result;
 }
 
@@ -698,7 +698,7 @@ static __forceinline void game_engine_spawn_influencer_offset_position(real_matr
 }
 
 // @address 0x28e090 ?game_engine_build_projectile_spawn_influencer@@YA_NJPAUs_dynamic_spawn_influencer@@@Z
-bool game_engine_build_projectile_spawn_influencer(long object_index, s_dynamic_spawn_influencer *influencer)
+bool game_engine_build_projectile_spawn_influencer(long object_index, s_dynamic_spawn_influencer *out_influencer)
 {
     real_vector3d velocity;
     const s_projectile_spawn_influence *influence = game_engine_projectile_spawn_influence_try_and_get(object_index, &velocity);
@@ -712,50 +712,50 @@ bool game_engine_build_projectile_spawn_influencer(long object_index, s_dynamic_
             float distance = influence->lead_time_seconds * speed < 0.01f ? 0.01f : influence->lead_time_seconds * speed;
             if (speed > 0.01f)
             {
-                real_point3d position = influencer->transform.position;
+                real_point3d position = out_influencer->transform.position;
                 real_vector3d perpendicular;
                 const real_vector3d *left = perpendicular3d(&velocity, &perpendicular);
-                real_matrix4x3 *transform = &influencer->transform;
+                real_matrix4x3 *transform = &out_influencer->transform;
                 matrix4x3_rotation_from_vectors(transform, left, &velocity);
                 transform->position = position;
-                point_from_line3d(&influencer->transform.position, &velocity, distance * 0.5f, &influencer->transform.position);
+                point_from_line3d(&out_influencer->transform.position, &velocity, distance * 0.5f, &out_influencer->transform.position);
             }
             result = true;
-            influencer->shape = 1;
-            influencer->inner_radius = influence->collision_cylinder_radius;
-            influencer->outer_radius = distance;
-            influencer->raw_weight = influence->weight;
+            out_influencer->shape = 1;
+            out_influencer->inner_radius = influence->collision_cylinder_radius;
+            out_influencer->outer_radius = distance;
+            out_influencer->raw_weight = influence->weight;
         }
     }
     return result;
 }
 // @address 0x28e1a0 ?game_engine_build_equipment_spawn_influencer@@YA_NJPAUs_dynamic_spawn_influencer@@@Z
-bool game_engine_build_equipment_spawn_influencer(long index, struct s_dynamic_spawn_influencer * out)
+bool game_engine_build_equipment_spawn_influencer(long object_index, struct s_dynamic_spawn_influencer * out_influencer)
 {
-    const s_equipment_spawn_influence *inf = game_engine_equipment_spawn_influence_try_and_get(index);
+    const s_equipment_spawn_influence *inf = game_engine_equipment_spawn_influence_try_and_get(object_index);
     bool result = false;
     if (inf)
     {
-        s_multiplayer_object_properties *p = object_try_and_get_multiplayer(index);
+        s_multiplayer_object_properties *p = object_try_and_get_multiplayer(object_index);
         if (p)
         {
             switch (p->shape)
             {
-            case 1: out->shape = 4; out->inner_radius = p->boundary_width_or_radius; out->raw_weight = inf->weight; result = true; break;
+            case 1: out_influencer->shape = 4; out_influencer->inner_radius = p->boundary_width_or_radius; out_influencer->raw_weight = inf->weight; result = true; break;
             case 2:
-            out->shape = 0;
-            out->outer_radius = p->boundary_width_or_radius;
-            out->inner_radius = p->boundary_width_or_radius;
-            out->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
-            out->raw_weight = inf->weight;
+            out_influencer->shape = 0;
+            out_influencer->outer_radius = p->boundary_width_or_radius;
+            out_influencer->inner_radius = p->boundary_width_or_radius;
+            out_influencer->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
+            out_influencer->raw_weight = inf->weight;
             result = true;
             break;
             case 3:
-            out->shape = 3;
-            out->inner_radius = p->boundary_width_or_radius;
-            out->outer_radius = p->boundary_box_length;
-            out->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
-            out->raw_weight = inf->weight;
+            out_influencer->shape = 3;
+            out_influencer->inner_radius = p->boundary_width_or_radius;
+            out_influencer->outer_radius = p->boundary_box_length;
+            out_influencer->height = p->boundary_positive_height + fabsf(p->boundary_negative_height);
+            out_influencer->raw_weight = inf->weight;
             result = true;
             break;
             }
@@ -821,7 +821,7 @@ static __forceinline bool game_engine_spawn_influencer_build_player_influencer(
 }
 
 // @address 0x28e2d0 ?game_engine_spawn_influencers_add_enemy_forbid_influence@@YAXJPBUplayer_datum@@PAUs_dynamic_spawn_influencer_collection@@@Z
-void game_engine_spawn_influencers_add_enemy_forbid_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+void game_engine_spawn_influencers_add_enemy_forbid_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     c_player_in_game_iterator iterator;
     iterator.begin();
@@ -833,10 +833,10 @@ void game_engine_spawn_influencers_add_enemy_forbid_influence(long player_index,
             s_dynamic_spawn_influencer influencer;
             if (game_engine_spawn_influencer_build(_dynamic_spawn_influencer_type_enemy_forbid, other_player->unit_index, &influencer, 0))
             {
-                if ((unsigned short)collection->count < 222)
+                if ((unsigned short)spawn_influencer_collection->count < 222)
                 {
-                    memcpy(&collection->influencers[collection->count], &influencer, sizeof(influencer));
-                    collection->count++;
+                    memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(influencer));
+                    spawn_influencer_collection->count++;
                 }
                 else
                     break;
@@ -846,7 +846,7 @@ void game_engine_spawn_influencers_add_enemy_forbid_influence(long player_index,
 }
 
 // @address 0x28e3b8 ?game_engine_spawn_influencers_add_enemy_bias_influence@@YAXJPBUplayer_datum@@PAUs_dynamic_spawn_influencer_collection@@@Z
-void game_engine_spawn_influencers_add_enemy_bias_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+void game_engine_spawn_influencers_add_enemy_bias_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     c_player_in_game_iterator iterator;
     iterator.begin();
@@ -860,10 +860,10 @@ void game_engine_spawn_influencers_add_enemy_bias_influence(long player_index, c
             bool built = game_engine_spawn_influencer_build_player_influencer(1, iterator.get_datum()->unit_index, &influencer, &duration);
             if (built)
             {
-                if ((unsigned short)collection->count < 222)
+                if ((unsigned short)spawn_influencer_collection->count < 222)
                 {
-                    memcpy(&collection->influencers[collection->count], &influencer, sizeof(influencer));
-                    collection->count++;
+                    memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(influencer));
+                    spawn_influencer_collection->count++;
                 }
                 else
                     break;
@@ -874,7 +874,7 @@ void game_engine_spawn_influencers_add_enemy_bias_influence(long player_index, c
 
 // @address 0x28e538 game_engine_spawn_influencers_add_ally_bias
 extern "C" void game_engine_spawn_influencers_add_ally_bias(
-    long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+    long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     c_player_in_game_iterator iterator;
     iterator.begin();
@@ -891,10 +891,10 @@ extern "C" void game_engine_spawn_influencers_add_ally_bias(
                 long unit_index = other_player->unit_index;
                 if (game_engine_spawn_influencer_build(type, unit_index, &influencer, 0))
                 {
-                    if ((unsigned short)collection->count < 222)
+                    if ((unsigned short)spawn_influencer_collection->count < 222)
                     {
-                        memcpy(&collection->influencers[collection->count], &influencer, sizeof(influencer));
-                        collection->count++;
+                        memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(influencer));
+                        spawn_influencer_collection->count++;
                     }
                     else
                         break;
@@ -905,7 +905,7 @@ extern "C" void game_engine_spawn_influencers_add_ally_bias(
 }
 
 // @address 0x28e640 ?game_engine_spawn_influencers_add_dead_teammate_influence@@YAXJPBUplayer_datum@@PAUs_dynamic_spawn_influencer_collection@@@Z
-void game_engine_spawn_influencers_add_dead_teammate_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+void game_engine_spawn_influencers_add_dead_teammate_influence(long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     s_dynamic_spawn_influencer influencer;
     float duration;
@@ -923,12 +923,12 @@ void game_engine_spawn_influencers_add_dead_teammate_influence(long player_index
             if (datum_try_and_get(tls_player_data(), game_engine_globals->dead_player_records[index].player_index) &&
                 !game_engine_players_are_enemies(player_index, game_engine_globals->dead_player_records[index].player_index))
             {
-                if ((unsigned short)collection->count < 222)
+                if ((unsigned short)spawn_influencer_collection->count < 222)
                 {
                     s_dead_player_info *dead_player = &game_engine_globals->dead_player_records[index];
                     influencer.transform.position = dead_player->location;
-                    memcpy(&collection->influencers[collection->count], &influencer, sizeof(influencer));
-                    collection->count++;
+                    memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(influencer));
+                    spawn_influencer_collection->count++;
                 }
                 else
                     break;
@@ -983,7 +983,7 @@ static __forceinline bool game_engine_spawn_influencer_seat_flag_test(unsigned l
 
 // @address 0x28ea30 game_engine_spawn_influencers_add_weapon_influence
 extern "C" void game_engine_spawn_influencers_add_weapon_influence(
-    long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+    long player_index, const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     c_player_in_game_iterator iterator;
     iterator.begin();
@@ -1037,10 +1037,10 @@ extern "C" void game_engine_spawn_influencers_add_weapon_influence(
         }
         if (found)
         {
-            if ((unsigned short)collection->count < 222)
+            if ((unsigned short)spawn_influencer_collection->count < 222)
             {
-                memcpy(&collection->influencers[collection->count], &influencer, sizeof(influencer));
-                collection->count++;
+                memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(influencer));
+                spawn_influencer_collection->count++;
             }
             else
                 break;
@@ -1049,7 +1049,7 @@ extern "C" void game_engine_spawn_influencers_add_weapon_influence(
 }
 
 // @address 0x28ecd0 game_engine_spawn_influencers_add_vehicle_influence
-extern "C" void game_engine_spawn_influencers_add_vehicle_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+extern "C" void game_engine_spawn_influencers_add_vehicle_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     long count = 0;
     c_object_iterator<object_datum> iterator;
@@ -1059,10 +1059,10 @@ extern "C" void game_engine_spawn_influencers_add_vehicle_influence(const player
         s_dynamic_spawn_influencer influencer;
         if (game_engine_spawn_influencer_build_object_influencer(7, iterator.get_index(), &influencer))
         {
-            if ((unsigned short)collection->count < 222)
+            if ((unsigned short)spawn_influencer_collection->count < 222)
             {
-                memcpy(&collection->influencers[collection->count], &influencer, sizeof(influencer));
-                collection->count++;
+                memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(influencer));
+                spawn_influencer_collection->count++;
                 count++;
             }
             else
@@ -1070,11 +1070,11 @@ extern "C" void game_engine_spawn_influencers_add_vehicle_influence(const player
         }
     }
     // Keep the volatile count read.
-    (void)(collection->count == 222 || count == 16);
+    (void)(spawn_influencer_collection->count == 222 || count == 16);
 }
 
 // @address 0x28ee10 game_engine_spawn_influence_add_projectile_influence
-extern "C" void game_engine_spawn_influence_add_projectile_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+extern "C" void game_engine_spawn_influence_add_projectile_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     long count = 0;
     c_object_iterator<object_datum> iterator;
@@ -1084,10 +1084,10 @@ extern "C" void game_engine_spawn_influence_add_projectile_influence(const playe
         s_dynamic_spawn_influencer influencer;
         if (game_engine_spawn_influencer_build_projectile(iterator.get_index(), &influencer))
         {
-            if ((unsigned short)collection->count < 222)
+            if ((unsigned short)spawn_influencer_collection->count < 222)
             {
-                memcpy(&collection->influencers[collection->count], &influencer, sizeof(influencer));
-                collection->count++;
+                memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(influencer));
+                spawn_influencer_collection->count++;
                 count++;
             }
             else
@@ -1095,11 +1095,11 @@ extern "C" void game_engine_spawn_influence_add_projectile_influence(const playe
         }
     }
     // Keep the volatile count read.
-    (void)(collection->count == 222 || count == 32);
+    (void)(spawn_influencer_collection->count == 222 || count == 32);
 }
 
 // 0x27db20
-void game_engine_spawn_influence_add_equipment_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *collection)
+void game_engine_spawn_influence_add_equipment_influence(const player_datum *player, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     long equipment_count = 0;
     c_object_iterator<equipment_datum> iterator;
@@ -1109,10 +1109,10 @@ void game_engine_spawn_influence_add_equipment_influence(const player_datum *pla
         s_dynamic_spawn_influencer influencer;
         if (game_engine_spawn_influencer_build_object_influencer(9, iterator.get_index(), &influencer))
         {
-            if (collection->count < sizeof(collection->influencers) / sizeof(collection->influencers[0]))
+            if (spawn_influencer_collection->count < sizeof(spawn_influencer_collection->influencers) / sizeof(spawn_influencer_collection->influencers[0]))
             {
-                memcpy(&collection->influencers[collection->count], &influencer, sizeof(s_dynamic_spawn_influencer));
-                collection->count++;
+                memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &influencer, sizeof(s_dynamic_spawn_influencer));
+                spawn_influencer_collection->count++;
                 equipment_count++;
             }
             else
@@ -1122,7 +1122,7 @@ void game_engine_spawn_influence_add_equipment_influence(const player_datum *pla
         }
     }
     // Keep the volatile count read.
-    (void)(collection->count == sizeof(collection->influencers) / sizeof(collection->influencers[0]) || equipment_count == 16);
+    (void)(spawn_influencer_collection->count == sizeof(spawn_influencer_collection->influencers) / sizeof(spawn_influencer_collection->influencers[0]) || equipment_count == 16);
 }
 
 // @address 0x28f080 ?game_engine_spawn_influence_add_netgame_goal_object_influence@@YAXJPAUs_dynamic_spawn_influencer_collection@@@Z
@@ -1240,7 +1240,7 @@ static __forceinline bool game_engine_spawn_influencer_user_build_respawn_zone(l
 }
 
 // @address 0x28e880 ?game_engine_spawn_influencers_add_user_placed_influence@@YAXJPAUs_dynamic_spawn_influencer_collection@@@Z
-void game_engine_spawn_influencers_add_user_placed_influence(long player_index, s_dynamic_spawn_influencer_collection *influencers)
+void game_engine_spawn_influencers_add_user_placed_influence(long player_index, s_dynamic_spawn_influencer_collection *spawn_influencer_collection)
 {
     long count = 0;
     c_multiplayer_object_iterator<unit_datum> objects;
@@ -1255,10 +1255,10 @@ void game_engine_spawn_influencers_add_user_placed_influence(long player_index, 
                 game_engine_spawn_influencer_user_can_be_used((unsigned short)entry.team_designator,
                     current_game_engine()->get_player_team_designator(player_index)))
             {
-                if ((unsigned short)influencers->count < 222)
+                if ((unsigned short)spawn_influencer_collection->count < 222)
                 {
-                    memcpy(&influencers->influencers[influencers->count], &entry, sizeof(entry));
-                    influencers->count++;
+                    memcpy(&spawn_influencer_collection->influencers[spawn_influencer_collection->count], &entry, sizeof(entry));
+                    spawn_influencer_collection->count++;
                     count++;
                 }
                 else
@@ -1267,11 +1267,11 @@ void game_engine_spawn_influencers_add_user_placed_influence(long player_index, 
         }
     }
     // Keep the volatile count read.
-    (void)(influencers->count == 222 || count == 16);
+    (void)(spawn_influencer_collection->count == 222 || count == 16);
 }
 
 // @address 0x28f2e8 ?game_engine_vehicle_spawn_influence_try_and_get@@YAPBUs_vehicle_spawn_influence@@JPATreal_vector3d@@PAM@Z
-const s_vehicle_spawn_influence *game_engine_vehicle_spawn_influence_try_and_get(long object_index, real_vector3d *velocity, float *radius)
+const s_vehicle_spawn_influence *game_engine_vehicle_spawn_influence_try_and_get(long object_index, real_vector3d *velocity, float *collision_model_radius)
 {
     const unit_datum *object = (unit_datum *)object_header_get(object_index)->datum;
     const s_vehicle_spawn_influence *influence = 0;
@@ -1320,9 +1320,9 @@ const s_vehicle_spawn_influence *game_engine_vehicle_spawn_influence_try_and_get
         float influence_radius = influence->pill_radius;
         if (!(influence_radius > 0.0001f))
         {
-            *radius = influence_radius
+            *collision_model_radius = influence_radius
                 = ((unit_datum *)object_header_get(object_index)->datum)->object.bounding_radius;
-        } else *radius = influence_radius;
+        } else *collision_model_radius = influence_radius;
     }
     return result;
 }
@@ -1431,14 +1431,14 @@ static __forceinline long game_engine_spawn_influencer_unit_get_weapon(const uni
 }
 
 // @address 0x28dd80 ?game_engine_build_weapon_spawn_influencer@@YA_NJPAUs_dynamic_spawn_influencer@@@Z
-bool game_engine_build_weapon_spawn_influencer(long weapon_index, s_dynamic_spawn_influencer *influencer)
+bool game_engine_build_weapon_spawn_influencer(long object_index, s_dynamic_spawn_influencer *out_influencer)
 {
-    const s_weapon_spawn_influence *influence = game_engine_weapon_spawn_influence_try_and_get(weapon_index);
+    const s_weapon_spawn_influence *influence = game_engine_weapon_spawn_influence_try_and_get(object_index);
     bool result = false;
     if (influence)
     {
-        long unit_index = weapon_index;
-        if (object_header_get(weapon_index)->object_type != 2)
+        long unit_index = object_index;
+        if (object_header_get(object_index)->object_type != 2)
         {
             while (unit_index != -1)
             {
@@ -1450,7 +1450,7 @@ bool game_engine_build_weapon_spawn_influencer(long weapon_index, s_dynamic_spaw
         }
         else
         {
-            item_datum *weapon = (item_datum *)object_header_get(weapon_index)->datum;
+            item_datum *weapon = (item_datum *)object_header_get(object_index)->datum;
             long owner_index = -1;
             if (weapon->inventory_state)
                 owner_index = weapon->inventory_unit_index;
@@ -1460,23 +1460,23 @@ bool game_engine_build_weapon_spawn_influencer(long weapon_index, s_dynamic_spaw
         {
             unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
             long current_weapon_index = game_engine_spawn_influencer_unit_get_weapon(unit, unit->unit.current_weapon_index);
-            if (current_weapon_index == weapon_index)
+            if (current_weapon_index == object_index)
             {
                 real_vector3d forward = ((unit_datum *)((s_object_header *)tls_object_header_data()->data)
                     [DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index)].datum)->unit.aiming_vector;
                 real_point3d position;
                 if (!weapon_get_trigger_position(current_weapon_index, 0, &position))
-                    position = influencer->transform.position;
+                    position = out_influencer->transform.position;
                 real_vector3d up;
                 real_vector3d *up_vector = perpendicular3d(&forward, &up);
-                real_matrix4x3 *matrix = &influencer->transform;
+                real_matrix4x3 *matrix = &out_influencer->transform;
                 matrix4x3_rotation_from_vectors(matrix, &forward, up_vector);
                 matrix->position = position;
-                influencer->shape = 2;
-                influencer->inner_radius = influence->full_weight_range;
-                influencer->outer_radius = influence->falloff_range;
-                influencer->height = influence->falloff_cone_radius;
-                influencer->raw_weight = influence->weight;
+                out_influencer->shape = 2;
+                out_influencer->inner_radius = influence->full_weight_range;
+                out_influencer->outer_radius = influence->falloff_range;
+                out_influencer->height = influence->falloff_cone_radius;
+                out_influencer->raw_weight = influence->weight;
                 result = true;
             }
         }
@@ -1509,7 +1509,7 @@ static __forceinline real_point3d *game_engine_vehicle_point_from_line(
 }
 
 // @address 0x28df20 ?game_engine_build_vehicle_spawn_influencer@@YA_NJPAUs_dynamic_spawn_influencer@@@Z
-bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spawn_influencer *influencer)
+bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spawn_influencer *out_influencer)
 {
     bool result = false;
     if (!game_engine_vehicle_spawn_object_hidden(object_index)) {
@@ -1529,13 +1529,13 @@ bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spa
                 if (speed > 0.01f) {
                     real_vector3d perpendicular;
                     game_engine_vehicle_rotation_at(
-                        &influencer->transform, perpendicular3d(&velocity, &perpendicular), &velocity, influencer->transform.position);
-                    game_engine_vehicle_point_from_line(&influencer->transform.position, &velocity, distance * 0.5f, &influencer->transform.position);
+                        &out_influencer->transform, perpendicular3d(&velocity, &perpendicular), &velocity, out_influencer->transform.position);
+                    game_engine_vehicle_point_from_line(&out_influencer->transform.position, &velocity, distance * 0.5f, &out_influencer->transform.position);
                 }
-                influencer->inner_radius = radius;
-                influencer->outer_radius = distance;
-                influencer->shape = 1;
-                influencer->raw_weight = influence->weight;
+                out_influencer->inner_radius = radius;
+                out_influencer->outer_radius = distance;
+                out_influencer->shape = 1;
+                out_influencer->raw_weight = influence->weight;
                 result = true;
             }
         }
@@ -1543,46 +1543,46 @@ bool game_engine_build_vehicle_spawn_influencer(long object_index, s_dynamic_spa
     return result;
 }
 // @address 0x28d9f0 ?game_engine_build_respawn_zone_influencer@@YA_NJPAUs_dynamic_spawn_influencer@@@Z
-bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spawn_influencer *influencer)
+bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spawn_influencer *out_influencer)
 {
     bool result = false;
     s_multiplayer_object_properties *multiplayer = object_try_and_get_multiplayer(object_index);
     if (multiplayer)
     {
-        influencer->team_designator = multiplayer->team_designator;
-        influencer->raw_weight = multiplayer->respawn_weight;
+        out_influencer->team_designator = multiplayer->team_designator;
+        out_influencer->raw_weight = multiplayer->respawn_weight;
         const c_game_engine *engine = (const c_game_engine *)game_engine_spawn_influencer_current_engine_inline();
         if (engine->get_type() == 1)
         {
             e_game_team team = (e_game_team)game_engine_globals->team_designator_to_team_index[multiplayer->team_designator];
             if (game_engine_spawn_influencer_flag_is_at_home(team))
-                influencer->raw_weight += multiplayer->flag_at_home_respawn_influencer_weight;
+                out_influencer->raw_weight += multiplayer->flag_at_home_respawn_influencer_weight;
             else if (game_engine_spawn_influencer_flag_is_away(team))
-                influencer->raw_weight += multiplayer->flag_away_respawn_influencer_weight;
+                out_influencer->raw_weight += multiplayer->flag_away_respawn_influencer_weight;
         }
         s_multiplayer_object_boundary_geometry_data geometry;
         multiplayer_object_calculate_boundary_geometry(object_index, &geometry, 0);
         switch (multiplayer->shape)
         {
         case 1:
-            influencer->shape = 4;
-            influencer->inner_radius = geometry.width_or_radius;
+            out_influencer->shape = 4;
+            out_influencer->inner_radius = geometry.width_or_radius;
             result = true;
             break;
         case 2:
-            influencer->shape = 0;
-            memcpy(&influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
-            influencer->inner_radius = geometry.width_or_radius;
-            influencer->outer_radius = geometry.width_or_radius;
-            influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
+            out_influencer->shape = 0;
+            memcpy(&out_influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
+            out_influencer->inner_radius = geometry.width_or_radius;
+            out_influencer->outer_radius = geometry.width_or_radius;
+            out_influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
             result = true;
             break;
         case 3:
-            influencer->shape = 3;
-            memcpy(&influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
-            influencer->inner_radius = geometry.width_or_radius;
-            influencer->outer_radius = geometry.box_length;
-            influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
+            out_influencer->shape = 3;
+            memcpy(&out_influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
+            out_influencer->inner_radius = geometry.width_or_radius;
+            out_influencer->outer_radius = geometry.box_length;
+            out_influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
             result = true;
             break;
         }

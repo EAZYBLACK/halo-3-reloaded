@@ -18,10 +18,10 @@ public:
     virtual void update(unsigned long current_milliseconds);
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual void initialize_datasource();
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list,
-        c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
+        c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info);
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info);
     using c_start_menu_pane_screen_widget::get_owner_xuid;
 
 protected:
@@ -35,12 +35,12 @@ typedef char gui_start_menu_hq_service_record_pane_size[
 class c_gui_start_menu_hq_service_record_insignia_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_gui_start_menu_hq_service_record_insignia_datasource(c_gui_data *training, c_gui_data *spartan, c_gui_data *officer, c_gui_data *campaign)
+    __forceinline c_gui_start_menu_hq_service_record_insignia_datasource(c_gui_data *insignia_training_data, c_gui_data *insignia_spartan_data, c_gui_data *insignia_officer_data, c_gui_data *insignia_campaign_data)
     {
-        m_insignia_data[0] = training;
-        m_insignia_data[1] = spartan;
-        m_insignia_data[2] = officer;
-        m_insignia_data[3] = campaign;
+        m_insignia_data[0] = insignia_training_data;
+        m_insignia_data[1] = insignia_spartan_data;
+        m_insignia_data[2] = insignia_officer_data;
+        m_insignia_data[3] = insignia_campaign_data;
         for (long i = 0; i < 4; ++i)
             m_insignia_index[i] = -1;
     }

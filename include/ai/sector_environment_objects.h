@@ -33,7 +33,7 @@ typedef char pathfinding_object_m_bounding_box_offset[(offsetof(c_pathfinding_ob
 
 struct scenario;
 
-long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *pathfinding_object, long, bool);
-short pathfinding_object_get_object_ref_index(long object_index, short node_index);
+long find_pathfinding_objects(scenario *scenario, short, c_pathfinding_object *pathfinding_objects, long, bool);
+short pathfinding_object_get_object_ref_index(long runtime_object_index, short structure_index);
 
 #endif // AI_SECTOR_ENVIRONMENT_OBJECTS_H

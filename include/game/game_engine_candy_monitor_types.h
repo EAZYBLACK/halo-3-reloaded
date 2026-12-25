@@ -21,19 +21,19 @@ public:
     __forceinline long get_spawned_object_index() const { return m_spawned_object_index; }
     __forceinline bool disturbed_from_initial_placement() const { return m_disturbed_from_initial_placement != 0; }
     void update();
-    __forceinline void initialize(long index) {
-        m_spawned_object_index = index;
+    __forceinline void initialize(long object_index) {
+        m_spawned_object_index = object_index;
         abandoned_seconds = 0;
         m_disturbed_from_initial_placement = 0;
         abandoned = 0;
         candy_csmemset(timers, 0, sizeof(timers));
-        if (index != -1)
-            m_abandonment_timeout = (short)scenario_object_get_abandonment_time_seconds(index);
+        if (object_index != -1)
+            m_abandonment_timeout = (short)scenario_object_get_abandonment_time_seconds(object_index);
         else
             m_abandonment_timeout = 10;
     }
-    __forceinline void initialize(long index) volatile {
-        m_spawned_object_index = index;
+    __forceinline void initialize(long object_index) volatile {
+        m_spawned_object_index = object_index;
         abandoned_seconds = 0;
         m_disturbed_from_initial_placement = 0;
         abandoned = 0;
@@ -49,7 +49,7 @@ class c_candy_spawner {
     long m_last_object_spawned_index;
     unsigned short respawn_timer_seconds;
 public:
-    void initialize(long object_index);
+    void initialize(long spawned_object_index);
     bool spawn_object(bool force);
     void update();
     __forceinline void respawn_timer_update();
@@ -63,7 +63,7 @@ public:
         else flags &= ~(1 << bit);
     }
     __forceinline long get_last_object_spawned_index() const { return m_last_object_spawned_index; }
-    __forceinline void set_last_spawned_object_index(long index) { m_last_object_spawned_index = index; }
+    __forceinline void set_last_spawned_object_index(long object_index) { m_last_object_spawned_index = object_index; }
     __forceinline void initialize() {
         flags = 0;
         map_variant_index = -1;
@@ -80,20 +80,20 @@ public:
     void dispose_from_old_round();
     void update();
     void detach_object(long object_index);
-    void monitor_object(short quota_index, long object_index);
-    __forceinline c_candy_spawner *spawner_try_and_get(short quota_index) {
+    void monitor_object(short map_variant_index, long object_index);
+    __forceinline c_candy_spawner *spawner_try_and_get(short map_variant_index) {
         c_candy_spawner *result = 0;
         for (long index = 0; index < 512; index++) {
-            if (m_candy_spawners[index].get_map_variant_index() == quota_index) {
+            if (m_candy_spawners[index].get_map_variant_index() == map_variant_index) {
                 result = &m_candy_spawners[index];
                 break;
             }
         }
         return result;
     }
-    bool quotas_permit_spawn(short variant_index, bool *bypass_timer);
-    void try_to_spawn_new_object(short variant_index, c_candy_spawner *spawner);
-    static long get_candy_monitor_object_definition_index(short object_index);
+    bool quotas_permit_spawn(short map_variant_index, bool *quotas_demand_spawn);
+    void try_to_spawn_new_object(short map_variant_index, c_candy_spawner *preferred_spawner);
+    static long get_candy_monitor_object_definition_index(short map_variant_index);
     __forceinline c_candy_monitor *monitor_try_and_get(long object_index) {
         c_candy_monitor *monitor = 0;
         if (object_index != -1) {

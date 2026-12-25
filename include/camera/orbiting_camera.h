@@ -11,7 +11,7 @@ class c_orbiting_camera : public c_camera
 {
 public:
     c_orbiting_camera() {}
-    c_orbiting_camera(long target)
+    c_orbiting_camera(long object_index)
     {
         m_distance = g_camera_globals.orbiting_camera_minimum_distance;
         m_vertical_offset = g_camera_globals.orbiting_camera_z_offset;
@@ -20,13 +20,13 @@ public:
         m_orientation.yaw = 0.0f;
         m_external_distance_set = false;
         m_orientation.pitch = 0.0f;
-        c_orbiting_camera::set_target(target);
+        c_orbiting_camera::set_target(object_index);
     }
 
     virtual e_camera_mode get_type() const { return _camera_mode_orbiting; }
     virtual e_director_perspective get_perspective() const { return _director_perspective_third_person; }
     virtual void update(long user_index, float elapsed_time, s_observer_command *command);
-    virtual void set_target(long target);
+    virtual void set_target(long object_index);
     virtual void set_forward(const real_vector3d *forward);
     virtual void enable_orientation(bool enable);
     virtual void enable_movement(bool enable);

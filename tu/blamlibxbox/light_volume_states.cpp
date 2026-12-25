@@ -10,10 +10,10 @@
 #include "effects/beam_types.h"
 
 // @address 0x316530 ?set_beam_system@c_beam_states@@QAAXPBVc_beam_system@@@Z
-void c_beam_states::set_beam_system(const c_beam_system *system)
+void c_beam_states::set_beam_system(const c_beam_system *beam_system)
 {
     const c_beam_system *old = m_beam_system;
-    if (system == old)
+    if (beam_system == old)
         return;
     unsigned long old_flags = 0;
     const cache_file_tag_instance *instances = global_tag_instances;
@@ -33,14 +33,14 @@ void c_beam_states::set_beam_system(const c_beam_system *system)
         }
     }
     unsigned long kept = m_used_states & ~old_flags;
-    m_beam_system = system;
+    m_beam_system = beam_system;
     unsigned long new_flags = 0;
     m_used_states = kept;
     m_valid_states = m_valid_states & ~8 & ~0x700;
-    if (system)
+    if (beam_system)
     {
         c_beam_system_definition *definition =
-            (c_beam_system_definition *)instances[datum_index_to_absolute_index(system->m_definition_index)].definition;
+            (c_beam_system_definition *)instances[datum_index_to_absolute_index(beam_system->m_definition_index)].definition;
         int count = definition->m_beams.count;
         if (count > 0)
         {
@@ -57,9 +57,9 @@ void c_beam_states::set_beam_system(const c_beam_system *system)
 }
 
 // @address 0x316440 ?update_states@c_beam_states@@QAAXK@Z
-void c_beam_states::update_states(unsigned long mask)
+void c_beam_states::update_states(unsigned long states)
 {
-    unsigned long pending = m_used_states & ~m_valid_states & mask;
+    unsigned long pending = m_used_states & ~m_valid_states & states;
     if (pending != 0)
     {
         if ((pending & 96) != 0)

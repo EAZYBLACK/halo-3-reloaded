@@ -91,11 +91,11 @@ typedef void (*field_proc_t)(void *field);
 class c_restricted_memory;
 struct s_table;
 #include "ai/actor_firing_position_hash.h"
-long get_bsp_surface_count(const collision_bsp *list)
+long get_bsp_surface_count(const collision_bsp *bsp)
 {
-  long result = list->surfaces.count;
-  for (long i = list->surfaces.count - 1; i >= 0; i--) {
-    if (!(((const collision_surface *)list->surfaces.address)[i].flags & 0x10))
+  long result = bsp->surfaces.count;
+  for (long i = bsp->surfaces.count - 1; i >= 0; i--) {
+    if (!(((const collision_surface *)bsp->surfaces.address)[i].flags & 0x10))
       break;
     result--;
   }
@@ -514,17 +514,17 @@ void c_collision_surface_shape::get_support_vertex_impl(const phys_vec4 &directi
     vertex.m_simd_quad = best;
 }
 // @address 0x115768 ??0c_collision_surface_shape@@QAA@KJPBUcollision_bsp@@M_N1JJPBUreal_matrix4x3@@W4e_soft_surface_sink_class@@M@Z
-c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, long structure_bsp_index, const collision_bsp *bsp, float scale,
-    bool collidable, bool unpooled, long instance_index, long surface_index, const real_matrix4x3 *matrix,
-    e_soft_surface_sink_class sink_class, float sink_scale) :
+c_collision_surface_shape::c_collision_surface_shape(unsigned long shape_key, long structure_bsp_index, const collision_bsp *bsp, float scale,
+    bool structure_bsp_surface, bool is_dead, long model_definition_index, long surface_index, const real_matrix4x3 *transform,
+    e_soft_surface_sink_class sink_class, float maximum_soft_surface_sink_depth) :
     phys_convex_shape(PHYS_SHAPE_USER0, phys_convex_shape_default_radius * 0.328f)
 {
     m_surface_index = surface_index;
     m_structure_bsp_index = (short)structure_bsp_index;
     m_point_count = 0;
-    m_flags.set_unsafe(collidable | (unpooled << 1));
-    m_model_definition_index = instance_index;
-    m_scale = matrix ? 0.0f : scale;
+    m_flags.set_unsafe(structure_bsp_surface | (is_dead << 1));
+    m_model_definition_index = model_definition_index;
+    m_scale = transform ? 0.0f : scale;
 
     const collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];
     const s_scenario_soft_surface_sink_depths *sink_depths = &global_scenario->soft_surfaces_block[0];
@@ -537,8 +537,8 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
         const collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]];
         const real_point3d *point = &vertex->point;
         real_point3d transformed_point;
-        if (matrix) {
-            point = havok_shapes_matrix4x3_transform_point(matrix, point, &transformed_point);
+        if (transform) {
+            point = havok_shapes_matrix4x3_transform_point(transform, point, &transformed_point);
         } else if (m_scale != 0.0f) {
             point = scale_point3d(point, m_scale, &transformed_point);
         }
@@ -553,13 +553,13 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
     } while (edge_index != first_edge);
     m_material_index = surface->material_index;
     m_collision_surface_flags = surface->flags;
-    set_user_data(user_data);
+    set_user_data(shape_key);
 }
 
 // @address 0x517450 ?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z
-void __tls_set_g_ai_reference_frame_data_allocator(void *allocator)
+void __tls_set_g_ai_reference_frame_data_allocator(void *new_address)
 {
-    g_ai_reference_frame_data = (ai_reference_frame *)allocator;
+    g_ai_reference_frame_data = (ai_reference_frame *)new_address;
 }
 
 // @address 0x51f730 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_ai_reference_frame_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
@@ -676,9 +676,9 @@ static __forceinline short havok_shapes_projection(const real_vector3d *normal)
     else
         return 0;
 }
-static __forceinline const phys_vec4 *havok_shapes_get_vertex(const c_collision_surface_shape *shape, long index)
+static __forceinline const phys_vec4 *havok_shapes_get_vertex(const c_collision_surface_shape *shape, long vertex_index)
 {
-    return &shape->m_points[index];
+    return &shape->m_points[vertex_index];
 }
 static __forceinline void havok_shapes_cross_product(const real_vector3d *a, const real_vector3d *b, real_vector3d *result)
 {
@@ -805,9 +805,9 @@ unsigned int c_environment_surface_shape::getNextKey(unsigned int old_key) const
 // folds all six into the shared trap at 0x1b65a8. Xbox callers (native Havok objects) bind the
 // tag-absolute per the NOTE above. The PC link needs bodies from source; they trap, matching
 // the folded bytes.
-void *havok_thread_memory_allocate_stack(int size)
+void *havok_thread_memory_allocate_stack(int nbytes)
 {
-    (void)size;
+    (void)nbytes;
     __builtin_trap();
 }
 void havok_thread_memory_deallocate_stack(void *block)
@@ -820,19 +820,19 @@ void *havok_thread_user_data_get(long thread_index)
     (void)thread_index;
     __builtin_trap();
 }
-void havok_next_thread_paramerters_get(long thread_index, long *out_thread_index, unsigned long *out_stack_size)
+void havok_next_thread_paramerters_get(long havok_thread_index, long *thread_index, unsigned long *stack_size)
 {
+    (void)havok_thread_index;
     (void)thread_index;
-    (void)out_thread_index;
-    (void)out_stack_size;
+    (void)stack_size;
     __builtin_trap();
 }
-void havok_notify_thread_started(void *thread_handle, long thread_index, unsigned long thread_id, void *argument)
+void havok_notify_thread_started(void *thread_handle, long thread_index, unsigned long thread_id, void *havok_user_data)
 {
     (void)thread_handle;
     (void)thread_index;
     (void)thread_id;
-    (void)argument;
+    (void)havok_user_data;
     __builtin_trap();
 }
 void havok_notify_thread_stopped(void *thread_handle)

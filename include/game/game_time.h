@@ -8,13 +8,13 @@ extern "C" e_game_time_holiday game_time_get_holiday(void);
 
 float game_time_get_safe_in_seconds();
 void game_time_set_rate_scale_direct(float rate_scale);
-void __tls_set_g_cinematic_globals_allocator(void *allocation);
-bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_out, long *game_ticks_elapsed_out);
+void __tls_set_g_cinematic_globals_allocator(void *new_address);
+bool game_time_update(float world_dt, float *elapsed_game_dt, long *game_ticks_elapsed_out);
 extern "C" bool game_time_get_paused(void);
-extern "C" void game_time_set_paused(bool set, long reason);
+extern "C" void game_time_set_paused(bool paused, long reason);
 
 extern "C" void game_time_update_paused_flags(void);
-extern "C" unsigned char saved_film_manager_seeking(long *out);
+extern "C" unsigned char saved_film_manager_seeking(long *seek_time_available_out);
 
 extern "C" const long k_game_time_pause_reason_for_controller[];
 

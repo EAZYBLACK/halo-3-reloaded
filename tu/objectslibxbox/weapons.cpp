@@ -471,16 +471,16 @@ float weapon_get_pitch_throttling(long weapon_index)
     return result;
 }
 
-float weapon_compute_movement_penalty(long weapon_index, bool forward, bool moving)
+float weapon_compute_movement_penalty(long weapon_index, bool forward, bool zoomed)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     float penalty = forward ? definition->movement_penalty_forward : definition->movement_penalty_sideways;
     long penalty_type = definition->movement_penalty_mode;
     if (penalty_type != 1) {
-        if (penalty_type == 2 && weapon_reloading(weapon_index, -1, 0) && !moving)
+        if (penalty_type == 2 && weapon_reloading(weapon_index, -1, 0) && !zoomed)
             penalty = 0.0f;
-    } else if (!moving) {
+    } else if (!zoomed) {
         penalty = 0.0f;
     }
     return penalty;
@@ -511,10 +511,10 @@ float weapon_get_zoom_magnification(long weapon_index, short zoom_level)
     return magnification;
 }
 
-bool weapon_is_tracking(long object_index)
+bool weapon_is_tracking(long weapon_index)
 {
   bool result = false;
-  weapon_datum *object = (weapon_datum *)object_header_get(object_index)->datum;
+  weapon_datum *object = (weapon_datum *)object_header_get(weapon_index)->datum;
   weapon_definition *definition = weapon_definition_get(object->definition_index);
   for (long i = 0; i < definition->trigger_count; i++) {
     char state = object->triggers[i].state;
@@ -525,7 +525,7 @@ bool weapon_is_tracking(long object_index)
 }
 
 
-bool weapon_reloading(long weapon_index, long magazine_index, short *rounds_reloaded)
+bool weapon_reloading(long weapon_index, long magazine_index, short *out_reload_timer)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -540,12 +540,12 @@ bool weapon_reloading(long weapon_index, long magazine_index, short *rounds_relo
             break;
         }
     }
-    if (rounds_reloaded)
-        *rounds_reloaded = rounds;
+    if (out_reload_timer)
+        *out_reload_timer = rounds;
     return result;
 }
 
-float weapon_estimate_time_to_target(long weapon_index, short barrel_index, float distance)
+float weapon_estimate_time_to_target(long weapon_index, short barrel_index, float target_distance)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -553,7 +553,7 @@ float weapon_estimate_time_to_target(long weapon_index, short barrel_index, floa
     if (barrel_index >= 0 && barrel_index < definition->barrel_count) {
         s_weapon_barrel_definition *barrel = &definition->barrels[barrel_index];
         if (barrel->projectile_index != -1)
-            result = projectile_estimate_time_to_target(barrel->projectile_index, distance);
+            result = projectile_estimate_time_to_target(barrel->projectile_index, target_distance);
     }
     return result;
 }
@@ -565,12 +565,12 @@ static __forceinline weapon_trigger *weapon_get_trigger(weapon_datum *weapon, sh
     return &weapon->triggers[trigger_index];
 }
 
-void weapon_owner_update(long weapon_index, c_flags<e_weapon_control_flags, unsigned short, 8> control_flags, float analog_trigger)
+void weapon_owner_update(long weapon_index, c_flags<e_weapon_control_flags, unsigned short, 8> control_flags, float primary_trigger)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     weapon->control_flags = control_flags.get_unsafe();
-    weapon->primary_trigger = (unsigned char)(analog_trigger * 255.0f);
+    weapon->primary_trigger = (unsigned char)(primary_trigger * 255.0f);
     if (definition->trigger_count > 0) {
         s_weapon_trigger_definition *trigger_definition = trigger_definition_get(definition, 0);
         weapon_trigger *trigger = weapon_get_trigger(weapon, 0);
@@ -1502,10 +1502,10 @@ bool weapon_update(long weapon_index)
     return result;
 }
 
-bool weapon_is_dual_wielded(long object_index)
+bool weapon_is_dual_wielded(long weapon_index)
 {
   bool result = false;
-  weapon_datum *object = weapon_get(object_index);
+  weapon_datum *object = weapon_get(weapon_index);
   // match: 0x110610: volatile parent reads keep the two seat lookups from sharing one parent load.
   const volatile datum_index &parent_object_index = object->item.object.parent_object_index;
   long parent_index = parent_object_index;
@@ -1516,14 +1516,14 @@ bool weapon_is_dual_wielded(long object_index)
       if ((unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[0] != 0xff
           && (unsigned char)((unit_datum *)parent)->unit.current_weapon_indices[1] != 0xff)
         has_seats = true;
-      result = has_seats && (object_index == seat_object(parent_object_index, 0)
-          || object_index == seat_object(parent_object_index, 1));
+      result = has_seats && (weapon_index == seat_object(parent_object_index, 0)
+          || weapon_index == seat_object(parent_object_index, 1));
     }
   }
   return result;
 }
 
-void weapon_barrel_recover(long weapon_index, short barrel_index, bool flag)
+void weapon_barrel_recover(long weapon_index, short barrel_index, bool recovering_empty)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -1539,7 +1539,7 @@ void weapon_barrel_recover(long weapon_index, short barrel_index, bool flag)
         barrel->recovery_overflow -= carry;
         ticks += (long)carry;
     }
-    barrel->state = (flag != 0) + 2;
+    barrel->state = (recovering_empty != 0) + 2;
     barrel->state_timer = (unsigned short)ticks;
     barrel->predicted_recovery_timer = 0;
 }
@@ -1685,11 +1685,11 @@ void weapon_build_weapon_interface_state(long weapon_index, weapon_interface_sta
     }
 }
 
-bool weapons_aim_assist_targeting_is_valid_for_plasma_pistol_lock(const s_aim_assist_targeting_result *reference)
+bool weapons_aim_assist_targeting_is_valid_for_plasma_pistol_lock(const s_aim_assist_targeting_result *aim_assist_targeting)
 {
     bool result = false;
-    if (reference->object_index != -1) {
-        weapon_datum *object = (weapon_datum *)object_try_and_get_and_verify_type(reference->object_index, 0xffffffff);
+    if (aim_assist_targeting->object_index != -1) {
+        weapon_datum *object = (weapon_datum *)object_try_and_get_and_verify_type(aim_assist_targeting->object_index, 0xffffffff);
         if (object) {
             bool alive = object->item.object.shield_vitality > k_real_zero_storage && object->item.object.maximum_shield_vitality > k_real_zero_storage;
             _object_definition *definition =
@@ -1701,11 +1701,11 @@ bool weapons_aim_assist_targeting_is_valid_for_plasma_pistol_lock(const s_aim_as
             }
             long child_index = definition->model.index;
             if (child_index != -1) {
-                long entry_index = reference->model_target_index;
+                long entry_index = aim_assist_targeting->model_target_index;
                 if (entry_index != -1) {
                     s_model_definition *child = TAG_GET('hlmt', s_model_definition, child_index);
                     if (entry_index < child->targets.count) {
-                        long flags = ((s_model_target *)child->targets.address)[reference->model_target_index].flags;
+                        long flags = ((s_model_target *)child->targets.address)[aim_assist_targeting->model_target_index].flags;
                         if ((flags & 2) && alive || (flags & 0x10))
                             return true;
                     }
@@ -1736,29 +1736,29 @@ static __forceinline long weapons_message_unit_inventory_get_weapon(long unit_in
 }
 
 // 0x1302f0
-void weapon_send_message_to_unit(long weapon_index, e_unit_messages message)
+void weapon_send_message_to_unit(long weapon_index, e_unit_messages unit_message)
 {
     long unit_index = weapons_message_get_owner_unit_index(weapon_index);
     if (unit_index != -1) {
         long parameter = weapon_index - weapons_message_unit_inventory_get_weapon(unit_index, 0) != 0;
-        unit_handle_message_from_weapon(unit_index, weapon_index, message, parameter);
+        unit_handle_message_from_weapon(unit_index, weapon_index, unit_message, parameter);
     }
 }
 
-long weapon_get_rounds_inventory(long datum_index, long slot, bool exclude_linked)
+long weapon_get_rounds_inventory(long weapon_index, long magazine_index, bool this_weapon_only)
 {
-    weapon_datum *self = (weapon_datum *)object_get(datum_index);
-    long total = self->magazines[slot].rounds_inventory;
+    weapon_datum *self = (weapon_datum *)object_get(weapon_index);
+    long total = self->magazines[magazine_index].rounds_inventory;
     long parent = self->item.inventory_unit_index;
-    if (parent != -1 && exclude_linked == 0) {
+    if (parent != -1 && this_weapon_only == 0) {
         unsigned int count = 4;
         long *children = ((unit_datum *)object_get(parent))->unit.weapon_object_indices;
         do {
             long child = *children;
-            if (child != -1 && child != datum_index) {
+            if (child != -1 && child != weapon_index) {
                 weapon_datum *other = (weapon_datum *)object_get(child);
                 if (other->definition_index == self->definition_index) {
-                    total = other->magazines[slot].rounds_inventory + total;
+                    total = other->magazines[magazine_index].rounds_inventory + total;
                 }
             }
             count = count - 1;
@@ -1875,9 +1875,9 @@ void weapon_set_state_update_timer(long weapon_index)
     }
 }
 
-bool weapon_is_zoomable(long index)
+bool weapon_is_zoomable(long weapon_index)
 {
-  s_object_header *header = object_header_get(index);
+  s_object_header *header = object_header_get(weapon_index);
   weapon_datum *object = (weapon_datum *)header->datum;
   long handle = object->definition_index;
   weapon_definition *definition = weapon_definition_get(handle);
@@ -1906,12 +1906,12 @@ bool weapon_uses_charging_melee(long weapon_index)
 }
 
 // 0x34b050 (no dev name)
-extern "C" void weapon_stop_reload(long weapon_index, bool reload_magazines)
+extern "C" void weapon_stop_reload(long weapon_index, bool force_complete_reload)
 {
     if (weapon_reloading(weapon_index, -1, 0)) {
         weapon_datum *weapon = weapon_get(weapon_index);
         weapon_definition *definition = weapon_definition_get(weapon->definition_index);
-        if (reload_magazines) {
+        if (force_complete_reload) {
             for (short magazine_index = 0; magazine_index < definition->magazines.s_tag_block::count; magazine_index++) {
                 weapon_magazine *magazine = &weapon->magazines[magazine_index];
                 if (magazine->state == 1 && magazine->reload_timer >= 0) {
@@ -1934,14 +1934,14 @@ bool weapon_can_be_dual_wielded(long weapon_index)
     return result;
 }
 
-void weapon_set_initial_rounds(long weapon_index, short magazine_index, short loaded_rounds, short total_rounds)
+void weapon_set_initial_rounds(long weapon_index, short magazine_index, short rounds_loaded, short rounds_total)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     if (definition->magazines.s_tag_block::count > 0) {
         s_weapon_magazine_definition *magazine = magazine_definition_get(definition, 0);
-        short loaded = loaded_rounds < 0 ? 0 : loaded_rounds;
-        short inventory = total_rounds - loaded < 0 ? 0 : total_rounds - loaded;
+        short loaded = rounds_loaded < 0 ? 0 : rounds_loaded;
+        short inventory = rounds_total - loaded < 0 ? 0 : rounds_total - loaded;
         weapon->magazines[0].rounds_loaded = loaded > magazine->rounds_loaded_maximum ? magazine->rounds_loaded_maximum : loaded;
         weapon->magazines[0].rounds_inventory = inventory > magazine->rounds_inventory_maximum ? magazine->rounds_inventory_maximum : inventory;
     }
@@ -1994,10 +1994,10 @@ bool weapon_get_trigger_position(long weapon_index, short barrel_index, real_poi
     return result;
 }
 
-bool weapon_is_age_based(long definition_index)
+bool weapon_is_age_based(long weapon_index)
 {
     bool result = false;
-    weapon_definition *definition = weapon_definition_get(definition_index);
+    weapon_definition *definition = weapon_definition_get(weapon_index);
     if (definition->magazines.s_tag_block::count == 0) {
         result = true;
     } else {
@@ -2013,7 +2013,7 @@ bool weapon_is_age_based(long definition_index)
 }
 
 // @address 0x361818 ?weapon_age@@YAXJM@Z
-void weapon_age(long weapon_index, float age_delta)
+void weapon_age(long weapon_index, float delta_age)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -2024,7 +2024,7 @@ void weapon_age(long weapon_index, float age_delta)
         infinite_ammo = false;
     if ((weapon->item.inventory_flags & 2) != 0 && weapon->age < 1.0f && !infinite_ammo)
     {
-        weapon->age += age_delta;
+        weapon->age += delta_age;
         if (!(weapon->age + 0.0001f < 1.0f))
         {
             weapon->age = 1.0f;
@@ -2037,12 +2037,12 @@ void weapon_age(long weapon_index, float age_delta)
     }
 }
 
-long weapon_get_effect_object_index(long object_index)
+long weapon_get_effect_object_index(long weapon_index)
 {
-    s_object_header *header = object_header_get(object_index);
+    s_object_header *header = object_header_get(weapon_index);
     weapon_datum *object = (weapon_datum *)header->datum;
     _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
-    long result = object_index;
+    long result = weapon_index;
     bool hidden = (header->flags & 16) != 0 || (object->item.object.flags & 1) != 0;
     if (hidden || definition->model.index == -1) {
         // match: 0x361918: volatile parent read preserves the inlined effect-owner load.
@@ -2054,12 +2054,12 @@ long weapon_get_effect_object_index(long object_index)
     return result;
 }
 
-void weapon_barrel_set_fire_bit(long weapon_index, short barrel_index, bool set)
+void weapon_barrel_set_fire_bit(long weapon_index, short barrel_index, bool fire)
 {
     if (barrel_index != -1) {
         weapon_datum *weapon = weapon_get(weapon_index);
         weapon_barrel *barrel = weapon_barrel_get(weapon, barrel_index);
-        if (set)
+        if (fire)
             barrel->flags |= 1;
         else
             barrel->flags &= 0xfffe;
@@ -2112,17 +2112,17 @@ const float weapons_timer_real_zero = 0.0f;
 
 
 // @address 0x361af0 ?weapon_trigger_get_charged_fraction@@YAMJF@Z
-float weapon_trigger_get_charged_fraction(long object_index, short timer_index)
+float weapon_trigger_get_charged_fraction(long weapon_index, short trigger_index)
 {
-  weapon_datum *object = weapon_get(object_index);
+  weapon_datum *object = weapon_get(weapon_index);
   weapon_definition *definition = weapon_definition_get(object->definition_index);
   float result = weapons_timer_real_zero;
-  if (definition->trigger_count > timer_index) {
-    weapon_trigger *timer = &object->triggers[timer_index];
+  if (definition->trigger_count > trigger_index) {
+    weapon_trigger *timer = &object->triggers[trigger_index];
     s_weapon_trigger_definition *timer_definitions = definition->triggers;
     switch (timer->state) {
     case 1:
-      result = weapons_timer_real_one - (game_time_globals->tick_length * (float)timer->state_timer) / timer_definitions[timer_index].charging_time;
+      result = weapons_timer_real_one - (game_time_globals->tick_length * (float)timer->state_timer) / timer_definitions[trigger_index].charging_time;
       break;
     case 2:
       result = weapons_timer_real_one;
@@ -2142,7 +2142,7 @@ static __forceinline bool weapons_barrel_is_busy(long weapon_index, short barrel
 }
 
 // match: 0x361dd8: without __restrict the bool stores re-read the weapon datum (extra lwz 0x44/0xc) and save one more GPR (r21)
-bool weapon_barrel_can_fire_this_tick(long weapon_index, short barrel_index, bool *__restrict fire, bool *__restrict exhausted, bool *__restrict blocked)
+bool weapon_barrel_can_fire_this_tick(long weapon_index, short barrel_index, bool *__restrict can_start_recovering, bool *__restrict must_start_recovering, bool *__restrict recovering_empty)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_barrel *barrel = weapon_barrel_get(weapon, barrel_index);
@@ -2167,25 +2167,25 @@ bool weapon_barrel_can_fire_this_tick(long weapon_index, short barrel_index, boo
     if (!waiting && (barrel->fire_count == 0 || (float)barrel->firing_idle_ticks + 1.0f >= ticks_per_round))
         can_fire = true;
     if (barrel_definition->shots_minimum != 0 && barrel->fire_count < barrel_definition->shots_minimum) {
-        *fire = false;
-        *exhausted = false;
+        *can_start_recovering = false;
+        *must_start_recovering = false;
     } else if (barrel_definition->shots_maximum != 0 && barrel->fire_count >= barrel_definition->shots_maximum) {
-        *fire = false;
-        *exhausted = true;
+        *can_start_recovering = false;
+        *must_start_recovering = true;
         can_fire = false;
     } else {
-        *fire = true;
-        *exhausted = false;
+        *can_start_recovering = true;
+        *must_start_recovering = false;
     }
     if (barrel->flags & 64) {
         can_fire = false;
-        *exhausted = true;
-        *blocked = true;
+        *must_start_recovering = true;
+        *recovering_empty = true;
     }
     if (can_fire && bit_test(weapon->control_flags, 6)) {
         can_fire = false;
-        *fire = true;
-        *exhausted = false;
+        *can_start_recovering = true;
+        *must_start_recovering = false;
     }
     if (can_fire) {
         long owner_unit_index = weapon_owner_unit_index_get(weapon_index);
@@ -2254,13 +2254,13 @@ bool weapon_try_and_get_magazine_value(long object_index, short slot_index, shor
 
 // @address 0x366f00 ?weapon_owner_autoaimed_on_lockable_target@@YA_NJPAJPAD@Z
 // match: 0x366f00: without __restrict the function grows 8 bytes and the header-lookup rlwinm moves ahead of li -1
-bool weapon_owner_autoaimed_on_lockable_target(long index, long * __restrict target_index, char * __restrict model_target_index)
+bool weapon_owner_autoaimed_on_lockable_target(long owner_unit_index, long * __restrict lockable_object_index, char * __restrict lockable_model_target_index)
 {
-    unit_datum *unit = (unit_datum *)object_get(index);
+    unit_datum *unit = (unit_datum *)object_get(owner_unit_index);
     const s_aim_assist_targeting_result *aim = &unit->unit.aim_assist_data;
     bool result = false;
-    *target_index = -1;
-    *model_target_index = -1;
+    *lockable_object_index = -1;
+    *lockable_model_target_index = -1;
     if (aim->object_index != -1 && aim->primary_autoaim_level >= 1.0f) {
         unit_datum *object = (unit_datum *)object_try_and_get_unsafe_and_verify_type(aim->object_index, ~0UL);
         if (object && aim->model_target_index != -1) {
@@ -2272,8 +2272,8 @@ bool weapon_owner_autoaimed_on_lockable_target(long index, long * __restrict tar
                     const s_model_target *t = &((s_model_target *)m->targets.address)[aim->model_target_index];
                     if (t->flags & 1) {
                         result = true;
-                        *target_index = aim->object_index;
-                        *model_target_index = (char)aim->model_target_index;
+                        *lockable_object_index = aim->object_index;
+                        *lockable_model_target_index = (char)aim->model_target_index;
                     }
                 }
             }
@@ -2284,7 +2284,7 @@ bool weapon_owner_autoaimed_on_lockable_target(long index, long * __restrict tar
 
 // @address 0x366ff8 ?weapon_tracked_on_something_trackable@@YA_NJPAJPAD@Z
 // match: 0x10e2f0: inlined into weapon_update; without __restrict its frame shrinks 0x190 -> 0x180 and 52 stack-slot offsets move
-bool weapon_tracked_on_something_trackable(long weapon_index, long * __restrict tracked_target_index, char * __restrict tracked_model_target_index)
+bool weapon_tracked_on_something_trackable(long weapon_index, long * __restrict lockable_object_index, char * __restrict lockable_model_target_index)
 {
     bool result = false;
     game_time_globals_definition *globals = game_time_globals;
@@ -2293,22 +2293,22 @@ bool weapon_tracked_on_something_trackable(long weapon_index, long * __restrict 
         long target_index = object->tracked_object_index;
         if (target_index != -1 && object_try_and_get_unsafe_and_verify_type(target_index, ~0UL) != 0) {
             unsigned char state = object->tracked_model_target_index;
-            *tracked_target_index = target_index;
-            *((unsigned char *)tracked_model_target_index) = state;
+            *lockable_object_index = target_index;
+            *((unsigned char *)lockable_model_target_index) = state;
             result = true;
         }
     }
     return result;
 }
 
-bool weapon_is_charged_plasma_pistol(long weapon_index, bool any_state)
+bool weapon_is_charged_plasma_pistol(long weapon_index, bool ignore_state)
 {
     bool result = false;
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     if (definition->trigger_count > 0) {
         s_weapon_trigger_definition *trigger = trigger_definition_get(definition, 0);
-        if ((any_state || weapon->triggers[0].state == 2) && trigger->behavior == 2 && trigger->secondary_action == 1)
+        if ((ignore_state || weapon->triggers[0].state == 2) && trigger->behavior == 2 && trigger->secondary_action == 1)
             result = true;
     }
     return result;
@@ -2317,10 +2317,10 @@ bool weapon_is_charged_plasma_pistol(long weapon_index, bool any_state)
 
 /* natural 0x351268: the object's value at 0x190, or 0 when weapon_has_infinite_ammo holds for it */
 // @address 0x367140 ?weapon_get_age@@YAMJ@Z
-float weapon_get_age(long object_index)
+float weapon_get_age(long weapon_index)
 {
-    if (!::weapon_has_infinite_ammo(object_index))
-        return weapon_get(object_index)->age;
+    if (!::weapon_has_infinite_ammo(weapon_index))
+        return weapon_get(weapon_index)->age;
     return 0.0f;
 }
 
@@ -2329,26 +2329,26 @@ float weapon_get_age(long object_index)
 struct effect_vector_field;
 
 // @address 0x364060 ?weapon_effect_new@@YAJJJJMM@Z
-long weapon_effect_new(long weapon_index, long old_effect_index, long definition_index, float scale_a, float scale_b)
+long weapon_effect_new(long weapon_index, long old_effect_index, long effect_definition_index, float effect_scale, float effect_error)
 {
     long effect_index = -1;
-    if (definition_index != -1)
+    if (effect_definition_index != -1)
     {
         long effect_object_index = weapon_get_effect_object_index(weapon_index);
         long owner_unit_index = weapon_owner_unit_index_get(weapon_index);
-        switch (tag_get_group_tag(definition_index))
+        switch (tag_get_group_tag(effect_definition_index))
         {
         case 'effe':
             effect_index = old_effect_index;
-            if (!effect_ping(old_effect_index, definition_index, scale_a, scale_b, true))
+            if (!effect_ping(old_effect_index, effect_definition_index, effect_scale, effect_error, true))
             {
                 long effect_storage;
-                c_tag_index *effect = new (&effect_storage) c_tag_index(definition_index);
-                effect_index = effect_new_from_object(*effect, 0, 0, effect_object_index, scale_a, scale_b, 0, 0, 1);
+                c_tag_index *effect = new (&effect_storage) c_tag_index(effect_definition_index);
+                effect_index = effect_new_from_object(*effect, 0, 0, effect_object_index, effect_scale, effect_error, 0, 0, 1);
             }
             break;
         case 'snd!':
-            object_impulse_sound_new(owner_unit_index, definition_index, -1, global_origin3d, global_forward3d, scale_a);
+            object_impulse_sound_new(owner_unit_index, effect_definition_index, -1, global_origin3d, global_forward3d, effect_scale);
             break;
         }
     }
@@ -2412,7 +2412,7 @@ void weapon_barrel_finish_recover(long weapon_index, short barrel_index)
 
 
 
-void projectile_distribute(real_vector3d *vector, real_vector3d *axis, short distribution_function, float spread_angle,
+void projectile_distribute(real_vector3d *forward, real_vector3d *axis, short distribution_function, float distribution_angle,
     short projectile_index, short projectile_count)
 {
     float offset;
@@ -2430,22 +2430,22 @@ void projectile_distribute(real_vector3d *vector, real_vector3d *axis, short dis
         if (projectile_index & 1)
             offset = -offset;
     }
-    float angle = offset * spread_angle;
+    float angle = offset * distribution_angle;
     float angle_cosine = cosine(angle);
     float angle_sine = sine(angle);
     if (distribution_function == 1)
-        rotate_vector_about_axis(vector, axis, angle_sine, angle_cosine);
+        rotate_vector_about_axis(forward, axis, angle_sine, angle_cosine);
 }
 
-void weapon_barrel_start_ejection_port(long weapon_index, short barrel_index, bool flag)
+void weapon_barrel_start_ejection_port(long weapon_index, short barrel_index, bool chamber)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     weapon_barrel *barrel = weapon_barrel_get(weapon, barrel_index);
     s_weapon_barrel_definition *barrel_definition = &definition->barrels[barrel_index];
     if (barrel_definition->ejection_port_recovery_time > 0.0f
-        && (bit_test(barrel_definition->flags, 4) && flag
-            || !bit_test(barrel_definition->flags, 4) && !flag))
+        && (bit_test(barrel_definition->flags, 4) && chamber
+            || !bit_test(barrel_definition->flags, 4) && !chamber))
         barrel->ejection_port_position = 1.0f;
 }
 
@@ -2457,7 +2457,7 @@ static __forceinline long weapons_stowed_marker_name_get(long weapon_index)
     return definition->unit_stow_anchor_name;
 }
 
-bool weapon_can_be_stowed(long weapon_index, long unit_index)
+bool weapon_can_be_stowed(long weapon_index, long parent_unit_index)
 {
     bool result = false;
     weapon_datum *weapon = weapon_get(weapon_index);
@@ -2466,14 +2466,14 @@ bool weapon_can_be_stowed(long weapon_index, long unit_index)
     {
         weapon_definition *definition = weapon_definition_get(weapon->definition_index);
         if (definition->unit_stow_anchor_name != -1 && definition->unit_stow_anchor_name != 0 &&
-            internal_object_get_markers_by_string_id(unit_index, definition->unit_stow_anchor_name, &marker, 1, false) == 1)
+            internal_object_get_markers_by_string_id(parent_unit_index, definition->unit_stow_anchor_name, &marker, 1, false) == 1)
         {
             result = true;
         }
     }
     if (result)
     {
-        unit_datum *unit = (unit_datum *)weapon_get(unit_index);
+        unit_datum *unit = (unit_datum *)weapon_get(parent_unit_index);
         if (unit->object.parent_object_index != -1 && unit->unit.parent_seat_index != -1)
         {
             weapon_datum *parent = weapon_get(unit->object.parent_object_index);
@@ -2486,14 +2486,14 @@ bool weapon_can_be_stowed(long weapon_index, long unit_index)
     return result;
 }
 
-void weapon_stow(long weapon_index, long unit_index)
+void weapon_stow(long weapon_index, long parent_unit_index)
 {
     long marker_name = weapons_stowed_marker_name_get(weapon_index);
     weapon_datum *weapon = weapon_get(weapon_index);
     if (weapon->item.object.parent_object_index != -1)
         object_detach(weapon_index);
     weapon->item.inventory_state = 3;
-    object_attach_to_marker_with_type(unit_index, marker_name, weapon_index, 40);
+    object_attach_to_marker_with_type(parent_unit_index, marker_name, weapon_index, 40);
 }
 
 bool weapon_is_depleted(long weapon_index)
@@ -2524,7 +2524,7 @@ bool weapon_is_depleted(long weapon_index)
 // @address 0x362608 ?weapon_trigger_determine_analog_autofire_behavior@@YAXJJPA_N00@Z
 void weapon_trigger_determine_analog_autofire_behavior(
     // match: 0x362608: without __restrict the function grows 12 bytes and saves one fewer GPR (frame 0xc0 -> 0xb0)
-    long weapon_index, long trigger_index, bool *__restrict fire, bool *__restrict alt, bool *__restrict clear)
+    long weapon_index, long trigger_index, bool *__restrict fire, bool *__restrict alternate_effect, bool *__restrict clear)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -2533,7 +2533,7 @@ void weapon_trigger_determine_analog_autofire_behavior(
     long autofire_ticks = (long)(trigger_definition->autofire_time * (float)game_time_globals->tick_rate + 0.5f);
     long autofire_threshold = (unsigned char)(255.0f * trigger_definition->autofire_throw);
     *fire = false;
-    *alt = false;
+    *alternate_effect = false;
     *clear = false;
     if (weapon->primary_trigger < weapon->last_primary_trigger)
     {
@@ -2558,7 +2558,7 @@ void weapon_trigger_determine_analog_autofire_behavior(
                 if (delta < autofire_threshold && weapon->primary_trigger < 250)
                     *fire = true;
                 else
-                    *alt = true;
+                    *alternate_effect = true;
             }
         }
     }
@@ -2588,24 +2588,24 @@ void weapon_trigger_determine_analog_autofire_behavior(
                 if (delta < autofire_threshold && weapon->primary_trigger < 250)
                     *fire = true;
                 else
-                    *alt = true;
+                    *alternate_effect = true;
             }
         }
     }
     bool useful = true;
     if (weapon_is_depleted(weapon_index))
         useful = false;
-    if (!useful && *alt)
+    if (!useful && *alternate_effect)
     {
-        *alt = false;
+        *alternate_effect = false;
         *fire = true;
     }
-    if (weapon->primary_trigger == 0 && !*fire && !*alt)
+    if (weapon->primary_trigger == 0 && !*fire && !*alternate_effect)
         *clear = true;
     if (!*clear && *fire && ((trigger->flags & 8) != 0 || (trigger->flags & 16) != 0))
         *fire = false;
-    if (!*clear && *alt && ((trigger->flags & 16) != 0 || ((trigger_definition->flags & 1) != 0 && (trigger->flags & 8) != 0)))
-        *alt = false;
+    if (!*clear && *alternate_effect && ((trigger->flags & 16) != 0 || ((trigger_definition->flags & 1) != 0 && (trigger->flags & 8) != 0)))
+        *alternate_effect = false;
     weapon->last_primary_trigger = weapon->primary_trigger;
     weapon->primary_trigger = 0;
 }
@@ -2647,7 +2647,7 @@ static __forceinline long unit_current_weapon_object_get(unit_datum *unit)
     return weapon_index;
 }
 
-bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
+bool weapon_setup_first_person_emulation(long weapon_index, long state_name)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -2658,7 +2658,7 @@ bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
     weapon->first_person_emulation.animation_graph_index = -1;
     weapon->first_person_emulation.state_name = -1;
     weapon->first_person_emulation.weapon_slot = 0;
-    emulated_first_person_handle_sound_interruptions(weapon_index, animation_name, false);
+    emulated_first_person_handle_sound_interruptions(weapon_index, state_name, false);
     if (weapon->item.inventory_unit_index != -1) {
         unit_datum *unit = (unit_datum *)weapon_get(weapon->item.inventory_unit_index);
         if (unit->unit.player_index != -1) {
@@ -2675,17 +2675,17 @@ bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
                         dual_wielding = true;
                     if (dual_wielding)
                         impulse = 486;
-                    c_animation_id animation_id = manager.find_impulse_or_state_animation_id(impulse, 226, animation_name);
+                    c_animation_id animation_id = manager.find_impulse_or_state_animation_id(impulse, 226, state_name);
                     if (animation_id.m_animation_index >= 0) {
                         weapon->first_person_emulation.animation_graph_index = interface_definition->animations.index;
                         weapon->first_person_emulation.animation_id = animation_id;
                         weapon->first_person_emulation.animation_time = 0.0f;
-                        weapon->first_person_emulation.state_name = animation_name;
+                        weapon->first_person_emulation.state_name = state_name;
                         weapon->first_person_emulation.weapon_slot = unit_current_weapon_object_get((unit_datum *)weapon_get(
                                                                        weapon->item.inventory_unit_index)) != weapon_index;
                         object_wake(weapon_index);
-                        if (first_person_weapon_is_deterministic_animation(animation_name)) {
-                            long ticks = weapon_get_deterministic_first_person_animation_duration_ticks(weapon_index, animation_name, 1);
+                        if (first_person_weapon_is_deterministic_animation(state_name)) {
+                            long ticks = weapon_get_deterministic_first_person_animation_duration_ticks(weapon_index, state_name, 1);
                             weapon->state_timer = weapon->state_timer > ticks ? weapon->state_timer : ticks;
                         }
                         result = true;
@@ -2700,12 +2700,12 @@ bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
 enum e_director_perspective;
 
 // @address 0x366a60 ?emulated_first_person_animation_callback@@YAXPBUs_animation_event_data@@J@Z
-void emulated_first_person_animation_callback(const s_animation_event_data *event_data, long weapon_index)
+void emulated_first_person_animation_callback(const s_animation_event_data *event_data, long user_param)
 {
-    if (weapon_index == -1)
+    if (user_param == -1)
         return;
     s_object_header *headers = (s_object_header *)object_header_data->data;
-    weapon_datum *weapon = (weapon_datum *)headers[datum_index_to_absolute_index(weapon_index)].datum;
+    weapon_datum *weapon = (weapon_datum *)headers[datum_index_to_absolute_index(user_param)].datum;
     if (!weapon->item.inventory_state)
         return;
     long owner_unit_index = weapon->item.inventory_unit_index;
@@ -2733,19 +2733,19 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
         long marker_name = event_data->marker_name;
         object_marker marker;
         if (marker_name == -1 || marker_name == 146
-            || internal_object_get_markers_by_string_id(weapon_index, marker_name, &marker, 1, false) < 1) {
+            || internal_object_get_markers_by_string_id(user_param, marker_name, &marker, 1, false) < 1) {
             marker.node_index = 0;
             marker.node_matrix.position = *global_origin3d;
             marker.node_matrix.forward = *global_forward3d;
         }
         bool play_sound = true;
         if (((event_data->event_flags) & (1 << 6)) != 0
-            && weapon_is_age_based(weapon_get(weapon_index)->definition_index)
-            && weapon_is_depleted(weapon_index))
+            && weapon_is_age_based(weapon_get(user_param)->definition_index)
+            && weapon_is_depleted(user_param))
             play_sound = false;
         if (!play_sound)
             return;
-        weapon->first_person_sound_index = object_impulse_sound_new(weapon_index, event_data->event_tag_index, marker.node_index,
+        weapon->first_person_sound_index = object_impulse_sound_new(user_param, event_data->event_tag_index, marker.node_index,
             &marker.node_matrix.position, &marker.node_matrix.forward, 1.0f);
         weapon->current_sound_state = weapon->first_person_emulation.state_name;
         return;
@@ -2754,15 +2754,15 @@ void emulated_first_person_animation_callback(const s_animation_event_data *even
         if (event_data->event_tag_index == -1)
             return;
         s_damage_owner damage_owner;
-        damage_compute_damage_owner_from_object_index(weapon_index, &damage_owner);
+        damage_compute_damage_owner_from_object_index(user_param, &damage_owner);
         long marker_name = event_data->marker_name;
         if (marker_name != -1 && marker_name != 0) {
             ::effect_new_attached_from_marker_name(event_data->event_tag_index, &damage_owner, 104,
-                weapon_index, (unsigned short)-1, marker_name, 0.0f, 0.0f, 0,
+                user_param, (unsigned short)-1, marker_name, 0.0f, 0.0f, 0,
                 0, 0, 0);
             return;
         }
-        effect_new_from_object(event_data->event_tag_index, &damage_owner, 104, weapon_index, 0.0f, 0.0f, 0, 0, 0);
+        effect_new_from_object(event_data->event_tag_index, &damage_owner, 104, user_param, 0.0f, 0.0f, 0, 0, 0);
     }
 }
 
@@ -2778,12 +2778,12 @@ static __forceinline void weapons_inl_clear_first_person_emulation(long weapon_i
 }
 
 // @address 0x366778 emulated_first_person_handle_sound_interruptions
-extern "C" void emulated_first_person_handle_sound_interruptions(long weapon_index, long animation_name, bool unknown)
+extern "C" void emulated_first_person_handle_sound_interruptions(long weapon_index, long new_state, bool force_interruption)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     long sound_index = weapon->first_person_sound_index;
     bool stop = sound_index != -1;
-    if (!unknown) {
+    if (!force_interruption) {
         long animation = weapon->current_sound_state;
         if (animation == weapon->first_person_emulation.state_name)
             stop = false;
@@ -2864,15 +2864,15 @@ void weapons_fire_barrels()
 // 0x349888
 
 // @address 0x35f760 ?weapon_fire_barrels@@YAXJPBUs_predicted_weapon_fire_data@@J_NJ@Z
-void weapon_fire_barrels(long weapon_index, const s_predicted_weapon_fire_data *predicted_fire_data, long parent_unit_index, bool force,
-    long forced_barrel_index)
+void weapon_fire_barrels(long weapon_index, const s_predicted_weapon_fire_data *predicted_weapon_fire_data, long predicted_weapon_fire_data_count, bool fired_from_networking,
+    long force_fire_barrel_index)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     for (long barrel_index = 0; barrel_index < definition->barrel_count; barrel_index++) {
         weapon_barrel *barrel = weapon_barrel_get(weapon, barrel_index);
-        if (barrel_index == forced_barrel_index || (barrel->flags & 2) != 0) {
-            weapon_barrel_create_projectiles(weapon_index, (short)barrel_index, predicted_fire_data, parent_unit_index, force);
+        if (barrel_index == force_fire_barrel_index || (barrel->flags & 2) != 0) {
+            weapon_barrel_create_projectiles(weapon_index, (short)barrel_index, predicted_weapon_fire_data, predicted_weapon_fire_data_count, fired_from_networking);
             barrel->flags &= ~2;
         }
     }
@@ -2905,7 +2905,7 @@ void weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon)
     item_multiplayer_at_rest_state_initialize(weapon_index);
 }
 
-bool weapon_new(long weapon_index, object_placement_data *placement, bool *out)
+bool weapon_new(long weapon_index, object_placement_data *placement, bool *out_of_memory)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -3072,18 +3072,18 @@ void weapon_redraw_lowered_sword(long weapon_index)
 }
 #endif
 
-void weapon_ready(long weapon_index, bool skip_effects, bool instant)
+void weapon_ready(long weapon_index, bool silent, bool immediate)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
 
     weapon_reset(weapon_index);
     weapon_set_state(weapon_index, 9, true);
-    if (!skip_effects) {
+    if (!silent) {
         weapon_effect_new(weapon_index, -1, definition->ready_effect, 0.0f, 0.0f);
         damage_effect_new_on_weapon(weapon_index, definition->ready_damage_effect);
     }
-    if (instant) {
+    if (immediate) {
         weapon->state_timer = 0;
     } else {
         weapon->weapon_flags.set(5, false);
@@ -3096,7 +3096,7 @@ void weapon_ready(long weapon_index, bool skip_effects, bool instant)
     }
 }
 
-bool weapon_put_away(long weapon_index, bool unused, bool force)
+bool weapon_put_away(long weapon_index, bool silent, bool immediate)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -3108,7 +3108,7 @@ bool weapon_put_away(long weapon_index, bool unused, bool force)
         weapon_trigger_recover(weapon_index, (short)trigger_index, false);
     for (barrel_index = 0; barrel_index < definition->barrel_count; barrel_index++)
         weapon_barrel_recover(weapon_index, (short)barrel_index, false);
-    if (weapon_set_state(weapon_index, _weapon_state_put_away, force)) {
+    if (weapon_set_state(weapon_index, _weapon_state_put_away, immediate)) {
         weapon->state_timer = weapon_get_deterministic_first_person_animation_duration_ticks(weapon_index, _string_id_put_away, 1);
         result = true;
     }
@@ -3208,18 +3208,18 @@ void weapon_set_total_rounds(long weapon_index, short *rounds_array)
     object_wake(weapon_index);
 }
 
-void weapon_set_current_amount(long weapon_index, float amount)
+void weapon_set_current_amount(long weapon_index, float current_amount)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     bool age_based = weapon_is_age_based(weapon_get(weapon_index)->definition_index);
-    amount = MIN(MAX(amount, 0.0f), 1.0f);
+    current_amount = MIN(MAX(current_amount, 0.0f), 1.0f);
     if (age_based) {
-        weapon->age = 1.0f - amount;
+        weapon->age = 1.0f - current_amount;
     } else if (definition->magazines.s_tag_block::count > 0) {
         s_weapon_magazine_definition *magazine_definition = magazine_definition_get(definition, 0);
         weapon_magazine *magazine = &weapon->magazines[0];
-        short rounds_loaded = (short)(long)(magazine_definition->rounds_loaded_maximum * amount + 0.5f);
+        short rounds_loaded = (short)(long)(magazine_definition->rounds_loaded_maximum * current_amount + 0.5f);
         short rounds_inventory = magazine->rounds_inventory + (magazine->rounds_loaded - rounds_loaded);
         magazine->rounds_inventory = MIN(MAX(rounds_inventory, 0), magazine_definition->rounds_inventory_maximum);
         magazine->rounds_loaded = rounds_loaded;
@@ -3228,13 +3228,13 @@ void weapon_set_current_amount(long weapon_index, float amount)
     simulation_action_weapon_state_update(weapon_index);
 }
 
-void weapon_report_kill(long weapon_index, long victim_index)
+void weapon_report_kill(long weapon_index, long object_index)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
 
     if (definition->m_flags.test(_weapon_ages_with_each_kill_bit)) {
-        unsigned long *victim = (unsigned long *)object_try_and_get_and_verify_type(victim_index, 0x1003);
+        unsigned long *victim = (unsigned long *)object_try_and_get_and_verify_type(object_index, 0x1003);
         if (victim) {
             float scale = 1.0f;
             if (tls_game_globals()->options.game_mode == 1) {
@@ -3445,13 +3445,13 @@ static __forceinline void weapons_trigger_idle(long weapon_index, short trigger_
         weapon_send_message_to_unit(weapon_index, _unit_message_idle);
 }
 
-void weapon_trigger_recover(long weapon_index, short trigger_index, bool force)
+void weapon_trigger_recover(long weapon_index, short trigger_index, bool clear_firing_flags)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_trigger *state = &weapon->triggers[trigger_index];
 
     weapons_trigger_idle(weapon_index, trigger_index);
-    if (force) {
+    if (clear_firing_flags) {
         state->flags &= 0xfff7;
         state->flags &= 0xffef;
     }
@@ -3641,18 +3641,18 @@ static __forceinline bool weapons_unit_is_dual_wielding(long unit_index)
     return result;
 }
 
-bool weapon_set_state(long weapon_index, long state, bool force)
+bool weapon_set_state(long weapon_index, long new_state, bool immediate)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     bool result = false;
     object_wake(weapon_index);
-    if (force || weapons_state_change_allowed((short)weapon->state, state)) {
+    if (immediate || weapons_state_change_allowed((short)weapon->state, new_state)) {
         weapon_datum *object = weapon_get(weapon_index);
         if ((unsigned short)object->item.object.animation.offset != 0xffff) {
             c_animation_manager *manager = (c_animation_manager *)((char *)weapon + (short)weapon->item.object.animation.offset);
             long playback_flags = 29;
             long animation_state;
-            switch (state) {
+            switch (new_state) {
             case 0:
                 animation_state = _string_id_idle;
                 playback_flags = 31;
@@ -3699,15 +3699,15 @@ bool weapon_set_state(long weapon_index, long state, bool force)
             if (owner_unit_index != -1 && weapons_unit_is_dual_wielding(owner_unit_index))
                 weapon_class = _string_id_dual;
             if (manager->set_goal(_string_id_current, weapon_class, _string_id_default, animation_state, flags, playback_flags)) {
-                weapon->state = (unsigned short)state;
+                weapon->state = (unsigned short)new_state;
             } else if (weapon_class == _string_id_dual &&
                 manager->set_goal(_string_id_current, _string_id_default, _string_id_default, animation_state, flags, playback_flags)) {
-                weapon->state = (unsigned short)state;
+                weapon->state = (unsigned short)new_state;
             }
         }
         long owner_unit_index = weapon_owner_unit_index_get(weapon_index);
         if (owner_unit_index != -1)
-            unit_handle_weapon_state_change(owner_unit_index, weapon_index, state);
+            unit_handle_weapon_state_change(owner_unit_index, weapon_index, new_state);
         result = true;
     }
     return result;
@@ -3737,7 +3737,7 @@ static __forceinline long weapons_magazine_message(short state, bool empty)
     return result;
 }
 
-void weapon_magazine_set_state(long weapon_index, short magazine_index, short state)
+void weapon_magazine_set_state(long weapon_index, short magazine_index, short magazine_state)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_magazine *magazine = &weapon->magazines[magazine_index];
@@ -3749,7 +3749,7 @@ void weapon_magazine_set_state(long weapon_index, short magazine_index, short st
     short remaining = -1;
     long message = -1;
 
-    switch (state) {
+    switch (magazine_state) {
     case 0:
     case 5:
         break;
@@ -3760,11 +3760,11 @@ void weapon_magazine_set_state(long weapon_index, short magazine_index, short st
     case 2:
     case 3:
     case 4:
-        message = weapons_magazine_message(state, empty);
+        message = weapons_magazine_message(magazine_state, empty);
         if (message != -1) {
             long animation = ::first_person_weapon_state_from_message((short)message);
             ticks = weapon_get_deterministic_first_person_animation_duration_ticks(weapon_index, animation, 0);
-            if (state == 2) {
+            if (magazine_state == 2) {
                 reload = -1;
             } else {
                 reload = weapon_get_deterministic_first_person_animation_duration_ticks(weapon_index, animation, 3);
@@ -3778,7 +3778,7 @@ void weapon_magazine_set_state(long weapon_index, short magazine_index, short st
         // match: 0x366550: without it the state switch compiles to a cmpwi/ble chain instead of the bctr jump table
         __assume(0);
     }
-    magazine->state = state;
+    magazine->state = magazine_state;
     magazine->state_timer = ticks;
     magazine->reload_timer = reload;
     magazine->reload_duration = reload;
@@ -3787,7 +3787,7 @@ void weapon_magazine_set_state(long weapon_index, short magazine_index, short st
         weapon_send_message_to_unit(weapon_index, (e_unit_messages)message);
 }
 
-extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, long unused, bool clear_timer)
+extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, long prepare_to_interrupt_reload, bool prepare_to_fire)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     short ticks_per_second = game_time_globals->tick_rate;
@@ -3799,7 +3799,7 @@ extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, lo
             reload_magazines = true;
         weapon_stop_reload(weapon_index, reload_magazines);
     }
-    if (clear_timer) {
+    if (prepare_to_fire) {
         if (weapon->weapon_disabled_by_reload_timer > 0 && weapon->weapon_disabled_by_reload_timer <= threshold)
             weapon->weapon_disabled_by_reload_timer = 0;
     }
@@ -3807,8 +3807,8 @@ extern "C" void simulation_weapon_prepare_for_interruption(long weapon_index, lo
 
 
 // @address 0xd06c0 ?weapon_aim@@YA_NJFPBTreal_point3d@@0PAM_NPATreal_vector3d@@111PA_N@Z
-bool weapon_aim(long weapon_index, short barrel_index, const real_point3d *origin, const real_point3d *target, float *maximum_time_scale,
-    bool high_arc, real_vector3d *aim_vector, float *unused, float *result_distance, float *result_speed, bool *linear)
+bool weapon_aim(long weapon_index, short barrel_index, const real_point3d *origin, const real_point3d *target_point, float *ballistic_arcing_fraction,
+    bool lob, real_vector3d *result_aim_vector, float *result_ticks, float *result_distance, float *result_velocity, bool *result_linear)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
@@ -3816,13 +3816,13 @@ bool weapon_aim(long weapon_index, short barrel_index, const real_point3d *origi
     if (barrel_index >= 0 && barrel_index < definition->barrel_count) {
         long projectile_index = definition->barrels[barrel_index].projectile_index;
         if (projectile_index != -1) {
-            projectile_aim(projectile_index, origin, target, NULL, NULL, maximum_time_scale, NULL, high_arc, aim_vector, result_speed, NULL,
-                result_distance, linear);
+            projectile_aim(projectile_index, origin, target_point, NULL, NULL, ballistic_arcing_fraction, NULL, lob, result_aim_vector, result_velocity, NULL,
+                result_distance, result_linear);
             return true;
         }
-        result = projectile_aim_linear(1.0f, origin, target, aim_vector, result_speed, NULL, result_distance);
-        if (linear)
-            *linear = true;
+        result = projectile_aim_linear(1.0f, origin, target_point, result_aim_vector, result_velocity, NULL, result_distance);
+        if (result_linear)
+            *result_linear = true;
     }
     return result;
 }
@@ -3866,7 +3866,7 @@ static __forceinline long weapons_reload_get_weapon(unit_datum *unit, short inve
     return result;
 }
 // @address 0x35fab0 weapon_owner_submit_reload_action
-extern "C" bool weapon_owner_submit_reload_action(long weapon_index, short magazine_index, bool forced)
+extern "C" bool weapon_owner_submit_reload_action(long weapon_index, short magazine_index, bool continuation)
 {
     s_object_header *entries = (s_object_header *)object_header_data->data;
     weapon_datum *weapon = (weapon_datum *)entries[datum_index_to_absolute_index(weapon_index)].datum;
@@ -3875,7 +3875,7 @@ extern "C" bool weapon_owner_submit_reload_action(long weapon_index, short magaz
         unit_index = weapon->item.inventory_unit_index;
     bool allowed = true;
     bool result = false;
-    if (weapons_reload_is_distributed(tls_game_globals()->options.game_simulation) && !forced)
+    if (weapons_reload_is_distributed(tls_game_globals()->options.game_simulation) && !continuation)
         allowed = weapons_reload_is_local(entries, weapon);
     if (allowed && unit_index != -1) {
         unit_datum *unit = (unit_datum *)entries[datum_index_to_absolute_index(unit_index)].datum;
@@ -4018,32 +4018,32 @@ static __forceinline float game_engine_bomb_get_arming_theta(long weapon_index)
 }
 
 // @address 0x1108b8 ?weapon_compute_function_value@@YA_NJJJPAMPA_N1@Z
-bool weapon_compute_function_value(long object_index, long function_name, long argument, float *value, bool *active, bool *deterministic)
+bool weapon_compute_function_value(long weapon_index, long function_name, long function_owner_definition_index, float *value, bool *active, bool *deterministic)
 {
-    weapon_datum *weapon = weapon_get(object_index);
+    weapon_datum *weapon = weapon_get(weapon_index);
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     float function_value = 0.0f;
     bool result = true;
     switch (function_name) {
     case _string_id_ready:
-        if (weapons_item_in_hand(object_index))
+        if (weapons_item_in_hand(weapon_index))
             function_value = 1.0f;
         break;
     case _string_id_active_camouflage:
     {
-        long owner_index = weapon_owner_unit_index_get(object_index);
+        long owner_index = weapon_owner_unit_index_get(weapon_index);
         if (owner_index != -1)
-            unit_compute_function_value(owner_index, _string_id_active_camouflage, argument, &function_value, active, deterministic);
+            unit_compute_function_value(owner_index, _string_id_active_camouflage, function_owner_definition_index, &function_value, active, deterministic);
         break;
     }
     case _string_id_turned_on:
-        if (!weapons_weapon_is_stowed(object_index)
-            && (!weapons_item_in_hand(object_index) || weapon->weapon_flags.test(5))
-            && weapon_get_age(object_index) < 1.0f)
+        if (!weapons_weapon_is_stowed(weapon_index)
+            && (!weapons_item_in_hand(weapon_index) || weapon->weapon_flags.test(5))
+            && weapon_get_age(weapon_index) < 1.0f)
             function_value = 1.0f;
         break;
     case _string_id_turning_on:
-        if (weapons_item_in_hand(object_index) && !weapon->weapon_flags.test(5) && weapon_get_age(object_index) < 1.0f)
+        if (weapons_item_in_hand(weapon_index) && !weapon->weapon_flags.test(5) && weapon_get_age(weapon_index) < 1.0f)
             function_value = 1.0f;
         break;
     case _string_id_heat:
@@ -4065,7 +4065,7 @@ bool weapon_compute_function_value(long object_index, long function_name, long a
         for (trigger_index = 0; trigger_index < definition->trigger_count; trigger_index++) {
             s_weapon_trigger_definition *trigger_definition = &definition->triggers[trigger_index];
             if (trigger_definition->charging_time > 0.0f) {
-                float charged_value = weapon_trigger_get_charged_fraction(object_index, (short)trigger_index) * trigger_definition->charged_illumination;
+                float charged_value = weapon_trigger_get_charged_fraction(weapon_index, (short)trigger_index) * trigger_definition->charged_illumination;
                 if (function_value <= charged_value)
                     function_value = charged_value;
             }
@@ -4082,7 +4082,7 @@ bool weapon_compute_function_value(long object_index, long function_name, long a
     }
     case _string_id_warthog_chaingun_illumination:
         if (!tls_object_runtime_globals()->warthog_chaingun_light_disabled)
-            return weapon_compute_function_value(object_index, _string_id_illumination, argument, value, active, deterministic);
+            return weapon_compute_function_value(weapon_index, _string_id_illumination, function_owner_definition_index, value, active, deterministic);
         function_value = 0.0f;
         break;
     case _string_id_primary_ammunition:
@@ -4135,19 +4135,19 @@ bool weapon_compute_function_value(long object_index, long function_name, long a
         bool barrel_active = true;
         if (function_name == _string_id_primary_barrel_firing_single || function_name == _string_id_primary_barrel_firing_dual_left ||
             function_name == _string_id_primary_barrel_firing_dual_right) {
-            long owner_index = weapon_owner_unit_index_get(object_index);
+            long owner_index = weapon_owner_unit_index_get(weapon_index);
             if (owner_index != -1) {
                 long primary_weapon = seat_object(owner_index, 0);
                 long secondary_weapon = seat_object(owner_index, 1);
                 switch (function_name) {
                 case _string_id_primary_barrel_firing_single:
-                    barrel_active = secondary_weapon == -1 && primary_weapon == object_index;
+                    barrel_active = secondary_weapon == -1 && primary_weapon == weapon_index;
                     break;
                 case _string_id_primary_barrel_firing_dual_left:
-                    barrel_active = secondary_weapon == object_index && primary_weapon != -1;
+                    barrel_active = secondary_weapon == weapon_index && primary_weapon != -1;
                     break;
                 case _string_id_primary_barrel_firing_dual_right:
-                    barrel_active = secondary_weapon != -1 && primary_weapon == object_index;
+                    barrel_active = secondary_weapon != -1 && primary_weapon == weapon_index;
                     break;
                 }
             }
@@ -4176,17 +4176,17 @@ bool weapon_compute_function_value(long object_index, long function_name, long a
     {
         long trigger_index = (function_name != _string_id_primary_charged);
         if (trigger_index < definition->trigger_count)
-            function_value = weapon_trigger_get_charged_fraction(object_index, (short)trigger_index);
+            function_value = weapon_trigger_get_charged_fraction(weapon_index, (short)trigger_index);
         break;
     }
     case _string_id_power:
         function_value = weapon->current_power;
         break;
     case _string_id_age:
-        function_value = weapon_get_age(object_index);
+        function_value = weapon_get_age(weapon_index);
         break;
     case _string_id_primary_trigger_down:
-        if (test_bit(weapon->control_flags, 1) && weapon_barrel_can_fire(object_index, 0, false))
+        if (test_bit(weapon->control_flags, 1) && weapon_barrel_can_fire(weapon_index, 0, false))
             function_value = 1.0f;
         break;
     case _string_id_secondary_trigger_down:
@@ -4201,19 +4201,19 @@ bool weapon_compute_function_value(long object_index, long function_name, long a
             function_value = weapon->barrels[0].rate_of_fire;
         break;
     case _string_id_weapon_battery_empty:
-        function_value = weapon_get_age(object_index) >= 1.0f ? 1.0f : 0.0f;
+        function_value = weapon_get_age(weapon_index) >= 1.0f ? 1.0f : 0.0f;
         break;
     case _string_id_bomb_arming_amount:
         function_value = 0.0f;
-        if (game_is_multiplayer() && weapon->multiplayer_weapon_identifier != -1 && game_engine_weapon_is_bomb(object_index))
-            function_value = game_engine_bomb_get_arming_theta(object_index);
+        if (game_is_multiplayer() && weapon->multiplayer_weapon_identifier != -1 && game_engine_weapon_is_bomb(weapon_index))
+            function_value = game_engine_bomb_get_arming_theta(weapon_index);
         break;
     case _string_id_bomb_is_unarmed:
     case _string_id_bomb_is_arming:
     case _string_id_bomb_is_armed:
         function_value = 0.0f;
-        if (game_is_multiplayer() && weapon->multiplayer_weapon_identifier != -1 && game_engine_weapon_is_bomb(object_index)) {
-            float arming_theta = game_engine_bomb_get_arming_theta(object_index);
+        if (game_is_multiplayer() && weapon->multiplayer_weapon_identifier != -1 && game_engine_weapon_is_bomb(weapon_index)) {
+            float arming_theta = game_engine_bomb_get_arming_theta(weapon_index);
             if (function_name == _string_id_bomb_is_unarmed && arming_theta == 0.0f)
                 function_value = 1.0f;
             else if (function_name == _string_id_bomb_is_arming && arming_theta > 0.0f && arming_theta < 1.0f)
@@ -4225,20 +4225,20 @@ bool weapon_compute_function_value(long object_index, long function_name, long a
     case _string_id_flashlight_intensity:
     {
         function_value = 0.0f;
-        long owner_index = weapon_owner_unit_index_get(object_index);
-        if (owner_index != -1 && !weapons_weapon_is_stowed(object_index)) {
+        long owner_index = weapon_owner_unit_index_get(weapon_index);
+        if (owner_index != -1 && !weapons_weapon_is_stowed(weapon_index)) {
             weapon_datum *owner = weapon_get(owner_index);
             unit_definition *owner_definition =
                 TAG_GET('unit', unit_definition, owner->definition_index);
             if (test_bit(~owner_definition->flags, 17)) {
                 bool function_active;
-                function_value = object_get_function_value(owner_index, _string_id_integrated_light_power, argument, &function_value, &function_active);
+                function_value = object_get_function_value(owner_index, _string_id_integrated_light_power, function_owner_definition_index, &function_value, &function_active);
             }
         }
         break;
     }
     case _string_id_stowed:
-        function_value = weapons_weapon_is_stowed(object_index) ? 1.0f : 0.0f;
+        function_value = weapons_weapon_is_stowed(weapon_index) ? 1.0f : 0.0f;
         break;
     default:
         result = false;
@@ -4290,7 +4290,7 @@ static __forceinline const weapon_trigger *weapons_can_fire_trigger_get(const we
  return &weapon->triggers[trigger_index];
 }
 // @address 0x3622e8 ?weapon_barrel_can_fire@@YA_NJF_N@Z
-bool weapon_barrel_can_fire(long weapon_index, short barrel_index, bool ignore_reload)
+bool weapon_barrel_can_fire(long weapon_index, short barrel_index, bool fire_during_reloading)
 {
     bool result = false;
     const weapon_datum *weapon = weapon_get(weapon_index);
@@ -4327,9 +4327,9 @@ bool weapon_barrel_can_fire(long weapon_index, short barrel_index, bool ignore_r
                         const weapon_magazine *magazine = weapons_can_fire_magazine_get(weapon,magazine_index);
                         bool enough_rounds = magazine->rounds_loaded >= barrel_definition->minimum_rounds_loaded_per_shot &&
                             (magazine->rounds_loaded >= barrel_definition->rounds_per_shot || bit_test(barrel_definition->flags,2));
-                        if (!enough_rounds && (ignore_reload || (barrel->flags & 64)))
+                        if (!enough_rounds && (fire_during_reloading || (barrel->flags & 64)))
                             break;
-                        if ((weapon->weapon_disabled_by_reload_timer > 0 || magazine->reload_timer > 0) && !ignore_reload)
+                        if ((weapon->weapon_disabled_by_reload_timer > 0 || magazine->reload_timer > 0) && !fire_during_reloading)
                         {
                             if ((unsigned short)definition->weapon_type == 1 && enough_rounds)
                             {
@@ -4371,9 +4371,9 @@ static __forceinline bool weapons_bcf0_barrel_is_recovering(weapon_barrel const 
 }
 // @address 0x361bc8 weapon_barrel_can_fire_this_tick_predicted
 // match: 0x361bc8: without __restrict on shots and the recovery pointers the function grows 16 bytes (extsh barrel_index hoists, GPRs shift)
-extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, short barrel_index, long *__restrict shots,
-    // match: 0x361bc8: see above; recovery_ticks/recovery_duration are part of the same 16-byte change
-    long *__restrict recovery_ticks, long *__restrict recovery_duration, long *firing_ticks, long *firing_duration)
+extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, short barrel_index, long *__restrict out_fire_count,
+    // match: 0x361bc8: see above; out_recovery_timer/out_recovery_ticks are part of the same 16-byte change
+    long *__restrict out_recovery_timer, long *__restrict out_recovery_ticks, long *out_firing_idle_timer, long *out_firing_idle_per_round)
 {
     bool result = true;
     weapon_datum *weapon = weapon_get(weapon_index);
@@ -4381,7 +4381,7 @@ extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, sh
     float rate_threshold = g_network_configuration.weapon_predicted_fire_allow_ratio;
     float ticks_per_second = (float)game_time_globals->tick_rate;
     float minimum = game_seconds_to_ticks_real(g_network_configuration.weapon_predicted_fire_always_allow_threshold);
-    if (shots) *shots = barrel->fire_count;
+    if (out_fire_count) *out_fire_count = barrel->fire_count;
     weapon_definition *definition = weapon_definition_get(weapon->definition_index);
     s_weapon_barrel_definition *barrel_definition = &definition->barrels[barrel_index];
     float recovery = (1.0f - barrel_definition->recovery_fraction) * (barrel_definition->recovery_time * ticks_per_second);
@@ -4390,16 +4390,16 @@ extern "C" bool weapon_barrel_can_fire_this_tick_predicted(long weapon_index, sh
         if (!((float)(short)barrel->state_timer < (1.0f - rate_threshold) * recovery))
         {
             result = false;
-            if (recovery_ticks) *recovery_ticks = (short)barrel->state_timer;
-            if (recovery_duration) *recovery_duration = (long)recovery;
+            if (out_recovery_timer) *out_recovery_timer = (short)barrel->state_timer;
+            if (out_recovery_ticks) *out_recovery_ticks = (long)recovery;
         }
     }
     float duration = weapons_bcf0_firing_duration(weapon_index, barrel_index, ticks_per_second);
     if (barrel->fire_count != 0 && !(duration - minimum < 0.0001f) && !((float)barrel->firing_idle_ticks + 1.0f >= duration * rate_threshold))
     {
         result = false;
-        if (firing_ticks) *firing_ticks = barrel->firing_idle_ticks;
-        if (firing_duration) *firing_duration = (long)duration;
+        if (out_firing_idle_timer) *out_firing_idle_timer = barrel->firing_idle_ticks;
+        if (out_firing_idle_per_round) *out_firing_idle_per_round = (long)duration;
     }
     return result;
 }
@@ -4466,7 +4466,7 @@ static __forceinline void weapons_player_control_permanent_impulse(long user_ind
 }
 
 // @address 0x3632e8 ?weapon_barrel_fire@@YAXJF_N@Z
-void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
+void weapon_barrel_fire(long weapon_index, short barrel_index, bool simulated)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_barrel *barrel = weapon_barrel_get(weapon, barrel_index);
@@ -4496,15 +4496,15 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
         s_weapon_magazine_definition *magazine_definition = magazine_definition_get(definition, barrel_definition->magazine_index);
         weapon_magazine *magazine = weapons_fire_magazine_get(weapon, barrel_definition->magazine_index);
         short rounds_loaded = magazine->rounds_loaded;
-        if (rounds_loaded < rounds && rounds_loaded >= barrel_definition->rounds_per_shot && !force)
+        if (rounds_loaded < rounds && rounds_loaded >= barrel_definition->rounds_per_shot && !simulated)
         {
             extra_shots = 0;
             rounds = barrel_definition->rounds_per_shot;
         }
-        if ((rounds_loaded >= rounds || bit_test(barrel_definition->flags, 2) || force) &&
+        if ((rounds_loaded >= rounds || bit_test(barrel_definition->flags, 2) || simulated) &&
             !(definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && !bit_test(barrel_definition->flags, 14) &&
-              weapon_is_depleted(weapon_index) && !force) &&
-            (rounds_loaded >= barrel_definition->minimum_rounds_loaded_per_shot || force) &&
+              weapon_is_depleted(weapon_index) && !simulated) &&
+            (rounds_loaded >= barrel_definition->minimum_rounds_loaded_per_shot || simulated) &&
             !(definition->m_flags.test(_weapon_definition_cannot_fire_while_boosting) && owner_unit_index != -1 &&
               ((1 << object_get_type(owner_unit_index)) & 2) && weapons_can_fire_unit_is_boosting(owner_unit_index)) &&
             !(barrel->flags & 4))
@@ -4526,7 +4526,7 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
     else
     {
         if (!(definition->m_flags.test(_weapon_definition_cannot_fire_at_maximum_age) && !bit_test(barrel_definition->flags, 14) &&
-              weapon_is_depleted(weapon_index) && !force))
+              weapon_is_depleted(weapon_index) && !simulated))
             fired = true;
     }
     if (fired)
@@ -4904,7 +4904,7 @@ typedef char weapons_flat_view_gunner[
 
 // @address 0x364a78
 void weapon_barrel_create_projectiles(
-    long weapon_index, short barrel_index, const s_predicted_weapon_fire_data *predicted_fire_data, long predicted_fire_count, bool force)
+    long weapon_index, short barrel_index, const s_predicted_weapon_fire_data *predicted_weapon_fire_data, long predicted_weapon_fire_data_count, bool fired_from_networking)
 {
     weapon_datum *weapon = weapon_get(weapon_index);
     weapon_barrel *barrel = weapon_barrel_get(weapon, barrel_index);
@@ -4945,7 +4945,7 @@ void weapon_barrel_create_projectiles(
         default:
             generate_fire_event = true;
             replicate_projectiles = true;
-            create_projectiles = force && !game_simulation_predicted();
+            create_projectiles = fired_from_networking && !game_simulation_predicted();
             break;
         case 1:
             break;
@@ -4953,7 +4953,7 @@ void weapon_barrel_create_projectiles(
             generate_fire_event = true;
             break;
         }
-        if (generate_fire_event && !game_simulation_predicted() && !force)
+        if (generate_fire_event && !game_simulation_predicted() && !fired_from_networking)
             create_projectiles = false;
     }
     long marker_name = weapon_barrel_get_marker_name(weapon_index, barrel_index);
@@ -4989,7 +4989,7 @@ void weapon_barrel_create_projectiles(
 #if !defined(_XBOX) || defined(__clang__)
     const unsigned char trace_report = barrel_definition->damage_reporting_type;
     PD_ADD(PM_TRIGGER_EVENTS, 1);
-    PD_EVENT(PD_TRIGGER, trace_report, barrel_index, create_projectiles, force);
+    PD_EVENT(PD_TRIGGER, trace_report, barrel_index, create_projectiles, fired_from_networking);
     PD_EVENT(PD_BURST, trace_report, shot_id, pd_scaled(barrel->current_error, 10000),
              pd_scaled(barrel_definition->projectile_distribution_angle, 1000000));
     const bool trace_round = hit_registration::tracing(trace_report) && game_globals->options.game_mode == 2;
@@ -5008,12 +5008,12 @@ void weapon_barrel_create_projectiles(
         if (evidence_slot >= 0)
             hit_evidence::record(1, game_time_globals->time, shot_id, -1, hit_evidence::fire{
                 (int)weapon_index, (int)owner_unit_index, (int)trace_user, evidence_slot, barrel_index, trace_report,
-                (int)create_projectiles, (int)force, (int)game_simulation_predicted(), barrel->current_error});
+                (int)create_projectiles, (int)fired_from_networking, (int)game_simulation_predicted(), barrel->current_error});
     }
     if (trace_round)
         HITREG_TRACE("fire tick=%ld weapon=%ld owner=%ld user=%ld barrel=%d kind=%d shot=%d create=%d forced=%d predicted=%d error=%.7f\n",
             game_time_globals->time, weapon_index, owner_unit_index, trace_user, (int)barrel_index, (int)trace_report, (int)shot_id,
-            (int)create_projectiles, (int)force, (int)game_simulation_predicted(), barrel->current_error);
+            (int)create_projectiles, (int)fired_from_networking, (int)game_simulation_predicted(), barrel->current_error);
 #endif
     for (short marker_index = 0; marker_index < marker_count; marker_index++)
     {
@@ -5292,9 +5292,9 @@ void weapon_barrel_create_projectiles(
                 {
                     long projectile_index = NONE;
                     long prediction_index = 0;
-                    if (predicted_fire_count > 0)
+                    if (predicted_weapon_fire_data_count > 0)
                     {
-                      const s_predicted_weapon_fire_data *prediction = predicted_fire_data;
+                      const s_predicted_weapon_fire_data *prediction = predicted_weapon_fire_data;
                       do
                       {
                         if (prediction->impact_position_valid && prediction->projectile_creation_id == projectile_number)
@@ -5313,7 +5313,7 @@ void weapon_barrel_create_projectiles(
                         }
                         prediction_index++;
                         prediction++;
-                      } while (prediction_index < predicted_fire_count);
+                      } while (prediction_index < predicted_weapon_fire_data_count);
                     }
                     if (crate_index != NONE)
                     {
@@ -5415,9 +5415,9 @@ void weapon_barrel_create_projectiles(
                                 simulation_action_object_create(projectile_index);
                             bool initial_seed_valid = false;
                             unsigned short initial_seed = 0;
-                            for (long prediction_index = 0; prediction_index < predicted_fire_count; prediction_index++)
+                            for (long prediction_index = 0; prediction_index < predicted_weapon_fire_data_count; prediction_index++)
                             {
-                                const s_predicted_weapon_fire_data *prediction = &predicted_fire_data[prediction_index];
+                                const s_predicted_weapon_fire_data *prediction = &predicted_weapon_fire_data[prediction_index];
                                 if (prediction->conical_random_seed_valid && prediction->projectile_creation_id == projectile_number)
                                 {
                                     initial_seed = prediction->conical_random_seed;
@@ -5485,7 +5485,7 @@ void weapon_barrel_create_projectiles(
                 }
             }
         }
-        if (!game_is_distributed() || (force && !game_is_predicted()))
+        if (!game_is_distributed() || (fired_from_networking && !game_is_predicted()))
         {
             if (barrel_definition->damage_effect_index != NONE)
             {
@@ -5508,7 +5508,7 @@ void weapon_barrel_create_projectiles(
     }
     if (generate_fire_event)
     {
-        bool simulation_queue = !game_simulation_predicted() && !force;
+        bool simulation_queue = !game_simulation_predicted() && !fired_from_networking;
         bool fire = false;
         bool exhausted = false;
         bool blocked = false;

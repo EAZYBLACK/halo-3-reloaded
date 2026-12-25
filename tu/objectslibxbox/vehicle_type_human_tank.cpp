@@ -77,7 +77,7 @@ void c_vehicle_type_human_tank::compute_tread_speeds(long vehicle_index, float *
     *right_tread_speed = (1.0f - (turn < 0.0f ? -turn : turn)) * wheel_speed + speed * turn;
 }
 
-bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long function_name, float *value, bool *active)
+bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long function_name, float *magnitude, bool *force_active)
 {
     // match: 0x385e60: restrict hoists the throttle_scale load into fr13 above the *value store; plain sinks it below into fr0.
     vehicle_datum *__restrict vehicle = human_tank_vehicle_get(vehicle_index);
@@ -86,31 +86,31 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
     bool result = true;
     switch (function_name) {
     case _string_id_engine_power:
-        *value = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
-        *value = *value * vehicle_engine_get_rpm_function_scale(&m_engine);
+        *magnitude = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
+        *magnitude = *magnitude * vehicle_engine_get_rpm_function_scale(&m_engine);
         if (vehicle->unit.throttle_scale <= 0.0f) {
-            *value = 0.0f;
-            *active = false;
+            *magnitude = 0.0f;
+            *force_active = false;
         } else {
-            *active = true;
+            *force_active = true;
         }
         break;
     case _string_id_engine_rpm:
-        *value = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
-        *value = *value * vehicle_engine_get_rpm_function_scale(&m_engine);
+        *magnitude = human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
+        *magnitude = *magnitude * vehicle_engine_get_rpm_function_scale(&m_engine);
         break;
     case _string_id_tread_grind:
         if (m_engine.gear != -2 && m_engine.gear != -1) {
             float tread_speed = m_engine.gear == 0 ? definition->reverse_differential.maximum_forward_speed : definition->forward_differential.maximum_forward_speed;
-            *value = human_tank_safe_divide(fabsf(m_differential), fabsf(tread_speed));
-            *value = 0.5f * (*value + human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity));
+            *magnitude = human_tank_safe_divide(fabsf(m_differential), fabsf(tread_speed));
+            *magnitude = 0.5f * (*magnitude + human_tank_safe_divide(m_engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity));
         }
         break;
     case _string_id_left_tread_position:
-        *value = human_tank_safe_divide(m_left_tread, definition->wheel_circumference);
+        *magnitude = human_tank_safe_divide(m_left_tread, definition->wheel_circumference);
         break;
     case _string_id_right_tread_position:
-        *value = human_tank_safe_divide(m_right_tread, definition->wheel_circumference);
+        *magnitude = human_tank_safe_divide(m_right_tread, definition->wheel_circumference);
         break;
     case _string_id_left_tread_velocity:
     case _string_id_right_tread_velocity: {
@@ -123,7 +123,7 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
             tread_speed = left_tread_speed;
         else
             tread_speed = right_tread_speed;
-        *value = human_tank_safe_divide(fabsf(tread_speed), fabsf(maximum_ground_speed));
+        *magnitude = human_tank_safe_divide(fabsf(tread_speed), fabsf(maximum_ground_speed));
         break;
     }
     default:

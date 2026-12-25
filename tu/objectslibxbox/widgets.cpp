@@ -41,7 +41,7 @@ static __forceinline widget_type_definition *widgets_type_get(short type)
     return &widget_type_table()[type];
 }
 // @address 0x34b700 ?widgets_dispose_from_old_structure_bsp@@YAXK@Z
-void widgets_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask)
+void widgets_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
     struct s_widgets_dispose_iterator
     {
@@ -70,7 +70,7 @@ void widgets_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask
                 real_point3d position;
                 s_widgets_dispose_query query;
                 type_definition->get_location(datum->type_datum_index, &position, &query.location, &query.structure_index);
-                if (query.structure_index == -1 && (old_structure_bsp_mask & (1 << (signed char)query.location.cluster_reference.bsp_index)) != 0)
+                if (query.structure_index == -1 && (deactivating_structure_bsp_mask & (1 << (signed char)query.location.cluster_reference.bsp_index)) != 0)
                 {
                     type_definition->delete_proc(datum->type_datum_index);
                     ::datum_delete(g_widget_data, iterator.iterator.index);
@@ -128,22 +128,22 @@ void widget_type_new_on_object(long object_index, short type, long definition_in
 }
 
 // @address 0x34b940 ?widget_delete_type_datum@@YAXJJ_N@Z
-void widget_delete_type_datum(long object_index, long datum_index, bool delete_datum)
+void widget_delete_type_datum(long object_index, long delete_widget_type_index, bool actually_delete)
 {
-    if (datum_index != -1)
+    if (delete_widget_type_index != -1)
     {
         object_datum *object = object_get(object_index);
         long widget_index = object->first_widget_index;
         if (widget_index != -1)
         {
             widget_datum *widget = datum_get<widget_datum>(g_widget_data, widget_index);
-            if (widget->type_datum_index == datum_index)
+            if (widget->type_datum_index == delete_widget_type_index)
             {
                 widget_type_definition *type_definition = widgets_type_get(widget->type);
                 long next_widget_index = widget->next_widget_index;
                 widget->next_widget_index = -1;
                 object->first_widget_index = next_widget_index;
-                if (delete_datum)
+                if (actually_delete)
                 {
                     if (widget->type_datum_index != -1)
                         type_definition->delete_proc(widget->type_datum_index);
@@ -159,11 +159,11 @@ void widget_delete_type_datum(long object_index, long datum_index, bool delete_d
                     if (next_widget_index != -1)
                     {
                         widget_datum *next = datum_get<widget_datum>(g_widget_data, next_widget_index);
-                        if (next->type_datum_index == datum_index)
+                        if (next->type_datum_index == delete_widget_type_index)
                         {
                             current->next_widget_index = next->next_widget_index;
                             next->next_widget_index = -1;
-                            if (delete_datum)
+                            if (actually_delete)
                             {
                                 widget_type_definition *next_type_definition = widgets_type_get(next->type);
                                 if (next->type_datum_index != -1)
@@ -238,45 +238,45 @@ void c_dword_unit_vector::get_real_vector3d(real_vector3d *vector) const
     normalize3d(vector);
 }
 
-void __tls_set_g_flocks_data_allocator(void *allocator)
+void __tls_set_g_flocks_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_flocks_data, (s_data_array *)allocator);
+    data_set_new_base_address(&g_flocks_data, (s_data_array *)new_address);
 }
 
 // @address 0x34bd18 ?get_real_point3d@c_word_quantized_position@@QBAXPBTreal_rectangle3d@@PATreal_point3d@@@Z
-void c_word_quantized_position::get_real_point3d(const real_rectangle3d *bounds, real_point3d *point) const
+void c_word_quantized_position::get_real_point3d(const real_rectangle3d *bounding_box, real_point3d *position) const
 {
-    float x_extent = bounds->x1 - bounds->x0;
-    float y_extent = bounds->y1 - bounds->y0;
-    float z_extent = bounds->z1 - bounds->z0;
+    float x_extent = bounding_box->x1 - bounding_box->x0;
+    float y_extent = bounding_box->y1 - bounding_box->y0;
+    float z_extent = bounding_box->z1 - bounding_box->z0;
 
-    ::set_real_point3d(point, bounds->x0, bounds->y0, bounds->z0);
+    ::set_real_point3d(position, bounding_box->x0, bounding_box->y0, bounding_box->z0);
     if (x_extent > 0.0f)
-        point->x = bounds->x0 + x_extent * ((float)m_position[0] / 65535.0f);
+        position->x = bounding_box->x0 + x_extent * ((float)m_position[0] / 65535.0f);
     if (y_extent > 0.0f)
-        point->y = bounds->y0 + y_extent * ((float)m_position[1] / 65535.0f);
+        position->y = bounding_box->y0 + y_extent * ((float)m_position[1] / 65535.0f);
     if (z_extent > 0.0f)
-        point->z = bounds->z0 + z_extent * ((float)m_position[2] / 65535.0f);
+        position->z = bounding_box->z0 + z_extent * ((float)m_position[2] / 65535.0f);
 }
 #define WIDGETS_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define WIDGETS_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define WIDGETS_PIN(value, lower, upper) WIDGETS_MIN(WIDGETS_MAX(value, lower), upper)
 
 // @address 0x34bdf0 ?set_real_point3d@c_word_quantized_position@@QAAXPBTreal_rectangle3d@@PBTreal_point3d@@@Z
-void c_word_quantized_position::set_real_point3d(const real_rectangle3d *bounds, const real_point3d *point)
+void c_word_quantized_position::set_real_point3d(const real_rectangle3d *bounding_box, const real_point3d *position)
 {
-    float x_extent = bounds->x1 - bounds->x0;
-    float y_extent = bounds->y1 - bounds->y0;
-    float z_extent = bounds->z1 - bounds->z0;
+    float x_extent = bounding_box->x1 - bounding_box->x0;
+    float y_extent = bounding_box->y1 - bounding_box->y0;
+    float z_extent = bounding_box->z1 - bounding_box->z0;
     m_position[2] = 0;
     m_position[1] = 0;
     m_position[0] = 0;
     if (x_extent > 0.0f)
-        m_position[0] = (unsigned short)(WIDGETS_PIN((point->x - bounds->x0) / x_extent, 0.0f, 1.0f) * 65535.0f);
+        m_position[0] = (unsigned short)(WIDGETS_PIN((position->x - bounding_box->x0) / x_extent, 0.0f, 1.0f) * 65535.0f);
     if (y_extent > 0.0f)
-        m_position[1] = (unsigned short)(WIDGETS_PIN((point->y - bounds->y0) / y_extent, 0.0f, 1.0f) * 65535.0f);
+        m_position[1] = (unsigned short)(WIDGETS_PIN((position->y - bounding_box->y0) / y_extent, 0.0f, 1.0f) * 65535.0f);
     if (z_extent > 0.0f)
-        m_position[2] = (unsigned short)(WIDGETS_PIN((point->z - bounds->z0) / z_extent, 0.0f, 1.0f) * 65535.0f);
+        m_position[2] = (unsigned short)(WIDGETS_PIN((position->z - bounding_box->z0) / z_extent, 0.0f, 1.0f) * 65535.0f);
 }
 
 __forceinline void c_short_quaternion::get_real_quaternion(real_quaternion *quaternion) const

@@ -172,9 +172,9 @@ class c_player_select_medals_datasource : public c_gui_ordered_data
 public:
     c_player_select_medals_datasource() : m_medal_count(0) {}
     virtual long get_current_item_count_internal();
-    virtual void get_column_names(long *const names, long *count);
-    virtual bool get_integer_value(long index, long property, long *out_value);
-    virtual bool get_string_id_value(long index, long property, long *out_value);
+    virtual void get_column_names(long *const column_names, long *column_count);
+    virtual bool get_integer_value(long element_handle, long value_name, long *out_value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *out_value);
 
     struct s_medal_results
     {
@@ -199,9 +199,9 @@ class c_gui_primary_skulls_data : public c_gui_ordered_data
 public:
     c_gui_primary_skulls_data() { update(); }
     virtual void update();
-    virtual void get_column_names(long *const names, long *count);
-    virtual bool get_integer_value(long index, long property, long *out_value);
-    virtual bool get_string_id_value(long index, long property, long *out_value);
+    virtual void get_column_names(long *const column_names, long *column_count);
+    virtual bool get_integer_value(long element_handle, long value_name, long *out_value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *out_value);
 
 protected:
     virtual long get_current_item_count_internal() { return 9; }
@@ -215,9 +215,9 @@ class c_gui_secondary_skulls_data : public c_gui_ordered_data
 public:
     c_gui_secondary_skulls_data() { update(); }
     virtual void update();
-    virtual void get_column_names(long *const names, long *count);
-    virtual bool get_integer_value(long index, long property, long *out_value);
-    virtual bool get_string_id_value(long index, long property, long *out_value);
+    virtual void get_column_names(long *const column_names, long *column_count);
+    virtual bool get_integer_value(long element_handle, long value_name, long *out_value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *out_value);
 
 protected:
     virtual long get_current_item_count_internal() { return 4; }
@@ -230,13 +230,13 @@ typedef char player_select_primary_skulls_datasource_size[(sizeof(void *) != 4 |
 typedef char player_select_secondary_skulls_datasource_size[(sizeof(void *) != 4 || sizeof(c_gui_secondary_skulls_data) == 0x120) ? 1 : -1];
 
 extern "C" void player_select_actions_datasource_update_actions(c_player_select_actions_datasource *datasource);
-extern "C" void player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *identifier,
-    const s_player_configuration *configuration);
+extern "C" void player_select_actions_datasource_set_player(c_player_select_actions_datasource *datasource, const s_player_identifier *target_player_id,
+    const s_player_configuration *target_player_configuration);
 extern "C" const long g_game_results_medal_descriptions[58];
 
-short player_index_from_identifier(class c_game_results const * results, struct s_player_identifier const * identifier);
-bool parse_xml_target_player_implement_count(void *context, wchar_t *out, long size);
-extern "C" bool parse_xml_target_player_most_killed_name(void *context, wchar_t *out, long size);
+short player_index_from_identifier(class c_game_results const * game_results, struct s_player_identifier const * identifier);
+bool parse_xml_target_player_implement_count(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_target_player_most_killed_name(void *context, wchar_t *buffer, long buffer_length);
 bool online_user_is_friend(e_controller_index controller_index, unsigned __int64 user_id);
 
 // Skull title and description string ids: [0] titles, [1] descriptions.
@@ -260,7 +260,7 @@ public:
         c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual bool handle_dialog_result(const c_dialog_result_message *message);
-    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info);
+    virtual bool try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info);
 
     friend void ::gui_player_select_screen_widget_setup_player(c_gui_player_select_screen_widget *screen);
 

@@ -14,10 +14,10 @@ public:
     virtual void initialize();
     virtual void dispose();
     virtual void update(unsigned long current_milliseconds);
-    virtual wchar_t *get_screenshot_title(wchar_t *output, long capacity);
-    virtual wchar_t *get_screenshot_description(wchar_t *output, long capacity);
+    virtual wchar_t *get_screenshot_title(wchar_t *buffer, long buffer_length);
+    virtual wchar_t *get_screenshot_description(wchar_t *buffer, long buffer_length);
 
-    __forceinline void setup(unsigned __int64 owner, unsigned __int64 target, long slot, const char *filename,
+    __forceinline void setup(unsigned __int64 owner_xuid, unsigned __int64 share_xuid, long slot_index, const char *server_identifier,
         const s_online_file_description *description);
 
     unsigned __int64 m_owner_xuid;

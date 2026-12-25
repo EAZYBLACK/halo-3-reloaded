@@ -54,13 +54,13 @@ static __forceinline void *sound_cache_get_address(long index)
 
 // March 82a8c230: increment the saturating hardware reference count, return
 // the block address and report its unaligned sample size.
-static __forceinline void *sound_cache_sound_hardware_lock(s_sound_permutation_chunk *permutation, unsigned long *size)
+static __forceinline void *sound_cache_sound_hardware_lock(s_sound_permutation_chunk *permutation, unsigned long *out_sample_size)
 {
     s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(xbox_sound_cache_globals.sounds, permutation->cache_block_index);
     if (sound->hardware_reference_count < 255)
         ++sound->hardware_reference_count;
     void *data = sound_cache_get_address(permutation->cache_block_index);
-    *size = permutation->get_sample_size();
+    *out_sample_size = permutation->get_sample_size();
     return data;
 }
 
@@ -79,15 +79,15 @@ static __forceinline void sound_cache_sound_hardware_unlock(s_sound_permutation_
 }
 
 // March 82a8da78/82a8dba8; two flags gate the two sample bounds.
-static __forceinline bool sound_cache_sound_uses_xma2(s_sound_permutation_chunk *permutation)
+static __forceinline bool sound_cache_sound_uses_xma2(s_sound_permutation_chunk *sound)
 {
-    return permutation->test_flag(_sound_chunk_use_xma2_bit);
+    return sound->test_flag(_sound_chunk_use_xma2_bit);
 }
 
-static __forceinline void sound_cache_sound_get_xma2_info(s_sound_permutation_chunk *permutation, s_xma2_packet_info *info)
+static __forceinline void sound_cache_sound_get_xma2_info(s_sound_permutation_chunk *sound, s_xma2_packet_info *out_packet_info)
 {
-    info->block_sample_start = permutation->test_flag(_sound_chunk_use_xma_start_bit) ? permutation->xma2_source_buffer_sample_start : 0;
-    info->block_sample_end = permutation->test_flag(_sound_chunk_use_xma_end_bit) ? permutation->xma2_source_buffer_sample_end : 0;
+    out_packet_info->block_sample_start = sound->test_flag(_sound_chunk_use_xma_start_bit) ? sound->xma2_source_buffer_sample_start : 0;
+    out_packet_info->block_sample_end = sound->test_flag(_sound_chunk_use_xma_end_bit) ? sound->xma2_source_buffer_sample_end : 0;
 }
 
 #if defined(_M_PPCBE) || defined(_XBOX)

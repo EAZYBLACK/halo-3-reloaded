@@ -9,9 +9,8 @@
 #include "saved_games/saved_film_runtime.h"
 class c_saved_film;
 struct game_options;
-typedef game_options s_game_options;
 class c_interlocked_long;
-extern "C" bool saved_film_history_revert_internal(long index);
+extern "C" bool saved_film_history_revert_internal(long target_record_index);
 class c_allocation_base;
 namespace {
 struct s_async_buffer
@@ -53,7 +52,7 @@ public:
     void write(const void *data, long size, long *bytes_written);
 private:
     friend class c_saved_film;
-    friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
+    friend bool saved_film_open_for_write(c_saved_film *, const char *, const game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);
     void initialize_internal();
     void complete_pending_async_buffer_activity();

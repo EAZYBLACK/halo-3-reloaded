@@ -26,14 +26,14 @@ class c_facial_animation_channel : public c_channel_base
 {
     friend class c_animation_manager;
 public:
-    __forceinline void set_target_emotion_by_name(long name, float value, float time)
+    __forceinline void set_target_emotion_by_name(long emotion_name, float input_weight, float input_seconds)
     {
         for (long emotion_index = 0; emotion_index < 9; ++emotion_index)
         {
-            if (name == g_facial_animation_emotion_names[emotion_index])
+            if (emotion_name == g_facial_animation_emotion_names[emotion_index])
             {
-                m_emotions[emotion_index].m_target.m_value = (signed char)(long)(MIN(MAX(value * 127.0f, -127.0f), 127.0f));
-                m_emotions[emotion_index].m_transition.m_value = (short)(time * 256.0f);
+                m_emotions[emotion_index].m_target.m_value = (signed char)(long)(MIN(MAX(input_weight * 127.0f, -127.0f), 127.0f));
+                m_emotions[emotion_index].m_transition.m_value = (short)(input_seconds * 256.0f);
                 break;
             }
         }
@@ -96,12 +96,12 @@ public:
 
 protected:
     bool update();
-    void apply_gesture_orientations(const render_model_definition *model, float weight, long positive_frame,
-        long negative_frame, const c_static_flags<255> *mask, long count, real_orientation *orientations,
-        animation_node_orientations_callback callback, long callback_arg);
+    void apply_gesture_orientations(const render_model_definition *model, float weight, long pos_frame,
+        long neg_frame, const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *out_node_orientations,
+        animation_node_orientations_callback profile_callback, long profile_user_data);
     void apply_node_orientations(const render_model_definition *render_model, float weight, const c_static_flags<255> *static_flags,
-        long node_count, real_orientation *orientations,
-        animation_node_orientations_callback callback, long user_data);
+        long node_orientations_count, real_orientation *out_node_orientations,
+        animation_node_orientations_callback profile_callback, long profile_user_data);
 };
 
 typedef char facial_emotion_size[(sizeof(c_facial_animation_emotion) == 4) ? 1 : -1];

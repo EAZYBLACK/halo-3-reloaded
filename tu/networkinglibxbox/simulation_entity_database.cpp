@@ -60,7 +60,7 @@ __forceinline void c_simulation_entity_database::entity_create_internal(long ent
   }
 
 __forceinline bool c_simulation_entity_database::entity_allocate_creation_data(e_simulation_entity_type entity_type,
-    long *creation_data_size, void **creation_data) {
+    long *out_creation_data_size, void **out_creation_data) {
     c_simulation_entity_definition *entity_definition = get_entity_definition(entity_type);
     void *allocation = 0;
     bool success = true;
@@ -73,12 +73,12 @@ __forceinline bool c_simulation_entity_database::entity_allocate_creation_data(e
         success = false;
       }
     }
-    *creation_data_size = size;
-    *creation_data = allocation;
+    *out_creation_data_size = size;
+    *out_creation_data = allocation;
     return success;
   }
 
-__forceinline bool c_simulation_entity_database::entity_allocate_state_data(e_simulation_entity_type entity_type, long *state_data_size, void **state_data) {
+__forceinline bool c_simulation_entity_database::entity_allocate_state_data(e_simulation_entity_type entity_type, long *out_state_data_size, void **out_state_data) {
     c_simulation_entity_definition *entity_definition = get_entity_definition(entity_type);
     bool success = true;
     long size = entity_definition->state_data_size();
@@ -88,8 +88,8 @@ __forceinline bool c_simulation_entity_database::entity_allocate_state_data(e_si
     } else {
       success = false;
     }
-    *state_data_size = size;
-    *state_data = allocation;
+    *out_state_data_size = size;
+    *out_state_data = allocation;
     return success;
   }
 
@@ -161,27 +161,27 @@ void c_simulation_entity_database::entity_capture_creation_data(long entity_inde
   entity->force_update_mask = 0;
 }
 
-void c_simulation_entity_database::entity_update(long entity_index, unsigned long update_mask, bool latch)
+void c_simulation_entity_database::entity_update(long entity_index, unsigned long update_mask, bool force_update)
 {
   s_simulation_entity *entity = &m_entity_data[entity_index & 0x3ff];
   get_entity_definition(entity->entity_type)->gameworld_attachment_valid(entity->gamestate_index);
   entity->pending_update_mask |= update_mask;
-  if (latch) {
+  if (force_update) {
     entity->force_update_mask |= update_mask;
   }
 }
 
-long c_simulation_entity_database::calculate_creation_requirements(long entity_index, unsigned long update_mask, const void *data, long *priority)
+long c_simulation_entity_database::calculate_creation_requirements(long entity_index, unsigned long update_mask, const void *in_telemetry_data, long *fixed_priority)
 {
   s_simulation_entity *entity = entity_get(entity_index);
   c_simulation_entity_definition *entity_definition = get_entity_definition(entity->entity_type);
-  const s_simulation_view_telemetry_data *telemetry = (const s_simulation_view_telemetry_data *)data;
+  const s_simulation_view_telemetry_data *telemetry = (const s_simulation_view_telemetry_data *)in_telemetry_data;
   long required_bits = -1;
   if ((telemetry->joining && !entity_definition->entity_replication_required_for_view_activation(entity))
       || !entity_definition->entity_can_be_created(entity, telemetry)) {
-    *priority = 0;
+    *fixed_priority = 0;
   } else {
-    *priority = (long)(simulation_calculate_entity_creation_priority((const s_simulation_entity *)entity, telemetry, 0) * 65536.0f);
+    *fixed_priority = (long)(simulation_calculate_entity_creation_priority((const s_simulation_entity *)entity, telemetry, 0) * 65536.0f);
     required_bits = entity_definition->creation_minimum_required_bits(entity, telemetry);
     unsigned long valid_update_mask = entity_definition->initial_update_mask();
     if (valid_update_mask) {
@@ -196,23 +196,23 @@ long c_simulation_entity_database::calculate_creation_requirements(long entity_i
 }
 
 bool c_simulation_entity_database::write_creation_to_packet(
-    long entity_index, unsigned long update_mask, const void *data, c_bitstream *packet, long bits_reserved, unsigned long *written_mask)
+    long entity_index, unsigned long update_mask, const void *in_telemetry_data, c_bitstream *packet, long must_leave_space_bits, unsigned long *out_update_mask)
 {
   s_simulation_entity *entity = entity_get(entity_index);
   c_simulation_entity_definition *entity_definition = get_entity_definition(entity->entity_type);
   bool success = true;
-  *written_mask = 0;
+  *out_update_mask = 0;
   packet->write_integer("entity-type", entity->entity_type, 5);
-  entity_definition->entity_creation_encode(entity->creation_data_size, entity->creation_data, (const s_simulation_view_telemetry_data *)data, packet, true);
+  entity_definition->entity_creation_encode(entity->creation_data_size, entity->creation_data, (const s_simulation_view_telemetry_data *)in_telemetry_data, packet, true);
   unsigned long valid_mask = entity_definition->initial_update_mask();
   if (valid_mask) {
     unsigned long mask = valid_mask & update_mask;
     packet->write_bool("has-initial-update", mask != 0);
     if (mask) {
       if (!entity_definition->entity_update_encode(
-              true, mask, written_mask, entity->state_data_size, entity->state_data, 
-              (const s_simulation_view_telemetry_data *)data, packet, bits_reserved, true) ||
-          *written_mask != mask)
+              true, mask, out_update_mask, entity->state_data_size, entity->state_data, 
+              (const s_simulation_view_telemetry_data *)in_telemetry_data, packet, must_leave_space_bits, true) ||
+          *out_update_mask != mask)
       {
         success = false;
       }
@@ -222,7 +222,7 @@ bool c_simulation_entity_database::write_creation_to_packet(
 }
 
 void c_simulation_entity_database::process_creation(
-    long entity_index, long entity_type, unsigned long update_mask, long block_count, s_replication_allocation_block *blocks)
+    long entity_index, long entity_type, unsigned long initial_update_mask, long block_count, s_replication_allocation_block *blocks)
 {
   long creation_data_size = blocks[0].block_size;
   void *creation_data = blocks[0].block_data;
@@ -243,12 +243,12 @@ void c_simulation_entity_database::process_creation(
   entity->exists_in_gameworld = true;
 }
 
-void c_simulation_entity_database::notify_mark_entity_for_deletion(long entity_index, bool force_cleanup)
+void c_simulation_entity_database::notify_mark_entity_for_deletion(long entity_index, bool deletion_from_entity_collision)
 {
   s_simulation_entity *entity = entity_get(entity_index);
   if (entity->gamestate_index != -1) {
     simulation_entity_database_gamestate_entity_set_simulation_entity_index(entity->gamestate_index, -1);
-    simulation_queue_entity_deletion_insert((s_simulation_entity *)entity, force_cleanup);
+    simulation_queue_entity_deletion_insert((s_simulation_entity *)entity, deletion_from_entity_collision);
   }
   entity->gamestate_index = -1;
   entity->exists_in_gameworld = false;
@@ -376,7 +376,7 @@ e_network_read_result c_simulation_entity_database::read_update_from_packet(long
 // @address 0x4206f8 ?read_creation_from_packet@c_simulation_entity_database@@QAA?AW4e_network_read_result@@JPAJPAKJ0PAUs_replication_allocation_block@@PAVc_bitstream@@@Z
 e_network_read_result c_simulation_entity_database::read_creation_from_packet(long entity_index, long *out_entity_type,
     // match: 0x4206f8: pointer __restrict qualifier prevents alias reload
-    unsigned long *out_update_mask, long maximum_block_count, long *__restrict block_count,
+    unsigned long *out_entity_initial_update_mask, long maximum_block_count, long *__restrict block_count,
     s_replication_allocation_block * blocks, c_bitstream * packet)
 {
   e_network_read_result result = _network_read_result_corrupt;
@@ -428,7 +428,7 @@ e_network_read_result c_simulation_entity_database::read_creation_from_packet(lo
         }
         if (success) {
             *out_entity_type = entity_type;
-            *out_update_mask = update_mask;
+            *out_entity_initial_update_mask = update_mask;
             blocks[*block_count].block_type = 14;
             blocks[*block_count].block_size = (short)creation_size;
             blocks[*block_count].block_data = creation_data;

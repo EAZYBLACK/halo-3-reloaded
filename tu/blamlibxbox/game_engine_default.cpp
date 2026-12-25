@@ -196,21 +196,21 @@ static __forceinline c_game_statborg *default_game_engine_get_statborg()
 }
 
 // @address 0x2f68c8 ?recompute_team_score@c_game_engine@@UBAXW4e_game_team@@JW4e_team_scoring_method@@@Z
-void c_game_engine::recompute_team_score(e_game_team team, long score_delta, e_team_scoring_method scoring_method) const
+void c_game_engine::recompute_team_score(e_game_team team_index, long player_adjustment, e_team_scoring_method scoring_method) const
 {
     c_game_statborg *statborg = default_game_engine_get_statborg();
-    long old_score = statborg->get_team_stat(team, _statborg_entry_score);
+    long old_score = statborg->get_team_stat(team_index, _statborg_entry_score);
     if (scoring_method == _team_scoring_method_none)
         return;
     long new_score;
     if (scoring_method == _team_scoring_method_sum) {
-        new_score = old_score + score_delta;
+        new_score = old_score + player_adjustment;
     } else {
         new_score = scoring_method == _team_scoring_method_minimum ? 0x7fffffff : 0x80000000;
         c_player_in_game_iterator player_iterator;
         default_player_iterator_begin(&player_iterator);
         while (player_iterator.next()) {
-            if (player_iterator.get_datum()->configuration.host.team_index == team) {
+            if (player_iterator.get_datum()->configuration.host.team_index == team_index) {
                 short player_score = statborg->get_player_stat(player_iterator.get_index(), _statborg_entry_score);
                 if (scoring_method == _team_scoring_method_minimum) {
                     if (new_score > player_score)
@@ -221,12 +221,12 @@ void c_game_engine::recompute_team_score(e_game_team team, long score_delta, e_t
                 }
             }
         }
-        if (new_score - score_delta != old_score)
+        if (new_score - player_adjustment != old_score)
             return;
     }
     if (new_score != old_score) {
-        statborg->adjust_team_stat(team, _statborg_entry_score, (short)(new_score - old_score), 6);
-        current_game_variant()->get_active_variant()->custom_team_score_stats(team, old_score, new_score);
+        statborg->adjust_team_stat(team_index, _statborg_entry_score, (short)(new_score - old_score), 6);
+        current_game_variant()->get_active_variant()->custom_team_score_stats(team_index, old_score, new_score);
     }
 }
 
@@ -279,28 +279,28 @@ static __forceinline long default_game_seconds_integer_to_ticks(long seconds)
 }
 
 // @address 0x2f6c38 ?build_player_nav_point@c_game_engine@@UBA_NJJJ_NPAUs_chud_navpoint@@@Z
-bool c_game_engine::build_player_nav_point(long user_index, long player_index, long target_player_index, bool target,
+bool c_game_engine::build_player_nav_point(long user_index, long target_player_index, long named_player_index, bool name_only,
     s_chud_navpoint *navpoint) const
 {
     long viewing_player_index = player_index_from_user_index_render(user_index);
-    s_player_navpoint_data *waypoint = &((s_game_engine_globals *)tls_game_engine_globals())->player_navpoint_data[(unsigned short)player_index];
+    s_player_navpoint_data *waypoint = &((s_game_engine_globals *)tls_game_engine_globals())->player_navpoint_data[(unsigned short)target_player_index];
     bool result = true;
     player_datum *viewing_player = default_player_get(viewing_player_index);
-    player_datum *player = default_player_get(player_index);
+    player_datum *player = default_player_get(target_player_index);
     c_static_wchar_string<4> name;
     bool enemy = team_is_enemy((e_game_team)viewing_player->configuration.host.team_index, (e_game_team)player->configuration.host.team_index);
     navpoint->flags = 0;
-    navpoint->arrow_type = target ? -1 : (enemy ? 1 : 0);
+    navpoint->arrow_type = name_only ? -1 : (enemy ? 1 : 0);
     navpoint->icon_type = -1;
     navpoint->color_type = enemy ? 2 : 0;
     navpoint->alpha = 1.0f;
-    if (target_player_index != -1 && target) {
-        long unit_index = player_get(tls_player_data(), target_player_index)->unit_index;
+    if (named_player_index != -1 && name_only) {
+        long unit_index = player_get(tls_player_data(), named_player_index)->unit_index;
         if (unit_index != -1 && default_object_get(unit_index)->unit.active_camouflage > 0.9f)
             navpoint->alpha = 0.0f;
     }
-    navpoint->navpoint_identifier = player_index;
-    if (player_index == target_player_index)
+    navpoint->navpoint_identifier = target_player_index;
+    if (target_player_index == named_player_index)
         navpoint->flags |= 32;
     else
         navpoint->flags &= ~32;
@@ -314,7 +314,7 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
         unit_get_head_position(player->unit_index, &navpoint->position_worldspace);
         default_point_from_line3d(&navpoint->position_worldspace, global_up3d, 0.05f, &navpoint->position_worldspace);
         if (!enemy) {
-            if (default_voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)player_index)) {
+            if (default_voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)target_player_index)) {
                 navpoint->flags |= 16;
             } else {
                 switch ((signed char)waypoint->current_navpoint_action) {
@@ -345,13 +345,13 @@ nav_point_complete:
 }
 
 // @address 0x2f6fe0 ?should_draw_nav_point@c_game_engine@@UBA_NJJ@Z
-bool c_game_engine::should_draw_nav_point(long user_index, long player_index) const
+bool c_game_engine::should_draw_nav_point(long user_index, long target_player_index) const
 {
     long viewing_player_index = player_index_from_user_index_render(user_index);
     bool result = false;
-    if (viewing_player_index != -1 && viewing_player_index != player_index) {
+    if (viewing_player_index != -1 && viewing_player_index != target_player_index) {
         const player_datum *viewing_player = player_get(tls_player_data(), viewing_player_index);
-        const player_datum *player = player_get(tls_player_data(), player_index);
+        const player_datum *player = player_get(tls_player_data(), target_player_index);
         bool friendly = !team_is_enemy((e_game_team)viewing_player->configuration.host.team_index,
             (e_game_team)player->configuration.host.team_index);
         result = (friendly || player->unit_index != -1) &&
@@ -407,14 +407,14 @@ e_game_team c_game_engine::get_defending_team_index() const
 }
 
 
-bool c_game_engine::team_is_enemy(e_game_team team, e_game_team other_team) const
+bool c_game_engine::team_is_enemy(e_game_team our_team, e_game_team other_team) const
 {
-    bool enemy = team == _game_team_none || other_team == _game_team_none || team != other_team;
+    bool enemy = our_team == _game_team_none || other_team == _game_team_none || our_team != other_team;
     return enemy;
 }
 
 // @address 0x2f7548 ?allow_weapon_pickup@c_game_engine@@UBA_NJJ@Z
-bool c_game_engine::allow_weapon_pickup(long player_index, long object_index) const
+bool c_game_engine::allow_weapon_pickup(long player_index, long weapon_index) const
 {
     bool result = game_engine_in_round();
     if (result) {
@@ -534,11 +534,11 @@ bool c_game_engine::apply_global_update(unsigned long update_mask, const s_game_
 }
 
 // @address 0x2f8770 ?player_killed_player_perform_respawn_on_kill_check@@YAXJJ_NV?$c_flags@W4e_game_engine_kill_flags@@J$0BI@@@J@Z
-void player_killed_player_perform_respawn_on_kill_check(long killer_player_index,
-    long victim_player_index, bool suicide, c_flags<e_game_engine_kill_flags, long, 24> kill_flags, long damage_reporting_type)
+void player_killed_player_perform_respawn_on_kill_check(long killing_player_index,
+    long dead_player_index, bool friendly_fire, c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count)
 {
-    if (game_engine_has_teams() && (default_current_game_variant()->respawn_option_flags & 8) && !suicide) {
-        player_datum *killer = default_player_get(killer_player_index);
+    if (game_engine_has_teams() && (default_current_game_variant()->respawn_option_flags & 8) && !friendly_fire) {
+        player_datum *killer = default_player_get(killing_player_index);
         c_player_in_game_iterator player_iterator;
         default_player_iterator_begin(&player_iterator);
         while (player_iterator.next()) {
@@ -550,9 +550,9 @@ void player_killed_player_perform_respawn_on_kill_check(long killer_player_index
 }
 
 
-long c_game_engine::get_player_state_index(long player_index, bool *valid) const
+long c_game_engine::get_player_state_index(long player_index, bool *state_is_overridable) const
 {
-    *valid = true;
+    *state_is_overridable = true;
     return -1;
 }
 
@@ -683,14 +683,14 @@ extern "C" void player_killed_player_check_for_achievements(long killer, long ob
 }
 
 // @address 0x2f75a8 game_engine_player_killed_player
-extern "C" void game_engine_player_killed_player(void *engine, long killer, long object_index, long victim, bool betrayal,
-    c_flags<e_game_engine_kill_flags, long, 24> flags, long damage)
+extern "C" void game_engine_player_killed_player(void *engine, long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire,
+    c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count)
 {
-    if (killer != -1 && victim != -1 && killer != victim) {
+    if (killing_player_index != -1 && dead_player_index != -1 && killing_player_index != dead_player_index) {
         if (game_is_authoritative()) {
-            player_killed_player_perform_respawn_on_kill_check(killer, victim, betrayal, flags, damage);
-            game_engine_update_respawn_growth(killer, victim, betrayal, flags, damage);
-            player_killed_player_check_for_achievements(killer, object_index, victim, betrayal, flags, damage);
+            player_killed_player_perform_respawn_on_kill_check(killing_player_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
+            game_engine_update_respawn_growth(killing_player_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
+            player_killed_player_check_for_achievements(killing_player_index, killing_object_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
         }
     }
 }
@@ -709,7 +709,7 @@ static __forceinline real_vector3d *game_engine_default_copy_vector3d(const real
 }
 
 // @address 0x2f7798 ?build_player_baseline@c_game_engine@@UBAXFJPAX@Z
-void c_game_engine::build_player_baseline(short player_index, long state_data_size, void *state_data) const
+void c_game_engine::build_player_baseline(short player_absolute_index, long state_data_size, void *state_data) const
 {
     s_simulation_game_engine_player_state_data *baseline = (s_simulation_game_engine_player_state_data *)state_data;
     baseline->waypoint_action = 0;
@@ -735,11 +735,11 @@ void c_game_engine::get_score_string(long score, c_static_wchar_string<256> *str
 }
 
 // @address 0x2f6a70 ?validate_team_designator_for_new_map@c_game_engine@@UBA_NW4e_multiplayer_team_designator@@@Z
-bool c_game_engine::validate_team_designator_for_new_map(e_multiplayer_team_designator designator) const
+bool c_game_engine::validate_team_designator_for_new_map(e_multiplayer_team_designator team_designator) const
 {
     s_level_datum datum;
     return !levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, global_scenario->map_id, &datum)
-        || designator < datum.maximum_teams[get_type()];
+        || team_designator < datum.maximum_teams[get_type()];
 }
 
 // @address 0x2f7668 ?enable_lead_change_messages@c_game_engine@@UBA_NXZ
@@ -859,16 +859,16 @@ static __forceinline s_game_engine_globals *game_engine_default_waypoint_globals
 }
 
 // @address 0x2f7840 ?build_player_update@c_game_engine@@UBAXFPAKJPAX@Z
-void c_game_engine::build_player_update(short player_index, unsigned long *update_mask, long state_data_size, void *state_data) const
+void c_game_engine::build_player_update(short player_absolute_index, unsigned long *update_mask, long state_data_size, void *state_data) const
 {
-    player_datum *player = (player_datum *)datum_try_and_get_absolute(tls_player_data(), player_index);
+    player_datum *player = (player_datum *)datum_try_and_get_absolute(tls_player_data(), player_absolute_index);
     s_game_engine_player_update_data *update = (s_game_engine_player_update_data *)state_data;
     unsigned long result_mask = 0;
     if (player) {
-        long player_datum_index = datum_absolute_index_to_index(tls_player_data(), player_index);
-        long respawn_timer_ticks = game_engine_default_waypoint_globals()->player_navpoint_data[player_index].total_time_to_respawn_in_ticks;
-        unsigned char waypoint_state = game_engine_default_waypoint_globals()->player_navpoint_data[player_index].current_navpoint_action;
-        s_player_navpoint_data *waypoint = &game_engine_default_waypoint_globals()->player_navpoint_data[player_index];
+        long player_datum_index = datum_absolute_index_to_index(tls_player_data(), player_absolute_index);
+        long respawn_timer_ticks = game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].total_time_to_respawn_in_ticks;
+        unsigned char waypoint_state = game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].current_navpoint_action;
+        s_player_navpoint_data *waypoint = &game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index];
         real_point3d waypoint_position = waypoint->last_living_location;
         bool alive = player->telefrag_timer > 0;
         short lives_remaining = player->remaining_lives;
@@ -921,7 +921,7 @@ void c_game_engine::build_player_update(short player_index, unsigned long *updat
             update->blocking_teleporter = alive;
         }
         if ((*update_mask & 256) && simulation_update_player_netdebug_data(player_datum_index, &update->timers)) {
-            game_engine_default_waypoint_globals()->player_netdebug_data[player_index] = update->timers;
+            game_engine_default_waypoint_globals()->player_netdebug_data[player_absolute_index] = update->timers;
             result_mask |= 256;
         }
         if ((*update_mask & 512) && update->lives_remaining != lives_remaining) {
@@ -961,23 +961,23 @@ void c_game_engine::build_player_update(short player_index, unsigned long *updat
     *update_mask = result_mask;
 }
 // @address 0x2f7e38 ?apply_player_update@c_game_engine@@UBA_NFKJPBX@Z
-bool c_game_engine::apply_player_update(short player_index, unsigned long update_mask, long state_data_size, const void *state_data) const
+bool c_game_engine::apply_player_update(short player_absolute_index, unsigned long update_mask, long state_data_size, const void *state_data) const
 {
     const s_game_engine_player_update_data *update = (const s_game_engine_player_update_data *)state_data;
-    player_datum *player = (player_datum *)datum_try_and_get_absolute(tls_player_data(), player_index);
+    player_datum *player = (player_datum *)datum_try_and_get_absolute(tls_player_data(), player_absolute_index);
     bool result = false;
     if (player) {
         if (update_mask & 0x1) {
             player->respawn_timer = update->respawn_timer_ticks;
-            game_engine_default_waypoint_globals()->player_navpoint_data[player_index].total_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
-            game_engine_default_waypoint_globals()->player_navpoint_data[player_index].current_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
-            game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location = update->waypoint_position;
-            if (fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location.x) < 0.0001f &&
-                fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location.y) < 0.0001f &&
-                fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location.z - global_invalid_dead_point.z) < 0.0001f)
-                game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location_valid = false;
+            game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].total_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
+            game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].current_time_to_respawn_in_ticks = (short)update->respawn_timer_ticks;
+            game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].last_living_location = update->waypoint_position;
+            if (fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].last_living_location.x) < 0.0001f &&
+                fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].last_living_location.y) < 0.0001f &&
+                fabs(game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].last_living_location.z - global_invalid_dead_point.z) < 0.0001f)
+                game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].last_living_location_valid = false;
             else
-                game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location_valid = true;
+                game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].last_living_location_valid = true;
         }
         if (update_mask & 0x2)
             player->player_traits.m_shield_vitality.set(&update->shield_vitality_traits, false);
@@ -990,7 +990,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
         if (update_mask & 0x20)
             player->player_traits.m_sensors.set(&update->sensor_traits, false);
         if (update_mask & 0x40)
-            game_engine_default_waypoint_globals()->player_navpoint_data[player_index].current_navpoint_action = update->waypoint_state;
+            game_engine_default_waypoint_globals()->player_navpoint_data[player_absolute_index].current_navpoint_action = update->waypoint_state;
         if (update_mask & 0x80) {
             if (update->blocking_teleporter)
                 player->flags |= 0x4;
@@ -998,7 +998,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
                 player->flags &= ~0x4;
         }
         if (update_mask & 0x100) {
-            game_engine_default_waypoint_globals()->player_netdebug_data[player_index] = update->timers;
+            game_engine_default_waypoint_globals()->player_netdebug_data[player_absolute_index] = update->timers;
         }
         if (update_mask & 0x200)
             player->remaining_lives = update->lives_remaining;
@@ -1032,7 +1032,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
         if (update_mask & 0x8000)
             player->dead_camera_target_player_index = datum_absolute_index_to_index(tls_player_data(), update->desired_respawn_player);
         if (update_mask & 0x10000) {
-            long player_datum_index = datum_absolute_index_to_index(tls_player_data(), player_index);
+            long player_datum_index = datum_absolute_index_to_index(tls_player_data(), player_absolute_index);
             long unit_index = player->unit_index;
             long user_index = tls_player_mapping_globals()->player_input_user_mapping[datum_index_to_absolute_index(player_datum_index)];
             if (unit_index != -1) {
@@ -1059,7 +1059,7 @@ long c_game_engine::get_type() const
 }
 
 // @address 0x233de8 ?get_hud_interface_state@c_game_engine@@UBAXJPAUgame_engine_interface_state@@@Z
-void c_game_engine::get_hud_interface_state(long player_index, game_engine_interface_state *state) const
+void c_game_engine::get_hud_interface_state(long player_index, game_engine_interface_state *interface_state) const
 {
 }
 
@@ -1101,7 +1101,7 @@ void c_game_engine::player_rejoined(long player_index) const
 }
 
 // @address 0x233de8 ?player_changed_indices@c_game_engine@@UBAXJJ@Z
-void c_game_engine::player_changed_indices(long old_player_index, long new_player_index) const
+void c_game_engine::player_changed_indices(long player_old_index, long player_new_index) const
 {
 }
 
@@ -1126,12 +1126,12 @@ void c_game_engine::game_starting() const
 }
 
 // @address 0x233de8 ?render@c_game_engine@@UBAXJ@Z
-void c_game_engine::render(long user_index) const
+void c_game_engine::render(long player_index) const
 {
 }
 
 // @address 0x233de8 ?render_debug@c_game_engine@@UBAXJ@Z
-void c_game_engine::render_debug(long user_index) const
+void c_game_engine::render_debug(long player_index) const
 {
 }
 
@@ -1147,31 +1147,31 @@ void c_game_engine::apply_game_engine_traits_for_player(long player_index, c_pla
 }
 
 // @address 0x5f76e8 ?assemble_spawn_influencers_for_player@c_game_engine@@UBAXJPAUs_netgame_goal_influencer@@PAJ@Z
-void c_game_engine::assemble_spawn_influencers_for_player(long player_index, s_netgame_goal_influencer *influencers, long *influencer_count) const
+void c_game_engine::assemble_spawn_influencers_for_player(long player_index, s_netgame_goal_influencer *influencers, long *in_out_count) const
 {
-    *influencer_count = 0;
+    *in_out_count = 0;
 }
 
 // @address 0x1c3400 ?compare_players@c_game_engine@@UBAJJJ@Z
-long c_game_engine::compare_players(long player_index, long other_player_index) const
+long c_game_engine::compare_players(long player_index_a, long player_index_b) const
 {
     return 0;
 }
 
 // @address 0x1c3400 ?compare_teams@c_game_engine@@UBAJW4e_game_team@@0@Z
-long c_game_engine::compare_teams(e_game_team team, e_game_team other_team) const
+long c_game_engine::compare_teams(e_game_team team_a, e_game_team team_b) const
 {
     return 0;
 }
 
 // @address 0x1c3400 ?should_auto_pickup_weapon@c_game_engine@@UBA_NJJ@Z
-bool c_game_engine::should_auto_pickup_weapon(long player_index, long object_index) const
+bool c_game_engine::should_auto_pickup_weapon(long player_index, long weapon_index) const
 {
     return false;
 }
 
 // @address 0x233de8 ?player_nearby_multiplayer_weapon@c_game_engine@@UBAXJJ@Z
-void c_game_engine::player_nearby_multiplayer_weapon(long player_index, long object_index) const
+void c_game_engine::player_nearby_multiplayer_weapon(long player_index, long weapon_index) const
 {
 }
 
@@ -1188,22 +1188,22 @@ float c_game_engine::compute_object_function(long object_index, long function_na
 }
 
 // @address 0x233de8 ?multiplayer_weapon_register@c_game_engine@@UBAXJ@Z
-void c_game_engine::multiplayer_weapon_register(long object_index) const
+void c_game_engine::multiplayer_weapon_register(long weapon_index) const
 {
 }
 
 // @address 0x233de8 ?multiplayer_weapon_deregister@c_game_engine@@UBAXJ@Z
-void c_game_engine::multiplayer_weapon_deregister(long object_index) const
+void c_game_engine::multiplayer_weapon_deregister(long weapon_index) const
 {
 }
 
 // @address 0x233de8 ?multiplayer_weapon_picked_up@c_game_engine@@UBAXJJ@Z
-void c_game_engine::multiplayer_weapon_picked_up(long object_index, long player_index) const
+void c_game_engine::multiplayer_weapon_picked_up(long weapon_index, long unit_index) const
 {
 }
 
 // @address 0x233de8 ?multiplayer_weapon_dropped@c_game_engine@@UBAXJJ@Z
-void c_game_engine::multiplayer_weapon_dropped(long object_index, long player_index) const
+void c_game_engine::multiplayer_weapon_dropped(long weapon_index, long unit_index) const
 {
 }
 
@@ -1213,29 +1213,29 @@ void c_game_engine::handle_deleted_object(long object_index) const
 }
 
 // @address 0x1aa8b0 ?get_time_left_in_ticks@c_game_engine@@UBAJJ_N0@Z
-long c_game_engine::get_time_left_in_ticks(long user_index, bool a, bool b) const
+long c_game_engine::get_time_left_in_ticks(long time_left, bool during_update, bool allow_overtime) const
 {
-    return user_index;
+    return time_left;
 }
 
 // @address 0x55a910 ?is_medal_allowed@c_game_engine@@UBA_NJ@Z
-bool c_game_engine::is_medal_allowed(long type) const
+bool c_game_engine::is_medal_allowed(long medal) const
 {
     return true;
 }
 
 // @address 0x233de8 ?player_damaged_player@c_game_engine@@UBAXJJJ_N@Z
-void c_game_engine::player_damaged_player(long player_index, long damage_index, long damaged_player_index, bool dead) const
+void c_game_engine::player_damaged_player(long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire) const
 {
 }
 
 // @address 0x233de8 ?player_assisted_with_kill@c_game_engine@@UBAXJ@Z
-void c_game_engine::player_assisted_with_kill(long player_index) const
+void c_game_engine::player_assisted_with_kill(long assisting_player_index) const
 {
 }
 
 // @address 0x1d10f0 ?player_killed_player_get_kill_message@c_game_engine@@UBAJJJ_N@Z
-long c_game_engine::player_killed_player_get_kill_message(long killer, long victim, bool betrayal) const
+long c_game_engine::player_killed_player_get_kill_message(long killing_player_index, long dead_player_index, bool friendly_fire) const
 {
     return NONE;
 }
@@ -1247,23 +1247,23 @@ bool c_game_engine::test_flag(long flag) const
 }
 
 // @address 0x233de8 ?adjust_object_gravity@c_game_engine@@UBAXJPATreal_vector3d@@@Z
-void c_game_engine::adjust_object_gravity(long object_index, real_vector3d *gravity) const
+void c_game_engine::adjust_object_gravity(long object_index, real_vector3d *in_out_gravity) const
 {
 }
 
 // @address 0x233de8 ?prepare_for_new_state@c_game_engine@@UBAXJ@Z
-void c_game_engine::prepare_for_new_state(long state) const
+void c_game_engine::prepare_for_new_state(long new_state) const
 {
 }
 
 // @address 0x1c3400 ?should_end_round@c_game_engine@@UBA_NPAJ@Z
-bool c_game_engine::should_end_round(long *reason) const
+bool c_game_engine::should_end_round(long *winner_index) const
 {
     return false;
 }
 
 // @address 0x1c3400 ?should_purge_multiplayer_item@c_game_engine@@UBA_NJ@Z
-bool c_game_engine::should_purge_multiplayer_item(long object_index) const
+bool c_game_engine::should_purge_multiplayer_item(long item_index) const
 {
     return false;
 }
@@ -1296,7 +1296,7 @@ void c_game_engine::build_simulation_baseline(long state_data_size, void *state_
 
 // @address 0x1c3400 ?parse_multiplayer_string_token@c_game_engine@@UBAJJPB_WJPBUs_game_engine_event_data@@PA_WJ@Z
 long c_game_engine::parse_multiplayer_string_token(long player_index, const wchar_t *token, long token_length,
-                                                   const s_game_engine_event_data *event, wchar_t *buffer, long buffer_size) const
+                                                   const s_game_engine_event_data *event, wchar_t *destination, long available_characters_to_write) const
 {
     return 0;
 }

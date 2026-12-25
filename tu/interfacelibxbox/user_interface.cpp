@@ -168,15 +168,15 @@ float user_interface_pass_console_frames()
 #endif
 
 // @address 0x98fa0 ?user_interface_update@@YAXM@Z
-void user_interface_update(float elapsed_seconds)
+void user_interface_update(float shell_seconds_elapsed)
 {
     s_user_interface_globals *clock = &g_user_interface_globals;
     __lwsync();
 #if !defined(_XBOX) || defined(__clang__)
-    g_user_interface_pass_console_frames = port_d3d_vertical_blank_rate() <= 60 ? 1.0f : elapsed_seconds * 60.0f;
-    _InterlockedExchangeAdd(&clock->m_current_milliseconds.value, user_interface_elapsed_milliseconds(elapsed_seconds));
+    g_user_interface_pass_console_frames = port_d3d_vertical_blank_rate() <= 60 ? 1.0f : shell_seconds_elapsed * 60.0f;
+    _InterlockedExchangeAdd(&clock->m_current_milliseconds.value, user_interface_elapsed_milliseconds(shell_seconds_elapsed));
 #else
-    _InterlockedExchangeAdd(&clock->m_current_milliseconds.value, (long)(elapsed_seconds * 1000.0f));
+    _InterlockedExchangeAdd(&clock->m_current_milliseconds.value, (long)(shell_seconds_elapsed * 1000.0f));
 #endif
     unsigned long milliseconds = clock->m_current_milliseconds.peek();
     long player_count = tls_player_mapping_globals()->active_output_user_count;
@@ -424,7 +424,7 @@ bool get_alpha_is_locked_down(void)
 
 static __forceinline bool user_interface_online_dialog_active()
 {
-    return g_message_globals.flag != 0;
+    return g_message_globals.m_xbox_guide_active != 0;
 }
 
 
@@ -502,7 +502,7 @@ extern "C" bool attract_mode_should_start(void)
             if (!user_interface_squad_exists()) {
                 bool bink_busy = bink_globals.initialized && bink_globals.playing;
                 if (!bink_busy) {
-                    if (!g_message_globals.flag) {
+                    if (!g_message_globals.m_xbox_guide_active) {
                         const s_user_interface_shared_globals *shared = ::user_interface_shared_tag_globals_try_and_get();
                         long timeout_seconds;
                         if (shared != 0)
@@ -565,12 +565,12 @@ extern "C" void user_interface_update_toast_position(void)
 }
 
 // @address 0x485f38 user_interface_get_projection_plane_distances
-extern "C" void user_interface_get_projection_plane_distances(float *first, float *second, float *third)
+extern "C" void user_interface_get_projection_plane_distances(float *near_clip_plane_distance, float *projection_plane_distance, float *far_clip_plane_distance)
 {
   const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
-  *first = globals ? globals->near_clip_plane_distance : 10.0f;
-  *second = globals ? globals->projection_plane_distance : 100.0f;
-  *third = globals ? globals->far_clip_plane_distance : 1000.0f;
+  *near_clip_plane_distance = globals ? globals->near_clip_plane_distance : 10.0f;
+  *projection_plane_distance = globals ? globals->projection_plane_distance : 100.0f;
+  *far_clip_plane_distance = globals ? globals->far_clip_plane_distance : 1000.0f;
 }
 
 // @address 0x485fc0 get_alpha_is_external_beta
@@ -739,17 +739,17 @@ void user_interface_initialize(void)
 
 // @address 0x486230 user_interface_get_number_of_render_windows
 // match: 0x486230: pointer __restrict qualifier prevents alias reload
-extern "C" void user_interface_get_number_of_render_windows(long user,long *__restrict horizontal,long *vertical) {
+extern "C" void user_interface_get_number_of_render_windows(long user_index,long *__restrict horizontal_window_count,long *vertical_window_count) {
  long count = players_get_active_user_count();
  if(count>1) {
-  long window = player_get_user_from_controller(controller_index_from_user_index(user));
+  long window = player_get_user_from_controller(controller_index_from_user_index(user_index));
   if(window<0 || window>=count) window=0;
   const view_config *view=&splitscreen_view_config(rasterizer_get_is_widescreen()->fIsWideScreen!=0,count,window);
-  *horizontal = view->right-view->left>0.5f ? 1:2;
-  *vertical = view->bottom-view->top>0.5f ? 1:2;
+  *horizontal_window_count = view->right-view->left>0.5f ? 1:2;
+  *vertical_window_count = view->bottom-view->top>0.5f ? 1:2;
  } else {
-  *horizontal=1;
-  *vertical=1;
+  *horizontal_window_count=1;
+  *vertical_window_count=1;
  }
 }
 
@@ -842,19 +842,19 @@ extern "C" void lobby_friends_render(long user_index, const rectangle2d *window_
 
 // @address 0x485d50 user_interface_render
 extern "C" void user_interface_render(
-    long user_index, long controller_index, long render_flags, const rectangle2d *window_bounds, long render_target, bool is_screenshot)
+    long controller, long user_index, long window, const rectangle2d *viewport_bounds, long rasterizer_render_surface, bool is_screenshot)
 {
     c_rasterizer::begin_high_quality_blend();
-    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)render_target);
+    c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)rasterizer_render_surface);
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
-    if (VALID_INDEX(render_flags, 5))
-        window_manager_render(&g_window_manager, (e_window_index)render_flags, controller_index, window_bounds, is_screenshot);
+    if (VALID_INDEX(window, 5))
+        window_manager_render(&g_window_manager, (e_window_index)window, user_index, viewport_bounds, is_screenshot);
 #if !defined(_XBOX) || defined(__clang__)
     // PC: the lobby's friends online, drawn under its roster as more of its rows (port/probe/extra/lobby_friends.h)
-    if (render_flags == _console_window)
-        lobby_friends_render(controller_index, window_bounds, is_screenshot);
+    if (window == _console_window)
+        lobby_friends_render(user_index, viewport_bounds, is_screenshot);
 #endif
-    if (render_flags == 4 && TEST_BIT((unsigned long)g_user_interface_globals.flags.peek(), 0))
+    if (window == 4 && TEST_BIT((unsigned long)g_user_interface_globals.flags.peek(), 0))
     {
         struct user_interface_safe_area
         {

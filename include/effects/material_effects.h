@@ -5,7 +5,7 @@
 
 // Functions defined in tu/blamlibxbox/material_effects.cpp that other units call.
 
-extern "C" long material_effect_resolve_effect_type(long material_effects_index, e_material_effect_search search, long effect_type);
+extern "C" long material_effect_resolve_effect_type(long effects_definition_index, e_material_effect_search search_type, long effect_type);
 
 union real_point3d;
 class c_global_material_type;
@@ -13,7 +13,7 @@ struct s_material_effect;
 struct s_material_effect_material;
 
 s_material_effect_material *material_effect_find_material_internal(
-    const s_material_effect *effect, e_material_effect_search search, c_global_material_type material_type);
+    const s_material_effect *effect, e_material_effect_search search_type, c_global_material_type surface_material_type);
 enum e_effect_type;
 enum e_sweetener_size;
 void material_effect_find_effects(bool, const real_point3d *, long, c_global_material_type,

@@ -134,9 +134,9 @@ static __forceinline long mantis_game_time_get()
     return tls_game_time_globals()->time;
 }
 // @address 0x38a9a8 ?update_leg_turn_and_displacment@c_vehicle_type_mantis@@AAAXJPAMPATreal_vector3d@@1PA_N@Z
-void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, float * turn,
+void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, float * final_turn,
     // match: 0x38a9a8: pointer __restrict qualifier prevents alias reload
-    real_vector3d * movement, real_vector3d *__restrict jump_displacement, bool *__restrict jumping)
+    real_vector3d * final_leg_displacement, real_vector3d *__restrict displacement_delta, bool *__restrict same_displacement)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     s_vehicle_mantis_definition *definition = get_type_definition(vehicle_index);
@@ -147,10 +147,10 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
     const long recovery_ticks = mantis_seconds_to_ticks_round(definition->jump_recovery_time);
     const long recovery_interpolate_ticks = mantis_seconds_to_ticks_round(definition->jump_recovery_time * definition->jump_recovery_interpolation_fraction);
     bool override_displacement = false;
-    *jumping = override_displacement;
+    *same_displacement = override_displacement;
     bool success = override_displacement;
-    update_movement_leg_turn_and_displacment(vehicle_index, turn, movement);
-    *jump_displacement = *global_zero_vector3d;
+    update_movement_leg_turn_and_displacment(vehicle_index, final_turn, final_leg_displacement);
+    *displacement_delta = *global_zero_vector3d;
     if (jump_requested && (m_jump_time == -1 || mantis_game_time_get() - m_jump_time >= crouch_ticks))
     {
         if (m_jump_time != -1 && mantis_game_time_get() - m_jump_time == crouch_ticks)
@@ -199,7 +199,7 @@ void c_vehicle_type_mantis::update_leg_turn_and_displacment(long vehicle_index, 
         }
     }
     if (success)
-        *jump_displacement = offset;
+        *displacement_delta = offset;
 }
 
 static __forceinline float mantis_absolute(float value)

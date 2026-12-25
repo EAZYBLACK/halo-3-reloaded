@@ -206,7 +206,7 @@ extern "C" void levels_remove_dlc(void)
 }
 
 // @address 0x1f6718 levels_process_campaign_configuration_file
-extern "C" void levels_process_campaign_configuration_file(s_file_reference *file, const char *map_directory, bool downloadable)
+extern "C" void levels_process_campaign_configuration_file(s_file_reference *file, const char *source_directory_path, bool dlc_content)
 {
     bool valid = false;
     unsigned long error;
@@ -236,14 +236,14 @@ extern "C" void levels_process_campaign_configuration_file(s_file_reference *fil
                 }
             }
             if (valid)
-                levels_add_campaign_from_configuration_file(campaign, byte_swap, map_directory, downloadable);
+                levels_add_campaign_from_configuration_file(campaign, byte_swap, source_directory_path, dlc_content);
         }
         file_close(file);
     }
 }
 
 // @address 0x1f68e8 levels_process_level_configuration_file
-extern "C" void levels_process_level_configuration_file(s_file_reference *file, const char *map_directory, bool downloadable)
+extern "C" void levels_process_level_configuration_file(s_file_reference *file, const char *source_directory_path, bool dlc_content)
 {
     bool valid = false;
     unsigned long error;
@@ -275,7 +275,7 @@ extern "C" void levels_process_level_configuration_file(s_file_reference *file, 
                 }
             }
             if (valid)
-                levels_add_level_from_configuration_file(level, byte_swap, map_directory, downloadable);
+                levels_add_level_from_configuration_file(level, byte_swap, source_directory_path, dlc_content);
         }
         file_close(file);
     }
@@ -491,10 +491,10 @@ extern "C" inline void gui_simple_selected_item_set_description(c_gui_saved_scre
 }
 
 // @address 0x5083e8 ?get_file_path@c_gui_saved_screenshot_selected_item@@UBA_NPADJ@Z
-bool c_gui_saved_screenshot_selected_item::get_file_path(char *buffer, long size) const
+bool c_gui_saved_screenshot_selected_item::get_file_path(char *path, long maximum_characters) const
 {
     const s_file_reference *reference = &m_file_reference;
-    file_location_get_full_path(reference->location, reference->path, buffer, size);
+    file_location_get_full_path(reference->location, reference->path, path, maximum_characters);
     return true;
 }
 
@@ -528,7 +528,7 @@ extern "C" long screenshots_handler_reset_screenshot_enumeration(c_screenshots_h
 
 // 0x222338
 // @address 0x232e80 ?screenshots_handler_begin_screenshot_load@@YAJPAUc_screenshots_handler@@W4e_controller_index@@@Z
-long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * queue, enum e_controller_index item_index)
+long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * queue, enum e_controller_index screenshot_index)
 {
     long result = 0;
     if (!queue->m_screenshots_handler_task) {
@@ -538,7 +538,7 @@ long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * qu
                 c_content_catalogue *catalogue =
                     (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controllers];
                 if (content_catalogue_has_storage_device(catalogue)) {
-                    c_gui_saved_screenshot_selected_item *entry = &queue->m_saved_screenshots[((long)item_index)];
+                    c_gui_saved_screenshot_selected_item *entry = &queue->m_saved_screenshots[((long)screenshot_index)];
                     if (!entry->get_corrupt()) {
                         char path[256];
                         s_file_reference reference;
@@ -553,7 +553,7 @@ long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * qu
                             queue->m_screenshot_async_task = task;
                             if (task != -1) {
                                 queue->m_screenshots_handler_task = _screenshots_handler_task_load;
-                                queue->m_screenshot_load_index = ((long)item_index);
+                                queue->m_screenshot_load_index = ((long)screenshot_index);
                                 queue->m_loaded_screenshot_index = -1;
                                 result = 1;
                                 queue->m_loaded_screenshot_valid = 0;
@@ -561,7 +561,7 @@ long screenshots_handler_begin_screenshot_load(struct c_screenshots_handler * qu
                         }
                     } else {
                         result = 1;
-                        queue->m_loaded_screenshot_index = ((long)item_index);
+                        queue->m_loaded_screenshot_index = ((long)screenshot_index);
                         queue->m_loaded_screenshot_valid = 0;
                     }
                 }
@@ -585,7 +585,7 @@ extern "C" void screenshots_handler_end_screenshot_load(c_screenshots_handler *q
 
 // @address 0x233230 screenshots_handler_begin_screenshot_delete
 // 0x2225e8
-extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handler *queue, long item_index)
+extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handler *queue, long screenshot_index)
 {
     bool result = false;
     if (!queue->m_screenshots_handler_task) {
@@ -595,7 +595,7 @@ extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handle
                 (c_content_catalogue *)&content_catalogues().user_catalogues[controller - controller_globals().controllers];
             if (content_catalogue_has_storage_device(catalogue)) {
                 long content_item = content_catalogue_content_item_try_and_get_from_file_reference(
-                    catalogue, (const s_file_reference *)&queue->m_saved_screenshots[item_index].m_file_reference);
+                    catalogue, (const s_file_reference *)&queue->m_saved_screenshots[screenshot_index].m_file_reference);
                 if (content_item != -1) {
                     queue->m_screenshot_async_task = saved_game_files_delete(queue->m_controller_index, content_item,
                                                      &queue->m_task_success,
@@ -613,7 +613,7 @@ extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handle
 
 // @address 0x233340 screenshots_handler_begin_screenshot_change_title_description
 // 0x2226f8
-extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_screenshots_handler *queue, long item_index, const wchar_t *name, const wchar_t *description)
+extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_screenshots_handler *queue, long screenshot_index, const wchar_t *screenshot_title, const wchar_t *screenshot_description)
 {
     bool result = false;
     if (queue->m_screenshots_handler_task == _screenshots_handler_task_none) {
@@ -626,27 +626,27 @@ extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_
             if (content_catalogue_has_storage_device(catalogue)) {
                 const wchar_t *name_arg = 0;
                 const wchar_t *description_arg = 0;
-                if (name != 0) {
-                    ustrnzcpy_inline(queue->m_screenshot_name, name, 16);
+                if (screenshot_title != 0) {
+                    ustrnzcpy_inline(queue->m_screenshot_name, screenshot_title, 16);
                     name_arg = queue->m_screenshot_name;
                     queue->m_screenshot_name_renamed = true;
                 }
-                if (description != 0) {
-                    ustrnzcpy_inline(queue->m_screenshot_description, description, 128);
+                if (screenshot_description != 0) {
+                    ustrnzcpy_inline(queue->m_screenshot_description, screenshot_description, 128);
                     description_arg = queue->m_screenshot_description;
                     queue->m_screenshot_description_renamed = true;
                 }
                 char path[256];
-                queue->m_saved_screenshots[item_index].get_file_path(path, 256);
+                queue->m_saved_screenshots[screenshot_index].get_file_path(path, 256);
                 long content_item = content_catalogue_content_item_try_and_get_from_file_reference(
-                    catalogue, (const s_file_reference *)&queue->m_saved_screenshots[item_index].m_file_reference);
+                    catalogue, (const s_file_reference *)&queue->m_saved_screenshots[screenshot_index].m_file_reference);
                 if (content_item != -1)
                     queue->m_screenshot_async_task = saved_game_files_update_metadata(queue->m_controller_index, content_item,
                         name_arg, description_arg,
                                                        &queue->m_task_success, &queue->m_task_done);
                 if (queue->m_screenshot_async_task != -1) {
                     queue->m_screenshots_handler_task = _screenshots_handler_task_change_title_description;
-                    queue->m_renamed_screenshot_index = item_index;
+                    queue->m_renamed_screenshot_index = screenshot_index;
                     result = true;
                 }
             }
@@ -851,7 +851,7 @@ bool c_autosave_queue_enumerator::dequeue_item(s_saved_game_item_enumeration_dat
 
 
 // @address 0x239340 saved_game_files_filename_match
-extern "C" bool saved_game_files_filename_match(long category, const s_file_reference *reference)
+extern "C" bool saved_game_files_filename_match(long game_file_type, const s_file_reference *file)
 {
     s_autosave_queue_string filename;
     s_autosave_queue_string extension;
@@ -859,18 +859,18 @@ extern "C" bool saved_game_files_filename_match(long category, const s_file_refe
     char filename_buffer[256];
     char extension_buffer[256];
 
-    file_reference_get_name(reference, 4, filename_buffer, 256);
-    file_reference_get_name(reference, 8, extension_buffer, 256);
+    file_reference_get_name(file, 4, filename_buffer, 256);
+    file_reference_get_name(file, 8, extension_buffer, 256);
     filename.text.set(filename_buffer);
     extension.text.set(extension_buffer);
     bool filename_matches = filename.text.starts_with("asq");
 
-    if ((unsigned long)category <= _saved_game_screen_shot)
+    if ((unsigned long)game_file_type <= _saved_game_screen_shot)
     {
         extension_matches = strncmp(extension.text.get_string(),
-            saved_game_filename_extension_by_game_file_type((e_saved_game_file_type)category, true), 256) == 0;
+            saved_game_filename_extension_by_game_file_type((e_saved_game_file_type)game_file_type, true), 256) == 0;
     }
-    else if (category == 14)
+    else if (game_file_type == 14)
     {
         for (long file_type = 0; file_type < 14; file_type++)
         {
@@ -880,7 +880,7 @@ extern "C" bool saved_game_files_filename_match(long category, const s_file_refe
                 break;
         }
     }
-    else if (category == 15)
+    else if (game_file_type == 15)
     {
         for (long file_type = 1; file_type <= 9; file_type++)
         {
@@ -980,7 +980,7 @@ extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
 extern "C" { long g_maximum_film_autosave_bytes[] = { 0x19000, 0x177000, 0x1f400000 }; }
 
 // @address 0x239ca8 free_up_autosave_space
-extern "C" bool free_up_autosave_space(long category)
+extern "C" bool free_up_autosave_space(long autosave_queue_type)
 {
     bool result;
     bool keep_deleting = true;
@@ -993,7 +993,7 @@ extern "C" bool free_up_autosave_space(long category)
     {
         long used_size = 0;
         long oldest_index = -1;
-        result = enumerate_synchronously(category, items, file_sizes, 26, &count, &total_size);
+        result = enumerate_synchronously(autosave_queue_type, items, file_sizes, 26, &count, &total_size);
         if (!result)
             break;
 
@@ -1006,10 +1006,10 @@ extern "C" bool free_up_autosave_space(long category)
                 oldest_index = index;
         }
 
-        if (total_size > g_maximum_film_autosave_bytes[category])
+        if (total_size > g_maximum_film_autosave_bytes[autosave_queue_type])
             break;
 
-        if (used_size + total_size > g_maximum_film_autosave_bytes[category] || item_count > 25)
+        if (used_size + total_size > g_maximum_film_autosave_bytes[autosave_queue_type] || item_count > 25)
         {
             if (!file_delete(&items[oldest_index].file))
                 break;
@@ -1135,15 +1135,15 @@ extern "C" void autosave_queue_initialize_for_new_map()
 
 // @address 0x239ab8 enumerate_synchronously
 extern "C" bool enumerate_synchronously(
-    long category, s_saved_game_item_enumeration_data *items, long *file_sizes, long maximum_count, long *count, long *total_size)
+    long autosave_queue_type, s_saved_game_item_enumeration_data *autosave_items, long *autosave_items_size, long autosave_items_length, long *out_autosave_items_count, long *out_maximum_slot_size)
 {
     c_autosave_queue_enumerator enumerator;
-    *count = 0;
+    *out_autosave_items_count = 0;
 
     long total;
-    if (category >= 1u)
+    if (autosave_queue_type >= 1u)
     {
-        if (category != 1u)
+        if (autosave_queue_type != 1u)
         {
             enumerator.start(_saved_game_film);
             total = 0x6400000;
@@ -1159,8 +1159,8 @@ extern "C" bool enumerate_synchronously(
         enumerator.start(k_saved_game_file_type_any_game_variant);
         total = 0x3bc;
     }
-    if (total_size != 0)
-        *total_size = total;
+    if (out_maximum_slot_size != 0)
+        *out_maximum_slot_size = total;
 
     while (true)
     {
@@ -1170,14 +1170,14 @@ extern "C" bool enumerate_synchronously(
                 break;
         }
 
-        long index = *count;
-        if (index < maximum_count)
+        long index = *out_autosave_items_count;
+        if (index < autosave_items_length)
         {
-            if (enumerator.are_items_available() && enumerator.dequeue_item(&items[index]))
+            if (enumerator.are_items_available() && enumerator.dequeue_item(&autosave_items[index]))
             {
-                if (file_sizes != 0 && !file_get_size(&items[*count].file, (unsigned long *)&file_sizes[*count]))
+                if (autosave_items_size != 0 && !file_get_size(&autosave_items[*out_autosave_items_count].file, (unsigned long *)&autosave_items_size[*out_autosave_items_count]))
                     continue;
-                (*count)++;
+                (*out_autosave_items_count)++;
                 continue;
             }
             Sleep(0);

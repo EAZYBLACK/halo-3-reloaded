@@ -14,18 +14,18 @@ public:
     {
     }
 
-    void show_list_item_details(e_controller_index controller);
+    void show_list_item_details(e_controller_index controller_index);
     virtual void initialize();
     virtual void initialize_datasource();
     virtual void dispose();
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_list_item_chosen(
-        const c_controller_input_message *message, long name, c_gui_list_item_widget *item, c_gui_data *data);
+        const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
 
     __forceinline long get_squad_search_flags() const { return m_squad_search_flags; }
-    __forceinline void set_squad_search_flags(long flags) { m_squad_search_flags = flags; }
+    __forceinline void set_squad_search_flags(long squad_search_flags) { m_squad_search_flags = squad_search_flags; }
     __forceinline void set_type(e_browser_type type) { m_browser_type = type; }
     __forceinline e_browser_type get_type() const { return m_browser_type; }
 
@@ -41,7 +41,7 @@ class c_load_game_browser_screen_message : public c_load_screen_message
 public:
     c_load_game_browser_screen_message(long screen_name, e_controller_index controller, e_window_index window,
         long layered_position, long squad_search_flags, e_browser_type browser_type);
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     long m_squad_search_flags;
     e_browser_type m_type;

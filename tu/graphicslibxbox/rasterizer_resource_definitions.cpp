@@ -338,15 +338,15 @@ extern "C" unsigned long rasterizer_pack_vector_dhenn3(const float *vector)
 }
 
 // @address 0x4716a0 ?calculate_stride@c_vertex_declaration_table@@SAJJJ@Z
-long c_vertex_declaration_table::calculate_stride(long declaration_type, long declaration_index)
+long c_vertex_declaration_table::calculate_stride(long vb_type, long vertex_type)
 {
     const D3DVERTEXELEMENT9 *elements;
-    if (declaration_type == 0) {
-        elements = c_vertex_declaration_table::base_vertex_decls[declaration_index];
-    } else if (declaration_type == 1) {
-        elements = c_vertex_declaration_table::lighting_vertex_decls[declaration_index];
+    if (vb_type == 0) {
+        elements = c_vertex_declaration_table::base_vertex_decls[vertex_type];
+    } else if (vb_type == 1) {
+        elements = c_vertex_declaration_table::lighting_vertex_decls[vertex_type];
     } else {
-        elements = c_vertex_declaration_table::transfer_vertex_decls[declaration_index];
+        elements = c_vertex_declaration_table::transfer_vertex_decls[vertex_type];
     }
 
     long size = 0;

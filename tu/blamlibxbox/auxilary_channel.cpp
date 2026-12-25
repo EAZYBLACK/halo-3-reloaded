@@ -22,10 +22,10 @@ static __forceinline const float &auxilary_channel_real_min(const float &a, cons
 }
 
 // @address 0x312c50 ?set_frame_position@c_auxilary_channel@@QAAXM@Z
-void c_auxilary_channel::set_frame_position(float frame_position)
+void c_auxilary_channel::set_frame_position(float frame_time)
 {
     const c_model_animation *animation = get_animation();
-    m_frame_time = auxilary_channel_real_min(auxilary_channel_real_max(frame_position, 0.0f), animation->get_last_frame_index());
+    m_frame_time = auxilary_channel_real_min(auxilary_channel_real_max(frame_time, 0.0f), animation->get_last_frame_index());
 }
 
 // @address 0x312d08 ?get_playback_ratio@c_auxilary_channel@@QBAMXZ

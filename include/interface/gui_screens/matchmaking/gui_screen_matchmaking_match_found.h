@@ -17,7 +17,7 @@ public:
     virtual e_gui_location get_gui_location() const { return _gui_location_matchmaking_match_found; }
     virtual void initialize_datasource();
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
-        c_gui_list_item_widget *list_item_widget, c_gui_data *data);
+        c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual void initialize();
     virtual void post_initialize();
     virtual void update(unsigned long current_milliseconds);

@@ -17,7 +17,7 @@ public:
     virtual const char *get_state_string();
     virtual e_life_cycle_state_transition_type update_for_state_transition();
     virtual void update();
-    bool get_gather_party_properties(s_matchmaking_gather_party_properties *properties);
+    bool get_gather_party_properties(s_matchmaking_gather_party_properties *gather_party_properties_out);
     void get_progress(struct s_life_cycle_matchmaking_progress *progress);
     virtual void exit(c_life_cycle_state_handler *life_cycle_state_handler);
     void handle_missing_required_session_parameter(e_network_session_type network_session_type);
@@ -39,6 +39,6 @@ private:
     __declspec(align(8)) s_qos_listener_data m_qos_listener_data;
 };
 
-extern "C" bool transport_qos_listener_get_stats(const void *description, s_transport_qos_listener_stats *request);
+extern "C" bool transport_qos_listener_get_stats(const void *secure_id, s_transport_qos_listener_stats *transport_qos_listener_stats_out);
 
 #endif // NETWORKING_LOGIC_LIFE_CYCLE_LIFE_CYCLE_HANDLER_MATCHMAKING_ASSEMBLE_MATCH_H

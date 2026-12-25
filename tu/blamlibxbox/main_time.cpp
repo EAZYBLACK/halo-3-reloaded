@@ -98,9 +98,9 @@ bool main_time_is_throttled()
     return result;
 }
 
-void main_time_globals_post_copy_update(void *allocation)
+void main_time_globals_post_copy_update(void *new_address)
 {
-    s_main_time_globals *globals = (s_main_time_globals *)allocation;
+    s_main_time_globals *globals = (s_main_time_globals *)new_address;
     globals->last_publish_end_timestamp = GetTickCount();
 }
 
@@ -115,11 +115,11 @@ void main_time_reset()
 
 
 // @address 0x1a24c0 rasterizer_lag_timing_mark_render_present
-extern "C" void rasterizer_lag_timing_mark_render_present(__int64 target)
+extern "C" void rasterizer_lag_timing_mark_render_present(__int64 target_display_vblank)
 {
     s_rasterizer_timing_globals *globals = &g_rasterizer_timing_globals;
-    globals->next_time_set.target_vblank_index = target;
-    globals->next_time_set.throttle_vblank_overrun = (long)rasterizer_get_vblank_index() - (long)target;
+    globals->next_time_set.target_vblank_index = target_display_vblank;
+    globals->next_time_set.throttle_vblank_overrun = (long)rasterizer_get_vblank_index() - (long)target_display_vblank;
     globals->next_time_set.present_start_time = GetTickCount();
     void *entry = InterlockedPopEntrySList(&globals->present_free_records);
     __lwsync();
@@ -144,7 +144,7 @@ extern "C" void rasterizer_lag_timing_mark_render_present(__int64 target)
 }
 
 // @address 0x1b81f0 ?main_time_restore@@YAXJ@Z
-void main_time_restore(long saved_time)
+void main_time_restore(long game_state_flags)
 {
     main_time_reset();
 }
@@ -189,9 +189,9 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
     restricted_region_free_member(3, value);
 }
 
-void __tls_set_g_game_save_globals_allocator(void *allocator)
+void __tls_set_g_game_save_globals_allocator(void *new_address)
 {
-    g_game_save_globals = (s_game_save_globals *)allocator;
+    g_game_save_globals = (s_game_save_globals *)new_address;
 }
 
 static __forceinline unsigned long main_time_swap_index_get()
@@ -208,13 +208,13 @@ static __forceinline void main_time_wait_for_vblank()
 }
 
 // @address 0x1a2218 ?main_time_throttle@@YAX_J@Z
-void main_time_throttle(__int64 target)
+void main_time_throttle(__int64 target_display_vblank_index)
 {
-    __int64 limit = target ? target - 2 : 0;
+    __int64 limit = target_display_vblank_index ? target_display_vblank_index - 2 : 0;
 #if !defined(_XBOX) || defined(__clang__)
     if (port_d3d_uses_wall_clock()) {
         g_previous_swap_index = main_time_swap_index_get();
-        rasterizer_lag_timing_mark_render_present(target);
+        rasterizer_lag_timing_mark_render_present(target_display_vblank_index);
         return;
     }
 #endif
@@ -239,7 +239,7 @@ void main_time_throttle(__int64 target)
             }
         }
     }
-    rasterizer_lag_timing_mark_render_present(target);
+    rasterizer_lag_timing_mark_render_present(target_display_vblank_index);
 }
 
 #if !defined(_XBOX) || defined(__clang__)

@@ -6,9 +6,9 @@
 class c_datamine
 {
 public:
-    c_datamine(long level, const char *event_name, long category_count, ...);
+    c_datamine(long priority, const char *event_name, long category_count, ...);
     ~c_datamine();
-    s_datamine_parameter *fill_and_get_parameter(const char *name, long type, long size);
+    s_datamine_parameter *fill_and_get_parameter(const char *name, long type, long parameter_bytes);
     void add_long(const char *name, long value);
     void add_wchar_string(const char *name, const wchar_t *value);
 

@@ -87,11 +87,11 @@ static __forceinline bool network_session_message_waiting_for_host_connection(co
 }
 
 // 0x442760
-void c_network_session::handle_peer_connect(const transport_address *transport_address, const s_network_message_peer_connect *network_message_peer_connect)
+void c_network_session::handle_peer_connect(const transport_address *incoming_address, const s_network_message_peer_connect *network_message_peer_connect)
 {
     c_network_session_membership *slots = &m_session_membership;
     int index = (int)((const c_network_session_membership *)slots)
-                    ->get_peer_from_incoming_address(transport_address);
+                    ->get_peer_from_incoming_address(incoming_address);
     int reason;
     if (!(this)->is_host()) {
         reason = 4;
@@ -99,11 +99,11 @@ void c_network_session::handle_peer_connect(const transport_address *transport_a
         reason = 11;
     } else if (index != -1) {
         if (slots->m_shared_network_membership.peers[index].join_nonce != network_message_peer_connect->join_nonce
-            || slots->m_shared_network_membership.peers[index].connection_state != 2)
+            || slots->m_shared_network_membership.peers[index].peer_connection_state != 2)
             return;
         if (slots->m_local_peer_state[index].observer_channel_index == -1)
             return;
-        slots->m_shared_network_membership.peers[index].connection_state = _network_session_peer_state_connected;
+        slots->m_shared_network_membership.peers[index].peer_connection_state = _network_session_peer_state_connected;
         slots->m_shared_network_membership.update_number = slots->m_shared_network_membership.update_number + 1;
         slots->m_local_membership_update_number = slots->m_local_membership_update_number + 1;
         m_observer
@@ -116,19 +116,19 @@ void c_network_session::handle_peer_connect(const transport_address *transport_a
     memset(key, 0, sizeof(key));
     managed_session_get_id(m_managed_session_index, (s_transport_secure_identifier *)key);
     key[2] = reason;
-    ((c_network_message_gateway *)m_message_gateway)->send_message_directed(transport_address, _network_message_type_join_refuse, 12, key);
+    ((c_network_message_gateway *)m_message_gateway)->send_message_directed(incoming_address, _network_message_type_join_refuse, 12, key);
 }
 
 // 0x442888
 bool c_network_session::handle_time_synchronize(
-    const transport_address *transport_address, const s_network_message_time_synchronize *network_message_time_synchronize)
+    const transport_address *incoming_address, const s_network_message_time_synchronize *network_message_time_synchronize)
 {
     c_network_session *session = this;
     bool result = false;
     bool established = ((unsigned int)m_local_state >= 4 && (unsigned int)m_local_state < 10);
     if (established || m_local_state == 2) {
         if (is_host()) {
-            int peer_index = (&m_session_membership)->get_peer_from_incoming_address(transport_address);
+            int peer_index = (&m_session_membership)->get_peer_from_incoming_address(incoming_address);
             if (peer_index != -1 && peer_index != m_session_membership.m_local_peer_index) {
                 if (network_message_time_synchronize->synchronization_stage == 0) {
                     if (!leaving_session()) {
@@ -136,13 +136,13 @@ bool c_network_session::handle_time_synchronize(
                         memcpy(&reply, network_message_time_synchronize, sizeof(reply));
                         reply.synchronization_stage = 1;
                         ((c_network_message_gateway *)m_message_gateway)
-                            ->send_message_directed(transport_address, _network_message_type_time_synchronize, sizeof(reply), &reply);
+                            ->send_message_directed(incoming_address, _network_message_type_time_synchronize, sizeof(reply), &reply);
                         result = true;
                     }
                 }
             }
         } else {
-            if ((&m_session_membership)->host_exists_at_incoming_address(transport_address)) {
+            if ((&m_session_membership)->host_exists_at_incoming_address(incoming_address)) {
                 if (network_message_time_synchronize->synchronization_stage == 1) {
                     // match: 0x459668: volatile keeps 1 r11 load + subf/add before stbx; plain splits 3 ways, swaps r10/r11
                     int first = (int)((const volatile s_network_message_time_synchronize *)network_message_time_synchronize)
@@ -155,7 +155,7 @@ bool c_network_session::handle_time_synchronize(
                         (int)network_message_time_synchronize->client_timestamps[1];
                     int offset = (first + second) / 2;
                     time_set(offset);
-                    m_time_synchronization_end_time = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
+                    m_local_last_time_synchronize_success_timestamp = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
                     result = true;
                 }
             }
@@ -165,14 +165,14 @@ bool c_network_session::handle_time_synchronize(
 }
 
 // 0x442a18
-bool c_network_session::handle_session_disband(const transport_address *transport_address, const s_network_message_session_disband *message)
+bool c_network_session::handle_session_disband(const transport_address *incoming_address, const s_network_message_session_disband *message)
 {
     bool result = false;
-    if (m_session_membership.host_exists_at_incoming_address(transport_address))
+    if (m_session_membership.host_exists_at_incoming_address(incoming_address))
     {
-        if (network_session_message_waiting_for_host_connection(this, transport_address))
+        if (network_session_message_waiting_for_host_connection(this, incoming_address))
         {
-            if (network_session_message_waiting_for_host_connection(this, transport_address))
+            if (network_session_message_waiting_for_host_connection(this, incoming_address))
             {
                 m_join_refuse_reason = _network_join_refuse_reason_session_disbanded;
                 disconnect();
@@ -286,11 +286,11 @@ bool c_network_session::handle_peer_handoff(c_network_channel *channel, const s_
 
 // 0x442e58
 bool c_network_session::handle_host_reestablish(
-    const transport_address *transport_address, const s_network_message_host_reestablish *network_message_host_reestablish)
+    const transport_address *incoming_address, const s_network_message_host_reestablish *network_message_host_reestablish)
 {
     c_network_session *session = this;
     c_network_session_membership *membership = &m_session_membership;
-    int peer = m_session_membership.get_peer_from_incoming_address(transport_address);
+    int peer = m_session_membership.get_peer_from_incoming_address(incoming_address);
     bool result = false;
     bool was_host = false;
     bool leaving = false;
@@ -345,7 +345,7 @@ bool c_network_session::handle_host_reestablish(
             result = true;
         }
     }
-    if (!reestablished && m_session_membership.host_exists_at_incoming_address(transport_address)) {
+    if (!reestablished && m_session_membership.host_exists_at_incoming_address(incoming_address)) {
         unsigned char response[8];
         int channel;
         memset(response, 0, sizeof(response));
@@ -476,7 +476,7 @@ bool c_network_session::handle_election(const transport_address *incoming_addres
         bool established = (unsigned long)m_local_state >= 4 && (unsigned long)m_local_state < 10;
         if (!established || m_session_membership.m_shared_network_membership.update_number == -1
             || m_session_membership.m_shared_network_membership.peer_count <= 1 ||
-            m_session_membership.m_shared_network_membership.peers[m_session_membership.m_local_peer_index].connection_state != 8)
+            m_session_membership.m_shared_network_membership.peers[m_session_membership.m_local_peer_index].peer_connection_state != 8)
             *refuse_reason = _network_election_refuse_not_established;
         else if ((this)->leaving_session() && !is_host())
             *refuse_reason = _network_election_refuse_leaving;
@@ -733,9 +733,9 @@ bool c_network_session::handle_peer_properties(c_network_channel *channel, const
             peer = (int)membership->get_peer_from_observer_channel(observer_channel);
             if (peer != -1 && peer != m_session_membership.m_local_peer_index)
             {
-                if (session->m_session_membership.m_shared_network_membership.peers[peer].connection_state == 6)
+                if (session->m_session_membership.m_shared_network_membership.peers[peer].peer_connection_state == 6)
                 {
-                    membership->m_shared_network_membership.peers[peer].connection_state = _network_session_peer_state_waiting;
+                    membership->m_shared_network_membership.peers[peer].peer_connection_state = _network_session_peer_state_waiting;
                     peer_count = membership->m_shared_network_membership.update_number;
                     peer_serial = membership->m_local_membership_update_number;
                     membership->m_shared_network_membership.update_number = peer_count + 1;

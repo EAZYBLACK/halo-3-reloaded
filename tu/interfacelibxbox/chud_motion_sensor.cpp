@@ -246,7 +246,7 @@ c_chud_motion_sensor::e_blip_type c_chud_motion_sensor::object_get_blip_type(lon
     return result;
 }
 
-__forceinline bool c_chud_motion_sensor::get_sensor_origin(real_point3d *origin)
+__forceinline bool c_chud_motion_sensor::get_sensor_origin(real_point3d *sensor_origin)
 {
     long unit_index = -1;
     if (m_user_index != -1)
@@ -254,7 +254,7 @@ __forceinline bool c_chud_motion_sensor::get_sensor_origin(real_point3d *origin)
     bool result = false;
     if (unit_index != -1)
     {
-        unit_get_head_position(unit_index, origin);
+        unit_get_head_position(unit_index, sensor_origin);
         result = true;
     }
     return result;
@@ -335,12 +335,12 @@ void c_chud_motion_sensor::update_tracked_entities(bool)
 }
 
 // @address 0x1437d8 ?object_should_be_tracked@c_chud_motion_sensor@@AAA_NJPBTreal_point3d@@@Z
-bool c_chud_motion_sensor::object_should_be_tracked(long object_index, const real_point3d *position)
+bool c_chud_motion_sensor::object_should_be_tracked(long object_index, const real_point3d *sensor_origin)
 {
     bool result = false;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
     real_vector3d delta;
-    vector_from_points3d(position, &object->bounding_center, &delta);
+    vector_from_points3d(sensor_origin, &object->bounding_center, &delta);
     delta.k = 0.0f;
     if (magnitude_squared3d(&delta) < m_tracking_distance * m_tracking_distance) {
         if ((1 << object->object_identifier.get_type()) & 8) {
@@ -369,12 +369,12 @@ bool c_chud_motion_sensor::object_should_be_tracked(long object_index, const rea
     return result;
 }
 
-void c_chud_motion_sensor::update_tracked_entity(long entity_index, const real_point3d *position)
+void c_chud_motion_sensor::update_tracked_entity(long tracked_entity_index, const real_point3d *sensor_origin)
 {
     c_chud_motion_sensor * sensor = this;
     // match: 0x1439d0: __restrict keeps the entity->delay lwz below the origin.x lfs (removal hoists it above)
-    const real_point3d *__restrict observer_position = position;
-    s_motion_sensor_tracked_entity *entity = &sensor->m_tracked_entities[entity_index];
+    const real_point3d *__restrict observer_position = sensor_origin;
+    s_motion_sensor_tracked_entity *entity = &sensor->m_tracked_entities[tracked_entity_index];
     real_point3d origin;
     object_get_origin(entity->tracked_object_index, &origin);
     entity->squared_distance = distance_squared3d(&origin, observer_position);
@@ -452,22 +452,22 @@ bool c_chud_motion_sensor::enemies_nearby()
 }
 
 // @address 0x4bb3f8 ?create_custom_blip@c_chud_motion_sensor@@AAA_NPBTreal_point3d@@PAUs_motion_sensor_blip@1@PAT2@MM@Z
-bool c_chud_motion_sensor::create_custom_blip(const real_point3d *origin, s_motion_sensor_blip *blip, real_point3d *point, float forward_x, float forward_y)
+bool c_chud_motion_sensor::create_custom_blip(const real_point3d *custom_point, s_motion_sensor_blip *dest_blip, real_point3d *sensor_origin, float user_yaw_sine, float user_yaw_cosine)
 {
     bool result = true;
     real_vector3d offset;
-    vector_from_points3d(point, origin, &offset);
+    vector_from_points3d(sensor_origin, custom_point, &offset);
     offset.k = 0.0f;
     bool in_range = magnitude_squared3d(&offset) < m_radar_distance * m_radar_distance;
     if (!in_range) {
         ::normalize3d(&offset);
         scale_vector3d(&offset, m_radar_distance, &offset);
     }
-    blip->x = (-offset.i * forward_y + offset.j * forward_x) * m_oo_radar_distance;
-    blip->y = (offset.i * forward_x + offset.j * forward_y) * m_oo_radar_distance;
-    blip->blip_type = in_range ? 5 : 6;
-    blip->blip_size = 0;
-    blip->blip_shape = in_range ? 1 : 2;
+    dest_blip->x = (-offset.i * user_yaw_cosine + offset.j * user_yaw_sine) * m_oo_radar_distance;
+    dest_blip->y = (offset.i * user_yaw_sine + offset.j * user_yaw_cosine) * m_oo_radar_distance;
+    dest_blip->blip_type = in_range ? 5 : 6;
+    dest_blip->blip_size = 0;
+    dest_blip->blip_shape = in_range ? 1 : 2;
     return result;
 }
 
@@ -628,25 +628,25 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
 
 // @address 0x143df0 ?entity_create_blip@c_chud_motion_sensor@@AAA_NJPAUs_motion_sensor_blip@1@PATreal_point3d@@PATreal_point2d@@MM@Z
 bool c_chud_motion_sensor::entity_create_blip(
-    long entity_index, s_motion_sensor_blip *blip, real_point3d *origin, real_point2d *override_position, float forward_x, float forward_y)
+    long tracked_entity_index, s_motion_sensor_blip *dest_blip, real_point3d *sensor_origin, real_point2d *optional_position, float user_yaw_sine, float user_yaw_cosine)
 {
-    s_motion_sensor_tracked_entity *entity = entity_index == -1 ? 0 : &m_tracked_entities[entity_index];
+    s_motion_sensor_tracked_entity *entity = tracked_entity_index == -1 ? 0 : &m_tracked_entities[tracked_entity_index];
     bool result = false;
-    if (entity_index == -1 || entity->tracked_object_index != -1)
+    if (tracked_entity_index == -1 || entity->tracked_object_index != -1)
     {
     real_vector3d offset = (*global_zero_vector3d);
     object_datum *object = 0;
     if (entity && entity->tracked_object_index != -1)
     {
         object = sensor_blip_object_get(entity->tracked_object_index);
-        offset.i = object->bounding_center.x - origin->x;
-        offset.j = object->bounding_center.y - origin->y;
+        offset.i = object->bounding_center.x - sensor_origin->x;
+        offset.j = object->bounding_center.y - sensor_origin->y;
         offset.k = 0.0f;
     }
-    if (override_position)
+    if (optional_position)
     {
-        offset.i = override_position->x - origin->x;
-        offset.j = override_position->y - origin->y;
+        offset.i = optional_position->x - sensor_origin->x;
+        offset.j = optional_position->y - sensor_origin->y;
         offset.k = 0.0f;
     }
     bool in_range = sensor_blip_magnitude_squared3d(&offset) < m_radar_distance * m_radar_distance;
@@ -670,12 +670,12 @@ bool c_chud_motion_sensor::entity_create_blip(
     }
     if (delayed || activity || moving || occupied)
     {
-    blip->x = (offset.j * forward_x - offset.i * forward_y) * m_oo_radar_distance;
-    blip->y = (offset.i * forward_x + offset.j * forward_y) * m_oo_radar_distance;
-    blip->blip_type = entity_index != -1 ? (unsigned char)object_get_blip_type(entity->tracked_object_index) : (unsigned char)_blip_enemy;
-    unsigned char size = entity_index != -1 ? (unsigned char)object_get_blip_size(entity->tracked_object_index) : (unsigned char)_blip_size_none;
-    blip->blip_shape = 0;
-    blip->blip_size = size;
+    dest_blip->x = (offset.j * user_yaw_sine - offset.i * user_yaw_cosine) * m_oo_radar_distance;
+    dest_blip->y = (offset.i * user_yaw_sine + offset.j * user_yaw_cosine) * m_oo_radar_distance;
+    dest_blip->blip_type = tracked_entity_index != -1 ? (unsigned char)object_get_blip_type(entity->tracked_object_index) : (unsigned char)_blip_enemy;
+    unsigned char size = tracked_entity_index != -1 ? (unsigned char)object_get_blip_size(entity->tracked_object_index) : (unsigned char)_blip_size_none;
+    dest_blip->blip_shape = 0;
+    dest_blip->blip_size = size;
     result = true;
     }
     }

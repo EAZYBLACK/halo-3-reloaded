@@ -90,15 +90,15 @@ static __forceinline void collision_bsp_test_sphere_result_add(long *count, long
 // @address 0x2c7e08 ?collision_bsp_test_sphere@@YA_NPBUcollision_bsp@@V?$c_flags@W4e_collision_bsp_test_sphere_flag@@K$02@@JPBUs_breakable_surface_set@@PBTreal_point3d@@MPAUcollision_bsp_test_sphere_result@@@Z
 bool collision_bsp_test_sphere(const collision_bsp *bsp,
     c_flags<e_collision_bsp_test_sphere_flag, unsigned long, k_collision_bsp_test_sphere_flag_count> flags,
-    long breakable_surface_set_count, const s_breakable_surface_set *breakable_surface_set, const real_point3d *point, float radius,
+    long breakable_surface_set_count, const s_breakable_surface_set *breakable_surface_sets, const real_point3d *center, float radius,
     collision_bsp_test_sphere_result *result)
 {
     test_sphere_data data;
     data.flags = flags;
     data.bsp = bsp;
     data.breakable_surface_set_count = (short)breakable_surface_set_count;
-    data.breakable_surface_sets = breakable_surface_set;
-    data.center = point;
+    data.breakable_surface_sets = breakable_surface_sets;
+    data.center = center;
     data.radius = radius;
     data.result = result;
     data.stack_depth = 0;
@@ -111,12 +111,12 @@ bool collision_bsp_test_sphere(const collision_bsp *bsp,
 }
 
 // 0x2b2578 ?bsp3d_test_sphere_recursive@@YAXPAUtest_sphere_data@@J@Z
-void bsp3d_test_sphere_recursive(test_sphere_data *data, long node_index)
+void bsp3d_test_sphere_recursive(test_sphere_data *data, long child_index)
 {
     const collision_bsp *bsp = data->bsp;
-    if (!(node_index & 0x800000))
+    if (!(child_index & 0x800000))
     {
-        const bsp3d_node *node = &((const bsp3d_node *)bsp->bsp3d_nodes.address)[node_index];
+        const bsp3d_node *node = &((const bsp3d_node *)bsp->bsp3d_nodes.address)[child_index];
         long back_child = collision_bsp_bsp3d_node_get_child_index(node, 0);
         long front_child = collision_bsp_bsp3d_node_get_child_index(node, 1);
         const real_plane3d *plane = &((const real_plane3d *)bsp->planes.address)[collision_bsp_bsp3d_node_get_plane(node)];
@@ -145,9 +145,9 @@ void bsp3d_test_sphere_recursive(test_sphere_data *data, long node_index)
                 return;
         }
     }
-    else if (node_index != -1)
+    else if (child_index != -1)
     {
-        long leaf_index = node_index & 0x7fffff;
+        long leaf_index = child_index & 0x7fffff;
         const collision_leaf *leaf = &((const collision_leaf *)bsp->leaves.address)[leaf_index];
         if (data->flags.test(_collision_bsp_test_sphere_leaves_bit) && data->result->leaf_count < 256)
         {
@@ -181,29 +181,29 @@ void bsp3d_test_sphere_recursive(test_sphere_data *data, long node_index)
 }
 
 // 0x2b29a8 ?bsp2d_test_sphere_recursive@@YAXPAUtest_sphere_data@@JJ@Z
-void bsp2d_test_sphere_recursive(test_sphere_data *data, long bsp2d_node_index, long leaf_index)
+void bsp2d_test_sphere_recursive(test_sphere_data *data, long child_index, long bsp3d_leaf_index)
 {
-    if (!(bsp2d_node_index & 0x8000))
+    if (!(child_index & 0x8000))
     {
         const real_point2d *point = &data->center2d;
         do
         {
-            const bsp2d_node *node = &((const bsp2d_node *)data->bsp->bsp2d_nodes.address)[bsp2d_node_index & 0x7fff];
+            const bsp2d_node *node = &((const bsp2d_node *)data->bsp->bsp2d_nodes.address)[child_index & 0x7fff];
             float distance = node->plane.i * point->x + node->plane.j * point->y - node->plane.d;
             bool left = distance <= data->radius;
             bool right = distance >= -data->radius;
             if (left)
-                bsp2d_test_sphere_recursive(data, node->child_indices[0], leaf_index);
+                bsp2d_test_sphere_recursive(data, node->child_indices[0], bsp3d_leaf_index);
             if (!right)
                 return;
-            bsp2d_node_index = node->child_indices[1];
-        } while (!(bsp2d_node_index & 0x8000));
+            child_index = node->child_indices[1];
+        } while (!(child_index & 0x8000));
     }
-    collision_surface_test_sphere(data, bsp2d_node_index & 0x7fff, leaf_index);
+    collision_surface_test_sphere(data, child_index & 0x7fff, bsp3d_leaf_index);
 }
 
 // @address 0x2c83c8 ?collision_surface_test_sphere@@YAXPAUtest_sphere_data@@JJ@Z
-void collision_surface_test_sphere(test_sphere_data *data, long surface_index, long plane_index)
+void collision_surface_test_sphere(test_sphere_data *data, long surface_index, long bsp3d_leaf_index)
 {
     const collision_surface *surface = &((const collision_surface *)data->bsp->surfaces.address)[surface_index];
     if (!(surface->flags & 8) ||
@@ -223,7 +223,7 @@ void collision_surface_test_sphere(test_sphere_data *data, long surface_index, l
             if (point_in_sphere(&vertex->point, data->center, data->radius))
             {
                 collision_bsp_test_sphere_result_add(
-                    &data->result->vertex_count, data->result->vertex_indices, data->result->vertex_leaf_indices, vertex_index, plane_index);
+                    &data->result->vertex_count, data->result->vertex_indices, data->result->vertex_leaf_indices, vertex_index, bsp3d_leaf_index);
                 hit = true;
             }
             edge_index = edge->edge_indices[right];
@@ -240,7 +240,7 @@ void collision_surface_test_sphere(test_sphere_data *data, long surface_index, l
             vector_from_points3d(&vertex0->point, &vertex1->point, &vector);
             if (fast_vector_intersects_sphere(&vertex0->point, &vector, data->center, data->radius))
             {
-                collision_bsp_test_sphere_result_add(&data->result->edge_count, data->result->edge_indices, data->result->edge_leaf_indices, edge_index, plane_index);
+                collision_bsp_test_sphere_result_add(&data->result->edge_count, data->result->edge_indices, data->result->edge_leaf_indices, edge_index, bsp3d_leaf_index);
                 hit = true;
             }
             edge_index = edge->edge_indices[right];
@@ -273,39 +273,39 @@ void collision_surface_test_sphere(test_sphere_data *data, long surface_index, l
 
         if (hit || inside)
             collision_bsp_test_sphere_result_add(
-                &data->result->surface_count, data->result->surface_indices, data->result->surface_leaf_indices, surface_index, plane_index);
+                &data->result->surface_count, data->result->surface_indices, data->result->surface_leaf_indices, surface_index, bsp3d_leaf_index);
     }
 }
 
 // 0x9e5d0 collision_bsp_test_vector (unplaced)
-bool collision_bsp_test_vector(unsigned long flags, const collision_bsp *bsp, const s_collision_materials_extant_flags *materials,
-    short breakable_surface_set_index, const s_breakable_surface_set *breakable_surface_set, const real_point3d *point,
-    const real_vector3d *vector, float max_t, collision_bsp_test_vector_result *result)
+bool collision_bsp_test_vector(unsigned long flags, const collision_bsp *bsp, const s_collision_materials_extant_flags *collision_materials_extant_flags,
+    short breakable_surface_set_count, const s_breakable_surface_set *breakable_surface_sets, const real_point3d *point,
+    const real_vector3d *vector, float maximum_t, collision_bsp_test_vector_result *result)
 {
     test_vector_data data;
     data.flags = flags;
     data.bsp = bsp;
-    data.breakable_surface_set_count = breakable_surface_set_index;
-    data.breakable_surface_sets = breakable_surface_set;
+    data.breakable_surface_set_count = breakable_surface_set_count;
+    data.breakable_surface_sets = breakable_surface_sets;
     data.point = point;
     data.vector = vector;
     data.result = result;
-    data.collision_materials_extant_flags = materials;
-    result->t = MAX(max_t, 0.0f);
+    data.collision_materials_extant_flags = collision_materials_extant_flags;
+    result->t = MAX(maximum_t, 0.0f);
     result->leaf_count = 0;
     data.last_leaf_index = NONE;
     data.last_contents = 0;
     data.last_plane_index = NONE;
-    bool hit = collision_bsp_test_vector_recursive(&data, 0, 0.0f, PIN(max_t, 0.0f, 1.0f));
+    bool hit = collision_bsp_test_vector_recursive(&data, 0, 0.0f, PIN(maximum_t, 0.0f, 1.0f));
     return hit;
 }
 
 // @address 0x2c8890 ?collision_bsp_test_vector_recursive@@YA_NPAUtest_vector_data@@JMM@Z
-bool collision_bsp_test_vector_recursive(test_vector_data *data, long node_index, float t0, float t1)
+bool collision_bsp_test_vector_recursive(test_vector_data *data, long child_index, float t0, float t1)
 {
-    while (!(node_index & (1 << 23)))
+    while (!(child_index & (1 << 23)))
     {
-        const bsp3d_node *node = &((const bsp3d_node *)data->bsp->bsp3d_nodes.address)[node_index & 0x7fffff];
+        const bsp3d_node *node = &((const bsp3d_node *)data->bsp->bsp3d_nodes.address)[child_index & 0x7fffff];
         const real_plane3d *plane = &((const real_plane3d *)data->bsp->planes.address)[(short)node->plane];
 // match: 0x2c8890: keeps the plane-distance call at 0x2b2fac before the two segment distances.
 #pragma inline_depth(0)
@@ -328,12 +328,12 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long node_index
                 return false;
 
             data->last_plane_index = (short)node->plane;
-            node_index = collision_bsp_bsp3d_node_get_child_index(node, front);
+            child_index = collision_bsp_bsp3d_node_get_child_index(node, front);
             t0 = t;
         }
         else
         {
-            node_index = collision_bsp_bsp3d_node_get_child_index(node, front0);
+            child_index = collision_bsp_bsp3d_node_get_child_index(node, front0);
         }
     }
 
@@ -342,9 +342,9 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long node_index
     long test_leaf_index = -1;
     bool test_all_surfaces = false;
 
-    if (node_index != -1)
+    if (child_index != -1)
     {
-        leaf_index = node_index & 0x7fffff;
+        leaf_index = child_index & 0x7fffff;
         leaf_type = (((const collision_leaf *)data->bsp->leaves.address)[leaf_index].flags & 1) ? 2 : 1;
     }
 
@@ -404,9 +404,9 @@ bool collision_bsp_test_vector_recursive(test_vector_data *data, long node_index
 }
 
 // @address 0x2c8c80 ?collision_leaf_test_vector@@YAJPBUcollision_bsp@@PBUs_collision_materials_extant_flags@@FPBUs_breakable_surface_set@@PBTreal_point3d@@PBTreal_vector3d@@JJM_N@Z
-long collision_leaf_test_vector(const collision_bsp *bsp, const s_collision_materials_extant_flags *materials,
+long collision_leaf_test_vector(const collision_bsp *bsp, const s_collision_materials_extant_flags *collision_materials_extant_flags,
     short breakable_surface_set_count, const s_breakable_surface_set *breakable_surface_sets, const real_point3d *point,
-    const real_vector3d *vector, long leaf_index, long plane_index, float t, bool test_surface)
+    const real_vector3d *vector, long leaf_index, long plane_index, float t, bool test_surface_flag)
 {
     const collision_leaf *leaf = &((const collision_leaf *)bsp->leaves.address)[leaf_index];
     for (unsigned long i = leaf->first_bsp2d_reference_index; i < leaf->first_bsp2d_reference_index + leaf->bsp2d_reference_count; i++)
@@ -422,9 +422,9 @@ long collision_leaf_test_vector(const collision_bsp *bsp, const s_collision_mate
             point_from_line3d(point, vector, t, &intersection);
             project_point3d(&intersection, projection, sign, &projected);
             long surface_index = bsp2d_test_point((const bsp2d *)&bsp->bsp2d_nodes, &projected, reference->node_index);
-            if (collision_bsp_surface_is_extant(bsp, materials, surface_index))
+            if (collision_bsp_surface_is_extant(bsp, collision_materials_extant_flags, surface_index))
             {
-                if (!test_surface ||
+                if (!test_surface_flag ||
                     collision_surface_test_point(
                         bsp, breakable_surface_set_count, breakable_surface_sets, surface_index, projection, sign, &projected))
                     return surface_index;
@@ -435,7 +435,7 @@ long collision_leaf_test_vector(const collision_bsp *bsp, const s_collision_mate
 }
 // @address 0x2c8ee0 ?collision_surface_test_point@@YA_NPBUcollision_bsp@@FPBUs_breakable_surface_set@@JF_NPBTreal_point2d@@@Z
 bool collision_surface_test_point(const collision_bsp *bsp, short breakable_surface_set_count,
-    const s_breakable_surface_set *breakable_surface_sets, long surface_index, short projection, bool sign, const real_point2d *point)
+    const s_breakable_surface_set *breakable_surface_sets, long surface_index, short projection_axis, bool projection_sign, const real_point2d *point)
 {
     const collision_surface *surface = &((const collision_surface *)bsp->surfaces.address)[surface_index];
     if (breakable_surface_sets && (surface->flags & 8) &&
@@ -450,8 +450,8 @@ bool collision_surface_test_point(const collision_bsp *bsp, short breakable_surf
         const collision_vertex *vertex0 = &((const collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]];
         const collision_vertex *vertex1 = &((const collision_vertex *)bsp->vertices.address)[edge->vertex_indices[!side]];
         real_point2d point0, point1;
-        project_point3d(&vertex0->point, projection, sign, &point0);
-        project_point3d(&vertex1->point, projection, sign, &point1);
+        project_point3d(&vertex0->point, projection_axis, projection_sign, &point0);
+        project_point3d(&vertex1->point, projection_axis, projection_sign, &point1);
         real_vector2d point_vector, edge_vector;
         vector_from_points2d(&point0, point, &point_vector);
         vector_from_points2d(&point0, &point1, &edge_vector);

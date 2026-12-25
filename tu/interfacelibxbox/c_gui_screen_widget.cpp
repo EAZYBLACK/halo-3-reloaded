@@ -206,7 +206,7 @@ c_gui_screen_widget::c_gui_screen_widget(long name) :
     m_datasource_count(0),
     m_game_tag_parser_count(0),
     m_render_data(),
-    m_codeless_mode(false)
+    m_running_in_codeless_mode(false)
 {
     m_definition.widget_identifier = name;
     for (unsigned long datasource_index = 0; datasource_index < 32; datasource_index++)
@@ -252,9 +252,9 @@ s_runtime_core_widget_definition *c_gui_screen_widget::get_core_definition()
     return &m_definition;
 }
 
-void c_gui_screen_widget::add_definition_fields(const s_screen_widget_definition *definition, bool require_nonzero_bounds)
+void c_gui_screen_widget::add_definition_fields(const s_screen_widget_definition *definition, bool was_templated)
 {
-    c_gui_widget::add_definition_fields(m_type, &definition->core, &m_definition, 0, require_nonzero_bounds);
+    c_gui_widget::add_definition_fields(m_type, &definition->core, &m_definition, 0, was_templated);
     if (definition->initial_button_key_name != 0)
         m_definition.initial_button_key_name = definition->initial_button_key_name;
     if (definition->string_list_tag_reference.index != -1 && definition->string_list_tag_reference.index != 0)
@@ -563,16 +563,16 @@ c_gui_data *c_gui_screen_widget::get_data(long name, long *datasource_index)
 
 // 0x486668
 // @address 0x49d938 ?transfer_focus_without_animations@c_gui_screen_widget@@QAAXPAVc_gui_widget@@_N1@Z
-void c_gui_screen_widget::transfer_focus_without_animations(c_gui_widget *widget, bool animate, bool restart)
+void c_gui_screen_widget::transfer_focus_without_animations(c_gui_widget *new_focused_widget, bool play_received_animation, bool play_lost_animation)
 {
-    if (!widget->can_receive_focus())
+    if (!new_focused_widget->can_receive_focus())
         return;
     c_gui_widget *previous = (c_gui_widget *)m_current_focused_widget;
-    if (animate)
-        widget->start_animation_at_time(_animation_state_control_received_focus, 0xffffffff, true);
-    if (previous != 0 && restart)
+    if (play_received_animation)
+        new_focused_widget->start_animation_at_time(_animation_state_control_received_focus, 0xffffffff, true);
+    if (previous != 0 && play_lost_animation)
         previous->start_animation_at_time(_animation_state_control_lost_focus, 0xffffffff, true);
-    m_current_focused_widget = widget;
+    m_current_focused_widget = new_focused_widget;
 }
 
 // 0x486700
@@ -586,9 +586,9 @@ static __forceinline c_gui_widget *c_gui_screen_widget_next_list_item(c_gui_widg
 }
 
 // @address 0x49d9d0 ?transfer_focus_to_list@c_gui_screen_widget@@QAAXPAVc_gui_list_widget@@J_N1@Z
-void c_gui_screen_widget::transfer_focus_to_list(class c_gui_list_widget * list, long element_handle, bool animate, bool restart)
+void c_gui_screen_widget::transfer_focus_to_list(class c_gui_list_widget * list_widget, long element_handle, bool play_received_animation, bool play_lost_animation)
 {
-    c_gui_data *data = (list)->get_data();
+    c_gui_data *data = (list_widget)->get_data();
     if (data == 0)
         return;
     bool found = false;
@@ -608,13 +608,13 @@ void c_gui_screen_widget::transfer_focus_to_list(class c_gui_list_widget * list,
     long index = 0;
     for (handle = data->get_first_element_handle(); handle != -1 && handle != element_handle; handle = data->get_next_element_handle(handle))
         index++;
-    list->set_focused_item_index(index, false);
-    long focused = (list)->get_focused_element_handle();
-    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list, 5); item != 0; item = c_gui_screen_widget_next_list_item(item))
+    list_widget->set_focused_item_index(index, false);
+    long focused = (list_widget)->get_focused_element_handle();
+    for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type((c_gui_widget *)list_widget, 5); item != 0; item = c_gui_screen_widget_next_list_item(item))
     {
         if (focused == item->get_element_handle())
         {
-            this->transfer_focus_without_animations(item, animate, restart);
+            this->transfer_focus_without_animations(item, play_received_animation, play_lost_animation);
             return;
         }
     }
@@ -649,49 +649,49 @@ void c_gui_screen_widget::transition_out_with_transition_type(long transition_ou
     window_manager_begin_transition_out(window_manager_get(), this, transition_type);
 }
 
-bool c_gui_screen_widget::get_string_by_string_id(long string_id, c_static_wchar_string<1024> *string)
+bool c_gui_screen_widget::get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer)
 {
 #if !defined(_XBOX) || defined(__clang__)
-    if (string_id == 0x1021d) // Media > Marketplace
+    if (string_identifier == 0x1021d) // Media > Marketplace
     {
-        string->set(L"Blam Network");
+        buffer->set(L"Blam Network");
         return true;
     }
 #endif
     bool result = false;
-    if (string_id != 0 && string_id != -1 && m_definition.string_list_tag_reference_index != -1)
+    if (string_identifier != 0 && string_identifier != -1 && m_definition.string_list_tag_reference_index != -1)
     {
-        string_list_get_interface_string(m_definition.string_list_tag_reference_index, string_id, string);
+        string_list_get_interface_string(m_definition.string_list_tag_reference_index, string_identifier, buffer);
         result = true;
     }
     return result;
 }
 
 // @address 0x49dcb8 ?set_text_widget_string_id@c_gui_screen_widget@@QAAXJJ@Z
-void c_gui_screen_widget::set_text_widget_string_id(long name, long value)
+void c_gui_screen_widget::set_text_widget_string_id(long widget_name, long widget_text)
 {
-    c_gui_text_widget *text_widget = get_child_text_widget(name);
+    c_gui_text_widget *text_widget = get_child_text_widget(widget_name);
     if (text_widget != 0)
-        text_widget->set_text_from_string_id(this, value);
+        text_widget->set_text_from_string_id(this, widget_text);
 }
 
 // @address 0x49dd18 gui_screen_widget_set_text_widget_text
-extern "C" void gui_screen_widget_set_text_widget_text(c_gui_screen_widget *screen, long name, const wchar_t *text)
+extern "C" void gui_screen_widget_set_text_widget_text(c_gui_screen_widget *screen, long widget_name, const wchar_t *widget_text)
 {
-    c_gui_text_widget *text_widget = screen->get_child_text_widget(name);
+    c_gui_text_widget *text_widget = screen->get_child_text_widget(widget_name);
     if (text_widget != 0)
-        text_widget->set_text(text);
+        text_widget->set_text(widget_text);
 }
 
 // @address 0x49dd68 ?set_text_widget_text_from_datasource@c_gui_screen_widget@@QAAXJJJJ@Z
-void c_gui_screen_widget::set_text_widget_text_from_datasource(long name, long datasource_name, long element_handle, long value_name)
+void c_gui_screen_widget::set_text_widget_text_from_datasource(long text_widget_name, long datasource_name, long element_handle, long column_name)
 {
     c_gui_text_widget *text_widget = get_child_text_widget(0x29e);
     c_gui_data *data = find_data(datasource_name, 0);
     if (data != 0 && text_widget != 0)
     {
         c_static_wchar_string<1024> string;
-        if (data->get_text_value(element_handle, value_name, &string) && string.length() > 0)
+        if (data->get_text_value(element_handle, column_name, &string) && string.length() > 0)
             text_widget->set_text(string.get_string());
         else
             text_widget->set_text(L" ");
@@ -699,14 +699,14 @@ void c_gui_screen_widget::set_text_widget_text_from_datasource(long name, long d
 }
 
 // @address 0x49de70 ?set_text_widget_string_id_from_datasource@c_gui_screen_widget@@QAAXJJJJ@Z
-void c_gui_screen_widget::set_text_widget_string_id_from_datasource(long name, long datasource_name, long element_handle, long value_name)
+void c_gui_screen_widget::set_text_widget_string_id_from_datasource(long text_widget_name, long datasource_name, long element_handle, long column_name)
 {
-    c_gui_text_widget *text_widget = get_child_text_widget(name);
+    c_gui_text_widget *text_widget = get_child_text_widget(text_widget_name);
     long string_id;
     c_gui_data *data = find_data(datasource_name, 0);
     if (data != 0 && text_widget != 0)
     {
-        if (data->get_string_id_value(element_handle, value_name, &string_id) && string_id != -1)
+        if (data->get_string_id_value(element_handle, column_name, &string_id) && string_id != -1)
             text_widget->set_text_from_string_id(this, string_id);
         else
             text_widget->set_text(L" ");
@@ -912,25 +912,25 @@ extern "C" void gui_screen_widget_load_display_group_by_name(c_gui_screen_widget
 }
 
 // @address 0x49cba8 ?dispose_display_group@c_gui_screen_widget@@AAAXPAVc_gui_group_widget@@@Z
-void c_gui_screen_widget::dispose_display_group(c_gui_group_widget *group)
+void c_gui_screen_widget::dispose_display_group(c_gui_group_widget *group_to_dispose)
 {
-    if (group == 0)
+    if (group_to_dispose == 0)
         return;
-    bool within_focus_chain = group->within_focus_chain();
+    bool within_focus_chain = group_to_dispose->within_focus_chain();
     for (long group_index = 0; group_index < k_display_group_type_count; ++group_index)
     {
-        if (group == m_previous_display_group_widgets[group_index])
+        if (group_to_dispose == m_previous_display_group_widgets[group_index])
             m_previous_display_group_widgets[group_index] = 0;
-        if (group == m_current_display_group_widgets[group_index])
+        if (group_to_dispose == m_current_display_group_widgets[group_index])
         {
             m_current_display_group_widgets[group_index] = 0;
             m_current_display_group_indices[group_index] = -1;
         }
     }
-    gui_widget_remove_child_widget((c_gui_widget *)this, (c_gui_widget *)group);
-    group->dispose();
-    group->~c_gui_group_widget();
-    user_interface_free(group);
+    gui_widget_remove_child_widget((c_gui_widget *)this, (c_gui_widget *)group_to_dispose);
+    group_to_dispose->dispose();
+    group_to_dispose->~c_gui_group_widget();
+    user_interface_free(group_to_dispose);
     if (within_focus_chain)
     {
         m_current_focused_widget = 0;
@@ -980,7 +980,7 @@ void c_gui_screen_widget::post_update()
     }
 }
 
-long c_gui_screen_widget::get_constants_datasource_integer(long name)
+long c_gui_screen_widget::get_constants_datasource_integer(long constant_name)
 {
     long result = -1;
     c_gui_data *data = find_data(0x10018, 0);
@@ -990,7 +990,7 @@ long c_gui_screen_widget::get_constants_datasource_integer(long name)
              element_handle = data->get_next_element_handle(element_handle))
         {
             long element_name = -1;
-            if (data->get_string_id_value(element_handle, _string_id_name, &element_name) && element_name == name)
+            if (data->get_string_id_value(element_handle, _string_id_name, &element_name) && element_name == constant_name)
             {
                 long value = -1;
                 if (data->get_integer_value(element_handle, _string_id_value, &value))
@@ -1035,12 +1035,12 @@ void c_gui_screen_codeless_widget::initialize_datasource()
     }
 }
 
-void c_gui_screen_widget::add_game_tag_parser(c_game_tag_parser *parser)
+void c_gui_screen_widget::add_game_tag_parser(c_game_tag_parser *game_tag_parser)
 {
-    if (parser != 0 && (unsigned long)m_game_tag_parser_count < 20)
+    if (game_tag_parser != 0 && (unsigned long)m_game_tag_parser_count < 20)
     {
-        g_parse_manager.register_parser(parser, m_screen_index);
-        m_game_tag_parsers[m_game_tag_parser_count] = parser;
+        g_parse_manager.register_parser(game_tag_parser, m_screen_index);
+        m_game_tag_parsers[m_game_tag_parser_count] = game_tag_parser;
         m_game_tag_parser_count++;
     }
 }
@@ -1058,11 +1058,11 @@ void c_settings_camera_sidebar_items_datasource::get_column_names(long *const co
 }
 
 // @address 0x4d5d78 ?get_string_id_value@c_settings_camera_sidebar_items_datasource@@UAA_NJJPAJ@Z
-bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long index, long id, long *out)
+bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long element_handle, long value_name, long *out)
 {
-    if (index != -1 && (id == _string_id_value || id == _string_id_description)) {
+    if (element_handle != -1 && (value_name == _string_id_value || value_name == _string_id_description)) {
         long found = -1;
-        if (m_base_datasource->get_string_id_value(index, _string_id_name, &found)) {
+        if (m_base_datasource->get_string_id_value(element_handle, _string_id_name, &found)) {
             c_gui_screen_widget *list = screen;
             int i;
             int count = list->m_datasource_count;
@@ -1084,7 +1084,7 @@ bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long index,
                             long value = -1;
                             if (item->get_integer_value(k, _string_id_value, &value) && value == expect) {
                                 long result = -1;
-                                if (item->get_string_id_value(k, id == _string_id_value ? _string_id_name : _string_id_description, &result))
+                                if (item->get_string_id_value(k, value_name == _string_id_value ? _string_id_name : _string_id_description, &result))
                                     *out = result;
                                 return 1;
                             }
@@ -1097,7 +1097,7 @@ bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long index,
         }
         return 1;
     }
-    return m_base_datasource->get_string_id_value(index, id, out);
+    return m_base_datasource->get_string_id_value(element_handle, value_name, out);
 }
 
 // @address 0x4d6038 ?initialize_datasource@c_start_menu_settings_camera@@UAAXXZ

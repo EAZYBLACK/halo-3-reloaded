@@ -79,11 +79,11 @@ __forceinline void session_tracker_qos_delete(long qos_index)
 }
 }
 
-    __forceinline void c_session_tracker::release_qos_attempt(long index) {
-        s_session_tracker_qos_attempt *attempt = &m_qos_attempts[index];
+    __forceinline void c_session_tracker::release_qos_attempt(long qos_attempt_index) {
+        s_session_tracker_qos_attempt *attempt = &m_qos_attempts[qos_attempt_index];
         if (attempt->qos_index != -1) {
             session_tracker_qos_delete(attempt->qos_index);
-            clear_qos_attempt(index);
+            clear_qos_attempt(qos_attempt_index);
         }
     }
     __forceinline long c_session_tracker::get_maximum_qos_target_count(e_transport_qos_type qos_type) {
@@ -97,20 +97,20 @@ __forceinline void session_tracker_qos_delete(long qos_index)
     }
 
 // @address 0x419cb0 ?network_session_tracker_mark_session_unsuitable@@YA_NPBUs_transport_session_description@@W4e_network_session_tracker_session_unsuitable_reason@@@Z
-bool network_session_tracker_mark_session_unsuitable(const s_transport_session_description *description,
+bool network_session_tracker_mark_session_unsuitable(const s_transport_session_description *session_description,
     e_network_session_tracker_session_unsuitable_reason reason)
 {
-    return session_tracker_globals.session_tracker.mark_session_unsuitable(description, reason);
+    return session_tracker_globals.session_tracker.mark_session_unsuitable(session_description, reason);
 }
 
 // @address 0x419d20 ?network_session_tracker_mark_session_undesirable@@YA_NPBUs_transport_session_description@@W4e_network_session_tracker_session_undesirable_reason@@@Z
-bool network_session_tracker_mark_session_undesirable(const s_transport_session_description *description,
+bool network_session_tracker_mark_session_undesirable(const s_transport_session_description *session_description,
     e_network_session_tracker_session_undesirable_reason reason)
 {
-    return session_tracker_globals.session_tracker.mark_session_undesireable(description, reason);
+    return session_tracker_globals.session_tracker.mark_session_undesireable(session_description, reason);
 }
 
-bool c_session_tracker::initialize(bool initializing)
+bool c_session_tracker::initialize(bool verify)
 {
     // match: 0x419db0: pins this to session_tracker_globals for direct global addressing
     __assume(this == &session_tracker_globals.session_tracker);
@@ -130,13 +130,13 @@ bool c_session_tracker::initialize(bool initializing)
     return true;
 }
 
-bool c_session_tracker::allocate_storage(long sort_method, long qos_status_data_type, void *quality)
+bool c_session_tracker::allocate_storage(long sort_method, long expected_qos_data_type, void *matchmaking_quality)
 {
     // match: 0x419ee0: pins this to session_tracker_globals for direct global addressing
     __assume(this == &session_tracker_globals.session_tracker);
     bool result = false;
     m_sort_method = 1;
-    m_matchmaking_quality = (c_matchmaking_quality *)quality;
+    m_matchmaking_quality = (c_matchmaking_quality *)matchmaking_quality;
     m_expected_qos_data_type = 2;
     m_maximum_qos_tasks = ((g_network_configuration.maximum_qos_tasks > 2
                                        ? g_network_configuration.maximum_qos_tasks
@@ -186,13 +186,13 @@ void c_session_tracker::release_storage()
     initialize(true);
 }
 
-void c_session_tracker::get_session_status(long session_index, s_network_session_tracker_session_status *status)
+void c_session_tracker::get_session_status(long tracked_session_index, s_network_session_tracker_session_status *status_out)
 {
     // match: 0x41a020: __restrict on output removes alias reloads across status stores
-    s_network_session_tracker_session_status *__restrict output = status;
+    s_network_session_tracker_session_status *__restrict output = status_out;
     // match: 0x41a020: pins this to session_tracker_globals for direct global addressing
     __assume(this == &session_tracker_globals.session_tracker);
-    s_session_tracker_session_data *session = &m_session_storage[session_index];
+    s_session_tracker_session_data *session = &m_session_storage[tracked_session_index];
     memset(output, 0, sizeof(*output));
     if (session->flags.test(_session_tracker_session_unsuitable_bit)) {
         output->status = 5;
@@ -200,9 +200,9 @@ void c_session_tracker::get_session_status(long session_index, s_network_session
     } else if (session->flags.test(_session_tracker_session_undesirable_bit)) {
         output->status = 4;
         output->undesirable_reason = session->undesirable_reason;
-    } else if (!session->qos_complete[0]) {
+    } else if (!session->qos_received[0]) {
         output->status = 1;
-    } else if (!session->qos_complete[1]) {
+    } else if (!session->qos_received[1]) {
         output->status = 2;
     } else {
         output->status = 3;
@@ -210,20 +210,20 @@ void c_session_tracker::get_session_status(long session_index, s_network_session
 }
 
 // @address 0x41a0c0 ?get_session_data@c_session_tracker@@QAA_NJPAUs_network_session_tracker_session_data@@@Z
-bool c_session_tracker::get_session_data(long session_index, s_network_session_tracker_session_data *data)
+bool c_session_tracker::get_session_data(long tracked_session_index, s_network_session_tracker_session_data *session_data_out)
 {
     // match: 0x41a0c0: pins this to session_tracker_globals for direct global addressing
     __assume(this == &session_tracker_globals.session_tracker);
     bool result = false;
     s_network_session_tracker_session_status status;
-    get_session_status(session_index, &status);
+    get_session_status(tracked_session_index, &status);
     if (status.status == 3) {
-        s_session_tracker_session_data *session = &m_session_storage[session_index];
-        csstrnzcpy(data->name, session->name, sizeof(data->name));
-        data->description = session->description;
-        data->qos_status = session->qos_status;
-        data->qos_data = session->qos_data;
-        data->quality = session->quality;
+        s_session_tracker_session_data *session = &m_session_storage[tracked_session_index];
+        csstrnzcpy(session_data_out->name, session->name, sizeof(session_data_out->name));
+        session_data_out->description = session->description;
+        session_data_out->qos_status = session->qos_status;
+        session_data_out->qos_data = session->qos_data;
+        session_data_out->quality = session->desirability;
         result = true;
     }
     return result;
@@ -272,7 +272,7 @@ void c_session_tracker::clear()
     memset(m_session_storage, 0, m_session_storage_size_bytes);
 }
 
-bool c_session_tracker::add_session(const char *name, const s_transport_session_description *description)
+bool c_session_tracker::add_session(const char *session_name, const s_transport_session_description *session_description)
 {
     // match: 0x41a348: pins this to session_tracker_globals for direct global addressing
     __assume(this == &session_tracker_globals.session_tracker);
@@ -284,13 +284,13 @@ bool c_session_tracker::add_session(const char *name, const s_transport_session_
 #endif
         s_session_tracker_session_data *tracked_session = &m_session_storage[m_session_count];
         memset(tracked_session, 0, sizeof(*tracked_session));
-        csstrnzcpy(tracked_session->name, name, sizeof(tracked_session->name));
-        tracked_session->description = *description;
+        csstrnzcpy(tracked_session->name, session_name, sizeof(tracked_session->name));
+        tracked_session->description = *session_description;
         tracked_session->insertion_index = m_session_count;
-        tracked_session->qos_index = -1;
-        tracked_session->qos_target_index = -1;
+        tracked_session->qos_attempt_index = -1;
+        tracked_session->qos_attempt_target_index = -1;
         tracked_session->flags.set(_session_tracker_session_unsuitable_bit,
-            session_is_unsuitable(&description->secure_identifier));
+            session_is_unsuitable(&session_description->secure_identifier));
         if (tracked_session->flags.test(_session_tracker_session_unsuitable_bit)) {
             tracked_session->unsuitable_reason = _session_previously_unsuitable;
         }
@@ -347,30 +347,30 @@ void c_session_tracker::mark_tracked_session_unsuitable(s_session_tracker_sessio
 }
 
 void c_session_tracker::build_qos_target_list(e_transport_qos_type qos_type,
-    long *target_indices, long maximum_count, long *target_count)
+    long *qos_targets_tracked_session_indices_out, long max_tracked_session_indices, long *qos_target_count_out)
 {
     // match: 0x41a5e8: __restrict on targets removes alias reloads in target fill loop
-    long *__restrict targets = target_indices;
+    long *__restrict targets = qos_targets_tracked_session_indices_out;
     // match: 0x41a5e8: pins this to session_tracker_globals for direct global addressing
     __assume(this == &session_tracker_globals.session_tracker);
-    // match: 0x41a5e8: fixes maximum_count bound so c2 folds count checks
-    __assume(maximum_count == 64);
+    // match: 0x41a5e8: fixes max_tracked_session_indices bound so c2 folds count checks
+    __assume(max_tracked_session_indices == 64);
     long maximum_qos_target_count = get_maximum_qos_target_count(qos_type);
     long count = 0;
     for (long index = 0; index < m_session_count; ++index) {
         s_session_tracker_session_data *session = &m_session_storage[index];
-        if (session->qos_index == -1 && !session->flags.test(_session_tracker_session_unsuitable_bit)
+        if (session->qos_attempt_index == -1 && !session->flags.test(_session_tracker_session_unsuitable_bit)
             && !session->flags.test(_session_tracker_session_undesirable_bit)) {
             bool add_target = false;
-            if (count < maximum_qos_target_count && count < maximum_count) {
-                if (!session->qos_complete[qos_type]) {
+            if (count < maximum_qos_target_count && count < max_tracked_session_indices) {
+                if (!session->qos_received[qos_type]) {
                     add_target = true;
                 }
                 if (qos_type == _transport_qos_type_default) {
                     if (session->flags.test(_session_tracker_session_refresh_bit)) {
                         add_target = true;
                     }
-                    add_target = add_target && session->qos_complete[0];
+                    add_target = add_target && session->qos_received[0];
                 }
                 if (add_target) {
                     targets[count] = index;
@@ -384,7 +384,7 @@ void c_session_tracker::build_qos_target_list(e_transport_qos_type qos_type,
             continue;
         }
     }
-    *target_count = count;
+    *qos_target_count_out = count;
 }
 
 void c_session_tracker::update_qos_send(long qos_attempt_index)
@@ -416,8 +416,8 @@ void c_session_tracker::update_qos_send(long qos_attempt_index)
                 for (long target_index = 0; target_index < qos_target_count; ++target_index) {
                     long qos_target_index = qos_target_indices[target_index];
                     s_session_tracker_session_data *session = &m_session_storage[qos_target_index];
-                    session->qos_index = qos_attempt_index;
-                    session->qos_target_index = target_index;
+                    session->qos_attempt_index = qos_attempt_index;
+                    session->qos_attempt_target_index = target_index;
                     session->qos_target_status = 0;
                 }
                 qos_attempt->target_count = qos_target_count;
@@ -461,9 +461,9 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
         bool complete = transport_qos_is_complete(qos_attempt->qos_index);
         for (long session_index = 0; session_index < m_session_count; ++session_index) {
             s_session_tracker_session_data *tracked_session = &m_session_storage[session_index];
-            if (tracked_session->qos_index == qos_attempt_index) {
+            if (tracked_session->qos_attempt_index == qos_attempt_index) {
                 e_transport_qos_target_status target_status = transport_qos_get_target_status(
-                    qos_attempt->qos_index, tracked_session->qos_target_index);
+                    qos_attempt->qos_index, tracked_session->qos_attempt_target_index);
                 if (target_status != tracked_session->qos_target_status) {
                     bool finished = true;
                     tracked_session->qos_target_status = target_status;
@@ -481,7 +481,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                         break;
                     case _transport_qos_target_status_succeeded: {
                         bool got_result = transport_qos_get_result(
-                            qos_attempt->qos_index, tracked_session->qos_target_index,
+                            qos_attempt->qos_index, tracked_session->qos_attempt_target_index,
                             &tracked_session->qos_status);
                         if (!got_result) {
                             mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_result_failed);
@@ -504,8 +504,8 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                                         }
                                         memcpy(&tracked_session->qos_data, &status_data, sizeof(tracked_session->qos_data));
                                         tracked_session->flags.set(_session_tracker_session_refresh_bit, false);
-                                        tracked_session->qos_completion_time = network_time_get();
-                                        tracked_session->qos_complete[qos_attempt->qos_type] = 1;
+                                        tracked_session->status_data_timestamp = network_time_get();
+                                        tracked_session->qos_received[qos_attempt->qos_type] = 1;
                                     } else {
                                         mark_tracked_session_unsuitable(tracked_session,
                                             _session_unsuitable_qos_payload_wrong_type);
@@ -529,8 +529,8 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                         __assume(0);
                     }
                     if (finished) {
-                        tracked_session->qos_index = -1;
-                        tracked_session->qos_target_index = -1;
+                        tracked_session->qos_attempt_index = -1;
+                        tracked_session->qos_attempt_target_index = -1;
                     }
                 }
             }
@@ -543,14 +543,14 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
         if (complete || timed_out) {
             for (long session_index = 0; session_index < m_session_count; ++session_index) {
                 s_session_tracker_session_data *tracked_session = &m_session_storage[session_index];
-                if (tracked_session->qos_index == qos_attempt_index
+                if (tracked_session->qos_attempt_index == qos_attempt_index
                     && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_unsuitable_bit))
                     && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_undesirable_bit))) {
                     if (timed_out) {
                         mark_tracked_session_unsuitable(tracked_session, _session_unsuitable_qos_timed_out);
                     }
-                    tracked_session->qos_index = -1;
-                    tracked_session->qos_target_index = -1;
+                    tracked_session->qos_attempt_index = -1;
+                    tracked_session->qos_attempt_target_index = -1;
                 }
             }
             release_qos_attempt(qos_attempt_index);
@@ -564,31 +564,31 @@ void c_session_tracker::update_sessions_for_refresh()
     __assume(this == &session_tracker_globals.session_tracker);
     for (long session_index = 0; session_index < m_session_count; ++session_index) {
         s_session_tracker_session_data *session = &m_session_storage[session_index];
-        if (session->qos_complete[1]
+        if (session->qos_received[1]
             && !session->flags.test(_session_tracker_session_unsuitable_bit)
             && !session->flags.test(_session_tracker_session_undesirable_bit)
             && !session->flags.test(_session_tracker_session_refresh_bit)
-            && network_time_since_inline(session->qos_completion_time) > g_network_configuration.default_qos_refresh_interval_msec)
+            && network_time_since_inline(session->status_data_timestamp) > g_network_configuration.default_qos_refresh_interval_msec)
             {
             session->flags.set(_session_tracker_session_refresh_bit, true);
         }
     }
 }
 
-int compare_session_desirability(const void *a, const void *b)
+int compare_session_desirability(const void *element_1, const void *element_2)
 {
-    const s_session_tracker_session_data *session_a = (const s_session_tracker_session_data *)a;
-    const s_session_tracker_session_data *session_b = (const s_session_tracker_session_data *)b;
+    const s_session_tracker_session_data *session_a = (const s_session_tracker_session_data *)element_1;
+    const s_session_tracker_session_data *session_b = (const s_session_tracker_session_data *)element_2;
     int result;
-    if (!session_a->quality_valid && !session_b->quality_valid) {
+    if (!session_a->desirability_valid && !session_b->desirability_valid) {
         result = 0;
-    } else if (session_a->quality_valid && !session_b->quality_valid) {
+    } else if (session_a->desirability_valid && !session_b->desirability_valid) {
         result = -1;
-    } else if (!session_a->quality_valid && session_b->quality_valid) {
+    } else if (!session_a->desirability_valid && session_b->desirability_valid) {
         result = 1;
-    } else if (session_a->quality == session_b->quality) {
+    } else if (session_a->desirability == session_b->desirability) {
         result = 0;
-    } else if (session_a->quality > session_b->quality) {
+    } else if (session_a->desirability > session_b->desirability) {
         result = -1;
     } else {
         result = 1;
@@ -623,7 +623,7 @@ bool c_session_tracker::update_sort_by_desirability()
             s_session_tracker_session_data *session = &m_session_storage[i];
             get_session_status(i, &session_status);
             int type = (int)session_status.status;
-            session->quality_valid = false;
+            session->desirability_valid = false;
             if (type == 2 || type == 3) {
                 long connection_latency;
                 computed_desirability[0] = 0;
@@ -636,8 +636,8 @@ bool c_session_tracker::update_sort_by_desirability()
                         &session->qos_data.matchmaking.gather_party_properties,
                         &search_party_properties, computed_desirability) == 2) {
                     long value = computed_desirability[0];
-                    session->quality_valid = true;
-                    session->quality = value;
+                    session->desirability_valid = true;
+                    session->desirability = value;
                 }
             }
         }

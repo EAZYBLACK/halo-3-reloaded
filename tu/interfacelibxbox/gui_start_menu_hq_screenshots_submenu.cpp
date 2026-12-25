@@ -274,12 +274,12 @@ void c_gui_start_menu_hq_screenshots_options::update(unsigned long current_milli
 
 // @address 0x4cfb60 ?handle_list_item_chosen@c_gui_start_menu_hq_screenshots_options@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_start_menu_hq_screenshots_options::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _hq_screenshots_submenu_string_screenshots_option) {
         long item_name;
-        const bool &has_item_name = data->get_string_id_value(item->get_element_handle(), _string_id_name, &item_name);
+        const bool &has_item_name = datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_name, &item_name);
         if (has_item_name) {
             switch (item_name) {
             case _hq_screenshots_submenu_string_cancel:

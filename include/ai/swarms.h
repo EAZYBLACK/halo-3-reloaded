@@ -11,44 +11,44 @@ struct actor_starting_location_definition;
 union real_point3d;
 struct swarm_spawner_definition;
 
-void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *allocator);
+void __tls_set_g_scenario_kill_trigger_volumes_state_allocator(void *new_address);
 void swarms_dispose_from_old_map();
 void actor_detach_swarm(long actor_index);
 void swarm_spawner_end(short spawner_index);
-void swarm_spawners_handle_deleted_object(long object_index);
+void swarm_spawners_handle_deleted_object(long deleted_object_index);
 void swarm_spawners_update();
 void swarm_delete(long swarm_index);
-long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data *position, long preferred_creature_index);
-bool swarm_perception_find_sense_position(long swarm_index, const real_point3d *position, actor_position_data *out);
-void swarm_handle_creature_death(long creature_index, long damage_owner, short damage_type);
+long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data *sense_position, long existing_creature_index);
+bool swarm_perception_find_sense_position(long swarm_index, const real_point3d *position, actor_position_data *sense_position);
+void swarm_handle_creature_death(long creature_index, long damage_owner_object_index, short damage_category);
 void swarm_freeze(long swarm_index);
-short swarm_spawner_new(swarm_spawner_definition *definition);
-long swarm_create_creature(long swarm_index, long character_index, long definition_index,
-    actor_starting_location_definition *starting_location, bool exact_position, bool nondeterministic);
-void swarm_spawner_new_swarm(short index);
-long swarm_place(long character_index, actor_starting_location_definition *starting_location, short flags);
+short swarm_spawner_new(swarm_spawner_definition *spawner_def);
+long swarm_create_creature(long swarm_index, long character_definition_index, long creature_definition_index,
+    actor_starting_location_definition *starting_location, bool place_exactly, bool from_spawner);
+void swarm_spawner_new_swarm(short spawner_index);
+long swarm_place(long character_definition_index, actor_starting_location_definition *starting_location, short flags);
 void ai_handle_creature_delete(long creature_index);
-void swarm_creature_handle_action_finished(long object_index, long, long);
+void swarm_creature_handle_action_finished(long creature_index, long, long);
 void swarm_input_update(long swarm_index);
-bool ai_swarm_creature_handle_attach(long creature_index, long unit_index);
+bool ai_swarm_creature_handle_attach(long creature_index, long impact_biped_index);
 void swarm_update(long actor_index);
-void __tls_set_g_swarm_spawners_allocator(void *allocator);
+void __tls_set_g_swarm_spawners_allocator(void *new_address);
 
 struct object_marker;
 union real_vector3d;
 
 extern "C" void actor_attach_swarm(long actor_index, long swarm_index);
-bool swarm_remove_creature(long swarm_index, long creature_index, bool delete_creature, bool delete_empty_swarm);
-bool swarm_creature_infect(long creature_index, long parent_index, struct object_marker const * marker, union real_vector3d const * direction);
+bool swarm_remove_creature(long swarm_index, long creature_index, bool allow_creature_delete, bool allow_actor_delete);
+bool swarm_creature_infect(long creature_index, long object_index, struct object_marker const * marker, union real_vector3d const * forward_ref);
 bool swarm_spawner_starting_location_new(actor_starting_location_definition *starting_location, short spawner_index);
 extern "C" void swarm_spawner_new_creature(short spawner_index);
-void swarm_spawner_accelerate_creature(short spawner_index, long object_index);
+void swarm_spawner_accelerate_creature(short spawner_index, long creature_index);
 extern "C" void swarm_set_data_allocator(void);
 extern "C" void swarm_set_spawner_allocator(void);
 void swarm_creature_update(long actor_index, long creature_index);
 bool swarm_target_get_info(short type, long index, long * object_index, union real_point3d * origin, union real_point3d * center);
 // match: 0x541058: pointer __restrict qualifier prevents alias reload
-extern "C" bool ai_allow_attachment(long unit_index, bool *__restrict infectable);
+extern "C" bool ai_allow_attachment(long biped_index, bool *__restrict allow_infection_ref);
 
 struct creature_datum;
 struct swarm_creature_iterator;

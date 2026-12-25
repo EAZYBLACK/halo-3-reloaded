@@ -35,9 +35,9 @@ struct physical_globals {
 };
 extern "C" physical_globals physical_memory_globals;
 
-static __forceinline void *physical_memory_map_physical_address(unsigned long address)
+static __forceinline void *physical_memory_map_physical_address(unsigned long physical_address)
 {
-    return pointer_from_address(address | 0xa0000000);
+    return pointer_from_address(physical_address | 0xa0000000);
 }
 
 static __forceinline c_basic_buffer<void> physical_memory_current_stage_buffer()

@@ -125,7 +125,7 @@ public:
     __forceinline bool autoplay_enabled() const { return m_playback_flags.test(_animation_playback_autoplay_bit); }
     __forceinline bool looping_enabled() const { return m_playback_flags.test(_animation_playback_looping_bit); }
     // channel_base.h:195
-    __forceinline void set_playback_flags(c_flags<e_animation_playback_flag_bits, unsigned short, 16> playback_flags) { m_playback_flags = playback_flags; }
+    __forceinline void set_playback_flags(c_flags<e_animation_playback_flag_bits, unsigned short, 16> new_flags) { m_playback_flags = new_flags; }
     __forceinline const c_flags<e_animation_playback_flag_bits, unsigned short, 16> &get_playback_flags() const { return m_playback_flags; }
     __forceinline c_flags<e_animation_playback_flag_bits, unsigned short, 16> &access_playback_flags() { return m_playback_flags; }
     __forceinline c_animation_id get_animation_id() const { return m_animation_id; }
@@ -155,19 +155,19 @@ public:
     bool animation_allows_interpolation_out() const;
     bool animation_allows_transition_adjustments() const;
     void get_animation_data(c_animation_data *data) const;
-    void get_keyframe_translation(float frame, unsigned short node_index, short keyframe, real_point3d *translation) const;
+    void get_keyframe_translation(float real_frame_index, unsigned short adjusted_node_index, short keyframe, real_point3d *result) const;
     const s_animation_inheritence *get_node_remap_data() const;
-    const c_static_flags<255> *prepare_node_mask_flags(const render_model_definition *render_model, long node_count) const;
+    const c_static_flags<255> *prepare_node_mask_flags(const render_model_definition *render_model, long node_orientations_count) const;
     void set_parent_slider(long parent_slider_index, e_mixing_board_parent_slider_type parent_slider_type);
     void get_base_channel_settings(c_base_channel_settings *settings) const;
 
 protected:
     // Sets up the channel base from the given settings.
     bool setup_channel_base(const c_base_channel_settings *settings);
-    void internal_apply_weighted_node_orientations(c_animation_id animation_id, float frame,
+    void internal_apply_weighted_node_orientations(c_animation_id animation_id, float frame_index,
         const render_model_definition *render_model, float blend_ratio, const c_static_flags<255> *node_mask,
-        long node_orientations_count, real_orientation *node_orientations,
-        animation_node_orientations_callback animation_function, long user_data, bool use_frame_rate_scale);
+        long node_orientations_count, real_orientation *out_node_orientations,
+        animation_node_orientations_callback profile_callback, long profile_user_data, bool force_subframe_interpolation);
 
 public:
     long m_graph_index;                                                          // graph tag index

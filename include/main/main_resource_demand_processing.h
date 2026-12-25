@@ -5,7 +5,7 @@ class c_tag_resource_cache_controller;
 class c_wrapped_flags;
 class c_tag_resource_address_cache_control_interface;
 class c_tag_resource_page_table_io_listener;
-extern "C" void tag_resource_cache_controller_demand_resource_list(c_tag_resource_cache_controller *controller, const c_wrapped_flags *flags,
-    c_tag_resource_address_cache_control_interface *address_cache_control, c_tag_resource_page_table_io_listener *listener, bool *active);
+extern "C" void tag_resource_cache_controller_demand_resource_list(c_tag_resource_cache_controller *controller, const c_wrapped_flags *demanded_resources,
+    c_tag_resource_address_cache_control_interface *address_cache_control, c_tag_resource_page_table_io_listener *page_io_listener, bool *in_out_can_demand_new_pages);
 
 #endif // MAIN_MAIN_RESOURCE_DEMAND_PROCESSING_H

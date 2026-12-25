@@ -73,7 +73,7 @@ static __forceinline bool unit_custom_animation_motor_program_mover_set_motor_pr
 static __forceinline unsigned char unit_custom_animation_object_type_get(long index) {return object_header_get(index)->object_type;}
 
 // @address 0x3a6e80 ?unit_custom_animation_play_animation_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
-e_motor_result unit_custom_animation_play_animation_submit(long object_index, const c_motor_request *request)
+e_motor_result unit_custom_animation_play_animation_submit(long unit_index, const c_motor_request *request)
 {
  long animation_index = request->m_custom_animation.animation_graph_index;
  long animation_name = request->m_custom_animation.animation_name_id;
@@ -81,36 +81,36 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
  bool interpolate = request->m_custom_animation.interpolate;
  long land_index = request->m_custom_animation.relative_object_index;
  e_motor_result result = _motor_failed;
- if (object_index != -1 && animation_index != -1)
+ if (unit_index != -1 && animation_index != -1)
  {
-  unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_all);
+  unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
   if (land_index != -1 && datum->unit.parent_seat_index != -1)
-   motor_animation_exit_seat_immediate(object_index, 0, 0, false, 0, 0);
+   motor_animation_exit_seat_immediate(unit_index, 0, 0, false, 0, 0);
   bool clear_custom;
   if (request->m_custom_animation.hold_last_frame || tls_object_runtime_globals()->custom_animations_hold_on_last_frame)
    clear_custom = true;
   else
    clear_custom = false;
-  if (motor_task_start_custom_animation(object_index, _motor_task_play_animation, request->m_action, animation_index,
+  if (motor_task_start_custom_animation(unit_index, _motor_task_play_animation, request->m_action, animation_index,
       animation_name, goal_flag, clear_custom) != 0)
   {
    c_unit_custom_animation_state *motor_state = (c_unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
    unit_custom_animation_flags_block *anim_task = (unit_custom_animation_flags_block *)((char *)datum + datum->unit.animation_storage.offset);
    motor_state->animate_to_death = request->m_custom_animation.animate_to_death;
    motor_state->exit_translation_velocity = *global_zero_vector3d;
-   object_set_always_active(object_index, true);
+   object_set_always_active(unit_index, true);
    if (interpolate != 0)
    {
-    object_start_interpolation(object_index, 0.26666668f);
+    object_start_interpolation(unit_index, 0.26666668f);
    }
    else
    {
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
+    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
     manager->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
     manager->m_animation_node_interpolator.m_flags = 0;
     manager->m_animation_node_interpolator.m_seconds_total = 0.0f;
-    object_wake(object_index);
+    object_wake(unit_index);
    }
    unsigned short flags = anim_task->flags;
    anim_task->custom_animation_object_index = land_index;
@@ -119,24 +119,24 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
    if (land_index != -1)
    {
     if (datum->object.parent_object_index != -1)
-     object_detach(object_index);
-    if (((1 << unit_custom_animation_object_type_get(object_index)) & 1) != 0)
-     biped_enter_default_physics(object_index);
+     object_detach(unit_index);
+    if (((1 << unit_custom_animation_object_type_get(unit_index)) & 1) != 0)
+     biped_enter_default_physics(unit_index);
     bool disconnect = ((datum->object.physics_flags >> 7) & 1) != 0;
     if (disconnect)
-     object_disconnect_from_physics(object_index);
-    object_set_position_direct(object_index, global_origin3d, global_forward3d, global_up3d, 0, false);
-    object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
-    object_wake(object_index);
-    object_set_in_limbo(object_index, false);
-    object_activate(object_index);
+     object_disconnect_from_physics(unit_index);
+    object_set_position_direct(unit_index, global_origin3d, global_forward3d, global_up3d, 0, false);
+    object_set_velocities(unit_index, global_zero_vector3d, global_zero_vector3d);
+    object_wake(unit_index);
+    object_set_in_limbo(unit_index, false);
+    object_activate(unit_index);
    }
-   else if (request->m_custom_animation.alignment_and_position_valid != 0 && unit_custom_animation_object_type_get(object_index) == 0)
+   else if (request->m_custom_animation.alignment_and_position_valid != 0 && unit_custom_animation_object_type_get(unit_index) == 0)
    {
-    biped_enter_posture_physics(object_index, &request->m_custom_animation.position, &request->m_custom_animation.alignment);
+    biped_enter_posture_physics(unit_index, &request->m_custom_animation.position, &request->m_custom_animation.alignment);
    }
-   object_set_at_rest(object_index, true);
-   object_compute_node_matrices(object_index);
+   object_set_at_rest(unit_index, true);
+   object_compute_node_matrices(unit_index);
    result = _motor_persistent;
   }
  }
@@ -144,10 +144,10 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
 }
 
 // @address 0x3a7118 ?unit_custom_animation_play_animation_interrupted@@YA_NJPAVc_motor_task@@@Z
-bool unit_custom_animation_play_animation_interrupted(long index,c_motor_task *task) {
- if(mover_get_motor_program(index)==11) {
-  unit_datum *datum = OBJECT_GET(index, unit_datum, _object_mask_unit);
-  c_unit_custom_animation_state *state=(c_unit_custom_animation_state *)object_header_block_get(object_get(index),&datum->unit.motor_state);
+bool unit_custom_animation_play_animation_interrupted(long unit_index,c_motor_task *task) {
+ if(mover_get_motor_program(unit_index)==11) {
+  unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
+  c_unit_custom_animation_state *state=(c_unit_custom_animation_state *)object_header_block_get(object_get(unit_index),&datum->unit.motor_state);
   state->finished=true;
  }
  return true;
@@ -159,12 +159,12 @@ static __forceinline void unit_custom_animation_motor_program_set_animation_flag
 }
 
 // @address 0x3a7168 unit_custom_animation_play_animation_finished
-extern "C" bool unit_custom_animation_play_animation_finished(long object_index, c_motor_task *task)
+extern "C" bool unit_custom_animation_play_animation_finished(long unit_index, c_motor_task *task)
 {
- unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_all);
+ unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
  c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)((char *)datum + datum->unit.motor_state.offset);
  c_animation_manager *manager = (c_animation_manager *)((char *)datum + datum->object.animation.offset);
- unit_custom_animation_channel *channel = (unit_custom_animation_channel *)motor_animation_task_get_channel(object_index, task);
+ unit_custom_animation_channel *channel = (unit_custom_animation_channel *)motor_animation_task_get_channel(unit_index, task);
  bool result = true;
  bool interrupted = false;
  if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> 14) & 1) != 0)
@@ -173,28 +173,28 @@ extern "C" bool unit_custom_animation_play_animation_finished(long object_index,
   {
    interrupted = true;
    manager->m_flags |= 1;
-   if (unit_custom_animation_object_type_get(object_index) == 0)
+   if (unit_custom_animation_object_type_get(unit_index) == 0)
    {
     const real_vector3d *zero_vector = global_zero_vector3d;
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
+    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
     unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, 0x800);
     unit_custom_animation_motor_program_set_animation_flag(&((biped_datum *)object)->biped.flags, 0x1000);
     state->exit_translation_velocity = *zero_vector;
-    biped_get_velocity_from_root_movement(object_index, &state->exit_translation_velocity, 0);
+    biped_get_velocity_from_root_movement(unit_index, &state->exit_translation_velocity, 0);
     limit3d(&state->exit_translation_velocity, 3.0f);
    }
-   if (object_index != -1)
+   if (unit_index != -1)
    {
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
+    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
     object->object.damage_flags |= 0x80;
-    object_wake(object_index);
+    object_wake(unit_index);
    }
-   unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
+   unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
    c_animation_manager *reset = (c_animation_manager *)((char *)object + object->object.animation.offset);
    reset->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
    reset->m_animation_node_interpolator.m_seconds_total = 0.0f;
    reset->m_animation_node_interpolator.m_flags = 0;
-   object_wake(object_index);
+   object_wake(unit_index);
   }
   else if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> 1) & 1) != 0)
   {
@@ -221,30 +221,30 @@ extern "C" bool unit_custom_animation_play_animation_finished(long object_index,
 }
 
 // 0x391410
-e_motor_result unit_custom_animation_stop_animation_submit(long object_index,const c_motor_request *request)
+e_motor_result unit_custom_animation_stop_animation_submit(long unit_index,const c_motor_request *request)
 {
- e_motor_program program=mover_default_program(object_index);
+ e_motor_program program=mover_default_program(unit_index);
  e_motor_result result=_motor_failed;
  if(program!=_motor_program_none) {
-  unit_custom_animation_motor_program_mover_set_motor_program(object_index,program);
+  unit_custom_animation_motor_program_mover_set_motor_program(unit_index,program);
   result=_motor_immediate;
  }
  return result;
 }
 
 // @address 0x3a73a8 ?unit_custom_animation_death_ping_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
-e_motor_result unit_custom_animation_death_ping_submit(long object_index, const c_motor_request *request)
+e_motor_result unit_custom_animation_death_ping_submit(long unit_index, const c_motor_request *request)
 {
  e_motor_result result = _motor_failed;
- if (unit_custom_animation_object_type_get(object_index) == 0) {
+ if (unit_custom_animation_object_type_get(unit_index) == 0) {
   if (request->m_ping.ping_type >= 3) {
-   if (motor_task_allow(object_index, request->m_action, 15)) {
-    unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
-    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
-    e_motor_program program = mover_default_program(object_index);
-    motor_task_interrupt(object_index, 15, 0);
-    state->set_program(object_index, program);
-    motor_system_submit(object_index, request);
+   if (motor_task_allow(unit_index, request->m_action, 15)) {
+    unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
+    c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object_get(unit_index), &datum->unit.motor_state);
+    e_motor_program program = mover_default_program(unit_index);
+    motor_task_interrupt(unit_index, 15, 0);
+    state->set_program(unit_index, program);
+    motor_system_submit(unit_index, request);
    }
   }
  }
@@ -252,10 +252,10 @@ e_motor_result unit_custom_animation_death_ping_submit(long object_index, const 
 }
 
 // @address 0x3a7460 ?unit_custom_animation_activate@@YA_NJ@Z
-bool unit_custom_animation_activate(long object_index)
+bool unit_custom_animation_activate(long unit_index)
 {
- unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit | _object_mask_creature);
- c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
+ unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit | _object_mask_creature);
+ c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(unit_index), &datum->unit.motor_state);
  unsigned short flags = state->motor.generic_flags;
  state->animate_to_death = 0;
  state->finished = 0;
@@ -263,45 +263,45 @@ bool unit_custom_animation_activate(long object_index)
  state->motor.generic_flags = flags | 4;
  // match: 0x3a7460: value range assumption guides branch lowering
  __assume((flags | 4) != 0);
- ::havok_object_rebuild(object_index, 0);
+ ::havok_object_rebuild(unit_index, 0);
  return true;
 }
 
 // @address 0x3a7e00 ?unit_custom_animation_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
-e_motor_program unit_custom_animation_move(long object_index, c_motor_request *request)
+e_motor_program unit_custom_animation_move(long unit_index, c_motor_request *new_program_motor_request)
 {
  e_motor_program program = _motor_program_none;
- unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
- c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(object_index), &datum->unit.motor_state);
+ unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
+ c_unit_custom_animation_state *state = (c_unit_custom_animation_state *)object_header_block_get(object_get(unit_index), &datum->unit.motor_state);
  if (datum->object.object_type == 0) {
   s_character_physics_move_output_datum output;
-  motor_system_biped_move(object_index, false, false, false, false, &output);
+  motor_system_biped_move(unit_index, false, false, false, false, &output);
  }
  if (state->finished) {
   state->finished_ticks++;
   if (state->finished_ticks > 1)
-   program = mover_default_program(object_index);
+   program = mover_default_program(unit_index);
  }
  return program;
 }
 
 // @address 0x3a7d20 ?unit_custom_animation_update@@YA_NJPAUs_animation_control_data@@@Z
-bool unit_custom_animation_update(long object_index, s_animation_control_data *animation_control_data)
+bool unit_custom_animation_update(long unit_index, s_animation_control_data *animation_control_data)
 {
-    unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
-    if (unit_custom_animation_object_type_get(object_index) == 0 && datum->object.havok_component_index != -1 && datum->object.parent_object_index == -1)
+    unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
+    if (unit_custom_animation_object_type_get(unit_index) == 0 && datum->object.havok_component_index != -1 && datum->object.parent_object_index == -1)
     {
         s_character_physics_update_input_datum input;
         s_character_physics_update_output_datum output;
-        if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, false, false, 0.0f, false, false))
+        if (motor_system_biped_physics_preupdate_moving(unit_index, &input, &output, false, false, 0.0f, false, false))
         {
             bool result = false;
-            motor_system_biped_physics_postupdate_moving(object_index, &input, &output, &result);
+            motor_system_biped_physics_postupdate_moving(unit_index, &input, &output, &result);
         }
     }
-    if (unit_custom_animation_object_type_get(object_index) == 12)
-        giant_handle_motor_update(object_index, false);
-    object_set_requires_motion(object_index);
+    if (unit_custom_animation_object_type_get(unit_index) == 12)
+        giant_handle_motor_update(unit_index, false);
+    object_set_requires_motion(unit_index);
     return true;
 }
 
@@ -310,12 +310,12 @@ static __forceinline void *unit_custom_animation_tag_get(long tag_index)
     return global_tag_instances[datum_index_to_absolute_index(tag_index)].definition;
 }
 
-__forceinline long c_animation_manager::find_node(long name) const
+__forceinline long c_animation_manager::find_node(long node_name) const
 {
     const c_model_animation_graph *graph = (const c_model_animation_graph *)unit_custom_animation_tag_get(m_graph_tag_index);
     for (long node_index = 0; node_index < graph->m_node_list.count; node_index++)
     {
-        if (((const animation_graph_node *)graph->m_node_list.address)[node_index].name == name)
+        if (((const animation_graph_node *)graph->m_node_list.address)[node_index].name == node_name)
             return node_index;
     }
     return -1;
@@ -394,29 +394,29 @@ static __forceinline void *unit_custom_animation_block_get(const unit_datum *obj
 }
 
 // @address 0x3a74d0 ?unit_custom_animation_deactivate@@YAXJ@Z
-void unit_custom_animation_deactivate(long object_index)
+void unit_custom_animation_deactivate(long unit_index)
 {
-    unit_datum *datum = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
+    unit_datum *datum = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     c_unit_custom_animation_state *motor = (c_unit_custom_animation_state *)unit_custom_animation_block_get(datum, &datum->unit.motor_state);
     c_animation_manager *animation = (c_animation_manager *)unit_custom_animation_block_get(datum, &datum->object.animation);
     unit_custom_animation_flags_block *custom_animation =
         (unit_custom_animation_flags_block *)unit_custom_animation_block_get(datum, &datum->unit.animation_storage);
     const c_model_animation *state_animation = animation->get_state_animation();
     bool world_relative = state_animation != 0 && state_animation->animation_is_world_relative();
-    motor_task_interrupt(object_index, 15, 0);
+    motor_task_interrupt(unit_index, 15, 0);
     motor->motor.generic_flags &= 0xfffb;
-    havok_object_rebuild(object_index, 0);
+    havok_object_rebuild(unit_index, 0);
     if (custom_animation->test_flag(4))
     {
         long saved_land_index = custom_animation->custom_animation_object_index;
         custom_animation->flags &= 0xfbef;
         custom_animation->custom_animation_object_index = -1;
-        object_set_always_active(object_index, false);
+        object_set_always_active(unit_index, false);
         bool frozen = datum->object.object_type == 0 && motor->animate_to_death != 0;
         if (frozen)
-            object_freeze_node_orientations(object_index, true);
-        unit_custom_animation_restore_graph(object_index);
-        bool dual_wielding = unit_custom_animation_unit_is_dual_wielding(object_index);
+            object_freeze_node_orientations(unit_index, true);
+        unit_custom_animation_restore_graph(unit_index);
+        bool dual_wielding = unit_custom_animation_unit_is_dual_wielding(unit_index);
         long weapon_class = 226;
         long weapon_type = 226;
         if (datum->unit.current_weapon_indices[0] != -1)
@@ -440,20 +440,20 @@ void unit_custom_animation_deactivate(long object_index)
         else
         {
             state = 12;
-            mode = motor_animation_test_mode_and_impulse(object_index, 137, weapon_class, weapon_type, 12) ? 137 : 138;
+            mode = motor_animation_test_mode_and_impulse(unit_index, 137, weapon_class, weapon_type, 12) ? 137 : 138;
         }
         animation->m_flags &= 0xfffe;
         if (datum->object.object_type == 0 && ((biped_datum *)datum)->biped.physics.m_mode == 4)
         {
-            motor_animation_posture_exit_end(object_index, mode, weapon_class, weapon_type, state);
+            motor_animation_posture_exit_end(unit_index, mode, weapon_class, weapon_type, state);
         }
         else
         {
-            motor_animation_set_mode_weapons_and_state(object_index, mode, weapon_class, weapon_type, state, 0.0f, 2, 31, true);
+            motor_animation_set_mode_weapons_and_state(unit_index, mode, weapon_class, weapon_type, state, 0.0f, 2, 31, true);
             long node_index = animation->find_node(459);
             if (node_index != -1)
             {
-                const real_matrix4x3 *node_matrix = unit_custom_animation_object_get_node_matrix(object_index, (short)node_index);
+                const real_matrix4x3 *node_matrix = unit_custom_animation_object_get_node_matrix(unit_index, (short)node_index);
                 real_matrix4x3 matrix;
                 matrix4x3_from_point_and_nonaxial_vectors_using_up(&matrix, &node_matrix->position, &node_matrix->forward, global_up3d);
                 real_point3d point;
@@ -461,14 +461,14 @@ void unit_custom_animation_deactivate(long object_index)
                 real_vector3d vector;
                 scale_vector3d(global_up3d, -datum->object.bounding_radius, &vector);
                 collision_result collision;
-                if (collision_test_vector(_collision_test_structure_geometry_flags, false, &point, &vector, object_index, -1, -1, &collision))
+                if (collision_test_vector(_collision_test_structure_geometry_flags, false, &point, &vector, unit_index, -1, -1, &collision))
                     matrix.position = collision.point;
                 real_vector3d forward = matrix.forward;
                 real_vector3d up = matrix.up;
                 normalize3d(&forward);
                 normalize3d(&up);
                 real_matrix4x3 world_matrix;
-                object_get_world_matrix(object_index, &world_matrix);
+                object_get_world_matrix(unit_index, &world_matrix);
                 if (fabsf(world_matrix.position.x - matrix.position.x) >= unit_custom_animation_epsilon ||
                     fabsf(world_matrix.position.y - matrix.position.y) >= unit_custom_animation_epsilon ||
                     fabsf(world_matrix.position.z - matrix.position.z) >= unit_custom_animation_epsilon ||
@@ -479,14 +479,14 @@ void unit_custom_animation_deactivate(long object_index)
                     fabsf(world_matrix.up.j - up.j) >= unit_custom_animation_epsilon ||
                     fabsf(world_matrix.up.k - up.k) >= unit_custom_animation_epsilon)
                 {
-                    object_set_position_direct(object_index, &matrix.position, &matrix.forward, &matrix.up, 0, false);
-                    if (unit_custom_animation_object_can_interpolate(object_index))
+                    object_set_position_direct(unit_index, &matrix.position, &matrix.forward, &matrix.up, 0, false);
+                    if (unit_custom_animation_object_can_interpolate(unit_index))
                     {
-                        unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
+                        unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_all);
                         real_orientation *node_orientations =
-                            (real_orientation *)object_header_block_get(object_get(object_index), &object->object.node_orientations);
+                            (real_orientation *)object_header_block_get(object_get(unit_index), &object->object.node_orientations);
                         real_orientation *original_orientations = (real_orientation *)object_header_block_get(
-                            object_get(object_index), &object->object.original_node_orientations);
+                            object_get(unit_index), &object->object.original_node_orientations);
                         real_orientation orientation;
                         if (!world_relative)
                         {
@@ -506,25 +506,25 @@ void unit_custom_animation_deactivate(long object_index)
             }
             else if (saved_land_index != -1)
             {
-                unit_custom_animation_object_reset_interpolation(object_index);
+                unit_custom_animation_object_reset_interpolation(unit_index);
                 const _object_definition *object_definition = (const _object_definition *)unit_custom_animation_tag_get(datum->object.definition_index);
                 const render_model_definition *render_model = unit_custom_animation_model_get_render_model(object_definition->model.index);
                 real_matrix4x3 matrix;
                 if (render_model != 0)
-                    matrix4x3_compute_product(unit_custom_animation_object_get_node_matrix(object_index, 0),
+                    matrix4x3_compute_product(unit_custom_animation_object_get_node_matrix(unit_index, 0),
                         &((const render_model_node *)render_model->nodes.address)->default_inverse_matrix, &matrix);
                 else
-                    memcpy(&matrix, unit_custom_animation_object_get_node_matrix(object_index, 0), sizeof(matrix));
+                    memcpy(&matrix, unit_custom_animation_object_get_node_matrix(unit_index, 0), sizeof(matrix));
                 unit_custom_animation_clear_physics_flag(&datum->object.physics_flags, 8);
                 if (datum->object.parent_object_index == -1)
                 {
-                    object_set_position_direct(object_index, &matrix.position, &matrix.forward, &matrix.up, 0, false);
-                    object_set_velocities(object_index, global_zero_vector3d, global_zero_vector3d);
-                    object_reconnect_to_physics(object_index);
+                    object_set_position_direct(unit_index, &matrix.position, &matrix.forward, &matrix.up, 0, false);
+                    object_set_velocities(unit_index, global_zero_vector3d, global_zero_vector3d);
+                    object_reconnect_to_physics(unit_index);
                 }
             }
             if (datum->object.object_type == 12)
-                giant_handle_motor_update(object_index, false);
+                giant_handle_motor_update(unit_index, false);
         }
         if (datum->unit.current_weapon_indices[1] != -1)
         {
@@ -534,14 +534,14 @@ void unit_custom_animation_deactivate(long object_index)
                 unit_datum *weapon = OBJECT_GET(weapon_index, unit_datum, _object_mask_weapon);
                 const weapon_definition *definition = (const weapon_definition *)unit_custom_animation_tag_get(weapon->object.definition_index);
                 long secondary_class = dual_wielding ? 486 : definition->weapon_class_name;
-                unit_animation_set_weapon(object_index, secondary_class, definition->weapon_name, false);
+                unit_animation_set_weapon(unit_index, secondary_class, definition->weapon_name, false);
             }
         }
         if (frozen)
         {
-            object_freeze_node_orientations(object_index, false);
-            object_set_velocities(object_index, &motor->exit_translation_velocity, 0);
-            unit_custom_animation_object_reset_interpolation(object_index);
+            object_freeze_node_orientations(unit_index, false);
+            object_set_velocities(unit_index, &motor->exit_translation_velocity, 0);
+            unit_custom_animation_object_reset_interpolation(unit_index);
         }
     }
 }

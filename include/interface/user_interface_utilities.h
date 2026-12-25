@@ -11,20 +11,20 @@ enum e_experience_rank;
 enum e_experience_grade;
 template<long k_maximum_count> class c_static_wchar_string;
 
-bool user_interface_get_player_rank_string(e_experience_rank experience_rank, e_experience_grade experience_grade, c_static_wchar_string<1024> *string);
-bool user_interface_get_player_grade_string(e_experience_rank experience_rank, e_experience_grade experience_grade, bool long_form, bool use_blank,
-    c_static_wchar_string<1024> *string);
-bool user_interface_get_player_rank_and_grade_string(e_experience_rank experience_rank, e_experience_grade experience_grade, bool long_form,
-    c_static_wchar_string<1024> *string);
-bool user_interface_get_player_total_xp(long total_xp, c_static_wchar_string<1024> *string);
-bool user_interface_get_bytes_size_string(long bytes, c_static_wchar_string<1024> *string);
-bool user_interface_get_date_string(__int64 time, c_static_wchar_string<1024> *string);
-bool user_interface_get_percentage_string(float percentage, c_static_wchar_string<1024> *output);
+bool user_interface_get_player_rank_string(e_experience_rank experience_rank, e_experience_grade experience_grade, c_static_wchar_string<1024> *text);
+bool user_interface_get_player_grade_string(e_experience_rank experience_rank, e_experience_grade experience_grade, bool use_short_string, bool succeeds_on_gradeless_rank,
+    c_static_wchar_string<1024> *text);
+bool user_interface_get_player_rank_and_grade_string(e_experience_rank experience_rank, e_experience_grade experience_grade, bool use_short_string,
+    c_static_wchar_string<1024> *text);
+bool user_interface_get_player_total_xp(long total_xp, c_static_wchar_string<1024> *text);
+bool user_interface_get_bytes_size_string(long size_bytes, c_static_wchar_string<1024> *text);
+bool user_interface_get_date_string(__int64 date, c_static_wchar_string<1024> *text);
+bool user_interface_get_percentage_string(float ratio_value, c_static_wchar_string<1024> *text);
 
-void tint_widget_to_change_color(c_gui_widget *widget, long color_index, bool team_color);
-void user_interface_update_main_menu_character_model(const s_player_appearance *appearance);
-extern "C" bool user_interface_global_string_get_and_parse_xml(long user_index, long id, long string_id, wchar_t *output, long capacity);
-extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *appearance);
+void tint_widget_to_change_color(c_gui_widget *widget, long change_color_index, bool change_color_is_team_color);
+void user_interface_update_main_menu_character_model(const s_player_appearance *player_appearance);
+extern "C" bool user_interface_global_string_get_and_parse_xml(long user_index, long screen_index, long id, wchar_t *parsed_text_buffer, long maximum_characters);
+extern "C" long user_interface_get_player_appearance_biped(const s_player_appearance *player_appearance);
 extern "C" int user_interface_precache_common_characters(long font);
 extern "C" bool parse_timestamp(void *context, wchar_t *buffer, long buffer_length);
 
@@ -32,8 +32,8 @@ struct game_player_options;
 union real_argb_color;
 struct s_machine_identifier;
 
-extern "C" real_argb_color *get_tint_color(int tint_type, int color_index, real_argb_color *color);
-extern "C" bool user_interface_global_string_get(int handle, unsigned short *out);
+extern "C" real_argb_color *get_tint_color(int tint_color_type, int change_color_index, real_argb_color *tint_color);
+extern "C" bool user_interface_global_string_get(int handle, unsigned short *text);
 extern "C" bool user_interface_get_day_number(void *context, wchar_t *output, long capacity);
 extern "C" bool user_interface_get_month_number(void *context, wchar_t *output, long capacity);
 extern "C" bool user_interface_get_year_number(void *context, wchar_t *output, long capacity);

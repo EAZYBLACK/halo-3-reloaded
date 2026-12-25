@@ -26,7 +26,7 @@ public:
     virtual e_director_perspective get_perspective() const = 0;
     virtual void update(long user_index, float elapsed_time, s_observer_command *command) = 0;
     virtual long get_target() const { return m_target_object_index; }
-    virtual void set_target(long target);
+    virtual void set_target(long object_index);
     virtual void set_position(const real_point3d *position) {}
     virtual void set_forward(const real_vector3d *forward) {}
     virtual void set_roll(float roll) {}
@@ -66,9 +66,9 @@ public:
     virtual void set_roll(float roll);
     virtual void enable_orientation(bool enable);
     virtual void enable_movement(bool enable);
-    virtual void set_target(long target);
+    virtual void set_target(long object_index);
     float get_field_of_view() const;
-    void set_lock_in_xy_plane(bool enabled) { m_flags.set(_lock_in_plane, enabled); }
+    void set_lock_in_xy_plane(bool locked) { m_flags.set(_lock_in_plane, locked); }
     void set_collision(bool enabled) { m_flags.set(_has_collision, enabled); }
 
 private:

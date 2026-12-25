@@ -267,26 +267,26 @@ static __forceinline void weapon_item_build_creation_data(long object_index, lon
 }
 
 // 0x437ba8
-void c_simulation_weapon_entity_definition::build_object_creation_data(long object_index, long creation_data_size, void *creation_data)
+void c_simulation_weapon_entity_definition::build_object_creation_data(long weapon_index, long creation_data_size, void *creation_data)
 {
     s_simulation_weapon_creation_data *creation = (s_simulation_weapon_creation_data *)creation_data;
-    weapon_datum *weapon = (weapon_datum *)object_header_get(object_index)->datum;
+    weapon_datum *weapon = (weapon_datum *)object_header_get(weapon_index)->datum;
     memset(creation, 0, sizeof(*creation));
-    weapon_item_build_creation_data(object_index, sizeof(creation->item_creation), creation);
+    weapon_item_build_creation_data(weapon_index, sizeof(creation->item_creation), creation);
     creation->simulation_weapon_identifier = weapon->simulation_weapon_identifier;
 }
 
 // @address 0x44ead8 ?build_baseline_state_data@c_simulation_weapon_entity_definition@@UAA_NJPBXJPAX@Z
 bool c_simulation_weapon_entity_definition::build_baseline_state_data(
-    long creation_size, const void *creation_data, long state_size, void *state_data)
+    long creation_data_size, const void *creation_data, long baseline_state_data_size, void *baseline_state_data)
 {
     bool built = false;
-    memset(state_data, 0, sizeof(s_simulation_weapon_state_data));
+    memset(baseline_state_data, 0, sizeof(s_simulation_weapon_state_data));
     if (c_simulation_item_entity_definition::build_baseline_state_data(
-            sizeof(s_simulation_object_creation_data), creation_data, sizeof(s_simulation_item_state_data), state_data))
+            sizeof(s_simulation_object_creation_data), creation_data, sizeof(s_simulation_item_state_data), baseline_state_data))
     {
-        ((s_simulation_weapon_state_data *)state_data)->multiplayer_state_flags = 0;
-        ((s_simulation_weapon_state_data *)state_data)->multiplayer_weapon_identifier = -1;
+        ((s_simulation_weapon_state_data *)baseline_state_data)->multiplayer_state_flags = 0;
+        ((s_simulation_weapon_state_data *)baseline_state_data)->multiplayer_weapon_identifier = -1;
         built = true;
     }
     return built;
@@ -305,13 +305,13 @@ static __forceinline short simulation_game_weapons_multiplayer_type(long object_
 }
 
 // @address 0x44eb50 ?handle_object_update@c_simulation_weapon_entity_definition@@UAAKJKJPAX@Z
-unsigned long c_simulation_weapon_entity_definition::handle_object_update(long object_index, unsigned long update_mask, long state_data_size, void *state_data)
+unsigned long c_simulation_weapon_entity_definition::handle_object_update(long weapon_index, unsigned long update_mask, long state_data_size, void *state_data)
 {
     s_simulation_weapon_state_data *state = (s_simulation_weapon_state_data *)state_data;
-    weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(object_index, _object_mask_weapon);
+    weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     unsigned long result = c_simulation_item_entity_definition::handle_object_update(
-        object_index, update_mask & 0x3ffff, sizeof(s_simulation_item_state_data), state_data);
-    if (simulation_game_weapons_multiplayer_type(object_index) != 0)
+        weapon_index, update_mask & 0x3ffff, sizeof(s_simulation_item_state_data), state_data);
+    if (simulation_game_weapons_multiplayer_type(weapon_index) != 0)
     {
         if (update_mask & 0x40000)
         {
@@ -337,7 +337,7 @@ unsigned long c_simulation_weapon_entity_definition::handle_object_update(long o
     {
         weapon_definition *definition = (weapon_definition *)tag_get('weap', weapon->definition_index);
         bool age_changed = false;
-        bool force = !weapon_can_be_fired(object_index);
+        bool force = !weapon_can_be_fired(weapon_index);
         if (state->age != weapon->age || force)
         {
             state->age = weapon->age;
@@ -374,14 +374,14 @@ void c_simulation_weapon_entity_definition::prepare_state_data_for_gameworld(uns
 
 // @address 0x44eda0 ?create_object@c_simulation_weapon_entity_definition@@UAAJJPBXPAKJ0@Z
 long c_simulation_weapon_entity_definition::create_object(
-    long creation_data_size, const void *creation_data, unsigned long *flags, long state_data_size, const void *state_data)
+    long creation_data_size, const void *creation_data, unsigned long *update_mask, long initial_state_data_size, const void *initial_state_data)
 {
     const s_simulation_weapon_creation_data *creation = (const s_simulation_weapon_creation_data *)creation_data;
     long object_index = -1;
     if (creation->item_creation.object_definition_index != -1 && tag_try_and_get_unsafe('weap', creation->item_creation.object_definition_index))
     {
         object_index = c_simulation_item_entity_definition::create_object(
-            sizeof(creation->item_creation), creation_data, flags, sizeof(s_simulation_item_state_data), state_data);
+            sizeof(creation->item_creation), creation_data, update_mask, sizeof(s_simulation_item_state_data), initial_state_data);
         if (object_index != -1)
             ((weapon_datum *)object_header_get(object_index)->datum)->simulation_weapon_identifier
                 = creation->simulation_weapon_identifier;
@@ -390,17 +390,17 @@ long c_simulation_weapon_entity_definition::create_object(
 }
 
 // @address 0x44ee40 ?apply_object_update@c_simulation_weapon_entity_definition@@UAAXJKJPBX@Z
-void c_simulation_weapon_entity_definition::apply_object_update(long object_index, unsigned long update_mask, long state_data_size, const void *state_data)
+void c_simulation_weapon_entity_definition::apply_object_update(long weapon_index, unsigned long update_mask, long state_data_size, const void *state_data)
 {
     const s_simulation_weapon_state_data *state = (const s_simulation_weapon_state_data *)state_data;
-    weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(object_index, _object_mask_weapon);
+    weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     long item_update_mask = update_mask & 0x3ffff;
     if (item_update_mask)
-        c_simulation_item_entity_definition::apply_object_update(object_index, item_update_mask, sizeof(s_simulation_item_state_data),
+        c_simulation_item_entity_definition::apply_object_update(weapon_index, item_update_mask, sizeof(s_simulation_item_state_data),
             state_data);
     if ((update_mask & 0x40000) || (update_mask & 0x80000))
     {
-        if (simulation_game_weapons_multiplayer_type(object_index) != 0)
+        if (simulation_game_weapons_multiplayer_type(weapon_index) != 0)
         {
             if (update_mask & 0x40000)
             {
@@ -410,9 +410,9 @@ void c_simulation_weapon_entity_definition::apply_object_update(long object_inde
             if ((update_mask & 0x80000) && (unsigned short)weapon->multiplayer_weapon_identifier != (unsigned short)state->multiplayer_weapon_identifier)
             {
                 if (weapon->weapon_flags.test(6))
-                    game_engine_multiplayer_weapon_deregister(object_index);
+                    game_engine_multiplayer_weapon_deregister(weapon_index);
                 if (state->multiplayer_weapon_identifier != -1)
-                    game_engine_multiplayer_weapon_register(object_index, state->multiplayer_weapon_identifier);
+                    game_engine_multiplayer_weapon_register(weapon_index, state->multiplayer_weapon_identifier);
             }
         }
     }
@@ -433,10 +433,10 @@ void c_simulation_weapon_entity_definition::apply_object_update(long object_inde
 }
 
 // 0x4382f0
-long c_simulation_weapon_entity_definition::update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update)
+long c_simulation_weapon_entity_definition::update_minimum_required_bits(const s_simulation_entity *entity, const s_entity_update_data *update_data)
 {
-    unsigned long update_mask = update->update_mask;
-    long required_bits = c_simulation_item_entity_definition::update_minimum_required_bits(entity, update);
+    unsigned long update_mask = update_data->update_mask;
+    long required_bits = c_simulation_item_entity_definition::update_minimum_required_bits(entity, update_data);
     required_bits += 3;
     if (update_mask & 0x40000) {
         long minimum_bits = 25;
@@ -468,16 +468,16 @@ const float k_one = 1.0f;
 
 // 0x438360
 bool c_simulation_weapon_entity_definition::entity_update_encode(bool initial_update, unsigned long update_mask,
-    unsigned long *written_update_mask, long size, const void *state, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, long maximum_bits, bool final_update)
+    unsigned long *update_mask_written, long state_data_size, const void *state_data, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     bool result = false;
-    if (this->item_update_encode(initial_update, update_mask & 0x3ffff, written_update_mask, telemetry,
-            (const s_simulation_item_state_data *)state, packet, maximum_bits + 3, final_update))
+    if (this->item_update_encode(initial_update, update_mask & 0x3ffff, update_mask_written, telemetry_data,
+            (const s_simulation_item_state_data *)state_data, packet, must_leave_space_bits + 3, encode_for_network))
     {
         c_entity_update_encode_helper helper;
-        const s_simulation_weapon_state_data *weapon_state = (const s_simulation_weapon_state_data *)state;
-        if (helper.make_room_for_update(packet, maximum_bits, 18, 3, update_mask & 0x1c0000))
+        const s_simulation_weapon_state_data *weapon_state = (const s_simulation_weapon_state_data *)state_data;
+        if (helper.make_room_for_update(packet, must_leave_space_bits, 18, 3, update_mask & 0x1c0000))
         {
             if (helper.write_component_header(18, k_multiplayer_flags_exist))
                 packet->write_integer("multiplayer-state-flags", weapon_state->multiplayer_state_flags, 4);
@@ -492,7 +492,7 @@ bool c_simulation_weapon_entity_definition::entity_update_encode(bool initial_up
                 packet->write_quantized_real("age", weapon_state->age, k_zero, k_one, 7, true, true);
             }
             helper.finish_component();
-            helper.finish_update(written_update_mask);
+            helper.finish_update(update_mask_written);
             result = true;
         }
     }
@@ -502,11 +502,11 @@ bool c_simulation_weapon_entity_definition::entity_update_encode(bool initial_up
 
 // @address 0x44f400 ?entity_update_decode@c_simulation_weapon_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_weapon_entity_definition::entity_update_decode(
-    bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool final_update)
+    bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_weapon_state_data *state = (s_simulation_weapon_state_data *)state_data;
     bool success = true;
-    bool item_success = simulation_item_entity_definition_item_update_decode(this, initial_update, update_mask, state, packet, final_update);
+    bool item_success = simulation_item_entity_definition_item_update_decode(this, initial_update, update_mask, state, packet, decode_for_network);
     success = success && item_success;
     if (packet->read_bool("multiplayer-flags-exist"))
     {
@@ -540,7 +540,7 @@ long c_simulation_weapon_fire_event_definition::payload_size()
 
 // @address 0x44f638 ?minimum_required_bits@c_simulation_weapon_fire_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_weapon_fire_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
   const s_simulation_weapon_fire_event_data *fire_data = (const s_simulation_weapon_fire_event_data *)event->get_payload_data();
   int required_bits = 45;
@@ -565,23 +565,23 @@ long c_simulation_weapon_fire_event_definition::minimum_required_bits(const c_re
 // 0x4387e0
 // @address 0x44f6d8 ?write_description_to_string@c_simulation_weapon_fire_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_weapon_fire_event_definition::write_description_to_string(c_replication_outgoing_event const *event,
-    s_simulation_view_telemetry_data const *telemetry, float relevance, long buffer_size, char *buffer)
+    s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "weapon fire : relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "weapon fire : relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 
 
-static __forceinline void simulation_game_weapons_read_unit_vector(c_bitstream *packet, const char *name, real_vector3d *vector)
+static __forceinline void simulation_game_weapons_read_unit_vector(c_bitstream *packet, const char *debug_string, real_vector3d *value)
 {
-    long quantization = packet->read_integer(name, 19);
-    bitstream_read_unit_vector(quantization, vector);
+    long quantization = packet->read_integer(debug_string, 19);
+    bitstream_read_unit_vector(quantization, value);
 }
-static __forceinline void simulation_game_weapons_write_unit_vector(c_bitstream *packet, const char *name, const real_vector3d *vector)
+static __forceinline void simulation_game_weapons_write_unit_vector(c_bitstream *packet, const char *debug_string, const real_vector3d *value)
 {
-    packet->write_value_internal((unsigned long)quantize_unit_vector3d(vector), 19);
+    packet->write_value_internal((unsigned long)quantize_unit_vector3d(value), 19);
 }
 // @address 0x44f738 ?event_payload_encode@c_simulation_weapon_fire_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-void c_simulation_weapon_fire_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
+void c_simulation_weapon_fire_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network)
 {
     const s_simulation_weapon_fire_event_data *data = (const s_simulation_weapon_fire_event_data *)payload;
     packet->write_integer("unit-inventory-index", data->unit_inventory_index + 1, 3);
@@ -593,7 +593,7 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
     {
         const s_simulation_projectile_fire_predicted_impact_target *target = &data->predicted_impact_targets[target_index];
         packet->write_integer("encoding-type", target->impact_encoding_type, 1);
-        if (quantize)
+        if (encode_for_network)
             replication_entity_index_encode(packet, target->impact_entity_index);
         else
             packet->write_integer("predicted-gamestate-index", target->impact_gamestate_index, 32);
@@ -616,7 +616,7 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
         if (projectile->conical_data_valid)
             packet->write_integer("conical-random-seed", projectile->conical_random_seed, 16);
     }
-    if (quantize)
+    if (encode_for_network)
         predicted_aim_assist_encode(packet, &data->predicted_aim_assist);
     else
         aim_assist_targeting_encode(packet, &data->reconstructed_aim_assist);
@@ -625,7 +625,7 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
     if (data->tracked_projectile_data_valid)
     {
         packet->write_integer("tracked-model-target-index", data->tracked_model_target_index, 5);
-        if (quantize)
+        if (encode_for_network)
             replication_entity_index_encode(packet, data->tracked_entity_index);
         else
             packet->write_integer("tracked-gamestate-index", data->tracked_gamestate_index, 32);
@@ -633,7 +633,7 @@ void c_simulation_weapon_fire_event_definition::event_payload_encode(long payloa
     packet->write_bool("generated-from-host-live-fire", data->generated_from_host_live_fire);
 }
 // @address 0x44f978 ?event_payload_decode@c_simulation_weapon_fire_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
+bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_weapon_fire_event_data *data = (s_simulation_weapon_fire_event_data *)payload;
     bool valid = true;
@@ -649,7 +649,7 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
     {
         s_simulation_projectile_fire_predicted_impact_target *target = &data->predicted_impact_targets[target_index];
         target->impact_encoding_type = packet->read_integer("encoding-type", 1);
-        if (quantize)
+        if (decode_for_network)
             replication_entity_index_decode(packet, &target->impact_entity_index);
         else
             target->impact_gamestate_index = packet->read_integer("predicted-gamestate-index", 32);
@@ -673,14 +673,14 @@ bool c_simulation_weapon_fire_event_definition::event_payload_decode(long payloa
             projectile->conical_random_seed = (unsigned short)packet->read_integer("conical-random-seed", 16);
     }
     valid = valid && data->predicted_projectile_fire_data_count >= 0;
-    bool aim_valid = quantize ? predicted_aim_assist_decode(packet, &data->predicted_aim_assist) : aim_assist_targeting_decode(packet, &data->reconstructed_aim_assist);
+    bool aim_valid = decode_for_network ? predicted_aim_assist_decode(packet, &data->predicted_aim_assist) : aim_assist_targeting_decode(packet, &data->reconstructed_aim_assist);
     valid = valid && aim_valid;
     simulation_game_weapons_read_unit_vector(packet, "aiming-vector", &data->aiming_vector);
     data->tracked_projectile_data_valid = packet->read_bool("tracked-data-valid");
     if (data->tracked_projectile_data_valid)
     {
         data->tracked_model_target_index = packet->read_integer("tracked-model-target-index", 5);
-        if (quantize)
+        if (decode_for_network)
             replication_entity_index_decode(packet, &data->tracked_entity_index);
         else
             data->tracked_gamestate_index = packet->read_integer("tracked-gamestate-index", 32);
@@ -719,14 +719,14 @@ void c_simulation_weapon_fire_event_definition::prepare_event_data_for_gameworld
 
 // @address 0x450280 ?write_description_to_string@c_simulation_weapon_reload_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_weapon_reload_event_definition::write_description_to_string(c_replication_outgoing_event const *event,
-    s_simulation_view_telemetry_data const *telemetry, float relevance, long buffer_size, char *buffer)
+    s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "weapon-reload: relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "weapon-reload: relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 
 // 0x4393e8
 // @address 0x4502e0 ?event_payload_encode@c_simulation_weapon_reload_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-void c_simulation_weapon_reload_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
+void c_simulation_weapon_reload_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network)
 {
     s_simulation_weapon_reload_event_data const *data = (s_simulation_weapon_reload_event_data const *)payload;
     packet->write_bool("interrupt", data->interrupt);
@@ -736,7 +736,7 @@ void c_simulation_weapon_reload_event_definition::event_payload_encode(long payl
 
 // 0x439430
 // @address 0x450328 ?event_payload_decode@c_simulation_weapon_reload_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_weapon_reload_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
+bool c_simulation_weapon_reload_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_weapon_reload_event_data *data = (s_simulation_weapon_reload_event_data *)payload;
     data->interrupt = packet->read_bool("interrupt");
@@ -766,12 +766,12 @@ static void simulation_game_weapons_interrupt_action(long unit_index, long actio
         motor_system_interrupted(unit_index, task, true);
 }
 
-bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload)
+bool c_simulation_weapon_reload_event_definition::apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload)
 {
     bool applied = false;
-    if (*entity_reference != -1)
+    if (*gamestate_indices != -1)
     {
-        long unit_index = simulation_gamestate_entity_get_object_index(*entity_reference);
+        long unit_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (unit_index != -1)
         {
             s_object_header *header = object_header_get(unit_index);
@@ -848,17 +848,17 @@ bool c_simulation_weapon_reload_event_definition::apply_game_event(long event_in
 // 0x4397a0
 // @address 0x4506a8 ?write_description_to_string@c_simulation_weapon_drop_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_weapon_drop_event_definition::write_description_to_string(c_replication_outgoing_event const *event,
-    s_simulation_view_telemetry_data const *telemetry, float relevance, long buffer_size, char *buffer)
+    s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "weapon-drop : relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "weapon-drop : relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 
 // @address 0x450770 ?apply_game_event@c_simulation_weapon_drop_event_definition@@UAA_NJPBJJPBX@Z
-bool c_simulation_weapon_drop_event_definition::apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload)
+bool c_simulation_weapon_drop_event_definition::apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload)
 {
-    if (*entity_reference != -1)
+    if (*gamestate_indices != -1)
     {
-        long object_index = simulation_gamestate_entity_get_object_index(*entity_reference);
+        long object_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (object_index != -1)
         {
             s_object_header *header = object_header_get(object_index);
@@ -885,17 +885,17 @@ bool c_simulation_weapon_drop_event_definition::apply_game_event(long event_inde
 // 0x4399b0
 // @address 0x450858 ?write_description_to_string@c_simulation_weapon_put_away_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_weapon_put_away_event_definition::write_description_to_string(c_replication_outgoing_event const *event,
-    s_simulation_view_telemetry_data const *telemetry, float relevance, long buffer_size, char *buffer)
+    s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "weapon-put-away : relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "weapon-put-away : relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 
 // @address 0x450980 ?apply_game_event@c_simulation_weapon_put_away_event_definition@@UAA_NJPBJJPBX@Z
-bool c_simulation_weapon_put_away_event_definition::apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload)
+bool c_simulation_weapon_put_away_event_definition::apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload)
 {
-    if (*entity_reference != -1)
+    if (*gamestate_indices != -1)
     {
-        long object_index = simulation_gamestate_entity_get_object_index(*entity_reference);
+        long object_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (object_index != -1)
         {
             s_object_header *header = object_header_get(object_index);
@@ -922,14 +922,14 @@ bool c_simulation_weapon_put_away_event_definition::apply_game_event(long event_
 // 0x439b58
 // @address 0x450a68 ?write_description_to_string@c_simulation_weapon_pickup_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_weapon_pickup_event_definition::write_description_to_string(c_replication_outgoing_event const *event,
-    s_simulation_view_telemetry_data const *telemetry, float relevance, long buffer_size, char *buffer)
+    s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "weapon-pickup : relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "weapon-pickup : relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 
 // 0x439bb8
 // @address 0x450ac8 ?event_payload_encode@c_simulation_weapon_pickup_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-void c_simulation_weapon_pickup_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
+void c_simulation_weapon_pickup_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network)
 {
     s_simulation_weapon_pickup_event_data const *data = (s_simulation_weapon_pickup_event_data const *)payload;
     s_unit_weapon_set const *weapon_set = &data->current_weapon_set;
@@ -941,7 +941,7 @@ void c_simulation_weapon_pickup_event_definition::event_payload_encode(long payl
 
 // 0x439c30
 // @address 0x450b40 ?event_payload_decode@c_simulation_weapon_pickup_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_weapon_pickup_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
+bool c_simulation_weapon_pickup_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_weapon_pickup_event_data *data = (s_simulation_weapon_pickup_event_data *)payload;
     s_unit_weapon_set *weapon_set = &data->current_weapon_set;
@@ -981,7 +981,7 @@ static __forceinline long simulation_game_weapons_unit_get_current_weapon_in_set
 }
 
 // @address 0x450c48 ?apply_game_event@c_simulation_weapon_pickup_event_definition@@UAA_NJPBJJPBX@Z
-bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_index, long const *gamestate_indices, long payload_size, void const *payload)
+bool c_simulation_weapon_pickup_event_definition::apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload)
 {
     s_simulation_weapon_pickup_event_data const *data = (s_simulation_weapon_pickup_event_data const *)payload;
     long unit_index = NONE;
@@ -1092,16 +1092,16 @@ long c_simulation_weapon_effect_event_definition::minimum_required_bits(
 // 0x43a0b8
 // @address 0x4512d8 ?write_description_to_string@c_simulation_weapon_empty_click_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_weapon_empty_click_event_definition::write_description_to_string(c_replication_outgoing_event const *event,
-    s_simulation_view_telemetry_data const *telemetry, float relevance, long buffer_size, char *buffer)
+    s_simulation_view_telemetry_data const *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "weapon-effect : relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "weapon-effect : relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 
 union real_point3d;
 union real_rectangle3d;
 
 // @address 0x450fc8 ?event_payload_encode@c_simulation_weapon_effect_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-void c_simulation_weapon_effect_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
+void c_simulation_weapon_effect_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool encode_for_network)
 {
     s_simulation_weapon_effect_event_data const *data = (s_simulation_weapon_effect_event_data const *)payload;
     packet->write_integer("weapon-effect-type", data->effect_type, 1);
@@ -1109,19 +1109,19 @@ void c_simulation_weapon_effect_event_definition::event_payload_encode(long payl
 }
 
 // @address 0x451018 ?event_payload_decode@c_simulation_weapon_effect_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_weapon_effect_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *stream, bool quantize)
+bool c_simulation_weapon_effect_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_weapon_effect_event_data *data = (s_simulation_weapon_effect_event_data *)payload;
     unsigned long decoded_effect_type;
-    decoded_effect_type = stream->read_integer("weapon-effect-type", 1);
+    decoded_effect_type = packet->read_integer("weapon-effect-type", 1);
     data->effect_type = decoded_effect_type;
-    ::simulation_read_quantized_position(stream, &data->position, 12, 0);
+    ::simulation_read_quantized_position(packet, &data->position, 12, 0);
     return (unsigned long)data->effect_type < 2;
 }
 
 // 0x43a428
 // @address 0x451338 ?event_payload_encode@c_simulation_weapon_empty_click_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
-void c_simulation_weapon_empty_click_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
+void c_simulation_weapon_empty_click_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool encode_for_network)
 {
     s_simulation_weapon_empty_click_event_data const *data = (s_simulation_weapon_empty_click_event_data const *)payload;
     packet->write_integer("unit-inventory-index", data->unit_inventory_index + 1, 3);
@@ -1130,7 +1130,7 @@ void c_simulation_weapon_empty_click_event_definition::event_payload_encode(long
 
 // 0x43a480
 // @address 0x451390 ?event_payload_decode@c_simulation_weapon_empty_click_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
-bool c_simulation_weapon_empty_click_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
+bool c_simulation_weapon_empty_click_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool decode_for_network)
 {
     s_simulation_weapon_empty_click_event_data *data = (s_simulation_weapon_empty_click_event_data *)payload;
     bool valid = true;
@@ -1159,11 +1159,11 @@ static __forceinline void weapon_effect_fire_empty_click(long weapon_index, long
 }
 
 // @address 0x451408 ?apply_game_event@c_simulation_weapon_empty_click_event_definition@@UAA_NJPBJJPBX@Z
-bool c_simulation_weapon_empty_click_event_definition::apply_game_event(long event_index, long const *entity_reference, long payload_size, void const *payload)
+bool c_simulation_weapon_empty_click_event_definition::apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload)
 {
-    if (*entity_reference != -1)
+    if (*gamestate_indices != -1)
     {
-        long unit_index = simulation_gamestate_entity_get_object_index(*entity_reference);
+        long unit_index = simulation_gamestate_entity_get_object_index(*gamestate_indices);
         if (unit_index != -1)
         {
             s_object_header *header = object_header_get(unit_index);
@@ -1239,22 +1239,22 @@ void c_game_engine_base_variant::custom_team_score_stats(long team_index, long o
 
 // @address 0x44f068 ?write_creation_description_to_string@c_simulation_weapon_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
 void c_simulation_weapon_entity_definition::write_creation_description_to_string(
-    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long size, char *buffer)
+    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, long buffer_length, char *buffer)
 {
     float relevance = 0.0f;
-    simulation_calculate_entity_creation_priority(entity, telemetry, &relevance);
-    csnzprintf(buffer, size, "weapon creation: relevance=%5.3f", relevance);
+    simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
+    csnzprintf(buffer, buffer_length, "weapon creation: relevance=%5.3f", relevance);
 }
 
 // @address 0x44cc98 ?build_baseline_state_data@c_simulation_projectile_entity_definition@@UAA_NJPBXJPAX@Z
-bool c_simulation_projectile_entity_definition::build_baseline_state_data(long, void const *creation_data, long, void *state_data)
+bool c_simulation_projectile_entity_definition::build_baseline_state_data(long, void const *creation_data, long, void *baseline_state_data)
 {
     bool built = false;
-    memset(state_data, 0, offsetof(s_simulation_item_state_data, equipment_creator_absolute_player_index));
+    memset(baseline_state_data, 0, offsetof(s_simulation_item_state_data, equipment_creator_absolute_player_index));
     if (c_simulation_object_entity_definition::object_build_baseline_state_data(
-            (const s_simulation_object_creation_data *)creation_data, (s_simulation_object_state_data *)state_data))
+            (const s_simulation_object_creation_data *)creation_data, (s_simulation_object_state_data *)baseline_state_data))
     {
-        ((s_simulation_item_state_data *)state_data)->at_rest = false;
+        ((s_simulation_item_state_data *)baseline_state_data)->at_rest = false;
         built = true;
     }
     return built;
@@ -1262,15 +1262,15 @@ bool c_simulation_projectile_entity_definition::build_baseline_state_data(long, 
 
 // @address 0x44f0d8 ?entity_creation_encode@c_simulation_weapon_entity_definition@@UAAXJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@_N@Z
 void c_simulation_weapon_entity_definition::entity_creation_encode(
-    long, const void *creation_data, const s_simulation_view_telemetry_data *, c_bitstream *packet, bool quantize)
+    long, const void *creation_data, const s_simulation_view_telemetry_data *, c_bitstream *packet, bool encode_for_network)
 {
-    c_simulation_object_entity_definition::object_creation_encode((const s_simulation_object_creation_data *)creation_data, packet, quantize);
+    c_simulation_object_entity_definition::object_creation_encode((const s_simulation_object_creation_data *)creation_data, packet, encode_for_network);
     packet->write_integer("simulation-weapon-identifier", (short)((const s_simulation_weapon_creation_data *)creation_data)->simulation_weapon_identifier, 12);
 }
 
-bool c_simulation_weapon_entity_definition::entity_creation_decode(long creation_data_size, void *creation_data, c_bitstream *packet, bool quantize)
+bool c_simulation_weapon_entity_definition::entity_creation_decode(long creation_data_size, void *creation_data, c_bitstream *packet, bool decode_for_network)
 {
-    bool decoded = c_simulation_item_entity_definition::entity_creation_decode(16, creation_data, packet, quantize);
+    bool decoded = c_simulation_item_entity_definition::entity_creation_decode(16, creation_data, packet, decode_for_network);
     ((s_simulation_weapon_creation_data *)creation_data)->simulation_weapon_identifier = (unsigned short)packet->read_integer(
         "simulation-weapon-identifier", 12);
     bool overrun = packet->m_bitstream_data.current_memory_bit_position > (packet->m_data_size_bytes << 3);
@@ -1279,18 +1279,18 @@ bool c_simulation_weapon_entity_definition::entity_creation_decode(long creation
 
 
 // @address 0x44f598 ?entity_state_lossy_compare@c_simulation_weapon_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_weapon_entity_definition::entity_state_lossy_compare(void *first, void *second, long state_data_size)
+bool c_simulation_weapon_entity_definition::entity_state_lossy_compare(void *state_data_a, void *state_data_b, long state_data_size)
 {
-    s_simulation_weapon_state_data *first_state = (s_simulation_weapon_state_data *)first;
-    s_simulation_weapon_state_data *second_state = (s_simulation_weapon_state_data *)second;
-    bool equal = c_simulation_object_entity_definition::object_state_compare((s_simulation_object_state_data *)first, (s_simulation_object_state_data *)second);
+    s_simulation_weapon_state_data *first_state = (s_simulation_weapon_state_data *)state_data_a;
+    s_simulation_weapon_state_data *second_state = (s_simulation_weapon_state_data *)state_data_b;
+    bool equal = c_simulation_object_entity_definition::object_state_compare((s_simulation_object_state_data *)state_data_a, (s_simulation_object_state_data *)state_data_b);
     equal = equal && c_bitstream::compare_quantized_reals(first_state->age, second_state->age, k_zero, k_one, 7, true, false);
     first_state->age = second_state->age = k_zero;
     return equal;
 }
 
 // @address 0x451088 ?apply_game_event@c_simulation_weapon_effect_event_definition@@UAA_NJPBJJPBX@Z
-bool c_simulation_weapon_effect_event_definition::apply_game_event(long event_index, long const *gamestate_indices, long payload_size, void const *payload)
+bool c_simulation_weapon_effect_event_definition::apply_game_event(long reference_gamestate_count, long const *gamestate_indices, long payload_size, void const *payload)
 {
     if (*gamestate_indices != -1)
     {
@@ -1610,27 +1610,27 @@ bool c_simulation_weapon_fire_event_definition::reference_delays_entity_deletion
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_weapon_fire_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_weapon_fire_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_weapon_fire_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_weapon_fire_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x44e908 ?gather_requirements_data@c_simulation_weapon_fire_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_weapon_fire_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
     requirements.reference_delays_entity_deletion = false;
     requirements.can_be_transmitted = true;
-    requirements.minimum_required_bits = c_simulation_weapon_fire_event_definition::minimum_required_bits(event, telemetry);
+    requirements.minimum_required_bits = c_simulation_weapon_fire_event_definition::minimum_required_bits(event, telemetry_data);
     return requirements;
 }
 
@@ -1660,28 +1660,28 @@ bool c_simulation_weapon_reload_event_definition::reference_delays_entity_deleti
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_weapon_reload_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_weapon_reload_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x55abc8 ?minimum_required_bits@c_simulation_weapon_reload_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_weapon_reload_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 3;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_weapon_reload_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_weapon_reload_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x44e970 ?gather_requirements_data@c_simulation_weapon_reload_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_weapon_reload_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
@@ -1722,28 +1722,28 @@ bool c_simulation_weapon_pickup_event_definition::reference_delays_entity_deleti
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_weapon_pickup_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_weapon_pickup_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x450a60 ?minimum_required_bits@c_simulation_weapon_pickup_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_weapon_pickup_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 14;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_weapon_pickup_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_weapon_pickup_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x44e990 ?gather_requirements_data@c_simulation_weapon_pickup_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_weapon_pickup_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 2;
@@ -1784,28 +1784,28 @@ bool c_simulation_weapon_put_away_event_definition::reference_delays_entity_dele
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_weapon_put_away_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_weapon_put_away_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x414ef8 ?minimum_required_bits@c_simulation_weapon_put_away_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_weapon_put_away_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 16;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_weapon_put_away_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_weapon_put_away_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x44e9b0 ?gather_requirements_data@c_simulation_weapon_put_away_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_weapon_put_away_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
@@ -1822,7 +1822,7 @@ void c_simulation_weapon_put_away_event_definition::prepare_event_data_for_gamew
 
 // @address 0x450708 ?event_payload_encode@c_simulation_weapon_put_away_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
 void c_simulation_weapon_put_away_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet,
-    bool quantize)
+    bool encode_for_network)
 {
     s_simulation_weapon_put_away_event_data const *data = (s_simulation_weapon_put_away_event_data const *)payload;
     packet->write_integer("unit-weapon-set-index", data->unit_weapon_set_index, 1);
@@ -1832,7 +1832,7 @@ void c_simulation_weapon_put_away_event_definition::event_payload_encode(long pa
 
 // @address 0x4508b8 ?event_payload_decode@c_simulation_weapon_put_away_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 bool c_simulation_weapon_put_away_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet,
-    bool quantize)
+    bool decode_for_network)
 {
     s_simulation_weapon_put_away_event_data *data = (s_simulation_weapon_put_away_event_data *)payload;
     data->unit_weapon_set_index = packet->read_integer("unit-weapon-set-index", 1);
@@ -1864,28 +1864,28 @@ bool c_simulation_weapon_drop_event_definition::reference_delays_entity_deletion
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_weapon_drop_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_weapon_drop_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x414ef8 ?minimum_required_bits@c_simulation_weapon_drop_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_weapon_drop_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 16;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_weapon_drop_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_weapon_drop_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x44e9b0 ?gather_requirements_data@c_simulation_weapon_drop_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_weapon_drop_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
@@ -1897,7 +1897,7 @@ s_simulation_event_requirements c_simulation_weapon_drop_event_definition::gathe
 
 // @address 0x450708 ?event_payload_encode@c_simulation_weapon_drop_event_definition@@UAAXJPBXPAVc_bitstream@@_N@Z
 void c_simulation_weapon_drop_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet,
-    bool quantize)
+    bool encode_for_network)
 {
     s_simulation_weapon_drop_event_data const *data = (s_simulation_weapon_drop_event_data const *)payload;
     packet->write_integer("unit-weapon-set-index", data->unit_weapon_set_index, 1);
@@ -1907,7 +1907,7 @@ void c_simulation_weapon_drop_event_definition::event_payload_encode(long payloa
 
 // @address 0x4508b8 ?event_payload_decode@c_simulation_weapon_drop_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
 bool c_simulation_weapon_drop_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet,
-    bool quantize)
+    bool decode_for_network)
 {
     s_simulation_weapon_drop_event_data *data = (s_simulation_weapon_drop_event_data *)payload;
     data->unit_weapon_set_index = packet->read_integer("unit-weapon-set-index", 1);
@@ -1951,28 +1951,28 @@ bool c_simulation_weapon_effect_event_definition::reference_delays_entity_deleti
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_weapon_effect_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_weapon_effect_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_weapon_effect_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_weapon_effect_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x4512d8 ?write_description_to_string@c_simulation_weapon_effect_event_definition@@UAAXPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@MJPAD@Z
 void c_simulation_weapon_effect_event_definition::write_description_to_string(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance, long buffer_size, char *buffer)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance, long buffer_length, char *buffer)
 {
-    csnzprintf(buffer, buffer_size, "weapon-effect : relevance=%5.3f", calculate_relevance(event, telemetry, relevance));
+    csnzprintf(buffer, buffer_length, "weapon-effect : relevance=%5.3f", calculate_relevance(event, telemetry_data, zero_relevance_distance));
 }
 
 // @address 0x44e9e8 ?gather_requirements_data@c_simulation_weapon_effect_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_weapon_effect_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;
@@ -2014,28 +2014,28 @@ bool c_simulation_weapon_empty_click_event_definition::reference_delays_entity_d
 
 // @address 0x55a910 ?event_can_be_transmitted@c_simulation_weapon_empty_click_event_definition@@UAA_NPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_weapon_empty_click_event_definition::event_can_be_transmitted(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x476a90 ?minimum_required_bits@c_simulation_weapon_empty_click_event_definition@@UAAJPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_weapon_empty_click_event_definition::minimum_required_bits(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 15;
 }
 
 // @address 0x450698 ?calculate_relevance@c_simulation_weapon_empty_click_event_definition@@UAAMPBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@M@Z
 float c_simulation_weapon_empty_click_event_definition::calculate_relevance(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry, float relevance)
+    const s_simulation_view_telemetry_data *telemetry_data, float zero_relevance_distance)
 {
-    return simulation_calculate_event_relevance(this, event, relevance, telemetry, 0);
+    return simulation_calculate_event_relevance(this, event, zero_relevance_distance, telemetry_data, 0);
 }
 
 // @address 0x44ea08 ?gather_requirements_data@c_simulation_weapon_empty_click_event_definition@@UAA?AUs_simulation_event_requirements@@PBVc_replication_outgoing_event@@PBUs_simulation_view_telemetry_data@@@Z
 s_simulation_event_requirements c_simulation_weapon_empty_click_event_definition::gather_requirements_data(const c_replication_outgoing_event *event,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     s_simulation_event_requirements requirements;
     requirements.reference_count = 1;

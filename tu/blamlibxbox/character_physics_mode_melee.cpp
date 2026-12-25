@@ -144,13 +144,13 @@ static __forceinline long character_physics_mode_melee_minimum_long(long a, long
 }
 
 // @address 0x30ae50 character_physics_mode_melee_datum_calculate_time_estimate
-extern "C" float character_physics_mode_melee_datum_calculate_time_estimate(s_rate_input *input, float value)
+extern "C" float character_physics_mode_melee_datum_calculate_time_estimate(s_rate_input *input, float target_distance)
 {
     float limit = input->maximum;
-    if (limit != 0.0f && value > limit)
-        value = limit;
+    if (limit != 0.0f && target_distance > limit)
+        target_distance = limit;
     unsigned long flags = input->flags;
-    float rate = character_physics_mode_melee_compute_rate(value, input->count, flags & 1, (flags >> 1) & 1, 0);
+    float rate = character_physics_mode_melee_compute_rate(target_distance, input->count, flags & 1, (flags >> 1) & 1, 0);
     float offset = rate * 4.0f;
     offset *= 0.5f;
     float three_times = rate * 3.0f;
@@ -159,7 +159,7 @@ extern "C" float character_physics_mode_melee_datum_calculate_time_estimate(s_ra
     float result = 6.0f;
     if (rate >= 0.001f)
     {
-        float estimate = (value - (adjustment + offset)) / rate + result;
+        float estimate = (target_distance - (adjustment + offset)) / rate + result;
         result = character_physics_mode_melee_maximum_real(estimate, 0.0001f);
     }
     return result;
@@ -192,28 +192,28 @@ static __forceinline s_melee_velocity_component character_physics_mode_melee_fir
 // @address 0x30abe0 character_physics_mode_melee_datum_calculate_target
 extern "C" void character_physics_mode_melee_datum_calculate_target(
     s_rate_input *input,
-    const real_point3d *target,
-    const real_vector3d *forward,
-    float time_step,
     const real_point3d *position,
-    const real_vector3d *velocity,
-    float duration,
-    real_point3d * out_position,
+    const real_vector3d *aiming,
+    float physics_radius,
+    const real_point3d *target_biped_position,
+    const real_vector3d *target_biped_velocity,
+    float target_biped_physics_radius,
+    real_point3d * out_target_position,
     // match: 0x30abe0: pointer __restrict qualifier prevents alias reload
-    real_vector3d *__restrict out_direction,
+    real_vector3d *__restrict out_target_vector,
     // match: 0x30abe0: pointer __restrict qualifier prevents alias reload
-    float *__restrict out_speed,
+    float *__restrict out_target_distance,
     // match: 0x30abe0: pointer __restrict qualifier prevents alias reload
-    float *__restrict out_rate,
+    float *__restrict out_time_estimate,
     bool * out_limited_travel)
 {
     bool limited_travel = false;
     const float zero = k_melee_prediction_zero;
     float scale = zero;
     real_vector3d offset;
-    offset.i = position->x - target->x;
-    offset.j = position->y - target->y;
-    offset.k = position->z - target->z;
+    offset.i = target_biped_position->x - position->x;
+    offset.j = target_biped_position->y - position->y;
+    offset.k = target_biped_position->z - position->z;
 
     float distance = character_physics_mode_melee_magnitude3d_yzx(&offset);
     float length;
@@ -229,7 +229,7 @@ extern "C" void character_physics_mode_melee_datum_calculate_target(
         bool lead_flag = ((input->flags >> 1) & 1) != 0;
         if (lead_flag && !(input->flags & 1))
             lead = tenth;
-        lead = duration - lead;
+        lead = target_biped_physics_radius - lead;
         if (lead < zero)
             lead = zero;
         length = distance - (lead + margin);
@@ -249,10 +249,10 @@ extern "C" void character_physics_mode_melee_datum_calculate_target(
     float capped_rate = rate > k_melee_prediction_maximum_rate ? k_melee_prediction_maximum_rate : rate;
 
     real_vector3d predicted;
-    predicted.i = character_physics_mode_melee_first_velocity_component(velocity).value * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
+    predicted.i = character_physics_mode_melee_first_velocity_component(target_biped_velocity).value * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
     float inverse = zero;
-    predicted.j = velocity->j * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
-    predicted.k = velocity->k * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
+    predicted.j = target_biped_velocity->j * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
+    predicted.k = target_biped_velocity->k * (TLS_GAME_TIME_GLOBALS->tick_length * capped_rate);
     float predicted_squared = predicted.j * predicted.j + predicted.k * predicted.k + predicted.i * predicted.i;
     if (predicted_squared > 0.25f)
     {
@@ -284,24 +284,24 @@ extern "C" void character_physics_mode_melee_datum_calculate_target(
     }
 
     real_point3d impact;
-    impact.x = target->x + direction.i;
-    impact.y = target->y + direction.j;
-    impact.z = target->z + direction.k;
+    impact.x = position->x + direction.i;
+    impact.y = position->y + direction.j;
+    impact.z = position->z + direction.k;
 
     float normalized = normalize3d(&direction);
     real_vector3d result_direction;
     if (normalized == zero)
-        result_direction = *forward;
+        result_direction = *aiming;
     else
     {
         result_direction.words[2] = direction.words[2];
         result_direction.words[1] = direction.words[1];
         result_direction.words[0] = direction.words[0];
     }
-    *out_position = impact;
-    *out_speed = speed;
-    *out_direction = result_direction;
-    *out_rate = speed_rate;
+    *out_target_position = impact;
+    *out_target_distance = speed;
+    *out_target_vector = result_direction;
+    *out_time_estimate = speed_rate;
     *out_limited_travel = limited_travel;
 }
 
@@ -345,28 +345,28 @@ static __forceinline float melee_update_stopping_distance(float rate, float zero
 
 
 // @address 0x30af28 ?update_internal@c_character_physics_mode_melee_datum@@AAAXPAUs_character_physics_update_output_datum@@MM_NPBTreal_vector3d@@PBTreal_point3d@@223@Z
-void c_character_physics_mode_melee_datum::update_internal(s_character_physics_update_output_datum *physics_output, float time_step,
-    float duration, bool enabled, const real_vector3d *velocity, const real_point3d *position, const real_vector3d *forward,
-    const real_vector3d *target_velocity, const real_point3d *target)
+void c_character_physics_mode_melee_datum::update_internal(s_character_physics_update_output_datum *physics_output, float physics_radius,
+    float target_physics_radius, bool has_target, const real_vector3d *target_velocity, const real_point3d *target_position, const real_vector3d *aiming,
+    const real_vector3d *velocity, const real_point3d *position)
 {
-    physics_output->new_velocity = *target_velocity;
+    physics_output->new_velocity = *velocity;
     const float zero = 0.0f;
-    if (enabled)
+    if (has_target)
     {
         real_point3d new_target;
         real_vector3d new_direction;
         float distance;
         float predicted_ticks;
         bool limited_travel;
-        character_physics_mode_melee_datum_calculate_target((s_rate_input *)this, target, forward, time_step, position, velocity, duration,
+        character_physics_mode_melee_datum_calculate_target((s_rate_input *)this, position, aiming, physics_radius, target_position, target_velocity, target_physics_radius,
             &new_target, &new_direction, &distance, &predicted_ticks, &limited_travel);
         if (!m_flags.test(_has_target_bit))
         {
             m_flags.set(_limited_travel_bit, limited_travel);
-            m_initial_target_velocity_dot_vector = melee_update_dot(velocity, &new_direction);
+            m_initial_target_velocity_dot_vector = melee_update_dot(target_velocity, &new_direction);
             m_target_position = new_target;
             m_target_vector = new_direction;
-            m_target_velocity = *velocity;
+            m_target_velocity = *target_velocity;
             m_target_distance = distance;
             m_time_to_target = 0;
             m_counter = 0;
@@ -395,7 +395,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                     &physics_output->new_velocity, &new_direction, speed, &physics_output->new_velocity);
                 m_target_position = new_target;
                 m_target_vector = new_direction;
-                m_target_velocity = *velocity;
+                m_target_velocity = *target_velocity;
                 m_target_distance = distance;
                 if (!m_flags.test(_started_decelerating_bit))
                 {

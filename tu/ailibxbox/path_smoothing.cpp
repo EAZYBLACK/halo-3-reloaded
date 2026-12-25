@@ -36,8 +36,8 @@ static __forceinline float path_smoothing_normalize2d(real_vector2d *v)
 }
 
 // @address 0x12eea8 ?find_turning_point@@YA_NFPBTreal_point3d@@MJ_NF11PAT1@@Z
-bool find_turning_point(short structure_bsp_index, const real_point3d *point, float radius, long link_index, bool clockwise,
-    short projection, bool sign, bool unused, real_point3d *turning_point)
+bool find_turning_point(short structure_bsp_index, const real_point3d *point, float radius, long starting_link_index, bool clockwise,
+    short projection_axis, bool projection_sign, bool ignore_broken_surfaces, real_point3d *turning_point)
 {
     pathfinding_data *data = pathfinding_data_get(structure_bsp_index);
     long blocked_sector = NONE;
@@ -46,9 +46,9 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
     short iterations = 0;
     long last_vertex = NONE;
     long previous_vertex = NONE;
-    bool allow_flagged = !(projection == 2 && sign);
+    bool allow_flagged = !(projection_axis == 2 && projection_sign);
     bool valid = true;
-    long current_link_index = link_index;
+    long current_link_index = starting_link_index;
     while (valid)
     {
         sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, current_link_index, sector_link);
@@ -85,8 +85,8 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
         else
         {
             real_point2d p0, p1;
-            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex0, real_point3d), projection, sign, &p0);
-            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex1, real_point3d), projection, sign, &p1);
+            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex0, real_point3d), projection_axis, projection_sign, &p0);
+            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex1, real_point3d), projection_axis, projection_sign, &p1);
             real_vector2d edge;
             vector_from_points2d(&p0, &p1, &edge);
             real_vector2d normal;
@@ -121,8 +121,8 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
         if (vertex_index == target_vertex)
         {
             const real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex_index, real_point3d);
-            set_real_point3d(turning_point, vertex->n[global_projection3d_mappings[projection][sign][0]],
-                vertex->n[global_projection3d_mappings[projection][sign][1]], vertex->n[global_projection3d_mappings[projection][sign][2]]);
+            set_real_point3d(turning_point, vertex->n[global_projection3d_mappings[projection_axis][projection_sign][0]],
+                vertex->n[global_projection3d_mappings[projection_axis][projection_sign][1]], vertex->n[global_projection3d_mappings[projection_axis][projection_sign][2]]);
             return true;
         }
         if (vertex_index == previous_vertex)
@@ -244,39 +244,39 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
 }
 
 // @address 0x12f7a0 ?find_avoidance_point@@YAXPBTreal_point3d@@00M_NF1PAT1@@Z
-void find_avoidance_point(union real_point3d const *a, union real_point3d const *center, union real_point3d const *b, float radius,
-    bool left, short index, bool flag, union real_point3d *out)
+void find_avoidance_point(union real_point3d const *start_point, union real_point3d const *turning_point, union real_point3d const *point_i_was_trying_to_get_to, float radius,
+    bool clockwise, short projection_axis, bool projection_sign, union real_point3d *avoidance_point)
 {
     radius += 0.05f;
-    *out = *center;
+    *avoidance_point = *turning_point;
     real_point2d tangents[2];
-    find_tangent_point(&a->xy, &center->xy, radius, left, &tangents[0]);
-    find_tangent_point(&b->xy, &center->xy, radius, !left, &tangents[1]);
+    find_tangent_point(&start_point->xy, &turning_point->xy, radius, clockwise, &tangents[0]);
+    find_tangent_point(&point_i_was_trying_to_get_to->xy, &turning_point->xy, radius, !clockwise, &tangents[1]);
     float distance = radius;
     bool success = false;
     real_vector2d directions[2];
-    vector_from_points2d(&center->xy, &tangents[0], &directions[0]);
-    vector_from_points2d(&center->xy, &tangents[1], &directions[1]);
+    vector_from_points2d(&turning_point->xy, &tangents[0], &directions[0]);
+    vector_from_points2d(&turning_point->xy, &tangents[1], &directions[1]);
     float cross = cross_product2d(&directions[0], &directions[1]);
     if (!(fabsf(cross - 0.0f) < 0.0001f))
     {
         float radius_squared = radius * radius;
         cross = radius_squared / cross;
         set_real_point2d(
-            &out->xy, center->x - cross * (directions[0].j - directions[1].j), center->y + cross * (directions[0].i - directions[1].i));
+            &avoidance_point->xy, turning_point->x - cross * (directions[0].j - directions[1].j), turning_point->y + cross * (directions[0].i - directions[1].i));
         success = true;
     }
-    if (!success || distance_squared2d(&center->xy, &out->xy) > (radius * radius) * 4.0f)
+    if (!success || distance_squared2d(&turning_point->xy, &avoidance_point->xy) > (radius * radius) * 4.0f)
     {
         real_vector2d direction;
-        vector_from_points2d(&a->xy, &tangents[0], &direction);
+        vector_from_points2d(&start_point->xy, &tangents[0], &direction);
         if (path_smoothing_normalize2d(&direction) == 0.0f)
             direction = *global_left2d;
-        point_from_line2d(&tangents[0], &direction, distance, &out->xy);
+        point_from_line2d(&tangents[0], &direction, distance, &avoidance_point->xy);
     }
 }
 // @address 0x58f6f8 ?find_tangent_point@@YAXPBTreal_point2d@@0M_NPAT1@@Z
-void find_tangent_point(const real_point2d *point, const real_point2d *center, float radius, bool left, real_point2d *tangent)
+void find_tangent_point(const real_point2d *point, const real_point2d *center, float radius, bool clockwise, real_point2d *tangent_point)
 {
     const float zero = 0.0f;
     float center_x = center->x;
@@ -294,7 +294,7 @@ void find_tangent_point(const real_point2d *point, const real_point2d *center, f
         real_vector2d directions[2];
         vector_from_points2d(point, &candidates[0], &directions[0]);
         vector_from_points2d(point, &candidates[1], &directions[1]);
-        *tangent = candidates[(cross_product2d(&directions[0], &directions[1]) > zero) != left];
+        *tangent_point = candidates[(cross_product2d(&directions[0], &directions[1]) > zero) != clockwise];
     }
     else
     {
@@ -303,19 +303,19 @@ void find_tangent_point(const real_point2d *point, const real_point2d *center, f
         float (*normalize)(real_vector2d *) = normalize2d;
         if (normalize(&direction) == zero)
             direction = *global_left2d;
-        tangent->x = center_x + direction.i * radius;
-        tangent->y = center->y + direction.j * radius;
+        tangent_point->x = center_x + direction.i * radius;
+        tangent_point->y = center->y + direction.j * radius;
     }
 }
 
 static const float k_path_smoothing_two_pi = 6.2831855f;
 
 // @address 0x58f878 ?choose_turning_point@@YA_NPBTreal_point3d@@0000@Z
-bool choose_turning_point(const real_point3d *start, const real_point3d *left, const real_point3d *right, const real_point3d *middle, const real_point3d *end)
+bool choose_turning_point(const real_point3d *start_point3d, const real_point3d *clockwise_turning_point3d, const real_point3d *counterclockwise_turning_point3d, const real_point3d *unobstructed_path_point3d, const real_point3d *obstructed_path_point3d)
 {
     bool result;
     real_vector2d path;
-    vector_from_points2d(&middle->xy, &end->xy, &path);
+    vector_from_points2d(&unobstructed_path_point3d->xy, &obstructed_path_point3d->xy, &path);
     if (path_smoothing_normalize2d(&path) <= 0.0f)
     {
         result = true;
@@ -324,8 +324,8 @@ bool choose_turning_point(const real_point3d *start, const real_point3d *left, c
     {
         real_vector2d perpendicular = { -path.j, path.i };
         real_vector2d left_middle, right_middle;
-        normalize2d(vector_from_points2d(&left->xy, &middle->xy, &left_middle));
-        normalize2d(vector_from_points2d(&right->xy, &middle->xy, &right_middle));
+        normalize2d(vector_from_points2d(&clockwise_turning_point3d->xy, &unobstructed_path_point3d->xy, &left_middle));
+        normalize2d(vector_from_points2d(&counterclockwise_turning_point3d->xy, &unobstructed_path_point3d->xy, &right_middle));
         float right_dot = dot_product2d(&right_middle, &perpendicular);
         float left_dot = dot_product2d(&left_middle, &perpendicular);
         if (fabs(right_dot) < 0.001)
@@ -335,10 +335,10 @@ bool choose_turning_point(const real_point3d *start, const real_point3d *left, c
         if (right_dot * left_dot >= 0.0f)
         {
             real_vector2d left_start, right_start, left_end, right_end;
-            normalize2d(vector_from_points2d(&left->xy, &start->xy, &left_start));
-            normalize2d(vector_from_points2d(&right->xy, &start->xy, &right_start));
-            normalize2d(vector_from_points2d(&left->xy, &end->xy, &left_end));
-            normalize2d(vector_from_points2d(&right->xy, &end->xy, &right_end));
+            normalize2d(vector_from_points2d(&clockwise_turning_point3d->xy, &start_point3d->xy, &left_start));
+            normalize2d(vector_from_points2d(&counterclockwise_turning_point3d->xy, &start_point3d->xy, &right_start));
+            normalize2d(vector_from_points2d(&clockwise_turning_point3d->xy, &obstructed_path_point3d->xy, &left_end));
+            normalize2d(vector_from_points2d(&counterclockwise_turning_point3d->xy, &obstructed_path_point3d->xy, &right_end));
             float left_start_angle = signed_angle_between_vectors2d(&left_start, &left_middle);
             float left_end_angle = signed_angle_between_vectors2d(&left_middle, &left_end);
             float right_start_angle = signed_angle_between_vectors2d(&right_start, &right_middle);
@@ -353,8 +353,8 @@ bool choose_turning_point(const real_point3d *start, const real_point3d *left, c
         }
         else
         {
-            float left_distance = distance2d(&start->xy, &left->xy) + distance2d(&end->xy, &left->xy);
-            float right_distance = distance2d(&start->xy, &right->xy) + distance2d(&end->xy, &right->xy);
+            float left_distance = distance2d(&start_point3d->xy, &clockwise_turning_point3d->xy) + distance2d(&obstructed_path_point3d->xy, &clockwise_turning_point3d->xy);
+            float right_distance = distance2d(&start_point3d->xy, &counterclockwise_turning_point3d->xy) + distance2d(&obstructed_path_point3d->xy, &counterclockwise_turning_point3d->xy);
             result = left_distance < right_distance;
         }
     }

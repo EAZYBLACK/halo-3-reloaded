@@ -152,12 +152,12 @@ void c_network_session::change_local_state_host_established()
     change_local_state_inline(this, _network_session_state_host_established, 0, 0);
 }
 
-void c_network_session::change_local_state_host_handoff(long peer_index, bool leaving, bool option1, bool option2)
+void c_network_session::change_local_state_host_handoff(long target_peer, bool host_leaving, bool force_selection_for_game, bool random_host_selection)
 {
     for (long peer = (&m_session_membership)->get_first_peer(); peer != -1; ) {
         long next_peer = (&m_session_membership)->get_next_peer(peer);
         if (m_session_membership.m_local_peer_index != peer && m_session_membership.m_shared_network_membership.host_peer_index != peer &&
-            m_session_membership.is_peer_valid(peer) && m_session_membership.m_shared_network_membership.peers[peer].connection_state != 8)
+            m_session_membership.is_peer_valid(peer) && m_session_membership.m_shared_network_membership.peers[peer].peer_connection_state != 8)
             m_session_membership.remove_peer(peer);
         peer = next_peer;
     }
@@ -171,23 +171,23 @@ void c_network_session::change_local_state_host_handoff(long peer_index, bool le
             game_globals_storage *globals = tls_game_globals();
             bool in_progress = false;
             if (globals && globals->game_in_progress && !globals->initializing && globals->map_active) in_progress = true;
-            if (in_progress && globals->options.game_mode == 3 && !option1) handoff_mode = 0;
+            if (in_progress && globals->options.game_mode == 3 && !force_selection_for_game) handoff_mode = 0;
             else if (mode == 0 || mode == 4) handoff_mode = 3;
             else handoff_mode = 2;
         }
         s_local_state_data_host_handoff state;
         memset(&state, 0, sizeof(state));
-        state.host_leaving = leaving;
+        state.host_leaving = host_leaving;
         state.handoff_peer_index = -1;
         state.handoff_selection_timestamp = network_session_state_time_get();
-        state.handoff_force_selection_for_game = option1;
-        state.handoff_use_random_selection = option2;
+        state.handoff_force_selection_for_game = force_selection_for_game;
+        state.handoff_use_random_selection = random_host_selection;
         state.host_preference = handoff_mode;
-        if (peer_index != -1) state.handoff_eligible_peer_mask = 1 << peer_index;
+        if (target_peer != -1) state.handoff_eligible_peer_mask = 1 << target_peer;
         else state.handoff_eligible_peer_mask = m_session_membership.get_peer_valid_mask();
-        if (leaving) state.handoff_eligible_peer_mask &= ~(1 << m_session_membership.m_local_peer_index);
+        if (host_leaving) state.handoff_eligible_peer_mask &= ~(1 << m_session_membership.m_local_peer_index);
         change_local_state_inline(this, _network_session_state_host_handoff, sizeof(state), &state);
-    } else if (leaving) {
+    } else if (host_leaving) {
         initiate_leave_protocol(true);
     }
 }
@@ -200,33 +200,33 @@ extern "C" {
 struct s_network_configuration;
 
 // @address 0x43ad30 ?change_local_state_peer_joining@c_network_session@@AAAXJPBUs_transport_secure_address@@PBUtransport_address@@_N_KPBUs_network_session_join_request@@@Z
-void c_network_session::change_local_state_peer_joining(long channel, const s_transport_secure_address *address,
-    const transport_address *usable_address, bool use_join_nonce, unsigned __int64 join_nonce,
-    const s_network_session_join_request *request)
+void c_network_session::change_local_state_peer_joining(long observer_channel_index, const s_transport_secure_address *join_address,
+    const transport_address *join_usable_address, bool connect_not_join, unsigned __int64 join_nonce,
+    const s_network_session_join_request *join_request)
 {
     s_local_state_data_peer_joining state;
     memset(&state, 0, sizeof(state));
-    state.observer_channel_index = channel;
-    state.join_remote_address = *address;
-    state.join_usable_address = *usable_address;
+    state.observer_channel_index = observer_channel_index;
+    state.join_remote_address = *join_address;
+    state.join_usable_address = *join_usable_address;
     state.join_initiated_timestamp = network_session_state_time_get();
     state.join_ping_from_host_timestamp = -1;
     state.join_secure_connection_timestamp = 0;
-    state.use_join_nonce = use_join_nonce;
+    state.connect_not_join = connect_not_join;
     state.join_nonce = join_nonce;
-    state.join_request = *request;
+    state.join_request = *join_request;
     reset_connection_state();
-    if (transport_secure_address_compare(address, &g_transport_security_globals.secure_address))
+    if (transport_secure_address_compare(join_address, &g_transport_security_globals.secure_address))
     {
-        if (channel != -1)
-            m_observer->m_channel_observers[channel].owner_flags &= ~(1 << m_session_index);
+        if (observer_channel_index != -1)
+            m_observer->m_channel_observers[observer_channel_index].owner_flags &= ~(1 << m_session_index);
         m_join_refuse_reason = _network_join_refuse_reason_tried_to_join_self;
         disconnect();
     }
     else
     {
         m_session_membership.reset_membership();
-        m_session_membership.add_peer(0, _network_session_peer_state_established, 0, address, 0, 0);
+        m_session_membership.add_peer(0, _network_session_peer_state_established, 0, join_address, 0, 0);
         m_session_membership.m_shared_network_membership.host_peer_index = 0;
         m_session_membership.add_peer(1, _network_session_peer_state_established, transport_local_machine_nonce_get(),
             &g_transport_security_globals.secure_address, 0, 0);
@@ -243,7 +243,7 @@ void c_network_session::change_local_state_peer_join_abort()
     state.join_remote_address = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_remote_address;
     state.join_usable_address = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_usable_address;
     state.joining_local_address = g_transport_security_globals.secure_address;
-    if (((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->use_join_nonce)
+    if (((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->connect_not_join)
         state.join_nonce = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_nonce;
     else
         state.join_nonce = ((s_local_state_data_peer_joining *)((char *)&m_local_state_data))->join_request.join_nonce;
@@ -299,7 +299,7 @@ void c_network_session::idle_peer_creating()
     if (error) disconnect();
 }
 static __forceinline bool peer_joined_state(const c_network_session_membership *m_session_membership, long index) {
-    return m_session_membership->m_shared_network_membership.peers[index].connection_state >= 6;
+    return m_session_membership->m_shared_network_membership.peers[index].peer_connection_state >= 6;
 }
 void c_network_session::idle_peer_joining()
 {
@@ -351,7 +351,7 @@ void c_network_session::idle_peer_joining()
 
 // @address 0x43b538 ?change_local_state_host_reestablish@c_network_session@@AAAX_NJ@Z
 
-void c_network_session::change_local_state_host_reestablish(bool use_election, long reestablishment_mode)
+void c_network_session::change_local_state_host_reestablish(bool handoff_upon_establishment, long optional_peer_mask)
 {
     long original_host_peer_index = m_session_membership.m_shared_network_membership.host_peer_index;
     bool set_default_parameters = false;
@@ -370,10 +370,10 @@ void c_network_session::change_local_state_host_reestablish(bool use_election, l
     state.reestablish_state = 1;
     state.reestablish_host_leaving = false;
     state.reestablish_timestamp = network_session_state_time_get();
-    state.reestablish_optional_peer_mask = reestablishment_mode;
+    state.reestablish_optional_peer_mask = optional_peer_mask;
     state.reestablish_sent_peer_flags = 1 << m_session_membership.m_local_peer_index;
     state.reestablish_acknowledged_peer_flags = 1 << m_session_membership.m_local_peer_index;
-    state.reestablish_handoff_upon_establishment = use_election;
+    state.reestablish_handoff_upon_establishment = handoff_upon_establishment;
     state.reestablish_original_host_peer_index = original_host_peer_index;
     change_local_state_inline(this, _network_session_state_host_reestablish, sizeof(state), &state);
     if (set_default_parameters)
@@ -383,7 +383,7 @@ void c_network_session::change_local_state_host_reestablish(bool use_election, l
     {
         if (peer_index != m_session_membership.m_local_peer_index) {
             m_session_membership.set_peer_connection_state(peer_index, _network_session_peer_state_rejoining);
-            m_session_membership.m_shared_network_membership.peers[peer_index].join_start_time = network_session_state_time_get();
+            m_session_membership.m_shared_network_membership.peers[peer_index].creation_timestamp = network_session_state_time_get();
         }
     }
     reset_local_host_state(true);
@@ -525,11 +525,11 @@ static __forceinline void network_session_state_start_host_migration(long index)
     s_online_managed_session *session = &online_session_manager_globals.sessions[index];
     if ((bool)(_rotl(session->flags, 26) & 1))
         managed_session_cancel_new_host(index);
-    session->host_migration_requires_new_key = true;
-    session->previous_host = (bool)((session->desired.flags.m_storage >> 0) & 1);
+    session->we_are_the_new_host = true;
+    session->we_were_the_host = (bool)((session->desired.flags.m_storage >> 0) & 1);
     operation_flag_set(session->pending_operations, 4, true);
     session_flag_set(session->flags, 2, false);
-    session->modification_time = 0;
+    session->time_of_last_failure = 0;
     session_flag_set(session->flags, 6, true);
 }
 
@@ -580,7 +580,7 @@ void c_network_session::idle_host_reestablish()
         bool use_election = state->reestablish_handoff_upon_establishment;
         m_speculative_host_migration_disallow_mask = 0;
         unsigned long now = network_session_state_time_get();
-        m_last_host_migration_time = now;
+        m_time_of_last_speculative_host_migration = now;
         managed_session_use_new_host(m_managed_session_index);
         managed_session_commit_new_host(m_managed_session_index);
         m_observer->observer_clear_security_flags();
@@ -722,7 +722,7 @@ void c_network_session::idle_observer_state(void)
             else if ((this)->leaving_session()) connect = false;
             else if (this->m_session_membership.m_shared_network_membership.update_number == -1) connect = false;
             else if (!this->established() && this->m_local_state != 2) connect = true;
-            else connect = this->m_session_membership.m_shared_network_membership.peers[peer].connection_state == 8;
+            else connect = this->m_session_membership.m_shared_network_membership.peers[peer].peer_connection_state == 8;
             if (connect && this->m_observer->m_channel_observers[channel].state != 1)
                 this
                     ->m_observer->observer_channel_initiate_connection(

@@ -22,16 +22,16 @@ public:
   float m_exposure_buffer[60];
   long m_buffer_index;
 public:
-  void set_exposure(float exposure)
+  void set_exposure(float initial_exposure)
   {
 #ifdef HALO3_64BIT
       this->last_update_interval = ~0ul;
 #else
       this->m_exposure_velocity = 0.0f;
 #endif
-      this->m_exposure = exposure;
+      this->m_exposure = initial_exposure;
       float *history = this->m_exposure_buffer;
-      history[0] = exposure;
+      history[0] = initial_exposure;
       _blkmov(history + 1, history, 236);
   }
 
@@ -69,8 +69,8 @@ public:
     void set(const c_camera_fx_settings *settings);
 
     const c_camera_fx_settings::s_real_exposure_parameter *update(
-        const c_camera_fx_settings *base, const structure_camera_fx_palette_entry *palette,
-        const c_camera_fx_settings *scenario_settings, const c_camera_fx_settings *game_settings, float value);
+        const c_camera_fx_settings *script_settings, const structure_camera_fx_palette_entry *cluster_palette_entry,
+        const c_camera_fx_settings *scenario_settings, const c_camera_fx_settings *default_settings, float exposure_boost);
 };
 
 #endif // RENDER_CAMERA_FX_VALUES_H

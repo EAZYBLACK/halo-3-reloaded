@@ -150,44 +150,44 @@ static __forceinline bool game_statborg_game_has_teams()
 {
  return current_game_engine_entry() != 0 && (tls_game_engine_globals()->flags & 8) != 0;
 }
-void c_game_statborg::build_statborg_update(unsigned long *mask, long size, void *out)
+void c_game_statborg::build_statborg_update(unsigned long *update_mask, long state_data_size, void *state_data)
 {
  unsigned long changed = 0;
  for (unsigned long player = 0; player < 16; player++) {
   unsigned long bit = 1 << player;
-  if (*mask & bit) {
-   bool different = memcmp(m_player_stats[player], ((s_statborg_update *)out)->player_data[player].values,
-                        sizeof(((s_statborg_update *)out)->player_data[player].values)) != 0
-    || (unsigned char)players[player].round_locked != ((s_statborg_update *)out)->player_data[player].flag;
+  if (*update_mask & bit) {
+   bool different = memcmp(m_player_stats[player], ((s_statborg_update *)state_data)->player_data[player].values,
+                        sizeof(((s_statborg_update *)state_data)->player_data[player].values)) != 0
+    || (unsigned char)players[player].round_locked != ((s_statborg_update *)state_data)->player_data[player].flag;
    if (different) {
-    memcpy(((s_statborg_update *)out)->player_data[player].values, m_player_stats[player], sizeof(((s_statborg_update *)out)->player_data[player].values));
-    ((s_statborg_update *)out)->player_data[player].flag = (unsigned char)players[player].round_locked;
+    memcpy(((s_statborg_update *)state_data)->player_data[player].values, m_player_stats[player], sizeof(((s_statborg_update *)state_data)->player_data[player].values));
+    ((s_statborg_update *)state_data)->player_data[player].flag = (unsigned char)players[player].round_locked;
    }
    if (different) changed |= bit; else changed &= ~bit;
   }
  }
  if (game_statborg_game_has_teams()) {
   for (long team = 0; team < 8; team++) {
-   if (*mask & (1 << (team + 16))) {
-    bool different = memcmp(m_team_stats[team], ((s_statborg_update *)out)->teams[team].values, sizeof(((s_statborg_update *)out)->teams[team].values)) != 0
-     || (unsigned char)teams[team].round_locked != ((s_statborg_update *)out)->teams[team].flag;
+   if (*update_mask & (1 << (team + 16))) {
+    bool different = memcmp(m_team_stats[team], ((s_statborg_update *)state_data)->teams[team].values, sizeof(((s_statborg_update *)state_data)->teams[team].values)) != 0
+     || (unsigned char)teams[team].round_locked != ((s_statborg_update *)state_data)->teams[team].flag;
     if (different) {
-     memcpy(((s_statborg_update *)out)->teams[team].values, m_team_stats[team], sizeof(((s_statborg_update *)out)->teams[team].values));
-     ((s_statborg_update *)out)->teams[team].flag = (unsigned char)teams[team].round_locked;
+     memcpy(((s_statborg_update *)state_data)->teams[team].values, m_team_stats[team], sizeof(((s_statborg_update *)state_data)->teams[team].values));
+     ((s_statborg_update *)state_data)->teams[team].flag = (unsigned char)teams[team].round_locked;
     }
     if (different) changed |= 1 << (team + 16); else changed &= ~(1 << (team + 16));
    }
   }
  }
- if (*mask & (1 << 24)) {
-  bool different = ((s_statborg_update *)out)->finalized != flag;
-  if (different) ((s_statborg_update *)out)->finalized = flag;
+ if (*update_mask & (1 << 24)) {
+  bool different = ((s_statborg_update *)state_data)->finalized != flag;
+  if (different) ((s_statborg_update *)state_data)->finalized = flag;
   if (different) changed |= 1 << 24; else changed &= ~(1 << 24);
  }
- *mask = changed;
+ *update_mask = changed;
 }
 void c_game_statborg::adjust_player_stat(long player_index, e_statborg_entry statistic,
-    short adjustment, long game_results_statistic, bool adjust_team)
+    short adjustment, long game_results_statistic, bool propagate_to_teams)
 {
     long absolute_player_index = (unsigned short)player_index;
     short &player_stat = m_player_stats[absolute_player_index][statistic];
@@ -195,7 +195,7 @@ void c_game_statborg::adjust_player_stat(long player_index, e_statborg_entry sta
     simulation_action_game_statborg_update(1 << absolute_player_index);
     if (game_results_statistic != -1)
         game_results_statistic_set(absolute_player_index, _game_team_none, (e_game_results_statistic)game_results_statistic, player_stat);
-    if (adjust_team && current_game_engine_entry() && game_engine_has_teams()) {
+    if (propagate_to_teams && current_game_engine_entry() && game_engine_has_teams()) {
         player_datum *player = (player_datum *)datum_try_and_get_absolute(tls_player_data(), absolute_player_index);
         if (player && player->configuration.host.team_index >= 0 && player->configuration.host.team_index < 8)
             adjust_team_stat((e_game_team)player->configuration.host.team_index, statistic, adjustment, game_results_statistic);
@@ -230,16 +230,16 @@ static void check_player_for_tankdropper_achievement(long player_index)
    game_grant_achievement_to_local_player((e_controller_index)controller_index,_achievement_tank_dropper,true);
  }
 }
-void c_game_statborg::record_player_kill(long killer_index, long victim_index, long multikill_time, unsigned char damage_info)
+void c_game_statborg::record_player_kill(long killing_player_index, long dead_player_index, long multiple_kill_cutoff, unsigned char damage_reporting_info)
 {
- long damage_type=damage_info>>2;
- long damage_modifier=damage_info&3;
- player_datum *victim=datum_get((player_datum *)tls_player_data()->data, victim_index);
- player_datum *killer=datum_get((player_datum *)tls_player_data()->data, killer_index);
- long absolute=(unsigned short)killer_index;
- adjust_player_stat(killer_index,_statborg_entry_kills,1,8,true);
+ long damage_type=damage_reporting_info>>2;
+ long damage_modifier=damage_reporting_info&3;
+ player_datum *victim=datum_get((player_datum *)tls_player_data()->data, dead_player_index);
+ player_datum *killer=datum_get((player_datum *)tls_player_data()->data, killing_player_index);
+ long absolute=(unsigned short)killing_player_index;
+ adjust_player_stat(killing_player_index,_statborg_entry_kills,1,8,true);
  game_results_damage_statistic_increment(absolute,0,damage_type,1);
- if((damage_info&3)==1) game_results_damage_statistic_increment(absolute,4,damage_type,1);
+ if((damage_reporting_info&3)==1) game_results_damage_statistic_increment(absolute,4,damage_type,1);
  short current_spree=(short)game_statborg_results_statistic_get_current(absolute,-1,13);
  stats[absolute].killing_spree++;
  if(current_spree<stats[absolute].killing_spree)
@@ -250,7 +250,7 @@ void c_game_statborg::record_player_kill(long killer_index, long victim_index, l
    game_results_statistic_set(-1,(e_game_team)killer->configuration.host.team_index,
       _game_results_statistic_most_kills_in_a_row,stats[absolute].killing_spree);
  }
- if(stats[absolute].last_kill_time>=multikill_time) {
+ if(stats[absolute].last_kill_time>=multiple_kill_cutoff) {
   stats[absolute].multikill_count++;
   if(game_engine_has_teams() && victim->configuration.host.team_index>=0 && victim->configuration.host.team_index<8) {
    if(victim->configuration.host.team_index==stats[absolute].last_team)
@@ -294,7 +294,7 @@ void c_game_statborg::record_player_kill(long killer_index, long victim_index, l
  stats[absolute].last_kill_time=game_time_get();
  for(long i=0;i<2;i++) g_game_engine_score_cache[i].last_ranking_calculation_tick=-1;
  tls_game_engine_globals()->flags|=1;
- check_player_for_tankdropper_achievement(killer_index); // TU2
+ check_player_for_tankdropper_achievement(killing_player_index); // TU2
 }
 static __forceinline void game_statborg_scoring_leaders_make_dirty()
 {
@@ -302,31 +302,31 @@ static __forceinline void game_statborg_scoring_leaders_make_dirty()
  tls_game_engine_globals()->flags|=1;
 }
 // @address 0x2ad7c8 ?record_player_death@c_game_statborg@@AAAXJJ_N0E@Z
-void c_game_statborg::record_player_death(long player_index, long killer_player_index,
-    bool suicide, bool betrayal, unsigned char damage_reporting_info)
+void c_game_statborg::record_player_death(long dead_player_index, long killing_player_index,
+    bool suicide, bool betrayal, unsigned char killer_damage_reporting_info)
 {
  int absolute_killer_index;
- absolute_killer_index = killer_player_index & 65535;
+ absolute_killer_index = killing_player_index & 65535;
  int absolute_player_index;
- absolute_player_index = player_index & 65535;
+ absolute_player_index = dead_player_index & 65535;
  unsigned int damage_type;
- damage_type = (unsigned int)damage_reporting_info >> 2 & 63;
- adjust_player_stat(player_index, _statborg_entry_deaths, 1, 10, true);
+ damage_type = (unsigned int)killer_damage_reporting_info >> 2 & 63;
+ adjust_player_stat(dead_player_index, _statborg_entry_deaths, 1, 10, true);
  game_results_damage_statistic_increment(absolute_player_index, 1, damage_type, 1);
  s_statborg_player *player_stats;
  if (suicide != 0) {
-  adjust_player_stat(player_index, _statborg_entry_suicides, 1, 12, true);
+  adjust_player_stat(dead_player_index, _statborg_entry_suicides, 1, 12, true);
   game_results_damage_statistic_increment(absolute_player_index, 3, damage_type, 1);
- } else if (betrayal != 0 && killer_player_index != -1) {
+ } else if (betrayal != 0 && killing_player_index != -1) {
   if (tls_player_mapping_globals()->player_input_user_mapping[absolute_killer_index] != -1) {
-   game_grief_record_betrayal(killer_player_index);
+   game_grief_record_betrayal(killing_player_index);
   }
-  adjust_player_stat(killer_player_index, _statborg_entry_betrayals, 1, 11, true);
+  adjust_player_stat(killing_player_index, _statborg_entry_betrayals, 1, 11, true);
   game_results_damage_statistic_increment(absolute_killer_index, 2, damage_type, 1);
   player_datum *player = &((player_datum *)tls_player_data()->data)[absolute_player_index];
   if (player->last_betrayer_player_index == -1) {
-   player->last_betrayer_player_index = killer_player_index;
-   ::simulation_action_game_engine_player_update((short)player_index, 1024);
+   player->last_betrayer_player_index = killing_player_index;
+   ::simulation_action_game_engine_player_update((short)dead_player_index, 1024);
   }
  }
  player_stats = &players[absolute_player_index];
@@ -353,10 +353,10 @@ static __forceinline void *apply_game_statborg_current_game_engine()
     return (void *)game_engines[index];
 }
 static __forceinline bool apply_game_has_teams() {return apply_game_statborg_current_game_engine()!=0 && (tls_game_engine_globals()->flags&8)!=0;}
-bool c_game_statborg::apply_statborg_update(unsigned long mask,long size,const void *data) {
- const s_apply_statborg_update *update=(const s_apply_statborg_update *)data;
+bool c_game_statborg::apply_statborg_update(unsigned long update_mask,long state_data_size,const void *state_data) {
+ const s_apply_statborg_update *update=(const s_apply_statborg_update *)state_data;
  for(long i=0;i<16;i++) {
-  if(mask&(1<<i)) {
+  if(update_mask&(1<<i)) {
    long betrayals=update->player_data[i].stats.values[5]-m_player_stats[i][5];
    if(betrayals>0) {
     long player=player_try_and_get_player_index_from_absolute_player_index(i);
@@ -374,13 +374,13 @@ bool c_game_statborg::apply_statborg_update(unsigned long mask,long size,const v
   }
  }
  if(apply_game_has_teams()) {
-  for(long team=0;team<8;team++) if(mask&(1<<(team+16))) {
+  for(long team=0;team<8;team++) if(update_mask&(1<<(team+16))) {
    memcpy(m_team_stats[team],&update->teams[team].stats,sizeof(s_apply_stat_values));
    teams[team].round_locked=update->teams[team].flag;
   }
  }
- if(mask&(1<<24)) flag=update->finalized;
- if(!game_is_authoritative()) m_stats_valid_mask |= mask;
+ if(update_mask&(1<<24)) flag=update->finalized;
+ if(!game_is_authoritative()) m_stats_valid_mask |= update_mask;
  for(long i=0;i<2;i++) g_game_engine_score_cache[i].last_ranking_calculation_tick=-1;
  return true;
 }

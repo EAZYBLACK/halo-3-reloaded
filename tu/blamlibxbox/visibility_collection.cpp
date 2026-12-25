@@ -78,7 +78,7 @@ void c_visible_items::push_marker()
     m_markers[m_marker_count].visibility_region_cluster_bitvector_count = m_items.visiblity_region_cluster_bitvector_count;
 }
 // @address 0x166bb0 ?sphere_is_visible@c_visibility_collection@@IAA_NPBTreal_point3d@@MF_NPA_N22@Z
-bool c_visibility_collection::sphere_is_visible(const real_point3d *center, float radius, short cluster_index, bool unused,
+bool c_visibility_collection::sphere_is_visible(const real_point3d *center, float radius, short region_cluster_index, bool ignore_visibility_volumes,
     // match: 0x166bb0: pointer __restrict qualifier prevents alias reload
     bool *__restrict fully_contained, bool *__restrict lit, bool *__restrict shadow_casting)
 {
@@ -89,7 +89,7 @@ bool c_visibility_collection::sphere_is_visible(const real_point3d *center, floa
     *fully_contained = false;
     if (input->collection_shape == _visibility_collection_shape_projections)
     {
-        result = visibility_region_test_sphere(&input->region, cluster_index, center, radius, fully_contained);
+        result = visibility_region_test_sphere(&input->region, region_cluster_index, center, radius, fully_contained);
     }
     else if (input->collection_shape == _visibility_collection_shape_sphere)
     {
@@ -101,26 +101,26 @@ bool c_visibility_collection::sphere_is_visible(const real_point3d *center, floa
 }
 // @address 0x1649d0 ?prepare_collection_for_build@c_visibility_collection@@IAA?AW4e_collection_shape@@JW4e_collection_type@@PBUvisibility_projection@@JUs_cluster_reference@@JPBTreal_point3d@@MJJ@Z
 e_collection_shape c_visibility_collection::prepare_collection_for_build(long flags, e_collection_type collection_type,
-    const visibility_projection *projections, long projection_count, s_cluster_reference cluster_reference, long unused,
-    const real_point3d *point, float sphere_radius, long option0, long option1)
+    const visibility_projection *projections, long projection_count, s_cluster_reference initial_cluster_reference, long intersection_marker_index,
+    const real_point3d *sphere_center, float sphere_radius, long user_index, long player_window_index)
 {
-    this->m_input->cluster_reference = cluster_reference;
+    this->m_input->cluster_reference = initial_cluster_reference;
     this->m_input->collection_type = collection_type;
-    this->m_input->user_index = option0;
+    this->m_input->user_index = user_index;
     long marker_index = c_visible_items::get_marker_index();
-    this->m_input->player_window_index = option1;
+    this->m_input->player_window_index = player_window_index;
     this->m_input->flags = flags;
     this->m_input->projection_count = (short)projection_count;
-    this->m_input->sphere_center = *point;
+    this->m_input->sphere_center = *sphere_center;
     this->m_input->sphere_radius = sphere_radius;
     this->m_input->visible_items_marker_index = marker_index;
     if (projections != this->m_input->region.projections)
         memcpy(this->m_input->region.projections, projections, projection_count * sizeof(visibility_projection));
     this->m_input->region.projection_count = (short)projection_count;
-    if ((unsigned char)cluster_reference.bsp_index == 255)
+    if ((unsigned char)initial_cluster_reference.bsp_index == 255)
     {
         s_location location;
-        scenario_location_from_point(&location, point);
+        scenario_location_from_point(&location, sphere_center);
         this->m_input->cluster_reference = location.cluster_reference;
     }
     if (this->m_input->collection_type == 0 && (this->m_input->flags & 64))
@@ -132,12 +132,12 @@ e_collection_shape c_visibility_collection::prepare_collection_for_build(long fl
     return (e_collection_shape)this->m_input->collection_shape;
 }
 // @address 0x167af8 ?get_part_bitvector_space@c_visibility_collection@@SAPAKJ@Z
-unsigned long *c_visibility_collection::get_part_bitvector_space(long bit_count)
+unsigned long *c_visibility_collection::get_part_bitvector_space(long subpart_count)
 {
     unsigned long *result = 0;
-    if (bit_count > 0)
+    if (subpart_count > 0)
     {
-        long word_count = (bit_count + 31) >> 5;
+        long word_count = (subpart_count + 31) >> 5;
         result = (unsigned long *)c_visible_items::m_items.visible_subpart_bitvector;
         long used = c_visible_items::m_items.visible_subpart_bitvector_count;
         if (used + word_count < 512)
@@ -192,10 +192,10 @@ void visibility_collection_dispose()
 {
 }
 // @address 0x2339c0 ?compare_region_cluster_indices@@YA_NJJPBUs_visibility_region@@@Z
-static bool compare_region_cluster_indices(long index1,long index2,const s_visibility_region *region)
+static bool compare_region_cluster_indices(long cluster_a_index,long cluster_b_index,const s_visibility_region *region)
 {
-    const visibility_cluster *cluster1=&region->clusters[index1];
-    const visibility_cluster *cluster2=&region->clusters[index2];
+    const visibility_cluster *cluster1=&region->clusters[cluster_a_index];
+    const visibility_cluster *cluster2=&region->clusters[cluster_b_index];
     return cluster1->cluster_reference.bsp_index != cluster2->cluster_reference.bsp_index
         ? cluster1->cluster_reference.bsp_index > cluster2->cluster_reference.bsp_index
         : cluster1->cluster_reference.cluster_index > cluster2->cluster_reference.cluster_index;
@@ -279,10 +279,10 @@ void c_visibility_collection::setup_sphere_region()
 }
 // @address 0x164888 ?compute@c_visibility_collection@@QAAPAV1@W4e_collection_type@@JPBUvisibility_projection@@JPBTreal_point3d@@MJUs_cluster_reference@@JJ@Z
 c_visibility_collection *c_visibility_collection::compute(e_collection_type collection_type, long flags,
-    const visibility_projection *projections, long projection_count, const real_point3d *point, float separation, long unused,
-    s_cluster_reference cluster, long option0, long option1)
+    const visibility_projection *projections, long projection_count, const real_point3d *sphere_center, float sphere_radius, long intersection_marker_index,
+    s_cluster_reference initial_cluster_reference, long user_index, long player_window_index)
 {
-    unsigned shape = prepare_collection_for_build(flags, collection_type, projections, projection_count, cluster, unused, point, separation, option0, option1);
+    unsigned shape = prepare_collection_for_build(flags, collection_type, projections, projection_count, initial_cluster_reference, intersection_marker_index, sphere_center, sphere_radius, user_index, player_window_index);
     for (long i = 0; i < 16; i++)
     {
         long *clear = (long *)(i * 32 + (char *)m_input + offsetof(s_visibility_input, visible_cluster_bitvector));
@@ -305,7 +305,7 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
             &m_input->region, ((unsigned long)m_input->flags >> 8) & 1);
         break;
     case 2:
-        visibility_build_region_from_pvs(projections, cluster, &m_input->region);
+        visibility_build_region_from_pvs(projections, initial_cluster_reference, &m_input->region);
         break;
     case 1:
         setup_sphere_region();

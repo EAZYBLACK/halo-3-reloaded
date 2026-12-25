@@ -10,9 +10,9 @@ public:
     c_vehicle_auto_turret m_auto_turret;
 
     __forceinline void update_control(long vehicle_index) {}
-    __forceinline bool compute_function_value(long vehicle_index, long function, float *value, bool *active) { return false; }
-    __forceinline bool kills_riders_at_terminal_velocity(long object_index) { return true; }
-    __forceinline bool should_override_deactivation(long object_index) { return false; }
+    __forceinline bool compute_function_value(long vehicle_index, long function, float *magnitude, bool *force_active) { return false; }
+    __forceinline bool kills_riders_at_terminal_velocity(long vehicle_index) { return true; }
+    __forceinline bool should_override_deactivation(long vehicle_index) { return false; }
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

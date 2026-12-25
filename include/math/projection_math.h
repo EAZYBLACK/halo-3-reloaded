@@ -3,13 +3,13 @@
 
 #include "math/real_math.h"
 
-static __forceinline real_point3d *project_point3d(const real_point3d *point, short projection, bool sign, real_point3d *result)
+static __forceinline real_point3d *project_point3d(const real_point3d *p3d, short projection, bool sign, real_point3d *p3d_out)
 {
-    set_real_point3d(result,
-        point->coordinates[global_projection3d_mappings[projection][sign][0]],
-        point->coordinates[global_projection3d_mappings[projection][sign][1]],
-        point->coordinates[global_projection3d_mappings[projection][sign][2]]);
-    return result;
+    set_real_point3d(p3d_out,
+        p3d->coordinates[global_projection3d_mappings[projection][sign][0]],
+        p3d->coordinates[global_projection3d_mappings[projection][sign][1]],
+        p3d->coordinates[global_projection3d_mappings[projection][sign][2]]);
+    return p3d_out;
 }
 
 static __forceinline short projection_from_vector3d(const real_vector3d *vector)
@@ -30,25 +30,25 @@ static __forceinline bool projection_sign_from_vector3d(const real_vector3d *vec
     return vector->n[projection] > 0.0f;
 }
 
-static __forceinline real_point3d *inverse_project_point3d(const real_point3d *point, short projection, bool sign, real_point3d *result)
+static __forceinline real_point3d *inverse_project_point3d(const real_point3d *p3d, short projection, bool sign, real_point3d *p3d_out)
 {
-    set_real_point3d(result,
-        point->n[global_projection3d_inverse_mappings[projection][sign][0]],
-        point->n[global_projection3d_inverse_mappings[projection][sign][1]],
-        point->n[global_projection3d_inverse_mappings[projection][sign][2]]);
-    return result;
+    set_real_point3d(p3d_out,
+        p3d->n[global_projection3d_inverse_mappings[projection][sign][0]],
+        p3d->n[global_projection3d_inverse_mappings[projection][sign][1]],
+        p3d->n[global_projection3d_inverse_mappings[projection][sign][2]]);
+    return p3d_out;
 }
 
-static __forceinline real_point2d *project_point3d(const real_point3d *point, short projection, bool sign, real_point2d *out)
+static __forceinline real_point2d *project_point3d(const real_point3d *p3d, short projection, bool sign, real_point2d *p2d)
 {
-    return set_real_point2d(out,
-        point->n[global_projection3d_mappings[projection][sign][0]],
-        point->n[global_projection3d_mappings[projection][sign][1]]);
+    return set_real_point2d(p2d,
+        p3d->n[global_projection3d_mappings[projection][sign][0]],
+        p3d->n[global_projection3d_mappings[projection][sign][1]]);
 }
 
-static __forceinline real_vector2d *project_vector3d(const real_vector3d *vector, short projection, bool sign, real_vector2d *result)
+static __forceinline real_vector2d *project_vector3d(const real_vector3d *v3d, short projection_axis, bool projection_sign, real_vector2d *v2d)
 {
-    return (real_vector2d *)project_point3d((const real_point3d *)vector, projection, sign, (real_point2d *)result);
+    return (real_vector2d *)project_point3d((const real_point3d *)v3d, projection_axis, projection_sign, (real_point2d *)v2d);
 }
 
 #endif

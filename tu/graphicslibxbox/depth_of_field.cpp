@@ -38,15 +38,15 @@ struct s_depth_of_field_fraction {
     float value;
 };
 
-void __tls_set_g_recycling_volumes_allocator(void *address)
+void __tls_set_g_recycling_volumes_allocator(void *new_address)
 {
-    g_recycling_volumes = address;
+    g_recycling_volumes = new_address;
 }
 
 // @address 0x4612a8 __tls_set_g_depth_of_field_game_globals_allocator
-void __tls_set_g_depth_of_field_game_globals_allocator(void *address)
+void __tls_set_g_depth_of_field_game_globals_allocator(void *new_address)
 {
-    g_depth_of_field_game_globals = (s_depth_of_field *)address;
+    g_depth_of_field_game_globals = (s_depth_of_field *)new_address;
 }
 
 
@@ -102,10 +102,10 @@ void s_depth_of_field::dispose_from_old_map(void)
 }
 
 // @address 0x4615a0 ?get_depth_of_field_blur_sigma@s_depth_of_field@@SAMPBUs_observer_depth_of_field@@@Z
-float s_depth_of_field::get_depth_of_field_blur_sigma(const s_observer_depth_of_field *focus)
+float s_depth_of_field::get_depth_of_field_blur_sigma(const s_observer_depth_of_field *observer_depth_of_field)
 {
     float distance = g_depth_of_field_game_globals->actual_blur;
-    if (focus != 0 && (focus->flags & 1) != 0) distance = focus->blur_amount * 10.124f;
+    if (observer_depth_of_field != 0 && (observer_depth_of_field->flags & 1) != 0) distance = observer_depth_of_field->blur_amount * 10.124f;
     float square = distance * distance;
     if (sqrtf(distance * distance - 2.5f) <= 0.004f) return 0.004f;
     return sqrtf(square - 2.5f);

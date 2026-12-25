@@ -10,7 +10,7 @@ class c_rasterizer_draw_string : public c_draw_string
 {
 public:
     c_rasterizer_draw_string();
-    void set_rotation(float rotation);
+    void set_rotation(float angle_radians);
     static bool begin_rendering();
     virtual bool predict_character(c_font_cache_base *, e_font_id, utf32);
     virtual bool precache_character(c_font_cache_base *, e_font_id, utf32, const s_font_character **);
@@ -18,9 +18,9 @@ public:
     virtual bool draw(c_font_cache_base *font_cache, const wchar_t *string);
 private:
     void add_character_to_glyph_cache(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color,
-        unsigned long shadow_color, float x, float y, float tx, float ty, float width, float height);
+        unsigned long shadow_color, float screen_left, float screen_top, float bitmap_xoffset, float bitmap_yoffset, float bitmap_width, float bitmap_height);
     bool render_and_flush_glyph_cache(c_font_cache_base *font_cache);
-    bool render_glyphs_with_color_and_offset(c_font_cache_base *font_cache, unsigned long color, const real_vector2d *offset);
+    bool render_glyphs_with_color_and_offset(c_font_cache_base *font_cache, unsigned long color, const real_vector2d *glyph_pixel_offset);
     __forceinline bool render_glyph_drop_shadows(c_font_cache_base *font_cache)
     {
         real_vector2d offset = { 1.0f, 1.0f };
@@ -40,7 +40,7 @@ private:
         return render_glyphs_with_color_and_offset(font_cache, m_glyph_group_render_data.color, &offset);
     }
     virtual void draw_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color,
-        unsigned long shadow_color, float x, float y, float tx, float ty, float width, float height);
+        unsigned long shadow_color, float screen_left, float screen_top, float bitmap_xoffset, float bitmap_yoffset, float bitmap_width, float bitmap_height);
 public:
     struct s_glyph_render_data
     {
@@ -86,9 +86,9 @@ public:
 
 public:
     real_point2d m_rotation_origin;
-    float m_rotation;
-    float m_sine;
-    float m_cosine;
+    float m_rotation_angle_radians;
+    float m_sine_rotation_angle;
+    float m_cosine_rotation_angle;
     bool m_use_shader_system;
     s_glyph_group_render_data m_glyph_group_render_data;
 };

@@ -39,25 +39,25 @@ public:
 
     s_text_source_data m_text_source_data;
     s_runtime_text_widget_definition definition;
-    virtual real_argb_color *get_cumulative_color_tint(real_argb_color *color);
+    virtual real_argb_color *get_cumulative_color_tint(real_argb_color *tint);
     virtual c_user_interface_text *get_text_internal(void) = 0;
     virtual unsigned int get_text_buffer_size() const = 0;
-    virtual void initialize(const struct s_text_widget_block *text_widget_block);
-    virtual void set_text(const wchar_t *text);
-    virtual void set_text_from_string_id(c_gui_screen_widget *gui_screen_widget, long string_id);
+    virtual void initialize(const struct s_text_widget_block *template_and_override_block);
+    virtual void set_text(const wchar_t *string);
+    virtual void set_text_from_string_id(c_gui_screen_widget *parent_screen, long parent_screen_string_id);
     virtual const wchar_t *get_text(void);
-    bool get_text_bounds(c_font_cache_base *font_cache, rectangle2d *rectangle);
+    bool get_text_bounds(c_font_cache_base *font_cache, rectangle2d *bounds);
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
-        e_controller_index local_controller_index, bool a, bool b, bool c);
-    virtual void set_animated_state_baseline(s_animation_transform *baseline);
+        e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation);
+    virtual void set_animated_state_baseline(s_animation_transform *transform);
     virtual void update_render_state(unsigned long current_milliseconds);
     static void add_definition_fields(const s_text_widget_definition *source_definition, s_runtime_text_widget_definition *dest_definition,
-        real_rectangle2d *positioning_bounds, bool replace);
+        real_rectangle2d *positioning_bounds, bool was_templated);
 private:
-    void compute_text_bounds(const rectangle2d *rectangle, real_point2d origin, float x, float y, float z, float scale_x, float scale_y,
-        real_point2d *out_origin, real_rectangle2d *out_flat, real_rectangle2d *out_rectangle, float *out_scale);
-    void set_text_internal(const wchar_t *text, const s_text_source_data *source_data, bool force);
-    bool set_string_from_string_id(c_static_wchar_string<1024> *static_wchar_string, c_gui_widget *gui_widget, long string_id, bool force);
+    void compute_text_bounds(const rectangle2d *window_bounds, real_point2d rotation_origin, float position_x, float position_y, float depth, float scale_i, float scale_j,
+        real_point2d *out_rotation_origin, real_rectangle2d *out_transformed_text_rect, real_rectangle2d *out_transformed_clip_rect, float *out_glyph_scale);
+    void set_text_internal(const wchar_t *string, const s_text_source_data *source_data, bool forcibly_set);
+    bool set_string_from_string_id(c_static_wchar_string<1024> *static_wchar_string, c_gui_widget *string_list_owner, long value_name, bool forcibly_set_text);
 };
 
 typedef char gui_text_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_text_widget) == 0x128))) ? 1 : -1];

@@ -31,8 +31,8 @@ struct s_hardware_character_cache_globals
     long handle;
     float one_over_bitmap_width;
     float one_over_bitmap_height;
-    char map[1024];
-    s_hardware_character entries[512];
+    char hash_buckets[1024];
+    s_hardware_character hardware_character_data[512];
 };
 
 extern s_hardware_character_cache_globals hardware_character_cache_globals;

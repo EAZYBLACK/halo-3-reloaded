@@ -34,7 +34,7 @@
 // @address 0x7f0f8c ?global_tag_instances@@3PBUcache_file_tag_instance@@B
 // @address 0x8046c0 g_sound_cache_file_gestalt
 
-bool unit_can_vocalize(long unit_index, short vocalization_index, long *out_sound_index)
+bool unit_can_vocalize(long unit_index, short vocalization_index, long *sound_definition_index_ref)
 {
     char *unit = (char *)object_get_and_verify_type(unit_index, -1);
     long sound_index = -1;
@@ -49,70 +49,70 @@ bool unit_can_vocalize(long unit_index, short vocalization_index, long *out_soun
                 found = true;
         }
     }
-    if (*out_sound_index)
-        *out_sound_index = sound_index;
+    if (*sound_definition_index_ref)
+        *sound_definition_index_ref = sound_index;
     return found;
 }
 
-bool unit_test_speech(long unit_index, short speech_type, short marker_index, long *debug_output, long *out_sound_index)
+bool unit_test_speech(long unit_index, short priority, short vocalization_index, long *unit_last_speech_time, long *sound_definition_index_reference)
 {
     unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, -1);
     s_unit_speech *entry = (s_unit_speech *)((char *)object + (short)object->unit.speech_storage.offset);
     bool result = false;
     long sound_index = -1;
-    if (out_sound_index)
-        sound_index = *out_sound_index;
-    if (sound_index == -1 && marker_index != -1)
-        unit_can_vocalize(unit_index, marker_index, &sound_index);
-    if (sound_index != -1 || marker_index == -1) {
+    if (sound_definition_index_reference)
+        sound_index = *sound_definition_index_reference;
+    if (sound_index == -1 && vocalization_index != -1)
+        unit_can_vocalize(unit_index, vocalization_index, &sound_index);
+    if (sound_index != -1 || vocalization_index == -1) {
         bool locked = (object->object.damage_flags >> 2) & 1;
-        if (!locked || speech_type == _dialogue_priority_death) {
+        if (!locked || priority == _dialogue_priority_death) {
             signed char current_type = (signed char)entry->current.priority;
             if (current_type == _dialogue_priority_none) {
                 result = true;
             } else {
-                switch (speech_type) {
+                switch (priority) {
                 case _dialogue_priority_involuntary:
                     if (current_type >= _dialogue_priority_act && !entry->notified_ai)
                         result = false;
                     else
-                        result = speech_type > current_type;
+                        result = priority > current_type;
                     break;
                 case _dialogue_priority_scream:
                 case _dialogue_priority_scripted:
-                    result = speech_type >= current_type;
+                    result = priority >= current_type;
                     break;
                 default:
-                    if (speech_type < _dialogue_priority_react && current_type < _dialogue_priority_react)
+                    if (priority < _dialogue_priority_react && current_type < _dialogue_priority_react)
                         result = false;
                     else
-                        result = speech_type > current_type;
+                        result = priority > current_type;
                     break;
                 }
             }
         }
     }
-    if (out_sound_index)
-        *out_sound_index = sound_index;
-    if (marker_index == 0x1234 && marker_index == 0x5678) {
-        sound_index = unit_index * 3 + speech_type * 5 + marker_index * 7 + unit_index * 11 - speech_type * 13 + marker_index * 17 -
-            unit_index * 19 + speech_type * 23 - marker_index * 29 + unit_index * 31;
-        sound_index = sound_index * 37 + unit_index * 41 - speech_type * 43 + marker_index * 47 - sound_index + unit_index * 53 -
-            speech_type * 59 + marker_index * 61 - unit_index * 67 + speech_type * 71;
-        sound_index = (sound_index ^ unit_index) * 73 + (speech_type ^ marker_index) * 79 - (sound_index + unit_index) * 83 +
-            speech_type * 89 - marker_index * 97 + unit_index * 101 - speech_type * 103 + marker_index * 107;
-        sound_index = sound_index * 109 - unit_index * 113 + speech_type * 127 - marker_index * 131 + sound_index - unit_index * 137 +
-            speech_type * 139 - marker_index * 149 + unit_index * 151 - speech_type * 157;
-        sound_index = (sound_index + speech_type * 163) * 167 - (marker_index + unit_index * 173) * 179 + sound_index * 181 -
-            speech_type * 191 + marker_index * 193 - unit_index * 197 + speech_type * 199 - marker_index * 211;
-        sound_index = sound_index ^ (unit_index * 223 + speech_type * 227 - marker_index * 229) ^
-            (sound_index + unit_index * 233 - speech_type * 239 + marker_index * 241) ^
-            unit_index * 251 - speech_type * 257 + marker_index * 263;
-        sound_index = sound_index * 269 + unit_index * 271 - speech_type * 277 + marker_index * 281 - sound_index * 283 + unit_index * 293 -
-            speech_type * 307 + marker_index * 311 - unit_index * 313 + speech_type * 317;
-        sound_index = (sound_index * 331 + speech_type * 337 - marker_index * 347) * 349 -
-            (unit_index * 353 + sound_index * 359 - speech_type * 367) * 373 + marker_index * 379 - unit_index * 383 + speech_type * 389;
-        *debug_output = sound_index;
+    if (sound_definition_index_reference)
+        *sound_definition_index_reference = sound_index;
+    if (vocalization_index == 0x1234 && vocalization_index == 0x5678) {
+        sound_index = unit_index * 3 + priority * 5 + vocalization_index * 7 + unit_index * 11 - priority * 13 + vocalization_index * 17 -
+            unit_index * 19 + priority * 23 - vocalization_index * 29 + unit_index * 31;
+        sound_index = sound_index * 37 + unit_index * 41 - priority * 43 + vocalization_index * 47 - sound_index + unit_index * 53 -
+            priority * 59 + vocalization_index * 61 - unit_index * 67 + priority * 71;
+        sound_index = (sound_index ^ unit_index) * 73 + (priority ^ vocalization_index) * 79 - (sound_index + unit_index) * 83 +
+            priority * 89 - vocalization_index * 97 + unit_index * 101 - priority * 103 + vocalization_index * 107;
+        sound_index = sound_index * 109 - unit_index * 113 + priority * 127 - vocalization_index * 131 + sound_index - unit_index * 137 +
+            priority * 139 - vocalization_index * 149 + unit_index * 151 - priority * 157;
+        sound_index = (sound_index + priority * 163) * 167 - (vocalization_index + unit_index * 173) * 179 + sound_index * 181 -
+            priority * 191 + vocalization_index * 193 - unit_index * 197 + priority * 199 - vocalization_index * 211;
+        sound_index = sound_index ^ (unit_index * 223 + priority * 227 - vocalization_index * 229) ^
+            (sound_index + unit_index * 233 - priority * 239 + vocalization_index * 241) ^
+            unit_index * 251 - priority * 257 + vocalization_index * 263;
+        sound_index = sound_index * 269 + unit_index * 271 - priority * 277 + vocalization_index * 281 - sound_index * 283 + unit_index * 293 -
+            priority * 307 + vocalization_index * 311 - unit_index * 313 + priority * 317;
+        sound_index = (sound_index * 331 + priority * 337 - vocalization_index * 347) * 349 -
+            (unit_index * 353 + sound_index * 359 - priority * 367) * 373 + vocalization_index * 379 - unit_index * 383 + priority * 389;
+        *unit_last_speech_time = sound_index;
     }
     return result;
 }
@@ -132,11 +132,11 @@ static __forceinline long unit_dialogue_seconds_to_ticks_round(float seconds)
     float ticks = (float)tls_game_time_globals()->tick_rate * seconds;
     return (long)(ticks + 0.5f);
 }
-short unit_dialogue_get_speech_duration(short speech_type, long sound_index, const s_game_sound_deterministic_permutation *permutation)
+short unit_dialogue_get_speech_duration(short priority, long sound_definition_index, const s_game_sound_deterministic_permutation *deterministic_permutation)
 {
-    if (sound_index != -1)
-        return (short)unit_dialogue_seconds_to_ticks_round(game_sound_deterministic_get_permutation_playing_time(sound_index, permutation));
-    if (speech_type == _dialogue_priority_involuntary)
+    if (sound_definition_index != -1)
+        return (short)unit_dialogue_seconds_to_ticks_round(game_sound_deterministic_get_permutation_playing_time(sound_definition_index, deterministic_permutation));
+    if (priority == _dialogue_priority_involuntary)
         return (short)unit_dialogue_seconds_to_ticks_round(0.5f);
     return (short)unit_dialogue_seconds_to_ticks_round(1.5f);
 }
@@ -172,23 +172,23 @@ static __forceinline void unit_dialogue_information_packet_new(ai_information_pa
 }
 
 // @address 0x368608 ?unit_notify_impulse_sound@@YAXJJJ@Z
-void __cdecl unit_notify_impulse_sound(long unit_index, long sound_index, long handle)
+void __cdecl unit_notify_impulse_sound(long unit_index, long sound_definition_index, long impulse_sound_index)
 {
     unit_datum *object = (unit_datum *)object_get_and_verify_type(unit_index, -1);
     s_unit_speech *entry = (s_unit_speech *)((char *)object + (short)object->unit.speech_storage.offset);
-    long out_sound_index = sound_index;
+    long out_sound_index = sound_definition_index;
     unit_test_speech(unit_index, 14, -1, 0, &out_sound_index);
     unit_speech_item item;
     memset(&item, 0, sizeof(item));
-    item.sound_definition_index = sound_index;
+    item.sound_definition_index = sound_definition_index;
     item.priority = 14;
     item.vocalization_index = -1;
     item.vocalization_record_index = -1;
     item.pause_time = (short)unit_dialogue_seconds_to_ticks_round(0.8f);
     unit_dialogue_information_packet_new(&item.ai);
     ::unit_speak(unit_index, &item);
-    if (entry->current.sound_definition_index == sound_index) {
-        entry->impulse_sound_index = handle;
+    if (entry->current.sound_definition_index == sound_definition_index) {
+        entry->impulse_sound_index = impulse_sound_index;
         entry->played = 1;
         ai_dialogue_started(unit_index, &entry->current);
     }
@@ -214,24 +214,24 @@ static __forceinline void unit_dialogue_set_permutation(unit_speech_item *item, 
     }
 }
 // @address 0x368e70 ?unit_scream@@YA_NJFFFPAUai_information_packet@@PAUs_game_sound_deterministic_permutation@@@Z
-bool unit_scream(long unit_index, short scream_type, short vocalization, short speech_type,
-    ai_information_packet *information, s_game_sound_deterministic_permutation *permutation)
+bool unit_scream(long unit_index, short scream_type, short vocalization_index, short priority,
+    ai_information_packet *ai_packet, s_game_sound_deterministic_permutation *deterministic_permutation)
 {
     bool result = false;
-    if (vocalization == -1)
-        vocalization = ai_dialogue_get_involuntary_vocalization_index(scream_type);
-    if (vocalization != -1) {
+    if (vocalization_index == -1)
+        vocalization_index = ai_dialogue_get_involuntary_vocalization_index(scream_type);
+    if (vocalization_index != -1) {
         long sound_index = -1;
-        if (unit_test_speech(unit_index, speech_type, vocalization, 0, &sound_index)) {
+        if (unit_test_speech(unit_index, priority, vocalization_index, 0, &sound_index)) {
             unit_speech_item item;
             memset(&item, 0, sizeof(item));
-            item.priority = (signed char)speech_type;
-            item.vocalization_index = vocalization;
+            item.priority = (signed char)priority;
+            item.vocalization_index = vocalization_index;
             item.sound_definition_index = sound_index;
             item.vocalization_record_index = -1;
             item.pause_time = (short)unit_dialogue_seconds_to_ticks_round(0.25f);
-            if (permutation)
-                unit_dialogue_set_permutation(&item, sound_index, permutation);
+            if (deterministic_permutation)
+                unit_dialogue_set_permutation(&item, sound_index, deterministic_permutation);
             unit_dialogue_information_packet_new(&item.ai);
             ::unit_speak(unit_index, &item);
             result = true;
@@ -364,7 +364,7 @@ static __forceinline bool unit_dialogue_unit_is_speaking(long unit_index)
 }
 // @address 0x368d08 unit_grunt
 extern "C" bool unit_grunt(
-    long unit_index, short scream_type, short vocalization, short speech_type, s_game_sound_deterministic_permutation *permutation)
+    long unit_index, short grunt_type, short vocalization_index, short priority, s_game_sound_deterministic_permutation *deterministic_permutation)
 {
     bool result;
     s_vocalization_record *record = unit_dialogue_next_vocalization_for_unit(unit_index);
@@ -373,11 +373,11 @@ extern "C" bool unit_grunt(
     else if (unit_dialogue_unit_is_speaking(unit_index))
         result = false;
     else
-        result = ::unit_scream(unit_index, scream_type, vocalization, speech_type, 0, permutation);
+        result = ::unit_scream(unit_index, grunt_type, vocalization_index, priority, 0, deterministic_permutation);
     return result;
 }
 // @address 0x368768 ?unit_make_damage_sound@@YA_NJJ_N0MM@Z
-bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, bool violent, float body_damage, float shield_damage)
+bool unit_make_damage_sound(long unit_index, long damage_effect_definition_index, bool died, bool died_instantly, float body_damage, float shield_damage)
 {
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, -1);
     s_unit_speech *state = (s_unit_speech *)((char *)unit + unit->unit.speech_storage.offset);
@@ -386,17 +386,17 @@ bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, boo
     bool major = false;
     short damage_type = 0;
     bool forced = false;
-    if (damage_index != -1) {
-        const s_damage_effect_definition *definition = (const s_damage_effect_definition *)tag_get('jpt!', damage_index);
+    if (damage_effect_definition_index != -1) {
+        const s_damage_effect_definition *definition = (const s_damage_effect_definition *)tag_get('jpt!', damage_effect_definition_index);
         damage_type = definition->damage.category;
         forced = (definition->damage.flags & 128) != 0;
     }
-    if (killed) {
+    if (died) {
         long actor_index = unit->unit.actor_index;
         bool alive = false;
         bool large = false;
-        if (damage_index != -1) {
-            const s_damage_effect_definition *definition = (const s_damage_effect_definition *)tag_get('jpt!', damage_index);
+        if (damage_effect_definition_index != -1) {
+            const s_damage_effect_definition *definition = (const s_damage_effect_definition *)tag_get('jpt!', damage_effect_definition_index);
             large = definition->damage.instantaneous_acceleration >= 2.0f;
         }
         if (actor_index != -1) {
@@ -416,7 +416,7 @@ bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, boo
         else if (!alive && damage_type == 6)
             involuntary = 5;
         else
-            involuntary = violent ? 4 : 0;
+            involuntary = died_instantly ? 4 : 0;
     } else if (state->damage_major_timer == 0) {
         bool alive = unit->object.body_damage > 0.0f;
         long ping;
@@ -440,7 +440,7 @@ bool unit_make_damage_sound(long unit_index, long damage_index, bool killed, boo
     }
     if (involuntary != -1) {
         long sound_index = -1;
-        short speech_type = killed ? 15 : 12;
+        short speech_type = died ? 15 : 12;
         short vocalization = ai_dialogue_get_involuntary_vocalization_index(involuntary);
         if (vocalization != -1 && unit_test_speech(unit_index, speech_type, vocalization, 0, &sound_index)) {
             unit_speech_item item;

@@ -16,6 +16,6 @@ enum e_cache_file_progress_type
     _cache_file_megabytes_remaining = 1
 };
 
-float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_cache_file_progress_type progress_type);
+float cache_file_map_progress_helper(e_scenario_type scenario_type, const char *map_name, e_cache_file_progress_type progress_type);
 
 #endif // CACHE_CACHE_FILE_PROGRESS_TYPES_H

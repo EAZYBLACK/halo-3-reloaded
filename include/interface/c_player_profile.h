@@ -22,8 +22,8 @@ enum e_voice_mute_setting;
 enum e_campaign_game_mode;
 struct game_state_header;
 
-extern "C" void campaign_metagame_award_secondary_skull(long object_index, short skull);
-extern "C" void campaign_metagame_award_primary_skull(long object_index, short skull);
+extern "C" void campaign_metagame_award_secondary_skull(long object_index, short secondary_skull_index);
+extern "C" void campaign_metagame_award_primary_skull(long object_index, short primary_skull_index);
 
 // The spartan milestone last shown to the player.
 enum e_experience_milestone
@@ -52,22 +52,22 @@ public:
     c_string_verify_task(const char *file, long line);
     __forceinline virtual ~c_string_verify_task() {}
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     virtual void success(unsigned long return_result);
     virtual void reset();
 
     void initialize(e_language language, const wchar_t **strings, long count);
 
     long get_strings_to_verify_count() const { return m_strings_to_verify_count; }
-    const wchar_t *get_string_to_verify(long index) const { return m_strings[index]; }
-    bool string_verify_succeeded(long index) const { return m_results[index]; }
+    const wchar_t *get_string_to_verify(long string_index) const { return m_strings_to_verify[string_index]; }
+    bool string_verify_succeeded(long string_index) const { return m_results[string_index]; }
 
 private:
     void initialize_strings();
 
 public:
     long m_language;
-    wchar_t m_strings[4][256];
+    wchar_t m_strings_to_verify[4][256];
     long m_strings_to_verify_count;
     bool m_results[4];
     s_player_profile_string_data m_string_data[4];
@@ -189,25 +189,25 @@ class c_player_profile_interface { public:
     s_player_training_profile_data m_training_data;
     c_string_verify_task m_string_verify_task;
 
-    void set_controller_look_inverted(bool enabled, bool dirty);
-    void set_controller_crouch_lock_enabled(bool enabled, bool dirty);
-    void set_controller_auto_center_look(bool enabled, bool dirty);
-    void set_female_voice_enabled(bool enabled, bool dirty);
-    void set_button_preset(e_button_presets value, bool dirty);
-    void set_joystick_preset(e_joystick_presets value, bool dirty);
-    void set_campaign_difficulty(e_campaign_difficulty_level value, bool dirty);
-    void set_spartan_program_best_milestone(e_experience_milestone value, bool dirty);
-    void set_primary_change_color(e_player_color_index value, bool dirty);
-    void set_secondary_change_color(e_player_color_index value, bool dirty);
-    void set_tertiary_change_color(e_player_color_index value, bool dirty);
-    void set_service_tag_failed_verification(bool failed, bool dirty);
-    void set_training_data(const s_player_training_profile_data *data, bool dirty);
+    void set_controller_look_inverted(bool invert, bool set_by_user);
+    void set_controller_crouch_lock_enabled(bool crouch_lock, bool set_by_user);
+    void set_controller_auto_center_look(bool auto_center, bool set_by_user);
+    void set_female_voice_enabled(bool female, bool set_by_user);
+    void set_button_preset(e_button_presets preset, bool set_by_user);
+    void set_joystick_preset(e_joystick_presets preset, bool set_by_user);
+    void set_campaign_difficulty(e_campaign_difficulty_level difficulty, bool set_by_user);
+    void set_spartan_program_best_milestone(e_experience_milestone setting, bool set_by_user);
+    void set_primary_change_color(e_player_color_index color, bool set_by_user);
+    void set_secondary_change_color(e_player_color_index color, bool set_by_user);
+    void set_tertiary_change_color(e_player_color_index color, bool set_by_user);
+    void set_service_tag_failed_verification(bool failed, bool set_by_user);
+    void set_training_data(const s_player_training_profile_data *training_data, bool set_by_user);
     __forceinline void dirty_or_from_gamercard(bool force) { dirty_or(force); }
     void propagate_settings();
     void update(e_controller_index controller_index);
     long get_total_achievement_points() const;
     // TU2 (12070): also takes the model, region and permutation being checked (see the default case).
-    bool get_unlockable_unlocked(long unlockable, long character, long region, char selection) const;
+    bool get_unlockable_unlocked(long unlockable_name, long model_choice, long area_index, char model_area_selection) const;
     // match: 0x495028: existing inline twin of the placed out-of-line getter.
     __forceinline bool get_map_completed_at_difficulty_level_inline(long table, long level, e_campaign_difficulty_level difficulty) const
     {
@@ -252,20 +252,20 @@ class c_player_profile_interface { public:
     short get_last_campaign_played_absolute_index() const { return m_campaign.last_campaign_played_absolute_index; }
     short get_last_campaign_map_played_absolute_index() const { return m_campaign.last_campaign_map_played_absolute_index; }
     unsigned short get_last_network_game_hopper_played() const { return m_multiplayer.last_hopper_identifier; }
-    void set_last_campaign_played_time(e_campaign_game_mode mode, unsigned __int64 time, bool dirty)
+    void set_last_campaign_played_time(e_campaign_game_mode campaign_game_mode, unsigned __int64 last_campaign_played_time, bool set_by_user)
     {
-        if (mode >= 0 && mode < sizeof(m_campaign.last_campaign_played_time) / sizeof(m_campaign.last_campaign_played_time[0]))
+        if (campaign_game_mode >= 0 && campaign_game_mode < sizeof(m_campaign.last_campaign_played_time) / sizeof(m_campaign.last_campaign_played_time[0]))
         {
-            dirty_or(dirty && m_campaign.last_campaign_played_time[mode] != get_last_campaign_played_time(mode));
-            m_campaign.last_campaign_played_time[mode] = time;
+            dirty_or(set_by_user && m_campaign.last_campaign_played_time[campaign_game_mode] != get_last_campaign_played_time(campaign_game_mode));
+            m_campaign.last_campaign_played_time[campaign_game_mode] = last_campaign_played_time;
         }
     }
-    unsigned __int64 get_last_campaign_played_time(e_campaign_game_mode mode) const { return m_campaign.last_campaign_played_time[mode]; }
-    __forceinline bool player_campaign_progress_test_map(short index) const
+    unsigned __int64 get_last_campaign_played_time(e_campaign_game_mode campaign_game_mode) const { return m_campaign.last_campaign_played_time[campaign_game_mode]; }
+    __forceinline bool player_campaign_progress_test_map(short map_index) const
     {
         bool enabled = false;
-        if (index >= 0 && index < 32)
-            enabled = ((1 << (index & 31)) & m_campaign.map_flags[index >> 5]) != 0;
+        if (map_index >= 0 && map_index < 32)
+            enabled = ((1 << (map_index & 31)) & m_campaign.map_flags[map_index >> 5]) != 0;
         return enabled;
     }
     // match: 0x4bd5c8: inline twin of the placed out-of-line getter (difficulty unchecked).
@@ -279,12 +279,12 @@ class c_player_profile_interface { public:
         }
         return reached;
     }
-    __forceinline void get_last_variant_played(long *game_engine, long *variant_index) const
+    __forceinline void get_last_variant_played(long *game_engine, long *checksum) const
     {
-        if (game_engine && variant_index)
+        if (game_engine && checksum)
         {
             *game_engine = m_multiplayer.last_variant_type;
-            *variant_index = m_multiplayer.last_variant_checksum;
+            *checksum = m_multiplayer.last_variant_checksum;
         }
     }
     __forceinline long get_player_model_choice() const
@@ -327,35 +327,35 @@ class c_player_profile_interface { public:
         else
             m_flags |= 2;
     }
-    void set_last_campaign_played_absolute_index(short index, bool dirty)
+    void set_last_campaign_played_absolute_index(short absolute_campaign_index, bool set_by_user)
     {
-        dirty_or(dirty && index != m_campaign.last_campaign_played_absolute_index);
-        m_campaign.last_campaign_played_absolute_index = index;
+        dirty_or(set_by_user && absolute_campaign_index != m_campaign.last_campaign_played_absolute_index);
+        m_campaign.last_campaign_played_absolute_index = absolute_campaign_index;
     }
-    void set_last_network_game_hopper_played(short hopper, bool dirty)
+    void set_last_network_game_hopper_played(short hopper_identifier, bool set_by_user)
     {
-        dirty_or(dirty && hopper != m_multiplayer.last_hopper_identifier);
-        m_multiplayer.last_hopper_identifier = hopper;
+        dirty_or(set_by_user && hopper_identifier != m_multiplayer.last_hopper_identifier);
+        m_multiplayer.last_hopper_identifier = hopper_identifier;
     }
-    void set_last_variant_played(long game_engine, long variant, bool dirty)
+    void set_last_variant_played(long game_engine, long checksum, bool set_by_user)
     {
         if (game_engine >= 0 && game_engine < 11) {
-            dirty_or(dirty && game_engine != m_multiplayer.last_variant_type || variant != m_multiplayer.last_variant_checksum);
+            dirty_or(set_by_user && game_engine != m_multiplayer.last_variant_type || checksum != m_multiplayer.last_variant_checksum);
             m_multiplayer.last_variant_type = game_engine;
-            m_multiplayer.last_variant_checksum = variant;
+            m_multiplayer.last_variant_checksum = checksum;
         }
     }
-    void set_last_custom_multiplayer_map_played(long map, bool dirty)
+    void set_last_custom_multiplayer_map_played(long map, bool set_by_user)
     {
         if (map == -1 || map >= 0) {
-            dirty_or(dirty && map != m_multiplayer.last_custom_multiplayer_map_played);
+            dirty_or(set_by_user && map != m_multiplayer.last_custom_multiplayer_map_played);
             m_multiplayer.last_custom_multiplayer_map_played = map;
         }
     }
-    void set_voice_mask(int value, bool dirty)
+    void set_voice_mask(int mask, bool set_by_user)
     {
-        dirty_or(dirty && value != voice.voice_mask);
-        voice.voice_mask = value;
+        dirty_or(set_by_user && mask != voice.voice_mask);
+        voice.voice_mask = mask;
     }
     // match: 0x4957c0,0x4bf678: these shared setters must inline into their callers.
     __forceinline void set_film_auto_save_campaign(bool value, bool dirty)
@@ -375,7 +375,7 @@ class c_player_profile_interface { public:
         dirty_or(dirty && value != film_auto_save_editor);
         film_auto_save_editor = value;
     }
-    void player_campaign_progress_set_insertion_point(short map, short insertion_point, bool reached, bool dirty);
+    void player_campaign_progress_set_insertion_point(short map_index, short insertion_point_index, bool reached, bool set_by_user);
     // match: 0x4957c0: existing inline twin of a placed out-of-line setter.
     __forceinline void set_button_preset_inline(e_button_presets value, bool dirty)
     {
@@ -519,42 +519,42 @@ class c_player_profile_interface { public:
     }
 
 
-    void set_look_sensitivity(e_look_sensitivity value, bool dirty);
-    void set_camera_attached_horizontal(int value, bool dirty);
-    void set_camera_panning(int value, bool dirty);
-    void set_camera_look_sensitivity(int value, bool dirty);
-    void set_camera_flying_movement(int value, bool dirty);
-    void set_camera_flying_thrust(int value, bool dirty);
-    bool player_campaign_progress_test_insertion_point(short map, short insertion_point) const;
-    bool get_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty) const;
-    void set_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty, bool value, bool notify);
-    void player_campaign_progress_set_map(short index, bool enabled, bool dirty);
-    void set_campaign_terminal_read_level1_bitvector(short value, bool dirty);
-    void set_campaign_terminal_read_level2_bitvector(short value, bool dirty);
-    void set_voice_mute_setting(e_voice_mute_setting value, bool dirty);
-    void set_voice_output_setting(e_voice_output_setting value, bool dirty);
-    void set_spartan_program_best_rank(long index, short hopper_identifier, long rank_grade, bool dirty);
+    void set_look_sensitivity(e_look_sensitivity sensitivity, bool set_by_user);
+    void set_camera_attached_horizontal(int value, bool set_by_user);
+    void set_camera_panning(int value, bool set_by_user);
+    void set_camera_look_sensitivity(int value, bool set_by_user);
+    void set_camera_flying_movement(int value, bool set_by_user);
+    void set_camera_flying_thrust(int value, bool set_by_user);
+    bool player_campaign_progress_test_insertion_point(short map_index, short insertion_point_index) const;
+    bool get_map_completed_at_difficulty_level(long campaign_game_mode, long absolute_map_index, e_campaign_difficulty_level difficulty) const;
+    void set_map_completed_at_difficulty_level(long campaign_game_mode, long absolute_map_index, e_campaign_difficulty_level difficulty, bool complete, bool set_by_user);
+    void player_campaign_progress_set_map(short map_index, bool enabled, bool set_by_user);
+    void set_campaign_terminal_read_level1_bitvector(short level1_bitvector, bool set_by_user);
+    void set_campaign_terminal_read_level2_bitvector(short level2_bitvector, bool set_by_user);
+    void set_voice_mute_setting(e_voice_mute_setting setting, bool set_by_user);
+    void set_voice_output_setting(e_voice_output_setting setting, bool set_by_user);
+    void set_spartan_program_best_rank(long hopper_index, short hopper_id, long best_rank, bool set_by_user);
     __forceinline void set_last_shown_popup_message_index_halo3(long value, bool dirty) { dirty_or(dirty && value != last_shown_popup_message_index_halo3); last_shown_popup_message_index_halo3 = value; }
     __forceinline void set_last_shown_popup_message_index_halo3_blue(long value, bool dirty) { dirty_or(dirty && value != last_shown_popup_message_index_halo3_blue); last_shown_popup_message_index_halo3_blue = value; }
-    void set_voice_matchmaking_setting(int value, bool dirty);
-    void set_last_campaign_map_played_absolute_index(short index, bool notify);
-    void set_player_model_choice(e_player_model_choice choice, bool dirty);
-    void set_emblem_info(const s_emblem_info *info, bool dirty);
+    void set_voice_matchmaking_setting(int setting, bool set_by_user);
+    void set_last_campaign_map_played_absolute_index(short absolute_map_index, bool set_by_user);
+    void set_player_model_choice(e_player_model_choice player_model_choice, bool set_by_user);
+    void set_emblem_info(const s_emblem_info *emblem_info, bool set_by_user);
     s_emblem_info get_emblem_info() const { return m_appearance.emblem_info; }
-    void get_player_appearance(s_player_appearance *appearance);
-    char get_model_customization_selection(e_player_model_choice model, long part) const;
-    void set_model_customization_selection(e_player_model_choice model, long part, char choice, bool dirty);
-    static bool is_service_tag_validly_formatted(const wchar_t *text);
+    void get_player_appearance(s_player_appearance *player_appearance);
+    char get_model_customization_selection(e_player_model_choice player_model_choice, long area_index) const;
+    void set_model_customization_selection(e_player_model_choice player_model_choice, long area_index, char selection_index, bool set_by_user);
+    static bool is_service_tag_validly_formatted(const wchar_t *value);
 
-    void set_desired_service_tag(const wchar_t *text, bool compare);
-    void set_service_tag_validated(const wchar_t *text, bool compare);
+    void set_desired_service_tag(const wchar_t *value, bool set_by_user);
+    void set_service_tag_validated(const wchar_t *value, bool set_by_user);
 
 private:
     friend struct c_controller_interface;
     friend void campaign_metagame_award_secondary_skull(long object_index, short skull);
     friend void campaign_metagame_award_primary_skull(long object_index, short skull);
     friend void saved_game_files_write_saved_game_state(const game_state_header *header, long header_size, const void *buffer, long buffer_size);
-    static void generate_random_service_tag(wchar_t *const text);
+    static void generate_random_service_tag(wchar_t *const service_tag_buffer);
     void initialize_to_default_settings();
     void update_service_tag();
     void dirty_or(bool force);

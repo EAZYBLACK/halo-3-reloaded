@@ -3,12 +3,12 @@
 
 #include "multithreading/synchronization.h"
 
-void internal_critical_section_leave(long index);
+void internal_critical_section_leave(long critical_section_id);
 
 class c_critical_section_scope
 {
 public:
-    c_critical_section_scope(long critical_section, long timeout_in_milliseconds, bool *out_lock_acquired);
+    c_critical_section_scope(long critical_section, long try_acquire_milliseconds, bool *out_lock_acquired);
     void release();
     __forceinline c_critical_section_scope(long critical_section)
     {

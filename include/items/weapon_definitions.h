@@ -356,7 +356,7 @@ typedef char weapon_definition_tracking_offset[(offsetof(weapon_definition, trac
 struct weapon_first_person_interface_definition;
 
 const weapon_first_person_interface_definition *weapon_definition_get_first_person_interface_by_character(
-    const weapon_definition *definition, long character_type);
+    const weapon_definition *definition, long player_character_type);
 
 typedef char weapon_magazine_definition_size[(sizeof(s_weapon_magazine_definition) == 0x80) ? 1 : -1];
 typedef char weapon_melee_damage_size[(sizeof(s_weapon_melee_damage) == 0x20) ? 1 : -1];

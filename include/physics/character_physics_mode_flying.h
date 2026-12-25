@@ -23,11 +23,11 @@ public:
     }
     // March 82c4ef70.
     __forceinline void dispose() {}
-    void update(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input);
+    void update(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input);
     void update_animation(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input);
-    void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input);
+    void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *physics_input);
     // March 82c4fa20.
-    __forceinline void move(s_character_physics_move_output_datum *output, const s_character_physics_move_input_datum *input) {}
+    __forceinline void move(s_character_physics_move_output_datum *character_physics_move_output_datum, const s_character_physics_move_input_datum *character_physics_move_input_datum) {}
     void disable_turning();
     // March 82c4fb40: the signed counter is strictly positive.
     bool is_turning_disabled() const { return m_turning_disabled_counter > 0; }

@@ -80,37 +80,37 @@ struct s_network_message_host_decline
 class c_network_message_session_boot
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_time_synchronize
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
-    static bool compare(long message_storage_size, void *message_storage, void *comparison_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
+    static bool compare(long message_storage_size, void *message1_storage, void *message2_storage);
 };
 
 class c_network_message_host_handoff
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_host_reestablish
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_host_decline
 {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 typedef char network_message_session_boot_size[(sizeof(s_network_message_session_boot) == 12) ? 1 : -1];

@@ -6,7 +6,7 @@
 // Everything the active screen effects add up to: exposure, colour grading and gamma for one view.
 struct s_screen_effect_settings
 {
-    void accumulate_settings(const s_screen_effect_settings *settings, float weight);
+    void accumulate_settings(const s_screen_effect_settings *settings, float falloff);
     __forceinline void set_defaults(const float &zero, const float &one);
 
     float exposure_boost;
@@ -22,6 +22,6 @@ struct s_screen_effect_settings
 };
 
 extern "C" void screen_effect_sample(
-    const real_point3d *position, const real_vector3d *forward, s_screen_effect_settings *settings, long player_index);
+    const real_point3d *sample_position, const real_vector3d *sample_forward, s_screen_effect_settings *result, long first_person_user_index);
 
 #endif // EFFECTS_SCREEN_EFFECT_SETTINGS_H

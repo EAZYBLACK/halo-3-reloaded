@@ -32,19 +32,19 @@ enum e_game_engine_score_comparison_key
 
 struct s_game_engine_score_list;
 
-long game_engine_scoring_get_player_compound_rank(long player_index, long team);
-void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, long mode, bool include_inactive);
+long game_engine_scoring_get_player_compound_rank(long player_index, long scoring_type);
+void game_engine_scoring_build_score_list(s_game_engine_score_list *out_list, long scoring_type, bool used_for_display);
 long game_engine_get_best_player_score(void);
-void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_leaders, s_game_engine_score_list *new_leaders);
-extern "C" long game_engine_scoring_get_team_compound_rank(long team, long mode);
-bool game_engine_scoring_sort_players_compare_function(long player_a, long player_b, const void *context_data);
-extern "C" long game_engine_scoring_build_player_compound_rank_from_score_list(long player, const s_game_engine_score_list *score_list, unsigned long mode);
+void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_list, s_game_engine_score_list *new_list);
+extern "C" long game_engine_scoring_get_team_compound_rank(long team_index, long scoring_type);
+bool game_engine_scoring_sort_players_compare_function(long player_index_a, long player_index_b, const void *compare_data);
+extern "C" long game_engine_scoring_build_player_compound_rank_from_score_list(long player_index, const s_game_engine_score_list *score_list, unsigned long scoring_type);
 
 struct s_team_comparison;
 
-long game_engine_scoring_compare_teams_by_key(e_game_team a, e_game_team b, char key, bool deep);
-extern "C" bool game_engine_scoring_sort_teams_compare_function(e_game_team team_a, e_game_team team_b, const s_team_comparison *context);
-extern "C" long game_engine_scoring_build_team_compound_rank_from_score_list(e_game_team team, const s_game_engine_score_list *teams, unsigned long mode);
+long game_engine_scoring_compare_teams_by_key(e_game_team team_index_a, e_game_team team_index_b, char key, bool building_list_for_display);
+extern "C" bool game_engine_scoring_sort_teams_compare_function(e_game_team team_index_a, e_game_team team_index_b, const s_team_comparison *compare_data);
+extern "C" long game_engine_scoring_build_team_compound_rank_from_score_list(e_game_team team_index, const s_game_engine_score_list *teams, unsigned long scoring_type);
 
 // The score-sort key strings game_engine_scoring.cpp reads from .rdata, one per sort mode.
 extern "C" {

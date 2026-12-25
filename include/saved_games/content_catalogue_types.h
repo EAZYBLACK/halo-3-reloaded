@@ -17,14 +17,14 @@ struct s_data_array;
 class c_content_catalogue {
 protected:
     void dispose_content_item_array();
-    void content_enumeration_success(_XCONTENT_DATA *content_data, long content_count, long other_content_count);
+    void content_enumeration_success(_XCONTENT_DATA *xcontent_data_array, long user_content_item_count, long dlc_content_item_count);
     friend class c_content_enumeration_overlapped_task;
 public:
     c_content_catalogue();
     ~c_content_catalogue();
     s_content_item *content_item_try_and_get_by_file_reference(const s_file_reference *file, long *content_item_index) const;
     long content_item_try_and_get_personal_storage_item(const wchar_t *display_name);
-    long find_content_item_index_from_name_and_type(const wchar_t *name, e_game_content_type game_content_type);
+    long find_content_item_index_from_name_and_type(const wchar_t *display_name, e_game_content_type game_content_type);
     bool begin_enumeration();
     void dispose();
     __forceinline void initialize(long controller_index);
@@ -33,8 +33,8 @@ public:
     __forceinline const s_content_item *get_content_item_for_deletion() const { return &m_content_item_to_delete; }
     __forceinline e_controller_index get_controller_index() const { return (e_controller_index)m_controller_index; }
     __forceinline c_content_item_overlapped_task *get_content_item_task() { return &m_content_item_task; }
-    __forceinline void block_until_finished(const s_content_item *item, bool first, bool second)
-    { content_catalogue_block_until_finished(this, item, first, second); }
+    __forceinline void block_until_finished(const s_content_item *blocking_item, bool wait_for_enumeration_task, bool wait_for_content_item_task)
+    { content_catalogue_block_until_finished(this, blocking_item, wait_for_enumeration_task, wait_for_content_item_task); }
     long m_controller_index;
     s_data_array *m_content_item_data_array;
     s_content_item *m_content_item_array;

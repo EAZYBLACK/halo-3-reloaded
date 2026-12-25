@@ -20,11 +20,11 @@ public:
     // The start offset is initialized to zero.
     c_http_post_source();
     // March: buffer source, m_contents = contents_buffer, m_contents_length = contents_length.
-    void set_source_as_buffer(const char *contents_buffer, long contents_length)
+    void set_source_as_buffer(const char *contents_buffer, long contents_buffer_length)
     {
         m_source_type = _contents_source_buffer;
         m_contents_buffer = contents_buffer;
-        m_contents_length = contents_length;
+        m_contents_length = contents_buffer_length;
     }
     // March: file source, m_contents_file = contents_file; file_get_size(..., &m_contents_length).
     bool set_source_as_file(s_file_reference *contents_file);

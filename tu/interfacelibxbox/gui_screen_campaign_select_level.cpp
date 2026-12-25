@@ -63,7 +63,7 @@ typedef char campaign_selection_insertion_offset[(sizeof(void *) != 4 || ((offse
 
 
 
-typedef char campaign_select_level_mode_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_campaign_select_level, m_mode) == 0x1a88) )) ? 1 : -1];
+typedef char campaign_select_level_mode_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_campaign_select_level, m_campaign_setup_mode) == 0x1a88) )) ? 1 : -1];
 typedef char campaign_select_level_campaign_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_screen_campaign_select_level, m_campaign_id) == 0x1a8c) )) ? 1 : -1];
 typedef char campaign_select_level_map_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_screen_campaign_select_level, m_map_id) == 0x1a90) )) ? 1 : -1];
@@ -174,15 +174,15 @@ short c_gui_insertion_point_data::set_campaign_level_id(long campaign_id, long m
 
 
 // @address 0x4dba78 ?get_column_names@c_gui_insertion_point_data@@UAAXQAJPAJ@Z
-void c_gui_insertion_point_data::get_column_names(long *const value_name, long *count)
+void c_gui_insertion_point_data::get_column_names(long *const column_names, long *column_count)
 {
-    *count = 0;
-    *value_name = _campaign_select_level_string_insertion_point;
-    *count = *count + 1;
+    *column_count = 0;
+    *column_names = _campaign_select_level_string_insertion_point;
+    *column_count = *column_count + 1;
 }
 
 // @address 0x4dbaa0 ?get_text_value@c_gui_insertion_point_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_insertion_point_count)
@@ -192,12 +192,12 @@ bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_
         case _campaign_select_level_string_insertion_point:
             if ((m_insertion_point_unlocked & (1 << element_handle)) != 0)
             {
-                value->set(m_insertion_point_names[element_handle]);
+                buffer->set(m_insertion_point_names[element_handle]);
                 result = true;
             }
             else
             {
-                if (string_list_get_interface_string(m_string_list_index, _campaign_select_level_string_insertion_point_locked, value))
+                if (string_list_get_interface_string(m_string_list_index, _campaign_select_level_string_insertion_point_locked, buffer))
                 {
                     result = true;
                 }
@@ -206,12 +206,12 @@ bool c_gui_insertion_point_data::get_text_value(long element_handle, long value_
         case _campaign_select_level_string_insertion_point_description:
             if ((m_insertion_point_unlocked & (1 << element_handle)) != 0)
             {
-                value->set(m_insertion_point_descriptions[element_handle]);
+                buffer->set(m_insertion_point_descriptions[element_handle]);
                 result = true;
             }
             else
             {
-                string_list_get_interface_string(m_string_list_index, _campaign_select_level_string_insertion_point_description_locked, value);
+                string_list_get_interface_string(m_string_list_index, _campaign_select_level_string_insertion_point_description_locked, buffer);
                 result = true;
             }
             break;
@@ -360,7 +360,7 @@ extern "C" void gui_screen_campaign_select_level_level_chosen_immediate(c_gui_sc
                 item.m_insertion_point = (short)(insertion_list)->get_focused_element_handle();
             else
                 item.m_insertion_point = 0;
-            switch (screen->m_mode)
+            switch (screen->m_campaign_setup_mode)
             {
             case 0:
             {
@@ -402,7 +402,7 @@ static __forceinline bool gui_screen_campaign_select_level_controller_has_save(e
 
 // @address 0x4dc778 ?handle_list_item_chosen@c_gui_screen_campaign_select_level@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _campaign_select_level_string_level) {
@@ -421,12 +421,12 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
             }
         }
         const c_gui_level_selected_item *selected =
-            (const c_gui_level_selected_item *)levels->get_gui_selected_item(list_item->get_element_handle());
+            (const c_gui_level_selected_item *)levels->get_gui_selected_item(list_item_widget->get_element_handle());
         if (selected->m_map_id != -1) {
             long campaign_id = selected->m_campaign_id;
             short count = insertions->set_campaign_level_id(campaign_id, selected->m_map_id);
             if (count > 0) {
-                if (gui_widget_get_parent_list(list_item)->invoke_submenu(
+                if (gui_widget_get_parent_list(list_item_widget)->invoke_submenu(
                         _campaign_select_level_string_insertion_point, _campaign_select_level_string_insertion_point, false)) {
                     c_gui_list_widget *insertion_list = static_cast<c_gui_list_widget *>(
                         get_child_widget(_gui_list_widget, _campaign_select_level_string_insertion_point));
@@ -438,7 +438,7 @@ bool c_gui_screen_campaign_select_level::handle_list_item_chosen(
         }
     } else if (list_name == _campaign_select_level_string_insertion_point) {
         e_controller_index controller = message->m_controller;
-        bool show_dialog = (long)this->m_mode == 1
+        bool show_dialog = (long)this->m_campaign_setup_mode == 1
             && user_interface_squad_exists()
             && user_interface_networking_has_matching_saved_game(controller);
         if (show_dialog) {
@@ -467,11 +467,11 @@ static __forceinline void campaign_select_set_text(c_gui_widget *widget, const w
 }
 
 // @address 0x4dbda0 ?update@c_gui_screen_campaign_select_level@@UAAXK@Z
-void c_gui_screen_campaign_select_level::update(unsigned long milliseconds)
+void c_gui_screen_campaign_select_level::update(unsigned long current_milliseconds)
 {
     const long insertion_value_name = _campaign_select_level_string_insertion_point_description;
     const long level_value_name = _string_id_description;
-    c_gui_screen_widget::update(milliseconds);
+    c_gui_screen_widget::update(current_milliseconds);
     gui_screen_campaign_select_level_element *data = 0;
     for (long element_index = 0; element_index < m_datasource_count; element_index = element_index + 1)
     {

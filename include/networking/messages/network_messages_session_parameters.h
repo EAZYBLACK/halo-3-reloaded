@@ -34,6 +34,6 @@ public:
     static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
-extern "C" bool network_session_parameters_decode_change_request_message(c_bitstream *packet, s_network_message_parameters_request *message);
+extern "C" bool network_session_parameters_decode_change_request_message(c_bitstream *bitstream, s_network_message_parameters_request *request_message);
 
 #endif

@@ -11,8 +11,8 @@ struct s_cluster_reference;
 struct c_atmosphere_setting;
 struct s_weighted_atmosphere_parameters;
 
-extern "C" void atmosphere_fog_interface_accumulate_atmosphere_settings(s_cluster_reference cluster_reference,
-    const c_atmosphere_setting *setting, s_weighted_atmosphere_parameters *parameters, float weight);
+extern "C" void atmosphere_fog_interface_accumulate_atmosphere_settings(s_cluster_reference starting_cluster_reference,
+    const c_atmosphere_setting *src_parameters, s_weighted_atmosphere_parameters *accumulated_parameters, float weight);
 
 union real_rectangle2d;
 // Pending XDK state-call adoption; preserve the accepted caller signatures.

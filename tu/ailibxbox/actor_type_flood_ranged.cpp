@@ -87,7 +87,7 @@ static __forceinline e_pureform flood_ranged_current_form(long actor_index)
     return form;
 }
 
-short ranged_morph_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short ranged_morph_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     actor_datum *actor = flood_ranged_pureform_actor_get(actor_index);
     short result = -2;
@@ -104,7 +104,7 @@ short ranged_morph_next(long actor_index, c_behavior_state *state, c_behavior_st
 }
 
 
-bool ranged_morph_perform(long actor_index, c_behavior_state *state)
+bool ranged_morph_perform(long actor_index, c_behavior_state *data)
 {
     bool reached = false;
     bool failed = false;
@@ -145,7 +145,7 @@ bool ranged_morph_perform(long actor_index, c_behavior_state *state)
     return true;
 }
 
-short pureform_ranged_proximity_morph_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_ranged_proximity_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
     long character = actor->character_index;
@@ -271,7 +271,7 @@ short ranged_morph_get_desire(long actor_index, const s_behavior_input *input, c
     return result;
 }
 
-bool pureform_ranged_uncover_perform(long actor_index, c_behavior_state *state)
+bool pureform_ranged_uncover_perform(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
     bool result = true;
@@ -292,7 +292,7 @@ bool pureform_ranged_uncover_perform(long actor_index, c_behavior_state *state)
 }
 
 // @address 0x58d2a8 ?ranged_turtle_activate@@YA_NJPAVc_behavior_state@@@Z
-bool ranged_turtle_activate(long actor_index, c_behavior_state *state)
+bool ranged_turtle_activate(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = flood_ranged_actor_get(actor_index);
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);

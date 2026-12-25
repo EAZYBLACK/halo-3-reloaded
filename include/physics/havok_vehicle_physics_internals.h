@@ -31,11 +31,11 @@ typedef char havok_sphere_test_size[(sizeof(s_havok_sphere_test) == 0x40) ? 1 : 
 typedef char havok_sphere_test_collision_normal_offset[(offsetof(s_havok_sphere_test, collision_normal) == 0x18) ? 1 : -1];
 
 void havok_vehicle_physics_remove_impacts_for_friction_point_index(
-    const s_havok_vehicle_physics_instance *havok_vehicle_physics_instance, long friction_point_index, bool disconnected_from_physics);
-void compute_ground_plane(s_havok_vehicle_physics_instance *instance, const s_havok_sphere_test *test, long friction_point_index);
+    const s_havok_vehicle_physics_instance *havok_vehicle_physics_instance, long friction_point_index, bool sound_only_impacts);
+void compute_ground_plane(s_havok_vehicle_physics_instance *instance, const s_havok_sphere_test *sphere, long friction_point_index);
 long havok_vehicle_physics_update_contact_description(s_havok_vehicle_physics_instance *havok_vehicle_physics_instance,
-    const c_impact::s_contact_description *contact_description, const real_vector3d *effect_direction, float volume, bool vehicle);
-extern "C" float vehicle_update_frequency_seconds_get(unsigned long object_index);
+    const c_impact::s_contact_description *contact_description, const real_vector3d *effect_direction, float grinding_magnitude, bool breaking);
+extern "C" float vehicle_update_frequency_seconds_get(unsigned long vehicle_index);
 
 
 #endif // PHYSICS_HAVOK_VEHICLE_PHYSICS_INTERNALS_H

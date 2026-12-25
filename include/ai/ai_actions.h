@@ -30,72 +30,72 @@ public:
         m_alignment.clear();
     }
     __forceinline bool valid() { return m_ai_action != 0; }
-    __forceinline bool setup_corner(const c_ai_point3d *corner_point, const c_ai_direction *corner_direction, short corner_type, bool corner_flag)
+    __forceinline bool setup_corner(const c_ai_point3d *anchor_point, const c_ai_direction *anchor_alignment, short corner_type, bool corner_open)
     {
         m_ai_action = 2;
-        m_point_valid = corner_point != 0;
-        if (corner_point)
-            m_point = *corner_point;
-        if (corner_direction)
-            m_alignment = *corner_direction;
+        m_point_valid = anchor_point != 0;
+        if (anchor_point)
+            m_point = *anchor_point;
+        if (anchor_alignment)
+            m_alignment = *anchor_alignment;
         else
             m_alignment.clear();
         m_corner.m_corner_type = corner_type;
-        m_corner.m_open = corner_flag;
+        m_corner.m_open = corner_open;
         return true;
     }
-    __forceinline bool setup_posture(const c_ai_point3d *posture_point, const c_ai_direction *posture_direction, long posture_name)
+    __forceinline bool setup_posture(const c_ai_point3d *anchor_point, const c_ai_direction *anchor_alignment, long posture_name)
     {
         m_ai_action = 1;
-        m_point_valid = posture_point != 0;
-        if (posture_point)
-            m_point = *posture_point;
-        if (posture_direction)
-            m_alignment = *posture_direction;
+        m_point_valid = anchor_point != 0;
+        if (anchor_point)
+            m_point = *anchor_point;
+        if (anchor_alignment)
+            m_alignment = *anchor_alignment;
         else
             m_alignment.clear();
         this->m_posture_name = posture_name;
         return true;
     }
-    __forceinline bool setup_perch(const c_ai_point3d *perch_point, const real_vector3d *normal)
+    __forceinline bool setup_perch(const c_ai_point3d *anchor_point, const real_vector3d *anchor_normal)
     {
         bool result = false;
-        if (perch_point && normal)
+        if (anchor_point && anchor_normal)
         {
             m_ai_action = 3;
             m_point_valid = true;
-            m_point = *perch_point;
-            m_alignment.to_vector(normal);
+            m_point = *anchor_point;
+            m_alignment.to_vector(anchor_normal);
             result = true;
         }
         return result;
     }
-    __forceinline bool setup_land(const c_ai_point3d *land_point)
+    __forceinline bool setup_land(const c_ai_point3d *anchor_point)
     {
         bool result = false;
-        if (land_point)
+        if (anchor_point)
         {
             m_ai_action = 4;
             m_point_valid = true;
-            m_point = *land_point;
+            m_point = *anchor_point;
             m_alignment.clear();
             result = true;
         }
         return result;
     }
-    __forceinline bool setup_animation(const c_ai_direction *animation_direction, long impulse_index)
+    __forceinline bool setup_animation(const c_ai_direction *alignment, long animation_name)
     {
         m_ai_action = 5;
         m_point_valid = false;
-        if (animation_direction)
-            m_alignment = *animation_direction;
+        if (alignment)
+            m_alignment = *alignment;
         else
             m_alignment.clear();
-        this->m_animation_name = impulse_index;
+        this->m_animation_name = animation_name;
         return true;
     }
-    bool get_entry_point(long actor_index, const c_ai_point3d *point, const c_sector_ref *sector,
-        c_ai_point3d *out_point, real_vector3d *out_vector, c_sector_ref *out_sector);
+    bool get_entry_point(long actor_index, const c_ai_point3d *point_in, const c_sector_ref *sector_in,
+        c_ai_point3d *point_out, real_vector3d *alignment_out, c_sector_ref *sector_out);
     e_ai_action_result execute(long actor_index);
 
     long m_ai_action;
@@ -124,16 +124,16 @@ typedef char ai_action_m_alignment_offset[((offsetof(c_ai_action, m_alignment)) 
 
 struct object_marker;
 
-void actor_stow_weapon(long actor_index, bool stow, bool force);
+void actor_stow_weapon(long actor_index, bool desired_stow_state, bool force);
 bool actor_exit_posture(long actor_index);
-bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *marker_up);
-long actor_resurrect(long unit_index, short team, short resurrect_type, short squad_index);
+bool ai_resurrect_get_marker(long object_index, object_marker *marker, bool *front_ref);
+long actor_resurrect(long biped_index, short team_index, short resurrection_type, short squad_index);
 bool process_pending_ground_actions(long actor_index);
 bool actor_evade(long actor_index);
-bool ai_handle_resurrection(long unit_index);
+bool ai_handle_resurrection(long biped_index);
 
 struct object_placement_data;
 
-extern "C" void ai_object_match_change_colors(long object_index, object_placement_data *out);
+extern "C" void ai_object_match_change_colors(long object_index, object_placement_data *placement_data);
 
 #endif // AI_AI_ACTIONS_H

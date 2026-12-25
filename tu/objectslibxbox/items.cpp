@@ -69,27 +69,27 @@ s_variant_object_datum::s_variant_object_datum()
     variant_object_datum_initialize(this);
 }
 
-void game_engine_multiplayer_weapon_drop_internal(long item_index, long inventory_context)
+void game_engine_multiplayer_weapon_drop_internal(long weapon_index, long unit_index)
 {
     s_multiplayer_weapon_tracker *weapon_tracker;
-    weapon_tracker = game_engine_multiplayer_weapon_get_internal(item_index);
-    ((weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].datum)->flags &= 65407;
+    weapon_tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
+    ((weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].datum)->flags &= 65407;
     weapon_tracker->owner_unit_index = -1;
     weapon_tracker->owner_player_index = -1;
     c_game_engine *engine = (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10
             ? game_engines[tls_game_engine_globals()->game_engine_index]
             : 0);
-    engine->multiplayer_weapon_dropped(item_index, inventory_context);
+    engine->multiplayer_weapon_dropped(weapon_index, unit_index);
 }
 
-bool dangerous_items_near_player(long *result_index)
+bool dangerous_items_near_player(long *dangerous_object_index)
 {
     bool found_item = false;
     c_object_iterator<item_datum> iterator;
     iterator.begin(12, 1);
     while (iterator.next()) {
         if (iterator.get_datum()->detonation_ticks > 0) {
-            *result_index = iterator.get_index();
+            *dangerous_object_index = iterator.get_index();
             found_item = true;
             break;
         }
@@ -124,7 +124,7 @@ static __forceinline c_havok_contact_point *items_gravity_contact_get(const c_ha
 }
 
 // @address 0xfbcc0 item_adjust_gravity
-void item_adjust_gravity(long item_index, real_vector3d *gravity)
+void item_adjust_gravity(long item_index, real_vector3d *gravity_acceleration)
 {
     item_datum *item = items_gravity_item_get(item_index);
     _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
@@ -141,15 +141,15 @@ void item_adjust_gravity(long item_index, real_vector3d *gravity)
             }
         }
         if (maximum > threshold) {
-            float dot = dot_product3d(&normal, gravity);
+            float dot = dot_product3d(&normal, gravity_acceleration);
             float fraction = (maximum - threshold) / (1.0f - threshold);
             float damping = fraction * TLS_GAME_TIME_GLOBALS->tick_length * definition->linear_damping;
             damping = (damping > 0.0f ? damping : 0.0f) < 1.0f ? (damping > 0.0f ? damping : 0.0f) : 1.0f;
             real_vector3d parallel, perpendicular;
-            scale_vector3d(gravity, -dot, &parallel);
-            subtract_vectors3d(gravity, &parallel, &perpendicular);
+            scale_vector3d(gravity_acceleration, -dot, &parallel);
+            subtract_vectors3d(gravity_acceleration, &parallel, &perpendicular);
             scale_vector3d(&perpendicular, 1.0f - damping, &perpendicular);
-            add_vectors3d(&perpendicular, &parallel, gravity);
+            add_vectors3d(&perpendicular, &parallel, gravity_acceleration);
         }
     }
 }
@@ -168,12 +168,12 @@ static __forceinline long items_scale_parent_get(const item_datum *item)
     return parent_index;
 }
 
-void item_adjust_scale(long item_index, long unit_index)
+void item_adjust_scale(long item_index, long parent_object_index)
 {
     item_datum *item = items_scale_datum_get(item_index);
     _item_definition *definition = (_item_definition *)items_tag_definition_get(item->object.definition_index);
     long scale_index = -1;
-    if (unit_index != -1 && unit_index != items_scale_parent_get(item)) {
+    if (parent_object_index != -1 && parent_object_index != items_scale_parent_get(item)) {
         unsigned char relation = item->inventory_state;
         if (relation != 0) {
             item_datum *unit = items_scale_datum_get(item->inventory_unit_index);
@@ -251,9 +251,9 @@ void item_maintain_z_up(long item_index)
 }
 
 // @address 0x372240 item_attach_to_marker
-void item_attach_to_marker(long parent_object_index, long, long child_object_index, long)
+void item_attach_to_marker(long parent_object_index, long, long child_item_index, long)
 {
-    item_adjust_scale(child_object_index, parent_object_index);
+    item_adjust_scale(child_item_index, parent_object_index);
     return;
 }
 
@@ -281,7 +281,7 @@ static __forceinline bool items_unit_does_not_show_readied_weapon(long unit_inde
 }
 
 // @address 0x372d68 ?item_unstow_inventory@@YAXJJJJ@Z
-void item_unstow_inventory(long item_index, long parent_object_index, long parent_marker_name, long child_marker_name)
+void item_unstow_inventory(long item_index, long owner_unit_index, long parent_marker_name, long child_marker_name)
 {
     item_datum *item = items_object_datum_get(item_index);
     if (item->object.parent_object_index != -1) {
@@ -289,9 +289,9 @@ void item_unstow_inventory(long item_index, long parent_object_index, long paren
     }
     item->inventory_state = 1;
     if (parent_marker_name != 0) {
-        object_attach_to_marker_with_type(parent_object_index, parent_marker_name, item_index, child_marker_name);
+        object_attach_to_marker_with_type(owner_unit_index, parent_marker_name, item_index, child_marker_name);
     }
-    if (items_unit_does_not_show_readied_weapon(parent_object_index)) {
+    if (items_unit_does_not_show_readied_weapon(owner_unit_index)) {
         ::object_set_hidden(item_index, true);
     }
 }
@@ -309,9 +309,9 @@ static __forceinline bool items_gravity_item_flag_test(const item_datum *item, l
 }
 
 // @address 0x372648 item_fix_position
-extern "C" void item_fix_position(long object_index)
+extern "C" void item_fix_position(long item_index)
 {
-    item_datum *item = items_gravity_item_get(object_index);
+    item_datum *item = items_gravity_item_get(item_index);
     bool reposition = items_gravity_item_flag_test(item, 3);
     if (reposition && ((item_datum *)item)->object.parent_object_index == -1 && item->object.havok_component_index != -1)
     {
@@ -323,7 +323,7 @@ extern "C" void item_fix_position(long object_index)
             real_matrix4x3 best_matrix;
             bool found = false;
             long best_index = 0x80000000;
-            object_get_world_matrix(object_index, &world_matrix);
+            object_get_world_matrix(item_index, &world_matrix);
             for (long orientation = 0; !found && orientation < 4; orientation++)
             {
                 real_matrix4x3 matrix = world_matrix;
@@ -377,7 +377,7 @@ extern "C" void item_fix_position(long object_index)
                 }
             }
             if (found)
-                object_set_position_direct(object_index, &best_matrix.position, &best_matrix.forward, &best_matrix.up, 0, false);
+                object_set_position_direct(item_index, &best_matrix.position, &best_matrix.forward, &best_matrix.up, 0, false);
         }
         item->inventory_flags &= ~8;
     }
@@ -397,7 +397,7 @@ void item_hide_inventory(long item_index)
 }
 
 // @address 0x372d08 ?item_show_inventory_unattached@@YAXJJ@Z
-void item_show_inventory_unattached(long item_index, long unit_index)
+void item_show_inventory_unattached(long item_index, long owner_unit_index)
 {
     item_datum *item = items_object_datum_get(item_index);
     item->inventory_state = 1;
@@ -406,9 +406,9 @@ void item_show_inventory_unattached(long item_index, long unit_index)
 }
 
 // @address 0x11ddf8 ?item_move@@YAXJ@Z
-void item_move(long item_index)
+void item_move(long object_index)
 {
-    object_in_early_mover_physics_move(item_index, 0);
+    object_in_early_mover_physics_move(object_index, 0);
 }
 
 union real_rgb_color;
@@ -424,11 +424,11 @@ void item_detonate(long item_index)
     item_datum *item = items_object_datum_get(item_index);
     const _item_definition *definition = (const _item_definition *)items_tag_definition_get(item->object.definition_index);
     if (item->detonation_ticks == 0) {
-        float seconds = _real_random_range(tls_random_seed(), definition->detonation_time_lower, definition->detonation_time_upper);
+        float seconds = _real_random_range(tls_random_seed(), definition->detonation_delay_timer_lower_bound, definition->detonation_delay_timer_upper_bound);
         s_damage_owner damage_owner;
         items_object_get_damage_owner(item_index, &damage_owner);
         long effect_storage;
-        c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonation_effect.index);
+        c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonating_effect.index);
         effect_new_from_object(*effect, &damage_owner, 0, item_index, 0.0f, 0.0f, 0, 0, 1);
         item->detonation_ticks = (short)game_seconds_to_ticks_round(seconds);
     }
@@ -509,7 +509,7 @@ bool item_update(long item_index)
                 object_get_origin(item_index, &vector.position);
                 object_get_location(item_index, &location);
                 long effect_storage;
-                c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonating_effect.index);
+                c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonation_effect.index);
                 vector.forward = *global_up3d;
                 vector.name = 187;
                 effect_new_unattached_from_markers_lite(*effect, &damage_owner, 16, 1, &vector, 0, &location, _effect_deterministic);
@@ -585,24 +585,24 @@ static __forceinline void items_inventory_flags_set(unsigned char *flags, long b
 // @rdata 0x82029c90
 static const float items_inventory_extended_lifetime = 300.0f;
 // @address 0x372320 ?item_in_unit_inventory@@YAXJJ@Z
-void item_in_unit_inventory(long item_index, long unit_index)
+void item_in_unit_inventory(long item_index, long owner_unit_index)
 {
     item_datum *item = items_object_datum_get(item_index);
-    if (unit_index != -1)
+    if (owner_unit_index != -1)
     {
         if ((bool)((item->object.object_flags >> 29) & 1))
             object_freeze_node_orientations(item_index, false);
         items_inventory_flags_set(&item->inventory_flags, 0, true);
         item->inventory_state = 1;
-        item->inventory_unit_index = unit_index;
-        item->last_inventory_unit_index = unit_index;
+        item->inventory_unit_index = owner_unit_index;
+        item->last_inventory_unit_index = owner_unit_index;
         object_set_hidden(item_index, false);
         object_set_garbage(item_index, false, -1);
         items_inventory_flags_set(&item->inventory_flags, 2, false);
         location_invalidate(&item->object.location);
         simulation_action_object_delete(item_index);
         if (((1 << items_header_object_type_get(item_index)) & 4) && items_inventory_weapon_flag_test(item, 6))
-            game_engine_multiplayer_weapon_picked_up(item_index, unit_index);
+            game_engine_multiplayer_weapon_picked_up(item_index, owner_unit_index);
     }
     else
     {

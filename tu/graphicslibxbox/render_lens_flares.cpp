@@ -148,8 +148,8 @@ static __forceinline bitmap_data *render_lens_flares_bitmap_get(const s_tag_bloc
     return &((bitmap_data *)block->address)[index];
 }
 
-extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_function, float rotation_scale,
-    const real_point3d *position, const real_vector3d *direction)
+extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_function, float scale_in_radians,
+    const real_point3d *position, const real_vector3d *forward)
 {
     float cosine = 1.0f;
     float sine = 0.0f;
@@ -161,23 +161,23 @@ extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_func
     switch (rotation_function)
     {
     case 1:
-        cross_product3d(direction, &projection->view_to_world.forward, &projected_direction);
-        cross_product3d(&projected_direction, direction, &projected_direction);
+        cross_product3d(forward, &projection->view_to_world.forward, &projected_direction);
+        cross_product3d(&projected_direction, forward, &projected_direction);
         incident_direction = camera->forward;
         sine = dot_product3d(&incident_direction, &projected_direction);
-        cosine = -dot_product3d(&incident_direction, direction);
+        cosine = -dot_product3d(&incident_direction, forward);
         break;
     case 2:
-        negate_vector3d(direction, &incident_direction);
+        negate_vector3d(forward, &incident_direction);
         sine = dot_product3d(&incident_direction, &projection->view_to_world.forward);
         cosine = -dot_product3d(&incident_direction, &projection->view_to_world.up);
         break;
     case 3:
-        cross_product3d(direction, &projection->view_to_world.forward, &projected_direction);
-        cross_product3d(&projected_direction, direction, &projected_direction);
+        cross_product3d(forward, &projection->view_to_world.forward, &projected_direction);
+        cross_product3d(&projected_direction, forward, &projected_direction);
         vector_from_points3d(&camera->position, position, &incident_direction);
         sine = dot_product3d(&incident_direction, &projected_direction);
-        cosine = -dot_product3d(&incident_direction, direction);
+        cosine = -dot_product3d(&incident_direction, forward);
         break;
     case 4:
         vector_from_points3d(&camera->position, position, &incident_direction);
@@ -190,13 +190,13 @@ extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_func
         return 0;
     }
     if (rotation_function != 0 && sine != 0.0f)
-        rotation = (float)atan2((double)sine, (double)cosine) * rotation_scale * 0.31830987f;
+        rotation = (float)atan2((double)sine, (double)cosine) * scale_in_radians * 0.31830987f;
     return rotation;
 }
 
-void lens_flare_get_bitmap_aspect_ratio(long bitmap_group_index, long bitmap_index, real_vector2d *aspect_ratio)
+void lens_flare_get_bitmap_aspect_ratio(long bitmap_group_index, long bitmap_index, real_vector2d *aspect_scale)
 {
-    set_real_vector2d(aspect_ratio, 1.0f, 1.0f);
+    set_real_vector2d(aspect_scale, 1.0f, 1.0f);
     if (bitmap_group_index != -1)
     {
         bitmap_group *group = TAG_GET('bitm', bitmap_group, bitmap_group_index);
@@ -204,9 +204,9 @@ void lens_flare_get_bitmap_aspect_ratio(long bitmap_group_index, long bitmap_ind
         {
             bitmap_data *bitmap = render_lens_flares_bitmap_get(&group->bitmaps, bitmap_index);
             if ((float)bitmap->height != 0.0f && bitmap->width > bitmap->height)
-                aspect_ratio->j = (float)(bitmap->width / bitmap->height);
+                aspect_scale->j = (float)(bitmap->width / bitmap->height);
             else if ((float)bitmap->width != 0.0f && bitmap->height > bitmap->width)
-                aspect_ratio->i = (float)(bitmap->height / bitmap->width);
+                aspect_scale->i = (float)(bitmap->height / bitmap->width);
         }
     }
 }
@@ -321,15 +321,15 @@ static __forceinline unsigned long render_lens_flares_rgb_color_to_pixel32(const
     return ((((0xff00 | red) << 8) | green) << 8) | blue;
 }
 
-extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_attachment_types type, long key1, unsigned short key2,
-    const real_point3d *position, const real_vector3d *direction, const real_rgb_color *color, float scale, float intensity, float rotation,
-    bool flag, long unknown)
+extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_attachment_types attachment_type, long attachment_index, unsigned short attachment_subindex,
+    const real_point3d *position, const real_vector3d *forward, const real_rgb_color *tint_color, float age_function_input, float scale, float marker_scale,
+    bool first_person, long user_index)
 {
     c_lens_flare_hash_table *table = (c_lens_flare_hash_table *)&g_lens_flare_globals;
     lens_flare_globals *globals = &g_lens_flare_globals;
-    long index = table->find_entry(type, key1, key2);
+    long index = table->find_entry(attachment_type, attachment_index, attachment_subindex);
     if (index == -1) {
-        index = table->add_entry(type, key1, key2);
+        index = table->add_entry(attachment_type, attachment_index, attachment_subindex);
         if (index != -1) {
             lens_flare_entry *added = &globals->entries[index];
             added->tag_index = definition_index;
@@ -339,28 +339,28 @@ extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_
     }
     if (index != -1) {
         lens_flare_entry *flare = &globals->entries[index];
-        real_rgb_color actual_color = *color;
+        real_rgb_color actual_color = *tint_color;
         s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
         float max_color = actual_color.red > render_lens_flares_max(actual_color.green, actual_color.blue)
             ? actual_color.red
             : render_lens_flares_max(actual_color.green, actual_color.blue);
         if (max_color > 1.0f) {
             render_lens_flares_scale_rgb_color(&actual_color, 1.0f / max_color, &actual_color);
-            intensity *= max_color;
+            scale *= max_color;
         }
-        if (type == _lens_flare_attachment_type_default && !(definition->flags & 128))
-            render_lens_flares_scale_rgb_color(&actual_color, 1.0f - scale, &actual_color);
+        if (attachment_type == _lens_flare_attachment_type_default && !(definition->flags & 128))
+            render_lens_flares_scale_rgb_color(&actual_color, 1.0f - age_function_input, &actual_color);
         flare->color = render_lens_flares_rgb_color_to_pixel32(&actual_color);
         flare->position = *position;
-        flare->direction = *direction;
-        flare->scale = scale;
-        flare->intensity = intensity;
-        flare->rotation = rotation;
+        flare->direction = *forward;
+        flare->scale = age_function_input;
+        flare->intensity = scale;
+        flare->rotation = marker_scale;
         flare->frame = globals->frame;
-        flare->element_type = type;
-        flare->element_key1 = key1;
-        flare->element_key2 = unknown;
-        if (flag)
+        flare->element_type = attachment_type;
+        flare->element_key1 = attachment_index;
+        flare->element_key2 = user_index;
+        if (first_person)
             flare->flags |= 1;
         else
             flare->flags &= ~1;
@@ -369,12 +369,12 @@ extern "C" long lens_flares_create_internal(long definition_index, e_lens_flare_
 }
 
 // @address 0x471b58 ?lens_flare_render_occlusion@@YAXJ@Z
-void lens_flare_render_occlusion(long index)
+void lens_flare_render_occlusion(long lens_flare_index)
 {
-    lens_flare_render_internal(-1, index, 1.0f, -1, 0);
+    lens_flare_render_internal(-1, lens_flare_index, 1.0f, -1, 0);
 }
 
-extern "C" void lens_flares_submit_occlusions(long user_index, int query_type)
+extern "C" void lens_flares_submit_occlusions(long user_index, int rendering_type)
 {
     c_lens_flare_hash_table *table = (c_lens_flare_hash_table *)&g_lens_flare_globals;
     lens_flare_globals *globals = &g_lens_flare_globals;
@@ -393,7 +393,7 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int query_type)
         if (frame - flare->frame == 0) {
             s_lens_flare_definition *definition = (s_lens_flare_definition *)tag_get('lens', flare->tag_index);
             if (!(definition->flags & 2)) {
-                if (!query_type)
+                if (!rendering_type)
                     rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, 1, index, user_index, lens_flare_render_occlusion);
                 else
                     rasterizer_occlusion_submit(k_occlusion_query_type_lens_flare, 2, index, user_index, lens_flare_render_occlusion);
@@ -404,18 +404,18 @@ extern "C" void lens_flares_submit_occlusions(long user_index, int query_type)
 }
 
 // @address 0x472ca0 ?safe_generate_orthogonal_vector_up@@YAXPBTreal_vector3d@@PAT1@0@Z
-void safe_generate_orthogonal_vector_up(const real_vector3d *forward, real_vector3d *up, const real_vector3d *reference)
+void safe_generate_orthogonal_vector_up(const real_vector3d *forward, real_vector3d *orthogonal, const real_vector3d *suggested_left)
 {
-    if (!reference)
-        reference = global_left3d;
-    float alignment = dot_product3d(reference, forward);
+    if (!suggested_left)
+        suggested_left = global_left3d;
+    float alignment = dot_product3d(suggested_left, forward);
     if (fabsf(alignment) < 0.9f)
-        cross_product3d(forward, reference, up);
+        cross_product3d(forward, suggested_left, orthogonal);
     else
-        cross_product3d(forward, global_backward3d, up);
-    normalize3d(up);
-    if (sqrtf(magnitude_squared3d(up)) <= 0.995f || !valid_real_vector3d_axes2(forward, up))
-        *up = *global_up3d;
+        cross_product3d(forward, global_backward3d, orthogonal);
+    normalize3d(orthogonal);
+    if (sqrtf(magnitude_squared3d(orthogonal)) <= 0.995f || !valid_real_vector3d_axes2(forward, orthogonal))
+        *orthogonal = *global_up3d;
 }
 
 // @address 0x193658 ?lens_flares_render@@YAXJ@Z
@@ -469,11 +469,11 @@ static __forceinline real_rgb_color *render_lens_flares_pixel32_to_real_rgb_colo
 }
 
 // @address 0x472380 ?lens_flare_evaluate_parameters@@YA_NJJMPAUs_lens_flare_render_parameters@@@Z
-bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index, float occlusion_factor, s_lens_flare_render_parameters *parameters)
+bool lens_flare_evaluate_parameters(long lens_flare_index, long lens_flare_definition_index, float occlusion_fraction, s_lens_flare_render_parameters *parameters)
 {
     bool valid = false;
     lens_flare_entry *flare = &g_lens_flare_globals.entries[lens_flare_index];
-    const s_lens_flare_definition *definition = (const s_lens_flare_definition *)tag_get('lens', definition_index);
+    const s_lens_flare_definition *definition = (const s_lens_flare_definition *)tag_get('lens', lens_flare_definition_index);
     const render_camera *camera = &c_player_view::get_global_player_view()->m_render_camera;
     const render_projection *projection =
         &c_player_view::get_global_player_view()->m_render_projection;
@@ -534,7 +534,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     }
 
     incident_intensity *= PIN(unknown_scale, 0.0f, 1.0f);
-    incident_intensity *= occlusion_factor;
+    incident_intensity *= occlusion_fraction;
 
     if (!TEST_BIT(definition->animation_flags, 0))
     {
@@ -652,7 +652,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
 
             if (TEST_BIT(reflection->flags, 2))
             {
-                size *= PIN(occlusion_factor * 0.5f + 0.5f, 0.0f, 1.0f);
+                size *= PIN(occlusion_fraction * 0.5f + 0.5f, 0.0f, 1.0f);
             }
 
             if (TEST_BIT(reflection->flags, 1))
@@ -682,9 +682,9 @@ float global_z_far = 10240.0f;
 
 // @address 0x472b40 ?lens_flare_project_billboard@@YA_NPBTreal_point3d@@MPBTreal_vector2d@@PATreal_vector4d@@PAT2@@Z
 // match: 0x472b40: restrict on size keeps the tail fdivs ahead of the fmuls chain with the 0Ch(r30) store sourced from fr13
-bool lens_flare_project_billboard(const real_point3d *point, float radius, const real_vector2d *__restrict size,
-    // match: 0x472b40: restrict on projected_point keeps the mid-body lfs/fmuls/fmadds schedule and float coloring with fr30 spilled
-    real_vector4d *__restrict projected_point, real_vector2d *projected_size)
+bool lens_flare_project_billboard(const real_point3d *point, float radius, const real_vector2d *__restrict aspect_scale,
+    // match: 0x472b40: restrict on projected_center keeps the mid-body lfs/fmuls/fmadds schedule and float coloring with fr30 spilled
+    real_vector4d *__restrict projected_center, real_vector2d *projected_axes)
 {
     bool result = false;
     const render_projection *projection = &c_player_view::get_global_player_view()->m_render_projection;
@@ -704,12 +704,12 @@ bool lens_flare_project_billboard(const real_point3d *point, float radius, const
     {
         float inverse_w = 1.0f / clip_w;
         float far_plane = global_z_far;
-        projected_point->i = clip_x * inverse_w;
-        projected_point->j = clip_y * inverse_w;
-        projected_point->k = MIN(clip_z * inverse_w, 1.0f) * far_plane;
-        projected_point->l = far_plane * clip_w / far_plane;
-        projected_size->i = scale_x * inverse_w * size->i;
-        projected_size->j = scale_y * inverse_w * size->j;
+        projected_center->i = clip_x * inverse_w;
+        projected_center->j = clip_y * inverse_w;
+        projected_center->k = MIN(clip_z * inverse_w, 1.0f) * far_plane;
+        projected_center->l = far_plane * clip_w / far_plane;
+        projected_axes->i = scale_x * inverse_w * aspect_scale->i;
+        projected_axes->j = scale_y * inverse_w * aspect_scale->j;
         result = true;
     }
     return result;

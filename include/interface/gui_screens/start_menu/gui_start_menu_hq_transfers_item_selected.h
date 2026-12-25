@@ -9,13 +9,13 @@
 class c_load_transfers_item_selected_screen_message : public c_load_screen_message
 {
 public:
-    __forceinline c_load_transfers_item_selected_screen_message(e_controller_index controller, e_window_index window, long screen_name,
-        const char *name, const s_queued_work_item_status *transfer_status, bool first)
-        : c_load_screen_message(0x10090, controller, window, screen_name)
+    __forceinline c_load_transfers_item_selected_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
+        const char *transfer_name, const s_queued_work_item_status *item_status, bool item_is_first_in_queue)
+        : c_load_screen_message(0x10090, controller_index, window, layered_position)
     {
-        m_item_status = *transfer_status;
-        m_item_is_first_in_queue = first;
-        strncpy(m_transfer_name, name, 17);
+        m_item_status = *item_status;
+        m_item_is_first_in_queue = item_is_first_in_queue;
+        strncpy(m_transfer_name, transfer_name, 17);
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
     char m_transfer_name[17];
@@ -28,14 +28,14 @@ class c_gui_transfers_selected_item_datasource : public c_gui_ordered_data
 public:
     __forceinline void *operator new(size_t, void *storage) { return storage; }
     __forceinline c_gui_transfers_selected_item_datasource(const char *name,
-        const s_queued_work_item_status *transfer_status, bool enabled)
+        const s_queued_work_item_status *item_status, bool enabled)
     {
-        m_item_status = *transfer_status;
+        m_item_status = *item_status;
         item_is_first_in_queue = enabled;
         item_count = 0;
         strncpy(transfer_name, name, sizeof(transfer_name));
     }
-    virtual bool initialize(long parameter);
+    virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_string_id_value(long, long, long *);
     char transfer_name[17];
@@ -57,11 +57,11 @@ public:
     virtual bool handle_list_item_chosen(const c_controller_input_message *, long, c_gui_list_item_widget *, c_gui_data *);
     virtual void update(unsigned long);
     virtual void initialize_datasource();
-    __forceinline void setup(const char *name, const s_queued_work_item_status *item_status, bool item_enabled)
+    __forceinline void setup(const char *transfer_name, const s_queued_work_item_status *item_status, bool item_is_first_in_queue)
     {
-        strncpy(filename, name, 17);
+        strncpy(filename, transfer_name, 17);
         m_item_status = *item_status;
-        m_item_is_first_in_queue = item_enabled;
+        m_item_is_first_in_queue = item_is_first_in_queue;
     }
     char filename[24];
     s_queued_work_item_status m_item_status;

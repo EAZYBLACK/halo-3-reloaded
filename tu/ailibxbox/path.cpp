@@ -51,17 +51,17 @@ struct path_debug_storage;
 #include "ai/ai_hint_jump.h"
 #include "ai/path_obstacles.h"
 
-void path_state_new(struct path_input const *input, struct path_state *state, struct path_error_info *error,
-    struct path_debug_storage *debug, struct special_movement *movement, struct s_hint_penalty_cache const *cache)
+void path_state_new(struct path_input const *input, struct path_state *state, struct path_error_info *error_info,
+    struct path_debug_storage *debug, struct special_movement *movement, struct s_hint_penalty_cache const *penalty_cache)
 {
  state->destination_valid=false; state->closest_node_index=-1; state->node_count=0; state->heap_count=0;
- if(error) state->error_info=*error;
+ if(error_info) state->error_info=*error_info;
  else { state->error_info.error_stage=0; state->error_info.num_thresholds=0; memset(state->error_info.failed_threshold_values,0,sizeof(state->error_info.failed_threshold_values)); }
  memcpy(&state->input,input,sizeof(*input));
  state->debug=0; state->force_destructible=false;
  if(movement) state->movement=*movement;
  else memset(&state->movement,0,sizeof(state->movement));
- if(cache) state->penalty_cache=*cache;
+ if(penalty_cache) state->penalty_cache=*penalty_cache;
  else memset(&state->penalty_cache,0,sizeof(state->penalty_cache));
  state->flight_cache.point_count=0;
 }
@@ -100,10 +100,10 @@ bool path_state_find(path_state *state)
     return result;
 }
 
-short path_node_from_hash_table(path_state *table, c_sector_ref key)
+short path_node_from_hash_table(path_state *table, c_sector_ref sector_ref)
 {
-    short a = key.m_bsp_index;
-    unsigned short b = key.sector_index;
+    short a = sector_ref.m_bsp_index;
+    unsigned short b = sector_ref.sector_index;
     short slot = (b << 3) & 0x1ff8;
     bool mismatch;
     unsigned short index;
@@ -127,9 +127,9 @@ static __forceinline path_node *path_state_get_node(path_state *state, short nod
 // @address 0x56a730 ?path_state_approach_point@@YA_NPAUpath_state@@PBVc_ai_point3d@@Vc_sector_ref@@PA_NPAV2@@Z
 // Walks the parent chain from sector_ref's node toward the start while each segment to the parent is unobstructed.
 // Reports the start point (*p3 = true) when the chain reaches the root.
-bool path_state_approach_point(path_state *state, const c_ai_point3d *ai_point, c_sector_ref sector_ref, bool *p3, c_ai_point3d *ai_point2)
+bool path_state_approach_point(path_state *state, const c_ai_point3d *end_point, c_sector_ref end_sector_ref, bool *straight_line_reference, c_ai_point3d *approach_point_reference)
 {
-    short node_index = path_node_from_hash_table(state, sector_ref);
+    short node_index = path_node_from_hash_table(state, end_sector_ref);
     bool found = false;
     if (node_index != -1)
     {
@@ -138,11 +138,11 @@ bool path_state_approach_point(path_state *state, const c_ai_point3d *ai_point, 
             node = &state->node_list[node->parent_node_index], parent_index = node->parent_node_index)
         {
             path_node *parent = &state->node_list[parent_index];
-            if ((unsigned short)ai_point->location[0] != (unsigned short)parent->entry_point.location[0])
+            if ((unsigned short)end_point->location[0] != (unsigned short)parent->entry_point.location[0])
                 break;
 
             real_vector3d direction;
-            vector_from_points3d(&ai_point->m_point, &parent->entry_point.m_point, &direction);
+            vector_from_points3d(&end_point->m_point, &parent->entry_point.m_point, &direction);
             float length = sqrtf((direction.k * direction.k + direction.i * direction.i) + direction.j * direction.j);
             if (!(fabs(length) < 0.0001f))
             {
@@ -156,19 +156,19 @@ bool path_state_approach_point(path_state *state, const c_ai_point3d *ai_point, 
                 length = 0.0f;
             }
             path_collision_result collision;
-            if (pathfinding_test_vector(&ai_point->m_point, sector_ref, parent->sector_ref, &direction, length, 0, &collision))
+            if (pathfinding_test_vector(&end_point->m_point, end_sector_ref, parent->sector_ref, &direction, length, 0, &collision))
                 break;
         }
 
         if ((unsigned short)node->parent_node_index == 0xffff)
         {
-            *p3 = true;
-            *ai_point2 = state->input.start_point;
+            *straight_line_reference = true;
+            *approach_point_reference = state->input.start_point;
         }
         else
         {
-            *p3 = false;
-            *ai_point2 = node->entry_point;
+            *straight_line_reference = false;
+            *approach_point_reference = node->entry_point;
         }
         found = true;
     }
@@ -575,7 +575,7 @@ void path_heap_bubble_down(struct path_state * _sym_p0, short heap_location) {
  _sym_p0->node_list[node_index].heap_location=heap_location;
 }
 
-void closest_point_to_attractor(const real_point3d *start, const real_point3d *end, const real_point3d *attractor, real_point3d *result)
+void closest_point_to_attractor(const real_point3d *start, const real_point3d *end, const real_point3d *attractor_point, real_point3d *result)
 {
     real_vector3d direction;
     vector_from_points3d(start, end, &direction);
@@ -583,7 +583,7 @@ void closest_point_to_attractor(const real_point3d *start, const real_point3d *e
     if (magnitude_squared > 0.0f)
     {
         real_vector3d to_start;
-        vector_from_points3d(attractor, start, &to_start);
+        vector_from_points3d(attractor_point, start, &to_start);
         float fraction = dot_product3d(&direction, &to_start) / magnitude_squared;
         if (fraction < 0.0f || fraction > 1.0f)
         {
@@ -633,26 +633,26 @@ static __forceinline float path_begin_get_zero()
 
 // @address 0x12d318 ?path_state_estimated_distance@@YA_NPAUpath_state@@PBVc_ai_point3d@@Vc_sector_ref@@PAM3PATreal_vector3d@@@Z
 bool path_state_estimated_distance(
-    path_state *state, const c_ai_point3d *point, c_sector_ref sector_ref, float *distance, float *deviation, real_vector3d *direction)
+    path_state *state, const c_ai_point3d *end_point, c_sector_ref end_sector_ref, float *distance_reference, float *closest_approach_to_attractor_reference, real_vector3d *estimated_direction_reference)
 {
     bool success;
-    short node_index = path_node_from_hash_table(state, sector_ref);
+    short node_index = path_node_from_hash_table(state, end_sector_ref);
     if (node_index != -1)
     {
         path_node *node = &state->node_list[node_index];
         float total_distance = 0.0f;
         bool estimated = false;
         path_collision_result collision;
-        pathfinding_test_line(&state->input.start_point.m_point, state->input.start_sector_ref, &point->m_point, sector_ref, 0, &collision);
+        pathfinding_test_line(&state->input.start_point.m_point, state->input.start_sector_ref, &end_point->m_point, end_sector_ref, 0, &collision);
         if (!collision.collision)
         {
             estimated = true;
-            total_distance = distance3d(&state->input.start_point.m_point, &point->m_point);
+            total_distance = distance3d(&state->input.start_point.m_point, &end_point->m_point);
         }
         if (!estimated)
         {
             short index = node_index;
-            c_ai_point3d current = *point;
+            c_ai_point3d current = *end_point;
             float margin = state->input.pathfinding_radius * 1.2f;
             while (index != -1)
             {
@@ -695,9 +695,9 @@ bool path_state_estimated_distance(
             }
         }
         if (!estimated)
-            total_distance = ai_distance3d(&node->entry_point, point) + node->path_distance_from_origin;
-        *distance = total_distance;
-        if (deviation)
+            total_distance = ai_distance3d(&node->entry_point, end_point) + node->path_distance_from_origin;
+        *distance_reference = total_distance;
+        if (closest_approach_to_attractor_reference)
         {
             float attractor_distance = 0.0f;
             if (state->input.attractor_valid)
@@ -705,16 +705,16 @@ bool path_state_estimated_distance(
                 real_point3d start;
                 ai_point_get_position(&node->entry_point, &start);
                 real_point3d end;
-                ai_point_get_position(point, &end);
+                ai_point_get_position(end_point, &end);
                 real_point3d closest;
                 closest_point_to_attractor(&start, &end, &state->input.attractor_point, &closest);
                 attractor_distance = distance3d(&state->input.attractor_point, &closest);
                 if (attractor_distance > node->closest_approach_to_attractor)
                     attractor_distance = node->closest_approach_to_attractor;
             }
-            *deviation = attractor_distance;
+            *closest_approach_to_attractor_reference = attractor_distance;
         }
-        if (direction)
+        if (estimated_direction_reference)
         {
             short index = node_index;
             float accumulated = 0.0f;
@@ -735,21 +735,21 @@ bool path_state_estimated_distance(
                 index = step->child_node_index;
                 accumulated += step->linear_distance_to_entry_point;
             }
-            const c_ai_point3d *end = point;
+            const c_ai_point3d *end = end_point;
             if (index != -1)
                 end = &step->entry_point;
-            ai_vector_from_points3d(&state->input.start_point, end, direction);
-            normalize3d(direction);
+            ai_vector_from_points3d(&state->input.start_point, end, estimated_direction_reference);
+            normalize3d(estimated_direction_reference);
         }
         success = true;
     }
     else
     {
-        if (deviation)
-            *deviation = path_begin_max_cost;
-        if (direction)
-            *direction = *global_zero_vector3d;
-        *distance = path_begin_max_cost;
+        if (closest_approach_to_attractor_reference)
+            *closest_approach_to_attractor_reference = path_begin_max_cost;
+        if (estimated_direction_reference)
+            *estimated_direction_reference = *global_zero_vector3d;
+        *distance_reference = path_begin_max_cost;
         success = false;
     }
     return success;
@@ -839,7 +839,7 @@ static __forceinline void path_link_set_stationary(path_link *link, short &link_
     link_count++;
 }
 // @address 0x56bfe8 ?build_path_links_for_sector@@YAFPBUpath_node@@PAUpath_link@@PAUpath_state@@@Z
-short build_path_links_for_sector(const path_node *node, path_link *links, path_state *state)
+short build_path_links_for_sector(const path_node *node, path_link *path_links, path_state *state)
 {
     short structure_bsp_index = node->sector_ref.m_bsp_index;
     pathfinding_data *data = pathfinding_data_get(structure_bsp_index);
@@ -869,7 +869,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                     long sector_index = adjacent_sector_index;
                     if (sector_index != NONE && sector_index != 0xffff)
                     {
-                        path_link *plink = &links[link_count];
+                        path_link *plink = &path_links[link_count];
                         plink->index = link_index;
                         plink->adjacent_sector_ref.sector_index = adjacent_sector_index;
                         plink->source_type = NONE;
@@ -898,7 +898,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                     {
                         pathfinding_data *marker_data = pathfinding_data_get(marker_structure_bsp_index);
                         sector_link *link = &((sector_link *)marker_data->sector_links.address)[element_index];
-                        path_link *plink = &links[link_count];
+                        path_link *plink = &path_links[link_count];
                         plink->source_type = NONE;
                         plink->index = element_index;
                         plink->structure_bsp_index = marker_structure_bsp_index;
@@ -966,7 +966,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                             }
                             if (valid)
                             {
-                                path_link *plink = &links[link_count];
+                                path_link *plink = &path_links[link_count];
                                 pathfinding_sector *destination_sector = path_start_sector(destination_sector_ref);
                                 plink->source_type = hint->type;
                                 plink->index = hint_index;
@@ -996,7 +996,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                             || ((state->movement.hint_type_flags & 0x1000) && (hint->fields.flags & 4))))
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index3, real_point3d);
-                        path_link *plink = &links[link_count];
+                        path_link *plink = &path_links[link_count];
                         plink->source_type = 5;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.m_bsp_index;
@@ -1012,7 +1012,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                     if (hint->fields.index1 != NONE && hint->fields.index1 != 0xffff && (unsigned short)((unsigned long)hint->data.data[0] >> 16) != 0xffff)
                     {
                         const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index0, real_point3d);
-                        path_link *plink = &links[link_count];
+                        path_link *plink = &path_links[link_count];
                         plink->source_type = 8;
                         plink->index = hint_index;
                         plink->structure_bsp_index = sector_ref.m_bsp_index;
@@ -1043,7 +1043,7 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
                 if (adjacent_sector_index != NONE && adjacent_sector_index != 0xffff
                     && ((unsigned short)link->hint_index == 0xffff || ai_link_hint_traversable(data, link_index)))
                 {
-                    path_link *plink = &links[link_count];
+                    path_link *plink = &path_links[link_count];
                     pathfinding_sector *adjacent_sector = &sectors[adjacent_sector_index];
                     plink->source_type = NONE;
                     plink->index = link_index;
@@ -1076,12 +1076,12 @@ short build_path_links_for_sector(const path_node *node, path_link *links, path_
 }
 
 // @address 0x56a8e0 ?build_raw_path@@YAFJPAUpath_state@@PAUpath_result@@FFPAUpath_step@@PA_NPAFPAUpath_step_source@@F@Z
-short build_raw_path(long unit_index, path_state *state, path_result *result, short node_index, short max_steps, path_step *steps,
+short build_raw_path(long actor_index, path_state *state, path_result *path, short node_index, short max_raw_path_steps, path_step *raw_steps,
     // match: 0x56a8e0: pointer __restrict qualifier prevents alias reload
-    bool *out_finished, short *out_source_count, path_step_source *__restrict sources, short max_sources)
+    bool *steps_finish_path_ref, short *threshold_count_ref, path_step_source *__restrict thresholds_crossed, short max_threshold_count)
 {
-    (void)max_steps;
-    (void)max_sources;
+    (void)max_raw_path_steps;
+    (void)max_threshold_count;
     c_sector_ref sector;
     real_vector3d diff;
     real_vector3d edge;
@@ -1101,9 +1101,9 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
         short i = 0;
         do
         {
-            steps[i].type = -1;
-            steps[i].hint_ref.clear();
-            steps[i].flags = 0;
+            raw_steps[i].type = -1;
+            raw_steps[i].hint_ref.clear();
+            raw_steps[i].flags = 0;
             link_values[i] = -1;
             link_indices[i] = -1;
             i++;
@@ -1133,7 +1133,7 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
                     }
                     if (has_link)
                     {
-                        sources[source_count] = node->source;
+                        thresholds_crossed[source_count] = node->source;
                         source_count++;
                     }
                 }
@@ -1144,19 +1144,19 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
             {
                 if (count == 0)
                     count = (short)(node->depth + 1);
-                steps[node->depth].sector_ref = node->sector_ref;
+                raw_steps[node->depth].sector_ref = node->sector_ref;
                 if (node->sector_ref != NONE)
                 {
                     sector = node->sector_ref;
                     pathfinding_data *data = pathfinding_data_get(sector.m_bsp_index);
                     if ((TAG_BLOCK_GET_ELEMENT(&data->sectors, (short)sector.sector_index, pathfinding_sector)->flags & 0x10) == 0)
-                        steps[node->depth].flags |= 2;
+                        raw_steps[node->depth].flags |= 2;
                 }
                 if (prev_type == -1)
-                    steps[node->depth].point = result->endpoint.m_point;
+                    raw_steps[node->depth].point = path->endpoint.m_point;
                 else
                 {
-                    steps[node->depth].point = prev->entry_point;
+                    raw_steps[node->depth].point = prev->entry_point;
                     if ((unsigned short)prev->source.type == 0xffff)
                     {
                         link_values[node->depth] = prev->source.sector_link_index;
@@ -1167,15 +1167,15 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
                 if (hint == 1 || hint == 6 || hint == 5)
                 {
                     path_node *parent = &state->node_list[node->parent_node_index];
-                    steps[node->depth - 1].type = hint;
-                    steps[node->depth - 1].hint_ref.set(node->source.structure_index, (short)node->source.sector_link_index);
-                    ai_hint_get_maneuver_point(unit_index, state->input.pathfinding_radius, node->source.sector_link_index, &parent->entry_point, parent->sector_ref,
-                        &node->entry_point, &parent->sector_ref, &steps[node->depth - 1].point, &steps[node->depth - 1].sector_ref);
+                    raw_steps[node->depth - 1].type = hint;
+                    raw_steps[node->depth - 1].hint_ref.set(node->source.structure_index, (short)node->source.sector_link_index);
+                    ai_hint_get_maneuver_point(actor_index, state->input.pathfinding_radius, node->source.sector_link_index, &parent->entry_point, parent->sector_ref,
+                        &node->entry_point, &parent->sector_ref, &raw_steps[node->depth - 1].point, &raw_steps[node->depth - 1].sector_ref);
                 }
                 else if (hint == 8)
                 {
-                    steps[node->depth - 1].type = 8;
-                    steps[node->depth - 1].hint_ref.set(node->source.structure_index, (short)node->source.sector_link_index);
+                    raw_steps[node->depth - 1].type = 8;
+                    raw_steps[node->depth - 1].hint_ref.set(node->source.structure_index, (short)node->source.sector_link_index);
                 }
             }
             prev_type = node_index;
@@ -1183,7 +1183,7 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
             node_index = node->parent_node_index;
         } while (node_index != -1);
     }
-    bool giant = unit_index != -1 ? actor_is_giant(datum_get<actor_datum>(tls_actor_data(), unit_index)) : false;
+    bool giant = actor_index != -1 ? actor_is_giant(datum_get<actor_datum>(tls_actor_data(), actor_index)) : false;
     float margin = state->input.pathfinding_radius * 1.2f;
     float limit;
     if (giant)
@@ -1216,10 +1216,10 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
                 if (bsp != 0xffff)
                 {
                     if (i > 0)
-                        prev_point = &steps[i - 1].point.m_point;
+                        prev_point = &raw_steps[i - 1].point.m_point;
                     else
                         prev_point = &state->input.start_point.m_point;
-                    current_point = &steps[i].point;
+                    current_point = &raw_steps[i].point;
                     data = pathfinding_data_get((short)bsp);
                     edge_link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, link, sector_link);
                     if (edge_link->start_vertex != 0xffff && edge_link->end_vertex != 0xffff)
@@ -1257,10 +1257,10 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
             i = (short)(i + 1);
         } while (i < total);
     }
-    if (out_finished)
-        *out_finished = finished;
-    if (out_source_count)
-        *out_source_count = source_count;
+    if (steps_finish_path_ref)
+        *steps_finish_path_ref = finished;
+    if (threshold_count_ref)
+        *threshold_count_ref = source_count;
     return count;
 }
 
@@ -1280,27 +1280,27 @@ static __forceinline bool path_build_flag_test(short flags, long bit)
 }
 
 // @address 0xdd788 ?path_state_build_path@@YA_NJPAUpath_state@@PAUpath_result@@@Z
-bool path_state_build_path(long actor_index, path_state *state, path_result *result)
+bool path_state_build_path(long actor_index, path_state *state, path_result *path)
 {
     actor_datum *actor = 0;
     if (actor_index != NONE)
         actor = path_build_actor_get(actor_index);
-    result->valid = false;
-    result->error_info = state->error_info;
-    result->obstacle_on_goal = false;
+    path->valid = false;
+    path->error_info = state->error_info;
+    path->obstacle_on_goal = false;
     if (state->destination_valid)
     {
         short node_index = path_node_from_hash_table(state, state->destination.m_sector_ref);
         if (node_index != NONE)
         {
-            result->endpoint = state->destination;
-            result->endpoint.m_target_radius = 0.0f;
+            path->endpoint = state->destination;
+            path->endpoint.m_target_radius = 0.0f;
         }
         else if (state->closest_distance < state->destination.m_target_radius)
         {
             node_index = state->closest_node_index;
             path_node *node = path_state_get_node(state, node_index);
-            result->endpoint.set(&state->closest_point, &node->sector_ref, state->closest_distance);
+            path->endpoint.set(&state->closest_point, &node->sector_ref, state->closest_distance);
         }
         if (node_index != NONE)
         {
@@ -1316,7 +1316,7 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
             short smoothed_step_count = 0;
             avoided_step_count = 0;
             source_count = 0;
-            raw_step_count = build_raw_path(actor_index, state, result, node_index, 40, raw_steps, &steps_finish_path, &source_count, sources, 10);
+            raw_step_count = build_raw_path(actor_index, state, path, node_index, 40, raw_steps, &steps_finish_path, &source_count, sources, 10);
             path_smooth(state, raw_step_count, raw_steps, &smoothed_step_count, smoothed_steps, &steps_finish_path);
             if (actor && (actor_is_giant(path_build_actor_get(actor_index)) || actor->ignore_obstacles))
             {
@@ -1328,10 +1328,10 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
                 long ignorable_object_index = NONE;
                 short ignorable_flags = 0;
                 bool allow_partial = state->force_destructible;
-                if (!allow_partial && result->error_info.error_stage > 0)
-                    allow_partial = (result->error_info.error_stage / (1 << result->error_info.num_thresholds)) % 2 == 1;
+                if (!allow_partial && path->error_info.error_stage > 0)
+                    allow_partial = (path->error_info.error_stage / (1 << path->error_info.num_thresholds)) % 2 == 1;
                 success = path_avoid_obstacles(actor_index, state, smoothed_step_count, smoothed_steps, allow_partial,
-                    &avoided_step_count, avoided_steps, &steps_finish_path, &ignorable_object_index, &ignorable_flags, &result->obstacle_on_goal);
+                    &avoided_step_count, avoided_steps, &steps_finish_path, &ignorable_object_index, &ignorable_flags, &path->obstacle_on_goal);
                 if (success)
                 {
                     if (path_build_flag_test(ignorable_flags, 7))
@@ -1341,59 +1341,59 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
                             actor->deceleration_object_index = ignorable_object_index;
                             actor->deceleration_ticks = (short)path_build_seconds_to_ticks_round(1.0f);
                         }
-                        result->ignorable_object_index = NONE;
-                        result->ignorable_object_flags = 0;
+                        path->ignorable_object_index = NONE;
+                        path->ignorable_object_flags = 0;
                     }
                     else
                     {
-                        result->ignorable_object_index = ignorable_object_index;
-                        result->ignorable_object_flags = ignorable_flags;
+                        path->ignorable_object_index = ignorable_object_index;
+                        path->ignorable_object_flags = ignorable_flags;
                     }
                     if (ignorable_object_index != NONE && actor_index != NONE && path_build_flag_test(ignorable_flags, 6))
                         stimulus_register(actor_index, _behavior_stimulus_destructible_obstacle, (short)path_build_seconds_to_ticks_round(0.2f), 3);
                 }
                 else
                 {
-                    result->ignorable_object_index = NONE;
-                    result->ignorable_object_flags = 0;
+                    path->ignorable_object_index = NONE;
+                    path->ignorable_object_flags = 0;
                 }
             }
-            if (result->error_info.error_stage == 0)
+            if (path->error_info.error_stage == 0)
             {
                 if (source_count > 0)
-                    result->error_info.failed_threshold[0] = sources[0];
+                    path->error_info.failed_threshold[0] = sources[0];
                 if (source_count > 1)
-                    result->error_info.failed_threshold[1] = sources[source_count - 1];
+                    path->error_info.failed_threshold[1] = sources[source_count - 1];
                 if (source_count > 2)
-                    result->error_info.failed_threshold[2] = sources[source_count / 2];
-                result->error_info.num_thresholds = (short)MIN(MAX(source_count, 0), 3);
+                    path->error_info.failed_threshold[2] = sources[source_count / 2];
+                path->error_info.num_thresholds = (short)MIN(MAX(source_count, 0), 3);
             }
             if (success)
             {
-                result->valid = true;
-                result->steps_finish_path = steps_finish_path;
-                result->step_index = 0;
-                result->step_count = (char)avoided_step_count;
-                result->start_point = state->input.start_point;
-                memcpy(result->steps, avoided_steps, avoided_step_count * sizeof(path_step));
-                if (result->steps_finish_path)
+                path->valid = true;
+                path->steps_finish_path = steps_finish_path;
+                path->step_index = 0;
+                path->step_count = (char)avoided_step_count;
+                path->start_point = state->input.start_point;
+                memcpy(path->steps, avoided_steps, avoided_step_count * sizeof(path_step));
+                if (path->steps_finish_path)
                 {
-                    if (result->step_count > 0)
+                    if (path->step_count > 0)
                     {
-                        result->endpoint.m_point = result->steps[result->step_count - 1].point;
-                        result->endpoint.m_sector_ref = result->steps[result->step_count - 1].sector_ref;
+                        path->endpoint.m_point = path->steps[path->step_count - 1].point;
+                        path->endpoint.m_sector_ref = path->steps[path->step_count - 1].sector_ref;
                     }
                     else
                     {
-                        result->endpoint.m_point = state->input.start_point;
-                        result->endpoint.m_sector_ref = state->input.start_sector_ref;
+                        path->endpoint.m_point = state->input.start_point;
+                        path->endpoint.m_sector_ref = state->input.start_sector_ref;
                     }
-                    result->endpoint.m_target_radius = sqrtf(ai_distance_squared3d(&result->endpoint.m_point, &state->destination.m_point));
+                    path->endpoint.m_target_radius = sqrtf(ai_distance_squared3d(&path->endpoint.m_point, &state->destination.m_point));
                 }
             }
             else
-                path_error_stage_advance_for_find(&result->error_info);
+                path_error_stage_advance_for_find(&path->error_info);
         }
     }
-    return result->valid;
+    return path->valid;
 }

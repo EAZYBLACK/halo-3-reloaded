@@ -126,14 +126,14 @@ static __forceinline void gui_screen_sandbox_menu_global_string_get(long string_
 }
 
 // @address 0x4b81d0 gui_data_find_element_handle_from_string_id_value
-extern "C" long gui_data_find_element_handle_from_string_id_value(c_gui_data *data, long, long name)
+extern "C" long gui_data_find_element_handle_from_string_id_value(c_gui_data *data, long, long value)
 {
     long result = -1;
     for (long element_handle = data->get_first_element_handle(); element_handle != -1;
          element_handle = data->get_next_element_handle(element_handle))
     {
         long element_name = -1;
-        if (data->get_string_id_value(element_handle, 668, &element_name) && element_name == name)
+        if (data->get_string_id_value(element_handle, 668, &element_name) && element_name == value)
         {
             result = element_handle;
             break;
@@ -157,9 +157,9 @@ long c_gui_budget_range_datasource::get_current_item_count_internal()
 
 // @address 0x4be2e0 ?get_text_value@c_sandbox_budget_items_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
 bool c_sandbox_budget_items_datasource::get_text_value(
-    long element_handle, long value_name, c_static_wchar_string<1024> *value)
+    long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
-    *value->m_string = 0;
+    *buffer->m_string = 0;
     if (element_handle == -1 || value_name != _string_id_value)
     {
         return false;
@@ -184,21 +184,21 @@ bool c_sandbox_budget_items_datasource::get_text_value(
     {
     case _sandbox_menu_string_budget_total_price:
     {
-        gui_screen_sandbox_menu_global_string_get(0x4a0, value);
-        value->append_print(L"%d", (long)((float)quota->maximum_count * quota->price_per_item));
+        gui_screen_sandbox_menu_global_string_get(0x4a0, buffer);
+        buffer->append_print(L"%d", (long)((float)quota->maximum_count * quota->price_per_item));
         return false;
     }
     case _sandbox_menu_string_budget_placed:
-        value->print(L"%d", quota->placed_on_map);
+        buffer->print(L"%d", quota->placed_on_map);
         return false;
     case _sandbox_menu_string_budget_maximum:
-        value->print(L"%d", quota->maximum_count);
+        buffer->print(L"%d", quota->maximum_count);
         return false;
     case _sandbox_menu_string_budget_minumum:
-        value->print(L"%d", quota->minimum_count);
+        buffer->print(L"%d", quota->minimum_count);
         return false;
     case _sandbox_menu_string_budget_total:
-        value->print(L"%d", quota->maximum_allowed);
+        buffer->print(L"%d", quota->maximum_allowed);
         return false;
     default:
         return false;
@@ -559,11 +559,11 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
 }
 // @address 0x4bf828 ?handle_list_item_chosen@c_sandbox_object_menu_screen_widget@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
-    data->get_element(item->get_element_handle(), &object, sizeof(object));
+    datasource->get_element(list_item_widget->get_element_handle(), &object, sizeof(object));
     s_game_engine_globals *globals = tls_game_engine_globals();
     c_map_variant *map = &globals->runtime_map_variant;
     long quota_index = map_variant_find_quota_index(map, object.object_definition_index);
@@ -596,7 +596,7 @@ bool c_sandbox_object_menu_screen_widget::handle_list_item_chosen(
             }
             handled = true;
             local_last_selected_category = m_category;
-            local_last_selected_element_handle = item->get_element_handle();
+            local_last_selected_element_handle = list_item_widget->get_element_handle();
             transition_out_with_transition_type(0, _screen_transition_normal);
         }
     }
@@ -611,11 +611,11 @@ bool c_gui_placeable_object_datasource::get_element(long element_handle, void *e
 
 
 // @address 0x4bfa80 ?gui_placeable_object_datasource_add_palette@@YAXPAVc_gui_placeable_object_datasource@@PAUs_sandbox_placeable_object_block@@@Z
-void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *block)
+void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *palette)
 {
-    for (short index = 0; index < block->count; index++)
+    for (short index = 0; index < palette->count; index++)
     {
-        scenario_object_palette_entry *element = &block->address[index];
+        scenario_object_palette_entry *element = &palette->address[index];
         c_gui_placeable_object_datasource::s_sandbox_placeable_object object;
         object.display_name = element->name;
         object.object_definition_index = element->reference.index;
@@ -648,9 +648,9 @@ void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasour
 
 
 // @address 0x4bfba0 ?initialize@c_gui_placeable_object_datasource@@UAA_NJ@Z
-bool c_gui_placeable_object_datasource::initialize(long context)
+bool c_gui_placeable_object_datasource::initialize(long name)
 {
-    this->m_name = context;
+    this->m_name = name;
     scenario *table = global_scenario;
     if (table)
     {
@@ -719,13 +719,13 @@ bool c_gui_placeable_object_datasource::get_integer_value(long element_handle, l
 }
 
 // @address 0x4bfd50 ?get_text_value@c_gui_placeable_object_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_placeable_object_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_placeable_object_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < number_of_placeable_object_types && value_name == _sandbox_menu_string_item_cost)
     {
-        gui_screen_sandbox_menu_global_string_get(0x4a0, value);
-        value->append_print(L"%d", (long)m_placeable_objects[element_handle].price_per_item);
+        gui_screen_sandbox_menu_global_string_get(0x4a0, buffer);
+        buffer->append_print(L"%d", (long)m_placeable_objects[element_handle].price_per_item);
         result = true;
     }
     return result;
@@ -784,8 +784,8 @@ bool c_gui_budget_range_datasource::get_integer_value(long element_handle, long 
 
 // @address 0x4bfea8 ??0c_load_object_creation_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JJ_N@Z
 c_load_object_creation_screen_message::c_load_object_creation_screen_message(
-    e_controller_index controller, e_window_index window, long layered_position, long category, bool is_secondary)
-    : c_load_screen_message(is_secondary ? _sandbox_menu_string_sandbox_objects_menu_splitscreen
+    e_controller_index controller, e_window_index window, long layered_position, long category, bool splitscreen)
+    : c_load_screen_message(splitscreen ? _sandbox_menu_string_sandbox_objects_menu_splitscreen
             : _sandbox_menu_string_sandbox_objects_menu,
         controller, window,
         // match: 0x4bfea8: value range assumption guides branch lowering
@@ -803,14 +803,14 @@ void c_load_object_creation_screen_message::apply_initial_state(c_gui_screen_wid
 
 // @address 0x4bff78 ??0c_load_object_property_panel_screen_message@@QAA@W4e_controller_index@@W4e_window_index@@JJ_N@Z
 c_load_object_property_panel_screen_message::c_load_object_property_panel_screen_message(
-    e_controller_index controller, e_window_index window, long layered_position, long object_index, bool is_secondary)
-    : c_load_screen_message(is_secondary ? _sandbox_menu_string_sandbox_object_properties_panel_splitscreen
+    e_controller_index controller, e_window_index window, long layered_position, long map_variant_index, bool splitscreen)
+    : c_load_screen_message(splitscreen ? _sandbox_menu_string_sandbox_object_properties_panel_splitscreen
             : _sandbox_menu_string_sandbox_object_properties_panel,
         controller, window,
         // match: 0x4bff78: value range assumption guides branch lowering
         (__assume(layered_position == _string_id_top_most), layered_position))
 {
-    m_object_index = object_index;
+    m_map_variant_index = map_variant_index;
 }
 
 // @address 0x4c0018 ?append_print@?$c_static_wchar_string@$0EAA@@@QAAPB_WPB_WZZ
@@ -829,9 +829,9 @@ template<long k_maximum_count> const wchar_t *c_static_wchar_string<k_maximum_co
 template const wchar_t *c_static_wchar_string<1024>::append_print(const wchar_t *format, ...);
 
 // @address 0x4bfff8 ?apply_initial_state@c_load_budget_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_budget_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_budget_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    c_sandbox_budget_summary_screen_widget *summary = static_cast<c_sandbox_budget_summary_screen_widget *>(screen);
+    c_sandbox_budget_summary_screen_widget *summary = static_cast<c_sandbox_budget_summary_screen_widget *>(screen_widget);
     summary->m_object_definition_index = m_object_definition_index;
     summary->m_invoked_from_screen = m_invoked_from;
     summary->m_item_name = m_item_name;
@@ -894,15 +894,15 @@ long c_gui_data_proxy::get_current_item_count()
 }
 
 // @address 0x4c0158 ?get_text_value@c_gui_data_proxy@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_data_proxy::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_data_proxy::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
-    return m_base_datasource->get_text_value(element_handle, value_name, value);
+    return m_base_datasource->get_text_value(element_handle, value_name, buffer);
 }
 
 // @address 0x4bffe8 ?apply_initial_state@c_load_object_property_panel_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_object_property_panel_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_object_property_panel_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
-    static_cast<c_sandbox_object_properties_screen_widget *>(screen)->map_variant_index = m_object_index;
+    static_cast<c_sandbox_object_properties_screen_widget *>(screen_widget)->map_variant_index = m_map_variant_index;
 }
 
 static __forceinline bool gui_screen_sandbox_menu_secondary_user(long user)
@@ -1040,18 +1040,18 @@ static __forceinline long gui_screen_sandbox_menu_controller_player(const c_cont
 
 // @address 0x4beaa0 ?handle_list_item_chosen@c_sandbox_budget_summary_screen_widget@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    c_gui_data *view = data;
+    c_gui_data *view = datasource;
     switch (list_name)
     {
     case _sandbox_menu_string_create_category_list:
     {
         long element_value;
         long unused_value;
-        if (view->get_string_id_value(item->get_list_item_index(), _string_id_name, &element_value) &&
-            view->get_string_id_value(item->get_list_item_index(), _string_id_value, &unused_value))
+        if (view->get_string_id_value(list_item_widget->get_list_item_index(), _string_id_name, &element_value) &&
+            view->get_string_id_value(list_item_widget->get_list_item_index(), _string_id_value, &unused_value))
         {
             long category = m_object_definition_index;
             if (category != -1)
@@ -1062,7 +1062,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
                 if (quota->placed_on_map != 0 && valid)
                 {
                     const long submenu_name = _sandbox_menu_string_common_spinner;
-                    ((c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)item))->invoke_submenu(submenu_name, element_value, false);
+                    ((c_gui_list_widget *)gui_widget_get_parent_list((c_gui_widget *)list_item_widget))->invoke_submenu(submenu_name, element_value, false);
                     c_gui_list_widget *child = (c_gui_list_widget *)this->get_child_widget(_gui_list_widget, submenu_name);
                     if (child)
                     {
@@ -1091,8 +1091,8 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
         {
             const s_variant_quota *quota = &tls_game_engine_globals()->runtime_map_variant.quotas[category];
             long player_index = gui_screen_sandbox_menu_controller_player(controller_get(gui_screen_sandbox_menu_message_controller(message)));
-            long name = data->m_name;
-            long handle = item->get_element_handle();
+            long name = datasource->m_name;
+            long handle = list_item_widget->get_element_handle();
             s_simulation_queue_sandbox_event_data action;
             {
                 unsigned __int64 *p = (unsigned __int64 *)&action;
@@ -1124,7 +1124,7 @@ bool c_sandbox_budget_summary_screen_widget::handle_list_item_chosen(
             if (action.quota_max != quota->maximum_count || action.quota_min != quota->minimum_count)
                 simulation_queue_sandbox_event_insert(&action);
         }
-        item->handle_widget_back_out();
+        list_item_widget->handle_widget_back_out();
         handled = true;
     }
     break;

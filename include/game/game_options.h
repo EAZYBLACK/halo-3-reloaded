@@ -97,7 +97,6 @@ struct game_options {
     game_player_options players[16];
 };
 
-typedef game_options s_game_options;
 
 typedef char game_options_off_matchmaking[
     (offsetof(game_options, matchmaking_options) == 0x1cc) ? 1 : -1];
@@ -118,9 +117,9 @@ typedef char game_options_off_players[(offsetof(game_options, players) == 0xe590
 struct s_game_engine_base_variant_metadata_view;
 struct s_saved_game_item_metadata;
 
-extern "C" int game_options_get_game_options_player_index_from_player_identifier(const void *identifier, const void *address);
+extern "C" int game_options_get_game_options_player_index_from_player_identifier(const void *player_identifier, const void *machine_identifier);
 extern "C" bool game_variant_decode(c_game_variant *variant, c_bitstream *packet);
-extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *source);
+extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *other);
 extern "C" void game_engine_base_variant_set_metadata(void *variant, const s_saved_game_item_metadata *metadata);
 
 #endif // GAME_GAME_OPTIONS_H

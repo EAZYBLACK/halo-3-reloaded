@@ -9,9 +9,9 @@
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 
-void __tls_set_g_player_data_allocator(void *address);
-void __tls_set_g_players_globals_allocator(void *address);
-void __tls_set_g_player_mapping_globals_allocator(void *address);
+void __tls_set_g_player_data_allocator(void *new_address);
+void __tls_set_g_players_globals_allocator(void *new_address);
+void __tls_set_g_player_mapping_globals_allocator(void *new_address);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_data_allocator> g_player_data_allocator;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

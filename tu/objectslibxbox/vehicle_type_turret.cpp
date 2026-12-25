@@ -82,12 +82,12 @@ void c_vehicle_auto_turret::update_auto_target(long vehicle_index)
 }
 
 // @address 0xe7ab0 ?score_target@c_vehicle_auto_turret@@QAAMJJ@Z
-float c_vehicle_auto_turret::score_target(long vehicle_index, long target_index)
+float c_vehicle_auto_turret::score_target(long vehicle_index, long target_unit_index)
 {
     long handle = m_volume_index;
     float result = 0.0f;
     object_datum *vehicle = (object_datum *)object_get_and_verify_type(vehicle_index, NONE);
-    object_datum *target = (object_datum *)object_get_and_verify_type(target_index, NONE);
+    object_datum *target = (object_datum *)object_get_and_verify_type(target_unit_index, NONE);
     const real_point3d *point = &target->bounding_center;
     if (handle == -1) {
         float dz = 0.0f;

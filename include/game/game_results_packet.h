@@ -55,12 +55,12 @@ struct s_game_results_machine_data_update
     char pad1;
     unsigned char identifier[6];
     bool exists;
-    bool connected;
+    bool connected_to_host;
     bool host;
     bool initial_host;
     bool voluntary_quit;
     char padd;
-    unsigned char bandwidth_estimate[10];
+    unsigned char bandwidth_events[10];
 };
 
 typedef char game_results_packet_player_size[(sizeof(s_game_results_player_data_update) == 0x138) ? 1 : -1];
@@ -76,10 +76,10 @@ typedef char game_results_packet_player_vs_player_statistics_size[
 typedef char game_results_packet_team_statistics_size[(sizeof(s_game_results_packet_team_statistics) == 0x68) ? 1 : -1];
 typedef char game_results_packet_machine_size[(sizeof(s_game_results_machine_data_update) == 0x18) ? 1 : -1];
 typedef char game_results_packet_machine_bandwidth_estimate_offset[
-    (offsetof(s_game_results_machine_data_update, bandwidth_estimate) == 0xe) ? 1 : -1];
+    (offsetof(s_game_results_machine_data_update, bandwidth_events) == 0xe) ? 1 : -1];
 
 class c_bitstream;
 struct s_game_results_incremental_update;
-extern "C" void game_results_encode_player_data(c_bitstream *packet, const s_game_results_incremental_update *results);
+extern "C" void game_results_encode_player_data(c_bitstream *bitstream, const s_game_results_incremental_update *player_data);
 
 #endif

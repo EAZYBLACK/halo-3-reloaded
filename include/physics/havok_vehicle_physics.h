@@ -207,9 +207,9 @@ typedef char havok_vehicle_physics_previous_active_count_offset[
         ? 1 : -1];
 
 bool havok_vehicle_physics_instance_new(
-    s_havok_vehicle_physics_instance *instance, long object_index, bool destroyed, bool force_update);
-void havok_vehicle_physics_update(long object_index, s_havok_vehicle_physics_instance *instance, float damping,
-    bool disable_slip_friction, const real_vector3d *magic_force, const real_vector3d *magic_torque,
-    const real_point3d *force_position);
+    s_havok_vehicle_physics_instance *instance, long vehicle_index, bool is_e_braking, bool update_aabb_phantom);
+void havok_vehicle_physics_update(long vehicle_index, s_havok_vehicle_physics_instance *instance, float stopping_force_fraction,
+    bool affected_by_slip_surfaces, const real_vector3d *magic_force, const real_vector3d *magic_torque,
+    const real_point3d *anti_gravity_point_force_position);
 
 #endif // PHYSICS_HAVOK_VEHICLE_PHYSICS_H

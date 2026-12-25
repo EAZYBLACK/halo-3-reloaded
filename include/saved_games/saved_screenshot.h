@@ -21,7 +21,7 @@ struct s_blf_saved_screenshot : public s_blffile_saved_game_file
 {
     __forceinline s_blf_saved_screenshot() {}
     static void write_into_buffer(char *data, long data_size, e_controller_index controller_index, long saved_game_file_type,
-        const wchar_t *name, const wchar_t *description, __int64 size, long flags, const s_saved_camera *saved_camera);
+        const wchar_t *name, const wchar_t *description, __int64 size, long length_in_seconds, const s_saved_camera *saved_camera);
 
     s_blf_chunk_saved_screenshot_camera screenshot_camera;
     s_blf_header screenshot;

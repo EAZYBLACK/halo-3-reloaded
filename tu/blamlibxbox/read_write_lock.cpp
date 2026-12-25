@@ -16,11 +16,11 @@ static __forceinline void read_write_lock_leave_section(long section)
     }
 }
 
-void c_read_write_lock::setup(e_critical_sections section, e_synchronization_semaphore semaphore)
+void c_read_write_lock::setup(e_critical_sections critical_section_index, e_synchronization_semaphore semaphore_index)
 {
-    m_max_readers = sempahore_get_max_signal_count(semaphore);
-    m_write_lock = section;
-    m_read_lock = semaphore;
+    m_max_readers = sempahore_get_max_signal_count(semaphore_index);
+    m_write_lock = critical_section_index;
+    m_read_lock = semaphore_index;
     for (long index = 0; index < m_max_readers; ++index)
         internal_semaphore_release(m_read_lock);
 }

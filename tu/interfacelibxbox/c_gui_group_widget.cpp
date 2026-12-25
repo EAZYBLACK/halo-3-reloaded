@@ -61,21 +61,21 @@ static __forceinline void group_widget_create_and_add_child_list_widget(c_gui_wi
 }
 
 // @address 0x4fae90 ?initialize@c_gui_group_widget@@UAAXPBUs_group_widget_block@@_N@Z
-void c_gui_group_widget::initialize(const s_group_widget_block *group_widget_block, bool create_children)
+void c_gui_group_widget::initialize(const s_group_widget_block *template_and_override_block, bool create_and_add_children)
 {
-    if (group_widget_block != 0)
+    if (template_and_override_block != 0)
     {
         bool require_nonzero_bounds = false;
-        if (group_widget_block->widget_template_reference.index != -1)
+        if (template_and_override_block->widget_template_reference.index != -1)
         {
             const s_group_widget_definition *template_definition = (const s_group_widget_definition *)tag_get(
-                'grup', group_widget_block->widget_template_reference.index);
+                'grup', template_and_override_block->widget_template_reference.index);
             add_definition_fields(template_definition, require_nonzero_bounds);
             require_nonzero_bounds = true;
         }
-        add_definition_fields(&group_widget_block->override_definition, require_nonzero_bounds);
+        add_definition_fields(&template_and_override_block->override_definition, require_nonzero_bounds);
     }
-    if (create_children)
+    if (create_and_add_children)
         create_and_add_children_from_definition();
     m_name = m_definition.widget_identifier;
     c_gui_widget::initialize();
@@ -159,7 +159,7 @@ bool c_gui_group_widget::contains_submenu_control_definition(long submenu_name,
 }
 
 // @address 0x4fb328 ?initialize@c_gui_button_key_widget@@UAAXPBUs_button_key_block@@_N@Z
-void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_block, bool create_children)
+void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_block, bool create_and_add_children)
 {
     if (button_key_block && button_key_block->button_key_reference.index != -1)
     {
@@ -176,7 +176,7 @@ void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_bl
         if (definition->string_list_tag_reference.index != -1 && definition->string_list_tag_reference.index != 0)
             m_definition.string_list_tag_reference_index = definition->string_list_tag_reference.index;
     }
-    if (create_children)
+    if (create_and_add_children)
         create_and_add_children_from_definition();
     m_name = m_definition.widget_identifier;
     c_gui_widget::initialize();
@@ -217,12 +217,12 @@ s_runtime_group_widget_definition::s_runtime_group_widget_definition()
 }
 
 // @address 0x4fc160 ?add_definition_fields@c_gui_list_widget@@QAAXPBUs_list_widget_definition@@_N@Z
-void c_gui_list_widget::add_definition_fields(const s_list_widget_definition *definition, bool use_defaults)
+void c_gui_list_widget::add_definition_fields(const s_list_widget_definition *definition, bool was_templated)
 {
     real_rectangle2d parent_bounds;
     m_parent.get_value()->get_authored_bounds(&parent_bounds);
     c_gui_widget::add_definition_fields((e_gui_widget_type)m_type, &definition->core,
-        &m_definition, &parent_bounds, use_defaults);
+        &m_definition, &parent_bounds, was_templated);
     if (definition->datasource_name != -1 && definition->datasource_name != 0)
     {
         m_datasource_name = m_definition.datasource_name = definition->datasource_name;

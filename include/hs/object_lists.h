@@ -20,10 +20,10 @@ static __forceinline long object_list_get_first_or_none(long object_list_index, 
 	}
 	return object_index;
 }
-void __tls_set_g_memory_pool_allocator(void *object);
-void __tls_set_g_contrail_system_allocator(void *object);
+void __tls_set_g_memory_pool_allocator(void *new_address);
+void __tls_set_g_contrail_system_allocator(void *new_address);
 extern "C" short object_list_count_not_dead(long object_list_index);
-void ai_scripting_ignore(long cluster_index, unsigned char set);
+void ai_scripting_ignore(long object_list_index, unsigned char ignore);
 extern "C" void object_list_gc(void);
 extern "C" void object_list_add(long object_list_index, long object_index);
 extern "C" unsigned char object_list_remove(unsigned short object_list_index, long object_index);
@@ -31,8 +31,8 @@ extern "C" void object_lists_initialize(void);
 extern "C" void director_set_globals_allocation(void);
 extern "C" void director_set_flag_allocation(void);
 
-void __tls_set_g_object_list_header_data_allocator(void *object);
-void __tls_set_g_object_list_data_allocator(void *object);
+void __tls_set_g_object_list_header_data_allocator(void *new_address);
+void __tls_set_g_object_list_data_allocator(void *new_address);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 

@@ -234,11 +234,11 @@ real_vector3d *generate_up_vector3d(const real_vector3d *forward, real_vector3d 
 }
 
 // @address 0xac0d0 ?sphere_intersects_cone3d@@YA_NPBTreal_point3d@@M0PBTreal_vector3d@@MMM@Z
-bool sphere_intersects_cone3d(const real_point3d *point, float radius, const real_point3d *cone_point, const real_vector3d *cone_direction,
+bool sphere_intersects_cone3d(const real_point3d *center, float radius, const real_point3d *cone_point, const real_vector3d *cone_direction,
     float cone_height, float cone_sine, float cone_cosine)
 {
     real_vector3d vector;
-    vector_from_points3d(cone_point, point, &vector);
+    vector_from_points3d(cone_point, center, &vector);
     float distance_along = dot_product3d(cone_direction, &vector);
     if (distance_along < -radius || distance_along > radius + cone_height)
         return false;
@@ -305,16 +305,16 @@ long quantize_real(float value, float min_value, float max_value, long size_in_b
 }
 
 // the value a quantized integer of size_in_bits bits stands for in [min_value, max_value]
-float dequantize_real(long quantized, float min_value, float max_value, long size_in_bits, bool exact_midpoint)
+float dequantize_real(long quantized_value, float min_value, float max_value, long size_in_bits, bool exact_midpoint)
 {
     int step_count = (1 << size_in_bits) - 1;
     if (exact_midpoint)
         step_count -= step_count % 2;
-    if (quantized == 0)
+    if (quantized_value == 0)
         return min_value;
-    if (quantized >= step_count)
+    if (quantized_value >= step_count)
         return max_value;
-    return (float)(((double)(step_count - quantized) * min_value + (double)quantized * max_value) / (double)step_count);
+    return (float)(((double)(step_count - quantized_value) * min_value + (double)quantized_value * max_value) / (double)step_count);
 }
 
 // Recover the angle from cos(2a) = 2 cos^2(a) - 1.
@@ -369,19 +369,19 @@ real_euler_angles2d *euler_angles2d_from_vector3d(real_euler_angles2d *angles, c
     return angles;
 }
 
-float point_to_line_distance_squared3d(const real_point3d *point, const real_point3d *origin, const real_vector3d *vector)
+float point_to_line_distance_squared3d(const real_point3d *point, const real_point3d *origin, const real_vector3d *height)
 {
     float result;
-    if (magnitude_squared3d(vector) > k_real_epsilon)
+    if (magnitude_squared3d(height) > k_real_epsilon)
     {
         real_vector3d delta;
         vector_from_points3d(origin, point, &delta);
-        float t = dot_product3d(vector, &delta) / magnitude_squared3d(vector);
+        float t = dot_product3d(height, &delta) / magnitude_squared3d(height);
         if (t <= k_real_zero)
             t = k_real_zero;
         else if (t >= k_real_one)
             t = k_real_one;
-        point_from_line3d(&delta, vector, -t, &delta);
+        point_from_line3d(&delta, height, -t, &delta);
         result = magnitude_squared3d(&delta);
     }
     else
@@ -404,7 +404,7 @@ float signed_angle_between_normals3d(const real_vector3d *a, const real_vector3d
 
 // normalize3d_with_default: scales the vector to unit length and returns its old length;
 // when too short, replaces it with the fallback vector and returns 0.
-float normalize3d_with_default(real_vector3d *v, const real_vector3d *fallback)
+float normalize3d_with_default(real_vector3d *v, const real_vector3d *default_vector)
 {
     float length = sqrtf(v->i * v->i + v->j * v->j + v->k * v->k);
     if (fabsf(length) >= k_real_epsilon) {
@@ -414,7 +414,7 @@ float normalize3d_with_default(real_vector3d *v, const real_vector3d *fallback)
         v->k *= inverse;
     }
     else {
-        *v = *fallback;
+        *v = *default_vector;
         length = k_real_zero;
     }
     return length;
@@ -462,21 +462,21 @@ real_vector3d *perpendicular3d(const real_vector3d *vector, real_vector3d *resul
 }
 
 /* quaternions_multiply */
-void quaternions_multiply(const real_quaternion *a, const real_quaternion *b, real_quaternion *result)
+void quaternions_multiply(const real_quaternion *q0, const real_quaternion *q1, real_quaternion *result)
 {
     real_quaternion temp;
-    if (a == result) {
-        temp = *a;
-        a = &temp;
+    if (q0 == result) {
+        temp = *q0;
+        q0 = &temp;
     }
-    if (b == result) {
-        temp = *b;
-        b = &temp;
+    if (q1 == result) {
+        temp = *q1;
+        q1 = &temp;
     }
-    result->v.i = a->w * b->v.i + b->w * a->v.i + a->v.j * b->v.k - a->v.k * b->v.j;
-    result->v.j = a->w * b->v.j + b->w * a->v.j + a->v.k * b->v.i - a->v.i * b->v.k;
-    result->v.k = a->w * b->v.k + b->w * a->v.k + a->v.i * b->v.j - a->v.j * b->v.i;
-    result->w = a->w * b->w - a->v.i * b->v.i - a->v.j * b->v.j - a->v.k * b->v.k;
+    result->v.i = q0->w * q1->v.i + q1->w * q0->v.i + q0->v.j * q1->v.k - q0->v.k * q1->v.j;
+    result->v.j = q0->w * q1->v.j + q1->w * q0->v.j + q0->v.k * q1->v.i - q0->v.i * q1->v.k;
+    result->v.k = q0->w * q1->v.k + q1->w * q0->v.k + q0->v.i * q1->v.j - q0->v.j * q1->v.i;
+    result->w = q0->w * q1->w - q0->v.i * q1->v.i - q0->v.j * q1->v.j - q0->v.k * q1->v.k;
 }
 
 /* pin_normal_to_cone3d: a normal outside the cone (its cosine to the axis below cosine) is turned about the axis
@@ -552,16 +552,16 @@ extern "C" void orientations_interpolate(const real_orientation *a, const real_o
     result->scale = real_math_lerp(a->scale, b->scale, t);
 }
 
-void quaternions_interpolate(const real_quaternion *a, const real_quaternion *b, float t, real_quaternion *result)
+void quaternions_interpolate(const real_quaternion *q0, const real_quaternion *q1, float t, real_quaternion *result)
 {
     float s = 1.0f - t;
-    float dot = dot_product3d(&a->v, &b->v) + a->w * b->w;
+    float dot = dot_product3d(&q0->v, &q1->v) + q0->w * q1->w;
     if (dot < 0.0f)
         t = -t;
-    result->v.i = s * a->v.i + t * b->v.i;
-    result->v.j = s * a->v.j + t * b->v.j;
-    result->v.k = s * a->v.k + t * b->v.k;
-    result->w = s * a->w + t * b->w;
+    result->v.i = s * q0->v.i + t * q1->v.i;
+    result->v.j = s * q0->v.j + t * q1->v.j;
+    result->v.k = s * q0->v.k + t * q1->v.k;
+    result->w = s * q0->w + t * q1->w;
 }
 
 void quaternion_normalize(real_quaternion *quaternion)
@@ -670,11 +670,11 @@ void component_vectors_from_normal3d(const real_vector3d *vector, const real_vec
 }
 
 /* Extends 2D bounds (x0, x1, y0, y1) to cover an array of points. */
-real_rectangle2d *real_rectangle2d_enclose_points(real_rectangle2d *bounds, long count, const real_point2d *const points)
+real_rectangle2d *real_rectangle2d_enclose_points(real_rectangle2d *bounds, long point_count, const real_point2d *const points)
 {
     int i;
     const real_point2d *point;
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < point_count; i++) {
         point = &points[i];
         if (bounds->x0 > point->x)
             bounds->x0 = point->x;
@@ -743,7 +743,7 @@ void fast_normals_interpolate(const real_vector3d *a, const real_vector3d *b, fl
 }
 
 // the point a fraction t of the way along the arc from a to b (the nearer end is copied, the rotation is about the arc's axis)
-void normals_interpolate(const real_vector3d *a, const real_vector3d *b, float t, real_vector3d *out)
+void normals_interpolate(const real_vector3d *a, const real_vector3d *b, float t, real_vector3d *result)
 {
     float angle = angle_between_vectors3d(a, b);
     real_vector3d axis;
@@ -751,41 +751,41 @@ void normals_interpolate(const real_vector3d *a, const real_vector3d *b, float t
     {
         angle = angle * t;
         cross_product3d(a, b, &axis);
-        *out = *a;
+        *result = *a;
     }
     else
     {
         angle = (1.0f - t) * angle;
         cross_product3d(b, a, &axis);
-        *out = *b;
+        *result = *b;
     }
     if (normalize3d(&axis) != 0.0f)
     {
         float cosine_angle = cosine(angle);
         float sine_angle = sine(angle);
-        rotate_vector_about_axis(out, &axis, sine_angle, cosine_angle);
+        rotate_vector_about_axis(result, &axis, sine_angle, cosine_angle);
     }
 }
 
 
 // match: 0x1acd50: __restrict on result pairs the quaternion loads ahead of the blend stores
-__forceinline void quaternions_interpolate_long(const real_quaternion *a, const real_quaternion *b, float t, real_quaternion *__restrict result)
+__forceinline void quaternions_interpolate_long(const real_quaternion *q0, const real_quaternion *q1, float t, real_quaternion *__restrict result)
 {
     float s = 1.0f - t;
-    if (a->v.i * b->v.i + a->v.j * b->v.j + a->v.k * b->v.k + a->w * b->w > 0.0f)
+    if (q0->v.i * q1->v.i + q0->v.j * q1->v.j + q0->v.k * q1->v.k + q0->w * q1->w > 0.0f)
         t = -t;
-    result->v.i = s * a->v.i + t * b->v.i;
-    result->v.j = s * a->v.j + t * b->v.j;
-    result->v.k = s * a->v.k + t * b->v.k;
-    result->w = s * a->w + t * b->w;
+    result->v.i = s * q0->v.i + t * q1->v.i;
+    result->v.j = s * q0->v.j + t * q1->v.j;
+    result->v.k = s * q0->v.k + t * q1->v.k;
+    result->w = s * q0->w + t * q1->w;
 }
 
 // match: 0x1acd50: restricted output preserves input loads before stores.
-void quaternions_interpolate_long_and_normalize(const real_quaternion *a, const real_quaternion *b, float t, real_quaternion *result)
+void quaternions_interpolate_long_and_normalize(const real_quaternion *q0, const real_quaternion *q1, float t, real_quaternion *result)
 {
     // match: 0x1acd50: __restrict on out keeps the input loads ahead of the normalize stores
     real_quaternion *__restrict out = result;
-    quaternions_interpolate_long(a, b, t, out);
+    quaternions_interpolate_long(q0, q1, t, out);
     quaternion_normalize(out);
 }
 
@@ -882,21 +882,21 @@ real_vector3d *vector3d_from_angle(real_vector3d *vector, float angle)
 }
 
 // 0x19d448 (2D point within radius of a clamped segment)
-bool point_in_pill2d(const real_point2d *point, const real_point2d *origin, const real_vector2d *vector, float radius)
+bool point_in_pill2d(const real_point2d *point, const real_point2d *origin, const real_vector2d *height, float width)
 {
     real_vector2d delta;
     vector_from_points2d(origin, point, &delta);
-    float length_squared = magnitude_squared2d(vector);
+    float length_squared = magnitude_squared2d(height);
     if (length_squared > k_real_epsilon)
     {
-        float t = dot_product2d(vector, &delta) / length_squared;
+        float t = dot_product2d(height, &delta) / length_squared;
         if (t <= k_real_zero)
             t = k_real_zero;
         else if (t >= k_real_one)
             t = k_real_one;
-        point_from_line2d(&delta, vector, -t, &delta);
+        point_from_line2d(&delta, height, -t, &delta);
     }
-    return magnitude_squared2d(&delta) <= radius * radius;
+    return magnitude_squared2d(&delta) <= width * width;
 }
 
 // the byte in [0, 255] that stands for the largest dequantized value not above test (min_value 0, max_value 1 at every call)
@@ -922,19 +922,19 @@ static __forceinline void real_math_distance_cross(const real_vector3d *a, const
     result->i = i; result->j = j; result->k = k;
 }
 // @address 0x1ad450 ?vector_to_line_distance_squared3d@@YAMPBTreal_point3d@@PBTreal_vector3d@@01@Z
-float vector_to_line_distance_squared3d(const real_point3d *point0, const real_vector3d *vector0, const real_point3d *point1, const real_vector3d *vector1)
+float vector_to_line_distance_squared3d(const real_point3d *point0, const real_vector3d *vector0, const real_point3d *point1, const real_vector3d *height)
 {
     real_vector3d difference;
     real_vector3d cross;
     real_point3d closest0, closest1;
     vector_from_points3d(point0, point1, &difference);
-    real_math_distance_cross(vector0, vector1, &cross);
+    real_math_distance_cross(vector0, height, &cross);
     float cross_squared = magnitude_squared3d(&cross);
     float t0, t1;
     if (!(fabsf(cross_squared) < k_real_epsilon))
     {
         scale_vector3d(&cross, 1.0f / cross_squared, &cross);
-        t0 = triple_product3d(&difference, vector1, &cross);
+        t0 = triple_product3d(&difference, height, &cross);
         t1 = triple_product3d(&difference, vector0, &cross);
         bool outside0 = t0 < 0.0f || t0 > 1.0f;
         bool outside1 = t1 < 0.0f || t1 > 1.0f;
@@ -945,11 +945,11 @@ float vector_to_line_distance_squared3d(const real_point3d *point0, const real_v
             if (outside0)
             {
                 point_from_line3d(point0, vector0, t0 < 0.0f ? 0.0f : 1.0f, &closest0);
-                d0 = point_to_line_distance_squared3d(&closest0, point1, vector1);
+                d0 = point_to_line_distance_squared3d(&closest0, point1, height);
             }
             if (outside1)
             {
-                point_from_line3d(point1, vector1, t1 < 0.0f ? 0.0f : 1.0f, &closest1);
+                point_from_line3d(point1, height, t1 < 0.0f ? 0.0f : 1.0f, &closest1);
                 d1 = point_to_line_distance_squared3d(&closest1, point0, vector0);
             }
             return d0 > d1 ? d1 : d0;
@@ -957,7 +957,7 @@ float vector_to_line_distance_squared3d(const real_point3d *point0, const real_v
     }
     else
     {
-        float dot = dot_product3d(vector0, vector1);
+        float dot = dot_product3d(vector0, height);
         float length_squared = magnitude_squared3d(vector0);
         if (length_squared > k_real_epsilon)
         {
@@ -968,18 +968,18 @@ float vector_to_line_distance_squared3d(const real_point3d *point0, const real_v
         }
         else
             t0 = 0.0f;
-        length_squared = magnitude_squared3d(vector1);
+        length_squared = magnitude_squared3d(height);
         t1 = 0.0f;
         if (length_squared > k_real_epsilon)
         {
             float inverse = 1.0f / length_squared;
-            float start = -(dot_product3d(vector1, &difference) * inverse);
+            float start = -(dot_product3d(height, &difference) * inverse);
             float end = inverse * dot + start;
             t1 = (PIN(start, 0.0f, 1.0f) + PIN(end, 0.0f, 1.0f)) * 0.5f;
         }
     }
     point_from_line3d(point0, vector0, t0, &closest0);
-    point_from_line3d(point1, vector1, t1, &closest1);
+    point_from_line3d(point1, height, t1, &closest1);
     return distance_squared3d(&closest0, &closest1);
 }
 
@@ -993,14 +993,14 @@ static __forceinline float real_math_triangle_parameters(float edge0_dot_edge0, 
 }
 
 // @address 0x1ad7f0 point_to_triangle_distance3d
-extern "C" float point_to_triangle_distance3d(const real_point3d *point, const real_point3d *triangle, real_point3d *closest_point)
+extern "C" float point_to_triangle_distance3d(const real_point3d *point, const real_point3d *vertices, real_point3d *out_closest_point)
 {
     real_vector3d edge0;
     real_vector3d edge1;
     real_vector3d difference;
-    vector_from_points3d(&triangle[0], &triangle[1], &edge0);
-    vector_from_points3d(&triangle[0], &triangle[2], &edge1);
-    vector_from_points3d(point, &triangle[0], &difference);
+    vector_from_points3d(&vertices[0], &vertices[1], &edge0);
+    vector_from_points3d(&vertices[0], &vertices[2], &edge1);
+    vector_from_points3d(point, &vertices[0], &difference);
 
     float edge0_dot_edge0 = dot_product3d(&edge0, &edge0);
     float edge0_dot_edge1 = dot_product3d(&edge0, &edge1);
@@ -1024,7 +1024,7 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                 {
                     if (-diff_dot_edge0 >= edge0_dot_edge0)
                     {
-                        closest = triangle[1];
+                        closest = vertices[1];
                     }
                     else
                     {
@@ -1032,18 +1032,18 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                             s = -(diff_dot_edge0 / edge0_dot_edge0);
                         else
                             s = 0.0f;
-                        point_from_line3d(&triangle[0], &edge0, s, &closest);
+                        point_from_line3d(&vertices[0], &edge0, s, &closest);
                     }
                 }
                 else
                 {
                     if (diff_dot_edge1 >= 0.0f)
                     {
-                        closest = triangle[0];
+                        closest = vertices[0];
                     }
                     else if (-diff_dot_edge1 >= edge1_dot_edge1)
                     {
-                        closest = triangle[2];
+                        closest = vertices[2];
                     }
                     else
                     {
@@ -1051,7 +1051,7 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                             t = -(diff_dot_edge1 / edge1_dot_edge1);
                         else
                             t = 0.0f;
-                        point_from_line3d(&triangle[0], &edge1, t, &closest);
+                        point_from_line3d(&vertices[0], &edge1, t, &closest);
                     }
                 }
             }
@@ -1060,11 +1060,11 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                 // region 3
                 if (diff_dot_edge1 >= 0.0f)
                 {
-                    closest = triangle[0];
+                    closest = vertices[0];
                 }
                 else if (-diff_dot_edge1 >= edge1_dot_edge1)
                 {
-                    closest = triangle[2];
+                    closest = vertices[2];
                 }
                 else
                 {
@@ -1072,7 +1072,7 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                         t = -(diff_dot_edge1 / edge1_dot_edge1);
                     else
                         t = 0.0f;
-                    point_from_line3d(&triangle[0], &edge1, t, &closest);
+                    point_from_line3d(&vertices[0], &edge1, t, &closest);
                 }
             }
         }
@@ -1081,11 +1081,11 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
             // region 5
             if (diff_dot_edge0 >= 0.0f)
             {
-                closest = triangle[0];
+                closest = vertices[0];
             }
             else if (-diff_dot_edge0 >= edge0_dot_edge0)
             {
-                closest = triangle[1];
+                closest = vertices[1];
             }
             else
             {
@@ -1093,7 +1093,7 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                     s = -(diff_dot_edge0 / edge0_dot_edge0);
                 else
                     s = 0.0f;
-                point_from_line3d(&triangle[0], &edge0, s, &closest);
+                point_from_line3d(&vertices[0], &edge0, s, &closest);
             }
         }
         else
@@ -1106,9 +1106,9 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                 inverse = 0.0f;
             s *= inverse;
             t *= inverse;
-            closest.x = edge0.i * s + edge1.i * t + triangle[0].x;
-            closest.y = edge0.j * s + edge1.j * t + triangle[0].y;
-            closest.z = edge0.k * s + edge1.k * t + triangle[0].z;
+            closest.x = edge0.i * s + edge1.i * t + vertices[0].x;
+            closest.y = edge0.j * s + edge1.j * t + vertices[0].y;
+            closest.z = edge0.k * s + edge1.k * t + vertices[0].z;
         }
     }
     else if (s < 0.0f)
@@ -1122,24 +1122,24 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
             float denominator = edge0_dot_edge0 - 2.0f * edge0_dot_edge1 + edge1_dot_edge1;
             if (numerator >= denominator || denominator < 1e-6f)
             {
-                closest = triangle[1];
+                closest = vertices[1];
             }
             else
             {
                 s = numerator / denominator;
                 t = 1.0f - s;
-                closest.x = edge0.i * s + edge1.i * t + triangle[0].x;
-                closest.y = edge0.j * s + edge1.j * t + triangle[0].y;
-                closest.z = edge0.k * s + edge1.k * t + triangle[0].z;
+                closest.x = edge0.i * s + edge1.i * t + vertices[0].x;
+                closest.y = edge0.j * s + edge1.j * t + vertices[0].y;
+                closest.z = edge0.k * s + edge1.k * t + vertices[0].z;
             }
         }
         else if (edge1_vertex2_dot <= 0.0f)
         {
-            closest = triangle[2];
+            closest = vertices[2];
         }
         else if (diff_dot_edge1 >= 0.0f)
         {
-            closest = triangle[0];
+            closest = vertices[0];
         }
         else
         {
@@ -1147,7 +1147,7 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                 t = -(diff_dot_edge1 / edge1_dot_edge1);
             else
                 t = 0.0f;
-            point_from_line3d(&triangle[0], &edge1, t, &closest);
+            point_from_line3d(&vertices[0], &edge1, t, &closest);
         }
     }
     else if (t < 0.0f)
@@ -1161,24 +1161,24 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
             float denominator = edge0_dot_edge0 - 2.0f * edge0_dot_edge1 + edge1_dot_edge1;
             if (numerator >= denominator || denominator < 1e-6f)
             {
-                closest = triangle[2];
+                closest = vertices[2];
             }
             else
             {
                 t = numerator / denominator;
                 s = 1.0f - t;
-                closest.x = edge0.i * s + edge1.i * t + triangle[0].x;
-                closest.y = edge0.j * s + edge1.j * t + triangle[0].y;
-                closest.z = edge0.k * s + edge1.k * t + triangle[0].z;
+                closest.x = edge0.i * s + edge1.i * t + vertices[0].x;
+                closest.y = edge0.j * s + edge1.j * t + vertices[0].y;
+                closest.z = edge0.k * s + edge1.k * t + vertices[0].z;
             }
         }
         else if (edge0_vertex1_dot <= 0.0f)
         {
-            closest = triangle[1];
+            closest = vertices[1];
         }
         else if (diff_dot_edge0 >= 0.0f)
         {
-            closest = triangle[0];
+            closest = vertices[0];
         }
         else
         {
@@ -1186,7 +1186,7 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
                 s = -(diff_dot_edge0 / edge0_dot_edge0);
             else
                 s = 0.0f;
-            point_from_line3d(&triangle[0], &edge0, s, &closest);
+            point_from_line3d(&vertices[0], &edge0, s, &closest);
         }
     }
     else
@@ -1195,29 +1195,29 @@ extern "C" float point_to_triangle_distance3d(const real_point3d *point, const r
         float numerator = edge1_dot_edge1 + diff_dot_edge1 - edge0_dot_edge1 - diff_dot_edge0;
         if (numerator <= 0.0f)
         {
-            closest = triangle[2];
+            closest = vertices[2];
         }
         else
         {
             float denominator = edge0_dot_edge0 - 2.0f * edge0_dot_edge1 + edge1_dot_edge1;
             if (numerator >= denominator || denominator < 1e-6f)
             {
-                closest = triangle[1];
+                closest = vertices[1];
             }
             else
             {
                 s = numerator / denominator;
                 t = 1.0f - s;
-                closest.x = edge0.i * s + edge1.i * t + triangle[0].x;
-                closest.y = edge0.j * s + edge1.j * t + triangle[0].y;
-                closest.z = edge0.k * s + edge1.k * t + triangle[0].z;
+                closest.x = edge0.i * s + edge1.i * t + vertices[0].x;
+                closest.y = edge0.j * s + edge1.j * t + vertices[0].y;
+                closest.z = edge0.k * s + edge1.k * t + vertices[0].z;
             }
         }
     }
 
     float distance = sqrtf(distance_squared3d(point, &closest));
-    if (closest_point)
-        *closest_point = closest;
+    if (out_closest_point)
+        *out_closest_point = closest;
     return distance;
 }
 
@@ -1295,19 +1295,19 @@ byte quantize_real_to_byte_lower_bound(float min_value, float max_value, float t
 }
 
 // quantize_real_point3d: each axis is clamped to its bounds, then quantized to bits bits
-void quantize_real_point3d(const real_point3d *point, const real_rectangle3d *bounds, long bits, long_point3d *quantized)
+void quantize_real_point3d(const real_point3d *point, const real_rectangle3d *bounds, long axis_encoding_bit_count, long_point3d *point_quantization)
 {
     for (int i = 0; i < 3; i++)
     {
         float value = PIN(point->n[i], bounds->n[i].lower, bounds->n[i].upper);
-        quantized->n[i] = quantize_real(value, bounds->n[i].lower, bounds->n[i].upper, bits, false, false);
+        point_quantization->n[i] = quantize_real(value, bounds->n[i].lower, bounds->n[i].upper, axis_encoding_bit_count, false, false);
     }
 }
 
-void dequantize_real_point3d(const long_point3d *quantized, const real_rectangle3d *bounds, long bits, real_point3d *point)
+void dequantize_real_point3d(const long_point3d *point_quantization, const real_rectangle3d *bounds, long axis_encoding_bit_count, real_point3d *point)
 {
     for (int i = 0; i < 3; i++)
-        point->n[i] = dequantize_real(quantized->n[i], bounds->n[i].lower, bounds->n[i].upper, bits, false);
+        point->n[i] = dequantize_real(point_quantization->n[i], bounds->n[i].lower, bounds->n[i].upper, axis_encoding_bit_count, false);
 }
 
 /* real_rectangle3d_enclose_rectangle: MIN(a, b) is ((a) > (b) ? (b) : (a)) and MAX(a, b) is ((a) > (b) ? (a) : (b)) here */
@@ -1345,22 +1345,22 @@ static __forceinline float real_math_ik_minimum_distance(const float &maximum, c
 }
 
 // @address 0x1ae3a0 ?matrix4x3_inverse_kinematics_adjust_matrices_new@@YAXPAUreal_matrix4x3@@000@Z
-void matrix4x3_inverse_kinematics_adjust_matrices_new(real_matrix4x3 *target, real_matrix4x3 *root, real_matrix4x3 *joint, real_matrix4x3 *end)
+void matrix4x3_inverse_kinematics_adjust_matrices_new(real_matrix4x3 *desired_hand_matrix, real_matrix4x3 *shoulder_matrix, real_matrix4x3 *elbow_matrix, real_matrix4x3 *hand_matrix)
 {
     real_vector3d upper_direction;
     real_vector3d lower_direction;
-    vector_from_points3d(&root->position, &joint->position, &upper_direction);
-    vector_from_points3d(&joint->position, &end->position, &lower_direction);
+    vector_from_points3d(&shoulder_matrix->position, &elbow_matrix->position, &upper_direction);
+    vector_from_points3d(&elbow_matrix->position, &hand_matrix->position, &lower_direction);
     float upper_length = normalize3d(&upper_direction);
     float lower_length = normalize3d(&lower_direction);
     if (upper_length > k_real_epsilon && lower_length > k_real_epsilon)
     {
         real_vector3d end_direction;
-        vector_from_points3d(&root->position, &end->position, &end_direction);
+        vector_from_points3d(&shoulder_matrix->position, &hand_matrix->position, &end_direction);
         normalize3d(&end_direction);
 
         real_vector3d target_direction;
-        vector_from_points3d(&root->position, &target->position, &target_direction);
+        vector_from_points3d(&shoulder_matrix->position, &desired_hand_matrix->position, &target_direction);
         float target_distance = normalize3d(&target_direction);
 
         float difference = (float)fabs(upper_length - lower_length);
@@ -1369,16 +1369,16 @@ void matrix4x3_inverse_kinematics_adjust_matrices_new(real_matrix4x3 *target, re
         target_distance = PIN(target_distance, minimum_distance, maximum_distance);
 
         real_point3d end_position;
-        point_from_line3d(&root->position, &target_direction, target_distance, &end_position);
+        point_from_line3d(&shoulder_matrix->position, &target_direction, target_distance, &end_position);
 
         real_matrix4x3 joint_matrix;
-        matrix4x3_from_point_and_nonaxial_forward_and_left(&joint_matrix, &root->position, &end_direction, &upper_direction);
+        matrix4x3_from_point_and_nonaxial_forward_and_left(&joint_matrix, &shoulder_matrix->position, &end_direction, &upper_direction);
 
         real_matrix4x3 root_matrix;
         matrix4x3_identity(&root_matrix);
-        root_matrix.position = joint->position;
-        matrix4x3_from_point_and_nonaxial_forward_and_left(&root_matrix, &joint->position, &lower_direction, &upper_direction);
-        matrix4x3_from_point_and_nonaxial_vectors(&root_matrix, &root->position, &target_direction, &joint_matrix.up);
+        root_matrix.position = elbow_matrix->position;
+        matrix4x3_from_point_and_nonaxial_forward_and_left(&root_matrix, &elbow_matrix->position, &lower_direction, &upper_direction);
+        matrix4x3_from_point_and_nonaxial_vectors(&root_matrix, &shoulder_matrix->position, &target_direction, &joint_matrix.up);
 
         float cosine_angle = (lower_length * lower_length - target_distance * target_distance - upper_length * upper_length) /
             (target_distance * upper_length * -2.0f);
@@ -1394,17 +1394,17 @@ void matrix4x3_inverse_kinematics_adjust_matrices_new(real_matrix4x3 *target, re
 
         real_vector3d joint_forward;
         vector_from_points3d(&joint_position, &end_position, &joint_forward);
-        matrix4x3_from_point_and_nonaxial_vectors(&joint_matrix, &joint_position, &joint_forward, &root->up);
+        matrix4x3_from_point_and_nonaxial_vectors(&joint_matrix, &joint_position, &joint_forward, &shoulder_matrix->up);
         real_vector3d root_forward;
         vector_from_points3d(&root_matrix.position, &joint_position, &root_forward);
-        matrix4x3_from_point_and_nonaxial_vectors(&root_matrix, &root->position, &root_forward, &root->up);
+        matrix4x3_from_point_and_nonaxial_vectors(&root_matrix, &shoulder_matrix->position, &root_forward, &shoulder_matrix->up);
 
-        root->rotation = root_matrix.rotation;
-        root->position = root_matrix.position;
-        joint->rotation = joint_matrix.rotation;
-        joint->position = joint_matrix.position;
-        end->rotation = target->rotation;
-        end->position = end_position;
+        shoulder_matrix->rotation = root_matrix.rotation;
+        shoulder_matrix->position = root_matrix.position;
+        elbow_matrix->rotation = joint_matrix.rotation;
+        elbow_matrix->position = joint_matrix.position;
+        hand_matrix->rotation = desired_hand_matrix->rotation;
+        hand_matrix->position = end_position;
     }
 }
 
@@ -1473,10 +1473,10 @@ long rectangle3d_build_edges(const real_rectangle3d *bounds, long maximum_edge_c
 }
 
 /* quaternions_slerp_interpolate */
-void quaternions_slerp_interpolate(const real_quaternion *a, const real_quaternion *b, float t, real_quaternion *result)
+void quaternions_slerp_interpolate(const real_quaternion *q0, const real_quaternion *q1, float t, real_quaternion *result)
 {
     float s = 1.0f - t;
-    float cosine = a->v.i * b->v.i + a->v.j * b->v.j + a->v.k * b->v.k + a->w * b->w;
+    float cosine = q0->v.i * q1->v.i + q0->v.j * q1->v.j + q0->v.k * q1->v.k + q0->w * q1->w;
     if (cosine > 1.0f)
         cosine = 1.0f;
     else if (cosine < -1.0f)
@@ -1497,10 +1497,10 @@ void quaternions_slerp_interpolate(const real_quaternion *a, const real_quaterni
         scale_b = PIN((float)(int)(t + 0.5f), 0.0f, 1.0f);
         scale_a = 1.0f - scale_b;
     }
-    result->v.i = a->v.i * scale_a + b->v.i * scale_b;
-    result->v.j = a->v.j * scale_a + b->v.j * scale_b;
-    result->v.k = a->v.k * scale_a + b->v.k * scale_b;
-    result->w = a->w * scale_a + b->w * scale_b;
+    result->v.i = q0->v.i * scale_a + q1->v.i * scale_b;
+    result->v.j = q0->v.j * scale_a + q1->v.j * scale_b;
+    result->v.k = q0->v.k * scale_a + q1->v.k * scale_b;
+    result->w = q0->w * scale_a + q1->w * scale_b;
 }
 
 
@@ -1571,8 +1571,8 @@ static __forceinline void real_math_intersection_point(const real_point3d *a, co
 }
 
 // @address 0x165788 ?plane3d_clip_polygon@@YAJPBUreal_plane3d@@_NMJPBTreal_point3d@@JPAT2@@Z
-long plane3d_clip_polygon(const real_plane3d *plane, bool keep_positive, float tolerance, long point_count, const real_point3d *points,
-    long maximum_count, real_point3d *clipped_points)
+long plane3d_clip_polygon(const real_plane3d *plane, bool clip_above, float epsilon, long point_count, const real_point3d *points,
+    long maximum_clipped_point_count, real_point3d *clipped_points)
 {
     long clipped_count = 0;
     if (point_count > 0)
@@ -1611,45 +1611,45 @@ long plane3d_clip_polygon(const real_plane3d *plane, bool keep_positive, float t
 }
 
 // @address 0xfd130 ?angular_accelerate_to_position@@YAXPATreal_vector3d@@PBT1@M0MM@Z
-void angular_accelerate_to_position(real_vector3d *direction, const real_vector3d *target, float dt, real_vector3d *angular_velocity,
-    float maximum_velocity, float maximum_acceleration)
+void angular_accelerate_to_position(real_vector3d *direction, const real_vector3d *position_desired, float dt, real_vector3d *angular_velocity,
+    float angular_velocity_magnitude_maximum, float angular_acceleration_magnitude_maximum)
 {
-    if (!(maximum_acceleration > 0.0f) && !(maximum_velocity > 0.0f))
+    if (!(angular_acceleration_magnitude_maximum > 0.0f) && !(angular_velocity_magnitude_maximum > 0.0f))
     {
         *angular_velocity = *global_zero_vector3d;
-        *direction = *target;
+        *direction = *position_desired;
     }
     else
     {
         bool arrived = false;
-        float dot_cosine = dot_product3d(direction, target);
+        float dot_cosine = dot_product3d(direction, position_desired);
         if (dot_cosine < -1.0f)
             dot_cosine = -1.0f;
         else if (dot_cosine > 1.0f)
             dot_cosine = 1.0f;
-        float stopping_velocity_squared = real_math_arccosine_clamped(dot_cosine) * maximum_acceleration * 2.0f;
-        if (!(stopping_velocity_squared >= maximum_velocity * maximum_velocity))
-            maximum_velocity = sqrtf(stopping_velocity_squared);
+        float stopping_velocity_squared = real_math_arccosine_clamped(dot_cosine) * angular_acceleration_magnitude_maximum * 2.0f;
+        if (!(stopping_velocity_squared >= angular_velocity_magnitude_maximum * angular_velocity_magnitude_maximum))
+            angular_velocity_magnitude_maximum = sqrtf(stopping_velocity_squared);
         real_vector3d axis;
-        cross_product3d(direction, target, &axis);
+        cross_product3d(direction, position_desired, &axis);
         normalize3d(&axis);
-        scale_vector3d(&axis, maximum_velocity, &axis);
+        scale_vector3d(&axis, angular_velocity_magnitude_maximum, &axis);
         real_vector3d change;
         subtract_vectors3d(&axis, angular_velocity, &change);
         float change_squared = magnitude_squared3d(&change);
-        if (!(change_squared >= (dt * maximum_acceleration) * (dt * maximum_acceleration) * 5.0f))
+        if (!(change_squared >= (dt * angular_acceleration_magnitude_maximum) * (dt * angular_acceleration_magnitude_maximum) * 5.0f))
         {
-            if (!(maximum_velocity >= dt * maximum_acceleration))
+            if (!(angular_velocity_magnitude_maximum >= dt * angular_acceleration_magnitude_maximum))
             {
                 arrived = true;
                 *angular_velocity = *global_zero_vector3d;
-                *direction = *target;
+                *direction = *position_desired;
             }
             else
                 *angular_velocity = axis;
         }
         else
-            point_from_line3d(angular_velocity, &change, dt * maximum_acceleration / sqrtf(change_squared), angular_velocity);
+            point_from_line3d(angular_velocity, &change, dt * angular_acceleration_magnitude_maximum / sqrtf(change_squared), angular_velocity);
         if (!arrived)
         {
             axis = *angular_velocity;
@@ -1677,12 +1677,12 @@ real_vector3d *real_math_emit_header_inlines(real_vector3d *vector)
 class c_particle_system;
 
 __forceinline float c_particle_emitter::calc_matrix(
-    const c_particle_emitter_definition *definition, const c_particle_system *system, const c_particle_state_list *states)
+    const c_particle_emitter_definition *emitter_def, const c_particle_system *system, const c_particle_state_list *particle_states)
 {
     const real_matrix4x3 *parent_orientation = datum_get<c_particle_location>(g_particle_location_data_array, m_parent_location_index)->get_matrix();
     float scale = 1.0f;
-    definition->evaluate_emitter_offset_if_not_constant_over_time(states, &m_property_values.m_translational_offset);
-    definition->evaluate_emitter_direction_if_not_constant_over_time(states, &m_property_values.direction);
+    emitter_def->evaluate_emitter_offset_if_not_constant_over_time(particle_states, &m_property_values.m_translational_offset);
+    emitter_def->evaluate_emitter_direction_if_not_constant_over_time(particle_states, &m_property_values.direction);
     real_vector3d direction = m_property_values.direction;
     normalize3d(&direction);
     float yaw = (float)atan2(direction.j, direction.i);
@@ -1706,10 +1706,10 @@ __forceinline float c_particle_emitter::calc_matrix(
     return scale;
 }
 // @address 0x153c20 particle_emitter_calc_matrix
-extern "C" float particle_emitter_calc_matrix(c_particle_emitter *emitter, const c_particle_emitter_definition *definition,
-    const c_particle_system *system, const c_particle_state_list *states)
+extern "C" float particle_emitter_calc_matrix(c_particle_emitter *emitter, const c_particle_emitter_definition *emitter_def,
+    const c_particle_system *system, const c_particle_state_list *particle_states)
 {
-    return emitter->calc_matrix(definition, system, states);
+    return emitter->calc_matrix(emitter_def, system, particle_states);
 }
 
 static inline s_collision_test_flags real_math_test_flags_new(unsigned long collision_flags, unsigned long object_flags)

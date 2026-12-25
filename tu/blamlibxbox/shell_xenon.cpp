@@ -353,7 +353,7 @@ void shell_halt_on_pure_virtual_call()
 }
 
 // @address 0x1a7be0 shell_initialize
-extern "C" unsigned char shell_initialize(long parameter) {
+extern "C" unsigned char shell_initialize(long null_device) {
     _set_purecall_handler(shell_halt_on_pure_virtual_call);
     QueryPerformanceFrequency((LARGE_INTEGER *)&g_shell_timing_globals.frequency);
     if (g_shell_timing_globals.frequency != 0x2f90838i64)

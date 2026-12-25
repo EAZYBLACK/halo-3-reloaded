@@ -24,10 +24,10 @@ struct s_game_engine_event_data
 typedef char game_engine_event_data_size[(sizeof(s_game_engine_event_data) == 40) ? 1 : -1];
 typedef char game_engine_event_data_off_territory_index[(offsetof(s_game_engine_event_data, territory_index) == 0x24) ? 1 : -1];
 
-static __forceinline void game_engine_initialize_event(long event_type, long type, s_game_engine_event_data *event_data)
+static __forceinline void game_engine_initialize_event(long event_type, long event, s_game_engine_event_data *event_data)
 {
     event_data->event_type = event_type;
-    event_data->event = type;
+    event_data->event = event;
     event_data->event_identifier = -1;
     event_data->audience_player_index = -1;
     event_data->cause_player_index = -1;

@@ -142,7 +142,7 @@ long c_gui_content_item_datasource::get_current_item_count_internal()
     return m_content_item_count;
 }
 
-bool c_gui_content_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_content_item_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_content_item_count)
@@ -150,11 +150,11 @@ bool c_gui_content_item_datasource::get_text_value(long element_handle, long val
         if (value_name == _start_menu_string_filename)
         {
             char file_name[0x100];
-            value->set_char(file_reference_get_name(&m_content_items[element_handle].file, 13, file_name, 0x100));
+            buffer->set_char(file_reference_get_name(&m_content_items[element_handle].file, 13, file_name, 0x100));
             result = true;
         }
         if (!result)
-            result = m_content_items[element_handle].metadata.get_metadata_text(value_name, value);
+            result = m_content_items[element_handle].metadata.get_metadata_text(value_name, buffer);
     }
     return result;
 }
@@ -267,7 +267,7 @@ c_gui_bitmap_widget *c_gui_start_menu_hq_service_record_file_share_choose_item::
 
 void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_to_upload()
 {
-    if (m_pending_action != 1)
+    if (m_preparing_to_upload_state != 1)
         return;
 
     c_gui_screen_widget *child = static_cast<c_gui_screen_widget *>(get_child_widget(_gui_screen_widget, _start_menu_string_in_progress));
@@ -293,7 +293,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
         }
         if (child != 0)
             child->transition_out_with_transition_type(0, _screen_transition_normal);
-        m_pending_action = 0;
+        m_preparing_to_upload_state = 0;
     }
     else if (m_string_verify_task.get_task_state() == 5)
     {
@@ -301,7 +301,7 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
         g_gui_error_manager.post_error_with_custom_message(0x20042, 0, 0, controller, false, true);
         if (child != 0)
             child->transition_out_with_transition_type(0, _screen_transition_normal);
-        m_pending_action = 0;
+        m_preparing_to_upload_state = 0;
     }
     else if (child == 0)
     {
@@ -319,12 +319,12 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update_prepare_t
 }
 
 // 0x4b36e0 handles the upload-rename and device-selection dialog results.
-bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_result(const c_dialog_result_message *message)
+bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    if (message->m_dialog_name == _start_menu_string_file_share_upload_rename)
+    if (dialog_result_message->m_dialog_name == _start_menu_string_file_share_upload_rename)
     {
-        if (m_pending_action == 0)
+        if (m_preparing_to_upload_state == 0)
         {
             c_static_wchar_string<1024> title;
             c_static_wchar_string<1024> description;
@@ -336,9 +336,9 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
             m_game_content_type = -1;
             do
             {
-                if ((unsigned long)message->m_dialog_result >= 1)
+                if ((unsigned long)dialog_result_message->m_dialog_result >= 1)
                 {
-                    if ((unsigned long)message->m_dialog_result != 1)
+                    if ((unsigned long)dialog_result_message->m_dialog_result != 1)
                         break;
                     if (!m_content_item_datasource->get_text_value(m_rename_element_handle, _file_share_item_string_description, &default_text)
                         || !m_content_item_datasource->get_integer_value(m_rename_element_handle, _start_menu_string_type, &item_index)
@@ -368,7 +368,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
                 if (overlapped_task_start_internal(m_keyboard_task,
                         "..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
                         "gui_start_menu_hq_service_record_file_share_choose_item.cpp", 0x21a))
-                    m_pending_action = pending_state;
+                    m_preparing_to_upload_state = pending_state;
                 else
                     m_keyboard_task->reset();
             } while (false);
@@ -378,10 +378,10 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_dialog_re
     if (!handled)
     {
         result = false;
-        if (message->m_dialog_name == _start_menu_string_device_selection)
+        if (dialog_result_message->m_dialog_name == _start_menu_string_device_selection)
         {
-            if (message->m_dialog_result == 0)
-                content_catalogue_display_device_selection_guide_interface(message->m_controller);
+            if (dialog_result_message->m_dialog_result == 0)
+                content_catalogue_display_device_selection_guide_interface(dialog_result_message->m_controller);
             return true;
         }
     }
@@ -482,13 +482,13 @@ void c_gui_content_item_datasource::update_enumeration()
 
 // @address 0x4cb180 ?handle_list_item_chosen@c_gui_start_menu_hq_service_record_file_share_choose_item@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _start_menu_string_start_menu_items)
     {
         c_gui_list_widget *list = static_cast<c_gui_list_widget *>(get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items));
-        if (m_content_item_datasource != 0 && m_content_item_datasource->get_current_item_count() > 0 && list != 0 && m_pending_action == 0)
+        if (m_content_item_datasource != 0 && m_content_item_datasource->get_current_item_count() > 0 && list != 0 && m_preparing_to_upload_state == 0)
         {
             long index = (list)->get_focused_element_handle();
             c_static_wchar_string<1024> name;
@@ -514,7 +514,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
                     overlapped_task_start_internal(&m_string_verify_task,
                         "..\\interface\\gui_screens\\start_menu\\panes\\hq_service_record_file_share\\"
                         "gui_start_menu_hq_service_record_file_share_choose_item.cpp", 412);
-                    m_pending_action = 1;
+                    m_preparing_to_upload_state = 1;
                     handled = true;
                 }
             }
@@ -620,14 +620,14 @@ static __forceinline long rename_content_item_async(e_controller_index controlle
 // @address 0x4cb7e0 gui_start_menu_hq_service_record_file_share_choose_item_update_rename
 extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_rename(c_gui_start_menu_hq_service_record_file_share_choose_item *screen)
 {
-    if ((screen->m_pending_action == 2 || screen->m_pending_action == 3) && screen->m_keyboard_task != 0 && !screen->m_keyboard_task->busy())
+    if ((screen->m_preparing_to_upload_state == 2 || screen->m_preparing_to_upload_state == 3) && screen->m_keyboard_task != 0 && !screen->m_keyboard_task->busy())
     {
         if (screen->m_keyboard_task->get_task_state() == 4)
         {
             c_static_wchar_string<1024> filename;
             if (!screen->m_content_item_datasource->get_text_value(screen->m_rename_element_handle, _start_menu_string_filename, &filename))
             {
-                screen->m_pending_action = 0;
+                screen->m_preparing_to_upload_state = 0;
                 return;
             }
             c_static_string<256> path;
@@ -635,9 +635,9 @@ extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_r
             c_static_wchar_string<256> text(screen->m_keyboard_task->m_result_text);
             content_catalogue_trim_whitespace((unsigned short *)text.m_string);
             path.set_wchar(filename.m_string);
-            if (screen->m_pending_action == 2)
+            if (screen->m_preparing_to_upload_state == 2)
             {
-                screen->m_pending_action = 0;
+                screen->m_preparing_to_upload_state = 0;
                 c_content_catalogue *catalogue = gui_start_menu_hq_service_record_file_share_choose_item_catalogue(screen->get_any_responding_controller());
                 if (content_catalogue_has_storage_device(catalogue))
                 {
@@ -657,11 +657,11 @@ extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_r
                             controller, item, screen->m_virtual_keyboard_results_buffer, &screen->m_async_task_success, &screen->m_async_task_done);
                     }
                     if (screen->m_async_task_id != -1)
-                        screen->m_pending_action = 4;
+                        screen->m_preparing_to_upload_state = 4;
                 }
                 }
             }
-            else if (screen->m_pending_action == 3)
+            else if (screen->m_preparing_to_upload_state == 3)
             {
                 e_controller_index controller = screen->get_any_responding_controller();
                 s_file_reference reference;
@@ -675,17 +675,17 @@ extern "C" void gui_start_menu_hq_service_record_file_share_choose_item_update_r
                     screen->m_async_task_id = saved_game_files_update_metadata(
                         controller, item, 0, screen->m_virtual_keyboard_results_buffer, &screen->m_async_task_success, &screen->m_async_task_done);
                 }
-                screen->m_pending_action = screen->m_async_task_id != -1 ? 4 : 0;
+                screen->m_preparing_to_upload_state = screen->m_async_task_id != -1 ? 4 : 0;
             }
         }
         else
-            screen->m_pending_action = 0;
+            screen->m_preparing_to_upload_state = 0;
     }
-    else if (screen->m_pending_action == 4)
+    else if (screen->m_preparing_to_upload_state == 4)
     {
         if (screen->m_async_task_done.peek() != 0)
         {
-            volatile long &pending_action = screen->m_pending_action;
+            volatile long &pending_action = screen->m_preparing_to_upload_state;
             volatile long &task_id = screen->m_async_task_id;
             pending_action = 0;
             task_id = -1;
@@ -713,7 +713,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_choose_ite
 }
 
 // @address 0x4cad08 ?update@c_gui_start_menu_hq_service_record_file_share_choose_item@@UAAXK@Z
-void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned long milliseconds)
+void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned long current_milliseconds)
 {
     bool no_items = !m_content_item_datasource || (m_content_item_datasource->m_enumeration_complete && m_content_item_datasource->get_current_item_count() == 0);
     c_gui_widget *list = get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
@@ -772,5 +772,5 @@ void c_gui_start_menu_hq_service_record_file_share_choose_item::update(unsigned 
     gui_start_menu_hq_service_record_file_share_choose_item_update_rename(this);
     if (!gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload(get_any_responding_controller()))
         transition_out_with_transition_type(0, _screen_transition_normal);
-    gui_screen_widget_update(this, milliseconds);
+    gui_screen_widget_update(this, current_milliseconds);
 }

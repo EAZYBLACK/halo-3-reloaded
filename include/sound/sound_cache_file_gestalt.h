@@ -179,8 +179,8 @@ struct s_cache_file_sound_pitch_range
 #endif
     };
 
-    void set_discarded_permutation_index(s_cache_file_sound_definition *owning_sound, short discarded_index);
-    void set_last_permutation_index(s_cache_file_sound_definition *owning_sound, short new_permutation_index);
+    void set_discarded_permutation_index(s_cache_file_sound_definition *owning_sound, short new_discarded_permutation_index);
+    void set_last_permutation_index(s_cache_file_sound_definition *owning_sound, short new_last_permutation_index);
     short get_last_permutation_index(s_cache_file_sound_definition *owning_sound) const;
     short get_discarded_permutation_index(s_cache_file_sound_definition *owning_sound) const;
     long get_first_deterministic_flag_index(s_cache_file_sound_definition *owning_sound) const;
@@ -203,14 +203,14 @@ struct s_sound_cache_file_gestalt_definition
     c_typed_tag_block<s_sound_definition_playback_parameters> playback_parameters;
     c_typed_tag_block<s_sound_scale_modifiers> scale_parameters;
     s_tag_block import_names;
-    c_typed_tag_block<s_sound_gestalt_pitch_parameters> pitch_parameters;
+    c_typed_tag_block<s_sound_gestalt_pitch_parameters> pitch_range_parameters;
     c_typed_tag_block<s_cache_file_sound_pitch_range> pitch_ranges;
     c_typed_tag_block<s_cache_file_sound_permutation> permutations;
-    c_typed_tag_block<s_platform_sound_playback_definition> platform_playbacks;
-    c_typed_tag_block<s_sound_language_info> language_permutation_info;
-    s_tag_block runtime_permutation_flags;                      // one bit per permutation, bytes big-endian
-    s_tag_data sample_data;                                     // cache_file_sound_get_sample_pointer
-    unsigned long sample_data_offset;                           // cache_file_sound_get_sample_offset base
+    c_typed_tag_block<s_platform_sound_playback_definition> custom_playbacks;
+    c_typed_tag_block<s_sound_language_info> language_durations;
+    s_tag_block encoded_pitch_range_permutation_flags;                      // one bit per permutation, bytes big-endian
+    s_tag_data naive_sample_data;                                     // cache_file_sound_get_sample_pointer
+    unsigned long starting_naive_sample_data_offset;                           // cache_file_sound_get_sample_offset base
     unsigned long : 32;
     c_typed_tag_block<s_sound_permutation_chunk> chunks;
     c_typed_tag_block<s_sound_promotion_parameters> promotions;
@@ -239,11 +239,11 @@ typedef char sound_pitch_parameters_size[
 typedef char sound_codec_size[
     (sizeof(s_cache_file_sound_codec) == 3) ? 1 : -1];
 typedef char sound_gestalt_language_offset[
-    (offsetof(s_sound_cache_file_gestalt_definition, language_permutation_info) == 0x60) ? 1 : -1];
+    (offsetof(s_sound_cache_file_gestalt_definition, language_durations) == 0x60) ? 1 : -1];
 typedef char sound_gestalt_scale_offset[
     (offsetof(s_sound_cache_file_gestalt_definition, scale_parameters) == 0x18) ? 1 : -1];
 typedef char sound_gestalt_pitch_parameters_offset[
-    (offsetof(s_sound_cache_file_gestalt_definition, pitch_parameters) == 0x30) ? 1 : -1];
+    (offsetof(s_sound_cache_file_gestalt_definition, pitch_range_parameters) == 0x30) ? 1 : -1];
 typedef char sound_gestalt_promotions_offset[
     (offsetof(s_sound_cache_file_gestalt_definition, promotions) == 0xa0) ? 1 : -1];
 typedef char sound_cache_file_sound_pitch_range_size[
@@ -257,11 +257,11 @@ typedef char sound_chunk_size[
 typedef char sound_gestalt_offset_pitch_ranges[
     (offsetof(s_sound_cache_file_gestalt_definition, pitch_ranges) == 0x3c) ? 1 : -1];
 typedef char sound_gestalt_offset_platform_playbacks[
-    (offsetof(s_sound_cache_file_gestalt_definition, platform_playbacks) == 0x54) ? 1 : -1];
+    (offsetof(s_sound_cache_file_gestalt_definition, custom_playbacks) == 0x54) ? 1 : -1];
 typedef char sound_gestalt_offset_runtime_permutation_flags[
-    (offsetof(s_sound_cache_file_gestalt_definition, runtime_permutation_flags) == 0x6c) ? 1 : -1];
+    (offsetof(s_sound_cache_file_gestalt_definition, encoded_pitch_range_permutation_flags) == 0x6c) ? 1 : -1];
 typedef char sound_gestalt_offset_sample_data[
-    (offsetof(s_sound_cache_file_gestalt_definition, sample_data) == 0x78) ? 1 : -1];
+    (offsetof(s_sound_cache_file_gestalt_definition, naive_sample_data) == 0x78) ? 1 : -1];
 typedef char sound_gestalt_offset_chunks[
     (offsetof(s_sound_cache_file_gestalt_definition, chunks) == 0x94) ? 1 : -1];
 typedef char sound_gestalt_offset_extra_infos[

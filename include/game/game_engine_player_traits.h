@@ -36,7 +36,7 @@ extern "C" const float k_player_traits_good_camo_maximum;
 
 class c_player_traits;
 enum e_multiplayer_powerup_flavor;
-void game_get_powerup_traits(e_multiplayer_powerup_flavor flavor, c_player_traits *powerup_traits);
+void game_get_powerup_traits(e_multiplayer_powerup_flavor powerup_flavor, c_player_traits *powerup_traits);
 
 extern "C" {
 extern const float k_player_traits_quarter_speed;

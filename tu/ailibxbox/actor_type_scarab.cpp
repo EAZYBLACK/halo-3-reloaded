@@ -188,9 +188,9 @@ static __forceinline short scarab_fight_desire(long actor_index)
 }
 }
 // @address 0x58e100 ?behavior_scarab_fight_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_scarab_fight_next(long actor_index, c_behavior_state *state, c_behavior_state *)
+short behavior_scarab_fight_next(long actor_index, c_behavior_state *data, c_behavior_state *)
 {
-    c_scarab_fight_data *fight = (c_scarab_fight_data *)state;
+    c_scarab_fight_data *fight = (c_scarab_fight_data *)data;
     short result = -2;
     short desire = scarab_fight_desire(actor_index);
     if (desire == 0 || (signed char)fight->finished != 0)
@@ -321,11 +321,11 @@ short scarab_target_lock_get_impulse(long actor_index, c_behavior_state *)
 }
 
 // @address 0x58ea28 ?behavior_scarab_search_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_scarab_search_next(long actor_index, c_behavior_state *state, c_behavior_state *)
+short behavior_scarab_search_next(long actor_index, c_behavior_state *data, c_behavior_state *)
 {
     short result = -1;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    c_search_state_data *search = (c_search_state_data *)state;
+    c_search_state_data *search = (c_search_state_data *)data;
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     if (prop_ref->status >= 3) {
         prop_view *view = prop_view_get(prop_ref);
@@ -342,11 +342,11 @@ short behavior_scarab_search_next(long actor_index, c_behavior_state *state, c_b
 }
 
 // @address 0x58eb30 ?behavior_scarab_search_activate@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_scarab_search_activate(long actor_index, c_behavior_state *state)
+bool behavior_scarab_search_activate(long actor_index, c_behavior_state *data)
 {
     bool result = true;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    c_search_state_data *search = (c_search_state_data *)state;
+    c_search_state_data *search = (c_search_state_data *)data;
     character_search_properties *properties = character_definition_search_multi_properties_get(actor_index);
     float search_time = 40.0f;
     if (properties)
@@ -364,9 +364,9 @@ void behavior_scarab_search_deactivate(long actor_index, c_behavior_state *)
 }
 
 // @address 0x58ec58 ?behavior_scarab_search_pause_activate@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *state)
+bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *data)
 {
-    c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)state;
+    c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)data;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_state *prop = (prop_state *)prop_state_get_by_index(actor->target_prop_index);
     bool pause_flag = (actor->position.head_position.z - prop->body_position.z > 2.0f);
@@ -385,9 +385,9 @@ bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *s
 }
 
 // @address 0x58ed58 ?behavior_scarab_pause_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_scarab_pause_next(long actor_index, c_behavior_state *state, c_behavior_state *)
+short behavior_scarab_pause_next(long actor_index, c_behavior_state *data, c_behavior_state *)
 {
-    c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)state;
+    c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)data;
     short result = -2;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (TLS_GAME_TIME_GLOBALS->time > pause->end_time)
@@ -400,10 +400,10 @@ short behavior_scarab_pause_next(long actor_index, c_behavior_state *state, c_be
 }
 
 // @address 0x58edf8 ?behavior_scarab_search_pause_control@@YAXJPAVc_behavior_state@@@Z
-void behavior_scarab_search_pause_control(long actor_index, c_behavior_state *state)
+void behavior_scarab_search_pause_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)state;
+    c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)data;
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
     prop_view *view = prop_view_get(prop_ref);
     float facing = dot_product2d(&view->actor_to_prop.xy, &actor->facing_vector.xy);
@@ -469,10 +469,10 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
         }
 }
 // @address 0x58eea8 ?giant_find_pursuit_position@@YA_NJJ@Z
-bool giant_find_pursuit_position(long actor_index, long prop_index)
+bool giant_find_pursuit_position(long actor_index, long prop_ref_index)
 {
     bool result = false;
-    prop_ref_datum *prop = datum_get<prop_ref_datum>(prop_ref_data, prop_index);
+    prop_ref_datum *prop = datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index);
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_view *view = prop_view_get(prop);
     if (view && prop->distance > k_scarab_pursuit_distance)
@@ -481,10 +481,10 @@ bool giant_find_pursuit_position(long actor_index, long prop_index)
 }
 
 
-static __forceinline character_scarab_properties *character_definition_scarab_properties_get(long actor_index)
+static __forceinline character_scarab_properties *character_definition_scarab_properties_get(long character_definition_index)
 {
     character_scarab_properties *result = 0;
-    long definition_index = datum_get<actor_datum>(actor_data, actor_index)->character_index;
+    long definition_index = datum_get<actor_datum>(actor_data, character_definition_index)->character_index;
     while (definition_index != -1) {
         character_definition *definition = (character_definition *)tag_get(0, definition_index);
         if (definition->scarab.count > 0) {
@@ -500,9 +500,9 @@ struct path_state;
 
 
 // @address 0x58e190 ?behavior_scarab_fight_perform@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
+bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *data)
 {
-    c_scarab_fight_data *fight = (c_scarab_fight_data *)state;
+    c_scarab_fight_data *fight = (c_scarab_fight_data *)data;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     if (prop_ref->object_index == -1)
@@ -570,11 +570,11 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
             prop_find_pathfinding_location(actor_index, actor->target_prop_index);
             if (prop->pathfinding_sector_ref.valid()) {
                 c_destination_orders orders;
-                memset(&orders.action.m_alignment, 0, sizeof(orders.action.m_alignment));
-                memset(&orders.action, 0, sizeof(orders.action));
+                memset(&orders.m_destination_action.m_alignment, 0, sizeof(orders.m_destination_action.m_alignment));
+                memset(&orders.m_destination_action, 0, sizeof(orders.m_destination_action));
                 memset(&orders, 0, sizeof(orders));
                 orders.to_prop(actor->target_prop_index);
-                orders.raw_path_destination_tolerance = 10.0f;
+                orders.m_raw_path_destination_tolerance = 10.0f;
                 actor_move(actor_index, &orders, 0);
             } else {
                 close_to_target = true;

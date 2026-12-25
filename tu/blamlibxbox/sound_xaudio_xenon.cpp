@@ -158,9 +158,9 @@ void platform_sound_xaudio_xenon_source_callback(const XAUDIOVOICEPACKETCALLBACK
 }
 
 // @address 0x149540 platform_sound_get_status
-void platform_sound_get_status(s_platform_sound_status *volatile incoming)
+void platform_sound_get_status(s_platform_sound_status *volatile out_platform_status)
 {
-    s_platform_sound_status *volatile *home = &incoming;
+    s_platform_sound_status *volatile *home = &out_platform_status;
     s_platform_sound_status *sound_status = (s_platform_sound_status *)g_sound_manager_globals;
     memset(sound_status, 0, sizeof(s_platform_sound_status));
     g_xaudio_source_manager.update_source_status(sound_status);
@@ -505,11 +505,11 @@ static const int k_reverb_target_stride =
 static const int k_reverb_gain_stride =
     ((int)offsetof(sound_class_datum, desired_gain_db) - (int)offsetof(sound_class_datum, seconds)) / (int)sizeof(float);
 // @address 0x149660 sound_classes_update
-extern "C" void sound_classes_update(float p0)
+extern "C" void sound_classes_update(float seconds_elapsed)
 {
     float tf30;
     tf30 = 0.0f;
-    if (p0 > tf30) {
+    if (seconds_elapsed > tf30) {
         int tr3;
         tr3 = 0;
         short tr30;
@@ -528,12 +528,12 @@ extern "C" void sound_classes_update(float p0)
             tr10 = 5;
             do {
                 tf0 = element[0];
-                if (tf0 > p0) {
+                if (tf0 > seconds_elapsed) {
                     tr9 = ((int *)element)[k_reverb_target_stride];
-                    element[0] = tf0 - p0;
+                    element[0] = tf0 - seconds_elapsed;
                     l50.bits = tr9;
                     l54.bits = ((int *)element)[k_reverb_gain_stride];
-                    ((real_decibel *)element)[k_reverb_target_stride].value = (l54 - l50).value * (p0 / tf0) + l50.value;
+                    ((real_decibel *)element)[k_reverb_target_stride].value = (l54 - l50).value * (seconds_elapsed / tf0) + l50.value;
                 } else {
                     tr9 = ((int *)element)[k_reverb_gain_stride];
                     element[0] = tf30;

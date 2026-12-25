@@ -10,7 +10,7 @@
 extern "C" void particle_system_initialize_for_game(void);
 struct s_game_non_bsp_zone_set;
 class c_scenario_resource_registry;
-extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_non_bsp_zone_set, const s_game_non_bsp_zone_set *new_non_bsp_zone_set,
     c_scenario_resource_registry *pending_zone_registry);
 
 class c_particle_state_list;
@@ -31,13 +31,13 @@ class c_particle_system
 public:
     static const s_observer_result *x_observer_result;
     static float x_distance_lod_scale;
-    static long create(const c_particle_system_definition *definition, long effect_index, c_tag_index tag_index,
-        unsigned long sub_index, unsigned short def_index, unsigned short location_index, unsigned long seed);
+    static long create(const c_particle_system_definition *definition, long effect_index, c_tag_index tag_definition_index,
+        unsigned long definition_index, unsigned short event_index, unsigned short event_counter, unsigned long random_seed);
     static void initialize_for_map();
     static void dispose_from_map();
     static void dispose_from_game();
     static void initialize_for_new_structure_bsp();
-    static void frame_advance_all(float delta);
+    static void frame_advance_all(float delta_time);
 
     const c_particle_system_definition *get_particle_system_definition() const;
     const c_particle_definition *get_particle_definition() const;
@@ -54,14 +54,14 @@ public:
     }
     __forceinline long get_effect_index() const { return m_effect_index; }
     __forceinline long get_first_location_index() const { return m_first_location_index; }
-    void initialize_particle(const c_particle_state_list *state_list, c_particle *particle) const;
+    void initialize_particle(const c_particle_state_list *particle_states, c_particle *particle) const;
     unsigned short internal_random() const;
-    float real_internal_random_range(float lower, float upper) const;
+    float real_internal_random_range(float lower_bound, float upper_bound) const;
     void internal_random_direction3d(real_vector3d *direction) const;
     void query_effect();
-    long frame_advance(float delta);
+    long frame_advance(float delta_time);
     long add_particle_location();
-    void remove_further_particle_locations(long location_index);
+    void remove_further_particle_locations(long parent_location_index);
 
     unsigned short m_identifier;
     unsigned short m_header;
@@ -107,15 +107,15 @@ extern "C" bool g_particle_system_last_allocation_succeeded[];
 extern "C" char k_particle_emitter_array_name[];
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-void __tls_set_g_memory_pool_allocator(void *object);
-void __tls_set_g_particle_system_data_array_allocator(void *allocation);
+void __tls_set_g_memory_pool_allocator(void *new_address);
+void __tls_set_g_particle_system_data_array_allocator(void *new_address);
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_memory_pool_allocator> g_particle_allocator;
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_particle_system_data_array_allocator> g_particle_system_allocator;
 
 
-extern "C" void effect_update_particle_system(c_particle_system *system);
+extern "C" void effect_update_particle_system(c_particle_system *particle_system);
 
 extern "C" long particle_system_compute_visibility(const c_particle_system *system, long player_index, bool *out_first_person);
 #endif // EFFECTS_PARTICLE_SYSTEM_H

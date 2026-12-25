@@ -162,9 +162,9 @@ void light_volume_gpu_set_render_shader_state(const c_light_volume_gpu *light_vo
 
 struct s_data_array;
 
-void __tls_set_g_screen_effect_data_allocator(void *object)
+void __tls_set_g_screen_effect_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_screen_effect_data, (s_data_array *)object);
+    data_set_new_base_address(&g_screen_effect_data, (s_data_array *)new_address);
 }
 
 // @address 0x7a31d4 ?g_screen_effect_data_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_screen_effect_data_allocator@@YAXPAX@Z@@A
@@ -210,9 +210,9 @@ static __forceinline s_data_array *get_beam_row_array()
     return g_beam_gpu_row_data;
 }
 
-__forceinline c_beam_gpu::s_row *c_beam_gpu::s_row::get(long row_index)
+__forceinline c_beam_gpu::s_row *c_beam_gpu::s_row::get(long datum_index)
 {
-    return datum_get<s_row>(get_beam_row_array(), row_index);
+    return datum_get<s_row>(get_beam_row_array(), datum_index);
 }
 
 
@@ -273,17 +273,17 @@ void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static
 }
 
 // @address 0x47b7d0 ?destroy@c_beam_gpu@@SAXJ@Z
-void c_beam_gpu::destroy(long beam_gpu_index) {
-    if (beam_gpu_index != -1) {
-        c_beam_gpu *beam_gpu = get(beam_gpu_index);
+void c_beam_gpu::destroy(long datum_index) {
+    if (datum_index != -1) {
+        c_beam_gpu *beam_gpu = get(datum_index);
         s_row::destroy(beam_gpu->m_row_head, true);
         beam_gpu->m_row_head = -1;
         beam_gpu->m_flags = 0;
-        ::datum_delete((s_data_array *)g_beam_gpu_data, beam_gpu_index);
+        ::datum_delete((s_data_array *)g_beam_gpu_data, datum_index);
     }
 }
 
-void c_beam_gpu::s_row::destroy(long row_index, bool destroy_chain)
+void c_beam_gpu::s_row::destroy(long row_index, bool recursive)
 {
     if (row_index != -1) {
         s_row *row = get(row_index);
@@ -361,7 +361,7 @@ static __forceinline long beam_gpu_create_row(unsigned char platform, long next_
 }
 
 // @address 0x47b5a0 ?create@c_beam_gpu@@SAJEJ@Z
-long c_beam_gpu::create(unsigned char platform, long beam_index)
+long c_beam_gpu::create(unsigned char priority, long beam_index)
 {
     long index = ::datum_new((s_data_array *)g_beam_gpu_data);
     c_beam_gpu *beam_gpu = c_beam_gpu::get(index);
@@ -377,14 +377,14 @@ long c_beam_gpu::create(unsigned char platform, long beam_index)
         const s_effect_globals_definition *limits = effect_globals;
         do
         {
-            long row_index = beam_gpu_create_row(platform, beam_gpu->m_row_head, limits);
+            long row_index = beam_gpu_create_row(priority, beam_gpu->m_row_head, limits);
             if (row_index != -1)
             {
                 beam_gpu->m_row_head = row_index;
             }
             else
             {
-                g_beam_gpu_allocation_succeeded[platform] = 0;
+                g_beam_gpu_allocation_succeeded[priority] = 0;
                 if (index != -1)
                 {
                     c_beam_gpu *failed_gpu = c_beam_gpu::get(index);
@@ -398,7 +398,7 @@ long c_beam_gpu::create(unsigned char platform, long beam_index)
             profile += 16;
         } while (profile < max_profiles);
     }
-    g_beam_gpu_allocation_succeeded[platform] = 1;
+    g_beam_gpu_allocation_succeeded[priority] = 1;
     return index;
 }
 
@@ -641,7 +641,7 @@ void beam_gpu_set_buffer_address(void *value)
 }
 
 // @address 0x47b998 ?frame_advance_all@c_beam_gpu@@SAXM@Z
-void c_beam_gpu::frame_advance_all(float elapsed_time)
+void c_beam_gpu::frame_advance_all(float delta_time)
 {
     if (((s_data_array *)g_beam_gpu_data)->first_unallocated > 0) {
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
@@ -866,7 +866,7 @@ extern "C" {
 }
 
 // @address 0x192140 ?render@c_light_volume_gpu@@QBAXPBVc_light_volume_states@@@Z
-void c_light_volume_gpu::render(const c_light_volume_states *states) const
+void c_light_volume_gpu::render(const c_light_volume_states *light_volume_states) const
 {
     if (m_row_head != -1)
     {
@@ -895,7 +895,7 @@ void c_light_volume_gpu::render(const c_light_volume_states *states) const
                     light_volume_gpu_get_render_constant_table(&g_light_volume_gpu_render_shader));
             }
             light_volume_gpu_set_render_shader_state(this,
-                (s_pass_state *)(&g_light_volume_gpu_render_shader.constants), states);
+                (s_pass_state *)(&g_light_volume_gpu_render_shader.constants), light_volume_states);
             set_shader_strip(g_light_volume_gpu_render_shader.get_constant_table(), count);
             c_render_method_data::m_valid = true;
             c_light_volume_location *submit_location
@@ -1062,7 +1062,7 @@ void c_beam_gpu::frame_advance(c_beam_states *states)
 }
 
 // @address 0x47bd68 ?render@c_beam_gpu@@QBAXPBVc_beam_states@@@Z
-void c_beam_gpu::render(const c_beam_states *states) const
+void c_beam_gpu::render(const c_beam_states *beam_states) const
 {
     if (m_row_head != -1)
     {
@@ -1096,7 +1096,7 @@ void c_beam_gpu::render(const c_beam_states *states) const
         const c_render_method *render_method = (const c_render_method *)&definition->render_method_reference;
         if (!g_beam_gpu_render_shader.is_initialized())
             g_beam_gpu_render_shader.initialize((const s_tag_reference *)render_method);
-        set_shader_state(g_beam_gpu_render_shader.get_constant_table(), states, profile_count);
+        set_shader_state(g_beam_gpu_render_shader.get_constant_table(), beam_states, profile_count);
         set_shader_strip(g_beam_gpu_render_shader.get_constant_table());
         c_render_method_data::m_valid = true;
         if (render_method_submit(beam_gpu_get_system(beam)->m_definition_index,

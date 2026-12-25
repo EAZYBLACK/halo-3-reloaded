@@ -27,8 +27,8 @@ class c_tag_resource_address_cache_control_interface
 public:
     __forceinline bool resource_address_published(long resource_handle);
     __forceinline void publish_resource_address(long resource_handle, s_tag_resource_state_snapshot address);
-    __forceinline void mark_unrequired_resource(long index);
-    __forceinline void mark_demanded_resource(long resource_handle);
+    __forceinline void mark_unrequired_resource(long internal_resource_handle);
+    __forceinline void mark_demanded_resource(long external_resource_handle);
     __forceinline void staleify_resource_address(long resource_handle);
 
     c_tag_resource_address_cache *m_address_cache;
@@ -53,11 +53,11 @@ public:
         bool active;
     };
     __forceinline c_tag_resource_address_cache() {}
-    void dispose_resource_address(long handle, void *address);
-    __forceinline void purge_access_cache(c_tag_resource_cache_file_access_cache *cache) { find_cached_published_state(cache)->active = false; }
-    void initialize_for_new_map(unsigned long count, unsigned long maximum_count, unsigned long published_count, c_allocation_base *allocator);
-    void initialize_resource_address(long handle, void *address);
-    void populate_access_cache(c_tag_resource_cache_file_access_cache *access_cache, bool required_only);
+    void dispose_resource_address(long resource_handle, void *resource_address);
+    __forceinline void purge_access_cache(c_tag_resource_cache_file_access_cache *access_cache) { find_cached_published_state(access_cache)->active = false; }
+    void initialize_for_new_map(unsigned long maximum_tracked_resource_count, unsigned long maximum_tracked_page_count, unsigned long maximum_published_states_count, c_allocation_base *allocator);
+    void initialize_resource_address(long resource_handle, void *address);
+    void populate_access_cache(c_tag_resource_cache_file_access_cache *access_cache, bool do_not_publish_optional);
     __forceinline s_published_resources_state *find_cached_published_state(const c_tag_resource_cache_file_access_cache *access_cache)
     {
         s_published_resources_state *result = 0;
@@ -86,9 +86,9 @@ public:
     {
         return m_ready_resource_addresses.test((unsigned short)internal_handle);
     }
-    __forceinline bool is_external_resource_demanded(long handle) const
+    __forceinline bool is_external_resource_demanded(long external_resource_handle) const
     {
-        return m_demanded_external_resources.test((unsigned short)handle);
+        return m_demanded_external_resources.test((unsigned short)external_resource_handle);
     }
 
     c_tag_resource_address_cache_control_interface m_controller_interface;
@@ -116,15 +116,15 @@ __forceinline void c_tag_resource_address_cache_control_interface::publish_resou
     cache->m_ready_resource_addresses.set(index, true);
     cache->m_cached_resource_snapshots[index] = address.encoded;
 }
-__forceinline void c_tag_resource_address_cache_control_interface::mark_unrequired_resource(long index)
+__forceinline void c_tag_resource_address_cache_control_interface::mark_unrequired_resource(long internal_resource_handle)
 {
     unsigned long *bits = m_address_cache->m_required_resource_addresses.m_bit_storage;
-    long word_index = index >> 5;
-    bits[word_index] &= ~(1 << (index & 31));
+    long word_index = internal_resource_handle >> 5;
+    bits[word_index] &= ~(1 << (internal_resource_handle & 31));
 }
-__forceinline void c_tag_resource_address_cache_control_interface::mark_demanded_resource(long resource_handle)
+__forceinline void c_tag_resource_address_cache_control_interface::mark_demanded_resource(long external_resource_handle)
 {
-    m_address_cache->m_demanded_external_resources.set((unsigned short)resource_handle, true);
+    m_address_cache->m_demanded_external_resources.set((unsigned short)external_resource_handle, true);
 }
 __forceinline void c_tag_resource_address_cache_control_interface::staleify_resource_address(long resource_handle)
 {

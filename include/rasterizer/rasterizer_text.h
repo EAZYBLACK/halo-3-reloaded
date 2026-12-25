@@ -28,14 +28,14 @@ extern "C" void rasterizer_text_cache_dispose(void);
 extern "C" void reset_hardware_character_array(void);
 extern "C" int rasterizer_text_find_entry(c_font_cache_base *font_cache, unsigned long key);
 extern "C" void rasterizer_text_initialize_bitmap_slot(struct s_rasterizer_text_bitmap_slot *slot);
-extern "C" bool simple_font_begin_rendering(float scale, bool shadow_enabled);
-extern "C" void simple_font_render_text(simple_font::s_font_data *font, long x, long y, long column_limit, long flags,
-    unsigned long color, const char *string, unsigned long count, bool apply_shadow);
+extern "C" bool simple_font_begin_rendering(float scale, bool drop_shadow);
+extern "C" void simple_font_render_text(simple_font::s_font_data *font, long pixelX, long pixelY, long pixelPitch, long flags,
+    unsigned long color, const char *text, unsigned long charCount, bool apply_display_scalar_correction);
 
 struct s_font_character;
 
-extern "C" long hardware_cache_add_character( c_font_cache_base *font_cache, e_font_id font, utf32 character,
-    unsigned long key, long data_index, const s_font_character *font_character);
+extern "C" long hardware_cache_add_character( c_font_cache_base *font_cache, e_font_id font_id, utf32 utf_character,
+    unsigned long character_key, long character_data_index, const s_font_character *font_character);
 
 class c_rasterizer_texture_ref;
 
@@ -70,7 +70,7 @@ public:
 
 private:
     virtual void draw_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color, unsigned long shadow_color,
-        float x, float y, float tx, float ty, float width, float height);
+        float screen_left, float screen_top, float bitmap_xoffset, float bitmap_yoffset, float bitmap_width, float bitmap_height);
 
     unsigned long m_color;
     long m_x;

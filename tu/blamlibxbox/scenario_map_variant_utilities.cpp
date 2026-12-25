@@ -7,7 +7,7 @@
 #include "interface/sandbox_object_properties.h"
 
 
-long map_variant_value_pair_get_value_index(long property_name, long search_value)
+long map_variant_value_pair_get_value_index(long variable_name, long integer)
 {
     long result = -1;
     const s_object_properties_tag_block_definition *properties = get_sandbox_object_property_values();
@@ -16,12 +16,12 @@ long map_variant_value_pair_get_value_index(long property_name, long search_valu
         for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
         {
             const s_object_property_definition *property = &properties->property_values[property_index];
-            if (property->property_name == property_name)
+            if (property->property_name == variable_name)
             {
                 for (long value_index = 0; value_index < property->allowed_values.count(); ++value_index)
                 {
                     const s_text_value_pair *value = &property->allowed_values[value_index];
-                    if (value && value->integer_value == search_value)
+                    if (value && value->integer_value == integer)
                     {
                         result = value_index;
                         break;
@@ -36,12 +36,12 @@ long map_variant_value_pair_get_value_index(long property_name, long search_valu
             for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
             {
                 const s_object_property_definition *property = &properties->property_values[property_index];
-                if (property->property_name == property_name)
+                if (property->property_name == variable_name)
                 {
                     for (long value_index = 0; value_index < property->allowed_values.count(); ++value_index)
                     {
                         const s_text_value_pair *value = &property->allowed_values[value_index];
-                        if (value && value->integer_value < search_value && value->integer_value > closest_value)
+                        if (value && value->integer_value < integer && value->integer_value > closest_value)
                         {
                             closest_value = value->integer_value;
                             result = value_index;
@@ -55,7 +55,7 @@ long map_variant_value_pair_get_value_index(long property_name, long search_valu
     return result;
 }
 
-long map_variant_value_pair_get_value_index(long property_name, float search_value)
+long map_variant_value_pair_get_value_index(long variable_name, float search_value)
 {
     long result = -1;
     const s_object_properties_tag_block_definition *properties = get_sandbox_object_property_values();
@@ -64,7 +64,7 @@ long map_variant_value_pair_get_value_index(long property_name, float search_val
         for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
         {
             const s_object_property_definition *property = &properties->property_values[property_index];
-            if (property->property_name == property_name && property->allowed_values.count() > 1)
+            if (property->property_name == variable_name && property->allowed_values.count() > 1)
             {
                 const s_text_value_pair *value = &property->allowed_values[0];
                 float min_value = (float)value->integer_value;
@@ -78,7 +78,7 @@ long map_variant_value_pair_get_value_index(long property_name, float search_val
     return result;
 }
 
-float map_variant_value_pair_get_real(long property_name, long value_index)
+float map_variant_value_pair_get_real(long variable_name, long value_index)
 {
     float result = 0.0f;
     if (value_index != -1)
@@ -89,7 +89,7 @@ float map_variant_value_pair_get_real(long property_name, long value_index)
             for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
             {
                 const s_object_property_definition *property = &properties->property_values[property_index];
-                if (property->property_name == property_name)
+                if (property->property_name == variable_name)
                 {
                     const s_text_value_pair *value = &property->allowed_values[0];
                     float min_value = (float)value->integer_value;
@@ -102,7 +102,7 @@ float map_variant_value_pair_get_real(long property_name, long value_index)
     return result;
 }
 
-long map_variant_value_pair_get_integer(long property_name, long value_index)
+long map_variant_value_pair_get_integer(long variable_name, long value_index)
 {
     long result = -1;
     if (value_index != -1)
@@ -113,7 +113,7 @@ long map_variant_value_pair_get_integer(long property_name, long value_index)
             for (short property_index = 0; property_index < properties->property_values.count(); ++property_index)
             {
                 const s_object_property_definition *property = &properties->property_values[property_index];
-                if (property->property_name == property_name)
+                if (property->property_name == variable_name)
                 {
                     const s_text_value_pair *value = &property->allowed_values[value_index];
                     if (value)

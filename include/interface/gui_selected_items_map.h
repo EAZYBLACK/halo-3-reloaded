@@ -26,13 +26,13 @@ class c_gui_map_category_datasource : public c_gui_ordered_data
 public:
     // match: 0x505b50: restrict-qualified this preserves shipped-image flag-load scheduling.
     virtual bool initialize(long name) __restrict;
-    virtual void get_column_names(long *const names, long *count);
+    virtual void get_column_names(long *const column_names, long *column_count);
 protected:
     virtual long get_current_item_count_internal();
 public:
-    c_gui_map_category_datasource(const wchar_t *title, const wchar_t *description, const wchar_t *default_title, const wchar_t *default_description);
-    virtual bool get_text_value(long context, long string_id, c_static_wchar_string<1024> *value);
-    virtual bool get_string_id_value(long context, long string_id, long *result);
+    c_gui_map_category_datasource(const wchar_t *recent_item_name, const wchar_t *recent_item_description, const wchar_t *file_share_name, const wchar_t *file_share_description);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
 
     c_static_wchar_string<48> m_recent_item_name;
@@ -55,7 +55,7 @@ public:
     c_gui_map_selected_item();
     c_gui_map_selected_item(const s_ui_saved_game_item_metadata *metadata, e_gui_selected_item_location location,
         long controller_index, const s_file_reference *file, long sort_order, long, unsigned char enabled, unsigned char corrupt);
-    virtual bool get_file_path(char *buffer, long size) const;
+    virtual bool get_file_path(char *path, long maximum_characters) const;
     __forceinline long get_special_item_type() const { return m_special_item_type; }
     __forceinline long get_sort_order() const { return sort; }
     __forceinline long get_map_id() const { return m_metadata.map_id; }
@@ -69,11 +69,11 @@ private:
 
 class c_gui_map_subitem_selectable_item_datasource : public c_gui_ordered_data {
 public:
-    virtual void get_column_names(long *const names, long *count);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual void get_column_names(long *const column_names, long *column_count);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    virtual bool get_string_id_value(long context, long string_id, long *result);
-    virtual const c_gui_selected_item *get_gui_selected_item(long index) const;
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
+    virtual const c_gui_selected_item *get_gui_selected_item(long element_handle) const;
     __forceinline long item_count() const { return m_map_count; }
     __forceinline const c_gui_map_selected_item *item_at(long index) const { return &m_maps[index]; }
     long is_enumerating();

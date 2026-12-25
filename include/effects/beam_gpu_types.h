@@ -15,12 +15,12 @@ class c_beam_gpu
 public:
     static common_gpu_vertex_buffer x_overall_storage;
     static unsigned char x_debug_synchronous;
-    static long create(unsigned char platform, long beam_index);
+    static long create(unsigned char priority, long beam_index);
     static void dispose_from_game();
-    static void destroy(long beam_gpu_index);
-    static void frame_advance_all(float elapsed_time);
-    static __forceinline c_beam_gpu *get(long index);
-    void render(const c_beam_states *states) const;
+    static void destroy(long datum_index);
+    static void frame_advance_all(float delta_time);
+    static __forceinline c_beam_gpu *get(long datum_index);
+    void render(const c_beam_states *beam_states) const;
     long m_identifier;
     long m_beam_index;
     long m_row_head;
@@ -31,8 +31,8 @@ public:
         unsigned short m_row;
         long m_prev;
         long m_next;
-        static __forceinline s_row *get(long row_index);
-        static void destroy(long row_index, bool destroy_chain);
+        static __forceinline s_row *get(long datum_index);
+        static void destroy(long row_index, bool recursive);
     };
     struct s_render_vertex_shader_constant_list
     {

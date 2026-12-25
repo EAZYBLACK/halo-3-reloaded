@@ -71,7 +71,7 @@ public:
   {
     m_state_values[_particle_states_zero] = 0.0f;
   }
-  __forceinline real get_state_value(long state) const { return m_state_values[state]; }
+  __forceinline real get_state_value(long state_index) const { return m_state_values[state_index]; }
   unsigned long get_particle_system_used_states() const;
   __forceinline void update_states(unsigned long mask) {
     unsigned long states=m_used_states & ~m_updated_states & mask;

@@ -8,12 +8,12 @@
 
 // Functions defined in tu/graphicslibxbox/render_structure.cpp.
 
-bool cluster_sort_proc(short first_index, short second_index, const void *context);
+bool cluster_sort_proc(short first_index, short second_index, const void *data);
 extern "C" void structure_renderer_render_static_lighting();
 
 struct render_structure_globals;
 
-extern "C" void structure_renderer_render_instance_mesh_part(long part_index, long mode, long count);
+extern "C" void structure_renderer_render_instance_mesh_part(long instance_mesh_part_index, long entry_point, long mesh_part_mask);
 
 // Data defined in tu/graphicslibxbox/render_structure.cpp that other units use.
 extern render_structure_globals g_render_structure_globals;

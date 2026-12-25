@@ -27,19 +27,19 @@ public:
         used_states = c_contrail_states::x_force_used_states;
     }
 
-    float get_state_value(long state) const { return m_state_values[state]; }
-    void invalidate_states(unsigned long mask) { valid_states &= ~mask; }
-    void set_contrail_profile(const ::c_contrail_profile *new_profile)
+    float get_state_value(long state_index) const { return m_state_values[state_index]; }
+    void invalidate_states(unsigned long states) { valid_states &= ~states; }
+    void set_contrail_profile(const ::c_contrail_profile *contrail_profile)
     {
-        m_contrail_profile = new_profile;
+        m_contrail_profile = contrail_profile;
         invalidate_states(0x3d);
         update_states(0x3d);
     }
-    void set_contrail_location(const c_contrail_location *new_location)
+    void set_contrail_location(const c_contrail_location *contrail_location)
     {
-        if (new_location != m_contrail_location)
+        if (contrail_location != m_contrail_location)
         {
-            m_contrail_location = new_location;
+            m_contrail_location = contrail_location;
             invalidate_states(0x800);
             update_states(0x800);
         }
@@ -54,8 +54,8 @@ public:
         }
     }
     unsigned long get_contrail_system_used_states();
-    void set_contrail_system(const c_contrail_system *new_system);
-    void update_states(unsigned long mask);
+    void set_contrail_system(const c_contrail_system *contrail_system);
+    void update_states(unsigned long states);
 
     const c_contrail_system *m_contrail_system;
     const c_contrail_location *m_contrail_location;

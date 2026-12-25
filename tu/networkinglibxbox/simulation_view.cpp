@@ -146,13 +146,9 @@ struct s_view_message
 
 
 struct s_simulation_view_catchup_message {
-    unsigned char type;
-    long offset;
-    long size;
-    long reserved;
+    s_network_message_synchronous_gamestate header;
     unsigned char data[65528];
 };
-typedef char simulation_view_catchup_offset[(offsetof(s_simulation_view_catchup_message, offset) == 4) ? 1 : -1];
 typedef char simulation_view_catchup_data_offset[(offsetof(s_simulation_view_catchup_message, data) == 16) ? 1 : -1];
 
 
@@ -175,7 +171,7 @@ static __forceinline bool simulation_view_results_has_fatal_error(const c_game_r
 }
 static __forceinline bool simulation_view_active(const c_simulation_view *view)
 {
-    return view->m_active;
+    return view->m_simulation_active;
 }
 static __forceinline long simulation_view_get_next_update_number(const c_simulation_world *world)
 {
@@ -215,7 +211,7 @@ static __forceinline void simulation_view_synchronous_catchup_terminate(c_simula
     {
         view->m_synchronous_catchup_buffer_offset = -1;
         view->m_synchronous_catchup_stage = 0;
-        view->m_catchup_start = -1;
+        view->m_synchronous_catchup_start_update = -1;
         view->m_synchronous_catchup_time_of_last_activity = -1;
     }
 }
@@ -304,17 +300,17 @@ void c_simulation_view::detach_observer_channel()
     m_observer = 0;
 }
 
-void c_simulation_view::send_message(e_network_message_type message_type, long size, const void *message, bool check_backlog) const
+void c_simulation_view::send_message(e_network_message_type message_type, long message_size, const void *message_payload, bool check_for_backlog) const
 {
     if (m_world->is_out_of_sync())
         return;
     if (m_observer_channel_index != -1)
     {
-        if (check_backlog && m_observer->observer_channel_backlogged(_network_observer_owner_simulation, m_observer_channel_index, message_type))
+        if (check_for_backlog && m_observer->observer_channel_backlogged(_network_observer_owner_simulation, m_observer_channel_index, message_type))
         {
             c_network_observer::s_channel_observer *channel_observer = &m_observer->m_channel_observers[m_observer_channel_index];
             c_network_channel *channel = &channel_observer->channel;
-            if (channel->m_state == 5)
+            if (channel->m_channel_state == 5)
             {
                 if (!(channel_observer->message_backlog_mask & (1i64 << message_type)))
                     channel_observer->message_backlog_mask |= 1i64 << message_type;
@@ -322,7 +318,7 @@ void c_simulation_view::send_message(e_network_message_type message_type, long s
         }
         else
             m_observer->observer_channel_send_message(_network_observer_owner_simulation, m_observer_channel_index, false,
-                message_type, size, message);
+                message_type, message_size, message_payload);
     }
 }
 
@@ -410,7 +406,7 @@ void c_simulation_view::reopen()
 #endif
 
 bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishment_mode establishment_mode, long establishment_identifier,
-    long validation_identifier, const void *validation_data)
+    long signature_size_bytes, const void *signature_data)
 {
     bool result = false;
     if (m_world && m_channel)
@@ -480,9 +476,9 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
         }
         if (!is_dead())
         {
-            if (validation_identifier != -1)
+            if (signature_size_bytes != -1)
             {
-                if (!simulation_view_establishment_verify_cache_file_signature(this, validation_identifier, validation_data))
+                if (!simulation_view_establishment_verify_cache_file_signature(this, signature_size_bytes, signature_data))
                     kill_view(_simulation_view_reason_signature_invalid);
             }
             else if (establishment_mode == 2)
@@ -496,7 +492,7 @@ bool c_simulation_view::handle_remote_establishment(e_simulation_view_establishm
     return result;
 }
 
-extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simulation_view *view, unsigned long identifier, const void *data)
+extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simulation_view *view, unsigned long foreign_signature_size, const void *foreign_signature_bytes)
 {
     unsigned long session_size = 0;
     const void *session_data = 0;
@@ -514,9 +510,9 @@ extern "C" bool simulation_view_establishment_verify_cache_file_signature(c_simu
         else
             full = 0;
         int compared;
-        if (identifier == 60)
+        if (foreign_signature_size == 60)
             compared = cache_file_compare_digests(
-                (const unsigned char *)data, session_size, (const unsigned char *)session_data, (unsigned char)full);
+                (const unsigned char *)foreign_signature_bytes, session_size, (const unsigned char *)session_data, (unsigned char)full);
         else
             compared = 0;
         matched = true;
@@ -543,8 +539,8 @@ bool c_simulation_view::client_join_is_finished(void) const
     return result;
 }
 
-bool c_simulation_view::handle_player_acknowledge(unsigned long player_exists_mask, unsigned long player_in_game_mask,
-    const s_player_identifier *identifiers)
+bool c_simulation_view::handle_player_acknowledge(unsigned long player_valid_mask, unsigned long player_in_game_mask,
+    const s_player_identifier *player_identifiers)
 {
     bool result = false;
     if (this->established())
@@ -552,8 +548,8 @@ bool c_simulation_view::handle_player_acknowledge(unsigned long player_exists_ma
         unsigned long acknowledged_players = 0;
         for (long player_index = 0; player_index < 16; ++player_index)
         {
-            if ((player_exists_mask & (1 << player_index)) && (player_in_game_mask & (1 << player_index)) &&
-                simulation_view_player_is_in_game(m_world, player_index, &identifiers[player_index]))
+            if ((player_valid_mask & (1 << player_index)) && (player_in_game_mask & (1 << player_index)) &&
+                simulation_view_player_is_in_game(m_world, player_index, &player_identifiers[player_index]))
                 acknowledged_players |= 1 << player_index;
         }
         if (this->client_in_game())
@@ -561,35 +557,35 @@ bool c_simulation_view::handle_player_acknowledge(unsigned long player_exists_ma
             if (m_world->get_player_active_mask() & ~acknowledged_players)
                 kill_view(_simulation_view_reason_player_activation_error);
         }
-        m_acknowledged_player_mask = acknowledged_players;
+        m_simulation_player_acknowledged_mask = acknowledged_players;
         result = true;
     }
     return result;
 }
 
 bool c_simulation_view::handle_synchronous_actions(
-    long action_number, long update_number, unsigned long action_mask, const player_action *actions, unsigned long checksum)
+    long action_number, long client_update_number, unsigned long valid_user_mask, const player_action *user_actions, unsigned long action_test_flags)
 {
     bool result = false;
     c_simulation_world *world = m_world;
     long world_type = world->m_world_type;
     bool unusable = world_type == 2 || world_type == 5 || world_type == 6;
-    if (!unusable && action_number >= m_synchronous_action_number && update_number >= m_synchronous_update_number &&
-        update_number < world->m_next_update_number)
+    if (!unusable && action_number >= m_synchronous_received_action_number && client_update_number >= m_synchronous_acknowledged_update_number &&
+        client_update_number < world->m_next_update_number)
     {
         if (world->m_world_state == 4)
         {
-            m_synchronous_action_number = action_number;
-            m_synchronous_update_number = update_number;
+            m_synchronous_received_action_number = action_number;
+            m_synchronous_acknowledged_update_number = client_update_number;
             for (long player_index = 0; player_index < 4; ++player_index)
             {
-                if (action_mask & (1 << player_index))
+                if (valid_user_mask & (1 << player_index))
                 {
                     c_simulation_player *player = simulation_world_find_player_by_machine(world, &m_remote_machine_identifier, player_index);
                     if (player && player->m_player_type == 3)
                     {
-                        player->m_current_action = actions[player_index];
-                        player->m_action_test_flags = checksum;
+                        player->m_current_action = user_actions[player_index];
+                        player->m_action_test_flags = action_test_flags;
                         player->m_current_action_time = tls_game_time_globals()->time;
                     }
                 }
@@ -600,7 +596,7 @@ bool c_simulation_view::handle_synchronous_actions(
     return result;
 }
 
-void c_simulation_view::dispatch_synchronous_actions(unsigned long action_mask, const player_action *actions, unsigned long checksum)
+void c_simulation_view::dispatch_synchronous_actions(unsigned long valid_user_mask, const player_action *user_actions, unsigned long action_test_flags)
 {
     if (simulation_view_active(this))
     {
@@ -613,7 +609,7 @@ void c_simulation_view::dispatch_synchronous_actions(unsigned long action_mask, 
         const long elapsed_ms = (long)(now_ms - s_last_dispatch_ms);
         // one actions message per update and 33 ms (from Summer's halo-3 port, v0.10.2): no duplicates at high FPS
         const long min_dispatch_ms = 33;
-        if (s_last_view == this && m_synchronous_received_action_number > 0 && update_number == s_last_update_number &&
+        if (s_last_view == this && m_synchronous_next_action_number > 0 && update_number == s_last_update_number &&
             elapsed_ms >= 0 && elapsed_ms < min_dispatch_ms)
         {
             return;
@@ -624,16 +620,16 @@ void c_simulation_view::dispatch_synchronous_actions(unsigned long action_mask, 
 #endif
         s_network_message_synchronous_actions message;
         memset(&message, 0, sizeof(message));
-        message.action_number = m_synchronous_received_action_number;
-        m_synchronous_received_action_number++;
+        message.action_number = m_synchronous_next_action_number;
+        m_synchronous_next_action_number++;
         message.current_update_number = update_number;
-        message.valid_user_mask = action_mask;
+        message.valid_user_mask = valid_user_mask;
         for (long player_index = 0; player_index < 4; ++player_index)
         {
-            if (action_mask & (1 << player_index))
-                memcpy(&message.user_actions[player_index], &actions[player_index], sizeof(player_action));
+            if (valid_user_mask & (1 << player_index))
+                memcpy(&message.user_actions[player_index], &user_actions[player_index], sizeof(player_action));
         }
-        message.action_test_flags = checksum;
+        message.action_test_flags = action_test_flags;
         send_message(_network_message_type_synchronous_actions, sizeof(message), &message, true);
     }
 }
@@ -655,16 +651,16 @@ void c_simulation_view::update_view_activation_state(void)
         {
             if (this->is_client_view())
             {
-                this->m_acknowledged_player_mask = 0;
+                this->m_simulation_player_acknowledged_mask = 0;
                 if (this->m_view_type == 2)
                 {
-                    this->m_synchronous_action_number = -1;
-                    this->m_synchronous_update_number = -1;
+                    this->m_synchronous_received_action_number = -1;
+                    this->m_synchronous_acknowledged_update_number = -1;
                     if (this->m_synchronous_catchup_buffer_offset != -1)
                     {
                         this->m_synchronous_catchup_buffer_offset = -1;
                         this->m_synchronous_catchup_stage = 0;
-                        this->m_catchup_start = -1;
+                        this->m_synchronous_catchup_start_update = -1;
                         this->m_synchronous_catchup_time_of_last_activity = -1;
                     }
                 }
@@ -676,12 +672,12 @@ void c_simulation_view::update_view_activation_state(void)
             }
             else if (this->m_view_type == 1)
             {
-                this->m_synchronous_received_action_number = 0;
+                this->m_synchronous_next_action_number = 0;
                 if (this->m_synchronous_catchup_buffer_offset != -1)
                 {
                     this->m_synchronous_catchup_buffer_offset = -1;
                     this->m_synchronous_catchup_stage = 0;
-                    this->m_catchup_start = -1;
+                    this->m_synchronous_catchup_start_update = -1;
                     this->m_synchronous_catchup_time_of_last_activity = -1;
                 }
             }
@@ -704,9 +700,9 @@ void c_simulation_view::update_view_activation_state(void)
             }
         }
     }
-    if (this->m_active != simulation_active)
+    if (this->m_simulation_active != simulation_active)
     {
-        this->m_active = simulation_active;
+        this->m_simulation_active = simulation_active;
         c_simulation_world *world = this->m_world;
         if (simulation_active)
         {
@@ -730,7 +726,7 @@ void c_simulation_view::update_view_activation_state(void)
     }
 }
 
-void c_simulation_view::kill_view(e_simulation_view_reason simulation_view_reason)
+void c_simulation_view::kill_view(e_simulation_view_reason death_reason)
 {
     if (!is_dead())
     {
@@ -745,13 +741,13 @@ void c_simulation_view::kill_view(e_simulation_view_reason simulation_view_reaso
             char text[256];
             csnzprintf(text, sizeof(text),
                 "port: campaign: simulation view lost reason=%d world=%ld channel=%ld establishment=%d map=%d update=%ld network_ms=%lu\n",
-                (int)simulation_view_reason, m_world->m_world_type, m_observer_channel_index, (int)m_establishment_mode,
+                (int)death_reason, m_world->m_world_type, m_observer_channel_index, (int)m_establishment_mode,
                 (int)game->options.map_id, m_world->m_next_update_number, network_time_get());
             port_write_error(text);
         }
 #endif
         set_view_establishment(_simulation_view_establishment_none, -1);
-        m_death_reason = simulation_view_reason;
+        m_death_reason = death_reason;
         if (m_world->m_world_type == 3 && tls_game_globals()->options.game_mode == 1)
         {
             ::network_squad_session_request_campaign_quit(3, m_observer_channel_index);
@@ -783,20 +779,20 @@ static __forceinline bool simulation_view_get_compressed_game_state(c_simulation
 
 
 // @address 0x3f0808 ?handle_synchronous_gamestate@c_simulation_view@@QAA_NPBUs_network_message_synchronous_gamestate@@PBX@Z
-bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_synchronous_gamestate *message, const void *chunk)
+bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_synchronous_gamestate *message, const void *gamestate_data)
 {
     bool success = false;
     if (game_state_globals.simulation_started)
     {
         switch (message->message_type)
         {
-        case 0:
+        case _synchronous_gamestate_message_initiate_join:
             if (m_world->m_world_state == 3 && m_synchronous_catchup_buffer_offset == -1)
             {
                 m_synchronous_catchup_buffer_offset = 0;
                 m_synchronous_catchup_time_of_last_activity = network_time_get();
-                m_catchup_finish_time = -1;
-                m_world->time_start(message->chunk_offset, true);
+                m_synchronous_catchup_finish_time = -1;
+                m_world->time_start(message->next_update_number, true);
                 m_synchronous_catchup_stage = 2;
                 c_simulation_world *world = m_world;
                 long world_type = world->m_world_type;
@@ -806,7 +802,7 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
                 success = true;
             }
             break;
-        case 1:
+        case _synchronous_gamestate_message_gamestate_chunk:
             if (m_synchronous_catchup_buffer_offset != -1 && m_synchronous_catchup_buffer_offset == message->chunk_offset)
             {
                 long size = message->chunk_size;
@@ -815,20 +811,20 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
                 {
                     if (offset + size >= 0x400000)
                         size = 0x400000 - offset;
-                    memcpy((char *)game_state_globals.compressed_buffer + offset, chunk, size);
+                    memcpy((char *)game_state_globals.compressed_buffer + offset, gamestate_data, size);
                 }
                 game_state_globals.catchup_state = 1;
                 success = true;
                 m_synchronous_catchup_buffer_offset = message->chunk_size + message->chunk_offset;
             }
             break;
-        case 2:
+        case _synchronous_gamestate_message_checksums:
             {
                 if (m_synchronous_catchup_buffer_offset != -1)
                 {
                     game_state_globals.compressed_size = m_synchronous_catchup_buffer_offset;
                     if (crc_checksum_buffer(0xFFFFFFFF, game_state_globals.compressed_buffer,
-                        game_state_globals.compressed_size) == (unsigned long)message->chunk_offset)
+                        game_state_globals.compressed_size) == message->compressed_checksum)
                     {
                         if (!main_globals.gamestate_decompression_pending)
                             main_globals.gamestate_decompression_pending = true;
@@ -851,7 +847,7 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
 {
     bool success = true;
     bool result = false;
-    m_synchronous_catchup_attempts++;
+    m_synchronous_catchup_attempt_count++;
     if (game_state_globals.simulation_started)
         success = simulation_view_get_compressed_game_state(this);
     if (success) {
@@ -859,21 +855,20 @@ bool c_simulation_view::synchronous_catchup_initiate(void)
         long time;
         m_synchronous_catchup_buffer_offset = 0;
         m_synchronous_catchup_stage = 1;
-        m_catchup_start = world->m_next_update_number;
+        m_synchronous_catchup_start_update = world->m_next_update_number;
         if (network_time_globals.time_locked)
             time = network_time_globals.time_locked_timestamp;
         else
             time = GetTickCount();
         m_synchronous_catchup_time_of_last_activity = time;
-        m_catchup_finish_time = -1;
-        memset(&m_catchup_word0, 0, sizeof(m_catchup_word0) + sizeof(m_catchup_data1) +
-            sizeof(m_catchup_data2) + sizeof(m_simulation_player_acknowledged_mask));
-        m_catchup_message_type = 2;
-        m_catchup_data1 = crc_checksum_buffer(simulation_view_crc_new(), game_state_globals.compressed_buffer,
+        m_synchronous_catchup_finish_time = -1;
+        memset(&m_checksum_message, 0, sizeof(m_checksum_message));
+        m_checksum_message.message_type = _synchronous_gamestate_message_checksums;
+        m_checksum_message.compressed_checksum = crc_checksum_buffer(simulation_view_crc_new(), game_state_globals.compressed_buffer,
             game_state_globals.compressed_size);
         const void *game_state_buffer = game_state_globals.game_state_buffer;
-        m_simulation_player_acknowledged_mask = simulation_view_crc_new();
-        m_simulation_player_acknowledged_mask = crc_checksum_buffer(m_simulation_player_acknowledged_mask, game_state_buffer, 0x7e0000);
+        m_checksum_message.decompressed_checksum = simulation_view_crc_new();
+        m_checksum_message.decompressed_checksum = crc_checksum_buffer(m_checksum_message.decompressed_checksum, game_state_buffer, 0x7e0000);
         result = true;
     }
     return result;
@@ -890,7 +885,7 @@ static __forceinline s_game_state_compressed_buffer *simulation_view_game_state_
 static __forceinline long simulation_view_channel_get_message_space_available(const c_network_channel *channel)
 {
     long available = 0;
-    if (channel->m_state == 5)
+    if (channel->m_channel_state == 5)
         available = channel->m_message_queue.get_space_available();
     return available;
 }
@@ -923,10 +918,10 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
                 view->m_synchronous_catchup_time_of_last_activity = network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount();
                 switch (view->m_synchronous_catchup_stage) {
                 case 1: {
-                    struct { unsigned char type; char pad[3]; long index; long reserved[2]; } message;
+                    s_network_message_synchronous_gamestate message;
                     memset(&message, 0, sizeof(message));
-                    message.type = 0;
-                    message.index = view->m_catchup_start;
+                    message.message_type = _synchronous_gamestate_message_initiate_join;
+                    message.next_update_number = view->m_synchronous_catchup_start_update;
                     view->send_message(_network_message_type_synchronous_gamestate, sizeof(message), &message, false);
                     view->m_synchronous_catchup_stage = 3;
                     break;
@@ -938,19 +933,19 @@ extern "C" void simulation_view_synchronous_catchup_send_data(c_simulation_view 
                     const char *source = simulation_view_game_state_get_buffer(compressor, offset, count, &count);
                     if (count > 0) {
                         s_simulation_view_catchup_message message;
-                        memset(&message, 0, offsetof(s_simulation_view_catchup_message, data));
-                        message.type = 1;
-                        message.offset = offset;
-                        message.size = count;
+                        memset(&message.header, 0, sizeof(message.header));
+                        message.header.message_type = _synchronous_gamestate_message_gamestate_chunk;
+                        message.header.chunk_offset = offset;
+                        message.header.chunk_size = count;
                         memcpy(message.data, source, count);
-                        view->send_message(_network_message_type_synchronous_gamestate, message.size + 16, &message, false);
+                        view->send_message(_network_message_type_synchronous_gamestate, message.header.chunk_size + sizeof(message.header), &message, false);
                         view->m_synchronous_catchup_buffer_offset = count + view->m_synchronous_catchup_buffer_offset;
                     }
                     if (count != k_synchronous_client_catchup_gamestate_block_size) view->m_synchronous_catchup_stage = 4;
                     break;
                 }
                 case 4:
-                    view->send_message(_network_message_type_synchronous_gamestate, 16, &view->m_catchup_word0, false);
+                    view->send_message(_network_message_type_synchronous_gamestate, sizeof(view->m_checksum_message), &view->m_checksum_message, false);
                     complete = true;
                     view->m_synchronous_catchup_stage = 5;
                     break;
@@ -1009,9 +1004,9 @@ extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulati
     return result;
 }
 
-void c_game_results_replicator::handle_view_establishment(bool established)
+void c_game_results_replicator::handle_view_establishment(bool simulation_established)
 {
-    if (established) {
+    if (simulation_established) {
         if ((1 << m_view->m_view_type) & 20U) {
             memset(&m_game_results_incremental, 0, sizeof(m_game_results_incremental));
             m_sending_updates = 1;
@@ -1047,15 +1042,15 @@ void c_game_results_replicator::update()
 }
 
 // @address 0x4d8778 screenshots_file_share_previewer_screen_widget_load_image
-extern "C" unsigned char screenshots_file_share_previewer_screen_widget_load_image(c_gui_widget *widget, const s_simulation_view_bitmap_header *header, unsigned long size)
+extern "C" unsigned char screenshots_file_share_previewer_screen_widget_load_image(c_gui_widget *widget, const s_simulation_view_bitmap_header *chunk, unsigned long chunk_length)
 {
     unsigned char result = false;
-    if (header && size >= 16)
+    if (chunk && chunk_length >= 16)
     {
         c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)widget->get_child_widget(_gui_bitmap_widget, 0x1029d);
-        const char *data = (const char *)header->data;
-        if (bitmap && header->data_size <= (long)((const char *)header - data + size))
-            result = gui_custom_bitmap_widget_load_from_buffer(bitmap, true, data, header->data_size, 1);
+        const char *data = (const char *)chunk->data;
+        if (bitmap && chunk->data_size <= (long)((const char *)chunk - data + chunk_length))
+            result = gui_custom_bitmap_widget_load_from_buffer(bitmap, true, data, chunk->data_size, 1);
     }
     return result;
 }
@@ -1235,9 +1230,9 @@ static __forceinline void simulation_view_initialize_telemetry_provider(c_simula
     provider->m_view = view;
 }
 static __forceinline void simulation_view_register_telemetry_provider(c_replication_scheduler *scheduler,
-    c_simulation_view_telemetry_provider *provider)
+    c_simulation_view_telemetry_provider *telemetry_provider)
 {
-    scheduler->m_telemetry_provider = provider;
+    scheduler->m_telemetry_provider = telemetry_provider;
 }
 static __forceinline void simulation_view_initialize_event_view(
     c_replication_event_manager_view *view, long view_index, c_replication_event_manager *event_manager)
@@ -1322,14 +1317,14 @@ static __forceinline bool simulation_view_world_is_authority(const c_simulation_
 }
 
 // @address 0x3ef928 ?attach_observer_channel@c_simulation_view@@QAAXPAVc_network_observer@@JPBUs_transport_secure_address@@@Z
-void c_simulation_view::attach_observer_channel(c_network_observer *observer, long observer_channel_index, const s_transport_secure_address *address)
+void c_simulation_view::attach_observer_channel(c_network_observer *observer, long observer_channel_index, const s_transport_secure_address *remote_address)
 {
-    observer->allocate_observer(_network_observer_owner_simulation, address);
+    observer->allocate_observer(_network_observer_owner_simulation, remote_address);
     m_observer = observer;
     m_observer_channel_index = observer_channel_index;
     c_network_channel *channel = observer->observer_channel_get_network_channel(_network_observer_owner_simulation, observer_channel_index);
     m_channel = channel;
-    unsigned long identifier = channel->m_identifier;
+    unsigned long identifier = channel->m_channel_identifier;
     m_death_reason = 0;
     m_channel_connection_identifier = identifier;
     if (this->is_distributed())
@@ -1361,6 +1356,6 @@ void c_simulation_view::attach_observer_channel(c_network_observer *observer, lo
     m_channel_interface.initialize(simulation_view_world_is_authority(m_world), this,
         simulation_notify_channel_closure, client_count, client_flags, clients);
     channel->m_simulation_interface = &m_channel_interface;
-    m_active = false;
+    m_simulation_active = false;
     set_view_establishment(m_establishment_mode, m_establishment_identifier);
 }

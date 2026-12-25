@@ -120,18 +120,18 @@ long game_engine_globals_get_statborg_gamestate_index(void)
   return result;
 }
 
-long game_engine_globals_get_player_gamestate_index(short player_index)
+long game_engine_globals_get_player_gamestate_index(short absolute_player_index)
 {
   long result = -1;
   if (active_engine_for_gamestate())
-    result = tls_game_engine_globals()->player_gamestate_indices[player_index];
+    result = tls_game_engine_globals()->player_gamestate_indices[absolute_player_index];
   return result;
 }
 
-bool game_engine_globals_apply_simulation_update(unsigned long update_mask, long state_size, const void *state_data)
+bool game_engine_globals_apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data)
 {
   c_game_engine *engine = active_engine_for_gamestate();
-  bool result = engine->apply_simulation_update(update_mask, state_size, state_data);
+  bool result = engine->apply_simulation_update(update_mask, state_data_size, state_data);
   if (result)
     tls_game_engine_globals()->flags |= 4;
   return result;
@@ -286,9 +286,9 @@ void game_engine_promote_to_simulation_authority(void)
     }
 }
 
-extern "C" void game_engine_event_play(const s_game_engine_event_data *event)
+extern "C" void game_engine_event_play(const s_game_engine_event_data *event_data)
 {
-    long audience = event->audience_player_index;
+    long audience = event_data->audience_player_index;
     if (audience == -1) {
         c_player_in_game_iterator players;
         players.begin();
@@ -297,26 +297,26 @@ extern "C" void game_engine_event_play(const s_game_engine_event_data *event)
         players.m_player_iterator.m_iterator.index = -1;
         while (players.next()) {
             long player_index = players.m_player_iterator.m_iterator.index;
-            s_multiplayer_event_response_definition *response = audience_member_find_response(player_index, event);
+            s_multiplayer_event_response_definition *response = audience_member_find_response(player_index, event_data);
             if (response)
-                player_submit_event_response(player_index, event, response);
+                player_submit_event_response(player_index, event_data, response);
         }
     } else {
-        s_multiplayer_event_response_definition *response = audience_member_find_response(audience, event);
+        s_multiplayer_event_response_definition *response = audience_member_find_response(audience, event_data);
         if (response)
-            player_submit_event_response(audience, event, response);
+            player_submit_event_response(audience, event_data, response);
     }
 }
 
-extern "C" void game_engine_handle_event(const s_game_engine_event_data *event, bool queue)
+extern "C" void game_engine_handle_event(const s_game_engine_event_data *event_data, bool queue_event)
 {
-    if (!queue) {
-        game_engine_event_play(event);
+    if (!queue_event) {
+        game_engine_event_play(event_data);
         return;
     }
     long time = game_engine_simulation_time_get();
     s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
-    s_game_engine_queued_event *queued = &globals->game_engine_event_queue[event->event_identifier];
+    s_game_engine_queued_event *queued = &globals->game_engine_event_queue[event_data->event_identifier];
     bool duplicate = false;
     if (game_engine_simulation_queued_event_test(queued->flags.m_storage, 0))
         duplicate = true;
@@ -324,20 +324,20 @@ extern "C" void game_engine_handle_event(const s_game_engine_event_data *event, 
         return;
     bool persistent = false;
     if (game_engine_simulation_is_predicted())
-        globals->game_engine_event_identifier = event->event_identifier;
-    if (event->event == 12 || event->event == 25)
+        globals->game_engine_event_identifier = event_data->event_identifier;
+    if (event_data->event == 12 || event_data->event == 25)
         persistent = true;
     game_engine_simulation_queued_event_clear(&queued->flags.m_storage);
     game_engine_simulation_queued_event_set(&queued->flags.m_storage, 0, true);
     game_engine_simulation_queued_event_set(&queued->flags.m_storage, 2, persistent);
     queued->received_game_time = time;
-    queued->event_data = *event;
+    queued->event_data = *event_data;
 }
 
-int game_engine_events_compare(const void *left, const void *right)
+int game_engine_events_compare(const void *event_1, const void *event_2)
 {
-    const s_game_engine_queued_event *left_event = (const s_game_engine_queued_event *)left;
-    const s_game_engine_queued_event *right_event = (const s_game_engine_queued_event *)right;
+    const s_game_engine_queued_event *left_event = (const s_game_engine_queued_event *)event_1;
+    const s_game_engine_queued_event *right_event = (const s_game_engine_queued_event *)event_2;
     unsigned long threshold = (unsigned long)game_engine_simulation_seconds_to_ticks_real(0.15f);
     long time_difference = left_event->received_game_time - right_event->received_game_time;
     long priority_difference = left_event->event_data.event_identifier - right_event->event_data.event_identifier;
@@ -376,12 +376,12 @@ void game_engine_events_update(void)
 }
 
 void game_engine_event_build_player_response_list(
-    struct s_game_engine_event_data const *event, long *list, long max_count, struct s_game_engine_event_data const *_sym_p3)
+    struct s_game_engine_event_data const *event_data, long *player_response_list, long player_response_list_max_count, struct s_game_engine_event_data const *player_response_list_count_out)
 {
     long count = 0;
-    memset(list, -1, 16 * sizeof(long));
-    long audience = event->audience_player_index;
-    *((long *)_sym_p3) = 0;
+    memset(player_response_list, -1, 16 * sizeof(long));
+    long audience = event_data->audience_player_index;
+    *((long *)player_response_list_count_out) = 0;
     if (audience == -1) {
         c_player_in_game_iterator players;
         players.begin();
@@ -390,12 +390,12 @@ void game_engine_event_build_player_response_list(
         players.m_player_iterator.m_iterator.index = -1;
         while (players.next() && count < 16) {
             long index = players.m_player_iterator.m_iterator.index;
-            if (audience_member_find_response(index, event)) list[count++] = index;
+            if (audience_member_find_response(index, event_data)) player_response_list[count++] = index;
         }
     } else {
-        if (audience_member_find_response(audience, event)) list[count++] = audience;
+        if (audience_member_find_response(audience, event_data)) player_response_list[count++] = audience;
     }
-    *((long *)_sym_p3) = count;
+    *((long *)player_response_list_count_out) = count;
 }
 
 s_multiplayer_event_response_definition *audience_member_find_response(long player_index, const s_game_engine_event_data *event_data)
@@ -513,11 +513,11 @@ static __forceinline int game_engine_simulation_player_index_out_of_range(long p
 }
 
 // @address 0x2b1dd0 player_submit_event_response
-extern "C" void player_submit_event_response(long player_index, const s_game_engine_event_data *event_data, s_multiplayer_event_response_definition *response)
+extern "C" void player_submit_event_response(long player_index, const s_game_engine_event_data *event_data, s_multiplayer_event_response_definition *response_definition)
 {
 #if !defined(_XBOX) || defined(__clang__)
     s_multiplayer_runtime_globals_definition *runtime = game_engine_event_runtime();
-    if (!runtime || !response)
+    if (!runtime || !response_definition)
         return;
 #else
     s_multiplayer_runtime_globals_definition *runtime =
@@ -539,12 +539,12 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
         long result = players_get_active_user_count();
         unsigned char suppressed;
         if (result > 1) {
-            suppressed = (response->splitscreen_suppression == 3 || response->splitscreen_suppression == 4);
+            suppressed = (response_definition->splitscreen_suppression == 3 || response_definition->splitscreen_suppression == 4);
         } else {
             suppressed = 0;
         }
         if (!suppressed) {
-            long message_string_id = response->display_string;
+            long message_string_id = response_definition->display_string;
             if (message_string_id != -1 && message_string_id != 0) {
                 e_language language = g_current_language;
                 message.characters[0] = 0;
@@ -556,20 +556,20 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                 string_list_get_normal_string_by_language(string_list_index, message_string_id, language, &message);
                 ::build_multiplayer_string(player_index, (wchar_t const *)(message.characters),
                     event_data, 256, (wchar_t *)(text));
-                if (!(response->flags & 1)) {
+                if (!(response_definition->flags & 1)) {
                     if (!game_engine_simulation_player_index_out_of_range(perspective))
                         chud_persistent_user_data()[perspective].m_messaging_manager.post(
-                            text, (e_chud_message_context)response->display_context);
+                            text, (e_chud_message_context)response_definition->display_context);
                 }
             }
-            long medal_value = response->medal_name;
+            long medal_value = response_definition->medal_name;
             if (medal_value != -1 && medal_value != 0) {
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
                     long medal_index = chud_get_active_skin_index(perspective);
                     chud_persistent_user_data()[perspective].m_messaging_manager.post_medal(medal_index, medal_value);
                 }
             }
-            long alternate_string_id = response->primary_string;
+            long alternate_string_id = response_definition->primary_string;
             if (alternate_string_id != -1 && alternate_string_id != 0) {
                 e_language language = g_current_language;
                 alternate_message.characters[0] = 0;
@@ -582,7 +582,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
                 ::build_multiplayer_string(player_index, (wchar_t const *)(alternate_message.characters),
                     event_data, 256, (wchar_t *)(alternate_text));
                 if (!game_engine_simulation_player_index_out_of_range(perspective)) {
-                    long ticks = (long)((float)tls_game_time_globals()->tick_rate * (float)response->primary_string_duration_in_seconds + 0.5f);
+                    long ticks = (long)((float)tls_game_time_globals()->tick_rate * (float)response_definition->primary_string_duration_in_seconds + 0.5f);
                     ((s_chud_text_block *)&chud_persistent_user_data()[perspective].m_messaging_manager)->set_state_text_from_buffer(alternate_text, ticks, -1, 3);
                 }
             }
@@ -592,7 +592,7 @@ extern "C" void player_submit_event_response(long player_index, const s_game_eng
             && !campaign_bot_user(perspective)
 #endif
         ) {
-            player_submit_event_response_sounds(player_index, event_data, response);
+            player_submit_event_response_sounds(player_index, event_data, response_definition);
             play_sounds = false;
         }
     }
@@ -604,17 +604,17 @@ static __forceinline long game_engine_simulation_seconds_to_ticks_round(float se
 }
 
 // @address 0x2b20c8 player_submit_event_response_sounds
-extern "C" void player_submit_event_response_sounds(long player, const s_game_engine_event_data *event, s_multiplayer_event_response_definition *response)
+extern "C" void player_submit_event_response_sounds(long player_index, const s_game_engine_event_data *event_data, s_multiplayer_event_response_definition *response_definition)
 {
-    bool localized = (response->sound_flags & 1) != 0;
+    bool localized = (response_definition->sound_flags & 1) != 0;
     long language = localized ? get_current_language() : 0;
-    long sound = response->sounds[language].index;
-    long delay = response->announcer_sound_delay_in_seconds == 0.0f ? 0 : game_engine_simulation_seconds_to_ticks_round(response->announcer_sound_delay_in_seconds);
-    if (response->sound_permutation_count > 0) {
+    long sound = response_definition->sounds[language].index;
+    long delay = response_definition->announcer_sound_delay_in_seconds == 0.0f ? 0 : game_engine_simulation_seconds_to_ticks_round(response_definition->announcer_sound_delay_in_seconds);
+    if (response_definition->sound_permutation_count > 0) {
         float random = _real_random_range(get_local_random_seed_address(), 0.0f, 1.0f);
         float cumulative = 0.0f;
-        for (long i = 0; i < response->sound_permutation_count; i++) {
-            s_multiplayer_event_sound_response_definition *permutation = &response->sound_permutations[i];
+        for (long i = 0; i < response_definition->sound_permutation_count; i++) {
+            s_multiplayer_event_sound_response_definition *permutation = &response_definition->sound_permutations[i];
             cumulative += permutation->probability;
             if (cumulative < random) {
                 sound = permutation->sounds[language].index;
@@ -623,7 +623,7 @@ extern "C" void player_submit_event_response_sounds(long player, const s_game_en
             }
         }
     }
-    bool blocked = players_get_active_user_count() > 1 && (response->splitscreen_suppression == 1 || response->splitscreen_suppression == 4);
+    bool blocked = players_get_active_user_count() > 1 && (response_definition->splitscreen_suppression == 1 || response_definition->splitscreen_suppression == 4);
     if (sound != -1 && !blocked)
-        game_engine_play_multiplayer_sound(sound, delay, event, localized);
+        game_engine_play_multiplayer_sound(sound, delay, event_data, localized);
 }

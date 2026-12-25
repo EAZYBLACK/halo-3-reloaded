@@ -19,6 +19,7 @@
 #include "interface/gui_custom_bitmap_storage.h"
 #include "simulation/simulation_view.h"
 #include "interface/gui_screens/campaign/gui_screen_campaign_options.h"
+#include "interface/gui_screens/start_menu/panes/hq_screenshots/load_screenshots_viewer_screen_message.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
 // @address 0x4a0c18 ?get_any_responding_controller@c_gui_widget@@QBA?AW4e_controller_index@@XZ
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
@@ -67,45 +68,51 @@ class c_font_cache_base;
 #include "interface/user_interface_allocation.h"
 
 
-void c_load_campaign_select_difficulty_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+// The retail compiler gave this the same code as the object property panel's message (0x4bffe8).
+void c_load_screenshots_viewer_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
+{
+    static_cast<c_screenshots_viewer_screen_widget *>(screen_widget)->m_desired_screenshot_index = m_screenshot_index;
+}
+
+void c_load_campaign_select_difficulty_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     long w3 = m_difficulty;
     long w2 = m_map_id;
     long w1 = m_campaign_id;
     long w0 = m_campaign_setup_mode;
-    static_cast<c_gui_screen_campaign_select_difficulty *>(screen)->m_mode = w0;
-    static_cast<c_gui_screen_campaign_select_difficulty *>(screen)->m_campaign = w1;
-    static_cast<c_gui_screen_campaign_select_difficulty *>(screen)->m_map = w2;
-    static_cast<c_gui_screen_campaign_select_difficulty *>(screen)->m_initial_difficulty = w3;
+    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_campaign_setup_mode = w0;
+    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_campaign = w1;
+    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_map = w2;
+    static_cast<c_gui_screen_campaign_select_difficulty *>(screen_widget)->m_initial_difficulty = w3;
 }
 
 // @address 0x4d7918 ?parse_screenshot_title@@YA_NPAXPA_WJ@Z
-bool parse_screenshot_title(void *context, wchar_t *output, long capacity)
+bool parse_screenshot_title(void *context, wchar_t *buffer, long buffer_length)
 {
-    static_cast<c_screenshots_screen_widget_base *>(context)->get_screenshot_title(output, capacity);
+    static_cast<c_screenshots_screen_widget_base *>(context)->get_screenshot_title(buffer, buffer_length);
     return true;
 }
 
 // @address 0x4d7948 ?parse_screenshot_details@@YA_NPAXPA_WJ@Z
-bool parse_screenshot_details(void *context, wchar_t *output, long capacity)
+bool parse_screenshot_details(void *context, wchar_t *buffer, long buffer_length)
 {
-    static_cast<c_screenshots_screen_widget_base *>(context)->get_screenshot_description(output, capacity);
+    static_cast<c_screenshots_screen_widget_base *>(context)->get_screenshot_description(buffer, buffer_length);
     return true;
 }
 
 // @address 0x4d7978 ?parse_screenshot_page_index@@YA_NPAXPA_WJ@Z
-bool parse_screenshot_page_index(void *context, wchar_t *output, long capacity)
+bool parse_screenshot_page_index(void *context, wchar_t *buffer, long buffer_length)
 {
-    usnzprintf(output, capacity, L"%d", static_cast<c_screenshots_viewer_screen_widget *>(context)->m_desired_screenshot_index + 1);
+    usnzprintf(buffer, buffer_length, L"%d", static_cast<c_screenshots_viewer_screen_widget *>(context)->m_desired_screenshot_index + 1);
     return true;
 }
 
 // @address 0x4d79b8 ?parse_screenshot_page_count@@YA_NPAXPA_WJ@Z
-bool parse_screenshot_page_count(void *context, wchar_t *output, long capacity)
+bool parse_screenshot_page_count(void *context, wchar_t *buffer, long buffer_length)
 {
     c_screenshots_handler *list = static_cast<c_screenshots_viewer_screen_widget *>(context)->m_screenshots_handler;
     long count = list ? list->m_saved_screenshot_count : 0;
-    usnzprintf(output, capacity, L"%d", count);
+    usnzprintf(buffer, buffer_length, L"%d", count);
     return true;
 }
 
@@ -202,7 +209,7 @@ void c_screenshots_viewer_screen_widget::initialize()
 }
 
 // @address 0x4d80b0 ?get_screenshot_description@c_screenshots_viewer_screen_widget@@UAAPA_WPA_WJ@Z
-wchar_t *c_screenshots_viewer_screen_widget::get_screenshot_description(wchar_t *output, long capacity)
+wchar_t *c_screenshots_viewer_screen_widget::get_screenshot_description(wchar_t *buffer, long buffer_length)
 {
     long index = m_desired_screenshot_index;
     if (index >= 0)
@@ -214,15 +221,15 @@ wchar_t *c_screenshots_viewer_screen_widget::get_screenshot_description(wchar_t 
             c_gui_saved_screenshot_selected_item *item = &list->m_saved_screenshots[index];
             if (item)
             {
-                ustrnzcpy(output, item->get_description(), capacity);
+                ustrnzcpy(buffer, item->get_description(), buffer_length);
             }
         }
     }
-    return output;
+    return buffer;
 }
 
 // @address 0x4d8010 ?get_screenshot_title@c_screenshots_viewer_screen_widget@@UAAPA_WPA_WJ@Z
-wchar_t *c_screenshots_viewer_screen_widget::get_screenshot_title(wchar_t *output, long capacity)
+wchar_t *c_screenshots_viewer_screen_widget::get_screenshot_title(wchar_t *buffer, long buffer_length)
 {
     long index = m_desired_screenshot_index;
     if (index >= 0)
@@ -234,11 +241,11 @@ wchar_t *c_screenshots_viewer_screen_widget::get_screenshot_title(wchar_t *outpu
             c_gui_saved_screenshot_selected_item *item = &list->m_saved_screenshots[index];
             if (item)
             {
-                ustrnzcpy(output, item->get_title(), capacity);
+                ustrnzcpy(buffer, item->get_title(), buffer_length);
             }
         }
     }
-    return output;
+    return buffer;
 }
 
 // @address 0x4d81c0 ?initialize@c_screenshots_file_share_previewer_screen_widget@@UAAXXZ
@@ -259,25 +266,25 @@ void c_screenshots_file_share_previewer_screen_widget::dispose()
 }
 
 // @address 0x4d8340 ?get_screenshot_title@c_screenshots_file_share_previewer_screen_widget@@UAAPA_WPA_WJ@Z
-wchar_t *c_screenshots_file_share_previewer_screen_widget::get_screenshot_title(wchar_t *output, long capacity)
+wchar_t *c_screenshots_file_share_previewer_screen_widget::get_screenshot_title(wchar_t *buffer, long buffer_length)
 {
-    return ustrnzcpy(output, m_description.metadata.display_name, capacity);
+    return ustrnzcpy(buffer, m_description.metadata.display_name, buffer_length);
 }
 
 // @address 0x4d8350 ?get_screenshot_description@c_screenshots_file_share_previewer_screen_widget@@UAAPA_WPA_WJ@Z
-wchar_t *c_screenshots_file_share_previewer_screen_widget::get_screenshot_description(wchar_t *output, long capacity)
+wchar_t *c_screenshots_file_share_previewer_screen_widget::get_screenshot_description(wchar_t *buffer, long buffer_length)
 {
-    utf8_string_to_wchar_string((::utf8 const *)m_description.metadata.description, output, capacity, 0);
-    return output;
+    utf8_string_to_wchar_string((::utf8 const *)m_description.metadata.description, buffer, buffer_length, 0);
+    return buffer;
 }
 
-void c_load_campaign_select_level_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
+void c_load_campaign_select_level_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     // match: 0x4dca30: __restrict keeps the message fields in registers across the destination stores (no alias reloads)
-    c_gui_screen_campaign_select_level *__restrict destination = static_cast<c_gui_screen_campaign_select_level *>(screen);
+    c_gui_screen_campaign_select_level *__restrict destination = static_cast<c_gui_screen_campaign_select_level *>(screen_widget);
     destination->m_map_id = m_map_id;
     destination->m_campaign_id = m_campaign_id;
-    destination->m_mode = m_campaign_setup_mode;
+    destination->m_campaign_setup_mode = m_campaign_setup_mode;
 }
 
 
@@ -368,7 +375,7 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
                 }
             } else {
                 ::screenshots_handler_begin_screenshot_load(list, (e_controller_index)selected);
-                memset(bitmap->m_map_image, 0, sizeof(bitmap->m_map_image));
+                memset(bitmap->m_desired_async_file_to_display, 0, sizeof(bitmap->m_desired_async_file_to_display));
             }
         }
     } else {

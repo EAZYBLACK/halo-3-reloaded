@@ -129,19 +129,19 @@ static __forceinline structure_bsp *structures_bsp_get(long index)
 }
 
 // @address 0xabac0 ?structure_clusters_in_cone@@YAJUs_cluster_reference@@PBTreal_point3d@@PBTreal_vector3d@@MMMJPAU1@PAJ@Z
-long structure_clusters_in_cone(s_cluster_reference reference, const real_point3d *point, const real_vector3d *direction,
-    float height, float sine, float cosine, long maximum_count, s_cluster_reference *references, long *total_count)
+long structure_clusters_in_cone(s_cluster_reference position_cluster_reference, const real_point3d *position, const real_vector3d *direction,
+    float height, float sine, float cosine, long maximum_cluster_count, s_cluster_reference *cluster_references, long *out_actual_cluster_count)
 {
     // match: 0xabac0: value range assumption guides branch lowering
-    __assume(maximum_count == 256);
+    __assume(maximum_cluster_count == 256);
     // match: 0xabac0: value range assumption guides branch lowering
-    __assume(total_count == 0);
+    __assume(out_actual_cluster_count == 0);
     long count = 0;
     structures_cluster_marker_begin();
     c_static_stack<s_cluster_reference, 256> pending;
     s_cluster_stack connected;
     connected.m_count = 0;
-    structure_seams_connected_cluster_references_get(global_scenario_index, reference, true, &connected);
+    structure_seams_connected_cluster_references_get(global_scenario_index, position_cluster_reference, true, &connected);
     for (long i = 0; i < connected.m_count; ++i) {
         s_cluster_reference connected_reference = connected.m_elements[i];
         structures_cluster_mark(connected_reference);
@@ -152,8 +152,8 @@ long structure_clusters_in_cone(s_cluster_reference reference, const real_point3
         structure_bsp *bsp = structures_bsp_get(current.bsp_index);
         structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[current.cluster_index];
         pending.pop();
-        if (count < maximum_count)
-            references[count] = current;
+        if (count < maximum_cluster_count)
+            cluster_references[count] = current;
         ++count;
         for (long i = 0; i < cluster->portal_indices.count; ++i) {
             long portal_index = *TAG_BLOCK_GET_ELEMENT(&cluster->portal_indices, i, short);
@@ -163,7 +163,7 @@ long structure_clusters_in_cone(s_cluster_reference reference, const real_point3
             adjacent.cluster_index = (unsigned char)(portal->cluster_indices[0] == current.cluster_index ? portal->cluster_indices[1]
                                                                                                          : portal->cluster_indices[0]);
             if (structures_cluster_unmarked(adjacent) &&
-                structures_sphere_intersects_cone3d(&portal->centroid, portal->bounding_radius, point, direction, height, sine,
+                structures_sphere_intersects_cone3d(&portal->centroid, portal->bounding_radius, position, direction, height, sine,
                     cosine))
             {
                 s_cluster_stack connected;
@@ -180,9 +180,9 @@ long structure_clusters_in_cone(s_cluster_reference reference, const real_point3
         }
     }
     structures_cluster_marker_end();
-    if (total_count)
-        *total_count = count;
-    return count > maximum_count ? maximum_count : count;
+    if (out_actual_cluster_count)
+        *out_actual_cluster_count = count;
+    return count > maximum_cluster_count ? maximum_cluster_count : count;
 }
 
 void structure_instanced_geometry_marker_begin()
@@ -193,12 +193,12 @@ void structure_instanced_geometry_marker_begin()
     structure_globals->instance_geometry_magic_numbers.clear();
 }
 
-bool structure_instanced_geometry_mark(long bsp_index, long instanced_geometry_index)
+bool structure_instanced_geometry_mark(long structure_bsp_index, long instanced_geometry_index)
 {
     s_structure_globals *structure_globals = get_structure_globals();
-    long key = (bsp_index << 12) | instanced_geometry_index;
-    if (!structure_globals->instance_geometry_magic_numbers.element_exists(instanced_geometry_index, bsp_index, (unsigned short)key)) {
-        bool result = structure_globals->instance_geometry_magic_numbers.add_element(instanced_geometry_index, bsp_index, (unsigned short)key, -1);
+    long key = (structure_bsp_index << 12) | instanced_geometry_index;
+    if (!structure_globals->instance_geometry_magic_numbers.element_exists(instanced_geometry_index, structure_bsp_index, (unsigned short)key)) {
+        bool result = structure_globals->instance_geometry_magic_numbers.add_element(instanced_geometry_index, structure_bsp_index, (unsigned short)key, -1);
         return result;
     } else {
         return false;
@@ -206,15 +206,15 @@ bool structure_instanced_geometry_mark(long bsp_index, long instanced_geometry_i
 }
 
 // @address 0x167220 structure_instanced_geometry_mark_get_user_data
-unsigned char structure_instanced_geometry_mark_get_user_data(int target_bsp_index, int target_instanced_geometry_index,
+unsigned char structure_instanced_geometry_mark_get_user_data(int structure_bsp_index, int target_instanced_geometry_index,
     int *user_data)
 {
     bool result = false;
     c_additive_hash<512, 4096, 3307, 3> *hash =
         &(thread_structure_globals - 1)[get_current_thread_index()].instance_geometry_magic_numbers;
     long *r = hash->element_exists(
-        target_instanced_geometry_index, target_bsp_index,
-            (unsigned short)((target_bsp_index << 12) | target_instanced_geometry_index));
+        target_instanced_geometry_index, structure_bsp_index,
+            (unsigned short)((structure_bsp_index << 12) | target_instanced_geometry_index));
     if (r) {
         result = true;
         *user_data = *r;
@@ -227,9 +227,9 @@ template bool c_additive_hash<512, 4096, 3307, 3>::add_element(long, long, unsig
 
 
 // @address 0x137bc0 ?structure_distance_to_portal@@YAMPBUstructure_bsp@@PBUcluster_portal@@PBTreal_point3d@@@Z
-float structure_distance_to_portal(const structure_bsp *bsp, const cluster_portal *portal, const real_point3d *point)
+float structure_distance_to_portal(const structure_bsp *structure, const cluster_portal *portal, const real_point3d *point)
 {
-    const s_structure_bsp_resource *resource = &bsp->resource_interface;
+    const s_structure_bsp_resource *resource = &structure->resource_interface;
     const c_structure_bsp_resource_interface *resource_interface = &resource->tag_resources;
     const s_structure_bsp_resources *resources = resource->use_tag_resource
         ? resource_interface->get_resources() : (s_structure_bsp_resources *)resource->raw_resources.address;
@@ -293,10 +293,10 @@ static __forceinline bool structures_convex_hull2d_test_circle(short count, cons
 
 // @address 0x23a308 sphere_intersects_cluster_portal_internal
 extern "C" bool sphere_intersects_cluster_portal_internal(const cluster_portal * portal,
-    const collision_bsp * bsp3d, const real_point3d * point, float radius)
+    const collision_bsp * bsp, const real_point3d * point, float radius)
 {
     bool result = false;
-    const real_plane3d *plane = &((real_plane3d *)bsp3d->planes.address)[portal->plane_index];
+    const real_plane3d *plane = &((real_plane3d *)bsp->planes.address)[portal->plane_index];
     float distance = point->x * plane->n.i + point->y * plane->n.j + point->z * plane->n.k - plane->d;
     if (fabsf(distance) < radius)
     {
@@ -331,15 +331,15 @@ static __forceinline const collision_bsp *structures_bsp_collision_get(const str
     return resources->collision_bsp;
 }
 // @address 0xb0f30 ?structure_clusters_in_sphere@@YAJUs_cluster_reference@@PBTreal_point3d@@MJPAU1@PAJ@Z
-long structure_clusters_in_sphere(s_cluster_reference cluster_reference, const real_point3d *sphere_center, float sphere_radius,
-    long maximum_cluster_count, s_cluster_reference *cluster_references, long *cluster_count)
+long structure_clusters_in_sphere(s_cluster_reference initial_cluster_reference, const real_point3d *sphere_center, float sphere_radius,
+    long maximum_cluster_count, s_cluster_reference *intersected_references, long *out_actual_cluster_count)
 {
-    s_cluster_reference reference = cluster_reference;
+    s_cluster_reference reference = initial_cluster_reference;
     const real_point3d *center = sphere_center;
     float radius = sphere_radius;
     long maximum_count = maximum_cluster_count;
-    s_cluster_reference *references = cluster_references;
-    long *total_count = cluster_count;
+    s_cluster_reference *references = intersected_references;
+    long *total_count = out_actual_cluster_count;
     long count = 0;
     if (reference.bsp_index != -1) {
         s_cluster_stack connected;
@@ -408,23 +408,23 @@ long structure_clusters_in_sphere(s_cluster_reference cluster_reference, const r
     return count > maximum_count ? maximum_count : count;
 }
 // @address 0x23a580 ?structure_clusters_in_bitvector@@YAJPBUs_game_cluster_bit_vectors@@JPAUs_cluster_reference@@PAJ@Z
-long structure_clusters_in_bitvector(const s_game_cluster_bit_vectors *vectors, long maximum_count, s_cluster_reference *references,
-    long *total_count)
+long structure_clusters_in_bitvector(const s_game_cluster_bit_vectors *cluster_bitvector, long maximum_count, s_cluster_reference *intersected_references,
+    long *out_actual_cluster_count)
 {
     // match: 0x23a580: value range assumption guides branch lowering
     __assume(maximum_count == 256);
     long count = 0;
-    *total_count = 0;
+    *out_actual_cluster_count = 0;
     for (long bsp_index = structures_first_active_bsp(); bsp_index != -1; bsp_index = structures_next_active_bsp(bsp_index)) {
         structure_bsp *bsp = structures_active_bsp_get(bsp_index);
         for (long cluster_index = 0; cluster_index < bsp->clusters.count; ++cluster_index) {
-            if (vectors->bit_vectors[bsp_index].test(cluster_index)) {
+            if (cluster_bitvector->bit_vectors[bsp_index].test(cluster_index)) {
                 if (count < maximum_count) {
-                    s_cluster_reference *reference = &references[count];
+                    s_cluster_reference *reference = &intersected_references[count];
                     cluster_reference_set(reference, bsp_index, cluster_index);
                     ++count;
                 }
-                ++*total_count;
+                ++*out_actual_cluster_count;
             }
         }
     }
@@ -455,11 +455,11 @@ void structures_dispose_from_old_map(void)
 }
 
 // @address 0x233de8 ?structures_initialize_for_new_structure_bsp@@YAXK@Z
-void structures_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+void structures_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
 }
 
 // @address 0x233de8 ?structures_dispose_from_old_structure_bsp@@YAXK@Z
-void structures_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void structures_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
 }

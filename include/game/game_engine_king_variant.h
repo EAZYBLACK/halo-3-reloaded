@@ -35,7 +35,7 @@ public:
     virtual void decode(c_bitstream *packet);
     virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
     virtual long get_score_to_win_round() const;
-    void set(const c_game_engine_king_variant *source);
+    void set(const c_game_engine_king_variant *variant);
     void set(const s_game_engine_king_variant_definition *definition);
     short get_score_to_win() const { return m_score_to_win; }
 

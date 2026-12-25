@@ -79,23 +79,23 @@ void calculate_slot_counts(s_online_session *session, long private_slots, long p
 
 // @address 0x6d4320 XSessionGetDetails
 
-unsigned long calculate_slot_counts(s_online_session *session, s_online_session *current_session,
+unsigned long calculate_slot_counts(s_online_session *desired_session, s_online_session *actual_session,
     long *private_slot_count, long *public_slot_count)
 {
-    long public_slots = session->public_slot_count;
-    long private_slots = session->private_slot_count;
+    long public_slots = desired_session->public_slot_count;
+    long private_slots = desired_session->private_slot_count;
     long existing_private_player_count = 0;
     long existing_public_player_count = 0;
     unsigned long session_flags = 0;
     long new_private_slots, new_public_slots;
     long current_private_slots, current_public_slots;
-    calculate_slot_counts(session, private_slots, public_slots, &new_private_slots, &new_public_slots);
-    calculate_slot_counts(current_session, private_slots, public_slots, &current_private_slots, &current_public_slots);
+    calculate_slot_counts(desired_session, private_slots, public_slots, &new_private_slots, &new_public_slots);
+    calculate_slot_counts(actual_session, private_slots, public_slots, &current_private_slots, &current_public_slots);
     unsigned long details_size = 0x280;
     unsigned char details_buffer[0x280];
     XSESSION_LOCAL_DETAILS *details = (XSESSION_LOCAL_DETAILS *)details_buffer;
-    if (current_session->handle && current_session->handle != INVALID_HANDLE_VALUE &&
-        XSessionGetDetails(current_session->handle, &details_size, details, 0) == 0)
+    if (actual_session->handle && actual_session->handle != INVALID_HANDLE_VALUE &&
+        XSessionGetDetails(actual_session->handle, &details_size, details, 0) == 0)
     {
         for (unsigned long player_index = 0; player_index < details->dwReturnedMemberCount; player_index++)
         {
@@ -114,7 +114,7 @@ unsigned long calculate_slot_counts(s_online_session *session, s_online_session 
     long total_public_slots = new_public_slots > current_public_slots ? new_public_slots : current_public_slots;
     total_public_slots = total_public_slots > existing_public_player_count ? total_public_slots : existing_public_player_count;
     total_public_slots += additional_public_slots;
-    if (session->flags.test(_online_session_join_via_presence_friends_only_bit))
+    if (desired_session->flags.test(_online_session_join_via_presence_friends_only_bit))
         session_flags |= XSESSION_CREATE_JOIN_VIA_PRESENCE_FRIENDS_ONLY;
     else
         session_flags &= ~XSESSION_CREATE_JOIN_VIA_PRESENCE_FRIENDS_ONLY;
@@ -123,17 +123,17 @@ unsigned long calculate_slot_counts(s_online_session *session, s_online_session 
     return session_flags;
 }
 
-void c_managed_session_overlapped_task::process_remove_players(long context,
-    void (*callback)(long, bool, unsigned long), s_online_session *session,
-    const unsigned __int64 *player_xuids, const bool *player_filter, long player_count)
+void c_managed_session_overlapped_task::process_remove_players(long managed_session_index,
+    void (*completion_routine)(long, bool, unsigned long), s_online_session *session,
+    const unsigned __int64 *player_xuids, const bool *online_enabled, long player_count)
 {
     m_task_type = 5;
     m_session = session;
-    m_managed_session_index = context;
+    m_managed_session_index = managed_session_index;
     m_completion_routine = managed_session_players_remove_complete;
     m_result = false;
     m_return_result = 0;
-    online_session_xenon_filter_task_local_users(this, player_count, player_xuids, player_filter, 0);
+    online_session_xenon_filter_task_local_users(this, player_count, player_xuids, online_enabled, 0);
     if (m_player_count == 0)
     {
         m_result = true;
@@ -171,7 +171,7 @@ unsigned long build_xsession_flags_from_online_session_flags(c_flags_no_init<e_o
     return xsession_flags;
 }
 
-unsigned long c_managed_session_overlapped_task::start(void *overlapped)
+unsigned long c_managed_session_overlapped_task::start(void *platform_handle)
 {
     unsigned long result;
     switch (m_task_type)
@@ -183,48 +183,48 @@ unsigned long c_managed_session_overlapped_task::start(void *overlapped)
         if (controller_get((e_controller_index)m_session->controller_index)->is_signed_in_to_machine())
             result = XSessionCreate(build_xsession_flags_from_online_session_flags(flags), m_session->controller_index,
                 m_session->public_slot_count, m_session->private_slot_count, &m_session->nonce,
-                (XSESSION_INFO *)&m_session->description, (PXOVERLAPPED)overlapped,
+                (XSESSION_INFO *)&m_session->description, (PXOVERLAPPED)platform_handle,
                 &m_session->handle);
         else
             result = 0x80004005;
         break;
     }
     case 1:
-        result = XSessionDelete(m_session->handle, (PXOVERLAPPED)overlapped);
+        result = XSessionDelete(m_session->handle, (PXOVERLAPPED)platform_handle);
         break;
     case 2:
     {
         unsigned long user_index = m_is_host ? m_session->controller_index : 254;
-        result = XSessionMigrateHost(m_session->handle, user_index, (XSESSION_INFO *)m_host_migration_description, (PXOVERLAPPED)overlapped);
+        result = XSessionMigrateHost(m_session->handle, user_index, (XSESSION_INFO *)m_host_migration_description, (PXOVERLAPPED)platform_handle);
         break;
     }
     case 3:
     {
         long private_slot_count, public_slot_count;
         unsigned long flags = calculate_slot_counts(m_desired_session, m_actual_session, &private_slot_count, &public_slot_count);
-        result = XSessionModify(m_session->handle, flags, public_slot_count, private_slot_count, (PXOVERLAPPED)overlapped);
+        result = XSessionModify(m_session->handle, flags, public_slot_count, private_slot_count, (PXOVERLAPPED)platform_handle);
         break;
     }
     case 4:
         result = XSessionJoinRemote(m_session->handle, m_player_count, m_player_xuids,
-            (const BOOL *)m_private_slots, (PXOVERLAPPED)overlapped);
+            (const BOOL *)m_private_slots, (PXOVERLAPPED)platform_handle);
         break;
     case 5:
-        result = XSessionLeaveRemote(m_session->handle, m_player_count, m_player_xuids, (PXOVERLAPPED)overlapped);
+        result = XSessionLeaveRemote(m_session->handle, m_player_count, m_player_xuids, (PXOVERLAPPED)platform_handle);
         break;
     case 6:
-        result = XSessionStart(m_session->handle, 0, (PXOVERLAPPED)overlapped);
+        result = XSessionStart(m_session->handle, 0, (PXOVERLAPPED)platform_handle);
         break;
     case 7:
-        result = XSessionEnd(m_session->handle, (PXOVERLAPPED)overlapped);
+        result = XSessionEnd(m_session->handle, (PXOVERLAPPED)platform_handle);
         break;
     }
     return result;
 }
 
 void c_managed_session_overlapped_task::filter_local_users(
-    long player_count, const unsigned __int64 *player_xuids, const bool *player_filter, const bool *player_private_slots)
+    long player_count, const unsigned __int64 *player_xuids, const bool *online_enabled, const bool *player_private_slots)
 {
-    online_session_xenon_filter_task_local_users(this, player_count, player_xuids, player_filter, player_private_slots);
+    online_session_xenon_filter_task_local_users(this, player_count, player_xuids, online_enabled, player_private_slots);
 }
 

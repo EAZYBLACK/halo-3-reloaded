@@ -21,7 +21,7 @@ public:
     c_life_cycle_state_handler_matchmaking_prepare_map() { m_flags.clear(); }
     virtual const char *get_state_string();
     virtual e_life_cycle_state_transition_type update_for_state_transition();
-    void get_progress(s_life_cycle_matchmaking_progress *progress);
+    void get_progress(s_life_cycle_matchmaking_progress *progress_out);
     void update_countdown(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress);
 private:
     void update_veto(s_replicated_life_cycle_matchmaking_progress_configuring_match *progress);

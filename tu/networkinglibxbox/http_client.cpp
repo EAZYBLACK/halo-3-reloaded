@@ -68,7 +68,7 @@ bool c_http_client::is_connected()
     return m_current_state == 2 || m_current_state == 3 || m_current_state == 4;
 }
 
-bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short port, const char *url, bool use_ssl)
+bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short port, const char *url, bool raw_xbox_socket)
 {
     bool result = false;
     m_upload_stream = stream;
@@ -79,7 +79,7 @@ bool c_http_client::start(c_http_stream *stream, long ip_address, unsigned short
     if (transport_address_valid(&m_address))
     {
         http_client_transport_endpoint_setup(m_endpoint, 2);
-        if (use_ssl)
+        if (raw_xbox_socket)
             m_endpoint->flags |= 0x40;
         if (start_connect())
         {
@@ -151,11 +151,11 @@ static __forceinline short http_client_transport_endpoint_write(transport_endpoi
 }
 // 0x408bd8 natural source
 bool c_http_client::do_work(
-    bool *out_completed_successfully, char *out_response_content_buffer, long *out_response_content_buffer_count, long *out_response_code)
+    bool *upload_complete, char *out_response_content_buffer, long *out_response_content_buffer_count, long *http_response_code)
 {
     __int64 previous_time = m_current_frame_time;
     bool result = false;
-    *out_completed_successfully = false;
+    *upload_complete = false;
     m_last_frame_time = previous_time;
     m_current_frame_time = __mftb();
     if (m_current_state == 1)
@@ -179,10 +179,10 @@ bool c_http_client::do_work(
     }
     else if (m_current_state == 3 || m_current_state == 4)
     {
-        if (receive_data(out_completed_successfully, out_response_content_buffer, out_response_content_buffer_count, out_response_code))
+        if (receive_data(upload_complete, out_response_content_buffer, out_response_content_buffer_count, http_response_code))
             result = true;
     }
-    if (!result || *out_completed_successfully)
+    if (!result || *upload_complete)
         stop();
     return result;
 }
@@ -263,7 +263,7 @@ bool c_http_client::start_connect()
 }
 
 bool c_http_client::receive_data(
-    bool *out_completed_successfully, char *out_response_content_buffer, long *out_response_content_buffer_count, long *out_response_code)
+    bool *out_completed_successfully, char *out_response_content_buffer, long *out_response_content_buffer_count, long *out_http_response_code)
 {
     bool result = false;
     long bytes_read = 0;
@@ -306,8 +306,8 @@ bool c_http_client::receive_data(
             {
                 if (header_complete)
                 {
-                    if (out_response_code)
-                        *out_response_code = http_response_code;
+                    if (out_http_response_code)
+                        *out_http_response_code = http_response_code;
                     if (http_response_code == 200)
                     {
                         if (out_response_content_buffer && out_response_content_buffer_count)
@@ -356,12 +356,12 @@ bool c_http_client::receive_data(
     return result;
 }
 
-bool c_http_client::parse_http_response(const char *buffer, long buffer_size, bool *out_completed_successfully, long *http_header_size,
+bool c_http_client::parse_http_response(const char *buffer, long buffer_length, bool *out_completed_successfully, long *http_header_size,
     long *http_response_code, long *content_length)
 {
     bool result = true;
     c_static_string<4096> response;
-    response.set_bounded(buffer, buffer_size);
+    response.set_bounded(buffer, buffer_length);
     *out_completed_successfully = false;
     *http_header_size = -1;
     *content_length = -1;
@@ -415,9 +415,9 @@ bool c_http_client::parse_http_response(const char *buffer, long buffer_size, bo
     return result;
 }
 
-void c_http_client::get_ip_address_string(long ip_address, c_static_string<16> *string)
+void c_http_client::get_ip_address_string(long ip_address, c_static_string<16> *ip_string)
 {
-    string->clear();
-    string->print("%d.%d.%d.%d", (unsigned char)(ip_address >> 24), (unsigned char)(ip_address >> 16), (unsigned char)(ip_address >> 8),
+    ip_string->clear();
+    ip_string->print("%d.%d.%d.%d", (unsigned char)(ip_address >> 24), (unsigned char)(ip_address >> 16), (unsigned char)(ip_address >> 8),
         (unsigned char)ip_address);
 }

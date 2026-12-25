@@ -33,7 +33,7 @@ struct s_webstats_globals {
     unsigned char : 8;
     unsigned char : 8;
     unsigned char : 8;
-    void (*failure_callback)(long);
+    void (*upload_completed_callback)(bool);
     void *zip_file;
     bool file_in_zip_open;
     unsigned char : 8;
@@ -54,7 +54,7 @@ typedef char webstats_source_file_offset[(sizeof(void *) != 4 || ((offsetof(s_we
 typedef char webstats_source_open_offset[(sizeof(void *) != 4 || ((offsetof(s_webstats_globals, uncompressed_source_file_open) == 0xbf4c))) ? 1 : -1];
 typedef char webstats_file_offset[(sizeof(void *) != 4 || ((offsetof(s_webstats_globals, upload_file) == 0xbf4d))) ? 1 : -1];
 typedef char webstats_content_type_offset[(sizeof(void *) != 4 || ((offsetof(s_webstats_globals, content_type) == 0xc05d))) ? 1 : -1];
-typedef char webstats_callback_offset[(sizeof(void *) != 4 || ((offsetof(s_webstats_globals, failure_callback) == 0xc080))) ? 1 : -1];
+typedef char webstats_callback_offset[(sizeof(void *) != 4 || ((offsetof(s_webstats_globals, upload_completed_callback) == 0xc080))) ? 1 : -1];
 typedef char webstats_zip_file_offset[(sizeof(void *) != 4 || ((offsetof(s_webstats_globals, zip_file) == 0xc084))) ? 1 : -1];
 typedef char webstats_zip_open_offset[(sizeof(void *) != 4 || ((offsetof(s_webstats_globals, file_in_zip_open) == 0xc088))) ? 1 : -1];
 typedef char webstats_compression_left_offset[

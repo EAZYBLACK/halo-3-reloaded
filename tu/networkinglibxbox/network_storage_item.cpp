@@ -23,13 +23,13 @@ __forceinline bool c_network_storage_item_interface::use_default_data_proc() {
 
 // @address 0x45cd88 ?begin_download@c_network_storage_item_interface@@QAA_NW4e_controller_index@@_KJ@Z
 bool c_network_storage_item_interface::begin_download(
-    e_controller_index controller, unsigned __int64 identifier, long operation_flags)
+    e_controller_index controller_index, unsigned __int64 source_xuid, long online_action_flags)
 {
     bool result = false;
     if ((short)get_current_action() == 0) {
-        m_controller_index = controller;
-        m_source_xuid = identifier;
-        m_online_action_flags = (unsigned short)operation_flags;
+        m_controller_index = controller_index;
+        m_source_xuid = source_xuid;
+        m_online_action_flags = (unsigned short)online_action_flags;
         if (ready() != 0 && (m_state_flags & 8) == 0) {
             result = true;
         } else {
@@ -47,13 +47,13 @@ bool c_network_storage_item_interface::begin_download(
 }
 
 // @address 0x45ce60 ?begin_upload@c_network_storage_item_interface@@QAA_NW4e_controller_index@@_KJ@Z
-bool c_network_storage_item_interface::begin_upload(e_controller_index controller, unsigned __int64 identifier, long operation_flags)
+bool c_network_storage_item_interface::begin_upload(e_controller_index controller_index, unsigned __int64 source_xuid, long online_action_flags)
 {
     bool result = false;
     if (m_current_action == 0) {
-        m_controller_index = controller;
-        m_source_xuid = identifier;
-        m_online_action_flags = (unsigned short)operation_flags;
+        m_controller_index = controller_index;
+        m_source_xuid = source_xuid;
+        m_online_action_flags = (unsigned short)online_action_flags;
         m_queue_id = network_storage_queue_upload_item(this, m_buffer, m_buffer_size);
         if (m_queue_id != -1) {
             m_current_action = 2;

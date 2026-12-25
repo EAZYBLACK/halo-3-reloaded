@@ -69,10 +69,10 @@ void collision_model_unpack_bsp_instances_64(structure_bsp *bsp)
 }
 #endif
 
-void collision_model_fixup(long index)
+void collision_model_fixup(long collision_model_definition_index)
 {
     const cache_file_tag_instance *instances = global_tag_instances;
-    collision_model_definition *definition = (collision_model_definition *)instances[datum_index_to_absolute_index(index)].definition;
+    collision_model_definition *definition = (collision_model_definition *)instances[datum_index_to_absolute_index(collision_model_definition_index)].definition;
     if ((definition->flags & 1) == 0) {
         for (int region_index = 0; region_index < definition->regions.count; region_index = region_index + 1) {
             s_collision_model_region *region = &((s_collision_model_region *)definition->regions.address)[region_index];
@@ -96,11 +96,11 @@ void collision_model_fixup(long index)
 }
 
 // @address 0x1d14e8 structure_bsp_fixup_havok_definitions
-bool structure_bsp_fixup_havok_definitions(long handle, void *list)
+bool structure_bsp_fixup_havok_definitions(long structure_bsp_tag_index, void *structure_resources)
 {
     const cache_file_tag_instance *instances = global_tag_instances;
-    structure_bsp *definition = (structure_bsp *)instances[datum_index_to_absolute_index(handle)].definition;
-    s_structure_bsp_resources *resources = (s_structure_bsp_resources *)list;
+    structure_bsp *definition = (structure_bsp *)instances[datum_index_to_absolute_index(structure_bsp_tag_index)].definition;
+    s_structure_bsp_resources *resources = (s_structure_bsp_resources *)structure_resources;
     s_structure_bsp_resources *resources_alias = resources;
     for (int i = 0; i < resources->instanced_geometry_definitions.count; i = i + 1) {
         structure_instanced_geometry_definition *entries = (structure_instanced_geometry_definition *)
@@ -119,7 +119,7 @@ bool structure_bsp_fixup_havok_definitions(long handle, void *list)
     }
     for (int marker_index = 0; marker_index < definition->clusters.count; marker_index = marker_index + 1) {
         collision_instanced_geometry_definition_fixup(&((structure_cluster *)definition->clusters.address)[marker_index].collision_instanced_geometry,
-            handle, marker_index);
+            structure_bsp_tag_index, marker_index);
     }
     return true;
 }

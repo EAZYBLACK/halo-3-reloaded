@@ -39,13 +39,13 @@ extern s_game_engine_multiplayer_sound_queue multiplayer_sound_globals;
 extern const s_sound_tracker k_game_engine_multiplayer_sound_tracker;
 }
 
-void game_engine_on_announcer_sound_stop_proc(long sound_index, long sound_event_index, e_sound_event_stop_reason reason);
+void game_engine_on_announcer_sound_stop_proc(long source_identifier, long sound_datum_index, e_sound_event_stop_reason reason);
 
-extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_param, const s_game_engine_event_data *event, bool queue);
+extern "C" void game_engine_play_multiplayer_sound(long sound_tag_index, long delay_in_ticks, const s_game_engine_event_data *event_data, bool is_announcer);
 extern "C" void game_engine_intialize_queued_sounds();
 void game_engine_update_multiplayer_sound(void);
 
 extern "C" void remove_stale_sounds();
-s_recent_sound_event *get_sound_event(const s_game_engine_event_data *event);
+s_recent_sound_event *get_sound_event(const s_game_engine_event_data *event_data);
 
 #endif // GAME_GAME_ENGINE_MULTIPLAYER_SOUNDS_H

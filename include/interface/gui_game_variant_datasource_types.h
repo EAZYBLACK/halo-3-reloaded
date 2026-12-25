@@ -18,11 +18,11 @@ public:
     virtual void dispose();
     virtual void update();
     virtual bool is_busy();
-    virtual void get_column_names(long *const names, long *count);
+    virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
-    virtual const c_gui_selected_item *get_gui_selected_item(long index) const;
+    virtual const c_gui_selected_item *get_gui_selected_item(long element_handle) const;
     virtual bool initialize(long name, e_game_engine_type game_engine_type, e_controller_index controller_index);
     void update_autosave_enumeration();
 protected:
@@ -46,19 +46,19 @@ typedef char gv_subitem_queue_offset[
 #include "interface/gui_selected_items_map.h"
 class c_gui_game_variant_category_datasource : public c_gui_ordered_data {
 public:
-    c_gui_game_variant_category_datasource(const wchar_t *title, const wchar_t *description,
-        const wchar_t *default_title, const wchar_t *default_description);
+    c_gui_game_variant_category_datasource(const wchar_t *recent_item_name, const wchar_t *recent_item_description,
+        const wchar_t *file_share_name, const wchar_t *file_share_description);
 private:
-    void add_game_engine(c_gui_data *gui_data, e_game_engine_type game_engine_type);
+    void add_game_engine(c_gui_data *datasource, e_game_engine_type game_engine_type);
 public:
     virtual bool initialize(long name);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
-    virtual bool get_string_id_value(long context, long string_id, long *result);
-    virtual void get_column_names(long *const column_names, long *count);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
+    virtual void get_column_names(long *const column_names, long *column_count);
 protected:
     virtual long get_current_item_count_internal();
-    static long get_game_engine_sort_order(c_gui_data *datasource, long game_engine_type);
+    static long get_game_engine_sort_order(c_gui_data *datasource, long game_engine_index);
     c_static_wchar_string<48> m_recent_item_name;
     c_static_wchar_string<256> m_recent_item_description;
     c_static_wchar_string<48> m_file_share_name;

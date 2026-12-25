@@ -32,8 +32,8 @@ public:
 class c_tag_resource_cache_controller_demand_collector : public c_tag_resource_demand_collector
 {
 public:
-    __forceinline c_tag_resource_cache_controller_demand_collector(c_fixed_or_dynamic_resource_predictor *tables)
-        : m_actual_predictor(tables), m_prediction_count(0), m_unique_prediction_count(0), m_active_predicted_resource_molecule(-1)
+    __forceinline c_tag_resource_cache_controller_demand_collector(c_fixed_or_dynamic_resource_predictor *actual_predictor)
+        : m_actual_predictor(actual_predictor), m_prediction_count(0), m_unique_prediction_count(0), m_active_predicted_resource_molecule(-1)
     {
         memset(m_demanded_resources, 0, sizeof(m_demanded_resources));
         memset(m_prediction_atoms, 0, sizeof(m_prediction_atoms));
@@ -41,10 +41,10 @@ public:
     }
 
     virtual long find_or_add_resource_molecule(long first, long second, long third);
-    virtual unsigned char predict_molecule(long index);
-    virtual void begin_resource_molecule(long index);
+    virtual unsigned char predict_molecule(long prediction_molecule);
+    virtual void begin_resource_molecule(long prediction_molecule);
     virtual void demand_resource(const s_tag_resource *tag_resource);
-    virtual void demand_tag(int key);
+    virtual void demand_tag(int tag_index);
     virtual void end_resource_molecule();
     virtual void demand_required_resource(const s_tag_resource *tag_resource);
 
@@ -57,7 +57,7 @@ public:
     long m_active_predicted_resource_molecule;
 
 private:
-    void predict_resource(long resource_handle, long lod);
+    void predict_resource(long external_resource_handle, long resource_lod);
 };
 
 #endif // TAG_FILES_TAG_RESOURCE_CACHE_CONTROLLER_DEMAND_COLLECTOR_H

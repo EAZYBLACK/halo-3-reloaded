@@ -27,7 +27,7 @@ struct s_real_exposure_parameter : s_real_parameter {
     float target_max;
     float auto_exposure_target_brightness;
     float auto_exposure_delay;
-    void calculate_new_value(c_exposure &exposure, unsigned long flags, float target, float adjustment, float minimum, float maximum) const;
+    void calculate_new_value(c_exposure &exposure, unsigned long flags, float exposure_target, float auto_exposure_screen_brightness, float exposure_min, float exposure_max) const;
 };
 struct s_real_instant_parameter {
     unsigned short flags;

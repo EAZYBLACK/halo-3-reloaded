@@ -11,7 +11,7 @@ extern "C" long object_placement_create_from_simulation(const s_simulation_objec
 union real_point3d;
 struct surface_identifier;
 extern "C" unsigned char object_placement_find_initial_location(
-    unsigned long active_mask, const real_point3d *point, float radius, surface_identifier *output);
+    unsigned long active_bsp_mask, const real_point3d *center, float radius, surface_identifier *out_location);
 
 void object_placement_initialize(void);
 void object_placement_dispose(void);
@@ -19,12 +19,12 @@ void object_placement_initialize_for_new_map(void);
 void object_placement_dispose_from_old_map(void);
 void object_placement_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask);
 void object_placement_dispose_from_old_structure_bsp(unsigned long);
-void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned long new_mask);
+void object_placement_prepare_for_new_zone_set(unsigned long old_active_structure_bsp_mask, unsigned long new_active_structure_bsp_mask);
 
 class c_scenario_resource_registry;
 struct s_game_non_bsp_zone_set;
 void object_placement_prepare_for_non_bsp_zone_set_switch(
-    const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set, c_scenario_resource_registry *pending_zone_registry);
+    const s_game_non_bsp_zone_set *old_non_bsp_zone_set, const s_game_non_bsp_zone_set *new_non_bsp_zone_set, c_scenario_resource_registry *pending_zone_registry);
 
 void object_activation_regions_initialize(void);
 void object_activation_regions_initialize_for_new_map(void);
@@ -115,19 +115,19 @@ struct scenario;
 struct scenario_object_palette_entry;
 
 scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scenario_data, const s_scenario_object_datum *scenario_object);
-void destroy_child_objects_from_marker_name(long object_index, long zone_set_index);
-void object_placement_create_global_objects(long game_mode, bool only_unplaced);
-void object_placement_create_active_zone_set_objects(long mode);
-extern "C" void item_multiplayer_at_rest_state_initialize(long object_index);
+void destroy_child_objects_from_marker_name(long object_index, long marker_name);
+void object_placement_create_global_objects(long game_mode, bool test_object_existence_before_creation);
+void object_placement_create_active_zone_set_objects(long create_mode);
+extern "C" void item_multiplayer_at_rest_state_initialize(long item_index);
 extern "C" void object_activation_regions_update();
-extern "C" void object_activation_regions_add_region(int object_index, unsigned char allocate_region);
+extern "C" void object_activation_regions_add_region(int object_index, unsigned char havok_garbage_collection);
 
 struct s_tag_block;
 
-const s_scenario_object_datum *scenario_object_try_and_get(scenario *scenario, e_object_type type, long index);
+const s_scenario_object_datum *scenario_object_try_and_get(scenario *scenario, e_object_type object_type, long scenario_datum_index);
 bool object_placement_data_new_from_scenario_object(
-    e_object_type type, long scenario_index, const s_scenario_object_datum *object,
-    s_tag_block *palette, bool force, bool cinematic, object_placement_data *placement);
+    e_object_type object_type, long scenario_datum_index, const s_scenario_object_datum *scenario_object,
+    s_tag_block *palette_block, bool force_physically_simulated_objects_at_rest, bool multiplayer_cinematic_object, object_placement_data *out_placement_data);
 
 
 typedef char object_placement_data_ai_state_type_offset[(offsetof(object_placement_data, ai_state_type) == 0x134) ? 1 : -1];
@@ -136,17 +136,17 @@ typedef char object_placement_data_ai_state_alignment_bits_offset[(offsetof(obje
 
 #include "objects/object_type_definition.h"
 
-static __forceinline void object_type_get_placement_tag_block(e_object_type type, long *tag_block_offset, long *tag_block_element_size)
+static __forceinline void object_type_get_placement_tag_block(e_object_type object_type, long *tag_block_offset, long *tag_block_element_size)
 {
-    *tag_block_offset = object_type_definition_get(type)->placement_tag_block_offset;
-    *tag_block_element_size = object_type_definition_get(type)->placement_tag_block_element_size;
+    *tag_block_offset = object_type_definition_get(object_type)->placement_tag_block_offset;
+    *tag_block_element_size = object_type_definition_get(object_type)->placement_tag_block_element_size;
 }
 
-static __forceinline s_tag_block *scenario_get_object_type_scenario_datums(scenario *scenario_data, e_object_type type, long *datum_size)
+static __forceinline s_tag_block *scenario_get_object_type_scenario_datums(scenario *scenario_data, e_object_type object_type, long *datum_size)
 {
     long placement_tag_block_offset;
     long placement_size;
-    object_type_get_placement_tag_block(type, &placement_tag_block_offset, &placement_size);
+    object_type_get_placement_tag_block(object_type, &placement_tag_block_offset, &placement_size);
     if (datum_size)
         *datum_size = placement_size;
     return (s_tag_block *)((char *)scenario_data + placement_tag_block_offset);

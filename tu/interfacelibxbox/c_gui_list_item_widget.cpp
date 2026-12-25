@@ -100,9 +100,9 @@ c_gui_list_item_widget *c_gui_list_item_widget::create_list_item_widget(const s_
     return get_parent_screen()->create_list_item_widget(definition);
 }
 
-bool c_gui_list_item_widget::should_render(bool *render_with_bounds)
+bool c_gui_list_item_widget::should_render(bool *add_to_render_list)
 {
-    bool render = c_gui_widget::should_render(render_with_bounds);
+    bool render = c_gui_widget::should_render(add_to_render_list);
     bool result = render & valid();
     return result;
 }

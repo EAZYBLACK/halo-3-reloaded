@@ -100,7 +100,7 @@ void c_fallback_optional_cache_backend::dispose()
 
 // @address 0x2970b8 ?try_to_allocate@c_fallback_optional_cache_backend@@UAAPAXJJJPAVc_optional_cache_user_callback@@@Z
 void *c_fallback_optional_cache_backend::try_to_allocate(
-    long index, long allocation_parameter, long allocation_size, c_optional_cache_user_callback *listener)
+    long index, long priority, long allocation_size, c_optional_cache_user_callback *listener)
 {
     void *result = NULL;
     s_memory_pool *memory_pool = m_memory_pool;
@@ -117,12 +117,12 @@ void *c_fallback_optional_cache_backend::try_to_allocate(
 }
 
 // @address 0x297120 ?deallocate@c_fallback_optional_cache_backend@@UAAXJPAX@Z
-void c_fallback_optional_cache_backend::deallocate(long index, void *buffer)
+void c_fallback_optional_cache_backend::deallocate(long index, void *pointer)
 {
     s_memory_pool *memory_pool = m_memory_pool;
-    long offset = (long)((const char *)buffer - (const char *)memory_pool);
+    long offset = (long)((const char *)pointer - (const char *)memory_pool);
 
-    if (buffer == NULL)
+    if (pointer == NULL)
     {
         offset = 0;
     }
@@ -131,7 +131,7 @@ void c_fallback_optional_cache_backend::deallocate(long index, void *buffer)
 
 // 0x2f77d8
 extern "C" void optional_cache_calculate_priority_sizes(
-    const s_optional_cache_user_memory_configuration *user_memory_configurations, s_optional_cache_priority_sizes *requirements)
+    const s_optional_cache_user_memory_configuration *user_memory_configurations, s_optional_cache_priority_sizes *out_priority_sizes)
 {
     unsigned int maximums[3];
     unsigned int totals[3];
@@ -148,20 +148,20 @@ extern "C" void optional_cache_calculate_priority_sizes(
         totals[entry->maximum_priority] = entry->maximum_size + totals[entry->maximum_priority];
     }
 
-    requirements->minimum_no_fail_size = maximums[2] > maximums[1] ? maximums[2] : maximums[1];
-    requirements->desired_no_fail_size = totals[2] + totals[1];
-    requirements->minimum_can_fail_size = maximums[0];
-    requirements->desired_can_fail_size = totals[0];
+    out_priority_sizes->minimum_no_fail_size = maximums[2] > maximums[1] ? maximums[2] : maximums[1];
+    out_priority_sizes->desired_no_fail_size = totals[2] + totals[1];
+    out_priority_sizes->minimum_can_fail_size = maximums[0];
+    out_priority_sizes->desired_can_fail_size = totals[0];
 }
 
 // @address 0x296fe8 ?initialize@c_fallback_optional_cache_backend@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
-void c_fallback_optional_cache_backend::initialize(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *user_memory_configurations)
+void c_fallback_optional_cache_backend::initialize(e_map_memory_configuration map_configuration, s_optional_cache_user_memory_configuration *user_memory_configurations)
 {
     s_optional_cache_priority_sizes requirements;
     unsigned int size;
 
     optional_cache_calculate_priority_sizes(user_memory_configurations, &requirements);
-    if (configuration == _map_memory_configuration_main_menu || configuration == _map_memory_configuration_campaign_epilogue)
+    if (map_configuration == _map_memory_configuration_main_menu || map_configuration == _map_memory_configuration_campaign_epilogue)
     {
         size = requirements.desired_no_fail_size + requirements.desired_can_fail_size;
     }

@@ -4,19 +4,19 @@
 #include "memory/data.h"
 #include "objects/reference_lists.h"
 
-void reference_list_remove(s_data_array *references, long *reference_index, long element)
+void reference_list_remove(s_data_array *references, long *first_reference_index, long datum_index)
 {
-    while (*reference_index != -1)
+    while (*first_reference_index != -1)
     {
-        s_reference_list_datum *reference = DATUM_GET(references, s_reference_list_datum, *reference_index);
-        if (reference->element == element)
+        s_reference_list_datum *reference = DATUM_GET(references, s_reference_list_datum, *first_reference_index);
+        if (reference->element == datum_index)
         {
             long next_reference = reference->next_reference;
-            ::datum_delete(references, *reference_index);
-            *reference_index = next_reference;
+            ::datum_delete(references, *first_reference_index);
+            *first_reference_index = next_reference;
             return;
         }
-        reference_index = &reference->next_reference;
+        first_reference_index = &reference->next_reference;
     }
 }
 

@@ -167,18 +167,18 @@ struct c_uncompressed_animated_data_codec
   out->rotation = *(real_quaternion *)((char *)header + (header->rotation_stride * node + (frame0 + 2) * sizeof(real_quaternion)));
  }
 
- static __forceinline void decompress_translation(const header_type *header, long node, long frame0, long frame1,
-  real w0, real w1, real_orientation *out)
+ static __forceinline void decompress_translation(const header_type *data_header, long node_index, long frame_index_a, long frame_index_b,
+  real blend_t, real blend_v, real_orientation *output)
  {
-  const c_raw_translation_value *rows = (const c_raw_translation_value *)((const char *)header +
-   header->translation_stride * node + header->translation_offset.byte_offset);
-  out->translation = rows[frame0].m_data;
+  const c_raw_translation_value *rows = (const c_raw_translation_value *)((const char *)data_header +
+   data_header->translation_stride * node_index + data_header->translation_offset.byte_offset);
+  output->translation = rows[frame_index_a].m_data;
  }
 
- static __forceinline void decompress_scale(const header_type *header, long node, long frame0, long frame1,
-  real w0, real w1, real_orientation *out)
+ static __forceinline void decompress_scale(const header_type *data_header, long node_index, long frame_index_a, long frame_index_b,
+  real blend_t, real blend_v, real_orientation *output)
  {
-  out->scale = *(real *)((char *)header + (header->scale_stride * node + header->scale_offset.byte_offset + frame0 * 4));
+  output->scale = *(real *)((char *)data_header + (data_header->scale_stride * node_index + data_header->scale_offset.byte_offset + frame_index_a * 4));
  }
 };
 
@@ -354,11 +354,11 @@ struct c_fullframe_codec_decompressor
   const flags256 *requested, c_node_component_flags *flags, real_orientation *__restrict out);
 };
 
-bool combine_node_flag_masks(const c_static_flags_no_init<255> *flags_a, const c_static_flags_no_init<255> *flags_b,
+bool combine_node_flag_masks(const c_static_flags_no_init<255> *node_process_mask_0, const c_static_flags_no_init<255> *node_process_mask_1,
     c_static_flags_no_init<255> *flags_result) {
  // match: 0x3187c0: the image calls flags256::and_with out of line; the reinterpret boundary preserves the call.
- const flags256 *a = reinterpret_cast<const flags256 *>(flags_a);
- const flags256 *b = reinterpret_cast<const flags256 *>(flags_b);
+ const flags256 *a = reinterpret_cast<const flags256 *>(node_process_mask_0);
+ const flags256 *b = reinterpret_cast<const flags256 *>(node_process_mask_1);
  flags256 *result = reinterpret_cast<flags256 *>(flags_result);
  bool valid = true;
  if (a && b && a != b) {
@@ -420,16 +420,16 @@ bool animation_node_flags_are_empty(const flags256 *flags) {
 
 // 0x301ae0: dispatch through the codec's all-node decompressor.
 // @address 0x317988 internal_compute_node_orientations_from_data
-extern "C" void internal_compute_node_orientations_from_data(const s_animation_codec_header *header, long node_count,
- unsigned long frame0, unsigned long frame1, real w0, real w1, bool interpolated, bool root_only,
- const c_node_component_flags *animated, const flags256 *requested, c_node_component_flags *flags,
- real_orientation *orientations)
+extern "C" void internal_compute_node_orientations_from_data(const s_animation_codec_header *data_header, long total_nodes_to_process,
+ unsigned long frame_index_a, unsigned long frame_index_b, real subframe_t, real subframe_v, bool subframe_accurate, bool root_translation_and_scale_only,
+ const c_node_component_flags *codec_node_mask, const flags256 *desired_node_mask, c_node_component_flags *combined_node_mask,
+ real_orientation *output_buffer)
 {
- animation_codec_decompress_all_proc decompress = interpolated ?
-  g_codec_descriptions[header->compression_type].runtime_sub_frame_orientation_solver :
-      g_codec_descriptions[header->compression_type].runtime_whole_frame_orientation_solver;
+ animation_codec_decompress_all_proc decompress = subframe_accurate ?
+  g_codec_descriptions[data_header->compression_type].runtime_sub_frame_orientation_solver :
+      g_codec_descriptions[data_header->compression_type].runtime_whole_frame_orientation_solver;
  if (decompress)
-  decompress(header, node_count, frame0, frame1, w0, w1, root_only, animated, requested, flags, orientations);
+  decompress(data_header, total_nodes_to_process, frame_index_a, frame_index_b, subframe_t, subframe_v, root_translation_and_scale_only, codec_node_mask, desired_node_mask, combined_node_mask, output_buffer);
 }
 
 
@@ -453,9 +453,9 @@ static __forceinline void animation_compute_orientations_flags_set(flags256 *fla
 // @address 0x318bf8 ?build_object_space_correction_data@@YA_NPIBVc_model_animation_graph@@PBVc_model_animation@@JPBUreal_orientation@@PIAUc_node_component_flags@@PAU3@@Z
 // match: 0x318bf8: pointer __restrict qualifier prevents alias reload
 bool build_object_space_correction_data(const c_model_animation_graph *__restrict graph,
-    const c_model_animation *animation, long node_count,
+    const c_model_animation *animation, long destination_node_count,
  // match: 0x318bf8: pointer __restrict qualifier prevents alias reload
- const real_orientation *orientations, c_node_component_flags *__restrict flags, real_orientation *corrections)
+ const real_orientation *orientation_list, c_node_component_flags *__restrict correction_flags, real_orientation *ancillary_orientations)
 {
  bool result = false;
  if (animation->object_space_nodes.count() > 0)
@@ -469,14 +469,14 @@ bool build_object_space_correction_data(const c_model_animation_graph *__restric
    {
     const s_object_space_node_data *correction = &animation->object_space_nodes[correction_index];
     long node_index = correction->node_index;
-    if (node_index >= 0 && node_index < node_count)
+    if (node_index >= 0 && node_index < destination_node_count)
     {
      const animation_graph_node *node = graph->get_node(node_index);
      long parent_index = node->parent_node_index;
-     real_orientation object_space = orientations[node_index];
+     real_orientation object_space = orientation_list[node_index];
      while (parent_index != -1)
      {
-      orientations_multiply(&orientations[parent_index], &object_space, &object_space);
+      orientations_multiply(&orientation_list[parent_index], &object_space, &object_space);
       parent_index = graph->get_node(parent_index)->parent_node_index;
      }
      real_orientation inverse;
@@ -488,13 +488,13 @@ bool build_object_space_correction_data(const c_model_animation_graph *__restric
      for (long child_index = node->first_child_node_index; child_index >= 0;
       child_index = graph->get_node(child_index)->next_sibling_node_index)
      {
-      if (child_index < node_count)
+      if (child_index < destination_node_count)
       {
-       real_orientation *child_correction = &corrections[child_index];
+       real_orientation *child_correction = &ancillary_orientations[child_index];
        *child_correction = corrected;
-       animation_compute_orientations_flags_set(&flags->rotation, child_index, (correction->component_flags & 1) != 0);
-       animation_compute_orientations_flags_set(&flags->translation, child_index, ((correction->component_flags >> 1) & 1) != 0);
-       animation_compute_orientations_flags_set(&flags->scale, child_index, ((correction->component_flags >> 2) & 1) != 0);
+       animation_compute_orientations_flags_set(&correction_flags->rotation, child_index, (correction->component_flags & 1) != 0);
+       animation_compute_orientations_flags_set(&correction_flags->translation, child_index, ((correction->component_flags >> 1) & 1) != 0);
+       animation_compute_orientations_flags_set(&correction_flags->scale, child_index, ((correction->component_flags >> 2) & 1) != 0);
        result = true;
       }
      }
@@ -995,12 +995,12 @@ static bool animation_pose_data_valid(long graph_index, c_animation_id id, const
 }
 #endif
 
-extern "C" void internal_compute_node_orientations_new(long graph_index, c_animation_id animation_id, long node_count, real frame,
- real weight, const flags256 *node_flags, real_orientation *orientations, c_flags<e_anim_computation_flags,
-     unsigned long, 1> computation_flags, bool blend,
- real blend_frame, real blend_weight)
+extern "C" void internal_compute_node_orientations_new(long graph_index, c_animation_id animation_id, long total_orientations, real frame_time,
+ real blend_weight, const flags256 *optional_node_mask, real_orientation *orientation_list, c_flags<e_anim_computation_flags,
+     unsigned long, 1> computation_flags, bool dual_frame,
+ real dual_frame_time, real dual_blend_rate)
 {
- if (weight <= 0.0001f)
+ if (blend_weight <= 0.0001f)
   return;
  const c_model_animation_graph *definition = (const c_model_animation_graph
      *)global_tag_instances[datum_index_to_absolute_index(graph_index)].definition;
@@ -1067,16 +1067,16 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   has_inheritance = 1;
   inheritance = child;
   const short *node_remap = (const short *)child->node_remap.address;
-  if (node_flags)
+  if (optional_node_mask)
   {
    for (long node_index = 0; node_index < compute_count; node_index++)
    {
     if (inheritance_flags->test(node_index))
     {
      short remapped_index = node_remap[node_index];
-     if (remapped_index >= 0 && remapped_index < node_count)
+     if (remapped_index >= 0 && remapped_index < total_orientations)
      {
-      bool requested = node_flags->test(remapped_index);
+      bool requested = optional_node_mask->test(remapped_index);
       animation_compute_orientations_flags_set(&requested_nodes, node_index, requested);
      }
     }
@@ -1091,7 +1091,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
     if (inheritance_flags->m_storage[word_index] & (1 << (node_index & 31)))
     {
      short remapped_index = node_remap[node_index];
-     if (remapped_index >= 0 && remapped_index < node_count)
+     if (remapped_index >= 0 && remapped_index < total_orientations)
      {
       unsigned long *word = &requested_nodes.m_storage[word_index];
       *word = *word | (1 << (node_index & 31));
@@ -1103,11 +1103,11 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  }
  else
  {
-  if (node_count <= compute_count)
-   compute_count = node_count;
-  if (node_flags)
+  if (total_orientations <= compute_count)
+   compute_count = total_orientations;
+  if (optional_node_mask)
   {
-   requested_nodes = *node_flags;
+   requested_nodes = *optional_node_mask;
    cca = compute_count;
   }
   else
@@ -1121,9 +1121,9 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   long last_node = bit_vector_find_highest_bit(requested_nodes.m_storage, 256);
   cca = ANIMATION_COMPUTE_ORIENTATIONS_PIN(last_node + 1, compute_count);
  }
- if (has_inheritance || node_flags)
+ if (has_inheritance || optional_node_mask)
   object_clear_excess_flag_bits(requested_nodes.m_storage, cca);
- long frame_index = (long)frame;
+ long frame_index = (long)frame_time;
  long last_frame = animation->frame_count - 1;
  long frame_a = ANIMATION_COMPUTE_ORIENTATIONS_PIN(frame_index, last_frame);
  long frame_b = frame_a;
@@ -1132,14 +1132,14 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  long blend_frame_b = frame_a;
  real blend_fraction = 0.0f;
  bool interpolate = computation_flags.test(_anim_compute_subframe_accurate);
- if (blend)
+ if (dual_frame)
  {
-  long blend_index = (long)blend_frame;
+  long blend_index = (long)dual_frame_time;
   blend_frame_a = ANIMATION_COMPUTE_ORIENTATIONS_PIN(blend_index, last_frame);
   blend_frame_b = ANIMATION_COMPUTE_ORIENTATIONS_PIN(blend_index + 1, last_frame);
-  blend_fraction = blend_frame - (real)blend_frame_a;
+  blend_fraction = dual_frame_time - (real)blend_frame_a;
   frame_b = ANIMATION_COMPUTE_ORIENTATIONS_PIN(frame_a + 1, last_frame);
-  fraction = frame - (real)frame_a;
+  fraction = frame_time - (real)frame_a;
  }
  else if (interpolate)
  {
@@ -1148,7 +1148,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   else
   {
    frame_b = ANIMATION_COMPUTE_ORIENTATIONS_PIN(frame_a + 1, last_frame);
-   fraction = frame - (real)frame_a;
+   fraction = frame_time - (real)frame_a;
    if (fraction < 0.0001f)
    {
     fraction = 0.0f;
@@ -1164,15 +1164,15 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  }
 
  long blend_mode = 0;
- bool full_weight = weight > 0.9999f;
+ bool full_weight = blend_weight > 0.9999f;
  if (animation->animation_type == 1)
   blend_mode = (full_weight == false) + 2;
  else if (!full_weight)
   blend_mode = 1;
- if (blend_mode == 0 && build_object_space_correction_data(definition, animation, node_count, orientations,
+ if (blend_mode == 0 && build_object_space_correction_data(definition, animation, total_orientations, orientation_list,
   &correction_flags, workspace->ancillary_orientations))
   blend_mode = 4;
- real_orientation *destination = orientations;
+ real_orientation *destination = orientation_list;
  if (blend_mode != 0 || has_inheritance)
   destination = workspace->orientations;
 
@@ -1216,7 +1216,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   internal_compute_node_orientations_from_data((const s_animation_codec_header *)compressed, cca, frame_a, frame_b, fraction,
       inverse_fraction, interpolate,
    root_only, &animated_node_flags, &requested_nodes, &animated_flags, destination);
-  if (blend)
+  if (dual_frame)
   {
    real_orientation *blend_destination = workspace->ancillary_orientations;
    internal_compute_node_orientations_from_data((const s_animation_codec_header *)compressed, cca, blend_frame_a,
@@ -1224,7 +1224,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
     interpolate, root_only, &animated_node_flags, &requested_nodes, &animated_flags,
     blend_destination);
    animation_blend_node_orientations<_animation_blend_mode_blend, false>(cca, inheritance, &correction_flags, 0,
-    &animated_flags, blend_destination, cca, destination, blend_weight, 1.0f - blend_weight);
+    &animated_flags, blend_destination, cca, destination, dual_blend_rate, 1.0f - dual_blend_rate);
   }
  }
 
@@ -1241,7 +1241,7 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
  combined_flags.rotation.or_with(&animated_flags.rotation);
  combined_flags.translation.or_with(&animated_flags.translation);
  combined_flags.scale.or_with(&animated_flags.scale);
- real clamped_weight = ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(weight, 0.0f), 1.0f);
+ real clamped_weight = ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(blend_weight, 0.0f), 1.0f);
  real inverse_weight = 1.0f - clamped_weight;
  if (!has_inheritance)
  {
@@ -1249,23 +1249,23 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   {
   case 0:
   animation_blend_node_orientations<_animation_blend_mode_replace, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
-      &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 1:
   animation_blend_node_orientations<_animation_blend_mode_blend, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
-      &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 2:
   animation_blend_node_orientations<_animation_blend_mode_overlay, false>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
-      &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 3:
   animation_blend_node_orientations<_animation_blend_mode_weighted_overlay, false>(cca, inheritance, &correction_flags,
-      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 4:
   animation_blend_node_orientations<_animation_blend_mode_object_space_correction, false>(cca, inheritance, &correction_flags,
-      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   // match: 0x317a08: unreachable hint omits dead branch check
   default: __assume(0);
@@ -1277,23 +1277,23 @@ extern "C" void internal_compute_node_orientations_new(long graph_index, c_anima
   {
   case 0:
   animation_blend_node_orientations<_animation_blend_mode_replace, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
-      &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 1:
   animation_blend_node_orientations<_animation_blend_mode_blend, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
-      &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 2:
   animation_blend_node_orientations<_animation_blend_mode_overlay, true>(cca, inheritance, &correction_flags, workspace->ancillary_orientations,
-      &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 3:
   animation_blend_node_orientations<_animation_blend_mode_weighted_overlay, true>(cca, inheritance, &correction_flags,
-      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   case 4:
   animation_blend_node_orientations<_animation_blend_mode_object_space_correction, true>(cca, inheritance, &correction_flags,
-      workspace->ancillary_orientations, &combined_flags, workspace->orientations, node_count, orientations, clamped_weight, inverse_weight);
+      workspace->ancillary_orientations, &combined_flags, workspace->orientations, total_orientations, orientation_list, clamped_weight, inverse_weight);
   return;
   // match: 0x317a08: unreachable hint omits dead branch check
   default: __assume(0);
@@ -1655,26 +1655,26 @@ template struct c_codec_decompressor<c_keyframe_codec<unsigned short, false> >;
 
 const real k_real_epsilon = 0.0001f;
 extern "C" void compute_node_orientations_from_blend_screen(long graph_index, c_animation_id animation_id,
-    long node_count, real yaw, real pitch,
- const animation_aiming_screen_bounds *const bounds, real weight, const flags256 *node_flags,
- real_orientation *orientations)
+    long total_nodes, real yaw, real pitch,
+ const animation_aiming_screen_bounds *const blend_screen, real weight, const flags256 *destination_node_mask,
+ real_orientation *orientation_list)
 {
- if (node_count != 0)
+ if (total_nodes != 0)
  {
-  long yaw_frame_count = bounds->positive_yaw_frame_count + bounds->negative_yaw_frame_count + 1;
-  long pitch_frame_count = bounds->positive_pitch_frame_count + bounds->negative_pitch_frame_count + 1;
+  long yaw_frame_count = blend_screen->positive_yaw_frame_count + blend_screen->negative_yaw_frame_count + 1;
+  long pitch_frame_count = blend_screen->positive_pitch_frame_count + blend_screen->negative_pitch_frame_count + 1;
 
-  real yaw_per_frame = yaw < 0.0f ? bounds->negative_yaw_delta : bounds->positive_yaw_delta;
+  real yaw_per_frame = yaw < 0.0f ? blend_screen->negative_yaw_delta : blend_screen->positive_yaw_delta;
   real real_yaw_index = yaw_per_frame < k_real_epsilon ? 0.0f : yaw / yaw_per_frame;
   real_yaw_index = ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(real_yaw_index,
-   (real)-bounds->negative_yaw_frame_count), (real)bounds->positive_yaw_frame_count);
-  real_yaw_index = real_yaw_index + bounds->negative_yaw_frame_count;
+   (real)-blend_screen->negative_yaw_frame_count), (real)blend_screen->positive_yaw_frame_count);
+  real_yaw_index = real_yaw_index + blend_screen->negative_yaw_frame_count;
 
-  real pitch_per_frame = pitch < 0.0f ? bounds->negative_pitch_delta : bounds->positive_pitch_delta;
+  real pitch_per_frame = pitch < 0.0f ? blend_screen->negative_pitch_delta : blend_screen->positive_pitch_delta;
   real real_pitch_index = pitch_per_frame < k_real_epsilon ? 0.0f : pitch / pitch_per_frame;
   real_pitch_index = ANIMATION_COMPUTE_ORIENTATIONS_MIN(ANIMATION_COMPUTE_ORIENTATIONS_MAX(real_pitch_index,
-   (real)-bounds->negative_pitch_frame_count), (real)bounds->positive_pitch_frame_count);
-  real_pitch_index = real_pitch_index + bounds->negative_pitch_frame_count;
+   (real)-blend_screen->negative_pitch_frame_count), (real)blend_screen->positive_pitch_frame_count);
+  real_pitch_index = real_pitch_index + blend_screen->negative_pitch_frame_count;
 
   real pitch_index0 = (real)floor(real_pitch_index);
   real pitch_index1 = (real)ceil(real_pitch_index);
@@ -1688,26 +1688,26 @@ extern "C" void compute_node_orientations_from_blend_screen(long graph_index, c_
    c_flags<e_anim_computation_flags, unsigned long, 1> computation_flags(1);
    c_flags<e_anim_computation_flags, unsigned long, 1> *computation_flags_pointer = &computation_flags;
    // match: 0x3188d8: value range assumption guides branch lowering
-   __assume(node_flags != (const flags256 *)&computation_flags);
+   __assume(destination_node_mask != (const flags256 *)&computation_flags);
    internal_compute_node_orientations_new(
-       graph_index, animation_id, node_count, frame0, weight, node_flags, orientations, *computation_flags_pointer, false, 0.0f, 0.0f);
+       graph_index, animation_id, total_nodes, frame0, weight, destination_node_mask, orientation_list, *computation_flags_pointer, false, 0.0f, 0.0f);
   }
   else if (pitch_index1 - real_pitch_index < k_real_epsilon)
   {
    c_flags<e_anim_computation_flags, unsigned long, 1> computation_flags(1);
    c_flags<e_anim_computation_flags, unsigned long, 1> *computation_flags_pointer = &computation_flags;
    // match: 0x3188d8: value range assumption guides branch lowering
-   __assume(node_flags != (const flags256 *)&computation_flags);
+   __assume(destination_node_mask != (const flags256 *)&computation_flags);
    internal_compute_node_orientations_new(
-       graph_index, animation_id, node_count, frame1, weight, node_flags, orientations, *computation_flags_pointer, false, 0.0f, 0.0f);
+       graph_index, animation_id, total_nodes, frame1, weight, destination_node_mask, orientation_list, *computation_flags_pointer, false, 0.0f, 0.0f);
   }
   else
   {
    c_flags<e_anim_computation_flags, unsigned long, 1> computation_flags(1);
    c_flags<e_anim_computation_flags, unsigned long, 1> *computation_flags_pointer = &computation_flags;
    // match: 0x3188d8: value range assumption guides branch lowering
-   __assume(node_flags != (const flags256 *)&computation_flags);
-   internal_compute_node_orientations_new(graph_index, animation_id, node_count, frame0, weight, node_flags, orientations,
+   __assume(destination_node_mask != (const flags256 *)&computation_flags);
+   internal_compute_node_orientations_new(graph_index, animation_id, total_nodes, frame0, weight, destination_node_mask, orientation_list,
        *computation_flags_pointer, true, frame1, floor_fraction);
   }
  }

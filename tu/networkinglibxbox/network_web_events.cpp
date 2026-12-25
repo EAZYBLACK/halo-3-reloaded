@@ -15,12 +15,12 @@
 #include "networking/logic/local_player_types.h"
 
 #pragma pack(push,4)
-struct cheating_event
+struct s_network_web_event_payload_local_cheater
 {
-    unsigned __int64 machine;
+    unsigned __int64 machine_id;
     long local_player_count;
     s_network_web_event_local_player local_players[4];
-    cheating_player cheating;
+    s_network_web_event_cheating_local_player cheating_local_player;
 };
 struct s_network_web_event_payload_remote_cheater
 {
@@ -28,7 +28,7 @@ struct s_network_web_event_payload_remote_cheater
     unsigned __int64 game_instance;
     long local_player_count;
     s_network_web_event_local_player local_players[4];
-    cheating_player cheating_remote_player;
+    s_network_web_event_cheating_remote_player cheating_remote_player;
 };
 #pragma pack(pop)
 struct s_network_web_event { unsigned long safety_begin; unsigned short major_version,minor_version; long build_number; unsigned long payload_type; char payload[512]; unsigned long safety_end; };
@@ -44,15 +44,15 @@ static __forceinline void network_web_event_build(s_network_web_event *event,uns
  memcpy(event->payload,payload,length);
 }
 
-extern "C" bool network_web_event_report_local_cheater(const cheating_player *cheating,
-    const s_network_web_event_local_player *players, long count) {
+extern "C" bool network_web_event_report_local_cheater(const s_network_web_event_cheating_local_player *cheating_local_player,
+    const s_network_web_event_local_player *local_players, long local_player_count) {
  bool success=false;
  if(::online_is_connected_to_live()) {
-  cheating_event payload={0};
-  payload.machine=transport_secure_address_get_local_machine_id();
-  memcpy(&payload.cheating,cheating,sizeof(payload.cheating));
-  payload.local_player_count=count;
-  if(count>0) memcpy(payload.local_players,players,count*sizeof(s_network_web_event_local_player));
+  s_network_web_event_payload_local_cheater payload={0};
+  payload.machine_id=transport_secure_address_get_local_machine_id();
+  memcpy(&payload.cheating_local_player,cheating_local_player,sizeof(payload.cheating_local_player));
+  payload.local_player_count=local_player_count;
+  if(local_player_count>0) memcpy(payload.local_players,local_players,local_player_count*sizeof(s_network_web_event_local_player));
   s_network_web_event event;
   network_web_event_build(&event,0x6c636865,&payload,sizeof(payload));
   success=network_webstats_submit_buffer(online_lsp_service_webstats,&event,sizeof(event),"application/x-halo3event",-1);
@@ -60,19 +60,19 @@ extern "C" bool network_web_event_report_local_cheater(const cheating_player *ch
  return success;
 }
 
-extern "C" bool network_web_event_report_remote_cheater(unsigned __int64 remote_machine_id, const cheating_player *cheating,
-    const s_network_web_event_local_player *players, long count)
+extern "C" bool network_web_event_report_remote_cheater(unsigned __int64 game_instance, const s_network_web_event_cheating_remote_player *cheating_remote_player,
+    const s_network_web_event_local_player *local_players, long local_player_count)
 {
     bool success = false;
     if (::online_is_connected_to_live())
     {
         s_network_web_event_payload_remote_cheater payload = {0};
         payload.machine_id = transport_secure_address_get_local_machine_id();
-        payload.game_instance = remote_machine_id;
-        memcpy(&payload.cheating_remote_player, cheating, sizeof(payload.cheating_remote_player));
-        payload.local_player_count = count;
-        if (count > 0)
-            memcpy(payload.local_players, players, count * sizeof(s_network_web_event_local_player));
+        payload.game_instance = game_instance;
+        memcpy(&payload.cheating_remote_player, cheating_remote_player, sizeof(payload.cheating_remote_player));
+        payload.local_player_count = local_player_count;
+        if (local_player_count > 0)
+            memcpy(payload.local_players, local_players, local_player_count * sizeof(s_network_web_event_local_player));
         s_network_web_event event;
         network_web_event_build(&event, 0x72636865, &payload, sizeof(payload));
         success = network_webstats_submit_buffer(online_lsp_service_webstats, &event, sizeof(event), "application/x-halo3event", -1);

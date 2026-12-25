@@ -6,7 +6,7 @@
 #include "render/ui_view.h"
 #include "render/views/occlusion_view.h"
 
-extern "C" void render_prepare_for_window(long view_index, long user_index);
+extern "C" void render_prepare_for_window(long player_window_index, long user_index);
 
 class c_player_view : public c_world_view
 {
@@ -38,9 +38,9 @@ public:
     static __forceinline c_player_view *get_global_player_view() { return x_current_player_view; }
     static __forceinline void set_global_player_view(c_player_view *view) { x_current_player_view = view; }
     c_player_view();
-    void create_frame_textures(long view_index);
-    void setup_camera(long user_index, long window_count, long window_index, long controller_index,
-        const struct s_observer_result *observer, bool unused);
+    void create_frame_textures(long player_window_index);
+    void setup_camera(long player_window_index, long player_window_count, long player_window_arrangement, long controller_index,
+        const struct s_observer_result *observer, bool freeze_render_camera);
     s_render_game_state::s_player_window *m_window_game_state;
     float m_render_exposure, m_illum_render_scale;
     s_observer_depth_of_field m_observer_depth_of_field;
@@ -59,15 +59,15 @@ public:
     c_occlusion_view m_occlusion_view;
     __forceinline render_projection &get_occlusion_projection() { return m_occlusion_view.m_render_projection; }
     __declspec(property(get=get_occlusion_projection)) render_projection occlusion_projection;
+    long player_window_index;
+    long player_window_count, player_window_arrangement;
     long user_index;
-    long window_count, window_index;
-    long view_index;
     long controller_index;
-    long antialiasing_mode;
-    long window_type;
+    long splitscreen_res_index;
+    long splitscreen_resolve_surface;
 
     bool m_stall_cpu_to_wait_for_gpu;
-    void setup_camera_fx_parameters(float value);
+    void setup_camera_fx_parameters(float exposure_boost);
     long get_player_view_user_index();
     static void get_player_render_camera_orientation(real_matrix4x3 *camera);
     virtual void compute_visibility();
@@ -75,7 +75,7 @@ public:
 protected:
     void render_weather_occlusion();
     void render_static_lighting();
-    void submit_occlusion_tests(bool render_objects, bool render_decals);
+    void submit_occlusion_tests(bool occlusion, bool conditional);
 protected:
   void render_patchy_fog();
 protected:
@@ -86,7 +86,7 @@ protected:
   void submit_attachments();
 public:
   virtual void render_setup();
-  static void render_albedo_decals(bool render_objects, bool render_decals);
+  static void render_albedo_decals(bool render_object_decals, bool render_structure_decals);
 };
 
 typedef char player_view_occlusion_projection_offset[

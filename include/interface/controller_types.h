@@ -58,7 +58,7 @@ public:
     c_content_catalogue *get_content_catalogue();
     long get_button_down_frames(e_gamepad_button button);
     bool storage_device_valid();
-    void set_as_unsigned_in_user(bool unsigned_in);
+    void set_as_unsigned_in_user(bool activate);
     void sign_in_state_changed();
     bool in_use() const;
     bool is_signed_in_to_machine() const;
@@ -88,7 +88,7 @@ protected:
 
 private:
     void update_controller_properties();
-    void sign_in_controller(const s_player_identifier *identifier, bool unsigned_in);
+    void sign_in_controller(const s_player_identifier *identifier, bool is_temporary);
     void sign_out_controller(bool value);
     void remove_controller_from_network_session();
     void generate_random_display_name();
@@ -116,8 +116,8 @@ struct s_controller_globals
     ~s_controller_globals();
 
     c_controller_interface controllers[4];
-    long controller_windows[4];
-    bool controller_event_pending;
+    long in_use_controller_game_window_indices[4];
+    bool input_devices_changed;
 };
 
 extern "C" s_controller_globals g_controller_globals;
@@ -138,6 +138,6 @@ typedef char controller_m_hash_bits_offset_check[(sizeof(void *) != 4 || ((offse
 typedef char controller_m_hash_bits_last_game_instance_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, m_hash_bits_last_game_instance) == 0xab8))) ? 1 : -1];
 typedef char controller_m_achievements_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, m_achievements) == 0xac0))) ? 1 : -1];
 typedef char controller_m_time_controller_signed_out_offset_check[(sizeof(void *) != 4 || ((offsetof(c_controller_interface, m_time_controller_signed_out) == 0xad0) )) ? 1 : -1];
-typedef char controller_windows_offset_check[(sizeof(void *) != 4 || ((offsetof(s_controller_globals, controller_windows) == 0x2b60) )) ? 1 : -1];
+typedef char in_use_controller_game_window_indices_offset_check[(sizeof(void *) != 4 || ((offsetof(s_controller_globals, in_use_controller_game_window_indices) == 0x2b60) )) ? 1 : -1];
 
 #endif // INTERFACE_CONTROLLER_TYPES_H

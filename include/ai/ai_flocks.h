@@ -13,11 +13,11 @@ struct s_perlin_state {
     real_point3d previous_random_offset;
 };
 
-void perlin_state_update(s_perlin_state *state, float magnitude, float minimum_period, float maximum_period, bool planar, real_point3d *offset);
-void flocks_handle_weapon_detonation(real_point3d *point);
+void perlin_state_update(s_perlin_state *perlin, float offset_scale, float offset_period_min, float offset_period_max, bool ground_based, real_point3d *offset_ref);
+void flocks_handle_weapon_detonation(real_point3d *position);
 void flock_handle_creature_delete(long creature_index);
-long flock_get_by_name(long name);
-extern "C" void flocks_dispose_from_old_structure_bsp(long flock_index);
+long flock_get_by_name(long flock_name);
+extern "C" void flocks_dispose_from_old_structure_bsp(long deactivating_structure_bsp_mask);
 extern "C" void flocks_dispose_from_bsp_mask(unsigned long mask);
 extern "C" void flock_handle_creature_death(long creature_index);
 extern "C" void flocks_dispose_from_old_map();
@@ -31,11 +31,11 @@ struct flock_boid_iterator {
 };
 
 creature_datum *flock_boid_iterator_next(flock_boid_iterator *iterator);
-bool flock_volume_test_point(long flock_index, real_point3d *point, float radius);
-extern "C" bool flock_place(long scenario_index);
+bool flock_volume_test_point(long flock_index, real_point3d *position, float radius);
+extern "C" bool flock_place(long flock_instance_index);
 extern "C" void flock_update_targets(long flock_index);
-extern "C" void boid_update_target(long flock_index, long object_index);
-void boid_update(long flock_index, long boid_index);
+extern "C" void boid_update_target(long flock_index, long creature_index);
+void boid_update(long flock_index, long creature_index);
 
 struct s_flock_instance;
 

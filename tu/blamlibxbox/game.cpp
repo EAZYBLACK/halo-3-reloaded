@@ -339,15 +339,15 @@ bool game_test_cluster_activation(const s_cluster_reference *cluster_reference)
   return result;
 }
 
-void game_clusters_or(const s_game_cluster_bit_vectors *a, const s_game_cluster_bit_vectors *b, s_game_cluster_bit_vectors *out)
+void game_clusters_or(const s_game_cluster_bit_vectors *clusters0, const s_game_cluster_bit_vectors *clusters1, s_game_cluster_bit_vectors *clusters_destination)
 {
     for (long i = 0; i < 16; i++)
-        bit_vector_or(256, b->bit_vectors[i].get_bits_direct(), a->bit_vectors[i].get_bits_direct(),
-            out->bit_vectors[i].get_writeable_bits_direct());
+        bit_vector_or(256, clusters1->bit_vectors[i].get_bits_direct(), clusters0->bit_vectors[i].get_bits_direct(),
+            clusters_destination->bit_vectors[i].get_writeable_bits_direct());
 }
 
 // @address 0x9b480 user_interface_should_show_console_scoreboard
-extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_reason)
+extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_show_busy_state)
 {
     bool result = false;
     bool can_run = false;
@@ -389,7 +389,7 @@ extern "C" unsigned char user_interface_should_show_console_scoreboard(int *out_
                 }
             }
         }
-        if (out_reason != 0) *out_reason = reason;
+        if (out_show_busy_state != 0) *out_show_busy_state = reason;
         if (state->game_finished != 0) {
             if (g_user_interface_globals.show_game_end_scoreboard_at_game_time == 0x7fffffff) {
 #if defined(_XBOX) && !defined(__clang__)
@@ -473,9 +473,9 @@ extern "C" void game_grief_update(void)
     }
 }
 
-void __tls_set_g_game_globals_allocator(void *value)
+void __tls_set_g_game_globals_allocator(void *new_address)
 {
-    game_globals = (game_globals_storage *)value;
+    game_globals = (game_globals_storage *)new_address;
 }
 
 // @address 0x233de8 ?determinism_debug_manager_initialize@@YAXXZ
@@ -1180,49 +1180,49 @@ bool game_options_verify(const game_options *options, char *error_string, long e
 }
 
 // @address 0x1c7da0 game_options_encode
-extern "C" void game_options_encode(c_bitstream *packet, const game_options *options)
+extern "C" void game_options_encode(c_bitstream *bitstream, const game_options *options)
 {
-    packet->write_integer("game-mode", options->game_mode, 3);
-    packet->write_integer("game-simulation", options->game_simulation, 3);
-    packet->write_integer("game-network-type", options->game_network_type, 2);
-    packet->write_integer("game-tick-rate", options->game_tick_rate, 6);
-    packet->write_raw_data("game-instance", options->game_instance_bytes, 64);
-    packet->write_integer("random-seed", options->random_seed, 32);
-    packet->write_integer("language", options->language, 4);
-    packet->write_integer("determinism-version", options->determinism_version, 8);
-    packet->write_integer("campaign-id", options->campaign_id, 32);
-    packet->write_integer("map-id", options->map_id, 32);
-    packet->write_string("scenario-path", options->scenario_path, 260);
-    packet->write_integer("initial-zone-set", options->initial_zone_set_index, 6);
-    game_campaign_armaments_encode(packet, &options->campaign_armaments);
-    packet->write_bool("load-level-only", options->load_level_only);
-    packet->write_integer("dump-machine-index", options->dump_machine_index + 1, 5);
-    packet->write_bool("dump-object-log", options->dump_object_log);
-    packet->write_bool("dump-random-seeds", options->dump_random_seeds);
-    packet->write_bool("survival-enabled", options->survival_enabled);
-    packet->write_integer("game-playback", options->game_playback, 2);
-    packet->write_bool("record-saved-film", options->record_saved_film);
-    packet->write_integer("playback-start", options->playback_start_tick, 32);
-    packet->write_integer("playback-length", options->playback_length_in_ticks, 32);
-    packet->write_integer("campaign-difficulty", options->campaign_difficulty, 2);
-    packet->write_integer("campaign-insertion-point", options->campaign_insertion_point, 2);
-    packet->write_integer("campaign-metagame-scoring", options->campaign_metagame_scoring, 2);
-    packet->write_bool("campaign-metagame-enabled", options->campaign_metagame_enabled);
-    packet->write_bool("survival-mode-enabled", options->survival_mode_enabled);
-    packet->write_integer("primary-skulls", options->campaign_active_primary_skulls, 32);
-    packet->write_integer("secondary-skulls", options->campaign_active_secondary_skulls, 32);
-    packet->write_bool("matchmade-game", options->matchmade_game);
-    packet->write_raw_data("matchmaking-options", &options->matchmaking_options, 736);
-    packet->write_bool("game-engine-index", options->multiplayer_variant.m_game_engine_index != 0);
+    bitstream->write_integer("game-mode", options->game_mode, 3);
+    bitstream->write_integer("game-simulation", options->game_simulation, 3);
+    bitstream->write_integer("game-network-type", options->game_network_type, 2);
+    bitstream->write_integer("game-tick-rate", options->game_tick_rate, 6);
+    bitstream->write_raw_data("game-instance", options->game_instance_bytes, 64);
+    bitstream->write_integer("random-seed", options->random_seed, 32);
+    bitstream->write_integer("language", options->language, 4);
+    bitstream->write_integer("determinism-version", options->determinism_version, 8);
+    bitstream->write_integer("campaign-id", options->campaign_id, 32);
+    bitstream->write_integer("map-id", options->map_id, 32);
+    bitstream->write_string("scenario-path", options->scenario_path, 260);
+    bitstream->write_integer("initial-zone-set", options->initial_zone_set_index, 6);
+    game_campaign_armaments_encode(bitstream, &options->campaign_armaments);
+    bitstream->write_bool("load-level-only", options->load_level_only);
+    bitstream->write_integer("dump-machine-index", options->dump_machine_index + 1, 5);
+    bitstream->write_bool("dump-object-log", options->dump_object_log);
+    bitstream->write_bool("dump-random-seeds", options->dump_random_seeds);
+    bitstream->write_bool("survival-enabled", options->survival_enabled);
+    bitstream->write_integer("game-playback", options->game_playback, 2);
+    bitstream->write_bool("record-saved-film", options->record_saved_film);
+    bitstream->write_integer("playback-start", options->playback_start_tick, 32);
+    bitstream->write_integer("playback-length", options->playback_length_in_ticks, 32);
+    bitstream->write_integer("campaign-difficulty", options->campaign_difficulty, 2);
+    bitstream->write_integer("campaign-insertion-point", options->campaign_insertion_point, 2);
+    bitstream->write_integer("campaign-metagame-scoring", options->campaign_metagame_scoring, 2);
+    bitstream->write_bool("campaign-metagame-enabled", options->campaign_metagame_enabled);
+    bitstream->write_bool("survival-mode-enabled", options->survival_mode_enabled);
+    bitstream->write_integer("primary-skulls", options->campaign_active_primary_skulls, 32);
+    bitstream->write_integer("secondary-skulls", options->campaign_active_secondary_skulls, 32);
+    bitstream->write_bool("matchmade-game", options->matchmade_game);
+    bitstream->write_raw_data("matchmaking-options", &options->matchmaking_options, 736);
+    bitstream->write_bool("game-engine-index", options->multiplayer_variant.m_game_engine_index != 0);
     if (options->multiplayer_variant.m_game_engine_index != 0)
-        options->multiplayer_variant.encode(packet);
-    options->map_variant.encode(packet);
-    packet->write_raw_data("machines", &options->machines.machine_valid_mask, 864);
-    packet->write_raw_data("players", options->players, 37888);
+        options->multiplayer_variant.encode(bitstream);
+    options->map_variant.encode(bitstream);
+    bitstream->write_raw_data("machines", &options->machines.machine_valid_mask, 864);
+    bitstream->write_raw_data("players", options->players, 37888);
 }
 
 // @address 0x1c8458 game_campaign_armaments_encode
-extern "C" void game_campaign_armaments_encode(c_bitstream *packet, const s_campaign_armaments *armaments)
+extern "C" void game_campaign_armaments_encode(c_bitstream *bitstream, const s_campaign_armaments *armaments)
 {
     bool data_present = false;
     for (unsigned long index = 0; index < 4; index++)
@@ -1233,18 +1233,18 @@ extern "C" void game_campaign_armaments_encode(c_bitstream *packet, const s_camp
             break;
         }
     }
-    packet->write_bool("data-present", data_present);
+    bitstream->write_bool("data-present", data_present);
     if (data_present)
-        packet->write_raw_data("data", armaments, 960);
+        bitstream->write_raw_data("data", armaments, 960);
 }
 
 // @address 0x1c84d8 game_campaign_armaments_decode
-bool game_campaign_armaments_decode(c_bitstream *packet, s_campaign_armaments *armaments)
+bool game_campaign_armaments_decode(c_bitstream *bitstream, s_campaign_armaments *armaments_out)
 {
-    if (packet->read_bool("data-present"))
-        packet->read_raw_data("data", armaments, 960);
+    if (bitstream->read_bool("data-present"))
+        bitstream->read_raw_data("data", armaments_out, 960);
     bool success = true;
-    success = success && !packet->error_occurred();
+    success = success && !bitstream->error_occurred();
     return success;
 }
 
@@ -1271,10 +1271,10 @@ bool game_options_match(const game_options *options1, const game_options *option
 }
 
 // 0x1b8708
-int sort_controllers_ascending(const void *a, const void *b)
+int sort_controllers_ascending(const void *p1, const void *p2)
 {
-    int x = *(const int *)a;
-    int y = *(const int *)b;
+    int x = *(const int *)p1;
+    int y = *(const int *)p2;
     if (x == -1 && y != -1)
         return 1;
     if (x != -1 && y == -1)
@@ -1417,7 +1417,7 @@ static __forceinline void game_simulation_notify_game_start()
 }
 
 // @address 0x1c8960 ?game_start@@YAXW4e_game_create_mode@@@Z
-void game_start(e_game_create_mode mode)
+void game_start(e_game_create_mode create_mode)
 {
     game_globals->game_in_progress = true;
     game_simulation_notify_game_start();
@@ -1442,10 +1442,10 @@ void game_start(e_game_create_mode mode)
 }
 
 // @address 0x1c8c00 ?game_simulation_set@@YAXW4e_game_simulation_type@@@Z
-void game_simulation_set(e_game_simulation_type simulation_type)
+void game_simulation_set(e_game_simulation_type game_simulation)
 {
-    game_globals->options.game_simulation = simulation_type;
-    main_status("game_simulation", "%s", k_game_simulation_names[simulation_type]);
+    game_globals->options.game_simulation = game_simulation;
+    main_status("game_simulation", "%s", k_game_simulation_names[game_simulation]);
 }
 
 static __forceinline bool game_skull_active_inline(long skull)
@@ -1473,9 +1473,9 @@ void game_finish()
 }
 
 // @address 0x1c90e0 game_insertion_point_unlock
-void game_insertion_point_unlock(short campaign_difficulty)
+void game_insertion_point_unlock(short insertion_point_index)
 {
-    if (campaign_difficulty < 0 || campaign_difficulty >= 4)
+    if (insertion_point_index < 0 || insertion_point_index >= 4)
         return;
 
     game_globals_storage *globals = game_globals;
@@ -1483,7 +1483,7 @@ void game_insertion_point_unlock(short campaign_difficulty)
         return;
 
 #if !defined(_XBOX) || defined(__clang__)
-    PD_EVENT(PD_PROGRESS, 1, globals->options.map_id, campaign_difficulty, 0);
+    PD_EVENT(PD_PROGRESS, 1, globals->options.map_id, insertion_point_index, 0);
 #endif
     if (game_is_playback())
         return;
@@ -1499,7 +1499,7 @@ void game_insertion_point_unlock(short campaign_difficulty)
         if (controller->in_use())
         {
             c_player_profile_interface *profile = controller->get_player_profile_interface();
-            profile->player_campaign_progress_set_insertion_point(map, campaign_difficulty, true, true);
+            profile->player_campaign_progress_set_insertion_point(map, insertion_point_index, true, true);
         }
         controller_index = next_controller(controller_index);
     } while (controller_index != _controller_none);
@@ -1593,14 +1593,14 @@ static __forceinline void game_pvs_clear_inactive(s_game_cluster_bit_vectors *pv
 
 // @address 0x1c92b8 game_compute_pvs
 extern "C" void game_compute_pvs(
-    s_game_cluster_bit_vectors *pvs, bool use_observers, c_static_array<c_static_array<long, 256>, 16> *activation_reasons)
+    s_game_cluster_bit_vectors *pvs, bool local_only, c_static_array<c_static_array<long, 256>, 16> *activation_reason)
 {
     memset(pvs, 0, sizeof(*pvs));
     const game_globals_storage *globals = game_globals;
     long zone_index = global_zone_set_index;
     long scenario_index = global_scenario_index;
     if (globals->options.game_mode != 3) {
-        players_compute_combined_pvs(pvs, use_observers, 0);
+        players_compute_combined_pvs(pvs, local_only, 0);
     } else {
         long user = game_pvs_first_active_user();
         if (user != -1) {
@@ -2110,26 +2110,26 @@ extern "C" void game_award_level_complete_achievements(void)
 class c_interlocked_long;
 
 // @address 0xb36f8 game_update
-extern "C" void game_update(long count, float *output)
+extern "C" void game_update(long tick_count, float *game_seconds_elapsed)
 {
     g_render_thread_enabled.peek();
     long i;
-    for (i = 0; i < count; i++)
+    for (i = 0; i < tick_count; i++)
     {
         if (main_events_pending() || simulation_aborted())
             break;
         game_tick();
     }
-    if (i < count)
+    if (i < tick_count)
     {
         if (i == 0)
         {
-            *output = 0.0f;
+            *game_seconds_elapsed = 0.0f;
         }
         else
         {
-            float elapsed = (float)(count - i) * game_time_globals->tick_length;
-            *output = *output - elapsed > 0.0f ? *output - elapsed : 0.0f;
+            float elapsed = (float)(tick_count - i) * game_time_globals->tick_length;
+            *game_seconds_elapsed = *game_seconds_elapsed - elapsed > 0.0f ? *game_seconds_elapsed - elapsed : 0.0f;
         }
     }
 }
@@ -2372,53 +2372,53 @@ static __forceinline bool game_options_decode_validate_map(c_map_variant *varian
     return valid;
 }
 // @address 0x1c8060 game_options_decode
-extern "C" unsigned long game_options_decode(c_bitstream *packet, game_options *options)
+extern "C" unsigned long game_options_decode(c_bitstream *bitstream, game_options *options)
 {
-    options->game_mode = packet->read_integer("game-mode", 3);
-    options->game_simulation = (signed char)packet->read_integer("game-simulation", 3);
-    options->game_network_type = (signed char)packet->read_integer("game-network-type", 2);
-    options->game_tick_rate = (short)packet->read_integer("game-tick-rate", 6);
-    packet->read_raw_data("game-instance", options->game_instance_bytes, 64);
-    options->random_seed = packet->read_integer("random-seed", 32);
-    options->language = packet->read_integer("language", 4);
-    options->determinism_version = packet->read_integer("determinism-version", 8);
-    options->campaign_id = (e_campaign_id)packet->read_integer("campaign-id", 32);
-    options->map_id = (e_map_id)packet->read_integer("map-id", 32);
-    packet->read_string("scenario-path", options->scenario_path, 260);
-    options->initial_zone_set_index = (short)packet->read_integer("initial-zone-set", 6);
+    options->game_mode = bitstream->read_integer("game-mode", 3);
+    options->game_simulation = (signed char)bitstream->read_integer("game-simulation", 3);
+    options->game_network_type = (signed char)bitstream->read_integer("game-network-type", 2);
+    options->game_tick_rate = (short)bitstream->read_integer("game-tick-rate", 6);
+    bitstream->read_raw_data("game-instance", options->game_instance_bytes, 64);
+    options->random_seed = bitstream->read_integer("random-seed", 32);
+    options->language = bitstream->read_integer("language", 4);
+    options->determinism_version = bitstream->read_integer("determinism-version", 8);
+    options->campaign_id = (e_campaign_id)bitstream->read_integer("campaign-id", 32);
+    options->map_id = (e_map_id)bitstream->read_integer("map-id", 32);
+    bitstream->read_string("scenario-path", options->scenario_path, 260);
+    options->initial_zone_set_index = (short)bitstream->read_integer("initial-zone-set", 6);
     bool success = true;
-    success = success && game_campaign_armaments_decode(packet, &options->campaign_armaments);
-    options->load_level_only = packet->read_bool("load-level-only");
-    options->dump_machine_index = (signed char)(packet->read_integer("dump-machine-index", 5) - 1);
-    options->dump_object_log = packet->read_bool("dump-object-log");
-    options->dump_random_seeds = packet->read_bool("dump-random-seeds");
-    options->survival_enabled = packet->read_bool("survival-enabled");
-    options->game_playback = (short)packet->read_integer("game-playback", 2);
-    options->record_saved_film = packet->read_bool("record-saved-film");
-    options->playback_start_tick = packet->read_integer("playback-start", 32);
-    options->playback_length_in_ticks = packet->read_integer("playback-length", 32);
-    options->campaign_difficulty = (short)packet->read_integer("campaign-difficulty", 2);
-    options->campaign_insertion_point = (short)packet->read_integer("campaign-insertion-point", 2);
-    options->campaign_metagame_scoring = (short)packet->read_integer("campaign-metagame-scoring", 2);
-    options->campaign_metagame_enabled = packet->read_bool("campaign-metagame-enabled");
-    options->survival_mode_enabled = packet->read_bool("survival-mode-enabled");
-    options->campaign_active_primary_skulls = packet->read_integer("primary-skulls", 32);
-    options->campaign_active_secondary_skulls = packet->read_integer("secondary-skulls", 32);
-    options->matchmade_game = packet->read_bool("matchmade-game");
-    packet->read_raw_data("matchmaking-options", &options->matchmaking_options, 736);
-    if (packet->read_bool("game-variant-present"))
+    success = success && game_campaign_armaments_decode(bitstream, &options->campaign_armaments);
+    options->load_level_only = bitstream->read_bool("load-level-only");
+    options->dump_machine_index = (signed char)(bitstream->read_integer("dump-machine-index", 5) - 1);
+    options->dump_object_log = bitstream->read_bool("dump-object-log");
+    options->dump_random_seeds = bitstream->read_bool("dump-random-seeds");
+    options->survival_enabled = bitstream->read_bool("survival-enabled");
+    options->game_playback = (short)bitstream->read_integer("game-playback", 2);
+    options->record_saved_film = bitstream->read_bool("record-saved-film");
+    options->playback_start_tick = bitstream->read_integer("playback-start", 32);
+    options->playback_length_in_ticks = bitstream->read_integer("playback-length", 32);
+    options->campaign_difficulty = (short)bitstream->read_integer("campaign-difficulty", 2);
+    options->campaign_insertion_point = (short)bitstream->read_integer("campaign-insertion-point", 2);
+    options->campaign_metagame_scoring = (short)bitstream->read_integer("campaign-metagame-scoring", 2);
+    options->campaign_metagame_enabled = bitstream->read_bool("campaign-metagame-enabled");
+    options->survival_mode_enabled = bitstream->read_bool("survival-mode-enabled");
+    options->campaign_active_primary_skulls = bitstream->read_integer("primary-skulls", 32);
+    options->campaign_active_secondary_skulls = bitstream->read_integer("secondary-skulls", 32);
+    options->matchmade_game = bitstream->read_bool("matchmade-game");
+    bitstream->read_raw_data("matchmaking-options", &options->matchmaking_options, 736);
+    if (bitstream->read_bool("game-variant-present"))
     {
-        success = success && game_variant_decode(&options->multiplayer_variant, packet);
+        success = success && game_variant_decode(&options->multiplayer_variant, bitstream);
         success = success && options->multiplayer_variant.m_game_engine_index != 0;
         success = success && game_engine_variant_is_valid(&options->multiplayer_variant);
     }
     else
         options->multiplayer_variant.set_game_engine_index(_game_engine_base_variant);
-    success = success && map_variant_decode(&options->map_variant, packet) != 0;
+    success = success && map_variant_decode(&options->map_variant, bitstream) != 0;
     const unsigned long decoded = (unsigned char)(success && game_options_decode_validate_map(&options->map_variant));
     BLAM_ASSUME(decoded <= 1);
-    packet->read_raw_data("machines", &options->machines.machine_valid_mask, 864);
-    packet->read_raw_data("players", options->players, 37888);
+    bitstream->read_raw_data("machines", &options->machines.machine_valid_mask, 864);
+    bitstream->read_raw_data("players", options->players, 37888);
     if (!game_options_verify(options, 0, 0))
         return false;
     return decoded;

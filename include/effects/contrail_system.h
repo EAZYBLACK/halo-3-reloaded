@@ -23,19 +23,19 @@ public:
     float m_effect_scale_a;
     float m_effect_scale_b;
     long m_lod;
-    static long create(unsigned char type, long definition_index, long owner, unsigned char priority, long location, long unused, unsigned char extra);
-    static __forceinline c_contrail_system *get(long index)
+    static long create(unsigned char priority, long definition_index, long effect_index, unsigned char event_block_index, long event_counter, long effect_definition_index, unsigned char camera_mode);
+    static __forceinline c_contrail_system *get(long datum_index)
     {
-        return &((c_contrail_system *)g_contrail_system_data->data)[(unsigned short)index];
+        return &((c_contrail_system *)g_contrail_system_data->data)[(unsigned short)datum_index];
     }
     static void initialize_for_map();
     static void dispose_from_map();
     static void dispose_from_game();
     void frame_advance(float delta_time);
     void query_effect(float delta_time);
-    void pulse(float delta_time, bool force);
+    void pulse(float delta_time, bool force_profile);
     static void frame_advance_all(float delta_time);
-    long add_contrail_location(const real_matrix4x3 *matrix, unsigned long seed);
+    long add_contrail_location(const real_matrix4x3 *matrix, unsigned long random_seed);
     static void submit_all(long user_index, long pass);
     __forceinline bool get_should_pulse() const { return (bool)((m_flags >> 1) & 1); }
     __forceinline bool get_should_frame_advance() const { return (bool)((m_flags >> 2) & 1); }

@@ -9,9 +9,9 @@ extern "C" bool chud_contain_turbulence;
 
 // Functions defined in tu/interfacelibxbox/chud.cpp.
 
-void chud_set_player_training_text(long player_index, wchar_t *text);
+void chud_set_player_training_text(long user_index, wchar_t *text);
 long chud_compute_unit_backpack_weapon_index(long unit_index);
-void __tls_set_g_chud_persistent_user_data_allocator(void *value);
+void __tls_set_g_chud_persistent_user_data_allocator(void *new_address);
 void __tls_set_g_beam_row_gpu_allocator(void *object);
 void chud_motion_sensor_invalidate(long user_index);
 void chud_draw_screen(long user_index);
@@ -22,23 +22,23 @@ typedef s_chud_curvature_info chud_table_entry;
 union real_euler_angles2d;
 union real_vector3d;
 
-extern "C" long chud_get_active_skin_index(long id);
-extern "C" chud_table_entry *chud_compute_curvature_info(long id, long flag_index);
+extern "C" long chud_get_active_skin_index(long user_index);
+extern "C" chud_table_entry *chud_compute_curvature_info(long user_index, long current_resolution);
 extern "C" float chud_get_scoreboard_fade(long user_index);
 extern "C" long chud_get_current_resolution(long user_index);
 extern "C" void chud_apply_distortion(int width, int height);
-extern "C" void chud_picked_up_ammunition(long user_index, long definition_index, short count);
-extern "C" void chud_picked_up_grenade(long user_index, long grenade_index);
-extern "C" void chud_set_campaign_objective(const wchar_t *text, float seconds);
+extern "C" void chud_picked_up_ammunition(long user_index, long weapon_definition_index, short count);
+extern "C" void chud_picked_up_grenade(long user_index, long grenade_definition_index);
+extern "C" void chud_set_campaign_objective(const wchar_t *text, float up_time_seconds);
 extern "C" void chud_texture_cam_set(bool value);
 extern "C" void chud_stop_screen_effect(void);
-extern "C" void cortana_effect_play(long index);
-extern "C" void chud_point_tracker_clamp_target_vector_to_cone(const real_vector3d *desired, const real_vector3d *current, const real_euler_angles2d *reference,
-    float maximum_angle, real_vector3d *result, float *turn_direction);
+extern "C" void cortana_effect_play(long activation_name);
+extern "C" void chud_point_tracker_clamp_target_vector_to_cone(const real_vector3d *target_vector, const real_vector3d *cone_vector, const real_euler_angles2d *cone_center_angles,
+    float cone_angle, real_vector3d *out_vector, float *behind_us_yaw_sign);
 extern "C" float cortana_effect_get_fov_scale(void);
 extern "C" float chud_get_cinematic_fade(void);
 extern "C" void chud_draw_turbulence(long user_index);
-extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha, bool draw_cortana_effect, bool curved_hud);
+extern "C" unsigned char chud_draw_begin(long user_index, float global_hud_alpha, bool setup_cortana_effect, bool drawing_saved_film);
 
 class c_chud_cortana_effect;
 class c_chud_persistent_user_data;
@@ -48,13 +48,13 @@ struct s_saved_film_hud_interface_state;
 struct s_chud_widget_base;
 struct s_chud_widget_collection;
 
-extern "C" long chud_get_active_skin_type(long id);
-void chud_get_widget_collection_and_definition(long tag_index, long entry_index, long element_index, s_chud_widget_collection **collection,
-    s_chud_widget_base **widget, bool *text);
+extern "C" long chud_get_active_skin_type(long user_index);
+void chud_get_widget_collection_and_definition(long chud_definition_index, long collection_index, long widget_index, s_chud_widget_collection **widget_collection,
+    s_chud_widget_base **widget_definition, bool *is_text_widget);
 extern "C" bool chud_compute_curve_value_3d(void *curve, unsigned long frame, bool smooth, real_point3d *out);
 extern "C" void chud_get_saved_film_progress(s_saved_film_hud_interface_state *progress);
 extern "C" void chud_persistent_user_data_initialize(c_chud_persistent_user_data *data, long user_index);
-extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_campaign_metagame_interface_state *state);
+extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_campaign_metagame_interface_state *state_data);
 extern "C" bool chud_should_draw_motion_sensor(long user_index);
 extern "C" void chud_cortana_effect_begin_frame(c_chud_cortana_effect *effect, long user_index);
 
@@ -82,16 +82,16 @@ extern "C" float g_chud_turn_yaw_limit;
 // Suppresses network-status collection and forces its authority indicator.
 extern "C" bool g_chud_network_status_override;
 
-unsigned long chud_globals_definition_get_skin_color(const s_chud_globals_definition *definition, long row, long column);
+unsigned long chud_globals_definition_get_skin_color(const s_chud_globals_definition *definition, long skin_index, long color_index);
 
 // Restricted-memory allocators owned by chud.cpp.
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
-void __tls_set_g_user_widget_allocator_0(void *object);
-void __tls_set_g_user_widget_allocator_1(void *object);
-void __tls_set_g_user_widget_allocator_2(void *object);
-void __tls_set_g_user_widget_allocator_3(void *object);
-void __tls_set_g_chud_persistent_global_data_allocator(void *value);
+void __tls_set_g_user_widget_allocator_0(void *new_address);
+void __tls_set_g_user_widget_allocator_1(void *new_address);
+void __tls_set_g_user_widget_allocator_2(void *new_address);
+void __tls_set_g_user_widget_allocator_3(void *new_address);
+void __tls_set_g_chud_persistent_global_data_allocator(void *new_address);
 #include "cache/restricted_memory_regions.h"
 // Specialization is owned by chud.cpp; declare it before allocator users.
 template<>

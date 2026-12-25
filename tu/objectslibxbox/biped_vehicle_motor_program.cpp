@@ -46,50 +46,50 @@ typedef char biped_vehicle_motor_state_activation_flags_offset[(offsetof(biped_v
 
 
 // @address 0xfe6a8 biped_vehicle_ejection_finished
-bool biped_vehicle_ejection_finished(long object_index, c_motor_task *task)
+bool biped_vehicle_ejection_finished(long unit_index, c_motor_task *task)
 {
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
+    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     s_action_state *action = (s_action_state *)object_header_block_get(object, &object->unit.action);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
     bool ejected = (action->flags >> 2) & 1;
-    state->set_program(object_index, _motor_program_airborne);
-    motor_animation_exit_seat_immediate(object_index, 0, 1, true, 0, 0);
-    if (ejected && object_index != -1) {
-        OBJECT_GET(object_index, unit_datum, _object_mask_unit)->object.damage_flags |= 0x40;
-        object_wake(object_index);
+    state->set_program(unit_index, _motor_program_airborne);
+    motor_animation_exit_seat_immediate(unit_index, 0, 1, true, 0, 0);
+    if (ejected && unit_index != -1) {
+        OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->object.damage_flags |= 0x40;
+        object_wake(unit_index);
     }
-    s_object_header *header = object_header_get(object_index);
+    s_object_header *header = object_header_get(unit_index);
     if ((1 << header->object_type) & 1)
         ((biped_datum *)header->datum)->biped.flags |= 2;
     return true;
 }
 
 // @address 0x3a0370 ?vehicle_throw_grenade_finished@@YA_NJPAVc_motor_task@@@Z
-bool vehicle_throw_grenade_finished(long object_index, c_motor_task *task)
+bool vehicle_throw_grenade_finished(long unit_index, c_motor_task *task)
 {
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
+    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     if (object->object.parent_object_index != -1 && object->unit.parent_seat_index != -1 &&
         unit_seat_test_flag(object->object.parent_object_index, object->unit.parent_seat_index, _unit_seat_boarding_seat_bit)) {
-        motor_animation_exit_seat_immediate(object_index, 1, 0, false, 0, 0);
+        motor_animation_exit_seat_immediate(unit_index, 1, 0, false, 0, 0);
         c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
-        state->set_program(object_index, _motor_program_airborne);
+        state->set_program(unit_index, _motor_program_airborne);
     }
     return true;
 }
 
-bool biped_vehicle_activate(long object_index)
+bool biped_vehicle_activate(long biped_index)
 {
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
+    unit_datum *object = OBJECT_GET(biped_index, unit_datum, _object_mask_unit);
     biped_vehicle_motor_state *motor = (biped_vehicle_motor_state *)object_header_block_get(object, &object->unit.motor_state);
     motor->activation_flags = 0;
     motor->program.generic_flags = 0;
     return true;
 }
 
-e_motor_result biped_vehicle_board_submit(long object_index, const c_motor_request *motor_request)
+e_motor_result biped_vehicle_board_submit(long unit_index, const c_motor_request *motor_request)
 {
     e_motor_result result = _motor_failed;
-    if (motor_task_start_animation(object_index, _motor_task_board, (e_action)motor_request->m_action, 184, 226, k_unit_animation_current_weapon_config, 0,
+    if (motor_task_start_animation(unit_index, _motor_task_board, (e_action)motor_request->m_action, 184, 226, k_unit_animation_current_weapon_config, 0,
             0.0f, motor_request->force()) != 0)
     {
         result = _motor_persistent;
@@ -97,21 +97,21 @@ e_motor_result biped_vehicle_board_submit(long object_index, const c_motor_reque
     return result;
 }
 
-bool biped_vehicle_board_interrupted(long object_index, c_motor_task *task)
+bool biped_vehicle_board_interrupted(long unit_index, c_motor_task *task)
 {
-    biped_vehicle_board_end(object_index);
+    biped_vehicle_board_end(unit_index);
     return true;
 }
 
-e_motor_result biped_vehicle_ejection_submit(long object_index, const c_motor_request *request)
+e_motor_result biped_vehicle_ejection_submit(long unit_index, const c_motor_request *request)
 {
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
+    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     s_action_state *action = (s_action_state *)object_header_block_get(object, &object->unit.action);
     e_motor_result result = _motor_failed;
     if (request->m_ejection.immediate) {
-        biped_vehicle_ejection_finished(object_index, 0);
+        biped_vehicle_ejection_finished(unit_index, 0);
         result = _motor_immediate;
-    } else if (motor_task_set_mode_and_state(object_index, _motor_task_ejection, (e_action)request->m_action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
+    } else if (motor_task_set_mode_and_state(unit_index, _motor_task_ejection, (e_action)request->m_action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
         if (request->m_ejection.kill) {
             action->flags |= 4;
         } else {
@@ -123,9 +123,9 @@ e_motor_result biped_vehicle_ejection_submit(long object_index, const c_motor_re
 }
 
 // @address 0x39ff30 ?biped_vehicle_board_end@@YAXJ@Z
-void biped_vehicle_board_end(long object_index)
+void biped_vehicle_board_end(long unit_index)
 {
-    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
+    unit_datum *object = OBJECT_GET(unit_index, unit_datum, _object_mask_unit);
     long parent_object_index = object->object.parent_object_index;
     if (parent_object_index != -1 && object->unit.parent_seat_index != -1)
     {
@@ -137,26 +137,26 @@ void biped_vehicle_board_end(long object_index)
             bool exit_to_linked_seat = ((seat->flags >> 13) & 1) != 0;
             if (exit_to_linked_seat)
             {
-                unit_evict_parent_seat_occupant(object_index, false, true);
-                motor_animation_exit_seat_immediate(object_index, 1, 0, false, 0, 0);
-                if (motor_task_enter_seat_internal(object_index, parent_object_index, seat->boarding_seat, true, 16, 0, false))
+                unit_evict_parent_seat_occupant(unit_index, false, true);
+                motor_animation_exit_seat_immediate(unit_index, 1, 0, false, 0, 0);
+                if (motor_task_enter_seat_internal(unit_index, parent_object_index, seat->boarding_seat, true, 16, 0, false))
                 {
-                    motor_animation_unit_entry_finished(object_index, 16);
+                    motor_animation_unit_entry_finished(unit_index, 16);
                     return;
                 }
             }
             else
             {
-                motor_animation_exit_seat_immediate(object_index, 1, 0, false, 0, 0);
+                motor_animation_exit_seat_immediate(unit_index, 1, 0, false, 0, 0);
             }
             c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->unit.motor_state);
-            state->set_program(object_index, _motor_program_airborne);
+            state->set_program(unit_index, _motor_program_airborne);
         }
     }
 }
 
 // @address 0x3a01a8 ?biped_vehicle_update@@YA_NJPAUs_animation_control_data@@@Z
-bool biped_vehicle_update(long object_index, s_animation_control_data *control_data)
+bool biped_vehicle_update(long object_index, s_animation_control_data *animation_control_data)
 {
     s_state_changes_requested requested;
     s_animation_control_data control;
@@ -189,12 +189,12 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *control_d
 }
 
 // @address 0x3a02f8 ?biped_vehicle_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
-enum e_motor_program biped_vehicle_move(long object_index, class c_motor_request *request)
+enum e_motor_program biped_vehicle_move(long biped_index, class c_motor_request *new_program_motor_request)
 {
     e_motor_program result = _motor_program_none;
     s_character_physics_move_output_datum move_output;
-    motor_system_biped_move(object_index, false, false, false, false, &move_output);
+    motor_system_biped_move(biped_index, false, false, false, false, &move_output);
     if (!game_simulation::game_is_predicted())
-        biped_falling_damage(object_index);
+        biped_falling_damage(biped_index);
     return result;
 }

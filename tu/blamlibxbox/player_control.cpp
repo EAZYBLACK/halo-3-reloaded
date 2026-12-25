@@ -252,23 +252,23 @@ float evaluate_piecewise_linear_function(short sample_count, float samples[], fl
   return value;
 }
 
-float player_control_get_target_autoaim_level(long player_index)
+float player_control_get_target_autoaim_level(long output_user_index)
 {
-    return MAX(player_control_get_state(player_index)->output.aim_assist_targeting.primary_autoaim_level,
-               player_control_get_state(player_index)->output.aim_assist_targeting.secondary_autoaim_level);
+    return MAX(player_control_get_state(output_user_index)->output.aim_assist_targeting.primary_autoaim_level,
+               player_control_get_state(output_user_index)->output.aim_assist_targeting.secondary_autoaim_level);
 }
 
-short player_control_get_zoom_level(long player_index)
+short player_control_get_zoom_level(long output_user_index)
 {
     short zoom_level = -1;
-    if (player_index != -1) {
-        s_player_control_output_state *state = player_control_get_state(player_index);
+    if (output_user_index != -1) {
+        s_player_control_output_state *state = player_control_get_state(output_user_index);
         zoom_level = state->output.desired_zoom_level;
     }
     return zoom_level;
 }
 
-void __tls_set_g_player_control_globals_allocator(void *object);
+void __tls_set_g_player_control_globals_allocator(void *new_address);
 template<>
 void *t_restricted_allocation_manager<3,
     static_cast<void (*)(void *)>(0),
@@ -303,9 +303,9 @@ void __tls_set_g_campaing_metagame_allocator(void *allocator)
 }
 
 // @address 0x1201f30 g_effect_counts
-void __tls_set_g_effect_counts_allocator(void *allocator)
+void __tls_set_g_effect_counts_allocator(void *new_address)
 {
-    g_effect_counts = (s_effect_counts *)allocator;
+    g_effect_counts = (s_effect_counts *)new_address;
 }
 
 extern "C" {
@@ -496,9 +496,9 @@ extern "C" void player_control_input_set_unit_index(long input_user_index, long 
 }
 
 // @address 0x225e18 ?player_control_set_external_action@@YAXJPBUplayer_action@@@Z
-void player_control_set_external_action(long player_index, const player_action *action)
+void player_control_set_external_action(long output_user_index, const player_action *action)
 {
-    s_player_control_state *state = &player_control_get_state(player_index)->output;
+    s_player_control_state *state = &player_control_get_state(output_user_index)->output;
     state->desired_angles = action->desired_facing_angles;
     state->action_flags = action->action_flags;
     state->control_flags = action->control_flags;
@@ -666,22 +666,22 @@ bool user_currently_piloting_aircraft(long input_user_index)
 }
 
 // @address 0x227400 player_control_scale_all_input
-extern "C" void player_control_scale_all_input(float value, float duration)
+extern "C" void player_control_scale_all_input(float target_scale, float transition_seconds)
 {
     s_player_control_globals *globals;
-    value = MIN(MAX(value, 0.0f), 1.0f);
+    target_scale = MIN(MAX(target_scale, 0.0f), 1.0f);
     globals = player_control_globals;
-    globals->current_input_scale_target = value;
-    if (duration > 0.0f) {
-        duration = MIN(MAX(duration, k_real_epsilon), 60.0f);
-        globals->current_input_scale_time_remaining = duration;
+    globals->current_input_scale_target = target_scale;
+    if (transition_seconds > 0.0f) {
+        transition_seconds = MIN(MAX(transition_seconds, k_real_epsilon), 60.0f);
+        globals->current_input_scale_time_remaining = transition_seconds;
         globals->player_input_scale_in_progress = true;
     } else {
         float &current = globals->current_input_scale;
         float &time = globals->current_input_scale_time_remaining;
-        current = value;
+        current = target_scale;
         time = 0.0f;
-        globals->player_input_scale_in_progress = fabsf(value - 1.0f) >= k_real_epsilon;
+        globals->player_input_scale_in_progress = fabsf(target_scale - 1.0f) >= k_real_epsilon;
     }
 }
 
@@ -690,15 +690,15 @@ static __forceinline float player_control_clamp_angle(float angle)
     return MIN(MAX(angle, k_real_epsilon), 5000.0f);
 }
 // @address 0x2274c8 player_control_lock_gaze
-extern "C" void player_control_lock_gaze(long player_index, long point_reference, float angle)
+extern "C" void player_control_lock_gaze(long input_user_index, long point_ref, float max_velocity)
 {
-    s_player_control_input_state *user = &player_control_globals->input_state[player_index];
+    s_player_control_input_state *user = &player_control_globals->input_state[input_user_index];
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    if (point_reference != -1 && point_ref_get_position_and_orientation(point_reference, &position, &forward, &up)) {
-        angle = player_control_clamp_angle(angle);
-        user->gaze_max_velocity = angle * k_radians_per_degree;
+    if (point_ref != -1 && point_ref_get_position_and_orientation(point_ref, &position, &forward, &up)) {
+        max_velocity = player_control_clamp_angle(max_velocity);
+        user->gaze_max_velocity = max_velocity * k_radians_per_degree;
         user->gaze_at_point = 1;
         user->gaze_target = position;
     }
@@ -729,23 +729,23 @@ extern "C" void player_control_state_clear(s_player_control_state *action)
 }
 
 // @address 0x227640 player_control_state_build_action
-extern "C" void player_control_state_build_action(const s_player_control_state *input, player_action *out)
+extern "C" void player_control_state_build_action(const s_player_control_state *state, player_action *action)
 {
-    player_action_clear(out);
-    out->desired_facing_angles = input->desired_angles;
-    out->throttle = input->throttle;
-    out->action_flags = input->action_flags;
-    out->control_flags = input->control_flags;
-    out->desired_weapon_set = input->desired_weapon_set;
-    out->desired_grenade_index = input->desired_grenade_index;
-    out->desired_zoom_level = input->desired_zoom_level;
-    out->primary_trigger = input->primary_trigger;
-    out->secondary_trigger = input->secondary_trigger;
-    out->action_context = input->action_context;
-    out->map_editor_data.rotation_valid = input->map_editor_data.rotation_valid;
-    out->map_editor_data.rotation_yaw_pitch = input->map_editor_data.rotation_yaw_pitch;
-    out->map_editor_data.flags = input->map_editor_data.flags;
-    memcpy(&out->aim_assist_data, &input->aim_assist_targeting, sizeof(out->aim_assist_data));
+    player_action_clear(action);
+    action->desired_facing_angles = state->desired_angles;
+    action->throttle = state->throttle;
+    action->action_flags = state->action_flags;
+    action->control_flags = state->control_flags;
+    action->desired_weapon_set = state->desired_weapon_set;
+    action->desired_grenade_index = state->desired_grenade_index;
+    action->desired_zoom_level = state->desired_zoom_level;
+    action->primary_trigger = state->primary_trigger;
+    action->secondary_trigger = state->secondary_trigger;
+    action->action_context = state->action_context;
+    action->map_editor_data.rotation_valid = state->map_editor_data.rotation_valid;
+    action->map_editor_data.rotation_yaw_pitch = state->map_editor_data.rotation_yaw_pitch;
+    action->map_editor_data.flags = state->map_editor_data.flags;
+    memcpy(&action->aim_assist_data, &state->aim_assist_targeting, sizeof(action->aim_assist_data));
 }
 
 struct s_data_array;
@@ -769,9 +769,9 @@ extern "C" void player_control_copy_state_from_unit(long unit_index, s_player_co
 }
 
 // @address 0x227800 player_control_propagate_output
-extern "C" void player_control_propagate_output(long user_index)
+extern "C" void player_control_propagate_output(long input_user_index)
 {
-    s_player_control_input_state *user = &player_control_globals->input_state[user_index];
+    s_player_control_input_state *user = &player_control_globals->input_state[input_user_index];
     if (user->unit_index != -1) {
         for (long i = 0; i < 4; i++) {
             s_player_control_output_state *state = &player_control_globals->output_state[i];
@@ -795,27 +795,27 @@ template<> void t_restricted_allocation_manager<3,
 class c_window_manager;
 
 // @address 0x227330 process_user_interface_input
-extern "C" bool process_user_interface_input(e_controller_index controller_index, s_player_control_input *input)
+extern "C" bool process_user_interface_input(e_controller_index input_controller_index, s_player_control_input *optional_input)
 {
-    c_gui_screen_scoreboard *scoreboard = c_gui_screen_scoreboard::get_scoreboard_screen(controller_index);
+    c_gui_screen_scoreboard *scoreboard = c_gui_screen_scoreboard::get_scoreboard_screen(input_controller_index);
     bool suppress = scoreboard && gui_screen_scoreboard_get_is_interactive(scoreboard);
-    if (suppress && input)
+    if (suppress && optional_input)
     {
-        input->primary_trigger = 0.0f;
-        input->secondary_trigger = 0.0f;
-        memset(&input->facing_delta, 0, sizeof(input->facing_delta));
-        input->lookstick_pitch = 0.0f;
-        input->player_control_flags = 0;
-        input->player_action_flags = 0;
-        input->unit_control_flags &= 0x20001;
-        long *actions = input->suppressed_actions;
+        optional_input->primary_trigger = 0.0f;
+        optional_input->secondary_trigger = 0.0f;
+        memset(&optional_input->facing_delta, 0, sizeof(optional_input->facing_delta));
+        optional_input->lookstick_pitch = 0.0f;
+        optional_input->player_control_flags = 0;
+        optional_input->player_action_flags = 0;
+        optional_input->unit_control_flags &= 0x20001;
+        long *actions = optional_input->suppressed_actions;
         for (long index = 0; index < 9; ++index)
             actions[index] = 0;
         actions[1] = -1;
         actions[2] = -1;
         actions[0] = -1;
     }
-    return window_manager_controller_input_should_be_suppressed(&g_window_manager, controller_index);
+    return window_manager_controller_input_should_be_suppressed(&g_window_manager, input_controller_index);
 }
 
 // 0x214700: true when anything (director, scoreboard, ui, player control globals, cinematics) blocks this user's input
@@ -823,10 +823,10 @@ extern "C" bool process_user_interface_input(e_controller_index controller_index
 struct s_game_input_state;
 // @address 0x2250c0 player_control_compute_input_inhibition
 extern "C" unsigned char player_control_compute_input_inhibition(
-    long user_index, e_controller_index controller_index, s_game_input_state *input_states, s_player_control_input *input)
+    long user_index, e_controller_index controller_index, s_game_input_state *optional_input_state, s_player_control_input *optional_input)
 {
     unsigned char inhibited = tls_director_globals()->directors[user_index].get_director()->inhibits_input();
-    inhibited |= process_user_interface_input(controller_index, input);
+    inhibited |= process_user_interface_input(controller_index, optional_input);
     inhibited |= main_events_pending();
     bool globals_inhibited = false;
     s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
@@ -1053,8 +1053,8 @@ static bool player_control_modern_look_rates(e_controller_index controller_index
 #endif
 
 // @address 0x222868 ?player_control_get_controller_input@@YAXJW4e_controller_index@@MMPAPAUs_game_input_state@@PAUs_player_control_input@@@Z
-void player_control_get_controller_input(long input_user_index, e_controller_index controller_index, float world_seconds_elapsed,
-    float game_seconds_elapsed, s_game_input_state **input_states, s_player_control_input *input)
+void player_control_get_controller_input(long input_user_index, e_controller_index input_controller_index, float world_seconds_elapsed,
+    float game_seconds_elapsed, s_game_input_state **out_input_state, s_player_control_input *input)
 {
     s_game_globals *const &game_globals = scenario_get_game_globals();
     s_game_globals_player_control *constants = game_globals->player_control.begin();
@@ -1068,10 +1068,10 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     memset(input, 0, sizeof(*input));
     player_control_aim_assist_clear(&input->aim_assist_targeting);
 
-    if (controller_index >= 0 && controller_index < 4)
+    if (input_controller_index >= 0 && input_controller_index < 4)
     {
-        input_state = &input_abstraction_globals.input_state[controller_index];
-        *input_states = input_state;
+        input_state = &input_abstraction_globals.input_state[input_controller_index];
+        *out_input_state = input_state;
         input_state_valid = true;
     }
     if (!input_state_valid)
@@ -1079,14 +1079,14 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
 #if !defined(_XBOX) || defined(__clang__)
     // GAME-CHANGES "Keyboard and mouse": each game action as the controller's button preset and the keyboard's own
     // bindings press it
-    c_input_actions actions(controller_index, input_state);
-    if (controller_index == _controller0)
+    c_input_actions actions(input_controller_index, input_state);
+    if (input_controller_index == _controller0)
         port_input_keyboard_report_zoom(state->unit_index != -1 && state->state.desired_zoom_level >= 0);
 #else
     s_game_input_state *actions = input_state;
 #endif
 
-    bool crouch_lock_enabled = g_controller_globals.controllers[controller_index].get_player_profile_interface()->get_controller_crouch_lock_enabled();
+    bool crouch_lock_enabled = g_controller_globals.controllers[input_controller_index].get_player_profile_interface()->get_controller_crouch_lock_enabled();
 
     bool look_override = false;
     if (player_index != -1)
@@ -1097,7 +1097,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         state->state.map_editor_data.rotation_yaw_pitch.i = input_state->look.i;
         state->state.map_editor_data.rotation_yaw_pitch.j = input_state->look.j;
 #if !defined(_XBOX) || defined(__clang__)
-        input_abstraction_editor_mouse(controller_index, world_seconds_elapsed, &state->state.map_editor_data.rotation_yaw_pitch.i, &state->state.map_editor_data.rotation_yaw_pitch.j);
+        input_abstraction_editor_mouse(input_controller_index, world_seconds_elapsed, &state->state.map_editor_data.rotation_yaw_pitch.i, &state->state.map_editor_data.rotation_yaw_pitch.j);
 #endif
     }
     else
@@ -1114,8 +1114,8 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     else
         input->player_control_flags &= ~0x80;
 
-    float yaw_speed = input_abstraction_globals.player_controller_settings[controller_index].preferences.yaw_rate * 0.017453292f;
-    float pitch_speed = input_abstraction_globals.player_controller_settings[controller_index].preferences.pitch_rate * 0.017453292f;
+    float yaw_speed = input_abstraction_globals.player_controller_settings[input_controller_index].preferences.yaw_rate * 0.017453292f;
+    float pitch_speed = input_abstraction_globals.player_controller_settings[input_controller_index].preferences.pitch_rate * 0.017453292f;
     if (state->unit_index != -1)
     {
         unit_datum *unit = ((unit_datum *)object_get(state->unit_index));
@@ -1196,7 +1196,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             pitch_rate = pitch * pitch_speed * 0.95492965f;
         }
 #if !defined(_XBOX) || defined(__clang__)
-        else if (player_control_modern_look_rates(controller_index, user_currently_piloting_aircraft(input_user_index),
+        else if (player_control_modern_look_rates(input_controller_index, user_currently_piloting_aircraft(input_user_index),
                      constants, state, yaw_speed, pitch_speed, world_seconds_elapsed, &yaw_rate, &pitch_rate))
         {
         }
@@ -1303,7 +1303,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
             state->magnetism_active = aim_assist_active;
 #if !defined(_XBOX) || defined(__clang__)
             if (aim_assist_active && world_seconds_elapsed > 0.0f && !input_state->aim_instantaneously &&
-                !port_input_mouse_aiming(controller_index) &&
+                !port_input_mouse_aiming(input_controller_index) &&
 #else
             if (aim_assist_active && world_seconds_elapsed > 0.0f &&
 #endif
@@ -1382,7 +1382,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         input->lookstick_pitch = 0.0f;
     }
 
-    unsigned char crouch_input_suppressed = player_control_compute_input_inhibition(input_user_index, controller_index, 0, NULL);
+    unsigned char crouch_input_suppressed = player_control_compute_input_inhibition(input_user_index, input_controller_index, 0, NULL);
     bool airborne = player_control_unit_is_airborne(state->unit_index);
     bool weapon_prevents_crouching = false;
     if (state->unit_index != -1)
@@ -1475,11 +1475,11 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     bool swap_triggers = false;
     if (state->unit_index != -1 && player_control_unit_is_dual_wielding(((unit_datum *)object_get(state->unit_index))))
     {
-        c_player_profile_interface *profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
+        c_player_profile_interface *profile = g_controller_globals.controllers[input_controller_index].get_player_profile_interface();
         if (profile && profile->get_button_preset() == 1)
             swap_triggers = true;
 #if !defined(_XBOX) || defined(__clang__)
-        actions.swap_keyboard_triggers(controller_index == _controller0 && port_input_dual_wield_by_hand());
+        actions.swap_keyboard_triggers(input_controller_index == _controller0 && port_input_dual_wield_by_hand());
 #endif
     }
     input->primary_trigger = player_control_trigger(actions, swap_triggers, _input_action_right_trigger).get_down_amount();
@@ -1563,8 +1563,8 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     {
 #if !defined(_XBOX) || defined(__clang__)
         // Only fire on the pass that reaches 90 input frames.
-        const long first_frames = input_abstraction_action_down_input_frames(controller_index, _input_action_unknown20);
-        const long second_frames = input_abstraction_action_down_input_frames(controller_index, _input_action_unknown21);
+        const long first_frames = input_abstraction_action_down_input_frames(input_controller_index, _input_action_unknown20);
+        const long second_frames = input_abstraction_action_down_input_frames(input_controller_index, _input_action_unknown21);
         if (first_frames == 90 && input_abstraction_input_frame_advanced())
             input->player_control_flags |= 0x100;
         if (second_frames == 90 && input_abstraction_input_frame_advanced())
@@ -1585,16 +1585,16 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     else
     {
         static bool lower_weapon_held[k_number_of_controllers];
-        const bool held = input_abstraction_action_down_input_frames(controller_index, _input_action_unknown20) != 0;
-        if (held && !lower_weapon_held[controller_index])
+        const bool held = input_abstraction_action_down_input_frames(input_controller_index, _input_action_unknown20) != 0;
+        if (held && !lower_weapon_held[input_controller_index])
             input->player_control_flags |= 0x400;
-        lower_weapon_held[controller_index] = held;
+        lower_weapon_held[input_controller_index] = held;
     }
 #endif
 
     bool switch_grenade = actions->get_button(_input_action_switch_grenade).get_down_frames() > 0;
-    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, 1, !switch_grenade && state->switch_grenade_held);
-    state->switch_grenade_held = switch_grenade;
+    PLAYER_CONTROL_SET_FLAG(input->player_control_flags, 1, !switch_grenade && state->switch_grenade_button_was_down);
+    state->switch_grenade_button_was_down = switch_grenade;
 
     if (crouch_lock_enabled && state->crouching)
     {
@@ -1634,7 +1634,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
     }
 
 #if !defined(_XBOX) || defined(__clang__)
-    input_abstraction_trace_actions(controller_index);
+    input_abstraction_trace_actions(input_controller_index);
 #endif
     player_control_action_test_input((s_game_input_state *)input_state, input);
 }
@@ -1906,7 +1906,7 @@ static void player_control_modify_desired_angles_internal(long user_index, float
 }
 
 // @address 0x225f28 ?player_control_modify_desired_angles@@YAXJMMMM@Z
-void player_control_modify_desired_angles(long user_index, float yaw_delta, float pitch_delta, float frame_time, float unused)
+void player_control_modify_desired_angles(long user_index, float delta_yaw, float delta_pitch, float world_seconds_elapsed, float game_seconds_elapsed)
 {
 #if !defined(_XBOX) || defined(__clang__)
     // The barrel's permanent impulse enters here. Per-pass input calls the implementation directly.
@@ -1914,9 +1914,9 @@ void player_control_modify_desired_angles(long user_index, float yaw_delta, floa
     const s_player_control_input_state &state = player_control_globals->input_state[user_index];
     const float previous_pitch = state.state.desired_angles.pitch;
 #endif
-    player_control_modify_desired_angles_internal(user_index, yaw_delta, pitch_delta, frame_time);
+    player_control_modify_desired_angles_internal(user_index, delta_yaw, delta_pitch, world_seconds_elapsed);
 #if !defined(_XBOX) || defined(__clang__)
-    if (pitch_delta != 0.0f)
+    if (delta_pitch != 0.0f)
         observer_record_weapon_recoil(user_index, state.unit_index, state.state.desired_angles.pitch - previous_pitch);
 #endif
 }
@@ -2057,7 +2057,7 @@ static void player_control_lower_weapon_toggle(s_player_control_input_state *use
 #endif
 
 extern "C" void player_control_update_player(
-    long player_index, long input_user_index, long controller_index, float world_seconds_elapsed, float game_seconds_elapsed)
+    long player_index, long input_user_index, long input_controller_index, float world_seconds_elapsed, float game_seconds_elapsed)
 {
     s_game_input_state *input_states = NULL;
     s_game_globals_player_control *constants = global_game_globals->player_control.begin();
@@ -2065,8 +2065,8 @@ extern "C" void player_control_update_player(
     s_player_control_input input;
 
     player_control_get_controller_input(
-        input_user_index, (e_controller_index)controller_index, world_seconds_elapsed, game_seconds_elapsed, &input_states, &input);
-    if (player_control_compute_input_inhibition(input_user_index, (e_controller_index)controller_index, input_states, &input))
+        input_user_index, (e_controller_index)input_controller_index, world_seconds_elapsed, game_seconds_elapsed, &input_states, &input);
+    if (player_control_compute_input_inhibition(input_user_index, (e_controller_index)input_controller_index, input_states, &input))
     {
         unsigned short button_flags = input.player_action_flags & 0x3000;
         bool primary_action = PLAYER_CONTROL_TEST_BIT(input.unit_control_flags, 0);
@@ -2183,7 +2183,7 @@ extern "C" void player_control_update_player(
 
         if (unit->object.parent_object_index == -1)
         {
-            bool auto_center_look = controller_index != -1 && player_control_controller_auto_center_look(controller_index);
+            bool auto_center_look = input_controller_index != -1 && player_control_controller_auto_center_look(input_controller_index);
             if (auto_center_look && fabsf(user->state.throttle.i) > 0.5f && input.facing_delta.pitch < k_real_epsilon && !user->magnetism_active)
             {
                 float autolevel_time = user->autolevel_time + world_seconds_elapsed;

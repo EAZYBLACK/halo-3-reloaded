@@ -61,7 +61,7 @@ bool c_network_session::does_peer_have_gamestate(long peer_index)
 
 static __forceinline bool network_session_host_peer_connection_ready(const c_network_session_membership *membership, long peer_index)
 {
-    return membership->m_shared_network_membership.peers[peer_index].connection_state == 8 || membership->m_shared_network_membership.peers[peer_index].connection_state == 1;
+    return membership->m_shared_network_membership.peers[peer_index].peer_connection_state == 8 || membership->m_shared_network_membership.peers[peer_index].peer_connection_state == 1;
 }
 static __forceinline long network_bandwidth_get_estimated_desired_machine_capacity_of_bandwidth(long bandwidth)
 {
@@ -163,9 +163,9 @@ bool port_bots_follow_host_change(const void *network_session);
 #endif
 
 // @address 0x43cbf8 ?find_good_peer_to_be_host@c_network_session@@QAA?AUs_network_session_find_host@@W4e_bandwidth_configuration_host_preference@@_N11JJJ1@Z
-s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandwidth_configuration_host_preference host_preference,
-    bool speculative, bool host_leaving, bool unused_flag, long maximum_peer_count, long excluded_peer_mask,
-    long ignored_connectivity_mask, bool unused_flag2)
+s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandwidth_configuration_host_preference host_preference_mode,
+    bool speculative, bool host_leaving, bool force_host_selection, long target_peer_count, long disallow_mask,
+    long host_disconnected_from_mask, bool log_progress)
 {
     const c_network_session_membership *membership = get_session_membership();
     const s_bandwidth_configuration *configuration = &g_network_configuration.bandwidth;
@@ -174,12 +174,12 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     long second_host_peer_index = NONE;
     bool host_fully_connected = false;
     long valid_peer_mask = membership->get_peer_valid_mask();
-    if (maximum_peer_count == NONE)
-        maximum_peer_count = membership->get_peer_count();
+    if (target_peer_count == NONE)
+        target_peer_count = membership->get_peer_count();
     if (host_leaving && TEST_BIT(valid_peer_mask, membership->host_peer_index()))
     {
         valid_peer_mask &= ~FLAG(membership->host_peer_index());
-        maximum_peer_count--;
+        target_peer_count--;
     }
 
     bool all_peers_connected = true;
@@ -215,7 +215,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     {
         const s_network_session_peer_properties *peer_properties = &membership->get_peer(peer_index)->properties;
         unsigned long player_flags = 0;
-        if (TEST_BIT(excluded_peer_mask, peer_index))
+        if (TEST_BIT(disallow_mask, peer_index))
             continue;
 #if !defined(_XBOX) || defined(__clang__)
         if (port_is_virtual_bot_address(&membership->get_peer(peer_index)->secure_address))
@@ -239,7 +239,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         } while (++player_index < 4);
         if (player_flags & 8)
             continue;
-        if (host_preference == _host_preference_matchmaking && ((player_flags & 4) || (player_flags & 0x20) || (player_flags & 0x40)))
+        if (host_preference_mode == _host_preference_matchmaking && ((player_flags & 4) || (player_flags & 0x20) || (player_flags & 0x40)))
             continue;
         peer_quality[peer_index] = peer_properties->connectivity_badness_rating;
         peer_latency[peer_index] = peer_properties->host_badness_rating;
@@ -303,7 +303,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             {
                 long cmask = membership->get_peer(p)->properties.peer_connectivity.peer_to_peer_connectivity_mask & valid_peer_mask;
                 if (membership->host_peer_index() == p)
-                    cmask &= ~ignored_connectivity_mask;
+                    cmask &= ~host_disconnected_from_mask;
                 long ccnt = count_bits<long>(cmask);
                 if (ccnt > best_conn)
                     best_conn = ccnt;
@@ -317,7 +317,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
                 continue;
             long cmask = membership->get_peer(p)->properties.peer_connectivity.peer_to_peer_connectivity_mask & valid_peer_mask;
             if (membership->host_peer_index() == p)
-                cmask &= ~ignored_connectivity_mask;
+                cmask &= ~host_disconnected_from_mask;
             if (count_bits<long>(cmask) < best_conn)
                 continue;
             has_non_clustered = true;
@@ -382,8 +382,8 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     {
         if (!peer_valid[peer_index])
             continue;
-        unsigned long score = network_session_host_compute_peer_score(this, &configuration->host_preferences[host_preference],
-            peer_index, valid_peer_mask, maximum_peer_count, ignored_connectivity_mask, peer_latency_tier[peer_index],
+        unsigned long score = network_session_host_compute_peer_score(this, &configuration->host_preferences[host_preference_mode],
+            peer_index, valid_peer_mask, target_peer_count, host_disconnected_from_mask, peer_latency_tier[peer_index],
             peer_quality_tier[peer_index], &connected_peer_mask, &all_peers_connected, &peer_connection_count[peer_index]);
         peer_scores[peer_index] = score;
         if (score > best_score)
@@ -407,7 +407,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
 
     if (best_score)
     {
-        long skip_count = host_preference == _host_preference_matchmaking
+        long skip_count = host_preference_mode == _host_preference_matchmaking
             ? random_range(get_local_random_seed_address(), 0, (short)best_score_count)
             : 0;
         host_peer_index = best_peer_index;
@@ -441,7 +441,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
     if (speculative && host_peer_index != membership->host_peer_index() && host_peer_index != NONE)
     {
         long current_host_peer_index = membership->host_peer_index();
-        if (host_preference == _host_preference_lobby)
+        if (host_preference_mode == _host_preference_lobby)
         {
             unsigned long weight = configuration->host_preferences[0].connectivity_rating_multiplier;
             unsigned long current_score = peer_scores[current_host_peer_index] & (weight * 7);
@@ -451,11 +451,11 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         }
         else
         {
-            unsigned long capacity_weight = configuration->host_preferences[host_preference].desired_hostable_peers_multiplier;
-            unsigned long tier_weight = configuration->host_preferences[host_preference].host_rating_multiplier;
+            unsigned long capacity_weight = configuration->host_preferences[host_preference_mode].desired_hostable_peers_multiplier;
+            unsigned long tier_weight = configuration->host_preferences[host_preference_mode].host_rating_multiplier;
             long capacity_threshold;
             long tier_threshold;
-            if (host_preference == _host_preference_matchmaking)
+            if (host_preference_mode == _host_preference_matchmaking)
             {
                 capacity_threshold = configuration->host_speculative_migration_required_match_host_bandwidth_difference;
                 tier_threshold = configuration->host_speculative_migration_required_match_host_rating_difference;
@@ -476,7 +476,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
                 host_peer_index = current_host_peer_index;
         }
     }
-    else if (ignored_connectivity_mask)
+    else if (host_disconnected_from_mask)
     {
         long current_host_peer_index = membership->host_peer_index();
         if (host_peer_index != current_host_peer_index && host_peer_index != NONE)
@@ -488,10 +488,10 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         }
     }
     if (host_peer_index != NONE)
-        host_fully_connected = peer_connection_count[host_peer_index] == maximum_peer_count;
+        host_fully_connected = peer_connection_count[host_peer_index] == target_peer_count;
 
-    if (unused_flag2)
-        network_session_host_log_score_key(&configuration->host_preferences[host_preference], peer_scores);
+    if (log_progress)
+        network_session_host_log_score_key(&configuration->host_preferences[host_preference_mode], peer_scores);
 
 #if !defined(_XBOX) || defined(__clang__)
     {
@@ -506,9 +506,9 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             char line[384];
             csnzprintf(line, sizeof(line),
                 "net-host: pref=%d prefer_cur=%d cur=%ld local=%ld chosen=%ld second=%ld all_conn=%d host_full=%d max_peers=%ld\n",
-                (int)host_preference, speculative ? 1 : 0, membership->host_peer_index(),
+                (int)host_preference_mode, speculative ? 1 : 0, membership->host_peer_index(),
                 membership->local_peer_index(), host_peer_index, second_host_peer_index,
-                all_peers_connected ? 1 : 0, host_fully_connected ? 1 : 0, maximum_peer_count);
+                all_peers_connected ? 1 : 0, host_fully_connected ? 1 : 0, target_peer_count);
             line[sizeof(line) - 1] = 0;
             port_write_error(line);
             for (long p = membership->get_first_peer(); p != NONE; p = membership->get_next_peer(p))
@@ -531,7 +531,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
                     "net-host:   peer=%ld%s%s name=\"%s\" valid=%d clust=%d st=%d pl=%ld nat=%ld up=%ld dn=%ld flg=%d rtt=%ldms q=%lu bad=%ld pflg=0x%lx ccnt=%u qt=%u lt=%u score=0x%lx\n",
                     p, (p == membership->local_peer_index() ? "[L]" : ""),
                     (p == membership->host_peer_index() ? "[H]" : ""),
-                    name, peer_valid[p] ? 1 : 0, peer_clustered[p] ? 1 : 0, (int)peer->connection_state, peer->player_count,
+                    name, peer_valid[p] ? 1 : 0, peer_clustered[p] ? 1 : 0, (int)peer->peer_connection_state, peer->player_count,
                     props->peer_nat_type, props->peer_estimated_downstream_bandwidth_bps, props->peer_estimated_upstream_bandwidth_bps,
                     props->peer_upstream_estimate_is_reliable ? 1 : 0, props->peer_connectivity.latency_estimate_msec,
                     props->connectivity_badness_rating, props->host_badness_rating, pflags,

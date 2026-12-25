@@ -68,20 +68,20 @@ const s_model_skinning_matrix *g_last_skinning_matrix_address;
 
 #include "effects/decal_types.h"
 
-void real_matrix4x3_to_s_model_skinning_matrix(s_model_skinning_matrix *skinning, const real_matrix4x3 *matrix)
+void real_matrix4x3_to_s_model_skinning_matrix(s_model_skinning_matrix *skinning_matrix, const real_matrix4x3 *matrix)
 {
-    skinning->rows[0][0] = matrix->scale * matrix->rotation.forward.i;
-    skinning->rows[0][1] = matrix->scale * matrix->rotation.left.i;
-    skinning->rows[0][2] = matrix->scale * matrix->rotation.up.i;
-    skinning->rows[0][3] = matrix->position.x;
-    skinning->rows[1][0] = matrix->scale * matrix->rotation.forward.j;
-    skinning->rows[1][1] = matrix->scale * matrix->rotation.left.j;
-    skinning->rows[1][2] = matrix->scale * matrix->rotation.up.j;
-    skinning->rows[1][3] = matrix->position.y;
-    skinning->rows[2][0] = matrix->scale * matrix->rotation.forward.k;
-    skinning->rows[2][1] = matrix->scale * matrix->rotation.left.k;
-    skinning->rows[2][2] = matrix->scale * matrix->rotation.up.k;
-    skinning->rows[2][3] = matrix->position.z;
+    skinning_matrix->rows[0][0] = matrix->scale * matrix->rotation.forward.i;
+    skinning_matrix->rows[0][1] = matrix->scale * matrix->rotation.left.i;
+    skinning_matrix->rows[0][2] = matrix->scale * matrix->rotation.up.i;
+    skinning_matrix->rows[0][3] = matrix->position.x;
+    skinning_matrix->rows[1][0] = matrix->scale * matrix->rotation.forward.j;
+    skinning_matrix->rows[1][1] = matrix->scale * matrix->rotation.left.j;
+    skinning_matrix->rows[1][2] = matrix->scale * matrix->rotation.up.j;
+    skinning_matrix->rows[1][3] = matrix->position.y;
+    skinning_matrix->rows[2][0] = matrix->scale * matrix->rotation.forward.k;
+    skinning_matrix->rows[2][1] = matrix->scale * matrix->rotation.left.k;
+    skinning_matrix->rows[2][2] = matrix->scale * matrix->rotation.up.k;
+    skinning_matrix->rows[2][3] = matrix->position.z;
 }
 
 // @address 0x185888 ?render_mesh_submit_rigid_matrix@@YAXPBUreal_matrix4x3@@@Z
@@ -297,7 +297,7 @@ void c_decal::render() const
 
 // @address 0x470df0 ?render_dynamic_mesh@@YAXPAXJJJJPAUs_shader_extern_info@@_N@Z
 void render_dynamic_mesh(void *vertices,
-        long primitive_count,
+        long triangle_count,
         long render_method_index,
         long cull_mode,
         long entry_point,
@@ -322,7 +322,7 @@ void render_dynamic_mesh(void *vertices,
             _transfer_vector_vertex_none, (e_entry_point)entry_point, 0);
     if (submitted != 0)
         c_rasterizer::get_device()->DrawPrimitiveUP(g_primitive_types[c_rasterizer_index_buffer::_primitive_type_triangle_list],
-        primitive_count,
+        triangle_count,
         vertices,
         32);
     if (shader_extern_info != 0)

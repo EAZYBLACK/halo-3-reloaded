@@ -33,6 +33,6 @@ extern c_motor_program_definition *g_program_definition[];
 
 // Functions defined in tu/objectslibxbox/motor_programs.cpp that other units call.
 
-e_motor_program mover_default_program(long object_index);
+e_motor_program mover_default_program(long mover_index);
 
 #endif // MOTOR_MOTOR_PROGRAMS_H

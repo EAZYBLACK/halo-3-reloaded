@@ -157,7 +157,7 @@ public:
     __forceinline bool set_string_id_game_engine_setting(e_game_variant_parameter parameter, long value) {
         return set_game_engine_setting(parameter, _text_value_pair_parameter_string_id, value);
     }
-    void copy_from_and_validate(const c_game_variant *source);
+    void copy_from_and_validate(const c_game_variant *other);
     bool is_equal_to(const c_game_variant *other) const;
     void recreate_variant_vtable_for_game_engine_index(e_game_engine_type game_engine_index);
     void set_game_engine_index(e_game_engine_type engine_type);
@@ -167,7 +167,7 @@ public:
 
 protected:
     bool get_game_engine_setting(e_game_variant_parameter parameter, e_text_value_pair_parameter_type parameter_type, long *out_value) const;
-    bool set_game_engine_setting(e_game_variant_parameter parameter, e_text_value_pair_parameter_type parameter_type, long value);
+    bool set_game_engine_setting(e_game_variant_parameter parameter, e_text_value_pair_parameter_type type, long value);
 };
 
 typedef char game_variant_size_check[(sizeof(c_game_variant) == 0x264) ? 1 : -1];
@@ -209,6 +209,6 @@ typedef char game_variant_off_base_variant_flags[(offsetof(c_game_variant, base_
 typedef char game_variant_off_team_scoring_method[(offsetof(c_game_variant, team_scoring_method) == 0x1ae) ? 1 : -1];
 #endif
 
-extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *source);
+extern "C" void game_variant_copy_from_unsafe(c_game_variant *variant, const c_game_variant *other);
 
 #endif // GAME_GAME_VARIANT_H

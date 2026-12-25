@@ -16,13 +16,13 @@ struct s_game_tick_time_samples
     __forceinline bool publishing_flags_empty() const { return flags.is_empty(); }
     __forceinline void reset() { flags.clear(); shell_dt = 0.0f; world_dt = 0.0f; game_dt = 0.0f; elapsed_game_ticks = 0; }
     __forceinline void initialize() { reset(); }
-    __forceinline void accum(const s_game_tick_time_samples *samples)
+    __forceinline void accum(const s_game_tick_time_samples *incremental)
     {
-        flags = samples->flags;
-        shell_dt += samples->shell_dt;
-        world_dt += samples->world_dt;
-        game_dt += samples->game_dt;
-        elapsed_game_ticks = samples->elapsed_game_ticks;
+        flags = incremental->flags;
+        shell_dt += incremental->shell_dt;
+        world_dt += incremental->world_dt;
+        game_dt += incremental->game_dt;
+        elapsed_game_ticks = incremental->elapsed_game_ticks;
     }
 };
 

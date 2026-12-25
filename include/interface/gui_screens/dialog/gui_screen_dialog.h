@@ -25,17 +25,17 @@ enum e_gui_dialog_string_id
 class c_dialog_screen_widget_dialog_items_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_dialog_screen_widget_dialog_items_datasource(long *values, long count) : m_item_name_count(count)
+    __forceinline c_dialog_screen_widget_dialog_items_datasource(long *item_names, long item_name_count) : m_item_name_count(item_name_count)
     {
-        for (long i = 0; i < count; ++i)
-            m_item_names[i] = values[i];
+        for (long i = 0; i < item_name_count; ++i)
+            m_item_names[i] = item_names[i];
     }
     virtual void get_column_names(long *const column_names, long *column_count)
     {
         *column_count = 0;
         column_names[(*column_count)++] = _string_id_name;
     }
-    virtual bool get_string_id_value(long index, long name, long *value);
+    virtual bool get_string_id_value(long element_handle, long value_name, long *value);
 protected:
     virtual long get_current_item_count_internal();
 public:
@@ -65,10 +65,10 @@ public:
     __forceinline long get_dialog_name() { return m_dialog_name; }
     __forceinline void set_dialog_invoker(long dialog_invoker) { m_dialog_invoker = dialog_invoker; }
     __forceinline void set_test_mode(bool test_mode) { m_test_mode = test_mode; }
-    __forceinline void set_dispose_on_success_screen_index(long screen_index) { m_dispose_on_success_screen_index = screen_index; }
+    __forceinline void set_dispose_on_success_screen_index(long dispose_on_success_screen_index) { m_dispose_on_success_screen_index = dispose_on_success_screen_index; }
 
 private:
-    void send_dialog_result(e_controller_index controller, e_gui_dialog_choice choice);
+    void send_dialog_result(e_controller_index controller_index, e_gui_dialog_choice dialog_result);
 
 public:
     long m_dialog_name;                         // March: get_dialog_name / set_dialog_name

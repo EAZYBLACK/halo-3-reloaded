@@ -228,14 +228,14 @@ static __forceinline bool user_interface_session_in_squad_session(s_network_sess
 }
 
 // @address 0x3c74f0 ?user_interface_squad_set_start_mode@@YA_NW4e_network_game_start_mode@@@Z
-bool user_interface_squad_set_start_mode(enum e_network_game_start_mode value)
+bool user_interface_squad_set_start_mode(enum e_network_game_start_mode start_mode)
 {
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
     user_interface_session_in_squad_session(&session);
     result = parameter_request_change(&((c_network_session *)session)->get_session_parameters()->m_parameters.start_mode,
-        (const long *)&value);
+        (const long *)&start_mode);
   }
   return result;
 }
@@ -333,14 +333,14 @@ e_network_join_refuse_reason user_interface_squad_is_joinable(void)
 }
 
 // @address 0x482238 user_interface_remote_squad_is_joinable
-bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *squad)
+bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *game_data)
 {
   bool result = false;
-  if (squad) {
-    short slot_count = squad->game_details.current_private_players + squad->game_details.current_public_players + squad->game_details.open_private_slot_count + squad->game_details.open_public_slot_count;
-    long type = squad->header.executable_type;
-    long build = squad->header.compatible_version;
-    long version = squad->header.executable_version;
+  if (game_data) {
+    short slot_count = game_data->game_details.current_private_players + game_data->game_details.current_public_players + game_data->game_details.open_private_slot_count + game_data->game_details.open_public_slot_count;
+    long type = game_data->header.executable_type;
+    long build = game_data->header.compatible_version;
+    long version = game_data->header.executable_version;
     bool compatible = network_build_is_compatible(type, version, build);
     result = true;
     if (!compatible) {
@@ -349,17 +349,17 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
       long maximum_players = slot_count;
       if (maximum_players > 16)
         maximum_players = 16;
-      if (squad->game_details.player_count >= maximum_players || squad->session_mode != 1 ||
-          (squad->game_details.game_mode == 1 && squad->game_details.game_state != 2)) {
+      if (game_data->game_details.player_count >= maximum_players || game_data->session_mode != 1 ||
+          (game_data->game_details.game_mode == 1 && game_data->game_details.game_state != 2)) {
         result = false;
       } else {
-        long join_mode = squad->game_details.session_privacy_mode;
+        long join_mode = game_data->game_details.session_privacy_mode;
         if (join_mode != 0) {
         if (join_mode == 1) {
           result = false;
-          for (long player_index = 0; player_index < squad->game_details.player_count; player_index++) {
-            unsigned __int64 user_id = squad->game_details.players[player_index].configuration_data.client.xuid;
-            if (squad->game_details.players[player_index].configuration_data.client.is_online_enabled) {
+          for (long player_index = 0; player_index < game_data->game_details.player_count; player_index++) {
+            unsigned __int64 user_id = game_data->game_details.players[player_index].configuration_data.client.xuid;
+            if (game_data->game_details.players[player_index].configuration_data.client.is_online_enabled) {
               for (long controller_index = 0; controller_index < 4; controller_index++) {
                 if (g_online_cached_users[controller_index].signed_in &&
                     online_user_is_friend((e_controller_index)controller_index, user_id)) {
@@ -572,53 +572,53 @@ e_controller_index user_interface_squad_get_controller_index(long player_index)
   return controller_index;
 }
 
-bool user_interface_squad_is_local_player(long player_index)
+bool user_interface_squad_is_local_player(long session_player_index)
 {
   bool result = false;
   long local_peer_index;
   unsigned long player_valid_mask;
   const s_network_session_player *players;
   if (network_squad_session_get_membership(0, &local_peer_index, 0, 0, 0, 0, 0, 0, &player_valid_mask, &players) &&
-      (player_valid_mask & (1 << player_index)) && players[player_index].peer_index == local_peer_index)
+      (player_valid_mask & (1 << session_player_index)) && players[session_player_index].peer_index == local_peer_index)
     result = true;
   return result;
 }
 
-bool user_interface_group_is_local_player(long player_index)
+bool user_interface_group_is_local_player(long session_player_index)
 {
   bool result = false;
   long local_peer_index;
   unsigned long player_valid_mask;
   const s_network_session_player *players;
   if (network_group_session_get_membership(0, &local_peer_index, 0, 0, 0, 0, 0, 0, &player_valid_mask, &players) &&
-      (player_valid_mask & (1 << player_index)) && players[player_index].peer_index == local_peer_index)
+      (player_valid_mask & (1 << session_player_index)) && players[session_player_index].peer_index == local_peer_index)
     result = true;
   return result;
 }
 
 // @address 0x482ff0 user_interface_session_is_local_player
-extern "C" bool user_interface_session_is_local_player(long player_index)
+extern "C" bool user_interface_session_is_local_player(long session_player_index)
 {
   bool result = false;
   c_network_session *session = 0;
   if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
-    if (user_interface_session_membership_player_is_valid(membership, player_index) &&
-        membership->m_local_peer_index == membership->m_shared_network_membership.players[player_index].peer_index)
+    if (user_interface_session_membership_player_is_valid(membership, session_player_index) &&
+        membership->m_local_peer_index == membership->m_shared_network_membership.players[session_player_index].peer_index)
       result = true;
   }
   return result;
 }
 
 // @address 0x483078 user_interface_session_is_silver_or_gold_live
-extern "C" __int64 user_interface_session_is_silver_or_gold_live(long player_index)
+extern "C" __int64 user_interface_session_is_silver_or_gold_live(long session_player_index)
 {
   __int64 result = -1;
   c_network_session *session = 0;
   if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
-    if (user_interface_session_membership_player_is_valid(membership, player_index))
-      result = membership->m_shared_network_membership.peers[membership->m_shared_network_membership.players[player_index].peer_index].party_nonce;
+    if (user_interface_session_membership_player_is_valid(membership, session_player_index))
+      result = membership->m_shared_network_membership.peers[membership->m_shared_network_membership.players[session_player_index].peer_index].party_nonce;
   }
   return result;
 }
@@ -634,43 +634,43 @@ long user_interface_group_get_player_index(const s_player_identifier *identifier
   return result;
 }
 
-bool user_interface_squad_is_player_valid(long player_index)
+bool user_interface_squad_is_player_valid(long session_player_index)
 {
   bool valid = false;
-  if (player_index != -1) {
+  if (session_player_index != -1) {
     unsigned long player_valid_mask = 0;
     if (network_squad_session_get_membership(0, 0, 0, 0, 0, 0, 0, 0, &player_valid_mask, 0)) {
-      bool in_range = player_index >= 0 && player_index < 16;
-      valid = in_range && (player_valid_mask & (1 << player_index)) != 0;
+      bool in_range = session_player_index >= 0 && session_player_index < 16;
+      valid = in_range && (player_valid_mask & (1 << session_player_index)) != 0;
     }
   }
   return valid;
 }
 
-bool user_interface_group_is_player_valid(long player_index)
+bool user_interface_group_is_player_valid(long session_player_index)
 {
   bool valid = false;
   unsigned long player_valid_mask;
-  if (player_index != -1 && network_group_session_get_membership(0, 0, 0, 0, 0, 0, 0, 0, &player_valid_mask, 0)) {
-    bool in_range = player_index >= 0 && player_index < 16;
-    valid = in_range && (player_valid_mask & (1 << player_index)) != 0;
+  if (session_player_index != -1 && network_group_session_get_membership(0, 0, 0, 0, 0, 0, 0, 0, &player_valid_mask, 0)) {
+    bool in_range = session_player_index >= 0 && session_player_index < 16;
+    valid = in_range && (player_valid_mask & (1 << session_player_index)) != 0;
   }
   return valid;
 }
 
 static __forceinline bool user_interface_session_get_membership(
     const c_network_session *session, unsigned long *player_valid_mask, const s_network_session_player **players);
-bool user_interface_session_is_player_valid(long player_index)
+bool user_interface_session_is_player_valid(long session_player_index)
 {
   bool valid = false;
-  if (player_index != -1) {
+  if (session_player_index != -1) {
     c_network_session *session = 0;
     if (user_interface_session_try_and_get_session(&session)) {
       unsigned long player_valid_mask;
       const s_network_session_player *players;
       if (user_interface_session_get_membership(session, &player_valid_mask, &players)) {
-        bool in_range = player_index >= 0 && player_index < 16;
-        valid = in_range && (player_valid_mask & (1 << player_index)) != 0;
+        bool in_range = session_player_index >= 0 && session_player_index < 16;
+        valid = in_range && (player_valid_mask & (1 << session_player_index)) != 0;
       }
     }
   }
@@ -678,34 +678,34 @@ bool user_interface_session_is_player_valid(long player_index)
 }
 
 // @address 0x483578 user_interface_session_get_player_identifier
-extern "C" const s_player_identifier *user_interface_session_get_player_identifier(long player_index)
+extern "C" const s_player_identifier *user_interface_session_get_player_identifier(long session_player_index)
 {
   user_interface_session_identifier_provider provider = network_session_interface_identifier_provider();
   if (provider != user_interface_session_get_player_identifier)
-    return provider(player_index);
+    return provider(session_player_index);
   const s_player_identifier *result = 0;
   c_network_session *session = 0;
-  if (user_interface_session_try_and_get_session(&session) && user_interface_session_is_player_valid(player_index)) {
+  if (user_interface_session_try_and_get_session(&session) && user_interface_session_is_player_valid(session_player_index)) {
     unsigned long player_valid_mask;
     const s_network_session_player *players;
     if (user_interface_session_get_membership(session, &player_valid_mask, &players)) {
-      if (player_valid_mask & (1 << player_index))
-        result = &players[player_index].player_identifier;
+      if (player_valid_mask & (1 << session_player_index))
+        result = &players[session_player_index].player_identifier;
     }
   }
   return result;
 }
 
-const s_player_identifier *user_interface_squad_get_player_identifier(long player_index)
+const s_player_identifier *user_interface_squad_get_player_identifier(long session_player_index)
 {
   const s_player_identifier *result = 0;
   unsigned long player_valid_mask;
   const s_network_session_player *players;
-  if (user_interface_squad_is_player_valid(player_index) &&
+  if (user_interface_squad_is_player_valid(session_player_index) &&
       network_squad_session_get_membership(0, 0, 0, 0, 0, 0, 0, 0, &player_valid_mask, &players) &&
-      ((1 << player_index) & player_valid_mask))
+      ((1 << session_player_index) & player_valid_mask))
   {
-    result = &players[player_index].player_identifier;
+    result = &players[session_player_index].player_identifier;
   }
   return result;
 }
@@ -733,19 +733,19 @@ static __forceinline unsigned __int64 user_interface_session_membership_get_usab
   return xuid;
 }
 // @address 0x483770 user_interface_session_get_usable_player_xuid
-extern "C" unsigned __int64 user_interface_session_get_usable_player_xuid(long player_index)
+extern "C" unsigned __int64 user_interface_session_get_usable_player_xuid(long session_player_index)
 {
   unsigned __int64 result = 0;
   c_network_session *session = 0;
   if (user_interface_session_try_and_get_session(&session)) {
     const c_network_session_membership *membership = session->get_session_membership();
-    if (user_interface_session_membership_player_is_valid(membership, player_index))
-      result = user_interface_session_membership_get_usable_player_xuid(membership, player_index);
+    if (user_interface_session_membership_player_is_valid(membership, session_player_index))
+      result = user_interface_session_membership_get_usable_player_xuid(membership, session_player_index);
   }
   return result;
 }
 
-const s_player_configuration *user_interface_squad_get_player_data(long player_index)
+const s_player_configuration *user_interface_squad_get_player_data(long session_player_index)
 {
   const s_player_configuration *result = 0;
   unsigned long player_valid_mask;
@@ -759,15 +759,15 @@ const s_player_configuration *user_interface_squad_get_player_data(long player_i
         0,
         0,
         &player_valid_mask,
-        &players) && (player_valid_mask & (1 << player_index)))
-    result = &players[player_index].player_data;
+        &players) && (player_valid_mask & (1 << session_player_index)))
+    result = &players[session_player_index].player_data;
   return result;
 }
 
 static __forceinline bool user_interface_session_peer_visible(const c_network_session_membership *membership,
     long peer_index)
 {
-  long state = membership->m_shared_network_membership.peers[peer_index].connection_state;
+  long state = membership->m_shared_network_membership.peers[peer_index].peer_connection_state;
   return state == 8 || state == 1;
 }
 static __forceinline bool user_interface_session_get_membership(
@@ -987,16 +987,16 @@ extern "C" bool user_interface_interactive_session_is_squad(void)
 }
 
 // @address 0x484af8 user_interface_session_set_name
-bool user_interface_session_set_name(const wchar_t *name, const wchar_t *session_name)
+bool user_interface_session_set_name(const wchar_t *player_name, const wchar_t *squad_name)
 {
   if (network_globals.initialized) {
     wchar_t machine_name[16];
-    if (name)
-      ustrnzcpy_inline(machine_name, name, 16);
+    if (player_name)
+      ustrnzcpy_inline(machine_name, player_name, 16);
     else
       usnzprintf(machine_name, 16, L"%S", "");
     wchar_t display_name[32];
-    ustrnzcpy_inline(display_name, session_name, 32);
+    ustrnzcpy_inline(display_name, squad_name, 32);
     network_session_interface_set_player_and_session_names(machine_name, display_name);
     return true;
   }
@@ -1016,8 +1016,8 @@ bool user_interface_group_try_and_get_session(s_network_session **session)
 }
 
 // @address 0x483ac0 ?user_interface_get_session_game_start_status@@YA?AW4e_session_game_start_status@@PAW4e_session_game_start_error@@PAK@Z
-enum e_session_game_start_status user_interface_get_session_game_start_status(enum e_session_game_start_error * _sym_p0,
-        unsigned long * players_out)
+enum e_session_game_start_status user_interface_get_session_game_start_status(enum e_session_game_start_error * out_error,
+        unsigned long * out_player_error_mask)
 {
     long status = 0;
     long error = 0;
@@ -1040,10 +1040,10 @@ enum e_session_game_start_status user_interface_get_session_game_start_status(en
                 status = 2;
         }
     }
-    if (((long *)_sym_p0))
-        *((long *)_sym_p0) = error;
-    if (players_out)
-        *players_out = players;
+    if (((long *)out_error))
+        *((long *)out_error) = error;
+    if (out_player_error_mask)
+        *out_player_error_mask = players;
     return (e_session_game_start_status)status;
 }
 
@@ -1059,25 +1059,25 @@ bool user_interface_squad_set_map(e_campaign_id campaign_id, e_map_id map_id)
 }
 
 // @address 0x483e68 ?user_interface_session_parameters_are_valid_for_ui_game_mode@@YA_NPBVc_network_session_parameters@@@Z
-bool user_interface_session_parameters_are_valid_for_ui_game_mode(class c_network_session_parameters const * parameters)
+bool user_interface_session_parameters_are_valid_for_ui_game_mode(class c_network_session_parameters const * session_parameters)
 {
   bool valid = false;
-  switch (*parameters->m_parameters.ui_game_mode.get())
+  switch (*session_parameters->m_parameters.ui_game_mode.get())
   {
   case _gui_game_mode_campaign:
-    valid = parameters->parameters_valid(0x7ff80);
+    valid = session_parameters->parameters_valid(0x7ff80);
     break;
   case _gui_game_mode_matchmaking:
-    valid = parameters->parameters_valid(0xbfffc000000ui64);
+    valid = session_parameters->parameters_valid(0xbfffc000000ui64);
     break;
   case _gui_game_mode_multiplayer:
-    valid = parameters->parameters_valid(0x182780);
+    valid = session_parameters->parameters_valid(0x182780);
     break;
   case _gui_game_mode_theater:
-    valid = parameters->parameters_valid(0x600080);
+    valid = session_parameters->parameters_valid(0x600080);
     break;
   case _gui_game_mode_mapeditor:
-    valid = parameters->parameters_valid(0x182780);
+    valid = session_parameters->parameters_valid(0x182780);
     break;
   }
   return valid;
@@ -1127,7 +1127,7 @@ static __forceinline long user_interface_session_controller_user_index(e_control
 }
 
 bool user_interface_squad_start_countdown_timer(e_controller_index controller_index, long countdown_timer,
-    long minimum_timer)
+    long accelerate_countdown_timer)
 {
   long game_start_error;
   long game_start_status = ((long)::user_interface_get_session_game_start_status((e_session_game_start_error *)&game_start_error,
@@ -1144,7 +1144,7 @@ bool user_interface_squad_start_countdown_timer(e_controller_index controller_in
     }
     else if (game_start_status == 6) {
       long current_timer = maximum(user_interface_squad_get_countdown_timer(), 0L);
-      if (current_timer > minimum_timer) {
+      if (current_timer > accelerate_countdown_timer) {
         if (network_squad_session_set_countdown_timer(true, current_timer - 1,
             _network_game_countdown_delayed_reason_none, user_index))
           result = true;
@@ -1239,10 +1239,10 @@ long user_interface_session_get_player_index(struct s_player_identifier const * 
 
 // @address 0x48fdc0 ?user_interface_set_desired_multiplayer_mode@@YAXW4e_network_session_class@@@Z
 
-static __forceinline long user_interface_controller_get_next_controller(long controller)
+static __forceinline long user_interface_controller_get_next_controller(long controller_index)
 {
   long next;
-  switch (controller)
+  switch (controller_index)
   {
   case _controller_none: next = _controller0; break;
   case _controller0: next = _controller1; break;
@@ -1285,7 +1285,7 @@ extern "C" int user_interface_create_new_squad(int session_class)
   return result;
 }
 
-void user_interface_set_desired_multiplayer_mode(e_network_session_class session_class)
+void user_interface_set_desired_multiplayer_mode(e_network_session_class desired_mode)
 {
   for (long controller = user_interface_controller_get_next_controller(-1);
        controller != -1;
@@ -1299,7 +1299,7 @@ void user_interface_set_desired_multiplayer_mode(e_network_session_class session
     }
   }
 
-  if (session_class == _network_session_class_offline)
+  if (desired_mode == _network_session_class_offline)
   {
     ::user_interface_squad_set_start_mode(_network_game_start_mode_custom_game);
     if (::network_life_cycle_squad_local_peer_is_leader())
@@ -1313,22 +1313,22 @@ void user_interface_set_desired_multiplayer_mode(e_network_session_class session
       }
     }
   }
-  else if (session_class == _network_session_class_system_link)
+  else if (desired_mode == _network_session_class_system_link)
   {
     ::user_interface_squad_set_start_mode(_network_game_start_mode_custom_game);
   }
-  else if (session_class == _network_session_class_xbox_live)
+  else if (desired_mode == _network_session_class_xbox_live)
   {
     ::user_interface_squad_set_start_mode(_network_game_start_mode_matchmaking);
   }
-  else if (session_class == k_network_session_class_count)
+  else if (desired_mode == k_network_session_class_count)
   {
     ::user_interface_squad_set_start_mode(_network_game_start_mode_film);
   }
 }
 
 // @address 0x50d1c0 parse_xml_lobby_film_party_leader_requirement
-bool parse_xml_lobby_film_party_leader_requirement(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_film_party_leader_requirement(void *context, wchar_t *buffer, long buffer_length)
 {
   bool success = false;
   if (user_interface_squad_exists()) {
@@ -1336,7 +1336,7 @@ bool parse_xml_lobby_film_party_leader_requirement(void *context, wchar_t *outpu
     if (player_index != -1) {
       const s_player_configuration *player_data = user_interface_squad_get_player_data(player_index);
       if (player_data) {
-        ustrnzcpy(output, player_data->host.name, capacity);
+        ustrnzcpy(buffer, player_data->host.name, buffer_length);
         success = true;
       }
     }
@@ -1346,13 +1346,13 @@ bool parse_xml_lobby_film_party_leader_requirement(void *context, wchar_t *outpu
 
 // @address 0x4a83d0 player_xuid_get
 
-extern "C" unsigned __int64 player_xuid_get(const s_player_identifier *identifier)
+extern "C" unsigned __int64 player_xuid_get(const s_player_identifier *target_player_id)
 {
   c_network_session *session = 0;
   unsigned __int64 result = 0;
   long player_index;
   if (user_interface_session_try_and_get_session(&session)) {
-    player_index = ::user_interface_session_get_player_index(identifier, session);
+    player_index = ::user_interface_session_get_player_index(target_player_id, session);
     if (player_index != -1)
       result = user_interface_session_get_usable_player_xuid(player_index);
   }
@@ -1363,7 +1363,7 @@ extern "C" unsigned __int64 player_xuid_get(const s_player_identifier *identifie
     c_data_iterator<player_datum> players;
     players.begin(tls_player_data());
     while (players.next()) {
-      if (player_identifier_compare(&players.get_datum()->player_identifier, identifier)) {
+      if (player_identifier_compare(&players.get_datum()->player_identifier, target_player_id)) {
         result = players.get_datum()->configuration.client.xuid;
         break;
       }
@@ -1373,10 +1373,10 @@ extern "C" unsigned __int64 player_xuid_get(const s_player_identifier *identifie
 }
 
 // @address 0x483e18 user_interface_squad_set_multiplayer_map
-extern "C" unsigned char user_interface_squad_set_multiplayer_map(const c_map_variant *request)
+extern "C" unsigned char user_interface_squad_set_multiplayer_map(const c_map_variant *variant)
 {
-  bool enabled = network_squad_session_get_session_class() == _network_session_class_xbox_live && !request->m_built_in;
-  return user_interface_squad_set_multiplayer_map_internal(request, enabled);
+  bool enabled = network_squad_session_get_session_class() == _network_session_class_xbox_live && !variant->m_built_in;
+  return user_interface_squad_set_multiplayer_map_internal(variant, enabled);
 }
 
 static __forceinline bool user_interface_session_global_string(long id, c_static_wchar_string<1024> *text)
@@ -1433,9 +1433,9 @@ extern "C" void user_interface_session_string_verify_update()
     {
       const c_static_wchar_string<16> *name = &task_slot.name;
       const c_static_wchar_string<128> *description = &task_slot.description;
-      if ((name->length() && wcsncmp(name->m_string, task->m_strings[0], 16)) ||
+      if ((name->length() && wcsncmp(name->m_string, task->m_strings_to_verify[0], 16)) ||
           (static_cast<long>(content_item_get_string_length(reinterpret_cast<const unsigned short *>(description->m_string))) &&
-           wcsncmp(description->m_string, task->m_strings[1], 128)))
+           wcsncmp(description->m_string, task->m_strings_to_verify[1], 128)))
       {
         task_slot.state = 1;
       }
@@ -1569,7 +1569,7 @@ extern "C" void user_interface_session_string_verify_update()
 }
 
 // @address 0x484048 user_interface_squad_set_game_variant_internal
-extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_variant *source, bool enabled)
+extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_variant *source, bool needs_verification)
 {
   bool result;
   if (source)
@@ -1577,7 +1577,7 @@ extern "C" bool user_interface_squad_set_game_variant_internal(const c_game_vari
     c_game_variant variant;
     result = true;
     variant.copy_from_and_validate(source);
-    if (enabled)
+    if (needs_verification)
     {
       if (online_is_connected_to_live())
       {
@@ -1627,14 +1627,14 @@ extern "C" bool user_interface_squad_set_game_variant(const c_game_variant *vari
   return user_interface_squad_set_game_variant_internal(variant, enabled);
 }
 // @address 0x483c40 user_interface_squad_set_multiplayer_map_internal
-extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const c_map_variant *source, bool enabled)
+extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const c_map_variant *source, bool needs_verification)
 {
   char utf8_description[128];
   char scenario_path[256];
   bool ready = true;
   c_map_variant variant;
   source->save_to(&variant);
-  if (enabled)
+  if (needs_verification)
   {
     ready = false;
     if (online_is_connected_to_live())
@@ -1682,23 +1682,23 @@ extern "C" unsigned char user_interface_squad_set_multiplayer_map_internal(const
 }
 
 // @address 0x484288 user_interface_squad_set_film_internal
-extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_description *source, bool enabled)
+extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_description *description, bool needs_verification)
 {
   bool result = false;
   bool valid = true;
-  if (source->category != 0)
+  if (description->category != 0)
   {
-    if (source->category == 6)
+    if (description->category == 6)
       valid = false;
-    else if (source->controller_index != -1)
-      valid = saved_film_manager_film_valid(source->controller_index, source->film_path);
+    else if (description->controller_index != -1)
+      valid = saved_film_manager_film_valid(description->controller_index, description->film_path);
   }
   s_saved_film_description film;
   if (valid)
   {
     result = true;
-    film = *source;
-    if (enabled)
+    film = *description;
+    if (needs_verification)
     {
       result = false;
       if (online_is_connected_to_live())
@@ -1706,7 +1706,7 @@ extern "C" bool user_interface_squad_set_film_internal(const s_saved_film_descri
         c_static_wchar_string<1024> name;
         if (user_interface_session_global_string(0x10314, &name))
         {
-          g_ui_session_globals.tasks[2].name.set(source->film_name);
+          g_ui_session_globals.tasks[2].name.set(description->film_name);
           g_ui_session_globals.tasks[2].description.set(L"");
           memset(film.film_name, 0, sizeof(film.film_name));
           ustrnzcpy(film.film_name, name.m_string, 128);
@@ -1744,14 +1744,14 @@ bool (c_network_session::*user_interface_session_leaving_session_ref())(void) co
 }
 
 // @address 0x4823f8 ?user_interface_remote_squad_contains_local_peer@@YA_NPBUs_network_squad_status_data@@@Z
-bool user_interface_remote_squad_contains_local_peer(const s_network_squad_status_data *squad)
+bool user_interface_remote_squad_contains_local_peer(const s_network_squad_status_data *game_data)
 {
     bool result = false;
-    if (squad)
+    if (game_data)
     {
-        for (long player_index = 0; player_index < squad->game_details.player_count && !result; player_index++)
+        for (long player_index = 0; player_index < game_data->game_details.player_count && !result; player_index++)
         {
-            const s_player_information *player = &squad->game_details.players[player_index];
+            const s_player_information *player = &game_data->game_details.players[player_index];
             for (e_controller_index index = first_controller(); index != _controller_none && !result;
                 index = next_controller(index))
             {

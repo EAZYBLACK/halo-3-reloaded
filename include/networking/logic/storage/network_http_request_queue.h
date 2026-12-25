@@ -3,7 +3,7 @@
 
 // Functions defined in tu/networkinglibxbox/network_http_request_queue.cpp.
 
-extern "C" void make_url(const char *in, char *out_url);
+extern "C" void make_url(const char *url, char *out_url);
 
 #include <string.h>
 #include "memory/static_arrays.h"
@@ -133,7 +133,7 @@ typedef char http_request_item_layout_check[(sizeof(void *) != 4 || sizeof(c_net
 
 class c_network_http_request_queue {
 public:
-    static __forceinline c_network_http_request_queue *get(e_network_http_request_queue_type type);
+    static __forceinline c_network_http_request_queue *get(e_network_http_request_queue_type queue_type);
     c_network_http_request_queue(e_network_http_request_queue_type queue_type);
     void cancel_request(long request_cookie);
     long start_request(e_online_lsp_service_type service_type, const c_network_http_request_description *request_description);
@@ -165,9 +165,9 @@ private:
 
 extern c_network_http_request_queue g_network_http_request_queues[k_network_http_request_queue_type_count];
 
-__forceinline c_network_http_request_queue *c_network_http_request_queue::get(e_network_http_request_queue_type type)
+__forceinline c_network_http_request_queue *c_network_http_request_queue::get(e_network_http_request_queue_type queue_type)
 {
-    return &g_network_http_request_queues[type];
+    return &g_network_http_request_queues[queue_type];
 }
 
 typedef char network_http_request_queue_size_check[(sizeof(void *) != 4 || ((sizeof(c_network_http_request_queue) == 0xf858) )) ? 1 : -1];

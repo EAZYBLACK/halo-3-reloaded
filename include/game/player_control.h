@@ -5,13 +5,13 @@
 
 struct player_action;
 
-float player_control_get_target_autoaim_level(long player_index);
-short player_control_get_zoom_level(long player_index);
-void __tls_set_g_player_control_globals_deterministic_allocator(void *allocator);
-void __tls_set_g_player_control_globals_allocator(void *allocator);
-void player_control_set_external_action(long player_index, const player_action *action);
+float player_control_get_target_autoaim_level(long output_user_index);
+short player_control_get_zoom_level(long output_user_index);
+void __tls_set_g_player_control_globals_deterministic_allocator(void *new_address);
+void __tls_set_g_player_control_globals_allocator(void *new_address);
+void player_control_set_external_action(long output_user_index, const player_action *action);
 void player_control_update(float world_seconds_elapsed, float game_seconds_elapsed);
-void player_control_modify_desired_angles(long user_index, float yaw_delta, float pitch_delta, float frame_time, float unused);
+void player_control_modify_desired_angles(long user_index, float delta_yaw, float delta_pitch, float world_seconds_elapsed, float game_seconds_elapsed);
 
 struct s_player_control_state;
 
@@ -19,15 +19,15 @@ extern "C" bool player_control_can_use_debug_controls(void);
 extern "C" bool player_control_get_machinima_camera_use_old_controls(void);
 extern "C" void player_control_input_set_unit_index(long input_user_index, long unit_index);
 extern "C" float player_control_get_look_pitch(void);
-extern "C" void player_control_scale_all_input(float value, float duration);
-extern "C" void player_control_lock_gaze(long player_index, long point_reference, float angle);
+extern "C" void player_control_scale_all_input(float target_scale, float transition_seconds);
+extern "C" void player_control_lock_gaze(long input_user_index, long point_ref, float max_velocity);
 extern "C" void player_control_copy_state_from_unit(long unit_index, s_player_control_state *action);
-extern "C" void player_control_propagate_output(long user_index);
+extern "C" void player_control_propagate_output(long input_user_index);
 float evaluate_piecewise_linear_function(short sample_count, float samples[], float input);
 extern "C" void player_control_state_clear(s_player_control_state *action);
 extern "C" void player_control_register_globals_tls_callback(void);
 extern "C" void player_control_register_deterministic_tls_callback(void);
-extern "C" void player_control_update_player(long player_index, long input_user_index, long controller_index,
+extern "C" void player_control_update_player(long player_index, long input_user_index, long input_controller_index,
 	float world_seconds_elapsed, float game_seconds_elapsed);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>

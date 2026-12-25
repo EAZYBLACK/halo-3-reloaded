@@ -11,7 +11,7 @@ extern "C" { void scenario_tags_unload(void); }
 extern "C" { int scenario_resources_unload_active_zone_set(void); }
 extern "C" void cache_file_tag_resource_runtime_manager_dispose_from_old_map(c_cache_file_tag_resource_runtime_manager *manager);
 extern "C" { bool content_catalogue_open_dlc(const char *path, bool validate); }
-extern "C" { void cache_file_tag_resource_runtime_manager_set_zone_state(void *manager, long scenario_index, long zone_data, void *state); }
+extern "C" { void cache_file_tag_resource_runtime_manager_set_zone_state(void *manager, long scenario_index, long zone_data, void *new_zone_state); }
 extern "C" { bool render_is_loading_complete(long controller_count); }
 void user_interface_set_last_campaign_level(e_campaign_id campaign_id, e_map_id map_id);
 extern "C" { void main_reset_global_requests(long); }

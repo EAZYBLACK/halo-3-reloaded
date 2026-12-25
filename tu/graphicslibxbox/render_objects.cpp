@@ -228,12 +228,12 @@ struct s_render_object_info;
 // 0x1643b8
 
 // @address 0x1744c8 object_get_render_model_instance_bitfield_visible
-extern "C" bool object_get_render_model_instance_bitfield_visible(long object_index, void **out_address)
+extern "C" bool object_get_render_model_instance_bitfield_visible(long object_index, void **instance_bitfield)
 {
   object_datum *object = object_get(object_index);
   if ((bool)(_rotl(object->flags, 21) & 1)) {
     short *block_offset = &object->region_information_offset;
-    *out_address = (char *)object + (block_offset[-1] + *block_offset) - 8;
+    *instance_bitfield = (char *)object + (block_offset[-1] + *block_offset) - 8;
     return true;
   }
   return false;
@@ -273,16 +273,16 @@ static __forceinline structure_bsp *render_objects_bsp_get(long bsp_index)
 }
 
 // @address 0x175590 structure_distance_to_closest_portal
-extern "C" float structure_distance_to_closest_portal(const real_point3d *point, s_cluster_reference reference)
+extern "C" float structure_distance_to_closest_portal(const real_point3d *position, s_cluster_reference cluster_reference)
 {
   float result = 3.4028234663852886e+38f;
   structure_bsp *bsp = (structure_bsp *)tag_get(0, 
-      ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[reference.bsp_index].structure_bsp.index);
-  structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[reference.cluster_index];
+      ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[cluster_reference.bsp_index].structure_bsp.index);
+  structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[cluster_reference.cluster_index];
   for (long portal_index = 0; portal_index < cluster->portal_indices.count; portal_index++) {
     short portal = (short)((unsigned short *)cluster->portal_indices.address)[portal_index];
     float distance = structure_distance_to_portal((const structure_bsp *)bsp,
-        (const cluster_portal *)((char *)bsp->cluster_portals.address + portal * 40), point);
+        (const cluster_portal *)((char *)bsp->cluster_portals.address + portal * 40), position);
     if (!(result < distance))
       result = distance;
   }
@@ -290,29 +290,29 @@ extern "C" float structure_distance_to_closest_portal(const real_point3d *point,
 }
 
 // @address 0x1753c0 structure_find_closest_cluster_distance_by_seams
-extern "C" float structure_find_closest_cluster_distance_by_seams(s_cluster_reference source, const real_point3d *point,
-                              long *cluster_indices, s_cluster_reference reference)
+extern "C" float structure_find_closest_cluster_distance_by_seams(s_cluster_reference starting_cluster_reference, const real_point3d *position,
+                              long *equivalency_classes, s_cluster_reference cluster_reference)
 {
   float result;
-  if (source.bsp_index == reference.bsp_index && source.cluster_index == reference.cluster_index) {
+  if (starting_cluster_reference.bsp_index == cluster_reference.bsp_index && starting_cluster_reference.cluster_index == cluster_reference.cluster_index) {
     result = 0.0f;
   } else {
-    result = structure_distance_to_closest_portal(point, reference);
+    result = structure_distance_to_closest_portal(position, cluster_reference);
   }
-  long packed_reference = (reference.bsp_index << 8) + reference.cluster_index;
-  render_objects_cluster_mark(reference);
-  structure_bsp *bsp = render_objects_bsp_get(reference.bsp_index);
-  structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[reference.cluster_index];
+  long packed_reference = (cluster_reference.bsp_index << 8) + cluster_reference.cluster_index;
+  render_objects_cluster_mark(cluster_reference);
+  structure_bsp *bsp = render_objects_bsp_get(cluster_reference.bsp_index);
+  structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[cluster_reference.cluster_index];
   if (cluster->seam_indices.count > 0) {
     s_cluster_stack connected;
     connected.m_count = 0;
-    if (structure_seams_connected_cluster_references_get(global_scenario_index, reference, false, &connected)) {
+    if (structure_seams_connected_cluster_references_get(global_scenario_index, cluster_reference, false, &connected)) {
       for (long i = 0; i < connected.m_count; i++) {
         s_cluster_reference adjacent = connected.m_elements[i];
         if (render_objects_cluster_unmarked(adjacent)) {
           long adjacent_packed = (adjacent.bsp_index << 8) + adjacent.cluster_index;
-          cluster_indices[adjacent_packed] = cluster_indices[packed_reference];
-          float distance = structure_find_closest_cluster_distance_by_seams(source, point, cluster_indices, adjacent);
+          equivalency_classes[adjacent_packed] = equivalency_classes[packed_reference];
+          float distance = structure_find_closest_cluster_distance_by_seams(starting_cluster_reference, position, equivalency_classes, adjacent);
           if (distance < result)
             result = distance;
         }
@@ -328,9 +328,9 @@ static __forceinline long render_objects_cluster_reference_index(s_cluster_refer
 }
 
 // @address 0x175288 structure_compute_cluster_distances
-extern "C" void structure_compute_cluster_distances(s_cluster_reference source, const real_point3d *point,
-                             long count, const s_cluster_reference *references,
-                             float *distances)
+extern "C" void structure_compute_cluster_distances(s_cluster_reference starting_cluster_reference, const real_point3d *position,
+                             long cluster_count, const s_cluster_reference *cluster_references,
+                             float *out_cluster_distances)
 {
   int current_thread = render_objects_thread_index();
   s_structure_globals *globals_end = thread_structure_globals + current_thread;
@@ -338,26 +338,26 @@ extern "C" void structure_compute_cluster_distances(s_cluster_reference source, 
   globals->cluster_marker++;
   globals->cluster_marker_initialized = true;
   long cluster_indices[4096];
-  for (long i = 0; i < count; i++) {
-    s_cluster_reference reference = references[i];
+  for (long i = 0; i < cluster_count; i++) {
+    s_cluster_reference reference = cluster_references[i];
     if (globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker) {
-      cluster_indices[render_objects_cluster_reference_index(references[i])] = i;
-      distances[i] = structure_find_closest_cluster_distance_by_seams(source, point, cluster_indices, reference);
+      cluster_indices[render_objects_cluster_reference_index(cluster_references[i])] = i;
+      out_cluster_distances[i] = structure_find_closest_cluster_distance_by_seams(starting_cluster_reference, position, cluster_indices, reference);
     } else {
-      distances[i] = distances[cluster_indices[render_objects_cluster_reference_index(references[i])]];
+      out_cluster_distances[i] = out_cluster_distances[cluster_indices[render_objects_cluster_reference_index(cluster_references[i])]];
     }
   }
   globals_end[-1].cluster_marker_initialized = false;
 }
 
 // @address 0x1758d0 ?get_atmosphere_setting@c_atmosphere_fog_interface@@SAPAUc_atmosphere_setting@@Us_cluster_reference@@PAPBD@Z
-c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_cluster_reference reference, const char **out_name)
+c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_cluster_reference starting_cluster_reference, const char **atmosphere_name)
 {
   c_atmosphere_setting *result = 0;
-  if (out_name != 0)
-    *out_name = 0;
+  if (atmosphere_name != 0)
+    *atmosphere_name = 0;
   if (g_rasterizer_game_states->atmosphere_fog_enabled != 0) {
-    long bsp_index = reference.bsp_index;
+    long bsp_index = starting_cluster_reference.bsp_index;
     if (bsp_index != -1 && render_objects_bsp_is_active(bsp_index)) {
       ::scenario *scenario = (::scenario *)global_scenario;
       if (scenario->global_atmosphere_settings.index != -1) {
@@ -366,7 +366,7 @@ c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_clust
         if (element_tag != 0) {
           structure_bsp *bsp_tag =
               (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index);
-          signed char element_index = ((structure_cluster *)bsp_tag->clusters.address)[reference.cluster_index].atmosphere_palette_index;
+          signed char element_index = ((structure_cluster *)bsp_tag->clusters.address)[starting_cluster_reference.cluster_index].atmosphere_palette_index;
           if (element_index != -1) {
             unsigned short element =
                 ((structure_atmosphere_palette_entry *)bsp_tag->atmosphere_palette.address)[element_index].atmosphere_setting_index;
@@ -374,8 +374,8 @@ c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_clust
               result = &((c_atmosphere_setting *)element_tag->atmosphere_settings.address)[element];
           } else if (element_tag->atmosphere_settings.count > 0) {
             result = (c_atmosphere_setting *)element_tag->atmosphere_settings.address;
-            if (out_name != 0)
-              *out_name = "global_default";
+            if (atmosphere_name != 0)
+              *atmosphere_name = "global_default";
           }
         }
       }
@@ -404,7 +404,7 @@ static __forceinline bool render_objects_cluster_references_equal(s_cluster_refe
 }
 
 // @address 0x175000 atmosphere_fog_interface_compute_cluster_weights
-extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference cluster_reference, const real_point3d *point)
+extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference starting_cluster_reference, const real_point3d *eye_point)
 {
   if (g_rasterizer_game_states->atmosphere_fog_enabled == 0)
     return;
@@ -417,7 +417,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
   if (game_globals->options.game_mode == 2 && scenario->atmosphere_palette.count <= 1) {
     render_objects_clear_element_weights(element_tag);
     const char *name;
-    c_atmosphere_setting *element = c_atmosphere_fog_interface::get_atmosphere_setting(cluster_reference, &name);
+    c_atmosphere_setting *element = c_atmosphere_fog_interface::get_atmosphere_setting(starting_cluster_reference, &name);
     if (element != 0) {
       element->weight = 1.0f;
       element->effect_weight = 1.0f;
@@ -431,8 +431,8 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
   float radius = falloff_distance * 3.0f;
   s_cluster_reference cluster_references[100];
   float distances[100];
-  long cluster_count = structure_clusters_in_sphere(cluster_reference, point, radius < 20.0f ? 20.0f : radius, 100, cluster_references, 0);
-  structure_compute_cluster_distances(cluster_reference, point, cluster_count, cluster_references, distances);
+  long cluster_count = structure_clusters_in_sphere(starting_cluster_reference, eye_point, radius < 20.0f ? 20.0f : radius, 100, cluster_references, 0);
+  structure_compute_cluster_distances(starting_cluster_reference, eye_point, cluster_count, cluster_references, distances);
 
   float total_weight = 0.0f;
   for (long i = 0; i < cluster_count; i++)
@@ -446,7 +446,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
       float weight = render_objects_compute_falloff_weight(distances[i], falloff_start, falloff_exponent, falloff_distance) / total_weight;
       render_objects_element_add_weight(&element->weight, weight);
       if (element_tag->flags & 1) {
-        if (render_objects_cluster_references_equal(cluster_references[i], cluster_reference))
+        if (render_objects_cluster_references_equal(cluster_references[i], starting_cluster_reference))
           element->effect_weight = 1.0f;
       } else {
         render_objects_element_add_weight(&element->effect_weight, weight);
@@ -520,9 +520,9 @@ long c_object_renderer::add_context_mesh_part(s_object_render_context *render_co
 // @address 0x8e68aa g_render_static_lighting_active
 
 // 0x468ef0 natural source
-void __tls_set_g_render_object_globals_allocator(void *globals)
+void __tls_set_g_render_object_globals_allocator(void *new_address)
 {
-  g_render_object_globals = (s_render_object_globals *)globals;
+  g_render_object_globals = (s_render_object_globals *)new_address;
 }
 
 static __forceinline long render_objects_add_object_render_context()
@@ -551,13 +551,13 @@ long c_object_renderer::add_object_render_context(void)
 }
 
 // @address 0x180a90 ?render_object_contexts@c_object_renderer@@SAXW4e_entry_point@@J@Z
-void c_object_renderer::render_object_contexts(e_entry_point entry_point, long p1)
+void c_object_renderer::render_object_contexts(e_entry_point entry_point, long mesh_part_mask)
 {
   s_render_object_globals *globals = g_render_object_globals;
   long index = globals->object_render_context_starting_index[globals->marker_index];
   if (index < globals->object_render_context_count) {
     do {
-      render_object_context(index, entry_point, p1, false);
+      render_object_context(index, entry_point, mesh_part_mask, false);
       index++;
     } while (index < globals->object_render_context_count);
   }
@@ -609,7 +609,7 @@ static __forceinline s_visible_object_hierarchy *render_objects_visible_hierarch
 }
 
 // @address 0x173968 ?submit_visibility@c_object_renderer@@SAXJ@Z
-void c_object_renderer::submit_visibility(long render)
+void c_object_renderer::submit_visibility(long submit_visibility_flags)
 {
   long index;
   c_simple_list<s_visible_object_hierarchy, 768> *hierarchies = &c_visible_items::m_items.root_objects;
@@ -618,7 +618,7 @@ void c_object_renderer::submit_visibility(long render)
     if ((hierarchy->flags & 8) != 0) {
       if (hierarchy->visibility_object_index_count != 0) {
         submit_object_hierarchy(hierarchy->first_visibility_object_index, hierarchy->visibility_object_index_count, hierarchy->lod_transparency_word,
-            hierarchy->flags & 3, render);
+            hierarchy->flags & 3, submit_visibility_flags);
       }
     }
   }
@@ -632,9 +632,9 @@ void c_object_renderer::pop_marker(void)
   globals->total_context_mesh_part_count = globals->context_mesh_part_starting_index[globals->marker_index + 1];
 }
 
-void __tls_set_g_observer_gamestate_globals_allocator(void *allocator)
+void __tls_set_g_observer_gamestate_globals_allocator(void *new_address)
 {
-    g_observer_gamestate_globals = allocator;
+    g_observer_gamestate_globals = new_address;
 }
 
 const float k_render_objects_pow_one = 1.0f;
@@ -659,9 +659,9 @@ extern "C" float render_objects_compute_falloff_weight(float p0, float p1, float
 }
 
 // @address 0x45dc88 ?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z
-void __tls_set_g_rasterizer_game_states_allocator(void *value)
+void __tls_set_g_rasterizer_game_states_allocator(void *new_address)
 {
-    g_rasterizer_game_states = (s_rasterizer_game_states *)value;
+    g_rasterizer_game_states = (s_rasterizer_game_states *)new_address;
 }
 
 // @address 0x45e738 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -769,7 +769,7 @@ void c_object_renderer::render_unattached_widgets(e_entry_point entry_point)
 
 
 // @address 0x1808f8 ?render_albedo@c_object_renderer@@SAXJ@Z
-void c_object_renderer::render_albedo(long p1)
+void c_object_renderer::render_albedo(long mesh_part_flags)
 {
   c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
   if ((unsigned int)use_command_buffers != 0) {
@@ -783,7 +783,7 @@ void c_object_renderer::render_albedo(long p1)
   D3DDevice_SetRenderState_ColorWriteEnable(g_rasterizer_device, 15);
   D3DDevice_SetRenderState_ColorWriteEnable1(g_rasterizer_device, 15);
   g_render_method_submit_cached_state_enabled = g_disable_render_state_cache_optimization == 0;
-  c_object_renderer::render_object_contexts(_entry_point_albedo, p1);
+  c_object_renderer::render_object_contexts(_entry_point_albedo, mesh_part_flags);
   render_method_submit_reset_cached_state();
   c_object_renderer::render_object_widgets(_entry_point_albedo);
   c_object_renderer::render_unattached_widgets(_entry_point_albedo);
@@ -798,7 +798,7 @@ static __forceinline void render_objects_first_person_matrix_from_point_and_quat
 }
 
 // @address 0x480e00 ?first_person_get_markers_by_string_id@@YAFJJPAUobject_marker@@J@Z
-short first_person_get_markers_by_string_id(long user_index, long marker_name, object_marker *markers, long maximum_marker_count)
+short first_person_get_markers_by_string_id(long user_index, long marker_name, object_marker *markers, long max_marker_count)
 {
     long count = 0;
     s_render_object_first_person_globals *globals = &render_object_globals;
@@ -874,47 +874,47 @@ void *t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), stati
 
 // @address 0x175660 atmosphere_fog_interface_accumulate_atmosphere_settings
 
-extern "C" void atmosphere_fog_interface_accumulate_atmosphere_settings(s_cluster_reference cluster, const c_atmosphere_setting *setting,
+extern "C" void atmosphere_fog_interface_accumulate_atmosphere_settings(s_cluster_reference starting_cluster_reference, const c_atmosphere_setting *src_parameters,
                              // match: 0x175660: pointer __restrict qualifier prevents alias reload
-                             s_weighted_atmosphere_parameters *__restrict parameters, float weight)
+                             s_weighted_atmosphere_parameters *__restrict accumulated_parameters, float weight)
 {
-  if ((setting->m_atmosphere_flags & 1) != 0) {
+  if ((src_parameters->m_atmosphere_flags & 1) != 0) {
     if (weight > 0.0f)
-      parameters->atmosphere_enabled = true;
+      accumulated_parameters->atmosphere_enabled = true;
     real_rgb_color color;
     real_vector3d direction;
-    atmosphere_fog_interface_get_sun_parameters(cluster, setting, &color, &direction);
-    parameters->sun_intensity.red = color.red * weight + parameters->sun_intensity.red;
-    parameters->sun_intensity.green = color.green * weight + parameters->sun_intensity.green;
-    parameters->sun_intensity.blue = color.blue * weight + parameters->sun_intensity.blue;
-    parameters->sun_direction.i = direction.i * weight + parameters->sun_direction.i;
-    parameters->sun_direction.j = direction.j * weight + parameters->sun_direction.j;
-    parameters->sun_direction.k = direction.k * weight + parameters->sun_direction.k;
-    parameters->distance_bias = setting->distance_bias * weight + parameters->distance_bias;
-    parameters->max_fog_thickness = setting->max_fog_thickness * weight + parameters->max_fog_thickness;
-    parameters->beta_m.red = setting->beta_m.i * weight + parameters->beta_m.red;
-    parameters->beta_m.green = setting->beta_m.j * weight + parameters->beta_m.green;
-    parameters->beta_m.blue = setting->beta_m.k * weight + parameters->beta_m.blue;
-    parameters->beta_p.red = setting->beta_p.i * weight + parameters->beta_p.red;
-    parameters->beta_p.green = setting->beta_p.j * weight + parameters->beta_p.green;
-    parameters->beta_p.blue = setting->beta_p.k * weight + parameters->beta_p.blue;
-    parameters->beta_m_angular.red = setting->beta_m_angular_prefix.i * weight + parameters->beta_m_angular.red;
-    parameters->beta_m_angular.green = setting->beta_m_angular_prefix.j * weight + parameters->beta_m_angular.green;
-    parameters->beta_m_angular.blue = setting->beta_m_angular_prefix.k * weight + parameters->beta_m_angular.blue;
-    parameters->beta_p_angular.red = setting->beta_p_angular_prefix.i * weight + parameters->beta_p_angular.red;
-    parameters->beta_p_angular.green = setting->beta_p_angular_prefix.j * weight + parameters->beta_p_angular.green;
-    parameters->beta_p_angular.blue = setting->beta_p_angular_prefix.k * weight + parameters->beta_p_angular.blue;
-    parameters->heyey_greenstein = setting->hg * weight + parameters->heyey_greenstein;
-    parameters->reference_datum_plane = setting->reference_datum_plane * weight + parameters->reference_datum_plane;
-    parameters->mie_height = setting->mie_height_scale * weight + parameters->mie_height;
-    parameters->rayleigh_height = setting->rayleigh_height_scale * weight + parameters->rayleigh_height;
-    if ((setting->m_atmosphere_flags & 4) != 0) {
-      parameters->patchy_fog_density = setting->patchy_fog_density * weight + parameters->patchy_fog_density;
-      parameters->full_intensity_height = setting->full_intensity_height * weight + parameters->full_intensity_height;
-      parameters->half_intensity_height = setting->half_intensity_height * weight + parameters->half_intensity_height;
-      parameters->wind_direction.i = setting->wind_direction.i * weight + parameters->wind_direction.i;
-      parameters->wind_direction.j = setting->wind_direction.j * weight + parameters->wind_direction.j;
-      parameters->wind_direction.k = setting->wind_direction.k * weight + parameters->wind_direction.k;
+    atmosphere_fog_interface_get_sun_parameters(starting_cluster_reference, src_parameters, &color, &direction);
+    accumulated_parameters->sun_intensity.red = color.red * weight + accumulated_parameters->sun_intensity.red;
+    accumulated_parameters->sun_intensity.green = color.green * weight + accumulated_parameters->sun_intensity.green;
+    accumulated_parameters->sun_intensity.blue = color.blue * weight + accumulated_parameters->sun_intensity.blue;
+    accumulated_parameters->sun_direction.i = direction.i * weight + accumulated_parameters->sun_direction.i;
+    accumulated_parameters->sun_direction.j = direction.j * weight + accumulated_parameters->sun_direction.j;
+    accumulated_parameters->sun_direction.k = direction.k * weight + accumulated_parameters->sun_direction.k;
+    accumulated_parameters->distance_bias = src_parameters->distance_bias * weight + accumulated_parameters->distance_bias;
+    accumulated_parameters->max_fog_thickness = src_parameters->max_fog_thickness * weight + accumulated_parameters->max_fog_thickness;
+    accumulated_parameters->beta_m.red = src_parameters->beta_m.i * weight + accumulated_parameters->beta_m.red;
+    accumulated_parameters->beta_m.green = src_parameters->beta_m.j * weight + accumulated_parameters->beta_m.green;
+    accumulated_parameters->beta_m.blue = src_parameters->beta_m.k * weight + accumulated_parameters->beta_m.blue;
+    accumulated_parameters->beta_p.red = src_parameters->beta_p.i * weight + accumulated_parameters->beta_p.red;
+    accumulated_parameters->beta_p.green = src_parameters->beta_p.j * weight + accumulated_parameters->beta_p.green;
+    accumulated_parameters->beta_p.blue = src_parameters->beta_p.k * weight + accumulated_parameters->beta_p.blue;
+    accumulated_parameters->beta_m_angular.red = src_parameters->beta_m_angular_prefix.i * weight + accumulated_parameters->beta_m_angular.red;
+    accumulated_parameters->beta_m_angular.green = src_parameters->beta_m_angular_prefix.j * weight + accumulated_parameters->beta_m_angular.green;
+    accumulated_parameters->beta_m_angular.blue = src_parameters->beta_m_angular_prefix.k * weight + accumulated_parameters->beta_m_angular.blue;
+    accumulated_parameters->beta_p_angular.red = src_parameters->beta_p_angular_prefix.i * weight + accumulated_parameters->beta_p_angular.red;
+    accumulated_parameters->beta_p_angular.green = src_parameters->beta_p_angular_prefix.j * weight + accumulated_parameters->beta_p_angular.green;
+    accumulated_parameters->beta_p_angular.blue = src_parameters->beta_p_angular_prefix.k * weight + accumulated_parameters->beta_p_angular.blue;
+    accumulated_parameters->heyey_greenstein = src_parameters->hg * weight + accumulated_parameters->heyey_greenstein;
+    accumulated_parameters->reference_datum_plane = src_parameters->reference_datum_plane * weight + accumulated_parameters->reference_datum_plane;
+    accumulated_parameters->mie_height = src_parameters->mie_height_scale * weight + accumulated_parameters->mie_height;
+    accumulated_parameters->rayleigh_height = src_parameters->rayleigh_height_scale * weight + accumulated_parameters->rayleigh_height;
+    if ((src_parameters->m_atmosphere_flags & 4) != 0) {
+      accumulated_parameters->patchy_fog_density = src_parameters->patchy_fog_density * weight + accumulated_parameters->patchy_fog_density;
+      accumulated_parameters->full_intensity_height = src_parameters->full_intensity_height * weight + accumulated_parameters->full_intensity_height;
+      accumulated_parameters->half_intensity_height = src_parameters->half_intensity_height * weight + accumulated_parameters->half_intensity_height;
+      accumulated_parameters->wind_direction.i = src_parameters->wind_direction.i * weight + accumulated_parameters->wind_direction.i;
+      accumulated_parameters->wind_direction.j = src_parameters->wind_direction.j * weight + accumulated_parameters->wind_direction.j;
+      accumulated_parameters->wind_direction.k = src_parameters->wind_direction.k * weight + accumulated_parameters->wind_direction.k;
     }
   }
 }
@@ -1020,7 +1020,7 @@ static __forceinline const s_model_skinning_matrix *render_objects_skinning_rigi
 }
 
 // @address 0x480b80 ?setup_shared_state_for_mesh_part@c_object_renderer@@SAXPAUs_context_mesh_part@@_N@Z
-void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *mesh_part, bool allow_redundant_state_filtering)
+void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *mesh_part, bool possible_redundant_skinning_mesh_constant_update)
 {
   render_model_definition *model = (render_model_definition *)tag_get(0, 
       mesh_part->info->render_model_index);
@@ -1038,9 +1038,9 @@ void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *me
 #if !defined(_XBOX) || defined(__clang__)
   // The PC renderer reuses transient matrix storage and records independent
   // command streams. Pointer equality cannot prove c16 still holds this pose.
-  (void)allow_redundant_state_filtering;
+  (void)possible_redundant_skinning_mesh_constant_update;
 #else
-  if (!allow_redundant_state_filtering || g_last_skinning_matrix_address != matrices ||
+  if (!possible_redundant_skinning_mesh_constant_update || g_last_skinning_matrix_address != matrices ||
       g_last_skinning_matrix_count != matrix_count)
 #endif
     render_mesh_submit_skinning(matrices, matrix_count);
@@ -1210,20 +1210,20 @@ static __forceinline s_model_skinning *render_objects_get_skinning(long designat
 // @address 0x174268 ?add_transparent_mesh_part@c_object_renderer@@SA_NPBUs_render_geometry@@PBUs_mesh@@PBUs_part@@JJPBUs_object_render_context@@JPATreal_point3d@@_NEP6AXPBXJ@Z@Z
 bool c_object_renderer::add_transparent_mesh_part(
     const s_render_geometry *render_geometry, const s_mesh *mesh, const s_part *part,
-    long p3, long p4, const s_object_render_context *context, long p6,
-    real_point3d *point, bool p8, unsigned char p9, void (*p10)(const void *, long))
+    long region_index, long skinning_memory_designator, const s_object_render_context *render_context, long mesh_part_index,
+    real_point3d *origin, bool is_sky, unsigned char sort_layer, void (*render_callback)(const void *, long))
 {
     if ((mesh->vertex_type) != 2 && (mesh->vertex_type) != 1)
         return false;
     s_model_skinning *data = 0;
-    if (p4 != -1 && (p4 & (int)0x80000000) == 0)
-        data = (s_model_skinning *)&rasterizer_memory_get_globals()->buffer[p4 & 0xFFFFFFF];
+    if (skinning_memory_designator != -1 && (skinning_memory_designator & (int)0x80000000) == 0)
+        data = (s_model_skinning *)&rasterizer_memory_get_globals()->buffer[skinning_memory_designator & 0xFFFFFFF];
     const s_model_skinning_matrix *skinning_matrix;
     long matrix_count;
     if ((mesh->vertex_type) == 2)
-        skinning_matrix = render_objects_skinning_region_matrices(data, p3, &matrix_count);
+        skinning_matrix = render_objects_skinning_region_matrices(data, region_index, &matrix_count);
     else
-        skinning_matrix = render_objects_skinning_rigid_matrix(data, p3);
+        skinning_matrix = render_objects_skinning_rigid_matrix(data, region_index);
     const float *m = &skinning_matrix->rows[0][0];
     float length = sqrtf((m[4] * m[4] + m[0] * m[0]) + m[8] * m[8]);
     float divisor = length > 0.0001f ? length : 0.0001f;
@@ -1243,11 +1243,11 @@ bool c_object_renderer::add_transparent_mesh_part(
     matrix.position.y = m[7];
     matrix.rotation.up.k = m[10] * normal;
     matrix.position.z = m[11];
-    matrix4x3_transform_point(&matrix, point, &transformed);
-    float sort_value = (float)p3 * 0.1f;
-    if (p8)
+    matrix4x3_transform_point(&matrix, origin, &transformed);
+    float sort_value = (float)region_index * 0.1f;
+    if (is_sky)
         sort_value = sort_value + 100000.0f;
-    return c_transparency_renderer::add_element(&transformed, 0, sort_value, (e_transparent_sort_layer)p9, p10, context, p6, 0.0f);
+    return c_transparency_renderer::add_element(&transformed, 0, sort_value, (e_transparent_sort_layer)sort_layer, render_callback, render_context, mesh_part_index, 0.0f);
 }
 
 struct D3DSurface;
@@ -1296,7 +1296,7 @@ static __forceinline s_object_marker_globals *render_objects_get_subpart_state()
 }
 
 // @address 0x186188 ?expand_sky_object@c_visibility_collection@@SAXJ@Z
-void c_visibility_collection::expand_sky_object(long render)
+void c_visibility_collection::expand_sky_object(long player_window_index)
 {
     if (c_visible_items::m_items.skies.m_count != 0)
     {
@@ -1304,7 +1304,7 @@ void c_visibility_collection::expand_sky_object(long render)
         s_object_marker_globals *state = render_objects_get_subpart_state();
         state->object_marker_initialized = true;
         ++state->marker_magic_number;
-        c_visibility_collection::add_root_object(c_visible_items::m_items.skies.data[0], global_origin3d, 999999.0f, render,
+        c_visibility_collection::add_root_object(c_visible_items::m_items.skies.data[0], global_origin3d, 999999.0f, player_window_index,
             true, true, true, -1, levels, false, false, -1);
         c_visibility_collection::render_objects_generate_visible_subparts();
         render_objects_get_subpart_state()->object_marker_initialized = false;
@@ -1347,7 +1347,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   g_using_albedo_sampler = false;
   int pixel_constant = 1;
   D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 0, &pixel_constant, 1);
-  long user_index = view->user_index;
+  long user_index = view->player_window_index;
   unsigned short saved_count = (unsigned short)c_transparency_renderer::m_total_transparent_count;
   long transparency_depth = ++c_transparency_renderer::m_current_marker_index;
   {
@@ -1377,7 +1377,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
     c_transparency_renderer::add_element(&entry->transform.position, 0, 0.0f, _transparent_sort_layer_normal,
         rasterizer_implicit_object_render_callback, entry, -1, 0.0f);
   }
-  effects_render_pass(view->view_index, 1);
+  effects_render_pass(view->user_index, 1);
   render_player_view_sort_transparents();
   c_transparency_renderer::render(true);
   g_active_camo_resolve_pending = false;
@@ -1414,9 +1414,9 @@ __forceinline void D3DDevice::SetPixelShaderConstantF(unsigned int start_registe
 }
 
 // @address 0x480998
-void c_object_renderer::render_active_camo_object_context(const void *context, long active_camo_value)
+void c_object_renderer::render_active_camo_object_context(const void *user_data, long active_camo_value)
 {
-    const long context_index = static_cast<long>(reinterpret_cast<intptr_t>(context));
+    const long context_index = static_cast<long>(reinterpret_cast<intptr_t>(user_data));
     if (g_active_camo_resolve_pending)
     {
         const bool saved_hdr_alpha_blend = c_rasterizer::g_HDR_alpha_blend;
@@ -2325,7 +2325,7 @@ static void render_objects_apply_ambient_occlusion(c_player_view *view)
 // @address 0x1745b0 ?render@c_player_view@@UAAXXZ
 void c_player_view::render()
 {
-    g_antialiasing_mode = antialiasing_mode;
+    g_antialiasing_mode = splitscreen_res_index;
     g_render_method_submit_cached_definition_index = -1;
     s_cluster_reference starting_cluster;
     get_starting_cluster(&starting_cluster);
@@ -2339,16 +2339,16 @@ void c_player_view::render()
         c_water_renderer::ripple_apply();
         c_water_renderer::ripple_slope();
     }
-    chud_draw_turbulence(view_index);
+    chud_draw_turbulence(user_index);
     s_screen_effect_settings screen_effect;
-    screen_effect_sample(&camera->position, &rasterizer_camera.forward, &screen_effect, view_index);
+    screen_effect_sample(&camera->position, &rasterizer_camera.forward, &screen_effect, user_index);
     setup_camera_fx_parameters(screen_effect.exposure_boost);
     render_objects_update_clip_planes(this);
-    long light_owner = view_index;
+    long light_owner = user_index;
     c_lights_view *lights = &m_lights_view;
     lights->clear_simple_light_draw_list();
     lights->m_user_index = light_owner;
-    lights->build_simple_light_draw_list(user_index, lights->exposure);
+    lights->build_simple_light_draw_list(player_window_index, lights->exposure);
     s_weighted_atmosphere_parameters atmosphere;
     atmosphere.atmosphere_enabled = false;
     c_atmosphere_fog_interface::m_last_custom_index = -1;
@@ -2396,7 +2396,7 @@ void c_player_view::render()
         D3DSurface *surface1 = render_objects_get_hdr_surface();
         D3DSurface *surface2 = g_rasterizer_surface_groups[3].get_specialized_surface((c_rasterizer::e_surface)3)->surface;
         render_objects_build_lighting(&m_lights_view,
-            view_index, user_index, surface0, surface1, surface2);
+            user_index, player_window_index, surface0, surface1, surface2);
     }
     if (albedo)
     {
@@ -2417,7 +2417,7 @@ void c_player_view::render()
     if (albedo)
     {
         if (c_rasterizer::get_is_tiling_enabled())
-            tron_effect_resolve_and_process_z_camera(user_index, &get_rasterizer_camera()->window_pixel_bounds, 0);
+            tron_effect_resolve_and_process_z_camera(player_window_index, &get_rasterizer_camera()->window_pixel_bounds, 0);
         bool use_second_target = render_objects_use_second_target();
         c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, use_second_target, c_camera_fx_values::g_HDR_target_stops, false);
         if (water || g_is_underwater != 0)
@@ -2433,7 +2433,7 @@ void c_player_view::render()
         if (g_rasterizer_game_states->patchy_fog_enabled)
             player_view_queue_patchy_fog(this);
         render_objects_render_transparent_pass(this);
-        const long render_user_index = view_index;
+        const long render_user_index = user_index;
         render_objects_render_game_engine(render_user_index);
         c_screen_postprocess::postprocess_player_view(this);
         if (render_debug_depth_render == 0)
@@ -2444,7 +2444,7 @@ void c_player_view::render()
         rasterizer_setup_targets_static_lighting_alpha_blend(use_second_target, false);
         render_lens_flares();
         submit_occlusion_tests(true, false);
-        long hud_user_index = view_index;
+        long hud_user_index = user_index;
         if (chud_generate_damage_flash_texture(hud_user_index))
         {
             rasterizer_setup_targets_static_lighting_alpha_blend(false, true);
@@ -2459,8 +2459,8 @@ void c_player_view::render()
         render_weather_occlusion();
         if (screenshot_allow_ui_render())
         {
-            screen_postprocess_render_view(&m_window_game_state->m_camera_fx_values, get_rasterizer_camera(), &screen_effect, antialiasing_mode,
-                &m_observer_depth_of_field, view_index);
+            screen_postprocess_render_view(&m_window_game_state->m_camera_fx_values, get_rasterizer_camera(), &screen_effect, splitscreen_res_index,
+                &m_observer_depth_of_field, user_index);
 #if !defined(_XBOX) || defined(__clang__)
             // the finished 3D view, before the HUD and text: FXAA / SMAA when Anti-Aliasing asks (off: nothing)
             const rectangle2d &aa_bounds = get_rasterizer_camera()->window_pixel_bounds;
@@ -2470,7 +2470,7 @@ void c_player_view::render()
     }
     if (screenshot_allow_ui_render())
     {
-        long user = view_index;
+        long user = user_index;
         c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
         c_rasterizer::set_scissor_rect(&g_rasterizer_last_rectangles.scissor);
         rasterizer_setup_render_target_globals_with_exposure(1.0f, 1.0f, 1.0f, true);
@@ -2478,19 +2478,19 @@ void c_player_view::render()
         game_engine_render_fade_to_black(user);
         rectangle2d bounds;
         interface_get_current_window_settings(0, 0, &bounds, 0);
-        user_interface_render(controller_index, user, user_index, &bounds, 1, false);
-        chud_draw_curved_hud(user);
+        user_interface_render(controller_index, user, player_window_index, &bounds, 1, false);
+        chud_draw_screen_saved_film(user);
         player_effect_render(user);
     }
-    const long debug_user_index = view_index;
+    const long debug_user_index = user_index;
     render_objects_render_game_engine_debug(debug_user_index);
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)7);
-    if (window_count > 1)
+    if (player_window_count > 1)
     {
         rectangle2d bounds = get_rasterizer_camera()->window_pixel_bounds;
-        c_rasterizer::resolve_surface((c_rasterizer::e_surface)window_type, 0, &bounds, bounds.x0, bounds.y0);
-        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)window_type);
+        c_rasterizer::resolve_surface((c_rasterizer::e_surface)splitscreen_resolve_surface, 0, &bounds, bounds.x0, bounds.y0);
+        c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)splitscreen_resolve_surface);
     }
 }
 

@@ -92,22 +92,22 @@ void c_start_menu_game_saved_film::update(unsigned long current_milliseconds)
         film_widget->set_visible(show_widget);
 }
 
-bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_message *incoming_message)
+bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
-    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, incoming_message);
+    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, dialog_result_message);
     if (!handled)
     {
-        switch (incoming_message->get_dialog_name())
+        switch (dialog_result_message->get_dialog_name())
         {
         case _film_control_exit_dialog:
-            if (incoming_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == 0)
             {
                 saved_film_manager_request_end_film();
                 close_start_menu();
             }
             break;
         case _film_control_upload_exit_dialog:
-            if (incoming_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == 0)
             {
                 screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
                 saved_film_manager_request_end_film();
@@ -118,7 +118,7 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
         case _start_menu_string_lobby_privacy:
         {
             int advertisement = user_interface_networking_get_session_advertisement();
-            int advertisement_choice = incoming_message->get_dialog_result();
+            int advertisement_choice = dialog_result_message->get_dialog_result();
             if ((unsigned int)advertisement_choice >= 1)
             {
                 if ((unsigned int)advertisement_choice != 1)
@@ -149,11 +149,11 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
     if (!handled)
     {
         result = false;
-        if (incoming_message->get_dialog_name() == _start_menu_string_device_selection)
+        if (dialog_result_message->get_dialog_name() == _start_menu_string_device_selection)
         {
-            if (incoming_message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == 0)
                 content_catalogue_display_device_selection_guide_interface(
-                    (e_controller_index)incoming_message->get_controller());
+                    (e_controller_index)dialog_result_message->get_controller());
             return true;
         }
     }
@@ -162,21 +162,21 @@ bool c_start_menu_game_saved_film::handle_dialog_result(const c_dialog_result_me
     return result;
 }
 
-bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_input_message *input, long list_name,
-    c_gui_list_item_widget *chosen, c_gui_data *source)
+bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_input_message *message, long list_name,
+    c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
  bool handled=false;
  switch(list_name) {
  case _start_menu_string_start_menu_items:
   long action=-1;
-  handled=source->get_string_id_value(chosen->get_element_handle(), _start_menu_string_name, &action);
+  handled=datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &action);
   if(handled) {
    switch(action) {
-   case _start_menu_string_leave_game:start_menu_game_multiplayer_handle_leave_game_choice(this,input->get_controller());break;
+   case _start_menu_string_leave_game:start_menu_game_multiplayer_handle_leave_game_choice(this,message->get_controller());break;
    case _start_menu_string_lobby_privacy: {
     c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
     if (memory)
-        load = new (memory) c_load_dialog_screen_message((e_controller_index)input->get_controller(),
+        load = new (memory) c_load_dialog_screen_message((e_controller_index)message->get_controller(),
             get_render_window(), get_name(), _start_menu_string_lobby_privacy, get_name());
     if(load){load->set_parent_screen_index(get_screen_index());::user_interface_messaging_post((c_message const *)load);}
     handled=true;break;
@@ -185,13 +185,13 @@ bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_in
     if(g_screenshots_uploader->m_screenshots_uploader_task) {
      c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory)
-         load = new (memory) c_load_dialog_screen_message((e_controller_index)input->get_controller(),
+         load = new (memory) c_load_dialog_screen_message((e_controller_index)message->get_controller(),
              get_render_window(), get_name(), _film_control_upload_exit_dialog, get_name());
-     if(load){m_exit_controller=input->get_controller();::user_interface_messaging_post((c_message const *)load);}
+     if(load){m_controller_index=message->get_controller();::user_interface_messaging_post((c_message const *)load);}
     }else{
      c_load_dialog_screen_message *load=0;void *memory=::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
      if (memory)
-         load = new (memory) c_load_dialog_screen_message((e_controller_index)input->get_controller(),
+         load = new (memory) c_load_dialog_screen_message((e_controller_index)message->get_controller(),
              get_render_window(), get_name(), _film_control_exit_dialog, get_name());
      if(load){load->set_parent_screen_index(get_screen_index());::user_interface_messaging_post((c_message const *)load);}
     }
@@ -201,6 +201,6 @@ bool c_start_menu_game_saved_film::handle_list_item_chosen(const c_controller_in
   break;
  }
  if(!handled)handled=c_start_menu_pane_screen_widget::handle_list_item_chosen(
-     (const c_controller_input_message *)input,list_name,(c_gui_list_item_widget *)chosen,(c_gui_data *)source);
+     (const c_controller_input_message *)message,list_name,(c_gui_list_item_widget *)list_item_widget,(c_gui_data *)datasource);
  return handled;
 }

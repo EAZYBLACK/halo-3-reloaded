@@ -25,7 +25,7 @@ struct s_render_texture_camera_globals
     };
     real_vector3d camera_forward;
     real_vector3d camera_up;
-    float fov_target_scale;
+    float vertical_fov_radians;
     float aspect_ratio;
     long width, height;
 };

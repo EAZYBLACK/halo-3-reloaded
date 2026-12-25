@@ -176,19 +176,19 @@ void interpolate_scalar(float *value, float target, float rate)
     *value += PIN(difference, -rate, rate);
 }
 
-bool render_object_is_first_person(long player_index, long object_index)
+bool render_object_is_first_person(long user_index, long object_index)
 {
     bool is_first_person = false;
     long index = object_index;
-    if (index != -1 && player_index != -1) {
-        if (g_director_globals->director_info[player_index].perspective == 0) {
+    if (index != -1 && user_index != -1) {
+        if (g_director_globals->director_info[user_index].perspective == 0) {
             s_object_header *headers = (s_object_header *)object_header_data->data;
             long resolved_object_index = index;
             if (headers[datum_index_to_absolute_index(index)].object_type == 2)
                 resolved_object_index = headers[datum_index_to_absolute_index(index)].datum->parent_object_index;
             index = resolved_object_index;
             if (index != -1 && headers[datum_index_to_absolute_index(index)].object_type == 0) {
-                if (index == player_mapping_globals->output_user_unit_mapping[player_index])
+                if (index == player_mapping_globals->output_user_unit_mapping[user_index])
                     is_first_person = true;
             }
         }
@@ -434,19 +434,19 @@ static __forceinline unsigned long render_objects_static_lighting_real_rgb_color
     return ((((0xff00 | red) << 8) | green) << 8) | blue;
 }
 
-float interpolate_value_perceptual(float from, float to, float fraction)
+float interpolate_value_perceptual(float from, float target_value, float speed)
 {
     float from_log = (float)log(from);
-    float to_log = (float)log(to);
+    float to_log = (float)log(target_value);
     float blended;
     if (fabs(from_log - to_log) < 5.0f)
-        blended = (1.0f - fraction) * from_log + to_log * fraction;
+        blended = (1.0f - speed) * from_log + to_log * speed;
     else
         blended = (to_log + from_log) * 0.5f;
     return (float)exp(blended);
 }
 
-void render_object_update_change_colors(long object_index, bool force)
+void render_object_update_change_colors(long object_index, bool force_update)
 {
 #ifdef HALO3_64BIT
     if (!restricted_region_locked_for_current_thread(2) || !restricted_region_locked_for_current_thread(4))
@@ -457,7 +457,7 @@ void render_object_update_change_colors(long object_index, bool force)
         s_object_render_thread_message message;
         message.object_index = object_index;
         message.message_type = 2;
-        message.message_param = force != false;
+        message.message_param = force_update != false;
         g_object_message_queue->add_message(&message);
     }
     else
@@ -468,7 +468,7 @@ void render_object_update_change_colors(long object_index, bool force)
             _object_definition *definition = (_object_definition
                 *)global_tag_instances[datum_index_to_absolute_index(object->definition_index)].definition;
             long render_state_index = ((long *)g_object_render_data)[datum_index_to_absolute_index(object_index)];
-            if (render_state_index != -1 && (force || (definition->runtime_flags & 1)))
+            if (render_state_index != -1 && (force_update || (definition->runtime_flags & 1)))
             {
                 object_render_state *state = &((object_render_state
                     *)g_cached_object_render_states->data)[datum_index_to_absolute_index(render_state_index)];
@@ -574,9 +574,9 @@ XMVECTOR xmmatrix_determinant(XMMATRIX M)
     return Result;
 }
 
-void __tls_set_g_cached_object_render_states_allocator(void *object)
+void __tls_set_g_cached_object_render_states_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)object);
+    data_set_new_base_address(&g_cached_object_render_states, (s_data_array *)new_address);
 }
 
 static __forceinline void render_objects_static_lighting_clear_all_object_render_data()
@@ -584,7 +584,7 @@ static __forceinline void render_objects_static_lighting_clear_all_object_render
     for (long i = 0; i < g_allocated_object_count; ++i) ((long *)g_object_render_data)[i] = -1;
 }
 // @address 0x4659b0 ?render_objects_reset_render_state@@YAXJ@Z
-void render_objects_reset_render_state(long unused)
+void render_objects_reset_render_state(long game_state_proc_flags)
 {
     render_objects_static_lighting_clear_all_object_render_data();
     for (long index = ::data_next_index(g_cached_object_render_states, -1); index != -1;
@@ -639,34 +639,34 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
 }
 
 // @address 0x538208 ?__tls_set_g_vocalization_record_allocator@@YAXPAX@Z
-void __tls_set_g_vocalization_record_allocator(void *object)
+void __tls_set_g_vocalization_record_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&vocalization_record_data, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&vocalization_record_data, (s_data_array *)new_address);
 }
 
 // Adds one screen effect to the running total: the weight is clamped to [0, 1], the first
 // eight channels take the larger of the stored and the scaled incoming value,
 // the next three blend against (1 - blend), and the last three again take the
 // larger value.
-void s_screen_effect_settings::accumulate_settings(const s_screen_effect_settings *settings, float t)
+void s_screen_effect_settings::accumulate_settings(const s_screen_effect_settings *settings, float falloff)
 {
     float *out = &exposure_boost;
     const float *in = &settings->exposure_boost;
-    t = MIN(MAX(t, 0.0f), 1.0f);
-    out[0] = out[0] > in[0] * t ? out[0] : in[0] * t;
-    out[1] = out[1] > in[1] * t ? out[1] : in[1] * t;
-    out[2] = out[2] > in[2] * t ? out[2] : in[2] * t;
-    out[3] = out[3] > in[3] * t ? out[3] : in[3] * t;
-    out[4] = out[4] > in[4] * t ? out[4] : in[4] * t;
-    out[5] = out[5] > in[5] * t ? out[5] : in[5] * t;
-    out[6] = out[6] > in[6] * t ? out[6] : in[6] * t;
-    out[7] = out[7] > in[7] * t ? out[7] : in[7] * t;
-    out[8] = out[8] > (1.0f - t) + (in[8] * t) ? (1.0f - t) + (in[8] * t) : out[8];
-    out[9] = out[9] > (1.0f - t) + (in[9] * t) ? (1.0f - t) + (in[9] * t) : out[9];
-    out[10] = out[10] > (1.0f - t) + (in[10] * t) ? (1.0f - t) + (in[10] * t) : out[10];
-    out[11] = out[11] > in[11] * t ? out[11] : in[11] * t;
-    out[12] = out[12] > in[12] * t ? out[12] : in[12] * t;
-    out[13] = out[13] > in[13] * t ? out[13] : in[13] * t;
+    falloff = MIN(MAX(falloff, 0.0f), 1.0f);
+    out[0] = out[0] > in[0] * falloff ? out[0] : in[0] * falloff;
+    out[1] = out[1] > in[1] * falloff ? out[1] : in[1] * falloff;
+    out[2] = out[2] > in[2] * falloff ? out[2] : in[2] * falloff;
+    out[3] = out[3] > in[3] * falloff ? out[3] : in[3] * falloff;
+    out[4] = out[4] > in[4] * falloff ? out[4] : in[4] * falloff;
+    out[5] = out[5] > in[5] * falloff ? out[5] : in[5] * falloff;
+    out[6] = out[6] > in[6] * falloff ? out[6] : in[6] * falloff;
+    out[7] = out[7] > in[7] * falloff ? out[7] : in[7] * falloff;
+    out[8] = out[8] > (1.0f - falloff) + (in[8] * falloff) ? (1.0f - falloff) + (in[8] * falloff) : out[8];
+    out[9] = out[9] > (1.0f - falloff) + (in[9] * falloff) ? (1.0f - falloff) + (in[9] * falloff) : out[9];
+    out[10] = out[10] > (1.0f - falloff) + (in[10] * falloff) ? (1.0f - falloff) + (in[10] * falloff) : out[10];
+    out[11] = out[11] > in[11] * falloff ? out[11] : in[11] * falloff;
+    out[12] = out[12] > in[12] * falloff ? out[12] : in[12] * falloff;
+    out[13] = out[13] > in[13] * falloff ? out[13] : in[13] * falloff;
 }
 
 // @rdata 0x82024c60..0x82024cb0
@@ -686,10 +686,10 @@ static __forceinline real_plane3d *render_objects_static_lighting_copy_plane(con
 
 // @address 0x173540 ?add_element@c_transparency_renderer@@SA_NPBTreal_point3d@@PBUreal_plane3d@@MW4e_transparent_sort_layer@@P6AXPBXJ@Z3JM@Z
 // match: 0x173540: noalias declaration preserves caller live registers
-__declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d *point, const
+__declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d *centroid, const
     real_plane3d *plane,
-    float bias, e_transparent_sort_layer sort_layer, void (*callback)(const void *, long),
-    const void *context, long user, float radius)
+    float bias, e_transparent_sort_layer sort_layer, void (*render_callback)(const void *, long),
+    const void *user_data, long user, float radius)
 {
     real_matrix4x3 camera;
     float scale_x = 0.0f; float scale_y = 0.0f;
@@ -732,9 +732,9 @@ __declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d
             float distance;
             {
                 real_vector3d offset;
-                offset.i = point->x - cam_pos_x;
-                offset.j = point->y - cam_pos_y;
-                offset.k = point->z - cam_pos_z;
+                offset.i = centroid->x - cam_pos_x;
+                offset.j = centroid->y - cam_pos_y;
+                offset.k = centroid->z - cam_pos_z;
                 distance = normalize3d(&offset);
             }
 
@@ -773,9 +773,9 @@ __declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d
                 scaled[0] = basis1.i * scale_x;
                 scaled[1] = basis1.j * scale_x;
                 scaled[2] = basis1.k * scale_x;
-                sample_point->x = point->x + scaled[0];
-                sample_point->y = point->y + scaled[1];
-                sample_point->z = point->z + scaled[2];
+                sample_point->x = centroid->x + scaled[0];
+                sample_point->y = centroid->y + scaled[1];
+                sample_point->z = centroid->z + scaled[2];
                 scale_y = k_sample_table.points[i].y * radius;
                 scaled[0] = basis2.i * scale_y;
                 scaled[1] = basis2.j * scale_y;
@@ -792,12 +792,12 @@ __declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d
             entry->importance = 0.0f;
         }
 
-        entry->centroid = *point;
-        float to_x = point->x - cam_pos_x; float to_y = point->y - cam_pos_y; float to_z = point->z - cam_pos_z;
+        entry->centroid = *centroid;
+        float to_x = centroid->x - cam_pos_x; float to_y = centroid->y - cam_pos_y; float to_z = centroid->z - cam_pos_z;
         c_transparency_renderer::m_total_transparent_count = next_count;
         entry->sort_layer = sort_layer;
-        entry->render_callback = callback;
-        entry->user_data = context;
+        entry->render_callback = render_callback;
+        entry->user_data = user_data;
         entry->user_context = user;
         entry->z_sort = -(to_x * cam_fwd_i + (to_y * cam_fwd_j + to_z * cam_fwd_k)) - bias;
 
@@ -808,83 +808,83 @@ __declspec(noalias) bool c_transparency_renderer::add_element(const real_point3d
 }
 
 // @address 0x24e5a8 ?evaluate_falloff@s_single_screen_effect_definition@@QBAMMMM@Z
-float s_single_screen_effect_definition::evaluate_falloff(float distance, float angle, float time) const
+float s_single_screen_effect_definition::evaluate_falloff(float distance_world, float angle_radians, float time_seconds) const
 {
-    if ((flags & 2) == 0 && distance > radius)
+    if ((flags & 2) == 0 && distance_world > radius)
         return 0.0f;
     float half = 0.5f;
-    float distance_fraction = distance / radius;
+    float distance_fraction = distance_world / radius;
     float distance_scale = distance_falloff.function.evaluate_scalar(PIN(distance_fraction, 0.0f, 1.0f), half);
     float time_fraction;
     if (lifetime <= k_real_epsilon)
-        time_fraction = time;
+        time_fraction = time_seconds;
     else
     {
-        time_fraction = time / lifetime;
+        time_fraction = time_seconds / lifetime;
         time_fraction = MIN(MAX(time_fraction, 0.0f), 1.0f);
     }
     float combined = time_falloff.function.evaluate_scalar(time_fraction, half) * distance_scale;
-    float angle_fraction = angle * 0.31830987f;
+    float angle_fraction = angle_radians * 0.31830987f;
     return angle_falloff.function.evaluate_scalar(PIN(angle_fraction, 0.0f, 1.0f), half) * combined;
 }
 // match: noalias declaration preserves caller live registers
 
 // @address 0x466260 interpolate_vector
-extern "C" void interpolate_vector(real_vector3d *value, const real_vector3d *target, float rate)
+extern "C" void interpolate_vector(real_vector3d *current, const real_vector3d *desired, float maximum_speed)
 {
     const float epsilon = 0.0001f;
     const float one = 1.0f;
-    float magnitude = PIN(magnitude3d(value), 0.0001f, 10.0f);
-    float target_magnitude = PIN(magnitude3d(target), 0.0001f, 10.0f);
+    float magnitude = PIN(magnitude3d(current), 0.0001f, 10.0f);
+    float target_magnitude = PIN(magnitude3d(desired), 0.0001f, 10.0f);
     real_vector3d direction;
-    scale_vector3d(value, one / magnitude, &direction);
+    scale_vector3d(current, one / magnitude, &direction);
     real_vector3d target_direction;
-    scale_vector3d(target, one / target_magnitude, &target_direction);
+    scale_vector3d(desired, one / target_magnitude, &target_direction);
     float alignment = dot_product3d(&target_direction, &direction);
     if (!(fabsf(alignment) >= 0.9999f) && !(magnitude <= epsilon) && !(target_magnitude <= epsilon))
     {
         float angle = arccosine(alignment);
-        float rotation = angle * rate;
+        float rotation = angle * maximum_speed;
         real_vector3d axis;
         cross_product3d(&direction, &target_direction, &axis);
         normalize3d(&axis);
         float cosine = (float)cos(rotation);
         float sine = (float)sin(rotation);
         rotate_vector_about_axis(&direction, &axis, sine, cosine);
-        interpolate_scalar(&magnitude, target_magnitude, rate);
-        scale_vector3d(&direction, magnitude, value);
+        interpolate_scalar(&magnitude, target_magnitude, maximum_speed);
+        scale_vector3d(&direction, magnitude, current);
     }
     else
     {
-        interpolate_scalar(&value->i, target->i, rate);
-        interpolate_scalar(&value->j, target->j, rate);
-        interpolate_scalar(&value->k, target->k, rate);
+        interpolate_scalar(&current->i, desired->i, maximum_speed);
+        interpolate_scalar(&current->j, desired->j, maximum_speed);
+        interpolate_scalar(&current->k, desired->k, maximum_speed);
     }
 }
 
 // @address 0x596590 convert_probe_to_lighting_sample
 extern "C" void convert_probe_to_lighting_sample(const half_rgb_lightprobe_with_dominant_light *probe,
     // match: 0x596590: pointer __restrict qualifier prevents alias reload
-    const real_point3d *__restrict point, s_geometry_sample *result)
+    const real_point3d *__restrict position, s_geometry_sample *lighting_sample)
 {
-    result->diffuse.i = 0.0f;
-    result->diffuse.j = 0.0f;
-    result->diffuse.k = 0.0f;
-    result->normal = *global_up3d;
-    result->needs_interpolation = false;
-    result->sample_point = *point;
-    result->dominant_light_contrast = 10.0f;
-    result->m_dominant_light_dir.i = ::half_to_real(probe->dominant_light_direction[0]);
-    result->m_dominant_light_dir.j = ::half_to_real(probe->dominant_light_direction[1]);
-    result->m_dominant_light_dir.k = ::half_to_real(probe->dominant_light_direction[2]);
-    result->dominant_light_intensity.red = ::half_to_real(probe->dominant_light_intensity[0]);
-    result->dominant_light_intensity.green = ::half_to_real(probe->dominant_light_intensity[1]);
-    result->dominant_light_intensity.blue = ::half_to_real(probe->dominant_light_intensity[2]);
+    lighting_sample->diffuse.i = 0.0f;
+    lighting_sample->diffuse.j = 0.0f;
+    lighting_sample->diffuse.k = 0.0f;
+    lighting_sample->normal = *global_up3d;
+    lighting_sample->needs_interpolation = false;
+    lighting_sample->sample_point = *position;
+    lighting_sample->dominant_light_contrast = 10.0f;
+    lighting_sample->m_dominant_light_dir.i = ::half_to_real(probe->dominant_light_direction[0]);
+    lighting_sample->m_dominant_light_dir.j = ::half_to_real(probe->dominant_light_direction[1]);
+    lighting_sample->m_dominant_light_dir.k = ::half_to_real(probe->dominant_light_direction[2]);
+    lighting_sample->dominant_light_intensity.red = ::half_to_real(probe->dominant_light_intensity[0]);
+    lighting_sample->dominant_light_intensity.green = ::half_to_real(probe->dominant_light_intensity[1]);
+    lighting_sample->dominant_light_intensity.blue = ::half_to_real(probe->dominant_light_intensity[2]);
     for (long i = 0; i < 9; ++i)
     {
-        result->light_probe_r[i] = ::half_to_real(probe->channel_coefficients[0][i]);
-        result->light_probe_g[i] = ::half_to_real(probe->channel_coefficients[1][i]);
-        result->light_probe_b[i] = ::half_to_real(probe->channel_coefficients[2][i]);
+        lighting_sample->light_probe_r[i] = ::half_to_real(probe->channel_coefficients[0][i]);
+        lighting_sample->light_probe_g[i] = ::half_to_real(probe->channel_coefficients[1][i]);
+        lighting_sample->light_probe_b[i] = ::half_to_real(probe->channel_coefficients[2][i]);
     }
 }
 // Callee returns 0/1; declared long so the caller keeps a plain copy (no bool narrow).
@@ -985,7 +985,7 @@ bool c_dynamic_cubemap_sample::search_for_cubemap_sample(const real_point3d *cur
 
 // @address 0x16b570 interpoloate_lighting_sample
 extern "C" bool interpoloate_lighting_sample(
-    s_geometry_sample *sample, const s_geometry_sample *target, float rate, long unused)
+    s_geometry_sample *current, const s_geometry_sample *desired, float speed, long is_linear_interpolation)
 {
     bool result = false;
     float error = 0.0f;
@@ -997,12 +997,12 @@ extern "C" bool interpoloate_lighting_sample(
     float b_sum1 = 0.0f;
     for (unsigned long i = 0; i < 9; ++i)
     {
-        r_sum0 = (r_sum0 + (sample->light_probe_r[i] * sample->light_probe_r[i]));
-        g_sum0 = (g_sum0 + (sample->light_probe_g[i] * sample->light_probe_g[i]));
-        b_sum0 = (b_sum0 + (sample->light_probe_b[i] * sample->light_probe_b[i]));
-        r_sum1 = (r_sum1 + (target->light_probe_r[i] * target->light_probe_r[i]));
-        g_sum1 = (g_sum1 + (target->light_probe_g[i] * target->light_probe_g[i]));
-        b_sum1 = (b_sum1 + (target->light_probe_b[i] * target->light_probe_b[i]));
+        r_sum0 = (r_sum0 + (current->light_probe_r[i] * current->light_probe_r[i]));
+        g_sum0 = (g_sum0 + (current->light_probe_g[i] * current->light_probe_g[i]));
+        b_sum0 = (b_sum0 + (current->light_probe_b[i] * current->light_probe_b[i]));
+        r_sum1 = (r_sum1 + (desired->light_probe_r[i] * desired->light_probe_r[i]));
+        g_sum1 = (g_sum1 + (desired->light_probe_g[i] * desired->light_probe_g[i]));
+        b_sum1 = (b_sum1 + (desired->light_probe_b[i] * desired->light_probe_b[i]));
     }
     float epsilon = 0.00001f;
     real_rgb_color sample_magnitude;
@@ -1022,47 +1022,47 @@ extern "C" bool interpoloate_lighting_sample(
     target_magnitude.green = MAX(target_magnitude.green, epsilon);
     target_magnitude.blue = MAX(target_magnitude.blue, epsilon);
 
-    magnitude.red = interpolate_value_perceptual(sample_magnitude.red, target_magnitude.red, rate);
-    magnitude.green = interpolate_value_perceptual(sample_magnitude.green, target_magnitude.green, rate);
-    magnitude.blue = interpolate_value_perceptual(sample_magnitude.blue, target_magnitude.blue, rate);
+    magnitude.red = interpolate_value_perceptual(sample_magnitude.red, target_magnitude.red, speed);
+    magnitude.green = interpolate_value_perceptual(sample_magnitude.green, target_magnitude.green, speed);
+    magnitude.blue = interpolate_value_perceptual(sample_magnitude.blue, target_magnitude.blue, speed);
 
-    float inverse_rate = 1.0f - rate;
+    float inverse_rate = 1.0f - speed;
     for (unsigned long i = 0; i < 9; ++i)
     {
-        sample->light_probe_r[i] = ((((sample->light_probe_r[i] / sample_magnitude.red) * inverse_rate) +
-                                          ((target->light_probe_r[i] / target_magnitude.red) * rate)) *
+        current->light_probe_r[i] = ((((current->light_probe_r[i] / sample_magnitude.red) * inverse_rate) +
+                                          ((desired->light_probe_r[i] / target_magnitude.red) * speed)) *
             magnitude.red);
-        sample->light_probe_g[i] = ((((sample->light_probe_g[i] / sample_magnitude.green) * inverse_rate) +
-                                          ((target->light_probe_g[i] / target_magnitude.green) * rate)) *
+        current->light_probe_g[i] = ((((current->light_probe_g[i] / sample_magnitude.green) * inverse_rate) +
+                                          ((desired->light_probe_g[i] / target_magnitude.green) * speed)) *
             magnitude.green);
-        sample->light_probe_b[i] = ((((sample->light_probe_b[i] / sample_magnitude.blue) * inverse_rate) +
-                                          ((target->light_probe_b[i] / target_magnitude.blue) * rate)) *
+        current->light_probe_b[i] = ((((current->light_probe_b[i] / sample_magnitude.blue) * inverse_rate) +
+                                          ((desired->light_probe_b[i] / target_magnitude.blue) * speed)) *
             magnitude.blue);
     }
 
-    sample->dominant_light_contrast = (inverse_rate * sample->dominant_light_contrast) +
-        (target->dominant_light_contrast * rate);
-    sample->dominant_light_intensity.red = inverse_rate * sample->dominant_light_intensity.red +
-        target->dominant_light_intensity.red * rate;
-    sample->dominant_light_intensity.green = inverse_rate * sample->dominant_light_intensity.green +
-        target->dominant_light_intensity.green * rate;
-    sample->dominant_light_intensity.blue = inverse_rate * sample->dominant_light_intensity.blue +
-        target->dominant_light_intensity.blue * rate;
+    current->dominant_light_contrast = (inverse_rate * current->dominant_light_contrast) +
+        (desired->dominant_light_contrast * speed);
+    current->dominant_light_intensity.red = inverse_rate * current->dominant_light_intensity.red +
+        desired->dominant_light_intensity.red * speed;
+    current->dominant_light_intensity.green = inverse_rate * current->dominant_light_intensity.green +
+        desired->dominant_light_intensity.green * speed;
+    current->dominant_light_intensity.blue = inverse_rate * current->dominant_light_intensity.blue +
+        desired->dominant_light_intensity.blue * speed;
 
-    interpolate_vector(&sample->m_dominant_light_dir, &target->m_dominant_light_dir, rate);
+    interpolate_vector(&current->m_dominant_light_dir, &desired->m_dominant_light_dir, speed);
 
     for (unsigned long i = 0; i < 9; ++i)
     {
-        error = (error + (fabs((sample->light_probe_r[i] - target->light_probe_r[i]))));
-        error = (error + (fabs((sample->light_probe_g[i] - target->light_probe_g[i]))));
-        error = (error + (fabs((sample->light_probe_b[i] - target->light_probe_b[i]))));
+        error = (error + (fabs((current->light_probe_r[i] - desired->light_probe_r[i]))));
+        error = (error + (fabs((current->light_probe_g[i] - desired->light_probe_g[i]))));
+        error = (error + (fabs((current->light_probe_b[i] - desired->light_probe_b[i]))));
     }
-    error = (error + fabs(sample->dominant_light_intensity.red - target->dominant_light_intensity.red));
-    error += fabs(sample->dominant_light_intensity.green - target->dominant_light_intensity.green);
-    error += fabs(sample->dominant_light_intensity.blue - target->dominant_light_intensity.blue);
-    error += fabs(sample->m_dominant_light_dir.i - target->m_dominant_light_dir.i);
-    error += fabs(sample->m_dominant_light_dir.j - target->m_dominant_light_dir.j);
-    error += fabs(sample->m_dominant_light_dir.k - target->m_dominant_light_dir.k);
+    error = (error + fabs(current->dominant_light_intensity.red - desired->dominant_light_intensity.red));
+    error += fabs(current->dominant_light_intensity.green - desired->dominant_light_intensity.green);
+    error += fabs(current->dominant_light_intensity.blue - desired->dominant_light_intensity.blue);
+    error += fabs(current->m_dominant_light_dir.i - desired->m_dominant_light_dir.i);
+    error += fabs(current->m_dominant_light_dir.j - desired->m_dominant_light_dir.j);
+    error += fabs(current->m_dominant_light_dir.k - desired->m_dominant_light_dir.k);
 
     if (error < (target_magnitude.red + target_magnitude.green + target_magnitude.blue) * 0.05f)
         result = true;
@@ -1109,7 +1109,7 @@ render_lighting g_fallback_render_lighting;
 }
 
 // @address 0x159600 ?object_update_cached_render_lighting@@YAPAUrender_lighting@@JM@Z
-render_lighting *object_update_cached_render_lighting(long object_index, float value)
+render_lighting *object_update_cached_render_lighting(long object_index, float level_of_detail_pixels)
 {
     long ultimate_parent_index = -1;
     object_datum *object = object_get(object_index);
@@ -1129,7 +1129,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
         object_render_state *parent_state = render_objects_static_lighting_cached_get(cached_index);
         if (ultimate_parent_index == object_index)
         {
-            object_refresh_lighting(cached_index, object_index, value);
+            object_refresh_lighting(cached_index, object_index, level_of_detail_pixels);
             result = &parent_state->render_info.lighting;
         }
         else
@@ -1208,19 +1208,19 @@ extern "C" int __cdecl port_config_splitscreen_full_quality(void);
 #endif
 // @address 0x169b80 visibility_render_objects_compute_lod_transparency
 // match: 0x169b80: pointer __restrict qualifier prevents alias reload
-extern "C" void visibility_render_objects_compute_lod_transparency(long object_index, float distance, unsigned char *__restrict fade)
+extern "C" void visibility_render_objects_compute_lod_transparency(long object_index, float distance, unsigned char *__restrict desired_transparency)
 {
-    fade[0] = 0;
-    fade[2] = 0;
-    fade[1] = 0;
+    desired_transparency[0] = 0;
+    desired_transparency[2] = 0;
+    desired_transparency[1] = 0;
     s_object_header *header = &((s_object_header
         *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
     object_datum *object = header->datum;
     long object_type = header->object_type;
     if (render_objects_static_lighting_fade_flag_test(object->flags, 19)) {
-        fade[2] = 255;
-        fade[1] = 255;
-        fade[0] = 255;
+        desired_transparency[2] = 255;
+        desired_transparency[1] = 255;
+        desired_transparency[0] = 255;
         return;
     }
     long model_index = render_objects_static_lighting_render_model_get(object);
@@ -1314,9 +1314,9 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
     unsigned char visibility = (unsigned char)(visibility_fade * 255.0f);
     unsigned char shadow = (unsigned char)(shadow_fade * 255.0f);
     unsigned char lod = (unsigned char)(lod_fade * 255.0f);
-    fade[0] = visibility;
-    fade[2] = shadow;
-    fade[1] = lod;
+    desired_transparency[0] = visibility;
+    desired_transparency[2] = shadow;
+    desired_transparency[1] = lod;
 }
 // Object fade snapshots use the canonical game_time_globals_definition field offsets.
 
@@ -1328,9 +1328,9 @@ static __forceinline float render_objects_static_lighting_fade_scale(float secon
 // @rdata 0x82024334
 static const float k_render_objects_static_lighting_alpha_minimum = 2.0f;
 // @address 0x169780 ?render_object_calculate_lod_transparency@@YAXJPBTreal_point3d@@MJ_N1PAUs_lod_transparency@@@Z
-void render_object_calculate_lod_transparency(long object_index, const real_point3d *position, float, long object_type, bool
-    time_fade,
-    bool cached_alpha, s_lod_transparency *alphas)
+void render_object_calculate_lod_transparency(long object_index, const real_point3d *object_center, float, long object_type, bool
+    dead_biped,
+    bool potentially_has_shadow, s_lod_transparency *out_transparency)
 {
     unsigned char fade[4];
     fade[0] = 0;
@@ -1342,12 +1342,12 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
         const render_camera *camera = view->get_rasterizer_camera();
         // match: 0x169780: the direct component differences preserve the component load schedule
         real_vector3d distance_vector;
-        distance_vector.i = position->x - camera->position.x;
-        distance_vector.j = position->y - camera->position.y;
-        distance_vector.k = position->z - camera->position.z;
+        distance_vector.i = object_center->x - camera->position.x;
+        distance_vector.j = object_center->y - camera->position.y;
+        distance_vector.k = object_center->z - camera->position.z;
         float distance = sqrtf(distance_vector.i * distance_vector.i + distance_vector.j * distance_vector.j +
             distance_vector.k * distance_vector.k) * camera->field_of_view_scale;
-        if (time_fade)
+        if (dead_biped)
         {
             s_object_header *headers = (s_object_header *)object_header_data->data;
             object_datum *object = (object_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
@@ -1356,7 +1356,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
                 game_time_globals->tick_length);
         }
         visibility_render_objects_compute_lod_transparency(object_index, distance, &fade[0]);
-        if (!cached_alpha)
+        if (!potentially_has_shadow)
         {
             fade[2] = 0;
         }
@@ -1383,7 +1383,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
         fade[1] = 255;
         fade[0] = 255;
     }
-    if (cached_alpha && time_fade)
+    if (potentially_has_shadow && dead_biped)
     {
         bool found = false;
         for (long index = 0; index < 4; ++index)
@@ -1426,7 +1426,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
             fade[2] = (unsigned char)((1.0f - function_value) * (float)fade[2]);
         }
     }
-    *(long *)alphas = *(long *)fade;
+    *(long *)out_transparency = *(long *)fade;
 }
 
 __forceinline void s_screen_effect_settings::set_defaults(const float &zero, const float &one)
@@ -1449,22 +1449,22 @@ __forceinline void s_screen_effect_settings::set_defaults(const float &zero, con
 }
 
 // @address 0x17aaf0 screen_effect_sample
-extern "C" void screen_effect_sample(const real_point3d *position, const real_vector3d *forward,
-    s_screen_effect_settings *values, long player_index)
+extern "C" void screen_effect_sample(const real_point3d *sample_position, const real_vector3d *sample_forward,
+    s_screen_effect_settings *result, long first_person_user_index)
 {
     const float &zero = 0.0f;
     const float &one = 1.0f;
     scenario *scenario_definition = (scenario *)global_scenario;
     // match: 0x17aaf0: value range assumption guides branch lowering
     __assume(scenario_definition != 0);
-    values->set_defaults(zero, one);
+    result->set_defaults(zero, one);
     long default_index = scenario_definition->global_screen_effect.index;
     if (default_index != -1)
     {
         s_area_screen_effect_definition *definition =
             (s_area_screen_effect_definition *)global_tag_instances[datum_index_to_absolute_index(default_index)].definition;
         if (definition->effects.count > 0)
-            values->accumulate_settings(&definition->effects.address[0].settings, one);
+            result->accumulate_settings(&definition->effects.address[0].settings, one);
     }
 
     for (long index = data_next_index(g_screen_effect_data, -1); index != -1; index =
@@ -1475,12 +1475,12 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
         // match: 0x17aaf0: value range assumption guides branch lowering
         __assume(screen_effect != 0);
         real_vector3d displacement;
-        displacement.k = screen_effect->world_position.z - position->z;
-        displacement.i = screen_effect->world_position.x - position->x;
-        displacement.j = screen_effect->world_position.y - position->y;
+        displacement.k = screen_effect->world_position.z - sample_position->z;
+        displacement.i = screen_effect->world_position.x - sample_position->x;
+        displacement.j = screen_effect->world_position.y - sample_position->y;
         float distance = sqrtf(displacement.k * displacement.k + (displacement.j * displacement.j + displacement.i *
             displacement.i));
-        float angle = angle_between_vectors3d(&displacement, forward);
+        float angle = angle_between_vectors3d(&displacement, sample_forward);
         s_area_screen_effect_definition *definition =
             (s_area_screen_effect_definition *)global_tag_instances[datum_index_to_absolute_index(screen_effect->definition_index)].definition;
         for (long effect_index = 0; effect_index < definition->effects.count; ++effect_index)
@@ -1495,7 +1495,7 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
                     long object_index = screen_effect->get_attached_object_index();
                     if (object_index != -1)
                     {
-                        bool first_person = render_object_is_first_person(player_index, object_index);
+                        bool first_person = render_object_is_first_person(first_person_user_index, object_index);
                         if (((flags & 4) != 0 && !first_person) || ((flags & 8) != 0 && first_person))
                             apply = false;
                     }
@@ -1506,7 +1506,7 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
                 {
                     float weight = effect->evaluate_falloff(distance, angle, screen_effect->time_accumulator);
                     if (weight > zero)
-                        values->accumulate_settings(&effect->settings, weight);
+                        result->accumulate_settings(&effect->settings, weight);
                 }
             }
         }
@@ -1722,7 +1722,7 @@ static __forceinline void render_objects_static_lighting_sample_compressed(
 }
 
 // @address 0x16ca78 lights_prepare_for_object_static_new
-extern "C" bool lights_prepare_for_object_static_new(long object_index, bool flag, s_geometry_sample *sample, long unused)
+extern "C" bool lights_prepare_for_object_static_new(long object_index, bool does_not_have_valid_sample, s_geometry_sample *lighting_sample, long has_valid_lighting_before)
 {
     object_datum *object = object_get(object_index);
     s_object_header *header = render_objects_static_lighting_sample_header(object_index);
@@ -1737,13 +1737,13 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
     // match: 0x16ca78: const reference binding preserves temporary lifetime
     const unsigned char &effects_only = (unsigned char)effects_only_value;
     if (sky_only)
-        return render_objects_static_lighting_sample_sky(lights_sky_lighting_at_point_new, object_index, sample);
+        return render_objects_static_lighting_sample_sky(lights_sky_lighting_at_point_new, object_index, lighting_sample);
 
     bool sampled = false;
     const scenario *scenario_definition =
         (const scenario *)global_scenario;
     if (effects_only && render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_center,
-        (s_effect_lightprobe_result *)sample) == 0)
+        (s_effect_lightprobe_result *)lighting_sample) == 0)
         sampled = true;
     const object_datum *lighting = (const object_datum *)object;
     if (!sampled && lighting->air_probe_index != -1 && scenario_definition->new_lightmaps.index != -1)
@@ -1751,13 +1751,13 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         if (lighting->air_probe_index == 30000)
         {
             if (render_objects_sample_effect_lightprobe(0, object_index, &object->bounding_center,
-                (s_effect_lightprobe_result *)sample) == 0)
+                (s_effect_lightprobe_result *)lighting_sample) == 0)
                 sampled = true;
         }
         else if (lighting->air_probe_index >= 0)
         {
             if (geometry_sampler_sample_one_air_probe(&object->bounding_center, lighting->air_probe_index,
-                (s_geometry_sampling_probe *)sample) == 0)
+                (s_geometry_sampling_probe *)lighting_sample) == 0)
                 sampled = true;
         }
     }
@@ -1775,7 +1775,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
                         *)global_tag_instances[datum_index_to_absolute_index(scenario_definition->new_lightmaps.index)].definition;
                 probe = &((const s_lightmap_scenery_probe
                     *)lightmap->scenery_probes.address)[lighting->stock_probe_index].probe;
-                render_objects_static_lighting_sample_compressed(probe, object_index, sample);
+                render_objects_static_lighting_sample_compressed(probe, object_index, lighting_sample);
                 sampled = true;
             }
         }
@@ -1789,7 +1789,7 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
             if (!(header->flags & 16) && machine->probe_count > 0)
             {
                 probe = &machine->probes[0].probe;
-                render_objects_static_lighting_sample_compressed(probe, object_index, sample);
+                render_objects_static_lighting_sample_compressed(probe, object_index, lighting_sample);
                 sampled = true;
             }
         }
@@ -1827,8 +1827,8 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         if ((bool)((definition->flags >> 1) & 1))
             flags |= 1;
         bool unlit = false;
-        long result = lights_distant_lighting_at_point_new(flags, object_index, object_index, flag,
-            &object->bounding_center, sample, 0, vertical_only);
+        long result = lights_distant_lighting_at_point_new(flags, object_index, object_index, does_not_have_valid_sample,
+            &object->bounding_center, lighting_sample, 0, vertical_only);
         if (result == 1 || result == 2 || result == 4 || result == 3)
         {
             needs_fallback = true;
@@ -1838,21 +1838,21 @@ extern "C" bool lights_prepare_for_object_static_new(long object_index, bool fla
         if ((unsigned char)needs_fallback && !vertical_only && (flags & 1))
         {
             flags |= 1;
-            result = lights_distant_lighting_at_point_new(flags, object_index, object_index, flag,
-                &object->bounding_center, sample, 0, vertical_only);
+            result = lights_distant_lighting_at_point_new(flags, object_index, object_index, does_not_have_valid_sample,
+                &object->bounding_center, lighting_sample, 0, vertical_only);
             needs_fallback = result == 1 || result == 2 || result == 4 || result == 3;
             if (result == 3)
                 unlit = true;
         }
-        if ((unsigned char)needs_fallback && result != 4 && !(unlit && (unsigned char)unused))
+        if ((unsigned char)needs_fallback && result != 4 && !(unlit && (unsigned char)has_valid_lighting_before))
         {
             result = render_objects_sample_effect_lightprobe(flags, object_index, &object->bounding_center,
-                (s_effect_lightprobe_result *)sample);
+                (s_effect_lightprobe_result *)lighting_sample);
             needs_fallback = result == 1 || result == 2 || result == 4 || result == 3;
         }
-        if ((unsigned char)needs_fallback && !(unlit && (unsigned char)unused))
+        if ((unsigned char)needs_fallback && !(unlit && (unsigned char)has_valid_lighting_before))
         {
-            if (lights_sky_lighting_at_point_new(object_index,  sample) == 0)
+            if (lights_sky_lighting_at_point_new(object_index,  lighting_sample) == 0)
                 needs_fallback = false;
         }
         return !(unsigned char)needs_fallback;
@@ -1890,10 +1890,10 @@ static __forceinline float render_objects_static_lighting_refresh_distance3d(con
 }
 
 // @address 0x465a78 object_refresh_lighting
-extern "C" void object_refresh_lighting(long cached_index, long object_index, float value)
+extern "C" void object_refresh_lighting(long render_state_index, long object_index, float level_of_detail_pixels)
 {
     object_render_state *state =
-        (object_render_state *)render_objects_static_lighting_cached_get(cached_index);
+        (object_render_state *)render_objects_static_lighting_cached_get(render_state_index);
     long frames_since_sample = c_render_globals::get_frame_index() - state->refresh_frame_index;
     object_datum *object = object_get(object_index);
     float radius = object->bounding_radius;
@@ -1977,15 +1977,15 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
         }
         if (!invalid && refresh_sample && state->refresh_frame_index != -1 && frames_since_update < 2)
         {
-            if (value > 400.0f)
+            if (level_of_detail_pixels > 400.0f)
                 refresh_sample = frames_since_sample > 2;
-            else if (value > 200.0f)
+            else if (level_of_detail_pixels > 200.0f)
                 refresh_sample = frames_since_sample > 5;
-            else if (value > 100.0f)
+            else if (level_of_detail_pixels > 100.0f)
                 refresh_sample = frames_since_sample > 8;
-            else if (value > 50.0f)
+            else if (level_of_detail_pixels > 50.0f)
                 refresh_sample = frames_since_sample > 15;
-            else if (value > 10.0f)
+            else if (level_of_detail_pixels > 10.0f)
                 refresh_sample = frames_since_sample > 45;
             else
                 refresh_sample = frames_since_sample > 60;

@@ -34,9 +34,9 @@ public:
     public: void setup_clip_planes(void);
     public: void compute_visibility(long light_index, light_geometry *geometry);
     public: bool setup_shadow_camera_and_projection(light_state *, light_geometry *, long, long);
-    public: void submit_visibility_and_render(long light_index, float scale, light_geometry *geometry);
-    static void submit_light_draw_list_to_shader(const float *lights,long count);
-    void fade_and_process_highest_priority_visible_lights(long unused_user_index, long view_index, long maximum, unsigned char direct, unsigned char indirect, float scale, void (*callback)(int, int, float, void *));
+    public: void submit_visibility_and_render(long light_index, float light_intensity_scale, light_geometry *geometry);
+    static void submit_light_draw_list_to_shader(const float *light_array,long light_count);
+    void fade_and_process_highest_priority_visible_lights(long user_index, long player_window_index, long desired_light_count, unsigned char cpu_lights, unsigned char gpu_lights, float global_light_intensity_scale, void (*process_light_callback)(int, int, float, void *));
 public:
   D3DSurface *render_target0, *render_target1, *depth_stencil;
   visibility_projection visibility_projections[6];

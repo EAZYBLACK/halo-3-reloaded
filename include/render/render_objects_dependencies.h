@@ -12,7 +12,7 @@ struct s_lod_transparency;
 
 // Call-site views retained until the render interface types are unified.
 extern "C" {
-void atmosphere_fog_interface_get_sun_parameters(s_cluster_reference cluster, const void *setting, real_rgb_color *color, real_vector3d *direction);
+void atmosphere_fog_interface_get_sun_parameters(s_cluster_reference starting_cluster_reference, const void *setting, real_rgb_color *sun_intensity, real_vector3d *sun_direction);
 void render_method_submit_draw_mesh_part(unsigned __int64 a, void *b, void *c, void *d, long e, unsigned long *f, void *g);
 void player_view_render_lightmap_shadows(c_player_view *view);
 void screen_postprocess_render_view(void *fx, const render_camera *camera, const s_screen_effect_settings *color,

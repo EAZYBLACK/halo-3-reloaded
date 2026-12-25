@@ -41,7 +41,7 @@ class c_gui_list_widget;
 
 #include <string.h>
 #include <new>
-#include "interface/load_object_property_panel_screen_message.h"
+#include "interface/gui_screens/director/gui_screen_observer_camera_list.h"
 #include "camera/camera_mode_types.h"
 #include "objects/object_reference_types.h"
 #include "math/matrix_math.h"
@@ -67,9 +67,9 @@ enum e_seat_state;
 // @address 0x120205c g_director_camera_scripted
 enum { k_scoreboard_multiplayer_animation = 30, k_scoreboard_cooperative_animation = 31 };
 
-__forceinline bool weapon_uses_3rd_person_camera(long i)
+__forceinline bool weapon_uses_3rd_person_camera(long weapon_index)
 {
-    weapon_definition *d = (weapon_definition *)tag_get(0, object_get(i)->definition);
+    weapon_definition *d = (weapon_definition *)tag_get(0, object_get(weapon_index)->definition);
     return (bool)((d->flags >> 21) & 1);
 }
 
@@ -161,7 +161,7 @@ extern "C" void director_player_switch_gui_update(c_director *director)
     if (controller_index == -1)
         return;
     c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(
-        (e_window_index)controller_globals().controller_windows[controller_index]);
+        (e_window_index)controller_globals().in_use_controller_game_window_indices[controller_index]);
     if (!screen || screen->m_suppress_focus)
         return;
     c_gui_widget *focused_widget = screen->m_current_focused_widget;
@@ -222,7 +222,7 @@ extern "C" void director_player_switch_gui_button_pressed(c_director *director)
     long controller_index = controller_index_from_user_index(director->m_user_index);
     if (controller_index == -1)
         return;
-    e_window_index window_index = (e_window_index)controller_globals().controller_windows[controller_index];
+    e_window_index window_index = (e_window_index)controller_globals().in_use_controller_game_window_indices[controller_index];
     c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window(window_index);
     if (!screen || game_is_playback())
         return;
@@ -242,7 +242,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
     long controller_index = controller_index_from_user_index(user_index);
     if (controller_index == -1)
         return;
-    int screen_slot = controller_globals().controller_windows[controller_index];
+    int screen_slot = controller_globals().in_use_controller_game_window_indices[controller_index];
     c_gui_screen_widget *screen = try_and_get_camera_list_screen_for_window((e_window_index)screen_slot);
     if (!screen) {
         long list_name;
@@ -253,14 +253,14 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
         long controller = controller_index_from_user_index(user_index);
         if (controller != -1) {
 #ifdef HALO3_64BIT
-            void *memory = ::user_interface_malloc_tracked(sizeof(c_load_object_property_panel_screen_message), (char const *)(0), 0);
+            void *memory = ::user_interface_malloc_tracked(sizeof(c_load_game_camera_list_screen_message), (char const *)(0), 0);
 #else
             void *memory = ::user_interface_malloc_tracked(64, (char const *)(0), 0);
 #endif
             if (memory) {
-                c_load_object_property_panel_screen_message *message = new (memory) c_load_object_property_panel_screen_message(
+                c_load_game_camera_list_screen_message *message = new (memory) c_load_game_camera_list_screen_message(
                     list_name, (e_controller_index)controller,
-                    (e_window_index)controller_globals().controller_windows[controller], _string_id_bottom_most, user_index);
+                    (e_window_index)controller_globals().in_use_controller_game_window_indices[controller], _string_id_bottom_most, user_index);
                 ::user_interface_messaging_post((c_message const *)(c_deletable *)message);
             }
         }
@@ -271,7 +271,7 @@ extern "C" void director_player_switch_gui_create_or_update(c_director *director
         bool done = false;
         long controller2 = controller_index_from_user_index(user_index);
         if (controller2 != -1) {
-            int screen2_slot = controller_globals().controller_windows[controller2];
+            int screen2_slot = controller_globals().in_use_controller_game_window_indices[controller2];
             c_gui_screen_widget *screen2 = try_and_get_camera_list_screen_for_window((e_window_index)screen2_slot);
             if (screen2) {
                 long animation;

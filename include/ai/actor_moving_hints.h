@@ -15,6 +15,6 @@ union real_vector3d;
 extern "C" bool actor_aim_jump(long actor_index, long object_index, unsigned char flag,
     float velocity, real_vector3d *out);
 
-bool ai_hint_reserved(long actor_index, c_hint_ref hint);
+bool ai_hint_reserved(long actor_index, c_hint_ref hint_ref);
 
 #endif // AI_ACTOR_MOVING_HINTS_H

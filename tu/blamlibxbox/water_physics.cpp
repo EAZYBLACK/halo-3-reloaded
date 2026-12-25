@@ -84,32 +84,32 @@ struct s_water_physics_model {
 
 
 // @address 0xbdd98 scenario_position_underwater
-extern "C" bool scenario_position_underwater(const real_point3d *point, c_global_material_type *material_type, long *material_name)
+extern "C" bool scenario_position_underwater(const real_point3d *position, c_global_material_type *material_type, long *water_name)
 {
     s_water_physics_test_sphere_result result;
     result.material_type.m_index = -1;
-    bool found = water_physics_test_sphere(true, point, 0.0f, &result);
+    bool found = water_physics_test_sphere(true, position, 0.0f, &result);
     if (material_type)
         material_type->m_index = result.material_type.m_index;
     if (found) {
-        if (material_name) {
+        if (water_name) {
             long design_index =
                 ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[result.structure_bsp_index].structure_design.index;
             const s_structure_design *design = design_index != -1 ?
                 (const s_structure_design *)global_tag_instances[datum_index_to_absolute_index(design_index)].definition : 0;
-            *material_name = TAG_BLOCK_GET_ELEMENT(&design->water_groups_block, TAG_BLOCK_GET_ELEMENT(&design->water_instances_block,
+            *water_name = TAG_BLOCK_GET_ELEMENT(&design->water_groups_block, TAG_BLOCK_GET_ELEMENT(&design->water_instances_block,
                 result.water_instance_index, const s_structure_physics_water_instance)->group_index, const s_water_physics_material)->name;
         }
     }
     return found;
 }
 // @address 0x1325e8 scenario_position_water_depth
-extern "C" float scenario_position_water_depth(const real_point3d *point)
+extern "C" float scenario_position_water_depth(const real_point3d *position)
 {
     float depth = -3.4028234663852886e+38f;
     s_water_physics_test_sphere_result result;
     result.material_type.m_index = -1;
-    if (water_physics_test_sphere(true, point, 0.0f, &result))
+    if (water_physics_test_sphere(true, position, 0.0f, &result))
         depth = result.surface_distance;
     return depth;
 }
@@ -173,7 +173,7 @@ static __forceinline float water_physics_plane_distance(const real_plane3d *plan
 }
 
 // @address 0x1c9e60 ?water_physics_test_sphere@@YA_N_NPBTreal_point3d@@MPAUs_water_physics_test_sphere_result@@@Z
-bool water_physics_test_sphere(bool point_test, const real_point3d *point, float radius, s_water_physics_test_sphere_result *result)
+bool water_physics_test_sphere(bool force_full_test, const real_point3d *origin, float radius, s_water_physics_test_sphere_result *result)
 {
     bool found = false;
     result->structure_bsp_index = -1;
@@ -192,10 +192,10 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
             phys_inline_array<phys_bvh_primitive_info, 1024> hits;
             phys_array<phys_bvh_primitive_info> *hit_array = &hits;
             phys_vec4 center;
-            water_physics_vector4_from_point3d(&center, point);
+            water_physics_vector4_from_point3d(&center, origin);
             phys_sphere sphere(center, radius);
             phys_bvh_sphere_vm_query_sphere(mopp_code, sphere, hit_array);
-            if (radius != 0.0f || point_test)
+            if (radius != 0.0f || force_full_test)
             {
                 for (long hit_index = 0; hit_index < hits.getSize(); hit_index++)
                 {
@@ -213,7 +213,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                     for (long plane_index = 0; plane_index < instance->planes.count; plane_index++)
                     {
                         const real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&instance->planes, plane_index, const real_plane3d);
-                        float distance = water_physics_plane_distance(plane, point);
+                        float distance = water_physics_plane_distance(plane, origin);
                         if (distance > radius)
                         {
                             intersects = false;
@@ -279,7 +279,7 @@ bool water_physics_test_sphere(bool point_test, const real_point3d *point, float
                     for (long plane_index = 0; plane_index < instance->planes.count; plane_index++)
                     {
                         if (water_physics_plane_distance(TAG_BLOCK_GET_ELEMENT(&instance->planes, plane_index,
-                            const real_plane3d), point) > 0.0f)
+                            const real_plane3d), origin) > 0.0f)
                         {
                             inside = false;
                             break;
@@ -348,7 +348,7 @@ static __forceinline float water_physics_vector_intersect_plane(const real_point
 static __forceinline void water_physics_instance_get_flow(s_structure_physics_water_instance *instance, real_vector3d *flow);
 
 // @address 0x10ba98 ?water_physics_test_vector@@YA_NPBTreal_point3d@@PBTreal_vector3d@@PAUs_water_physics_test_vector_result@@@Z
-bool water_physics_test_vector(const real_point3d *point, const real_vector3d *vector, s_water_physics_test_vector_result *result)
+bool water_physics_test_vector(const real_point3d *position, const real_vector3d *vector, s_water_physics_test_vector_result *result)
 {
     bool found = false;
     bool inside = false;
@@ -364,9 +364,9 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
             phys_inline_array<phys_bvh_primitive_info, 1024> hits;
             phys_vec4 from, to;
             real_point3d endpoint;
-            water_physics_ray_point_from_line(point, vector, 1.0f, &endpoint);
+            water_physics_ray_point_from_line(position, vector, 1.0f, &endpoint);
             water_physics_ray_vector4(&to, &endpoint);
-            water_physics_ray_vector4(&from, point);
+            water_physics_ray_vector4(&from, position);
             machine.query_ray(code, from, to, 0.0f, &hits);
             for (long hit_index = 0; !inside && hit_index < hits.getSize(); ++hit_index)
             {
@@ -382,15 +382,15 @@ bool water_physics_test_vector(const real_point3d *point, const real_vector3d *v
                 for (long plane_index = 0; plane_index < instance->planes.count; ++plane_index)
                 {
                     const real_plane3d *plane = TAG_BLOCK_GET_ELEMENT(&instance->planes, plane_index, const real_plane3d);
-                    float distance = water_physics_plane_distance(plane, point);
-                    float fraction = water_physics_vector_intersect_plane(point, vector, plane);
+                    float distance = water_physics_plane_distance(plane, position);
+                    float fraction = water_physics_vector_intersect_plane(position, vector, plane);
                     if (distance > -0.001f)
                     {
                         if (fraction > best_fraction)
                         {
                             best_fraction = fraction;
                             normal = plane->n;
-                            water_physics_ray_point_from_line(point, vector, fraction, &intersection);
+                            water_physics_ray_point_from_line(position, vector, fraction, &intersection);
                             intersects = true;
                         }
                         else if (fraction <= 0.0f)
@@ -451,11 +451,11 @@ static const float k_water_physics_extent_minimum_initial = 3.4028234663852886e+
 static const float k_water_physics_extent_maximum_initial = -3.4028234663852886e+38f;
 // @rdata 0x82033e58
 static const float k_water_physics_multiple_sphere_minimum_extent = 0.2f;
-static __forceinline real_point3d *rectangle3d_center(const real_rectangle3d *rectangle, real_point3d *center)
+static __forceinline real_point3d *rectangle3d_center(const real_rectangle3d *bounds, real_point3d *center)
 {
-    center->x = (rectangle->x0 + rectangle->x1) * 0.5f;
-    center->y = (rectangle->y0 + rectangle->y1) * 0.5f;
-    center->z = (rectangle->z0 + rectangle->z1) * 0.5f;
+    center->x = (bounds->x0 + bounds->x1) * 0.5f;
+    center->y = (bounds->y0 + bounds->y1) * 0.5f;
+    center->z = (bounds->z0 + bounds->z1) * 0.5f;
     return center;
 }
 static __forceinline void water_physics_rigid_body_material_type(
@@ -477,7 +477,7 @@ static __forceinline long water_physics_model_rigid_body_count(const c_havok_com
     return count;
 }
 // @address 0xff060 ?water_physics_model_new@@YA_NJPAUs_water_physics_model@@@Z
-bool water_physics_model_new(long object_index, s_water_physics_model *model)
+bool water_physics_model_new(long object_index, s_water_physics_model *water_physics_model)
 {
     bool result = false;
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
@@ -488,16 +488,16 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
         if ((unsigned char)definition->water_density_type != 6)
         {
             c_havok_component *component = datum_get_typed<c_havok_component>(g_havok_component_data, object->havok_component_index);
-            model->rigid_bodies.resize(water_physics_model_rigid_body_count(component, true));
-            model->total_sphere_count = 0;
-            for (long rigid_body_index = 0; rigid_body_index < model->rigid_bodies.count(); rigid_body_index++)
+            water_physics_model->rigid_bodies.resize(water_physics_model_rigid_body_count(component, true));
+            water_physics_model->total_sphere_count = 0;
+            for (long rigid_body_index = 0; rigid_body_index < water_physics_model->rigid_bodies.count(); rigid_body_index++)
             {
-                s_water_physics_model::s_rigid_body *water_rigid_body = model->rigid_bodies.get(rigid_body_index);
+                s_water_physics_model::s_rigid_body *water_rigid_body = water_physics_model->rigid_bodies.get(rigid_body_index);
                 if (rigid_body_index == 0)
                 {
                     c_global_material_type material_type;
                     water_physics_rigid_body_material_type(component, rigid_body_index, &material_type);
-                    model->material_type.m_index = material_type.m_index;
+                    water_physics_model->material_type.m_index = material_type.m_index;
                 }
                 real_rectangle3d bounds;
                 if (component->calculate_local_space_physics_bounding_box(rigid_body_index, &bounds))
@@ -542,7 +542,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                         max_extent > k_water_physics_multiple_sphere_minimum_extent)
                     {
                         water_rigid_body->spheres.resize(4);
-                        model->total_sphere_count += 4;
+                        water_physics_model->total_sphere_count += 4;
                         for (long i = 0; i < 2; i++)
                         {
                             float sign1 = (i == 0) ? 1.0f : -1.0f;
@@ -560,7 +560,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                     else
                     {
                         water_rigid_body->spheres.resize(1);
-                        model->total_sphere_count += 1;
+                        water_physics_model->total_sphere_count += 1;
                         s_water_physics_model::s_sphere *sphere = water_rigid_body->spheres.get(0);
                         sphere->position = center;
                         sphere->radius = max_extent;
@@ -910,7 +910,7 @@ static __forceinline const _object_definition *water_physics_object_definition_g
 }
 // @address 0x1ca490 water_physcis_model_sphere_should_create_rippple
 extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
-    const s_water_physics_model *model, long object_index, float depth, float speed, long sequence, long scale)
+    const s_water_physics_model *model, long object_index, float depth, float velocity, long serialized_sphere_index, long sphere_count)
 {
     const _object_definition *definition = water_physics_object_definition_get(object_index);
     unsigned long type = PIN((unsigned char)definition->sweetener_size, 0, 2);
@@ -920,7 +920,7 @@ extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
         long count = model->total_sphere_count;
         if (count > 0)
         {
-            float factor = PIN(speed / k_water_ripple_speed_divisors[type], 0.0f, 1.0f);
+            float factor = PIN(velocity / k_water_ripple_speed_divisors[type], 0.0f, 1.0f);
             float complement = 1.0f - factor;
             float inverse_count = 1.0f / (float)model->total_sphere_count;
             float scaled_max = k_water_ripple_max_rates[type] * inverse_count;
@@ -928,12 +928,12 @@ extern "C" unsigned char water_physcis_model_sphere_should_create_rippple(
             float rate = (scaled_min * complement + scaled_max * factor) * TLS_GAME_TIME_GLOBALS->tick_length;
             if (rate > k_water_ripple_minimum_rate)
             {
-                float interval = 1.0f / rate / (float)scale;
+                float interval = 1.0f / rate / (float)sphere_count;
                 long period = (long)(interval + 0.5f);
-                long stride = (long)(interval / (float)scale + 0.5f);
+                long stride = (long)(interval / (float)sphere_count + 0.5f);
                 if (stride <= 1)
                     stride = 1;
-                result = period == 0 || (stride * sequence + TLS_GAME_TIME_GLOBALS->time + object_index) % period == 0;
+                result = period == 0 || (stride * serialized_sphere_index + TLS_GAME_TIME_GLOBALS->time + object_index) % period == 0;
             }
         }
     }

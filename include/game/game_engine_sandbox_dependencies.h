@@ -28,7 +28,7 @@ extern "C" void object_physics_dynamic_force(long object_index, unsigned char en
 #else
 extern "C" int object_physics_dynamic_force(...);
 #endif
-extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox_event_data *action);
+extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox_event_data *event_data);
 extern "C" void object_update_soft_ceiling(long object_index, const real_vector3d *position);
 
 // Window manager the sandbox engine reads.

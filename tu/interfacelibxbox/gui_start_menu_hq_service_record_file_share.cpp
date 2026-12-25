@@ -178,14 +178,14 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_start_enum
 
 
 // @address 0x4a9b38 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource
-extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(c_gui_custom_bitmap_widget *widget, c_gui_data *data, long index, long unknown)
+extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(c_gui_custom_bitmap_widget *widget, c_gui_data *datasource, long element_handle, long use_compressed_format)
 {
     bool loaded = false;
     long map_id;
     long kind;
-    if (index >= 0 && index < data->get_current_item_count() &&
-        data->get_integer_value(index, _start_menu_string_map_id, &map_id) &&
-        data->get_integer_value(index, _start_menu_string_type, &kind))
+    if (element_handle >= 0 && element_handle < datasource->get_current_item_count() &&
+        datasource->get_integer_value(element_handle, _start_menu_string_map_id, &map_id) &&
+        datasource->get_integer_value(element_handle, _start_menu_string_type, &kind))
     {
         e_custom_map_image_type type = _custom_map_image_type_none;
         switch ((unsigned long)kind)
@@ -207,7 +207,7 @@ extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
         }
     }
     if (!loaded)
-        memset(widget->m_map_image, 0, sizeof(widget->m_map_image));
+        memset(widget->m_desired_async_file_to_display, 0, sizeof(widget->m_desired_async_file_to_display));
 }
 
 // @address 0x4c6878 ?get_column_names@c_gui_start_menu_hq_service_record_insignia_datasource@@UAAXQAJPAJ@Z
@@ -358,16 +358,16 @@ void c_gui_file_share_slots_datasource::update()
 
 
 // @address 0x4c7b50 ?get_text_value@c_gui_file_share_slots_datasource@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
-bool c_gui_file_share_slots_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_file_share_slots_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < m_slot_count)
     {
         const s_gui_file_share_slot *slot = &m_slots[element_handle];
         if (slot->state == 1)
-            result = (&slot->transfer.description.metadata)->get_metadata_text(value_name, value);
+            result = (&slot->transfer.description.metadata)->get_metadata_text(value_name, buffer);
         else if (slot->state == 2)
-            result = (&slot->file.metadata)->get_metadata_text(value_name, value);
+            result = (&slot->file.metadata)->get_metadata_text(value_name, buffer);
     }
     return result;
 }
@@ -599,13 +599,13 @@ void c_gui_start_menu_hq_service_record_file_share::initialize_datasource()
 
 // @address 0x4c8ae8 ?get_bnet_status_for_slot@c_gui_start_menu_hq_service_record_file_share@@AAAXPAVc_gui_list_widget@@JPA_N1@Z
 void c_gui_start_menu_hq_service_record_file_share::get_bnet_status_for_slot(
-    c_gui_list_widget *list, long element_handle, bool *has_first, bool *has_second)
+    c_gui_list_widget *slots_list, long element_handle, bool *slot_for_bnet_pro, bool *slot_bnet_pro_important)
 {
-    c_gui_data *data = list ? (list)->get_data() : 0;
-    if (has_first)
-        *has_first = false;
-    if (has_second)
-        *has_second = false;
+    c_gui_data *data = slots_list ? (slots_list)->get_data() : 0;
+    if (slot_for_bnet_pro)
+        *slot_for_bnet_pro = false;
+    if (slot_bnet_pro_important)
+        *slot_bnet_pro_important = false;
     if (data)
     {
         long first = 0;
@@ -614,11 +614,11 @@ void c_gui_start_menu_hq_service_record_file_share::get_bnet_status_for_slot(
             return;
         if (!data->get_integer_value(element_handle, _start_menu_string_bnet_pro_important, &second))
             return;
-        if (has_first)
-            *has_first = first != 0;
-        if (!has_second)
+        if (slot_for_bnet_pro)
+            *slot_for_bnet_pro = first != 0;
+        if (!slot_bnet_pro_important)
             return;
-        *has_second = second != 0;
+        *slot_bnet_pro_important = second != 0;
     }
 }
 
@@ -936,9 +936,9 @@ static bool parse_xml_file_share_user_name(void *context, wchar_t *buffer, long 
 }
 
 
-static __forceinline void gui_start_menu_hq_service_record_file_share_set_child_visible(c_gui_widget *screen, e_gui_widget_type type, long name, bool visible)
+static __forceinline void gui_start_menu_hq_service_record_file_share_set_child_visible(c_gui_widget *screen, e_gui_widget_type widget_type, long widget_name, bool visible)
 {
-    c_gui_widget *child = screen->get_child_widget(type, name);
+    c_gui_widget *child = screen->get_child_widget(widget_type, widget_name);
     if (child)
         child->set_visible(visible);
 }
@@ -1026,15 +1026,15 @@ extern "C" {
 
 // @address 0x4c9778 ?handle_list_item_chosen@c_gui_start_menu_hq_service_record_file_share@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    long element_handle = item->get_element_handle();
+    long element_handle = list_item_widget->get_element_handle();
     if (element_handle >= 0 && element_handle < 25 && list_name == _start_menu_string_start_menu_items)
     {
         const s_file_share_enumerator_slot *slot = ((const c_online_files_enumerator *)&m_enumerator)->get_file_share_slot(element_handle);
         long has_saved_film = 0;
-        if (!data->get_integer_value(element_handle, _start_menu_string_bnet_pro, &has_saved_film))
+        if (!datasource->get_integer_value(element_handle, _start_menu_string_bnet_pro, &has_saved_film))
             has_saved_film = 0;
 
         if (!has_saved_film)
@@ -1145,7 +1145,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
         if (list_name == _start_menu_string_insignia_data)
             quota_list = true;
         if (!quota_list)
-            return ((::c_start_menu_pane_screen_widget *)this)->c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, item, data);
+            return ((::c_start_menu_pane_screen_widget *)this)->c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     }
     else
         result = handled;

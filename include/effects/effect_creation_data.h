@@ -30,7 +30,7 @@ struct s_effect_creation_data {
     long impulse_field;
     const real_point2d *impact_size;
     long breakable_surface_event_index;
-    union { long particle_system_index; s_location location; };
+    s_location location;
     const collision_result *collision;
     const real_plane3d *location_constraint_plane;
 };

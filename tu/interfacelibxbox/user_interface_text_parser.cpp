@@ -18,11 +18,11 @@ public:
     __forceinline bool test(long bit) const { return (m_bits[bit >> 5] & (1 << (bit & 31))) != 0; }
 };
 
-__forceinline void c_user_interface_text_parse_manager::unregister_parser(c_game_tag_parser *parser, long id)
+__forceinline void c_user_interface_text_parse_manager::unregister_parser(c_game_tag_parser *parser, long screen_index)
 {
     for (long parser_index = 0; parser_index < m_tag_parser_count; parser_index++)
     {
-        if (m_tag_parsers[parser_index].parser == parser && m_tag_parsers[parser_index].screen_index == id)
+        if (m_tag_parsers[parser_index].parser == parser && m_tag_parsers[parser_index].screen_index == screen_index)
         {
             m_tag_parsers[parser_index].parser = 0;
             for (long shift_index = parser_index; shift_index < m_tag_parser_count; shift_index++)
@@ -33,20 +33,20 @@ __forceinline void c_user_interface_text_parse_manager::unregister_parser(c_game
     }
 }
 
-__forceinline bool c_user_interface_text_parse_manager::parse_xml_text(const wchar_t *text, wchar_t *output, long capacity, bool *overflowed, long id)
+__forceinline bool c_user_interface_text_parse_manager::parse_xml_text(const wchar_t *text_buffer, wchar_t *output_buffer, long output_buffer_length, bool *has_overflowed, long screen_index)
 {
     c_xml_parser<wchar_t> parser;
     long count = 0;
     c_xml_tag_parser<wchar_t> *parsers[256];
     for (long parser_index = 0; parser_index < m_tag_parser_count; parser_index++)
     {
-        if (m_tag_parsers[parser_index].screen_index == -1 || m_tag_parsers[parser_index].screen_index == id)
+        if (m_tag_parsers[parser_index].screen_index == -1 || m_tag_parsers[parser_index].screen_index == screen_index)
             parsers[count++] = m_tag_parsers[parser_index].parser;
     }
     parser.set_parsers(parsers, count);
-    bool result = parser.parse_text(text, output, capacity);
-    if (overflowed)
-        *overflowed = parser.has_overflowed();
+    bool result = parser.parse_text(text_buffer, output_buffer, output_buffer_length);
+    if (has_overflowed)
+        *has_overflowed = parser.has_overflowed();
     return result;
 }
 
@@ -56,48 +56,48 @@ __forceinline c_user_interface_text_parse_manager::c_user_interface_text_parse_m
     memset(m_tag_parsers, 0, sizeof(m_tag_parsers));
 }
 
-void user_interface_text_parser_unregister(c_game_tag_parser *parser, long id)
+void user_interface_text_parser_unregister(c_game_tag_parser *parser, long screen_index)
 {
     if (parser->get_magic_character() >= 0xf7ff && parser->get_magic_character() <= 0xf8fe)
-        g_parse_manager.unregister_parser(parser, id);
+        g_parse_manager.unregister_parser(parser, screen_index);
 }
 
 // @address 0x49e660 ?user_interface_text_parse_xml@@YA_NPB_WPA_WJPA_NJ@Z
-bool user_interface_text_parse_xml(const wchar_t *text, wchar_t *output, long capacity, bool *overflowed, long id)
+bool user_interface_text_parse_xml(const wchar_t *text_buffer, wchar_t *output_buffer, long output_buffer_length, bool *has_overflowed, long screen_index)
 {
-    return g_parse_manager.parse_xml_text(text, output, capacity, overflowed, id);
+    return g_parse_manager.parse_xml_text(text_buffer, output_buffer, output_buffer_length, has_overflowed, screen_index);
 }
 
 // @address 0x49e720 ?parse_tag@c_magic_string_game_tag_parser@@UAA_NPB_WPAJPA_WJ1@Z
-bool c_magic_string_game_tag_parser::parse_tag(const wchar_t *text, long *parsed, wchar_t *output, long capacity, long *written)
+bool c_magic_string_game_tag_parser::parse_tag(const wchar_t *text_stream, long *out_text_stream_characters_parsed, wchar_t *output_text_buffer, long output_text_buffer_length, long *out_output_characters_written)
 {
     bool result = false;
-    const wchar_t *close = wcschr(text, L'>');
+    const wchar_t *close = wcschr(text_stream, L'>');
     if (close != 0)
     {
-        *parsed = (close - text) + 1;
-        *output = get_magic_character();
-        *written = 1;
+        *out_text_stream_characters_parsed = (close - text_stream) + 1;
+        *output_text_buffer = get_magic_character();
+        *out_output_characters_written = 1;
         result = true;
     }
     return result;
 }
 
 // @address 0x49e790 ?get_magic_string@c_magic_string_game_tag_parser@@UAA_NPA_WJ@Z
-bool c_magic_string_game_tag_parser::get_magic_string(wchar_t *output, long capacity)
+bool c_magic_string_game_tag_parser::get_magic_string(wchar_t *buffer, long buffer_length)
 {
-    return m_game_data_function(m_this_ptr, output, capacity);
+    return m_game_data_function(m_this_ptr, buffer, buffer_length);
 }
 
 // @address 0x49e7a8 ?register_parser@c_user_interface_text_parse_manager@@QAAXPAVc_game_tag_parser@@J@Z
-void c_user_interface_text_parse_manager::register_parser(c_game_tag_parser *parser, long id)
+void c_user_interface_text_parse_manager::register_parser(c_game_tag_parser *parser, long screen_index)
 {
     if ((unsigned long)g_parse_manager.m_tag_parser_count < 256)
     {
         bool register_parser = true;
         for (long parser_index = 0; parser_index < g_parse_manager.m_tag_parser_count; parser_index++)
         {
-            if (g_parse_manager.m_tag_parsers[parser_index].screen_index == id &&
+            if (g_parse_manager.m_tag_parsers[parser_index].screen_index == screen_index &&
                 wcscmp(g_parse_manager.m_tag_parsers[parser_index].parser->get_tag_text(), parser->get_tag_text()) == 0)
             {
                 register_parser = false;
@@ -117,7 +117,7 @@ void c_user_interface_text_parse_manager::register_parser(c_game_tag_parser *par
             }
             parser_index = g_parse_manager.m_tag_parser_count;
             g_parse_manager.m_tag_parsers[parser_index].parser = parser;
-            g_parse_manager.m_tag_parsers[parser_index].screen_index = id;
+            g_parse_manager.m_tag_parsers[parser_index].screen_index = screen_index;
             parser->set_magic_character(0);
             parser_index = 0; do { if (!flags.test(parser_index)) break; parser_index++; } while ((unsigned long)parser_index < 256);
             wchar_t magic_character = (wchar_t)(parser_index + 0xf7ff);

@@ -125,25 +125,25 @@ long scripted_camera_get_first_person_camera_object(void)
 }
 
 
-bool c_camera_pan_navigator::set_parameters(float duration, float acceleration_time, float deceleration_time, float initial_scale, float final_scale)
+bool c_camera_pan_navigator::set_parameters(float total_time, float ease_in_time, float ease_out_time, float start_velocity_scale, float end_velocity_scale)
 {
     bool result = false;
-    short total_ticks = (short)game_seconds_to_ticks_round(duration);
-    short acceleration_ticks = (short)game_seconds_to_ticks_round(acceleration_time);
-    short deceleration_ticks = (short)game_seconds_to_ticks_round(deceleration_time);
+    short total_ticks = (short)game_seconds_to_ticks_round(total_time);
+    short acceleration_ticks = (short)game_seconds_to_ticks_round(ease_in_time);
+    short deceleration_ticks = (short)game_seconds_to_ticks_round(ease_out_time);
     m_initialized = false;
     if (total_ticks > 0) {
-        float divisor = (initial_scale - 1.0f) * (float)acceleration_ticks
-            + (final_scale - 1.0f) * (float)deceleration_ticks + (float)(total_ticks * 2);
+        float divisor = (start_velocity_scale - 1.0f) * (float)acceleration_ticks
+            + (end_velocity_scale - 1.0f) * (float)deceleration_ticks + (float)(total_ticks * 2);
         if (divisor > k_real_one_thousandth_storage) {
             m_x = 2.0f / divisor;
-            m_a = m_x * initial_scale;
+            m_a = m_x * start_velocity_scale;
             if (acceleration_ticks > 0)
                 m_magic_a = (m_x - m_a) / (2.0f * (float)acceleration_ticks);
             else
                 m_magic_a = 0.0f;
             if (deceleration_ticks > 0)
-                m_magic_b = m_x * (final_scale - 1.0f) / (2.0f * (float)deceleration_ticks);
+                m_magic_b = m_x * (end_velocity_scale - 1.0f) / (2.0f * (float)deceleration_ticks);
             else
                 m_magic_b = 0.0f;
             m_ease_in_ticks = acceleration_ticks;
@@ -159,9 +159,9 @@ bool c_camera_pan_navigator::set_parameters(float duration, float acceleration_t
 // @address 0x1201e8c g_camera_script_globals
 __declspec(thread) s_camera_script_globals *g_camera_script_globals;
 
-void __tls_set_g_camera_script_globals_allocator(void *value)
+void __tls_set_g_camera_script_globals_allocator(void *new_address)
 {
-    g_camera_script_globals = (s_camera_script_globals *)value;
+    g_camera_script_globals = (s_camera_script_globals *)new_address;
 }
 
 #define CAMERA_MAX(a,b) ((a)>(b)?(a):(b))
@@ -171,16 +171,16 @@ static __forceinline float camera_pan_dot_product3d(const real_vector3d *a, cons
 {
     return a->i * b->i + a->j * b->j + a->k * b->k;
 }
-float c_camera_pan_navigator::evaluate(long ticks)
+float c_camera_pan_navigator::evaluate(long current_tick_count)
 {
     float result = 1.0f;
     if (m_initialized) {
         real_vector3d linear = { m_a, m_x, m_x };
         real_vector3d quadratic = { m_magic_a, 0.0f, m_magic_b };
         real_vector3d time;
-        time.i = (float)CAMERA_PIN(ticks, 0, m_ease_in_ticks);
-        time.j = (float)CAMERA_PIN(ticks - m_ease_in_ticks, 0, m_total_ticks - m_ease_out_ticks - m_ease_in_ticks);
-        time.k = (float)CAMERA_PIN(ticks - (m_total_ticks - m_ease_out_ticks), 0, m_ease_out_ticks);
+        time.i = (float)CAMERA_PIN(current_tick_count, 0, m_ease_in_ticks);
+        time.j = (float)CAMERA_PIN(current_tick_count - m_ease_in_ticks, 0, m_total_ticks - m_ease_out_ticks - m_ease_in_ticks);
+        time.k = (float)CAMERA_PIN(current_tick_count - (m_total_ticks - m_ease_out_ticks), 0, m_ease_out_ticks);
         real_vector3d squared = { time.i * time.i, time.j * time.j, time.k * time.k };
         result = camera_pan_dot_product3d(&linear, &time) + camera_pan_dot_product3d(&quadratic, &squared);
     }
@@ -207,31 +207,31 @@ static __forceinline s_camera_script_globals::s_scripted_camera_animation *camer
 }
 }
 // @address 0x2a25f0 ?scripted_camera_set_animation_relative_with_speed_loop_offset@@YAXJJJFM_NM@Z
-void scripted_camera_set_animation_relative_with_speed_loop_offset(long graph_index, long animation_name, long object_index,
-    short flag_index, float playback_scale, bool looping, float start_fraction)
+void scripted_camera_set_animation_relative_with_speed_loop_offset(long animation_graph_index, long animation_name_id, long unit_index,
+    short flag_index, float animation_playback_speed, bool animation_loops, float animation_offset)
 {
-    if (graph_index != -1) {
-        const c_model_animation_graph *graph = camera_scripting_get_animation_graph(graph_index);
-        c_animation_id animation_id = graph->find_animation(animation_name);
+    if (animation_graph_index != -1) {
+        const c_model_animation_graph *graph = camera_scripting_get_animation_graph(animation_graph_index);
+        c_animation_id animation_id = graph->find_animation(animation_name_id);
         const long &animation_index = animation_id.m_animation_index;
         if (animation_index >= 0) {
             const c_model_animation *animation = graph->get_animation(animation_id);
             if (animation) {
-                playback_scale = playback_scale > 0.01f ? playback_scale : 0.01f;
+                animation_playback_speed = animation_playback_speed > 0.01f ? animation_playback_speed : 0.01f;
                 camera_scripting_begin_animation();
                 s_camera_script_globals::s_scripted_camera_animation *state = camera_scripting_get_animation_state();
                 float duration = ((float)animation->get_frame_count() - 1.0f) / 30.0f;
-                duration *= playback_scale;
-                state->animation_graph_index = graph_index;
-                state->animation_name_id = animation_name;
+                duration *= animation_playback_speed;
+                state->animation_graph_index = animation_graph_index;
+                state->animation_name_id = animation_name_id;
                 state->relative_cutscene_flag_index = flag_index;
-                state->animation_playback_speed = playback_scale;
-                state->start_tick = (long)((float)camera_scripting_get_game_time() - (float)game_seconds_to_ticks_round(duration) * start_fraction);
-                state->animation_loops = looping;
+                state->animation_playback_speed = animation_playback_speed;
+                state->start_tick = (long)((float)camera_scripting_get_game_time() - (float)game_seconds_to_ticks_round(duration) * animation_offset);
+                state->animation_loops = animation_loops;
                 g_camera_script_globals->animation_duration = game_seconds_to_ticks_round(duration);
-                if (object_index != -1 && object_try_and_get_and_verify_type(object_index, 0x1003)
-                    && unit_is_playing_custom_animation(object_index))
-                    g_camera_script_globals->object_index = object_index;
+                if (unit_index != -1 && object_try_and_get_and_verify_type(unit_index, 0x1003)
+                    && unit_is_playing_custom_animation(unit_index))
+                    g_camera_script_globals->object_index = unit_index;
                 else
                     g_camera_script_globals->object_index = -1;
             }
@@ -240,13 +240,13 @@ void scripted_camera_set_animation_relative_with_speed_loop_offset(long graph_in
 }
 
 // @address 0x2a2d28 ?scripted_camera_get_relative_object_space@@YAXJPAUreal_matrix4x3@@@Z
-void scripted_camera_get_relative_object_space(long object_index, real_matrix4x3 *matrix) {
-    if (object_try_and_get_and_verify_type(object_index, (unsigned long)-1)) {
+void scripted_camera_get_relative_object_space(long relative_object_index, real_matrix4x3 *out_object_space) {
+    if (object_try_and_get_and_verify_type(relative_object_index, (unsigned long)-1)) {
         bool transformed = false;
         if (!transformed)
-            *matrix = *object_get_node_matrix(object_index, 0);
+            *out_object_space = *object_get_node_matrix(relative_object_index, 0);
     } else {
-        *matrix = k_real_math_identity_matrix_storage;
+        *out_object_space = k_real_math_identity_matrix_storage;
     }
 }
 
@@ -262,13 +262,13 @@ static __forceinline s_camera_scripting_pan *camera_scripting_get_pan()
 }
 
 // @address 0x2a27c8 ?scripted_camera_set@@YAXFFJ@Z
-void scripted_camera_set(short point_index, short ticks, long object_index)
+void scripted_camera_set(short camera_point_index, short hs_tick_count, long relative_to_object_index)
 {
     scenario *scenario_view = global_scenario;
-    if (point_index >= 0 && point_index < scenario_view->cutscene_camera_points.count) {
-        scenario_cutscene_camera_point *point = &((scenario_cutscene_camera_point *)scenario_view->cutscene_camera_points.address)[point_index];
+    if (camera_point_index >= 0 && camera_point_index < scenario_view->cutscene_camera_points.count) {
+        scenario_cutscene_camera_point *point = &((scenario_cutscene_camera_point *)scenario_view->cutscene_camera_points.address)[camera_point_index];
         scripted_camera_set_internal((e_scenario_camera_type)point->type, &point->position, &point->orientation,
-            hs_ticks_to_seconds(ticks), point_index, object_index);
+            hs_ticks_to_seconds(hs_tick_count), camera_point_index, relative_to_object_index);
     }
 }
 
@@ -287,23 +287,23 @@ static __forceinline s_scripted_camera_state *camera_scripting_get_scripted_stat
 }
 // @address 0x2a2850 ?scripted_camera_set_internal@@YAXW4e_scenario_camera_type@@PBTreal_point3d@@PBTreal_euler_angles3d@@MFJ@Z
 void scripted_camera_set_internal(e_scenario_camera_type scenario_camera_type, const real_point3d *point,
-    const real_euler_angles3d *euler_angles, float duration, short point_index, long object_index)
+    const real_euler_angles3d *orientation, float interpolation_seconds, short camera_point_index, long relative_to_object_index)
 {
     camera_scripting_begin_scripted();
     s_scripted_camera_state *scripted = camera_scripting_get_scripted_state();
     scripted->camera_type = scenario_camera_type;
-    scripted->point_index = point_index;
+    scripted->point_index = camera_point_index;
     g_camera_script_globals->position = *point;
-    vectors3d_from_euler_angles3d(&g_camera_script_globals->forward, &g_camera_script_globals->up, euler_angles);
-    g_camera_script_globals->animation_duration = game_seconds_to_ticks_round(duration);
+    vectors3d_from_euler_angles3d(&g_camera_script_globals->forward, &g_camera_script_globals->up, orientation);
+    g_camera_script_globals->animation_duration = game_seconds_to_ticks_round(interpolation_seconds);
     s_camera_script_globals *state = g_camera_script_globals;
-    if (object_index != -1) {
+    if (relative_to_object_index != -1) {
         switch (scripted->camera_type) {
         case _scenario_camera_type_target_relative:
             break;
         case _scenario_camera_type_ignore_target_orientation: {
             real_matrix4x3 matrix;
-            scripted_camera_get_relative_object_space(object_index, &matrix);
+            scripted_camera_get_relative_object_space(relative_to_object_index, &matrix);
             matrix4x3_transform_vector(&matrix, &state->forward, &state->forward);
             matrix4x3_transform_vector(&matrix, &state->up, &state->up);
             matrix4x3_transform_vector(&matrix, &state->position_offset, &state->position_offset);
@@ -311,17 +311,17 @@ void scripted_camera_set_internal(e_scenario_camera_type scenario_camera_type, c
         }
         case _scenario_camera_type_ignore_target_updates: {
             real_matrix4x3 matrix;
-            scripted_camera_get_relative_object_space(object_index, &matrix);
+            scripted_camera_get_relative_object_space(relative_to_object_index, &matrix);
             matrix4x3_transform_point(&matrix, &state->position, &state->position);
             matrix4x3_transform_vector(&matrix, &state->forward, &state->forward);
             matrix4x3_transform_vector(&matrix, &state->up, &state->up);
-            object_index = -1;
+            relative_to_object_index = -1;
             break;
         }
         case _scenario_camera_type_dolly: {
             real_matrix4x3 matrix;
             s_scripted_camera_target *target = &scripted->target;
-            scripted_camera_get_relative_object_space(object_index, &matrix);
+            scripted_camera_get_relative_object_space(relative_to_object_index, &matrix);
             matrix4x3_transform_vector(&matrix, &state->forward, &state->forward);
             matrix4x3_transform_vector(&matrix, &state->up, &state->up);
             matrix4x3_transform_vector(&matrix, &state->position_offset, &state->position_offset);
@@ -336,17 +336,17 @@ void scripted_camera_set_internal(e_scenario_camera_type scenario_camera_type, c
             break;
         }
     }
-    state->object_index = object_index;
+    state->object_index = relative_to_object_index;
     director_update(0.0f);
     observer_update(0.0001f);
 }
 
 // @address 0x2a2a88 ?scripted_camera_set_pan@@YAXFF@Z
-void scripted_camera_set_pan(short point_index, short ticks)
+void scripted_camera_set_pan(short camera_point_index, short hs_tick_count)
 {
-    if (ticks > 0) {
-        scenario_cutscene_camera_point *point = &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[point_index];
-        float duration = hs_ticks_to_seconds(ticks);
+    if (hs_tick_count > 0) {
+        scenario_cutscene_camera_point *point = &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[camera_point_index];
+        float duration = hs_ticks_to_seconds(hs_tick_count);
         camera_scripting_activate_pan();
         s_camera_scripting_pan *pan = camera_scripting_get_pan();
         pan->target_point = point->position;
@@ -360,20 +360,20 @@ void scripted_camera_set_pan(short point_index, short ticks)
         pan->start_time = camera_scripting_get_game_time();
         pan->navigator.set_parameters(duration, 0.0f, 0.0f, 1.0f, 1.0f);
     } else {
-        scripted_camera_set(point_index, ticks, -1);
+        scripted_camera_set(camera_point_index, hs_tick_count, -1);
     }
 }
 
 // @address 0x2a2bc8 ?scripted_camera_pan@@YAXFFFFMFM@Z
-void scripted_camera_pan(short set_index, short point_index, short duration_ticks, short acceleration_ticks,
-    float initial_scale, short deceleration_ticks, float final_scale)
+void scripted_camera_pan(short start_camera_point_index, short end_camera_point_index, short total_hs_ticks, short ease_in_hs_ticks,
+    float start_velocity_scale, short ease_out_hs_ticks, float end_velocity_scale)
 {
-    scripted_camera_set(set_index, 0, -1);
+    scripted_camera_set(start_camera_point_index, 0, -1);
     camera_scripting_activate_pan();
-    if (camera_scripting_get_pan()->navigator.set_parameters(hs_ticks_to_seconds(duration_ticks),
-            hs_ticks_to_seconds(acceleration_ticks),
-            hs_ticks_to_seconds(deceleration_ticks), initial_scale, final_scale)) {
-        scenario_cutscene_camera_point *location = &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[point_index];
+    if (camera_scripting_get_pan()->navigator.set_parameters(hs_ticks_to_seconds(total_hs_ticks),
+            hs_ticks_to_seconds(ease_in_hs_ticks),
+            hs_ticks_to_seconds(ease_out_hs_ticks), start_velocity_scale, end_velocity_scale)) {
+        scenario_cutscene_camera_point *location = &((scenario_cutscene_camera_point *)global_scenario->cutscene_camera_points.address)[end_camera_point_index];
         s_camera_scripting_pan *pan = camera_scripting_get_pan();
         camera_scripting_activate_pan();
         pan->target_point = location->position;
@@ -383,15 +383,15 @@ void scripted_camera_pan(short set_index, short point_index, short duration_tick
         pan->start_time = camera_scripting_get_game_time();
         return;
     }
-    scripted_camera_set_pan(point_index, duration_ticks);
+    scripted_camera_set_pan(end_camera_point_index, total_hs_ticks);
 }
 
-float calculate_field_of_view(float distance)
+float calculate_field_of_view(float focal_length)
 {
   s_game_globals *definition =
       (s_game_globals *)tag_get('matg', global_scenario_game_globals_index);
   s_game_globals_cinematic_camera *element = definition->cinematics_globals.count() ? (s_game_globals_cinematic_camera *)definition->cinematics_globals.address : 0;
-  return (float)atan(element->aperture / (distance * 2.0f)) * 2.0f;
+  return (float)atan(element->aperture / (focal_length * 2.0f)) * 2.0f;
 }
 
 
@@ -421,7 +421,7 @@ static __forceinline long camera_scripting_first_active_user()
 
 // @address 0x2a4340 ?cinematic_camera_set_easing_in@@YAXMMMMMM@Z
 // 0x292ee8 (the March dev build names it cinematic_camera_set_easing_in)
-void cinematic_camera_set_easing_in(float seconds, float scale, float field_of_view, float i, float j, float k)
+void cinematic_camera_set_easing_in(float easing_in_time, float ending_velocity, float quaternion_w, float quaternion_x, float quaternion_y, float quaternion_z)
 {
     s_camera_script_globals::s_camera_track *state = &g_camera_script_globals->camera_track;
     const s_observer_result *camera = (const s_observer_result *)observer_try_and_get_camera(
@@ -436,17 +436,17 @@ void cinematic_camera_set_easing_in(float seconds, float scale, float field_of_v
         state->position = *global_origin3d;
         state->orientation = *global_identity_quaternion;
     }
-    state->field_of_view = field_of_view;
-    state->easing_velocity.i = i;
-    state->easing_velocity.j = j;
-    state->easing_velocity.k = k;
-    state->scale = scale;
-    state->duration = (float)game_seconds_to_ticks_round(seconds);
+    state->field_of_view = quaternion_w;
+    state->easing_velocity.i = quaternion_x;
+    state->easing_velocity.j = quaternion_y;
+    state->easing_velocity.k = quaternion_z;
+    state->scale = ending_velocity;
+    state->duration = (float)game_seconds_to_ticks_round(easing_in_time);
     state->easing = _easing_type_in;
 }
 
 // @address 0x2a4540 ?cinematic_camera_set_easing_out@@YAXM@Z
-void cinematic_camera_set_easing_out(float seconds)
+void cinematic_camera_set_easing_out(float easing_out_time)
 {
     s_camera_script_globals::s_camera_track *state = &g_camera_script_globals->camera_track;
     const s_observer_result *camera = (const s_observer_result *)observer_try_and_get_camera(
@@ -461,7 +461,7 @@ void cinematic_camera_set_easing_out(float seconds)
         state->previous_orientation = *global_identity_quaternion;
         state->previous_position = *global_origin3d;
     }
-    state->duration = (float)game_seconds_to_ticks_round(seconds);
+    state->duration = (float)game_seconds_to_ticks_round(easing_out_time);
     state->easing = _easing_type_out;
     g_camera_script_globals->camera_track.previous_frame = 0;
     g_camera_script_globals->field_of_view_time = 0.0f;
@@ -519,15 +519,15 @@ void transform_into_flag_space(struct real_matrix4x3 * matrix, long cutscene_fla
 
 
 // @address 0x2cecf0 cinematic_lights_initialize_for_shot
-extern "C" void cinematic_lights_initialize_for_shot(long item_index)
+extern "C" void cinematic_lights_initialize_for_shot(long shot_index)
 {
     real_matrix4x3 block;
     cinematic_lights_destroy();
     long handle = cinematic_new_globals->scene_tag_index;
     if (handle != -1) {
         s_cinematic_scene *list = (s_cinematic_scene *)tag_get('cisc', handle);
-        if (list != 0 && item_index >= 0 && item_index < list->shots.count) {
-            hs_cinematic_shot *item = &((hs_cinematic_shot *)((s_cinematic_scene *)tag_get('cisc', handle))->shots.address)[item_index];
+        if (list != 0 && shot_index >= 0 && shot_index < list->shots.count) {
+            hs_cinematic_shot *item = &((hs_cinematic_shot *)((s_cinematic_scene *)tag_get('cisc', handle))->shots.address)[shot_index];
             render_exposure_set_environment_darken(item->exposure * 8.0f);
             memcpy(&block, &k_real_math_identity_matrix_storage, sizeof(block));
             if (item->frame_count > 0)
@@ -676,7 +676,7 @@ s_cluster_reference scripted_camera_get_deterministic_cluster_reference(void)
 
 
 // @address 0x2a3e70 ?scripted_camera_get_deterministic_animated_camera_matrix@@YA_NPAUreal_matrix4x3@@PAM@Z
-bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *matrix, float *time)
+bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *out_matrix, float *time)
 {
     bool result = false;
     s_camera_script_globals::s_scripted_camera_animation *animation_state = camera_scripting_get_animation_state();
@@ -733,7 +733,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
                 root_matrix.position = *global_origin3d;
             const long &flag_index = animation_state->relative_cutscene_flag_index;
             transform_into_flag_space(&root_matrix, flag_index);
-            memcpy(matrix, &root_matrix, sizeof(*matrix));
+            memcpy(out_matrix, &root_matrix, sizeof(*out_matrix));
             result = true;
         }
     }
@@ -741,7 +741,7 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
 }
 
 // @address 0x2a4180 ?scripted_camera_get_deterministic_cinematic_camera_matrix@@YAXPBUs_camera_frame@@PAUreal_matrix4x3@@@Z
-void scripted_camera_get_deterministic_cinematic_camera_matrix(const s_camera_frame *frame, real_matrix4x3 *matrix)
+void scripted_camera_get_deterministic_cinematic_camera_matrix(const s_camera_frame *frame, real_matrix4x3 *out_matrix)
 {
     if (g_camera_script_globals->mode == 5) {
         s_camera_script_globals::s_camera_track *state = &g_camera_script_globals->camera_track;
@@ -750,8 +750,8 @@ void scripted_camera_get_deterministic_cinematic_camera_matrix(const s_camera_fr
             hs_cinematic_shot *shot = &((hs_cinematic_shot *)definition->shots.address)[CAMERA_PIN(state->shot_index, 0, definition->shots.count - 1)];
             frame = &shot->frames[CAMERA_PIN(state->frame, 0, shot->frame_count - 1)];
         }
-        matrix4x3_from_point_and_vectors(matrix, &frame->camera_position, &frame->camera_forward, &frame->camera_up);
-        ::transform_into_flag_space(matrix, state->cutscene_flag_index);
+        matrix4x3_from_point_and_vectors(out_matrix, &frame->camera_position, &frame->camera_forward, &frame->camera_up);
+        ::transform_into_flag_space(out_matrix, state->cutscene_flag_index);
     }
 }
 inline float observer_suggested_field_of_view() { return k_default_horizontal_field_of_view; }
@@ -783,15 +783,15 @@ static __forceinline bool camera_scripting_valid_field_of_view(float field_of_vi
         && !(field_of_view < k_observer_field_of_view_minimum) && field_of_view <= k_observer_field_of_view_maximum;
 }
 // @address 0x2a2da0 ?scripted_camera_set_field_of_view@@YAXMF@Z
-void scripted_camera_set_field_of_view(float field_of_view, short ticks)
+void scripted_camera_set_field_of_view(float fov, short hs_tick_count)
 {
     float suggested = observer_suggested_field_of_view();
     if (g_camera_script_globals->field_of_view_start == 0.0f)
         g_camera_script_globals->field_of_view_start = suggested;
     g_camera_script_globals->field_of_view_start = scripted_camera_get_field_of_view();
     g_camera_script_globals->field_of_view_time = 0.0f;
-    g_camera_script_globals->field_of_view_duration = hs_ticks_to_seconds(ticks);
-    g_camera_script_globals->field_of_view_target = field_of_view * k_camera_scripting_degrees_to_radians;
+    g_camera_script_globals->field_of_view_duration = hs_ticks_to_seconds(hs_tick_count);
+    g_camera_script_globals->field_of_view_target = fov * k_camera_scripting_degrees_to_radians;
     if (!camera_scripting_valid_field_of_view(g_camera_script_globals->field_of_view_target))
         memset(&g_camera_script_globals->field_of_view_time, 0, 4 * sizeof(float));
 }
@@ -845,7 +845,7 @@ void scripted_camera_game_tick(void)
 
 // @address 0x317448 cinematic_scripting_start_animation
 extern "C" void cinematic_scripting_start_animation(long cinematic_index, long scene_index, long scene_object_index,
-    long object_index, long animation_name)
+    long object_index, long animation_string)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && scene_object_index >= 0 && scene_object_index < scene->objects.count) {
@@ -859,12 +859,12 @@ extern "C" void cinematic_scripting_start_animation(long cinematic_index, long s
                 long relative_object_index = cinematic_object_get(scene->anchor);
                 scenery_animation_start_private(object_index,
                     entry->animation_graph.index,
-                    animation_name, 0, relative_object_index, true, false);
+                    animation_string, 0, relative_object_index, true, false);
             } else if ((type_mask & 0x1003) != 0 && ((long)entry->flags & 8) == 0) {
                 long relative_object_index = cinematic_object_get(scene->anchor);
                 unit_start_user_animation_relative(object_index,
                     entry->animation_graph.index,
-                    animation_name, false, relative_object_index);
+                    animation_string, false, relative_object_index);
                 unit_scripting_limit_lipsync_to_mouth_only(object_index, true);
             }
         }
@@ -880,7 +880,7 @@ static __forceinline long camera_scripting_object_animation_disabled(const s_sce
 
 // @address 0x317570 cinematic_scripting_create_and_animate_object
 extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_index, long scene_index, long scene_object_index,
-    short name_index, long object_index, long animation_name, bool flag)
+    short name_index, long object_index, long animation_string, bool custom_script_result)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (!scene)
@@ -895,7 +895,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
         return;
     if (!cinematic_scripting_object_coop_flags_valid(cinematic_index, scene_index, scene_object_index))
         return;
-    if (!flag)
+    if (!custom_script_result)
         return;
     long entry_flags = (long)entry->flags;
     if ((entry_flags & 2) == 0) {
@@ -925,7 +925,7 @@ extern "C" void cinematic_scripting_create_and_animate_object(long cinematic_ind
             render_object_invalidate_render_state(object_index);
     }
     if (!camera_scripting_object_animation_disabled(entry))
-        cinematic_scripting_start_animation(cinematic_index, scene_index, scene_object_index, object_index, animation_name);
+        cinematic_scripting_start_animation(cinematic_index, scene_index, scene_object_index, object_index, animation_string);
 }
 // @address 0x317788 cinematic_scripting_destroy_object
 extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long scene_index, long scene_object_index, long object_index)
@@ -952,14 +952,14 @@ extern "C" void cinematic_scripting_destroy_object(long cinematic_index, long sc
 }
 
 // @address 0x317898 cinematic_scripting_start_music
-extern "C" void cinematic_scripting_start_music(long cinematic_index, long scene_index, long shot_index, long sound_index)
+extern "C" void cinematic_scripting_start_music(long cinematic_index, long scene_index, long shot_index, long music_index)
 {
     s_cinematic_scene *scene = scripted_camera_get_scene(cinematic_index, scene_index);
     if (scene && shot_index >= 0 && shot_index < scene->shots.count) {
         hs_cinematic_shot *shot = (hs_cinematic_shot *)tag_block_get_element_with_size(&scene->shots, shot_index, sizeof(hs_cinematic_shot));
-        if (shot && sound_index >= 0 && sound_index < shot->music.count) {
+        if (shot && music_index >= 0 && music_index < shot->music.count) {
             s_scene_shot_music *sound = (s_scene_shot_music *)tag_block_get_element_with_size(
-                &shot->music, sound_index, sizeof(s_scene_shot_music));
+                &shot->music, music_index, sizeof(s_scene_shot_music));
             if (sound->music.group_tag == 'snd!') {
                 scripted_sound_new_internal(sound->music.index, -1, 1.0f, k_scripted_sound_default_gain, k_scripted_sound_default_gain, -1, 0);
                 return;

@@ -104,9 +104,9 @@ static __forceinline bool base_allow_weapon_pickup(long player_index, long objec
     }
     return result;
 }
-static __forceinline unsigned short weapon_get_multiplayer_type(long object_index)
+static __forceinline unsigned short weapon_get_multiplayer_type(long weapon_index)
 {
-    weapon_datum *weapon = (weapon_datum *)(*datum_get<s_object_header>(object_header_data, object_index)).datum;
+    weapon_datum *weapon = (weapon_datum *)(*datum_get<s_object_header>(object_header_data, weapon_index)).datum;
     weapon_definition *definition = ((weapon_definition *)global_tag_instances[datum_index_to_absolute_index(weapon->definition_index)].definition);
     return definition->multiplayer_weapon_type;
 }
@@ -173,7 +173,7 @@ bool c_territories_engine::initialize_for_new_map() const
     return true;
 }
 
-long c_territories_engine::get_time_left_in_ticks(long time_left, bool include_sudden_death, bool include_grace_period) const
+long c_territories_engine::get_time_left_in_ticks(long time_left, bool during_update, bool allow_overtime) const
 {
     if (territories_globals()->grace_period_time_left != -1)
     {
@@ -192,11 +192,11 @@ e_game_team c_territories_engine::get_defending_team_index() const
 {
     return (e_game_team)territories_globals()->defending_team_index;
 }
-bool c_territories_engine::allow_weapon_pickup(long player_index, long object_index) const
+bool c_territories_engine::allow_weapon_pickup(long player_index, long item_index) const
 {
-    bool result = base_allow_weapon_pickup(player_index, object_index);
+    bool result = base_allow_weapon_pickup(player_index, item_index);
     if (result && ((1 << (*datum_get<s_object_header>(object_header_data,
-        object_index)).object_type) & 4) != 0 && weapon_get_multiplayer_type(object_index) == 1)
+        item_index)).object_type) & 4) != 0 && weapon_get_multiplayer_type(item_index) == 1)
         result = false;
     return result;
 }
@@ -208,16 +208,16 @@ void c_territories_engine::multiplayer_weapon_register(long weapon_index) const
 }
 // @address 0x306930 ?parse_multiplayer_string_token@c_territories_engine@@UBAJJPB_WJPBUs_game_engine_event_data@@PA_WJ@Z
 long c_territories_engine::parse_multiplayer_string_token(
-    long type, const wchar_t *token, long token_length, const s_game_engine_event_data *event_data, wchar_t *buffer, long buffer_size) const
+    long player_index, const wchar_t *token, long token_length, const s_game_engine_event_data *event_data, wchar_t *destination, long available_characters_to_write) const
 {
     long result = 0;
 
     if (wcsncmp(L"#territory_number", token, token_length) == 0 && event_data != 0 && event_data->territory_index != -1)
     {
         long territory_index = event_data->territory_index;
-        result = usnprintf(buffer, buffer_size, game_engine_number_format(), territory_index + 1);
+        result = usnprintf(destination, available_characters_to_write, game_engine_number_format(), territory_index + 1);
         if (result < 0)
-            result = buffer_size;
+            result = available_characters_to_write;
     }
     return result;
 }
@@ -273,9 +273,9 @@ void c_territories_engine::recover_state_before_promotion() const
     } while ((unsigned int)tr29 != 0);
     initialize_for_new_round();
 }
-void c_territories_engine::build_simulation_baseline(long state_size, void *state) const
+void c_territories_engine::build_simulation_baseline(long state_data_size, void *state_data) const
 {
-    s_territories_engine_state_data *territories_state = (s_territories_engine_state_data *)state;
+    s_territories_engine_state_data *territories_state = (s_territories_engine_state_data *)state_data;
     memset(territories_state, 0, sizeof(*territories_state));
     territories_state->defending_team_index = -1;
     territories_state->grace_period_time_left = -1;
@@ -364,28 +364,28 @@ void c_territories_engine::apply_game_engine_traits_for_player(long player_index
     return;
 }
 // @address 0x305d50 ?assemble_spawn_influencers_for_player@c_territories_engine@@UBAXJPAUs_netgame_goal_influencer@@PAJ@Z
-void c_territories_engine::assemble_spawn_influencers_for_player(long player_index, s_netgame_goal_influencer *influencers, long *count) const
+void c_territories_engine::assemble_spawn_influencers_for_player(long player_index, s_netgame_goal_influencer *influencers, long *in_out_count) const
 {
     int tr3;
     tr3 = game_engine_team_index_to_team_designator((e_game_team)datum_get<player_datum>(player_data,
         player_index)->configuration.host.team_index);
     s_territory_data *tr11;
-    *count = 0;
+    *in_out_count = 0;
     s_territory_area_set *tr9;
     tr11 = (s_territory_data *)game_engine_globals;
     tr9 = &((s_game_engine_globals *)tr11)->territories();
     tr11 = ((s_game_engine_globals *)tr11)->territories().begin();
     for (; tr11 != tr9->end(); ++tr11) {
         if (tr11->controlling_team_designator == tr3) {
-            influencers[*count].type = 13;
-            influencers[*count].object_index = tr11->get_object_index();
-            *count = *count + 1;
+            influencers[*in_out_count].type = 13;
+            influencers[*in_out_count].object_index = tr11->get_object_index();
+            *in_out_count = *in_out_count + 1;
         } else if (tr11->controlling_team_designator != 8) {
-            influencers[*count].type = 14;
-            influencers[*count].object_index = tr11->get_object_index();
-            *count = *count + 1;
+            influencers[*in_out_count].type = 14;
+            influencers[*in_out_count].object_index = tr11->get_object_index();
+            *in_out_count = *in_out_count + 1;
         }
-        if (*count == 16)
+        if (*in_out_count == 16)
             break;
     }
 }
@@ -631,13 +631,13 @@ void update_territory_flag_color(long territory_index)
 }
 
 // @address 0x307d30 ?adjust_statborg_team_stat@@YAXW4e_game_team@@W4e_statborg_entry@@FJ@Z
-void adjust_statborg_team_stat(e_game_team team_index, e_statborg_entry statistic, short adjustment, long game_results_statistic)
+void adjust_statborg_team_stat(e_game_team team_index, e_statborg_entry stat, short adjustment, long game_results_statistic)
 {
     bool adjust = true;
     if (territories_variant->get_one_sided() && team_index == territories_globals()->defending_team_index)
         adjust = false;
     if (adjust)
-        game_engine_get_statborg()->adjust_team_stat(team_index, statistic, adjustment, game_results_statistic);
+        game_engine_get_statborg()->adjust_team_stat(team_index, stat, adjustment, game_results_statistic);
 }
 static __forceinline player_datum *territories_player_datum_get(long player_index)
 {
@@ -776,20 +776,20 @@ void capture_territory(long territory_index, e_multiplayer_team_designator team_
 
 // @address 0x305c68 ?player_killed_player@c_territories_engine@@UBAXJJJ_NV?$c_flags@W4e_game_engine_kill_flags@@J$0BI@@@J@Z
 void c_territories_engine::player_killed_player(
-    long killer, long victim, long dead_unit, bool suicide, c_flags<e_game_engine_kill_flags, long, 24> kill_flags, long damage) const
+    long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire, c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count) const
 {
-    game_engine_player_killed_player((void *)this, killer, victim, dead_unit, suicide, kill_flags, damage);
-    if (killer != -1 && !suicide)
+    game_engine_player_killed_player((void *)this, killing_player_index, killing_object_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
+    if (killing_player_index != -1 && !friendly_fire)
     {
-        long team = game_engine_team_index_to_team_designator((e_game_team)territories_player_datum_get(killer)->configuration.host.team_index);
+        long team = game_engine_team_index_to_team_designator((e_game_team)territories_player_datum_get(killing_player_index)->configuration.host.team_index);
         s_territory_data *territory = territories_globals()->begin();
         s_territory_area_set *areas = territories_globals();
         for (; territory != areas->end(); ++territory)
         {
             if (territory->controlling_team_designator == team &&
-                player_in_multiplayer_object_boundary(dead_unit, (const s_multiplayer_object_boundary_geometry_data *)territory))
+                player_in_multiplayer_object_boundary(dead_player_index, (const s_multiplayer_object_boundary_geometry_data *)territory))
             {
-                game_engine_get_statborg()->adjust_player_stat(killer, _statborg_entry_territories_ousts, 1, 46, true);
+                game_engine_get_statborg()->adjust_player_stat(killing_player_index, _statborg_entry_territories_ousts, 1, 46, true);
                 break;
             }
         }
@@ -813,16 +813,16 @@ static __forceinline void territories_navpoint_point_from_line(const real_point3
     result->y = point->y + vector->j * t;
     result->z = point->z + vector->k * t;
 }
-static __forceinline void territories_navpoint_get_center(const c_area *area, real_point3d *center)
+static __forceinline void territories_navpoint_get_center(const c_area *area, real_point3d *area_center)
 {
-    *center = area->m_boundary_data.boundary_transform.position;
+    *area_center = area->m_boundary_data.boundary_transform.position;
     const territories_global_definition *globals = (const territories_global_definition *)global_game_globals;
     const territories_globals_tag *definition =
         (const territories_globals_tag *)(global_tag_instances[datum_index_to_absolute_index(globals->globals_index)].definition);
     float offset = definition->runtime->multiplayer->territory_navpoint_offset;
-    float &z = center->z; z += offset;
-    center->x = offset * k_territories_navpoint_zero + center->x;
-    center->y = offset * k_territories_navpoint_zero + center->y;
+    float &z = area_center->z; z += offset;
+    area_center->x = offset * k_territories_navpoint_zero + area_center->x;
+    area_center->y = offset * k_territories_navpoint_zero + area_center->y;
 }
 static __forceinline void territories_chud_submit_navpoint(long user_index, s_chud_navpoint *navpoint)
 {
@@ -830,9 +830,9 @@ static __forceinline void territories_chud_submit_navpoint(long user_index, s_ch
         chud_persistent_user_data()[user_index].m_navpoint_manager.submit_navpoint(navpoint);
 }
 // @address 0x305e48 ?submit_nav_points@c_territories_engine@@UBAXJJ@Z
-void c_territories_engine::submit_nav_points(long user_index, long target_player_index) const
+void c_territories_engine::submit_nav_points(long user_index, long named_player_index) const
 {
-    c_game_engine::submit_nav_points(user_index, target_player_index);
+    c_game_engine::submit_nav_points(user_index, named_player_index);
     long player_index = -1;
     if (user_index != -1)
         player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
@@ -1138,17 +1138,17 @@ static __forceinline unsigned long territories_hud_color_to_pixel32(float alpha,
 }
 
 // @address 0x306470 ?get_hud_interface_state@c_territories_engine@@UBAXJPAUgame_engine_interface_state@@@Z
-void c_territories_engine::get_hud_interface_state(long player_index, game_engine_interface_state *state) const
+void c_territories_engine::get_hud_interface_state(long player_index, game_engine_interface_state *interface_state) const
 {
     s_game_engine_globals *globals = game_engine_globals;
     if (globals->territories().grace_period_time_left != -1)
     {
-        state->timed_game = true;
+        interface_state->timed_game = true;
     }
     else if (globals->territories().sudden_death_time_left != -1)
     {
-        state->in_sudden_death = true;
-        state->timed_game = territories_variant->get_sudden_death_time() > 0;
+        interface_state->in_sudden_death = true;
+        interface_state->timed_game = territories_variant->get_sudden_death_time() > 0;
     }
     if (player_index != -1 && game_engine_in_round())
     {
@@ -1178,33 +1178,33 @@ void c_territories_engine::get_hud_interface_state(long player_index, game_engin
             if (selected->state == 3)
             {
                 string_list_get_string(universal->strings_index, 0x40009, format, 256);
-                build_multiplayer_string(player_index, format, &event_data, 64, state->arming_meter_string);
+                build_multiplayer_string(player_index, format, &event_data, 64, interface_state->arming_meter_string);
             }
             else if (selected->state == 2)
             {
                 string_list_get_string(universal->strings_index, 0x4000a, format, 256);
-                build_multiplayer_string(player_index, format, &event_data, 64, state->arming_meter_string);
+                build_multiplayer_string(player_index, format, &event_data, 64, interface_state->arming_meter_string);
             }
             if ((selected->state == 3 || selected->state == 2)
                 && team != selected->controlling_team_designator && territories_variant->m_capture_time > 0)
             {
                 real_rgb_color color;
                 color = network_get_team_color(territories_game_engine_team_designator_to_team_index(team));
-                state->arming_meter_available = true;
-                state->arming_meter_fraction = (float)selected->team_capture_time[team]
+                interface_state->arming_meter_available = true;
+                interface_state->arming_meter_fraction = (float)selected->team_capture_time[team]
                     / (float)((TLS_GAME_TIME_GLOBALS->tick_rate * territories_variant->m_capture_time) * 6);
                 float alpha;
                 if (selected->state == 2)
                     alpha = blink(0.25f, 0.95f, 4.0f);
                 else
                     alpha = 1.0f;
-                state->arming_meter_color = territories_hud_color_to_pixel32(alpha, &color);
+                interface_state->arming_meter_color = territories_hud_color_to_pixel32(alpha, &color);
             }
         }
     }
 }
 // @address 0x306158 ?should_end_round@c_territories_engine@@UBA_NPAJ@Z
-bool c_territories_engine::should_end_round(long *winner) const
+bool c_territories_engine::should_end_round(long *winner_index) const
 {
     bool result = false;
     long team = 8;
@@ -1263,8 +1263,8 @@ bool c_territories_engine::should_end_round(long *winner) const
                     best_team = team_designator;
             }
         }
-        if (winner)
-            *winner = game_engine_globals->team_designator_to_team_index[best_team];
+        if (winner_index)
+            *winner_index = game_engine_globals->team_designator_to_team_index[best_team];
     }
     return result;
 }

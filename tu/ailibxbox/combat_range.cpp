@@ -71,7 +71,7 @@ static __forceinline area_definition *combat_range_zone_area_get(zone_definition
 }
 
 
-bool combat_range_get_actor_weapon_bounds(long actor_index, float *minimum, float *maximum, float *distance)
+bool combat_range_get_actor_weapon_bounds(long actor_index, float *range_min, float *range_max, float *firing_range_max)
 {
     character_weapon_properties *best = actor_weapon_properties_get(actor_index);
     actor_datum *player = (actor_datum *)(combat_range_actor_data->data + (actor_index & 0xffff) * 0xa8c);
@@ -115,14 +115,14 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *minimum, floa
         }
     }
     if (best)
-        result = actor_get_weapon_bounds(actor_index, best, minimum, maximum, distance);
+        result = actor_get_weapon_bounds(actor_index, best, range_min, range_max, firing_range_max);
     if (!result && ::actor_get_standing(actor_index) == 3) {
-        if (minimum)
-            *minimum = 3.0f;
-        if (maximum)
-            *maximum = 6.0f;
-        if (distance)
-            *distance = 15.0f;
+        if (range_min)
+            *range_min = 3.0f;
+        if (range_max)
+            *range_max = 6.0f;
+        if (firing_range_max)
+            *firing_range_max = 15.0f;
         return true;
     }
     return result;
@@ -165,7 +165,7 @@ __forceinline void c_combat_range::set_constraints_from_actor(long actor_index)
     }
 }
 
-__forceinline void c_combat_range::get_constraints(short standing, float *minimum, float *maximum)
+__forceinline void c_combat_range::get_constraints(short standing, float *constraints_min_out, float *constraints_max_out)
 {
     float constraint_maximum = k_real_max;
     float constraint_minimum = 0.0f;
@@ -176,21 +176,21 @@ __forceinline void c_combat_range::get_constraints(short standing, float *minimu
         constraint_minimum = m_constraints_min;
         constraint_maximum = m_constraints_max;
     }
-    *minimum = constraint_minimum;
-    *maximum = constraint_maximum;
+    *constraints_min_out = constraint_minimum;
+    *constraints_max_out = constraint_maximum;
 }
 
-__forceinline void c_combat_range::set_constraints(float minimum, float maximum)
+__forceinline void c_combat_range::set_constraints(float constraints_min, float constraints_max)
 {
-    m_constraints_min = minimum;
-    m_constraints_max = maximum;
+    m_constraints_min = constraints_min;
+    m_constraints_max = constraints_max;
     m_constraints_valid = true;
 }
 
-__forceinline void c_combat_range::set_leader_constraints(float minimum, float maximum)
+__forceinline void c_combat_range::set_leader_constraints(float leader_constraints_min, float leader_constraints_max)
 {
-    m_leader_constraints_min = minimum;
-    m_leader_constraints_max = maximum;
+    m_leader_constraints_min = leader_constraints_min;
+    m_leader_constraints_max = leader_constraints_max;
     m_leader_constraints_valid = true;
 }
 

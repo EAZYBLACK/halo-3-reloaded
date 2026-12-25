@@ -11,7 +11,7 @@ struct s_service_record_identity;
 struct s_player_configuration;
 
 extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, e_gui_widget_type type);
-extern "C" void gui_screen_widget_set_text_widget_text(c_gui_screen_widget *screen, long name, const wchar_t *text);
+extern "C" void gui_screen_widget_set_text_widget_text(c_gui_screen_widget *screen, long widget_name, const wchar_t *widget_text);
 extern "C" void service_record_identity_from_player_configuration(s_service_record_identity *identity, const s_player_configuration *player_configuration);
 extern "C" const wchar_t k_next_rank_experience_tag[];
 extern "C" const wchar_t k_next_rank_skill_tag[];

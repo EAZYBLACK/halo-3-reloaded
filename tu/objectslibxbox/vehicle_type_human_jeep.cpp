@@ -45,16 +45,16 @@ static __forceinline const s_vehicle_human_jeep_definition *human_jeep_vehicle_d
 static __forceinline void *human_jeep_object_header_block_get(long index,
     const short *reference) { return (char *)human_jeep_datum_get(index, -1)+*reference; }
 // @address 0x3864d0 ?update_control@c_vehicle_type_human_jeep@@QAAXJ@Z
-void c_vehicle_type_human_jeep::update_control(long index) {
- vehicle_datum *v=human_jeep_datum_get(index,2);
+void c_vehicle_type_human_jeep::update_control(long vehicle_index) {
+ vehicle_datum *v=human_jeep_datum_get(vehicle_index,2);
  const s_vehicle_human_jeep_definition *definition=human_jeep_definition_get(v->object.definition_index);
  real_vector3d control; scale_vector3d(&v->unit.throttle,v->unit.throttle_scale,&control);
- vehicle_update_boost(index,0);
- ::vehicle_update_control_classic(index, &v->object.forward, &v->object.up, control.i, control.j,
+ vehicle_update_boost(vehicle_index,0);
+ ::vehicle_update_control_classic(vehicle_index, &v->object.forward, &v->object.up, control.i, control.j,
      &definition->steering, &definition->turning,
      0, 0, engine.gear == 0, false, &turn,
      (float *)(0), (float *)(0));
- m_control_e_brake=(human_jeep_datum_get(index,2)->unit.control_flags&0x800)!=0;
+ m_control_e_brake=(human_jeep_datum_get(vehicle_index,2)->unit.control_flags&0x800)!=0;
 }
 static __forceinline float human_jeep_safe_divide(float numerator,float denominator) {
  float result=0.0f;
@@ -198,8 +198,8 @@ void c_vehicle_type_human_jeep::process_animation_channels(long vehicle_index, a
          (vehicles_animation_channel *)channel, turn, 0.0f, 1.0f, context);
 }
 // @address 0x386da8 ?compute_function_value@c_vehicle_type_human_jeep@@QAA_NJJPAMPA_N@Z
-bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long function_name, float *value,
-    bool *active) {
+bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long function_name, float *magnitude,
+    bool *force_active) {
  // match: 0x386da8: pointer __restrict qualifier prevents alias reload
  vehicle_datum *__restrict vehicle=(vehicle_datum *)object_get_and_verify_type(vehicle_index,_object_mask_vehicle);
  const s_vehicle_human_jeep_definition *definition=TAG_GET('vehi', vehicle_definition,
@@ -207,49 +207,49 @@ bool c_vehicle_type_human_jeep::compute_function_value(long vehicle_index, long 
  bool result=true;
  switch(function_name) {
  case _string_id_engine_power:
-  *value=human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
-  *value=*value*vehicle_engine_get_rpm_function_scale(&engine);
+  *magnitude=human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
+  *magnitude=*magnitude*vehicle_engine_get_rpm_function_scale(&engine);
   if(vehicle->unit.throttle_scale<=0.0f) {
-   *value=0.0f;
-   *active=false;
+   *magnitude=0.0f;
+   *force_active=false;
   } else {
-   *active=true;
+   *force_active=true;
   }
   break;
  case _string_id_speed_absolute: {
   float maximum_ground_speed=human_jeep_gear_ratio(&engine, &definition->engine,
       (short)(definition->engine.gears.count-1))*definition->engine.engine_max_angular_velocity;
   float ground_speed=human_jeep_wheel_ground_speed(&engine,&definition->engine);
-  *value=human_jeep_safe_divide(fabsf(ground_speed),fabsf(maximum_ground_speed));
+  *magnitude=human_jeep_safe_divide(fabsf(ground_speed),fabsf(maximum_ground_speed));
   break;
  }
  case _string_id_engine_rpm:
-  *value=human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
-  *value=*value*vehicle_engine_get_rpm_function_scale(&engine);
+  *magnitude=human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
+  *magnitude=*magnitude*vehicle_engine_get_rpm_function_scale(&engine);
   break;
  case _string_id_engine_cruising:
-  *value=PIN(1.0f-engine.cruising_to_loaded_transition,0.0f,1.0f)*human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
+  *magnitude=PIN(1.0f-engine.cruising_to_loaded_transition,0.0f,1.0f)*human_jeep_safe_divide(engine.engine_angular_velocity,definition->engine.engine_max_angular_velocity);
   break;
  case _string_id_jump:
-  *value=m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || m_control_e_brake ? 1.0f : 0.0f;
+  *magnitude=m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || m_control_e_brake ? 1.0f : 0.0f;
   break;
  case _string_id_front_left_tire_position: case _string_id_front_right_tire_position:
-  *value=human_jeep_safe_divide(wheel,definition->wheel_circumference);
+  *magnitude=human_jeep_safe_divide(wheel,definition->wheel_circumference);
   break;
  case _string_id_back_left_tire_position: case _string_id_back_right_tire_position:
-  *value=human_jeep_safe_divide(rear_wheel,definition->wheel_circumference);
+  *magnitude=human_jeep_safe_divide(rear_wheel,definition->wheel_circumference);
   break;
  case _string_id_front_left_tire_velocity: case _string_id_front_right_tire_velocity:
   if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0)
-   *value=0.0f;
+   *magnitude=0.0f;
   else
-   *value=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));
+   *magnitude=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));
   break;
  case _string_id_back_left_tire_velocity: case _string_id_back_right_tire_velocity:
   if(m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags&2)!=0 || m_control_e_brake)
-   *value=0.0f;
+   *magnitude=0.0f;
   else
-   *value=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));
+   *magnitude=human_jeep_safe_divide(fabsf(engine.engine_angular_velocity),fabsf(definition->engine.engine_max_angular_velocity));
   break;
  default:
   result=false;

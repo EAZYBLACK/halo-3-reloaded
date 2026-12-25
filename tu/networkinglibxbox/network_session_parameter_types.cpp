@@ -143,9 +143,9 @@ static __forceinline void network_session_parameter_types_register_all(c_network
 }
 
 // @address 0x40e660 ?network_session_parameter_types_register@@YAXPAVc_network_session_parameter_type_collection@@@Z
-void network_session_parameter_types_register(c_network_session_parameter_type_collection *parameter_types)
+void network_session_parameter_types_register(c_network_session_parameter_type_collection *session_parameter_types)
 {
-    c_network_session_parameter_type_collection **home = &parameter_types;
+    c_network_session_parameter_type_collection **home = &session_parameter_types;
     (void)home;
-    network_session_parameter_types_register_all(parameter_types);
+    network_session_parameter_types_register_all(session_parameter_types);
 }

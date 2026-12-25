@@ -52,10 +52,10 @@ typedef bool (*c_storage_device_device_data_query)(unsigned long, e_storage_devi
 const char *c_storage_device_selector_overlapped_task::get_context_string() const {
     return "XShowDeviceSelectorUI";
 }
-unsigned long c_storage_device_selector_overlapped_task::start(void *overlapped) {
+unsigned long c_storage_device_selector_overlapped_task::start(void *platform_handle) {
     unsigned long result = 0;
     m_storage_device->set_device_selection_cancelled(false);
-    result = online_guide_show_device_selector_ui(m_controller_index, m_minimum_required_bytes, m_device_id, m_always_show, overlapped);
+    result = online_guide_show_device_selector_ui(m_controller_index, m_minimum_required_bytes, m_device_id, m_always_show, platform_handle);
     return result;
 }
 void c_storage_device_selector_overlapped_task::success(unsigned long return_result) {
@@ -85,13 +85,13 @@ void c_storage_device_selector_overlapped_task::failure(unsigned long calling_re
     storage_device->release();
 }
 
-void c_storage_device::select_device(unsigned long storage_bytes)
+void c_storage_device::select_device(unsigned long required_free_space_bytes)
 {
-    // match: 0x30ba00: task-field store folds storage_bytes to 0xa00000 (lis r7,160); without __assume c2 stores the r4 parameter
-    __assume(storage_bytes == 0xa00000);
+    // match: 0x30ba00: task-field store folds required_free_space_bytes to 0xa00000 (lis r7,160); without __assume c2 stores the r4 parameter
+    __assume(required_free_space_bytes == 0xa00000);
     if (!is_being_selected()) {
         release();
-        m_task.initialize(this, get_controller_index(), storage_bytes, &m_device_id);
+        m_task.initialize(this, get_controller_index(), required_free_space_bytes, &m_device_id);
         if (overlapped_task_start_internal(&m_task, "..\\saved_games\\c_storage_device.cpp", 138)) {
             s_controller *controller = controller_get(get_controller_index());
             controller->m_state_flags.set_unsafe(controller->m_state_flags.get_unsafe() | 24);

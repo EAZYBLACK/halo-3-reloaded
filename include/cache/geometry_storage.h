@@ -30,7 +30,7 @@ public:
 private:
     friend class c_cache_file_tag_resource_runtime_manager;
     friend void tag_resources_unlock_game(long &);
-    s_resource_access_cookie *unlock_access_for_current_thread_internal(bool allocate_event);
+    s_resource_access_cookie *unlock_access_for_current_thread_internal(bool allocate_dpc_event);
 };
 
 struct s_cache_file_tag_resource_vtable;

@@ -113,7 +113,7 @@ public:
         m_player_milestone(player_milestone)
     {
     }
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     e_experience_milestone m_player_milestone;
 };
@@ -129,7 +129,7 @@ public:
         m_new_player_rank(new_player_rank), m_new_player_grade(new_player_grade)
     {
     }
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     e_experience_rank m_old_player_rank;
     e_experience_grade m_old_player_grade;

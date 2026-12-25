@@ -20,13 +20,13 @@ template <class T> static __forceinline void shortsort(T *lo, T *hi, bool (*comp
 }
 
 // @address 0x105770 ?bsearch_elements@@YAJPBX0JJP6AJ000@Z0@Z
-long bsearch_elements(const void *key, const void *base, long count, long element_size,
-                      long (*compare)(const void *, const void *, const void *), const void *context)
+long bsearch_elements(const void *key_val, const void *base, long count, long element_size,
+                      long (*compare)(const void *, const void *, const void *), const void *compare_data)
 {
     const char *lower = (const char *)base;
     for (long remaining = count; remaining != 0; remaining >>= 1) {
         const char *middle = lower + (remaining >> 1) * element_size;
-        long comparison = compare(key, middle, 0);
+        long comparison = compare(key_val, middle, 0);
         if (comparison == 0) {
             return (middle - (const char *)base) / element_size;
         } else if (comparison > 0) {
@@ -127,38 +127,38 @@ static __forceinline void sort_swap_elements(char *first,char *second,unsigned i
   do {char temp=*a;*a++=*b;*b++=temp;} while(--count>0);
  }
 }
-void qsort_elements(void *base,unsigned int count,unsigned int width,bool (*compare)(const void *, const void *, const void *),const void *context) {
+void qsort_elements(void *base,unsigned int num,unsigned int element_size,bool (*compare)(const void *, const void *, const void *),const void *compare_data) {
  // match: 0x200f90: width==12 folds span divwu to mulhwu magic + li r5,12; removal emits divwu, mr args, width==0/align guard branches.
- __assume(width==12);
+ __assume(element_size==12);
  bool (*volatile *home_compare)(const void *, const void *, const void *)=&compare;
  *home_compare=compare;
  compare=(bool (*)(const void *, const void *, const void *))compare_releasable_inactive_squads;
- if(count<2 || width==0)return;
+ if(num<2 || element_size==0)return;
  long stack=0;
- bool aligned=(width%4==0 && (size_t)base%4==0);
+ bool aligned=(element_size%4==0 && (size_t)base%4==0);
  char *lo=(char *)base;
- char *hi=lo+(count-1)*width;
+ char *hi=lo+(num-1)*element_size;
  char *lo_stack[32],*hi_stack[32];
  for(;;) {
-  unsigned int size=(unsigned int)(hi-lo)/width+1;
-  if(size<=8) ((shortsort6_t)shortsort_elements)(lo,hi,width,aligned,compare,0);
+  unsigned int size=(unsigned int)(hi-lo)/element_size+1;
+  if(size<=8) ((shortsort6_t)shortsort_elements)(lo,hi,element_size,aligned,compare,0);
   else {
-   char *mid=lo+(size/2)*width;
-   sort_swap_elements(mid,lo,width,aligned);
-   char *low=lo,*high=hi+width;
+   char *mid=lo+(size/2)*element_size;
+   sort_swap_elements(mid,lo,element_size,aligned);
+   char *low=lo,*high=hi+element_size;
    for(;;) {
-    do {low+=width;} while(low<=hi && !sort_compare_entries(low,lo,context));
-    do {high-=width;} while(high>lo && !sort_compare_entries(lo,high,context));
+    do {low+=element_size;} while(low<=hi && !sort_compare_entries(low,lo,compare_data));
+    do {high-=element_size;} while(high>lo && !sort_compare_entries(lo,high,compare_data));
     if(high<low)break;
-    sort_swap_elements(low,high,width,aligned);
+    sort_swap_elements(low,high,element_size,aligned);
    }
-   sort_swap_elements(lo,high,width,aligned);
+   sort_swap_elements(lo,high,element_size,aligned);
    if(high-1-lo>=hi-low) {
-    if(lo+width<high) {lo_stack[stack]=lo;hi_stack[stack]=high-width;++stack;}
+    if(lo+element_size<high) {lo_stack[stack]=lo;hi_stack[stack]=high-element_size;++stack;}
     if(low<hi) {lo=low;continue;}
    } else {
     if(low<hi) {lo_stack[stack]=low;hi_stack[stack]=hi;++stack;}
-    if(lo+width<high) {hi=high-width;continue;}
+    if(lo+element_size<high) {hi=high-element_size;continue;}
    }
   }
   --stack;

@@ -87,7 +87,7 @@ void * _physical_memory_malloc(enum memory_stage stage, char const * name, long 
 }
 
 // The size and address only ever have these values, so the original compiler built them in.
-void physical_memory_system_malloc(unsigned long size, void *address, unsigned long flags)
+void physical_memory_system_malloc(unsigned long size, void *expected_address, unsigned long memory_protection)
 {
   unsigned long page_size;
   unsigned long page_flags;

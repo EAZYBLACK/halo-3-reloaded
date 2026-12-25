@@ -139,37 +139,37 @@ void c_restricted_memory::handle_crash_of_current_thread()
 }
 
 // @address 0x1bcb38 build_exception_information
-extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_pointers, s_exception_information *record)
+extern "C" void build_exception_information(_EXCEPTION_POINTERS *exception_pointers, s_exception_information *exception_information)
 {
-    if (record != NULL) {
-        memset(record, 0, sizeof(s_exception_information));
+    if (exception_information != NULL) {
+        memset(exception_information, 0, sizeof(s_exception_information));
         if (exception_pointers != NULL) {
-            record->thread_id = GetCurrentThreadId();
-            record->context = *exception_pointers->ContextRecord;
-            record->exception_code = exception_pointers->ExceptionRecord->ExceptionCode;
-            record->exception_flags = exception_pointers->ExceptionRecord->ExceptionFlags;
-            record->exception_address = exception_pointers->ExceptionRecord->ExceptionAddress;
+            exception_information->thread_id = GetCurrentThreadId();
+            exception_information->context = *exception_pointers->ContextRecord;
+            exception_information->exception_code = exception_pointers->ExceptionRecord->ExceptionCode;
+            exception_information->exception_flags = exception_pointers->ExceptionRecord->ExceptionFlags;
+            exception_information->exception_address = exception_pointers->ExceptionRecord->ExceptionAddress;
             if (exception_pointers->ExceptionRecord->ExceptionInformation != NULL) {
                 unsigned long count = exception_pointers->ExceptionRecord->NumberParameters;
                 if (count >= 4)
                     count = 4;
-                record->parameter_count = count;
-                memcpy(record->parameters, exception_pointers->ExceptionRecord->ExceptionInformation, count * sizeof(ULONG_PTR));
+                exception_information->parameter_count = count;
+                memcpy(exception_information->parameters, exception_pointers->ExceptionRecord->ExceptionInformation, count * sizeof(ULONG_PTR));
             }
-            record->state.set(1);
+            exception_information->state.set(1);
         }
     }
 }
 
 // @address 0x1bcc20 cache_exception_information
-extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_pointers)
+extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_information)
 {
     if (g_exception_caching_in_progress.set(1) == 0)
     {
         long state = g_exception_information.state.peek();
         if (state == 0)
         {
-            build_exception_information(exception_pointers, &g_exception_information);
+            build_exception_information(exception_information, &g_exception_information);
             g_exception_information.state.set(1);
             g_exception_time = GetTickCount();
         }
@@ -194,17 +194,17 @@ void SetThreadName(unsigned long thread_id, const char *thread_name)
 }
 
 // @address 0x1c6040 ?thread_execution_crash_handler@@YAHPAU_EXCEPTION_POINTERS@@J@Z
-int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_pointers, long thread_index)
+int thread_execution_crash_handler(_EXCEPTION_POINTERS *exception_information, long thread_index)
 {
     g_crashed_thread_signal[thread_index].set(1);
     thread_release_locks_and_d3d_device();
     if (g_thread_assert_triggered)
     {
-        thread_copy_assert_arguments(exception_pointers);
-        if (exception_pointers->ExceptionRecord)
-            exception_pointers->ExceptionRecord->ExceptionCode = 'asrt';
+        thread_copy_assert_arguments(exception_information);
+        if (exception_information->ExceptionRecord)
+            exception_information->ExceptionRecord->ExceptionCode = 'asrt';
     }
-    cache_exception_information(exception_pointers);
+    cache_exception_information(exception_information);
     for (;;)
         Sleep(1000);
     return EXCEPTION_CONTINUE_SEARCH;
@@ -301,12 +301,12 @@ void start_thread(long thread_index)
 }
 
 // 0x1b64f8
-bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_milliseconds)
+bool wait_for_thread_to_exit(long thread_index, unsigned long millisecond_timeout)
 {
     g_exit_thread_signal[thread_index].set(1);
     void *handle = (void *)g_thread_globals.thread_handle[thread_index];
-    if (timeout_in_milliseconds != 0xFFFFFFFFUL)
-        return wait_for_single_object_internal(handle, timeout_in_milliseconds);
+    if (millisecond_timeout != 0xFFFFFFFFUL)
+        return wait_for_single_object_internal(handle, millisecond_timeout);
     if (handle != 0) {
         unsigned long result = WaitForSingleObjectEx(handle, 0xFFFFFFFFUL, 0);
         if (result != 0)
@@ -316,9 +316,9 @@ bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_millise
 }
 
 // @address 0x222710 ?__tls_set_g_player_control_globals_allocator@@YAXPAX@Z
-void __tls_set_g_player_control_globals_allocator(void *field)
+void __tls_set_g_player_control_globals_allocator(void *new_address)
 {
-    player_control_globals = static_cast<s_player_control_globals *>(field);
+    player_control_globals = static_cast<s_player_control_globals *>(new_address);
 }
 
 

@@ -27,16 +27,16 @@ static __forceinline long network_blf_payload_long(long value)
 
 // Functions defined in tu/networkinglibxbox/network_blf.cpp that other units call.
 
-bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, bool *out_byte_swap, long *out_file_size);
-bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type,
-	short major_version, long *out_chunk_size, const char **out_chunk_buffer, long *out_chunk_buffer_size,
-	short *out_minor_version, bool *out_eof_found);
-bool network_blf_find_chunk(const char *buffer, long buffer_count, bool byte_swap, long chunk_type,
-	short major_version, long *out_chunk_size, const char **out_chunk_buffer, long *out_chunk_buffer_size,
-	short *out_minor_version, bool *out_eof_found);
-bool network_blf_verify_end_of_file( const char *buffer, long buffer_count, bool byte_swap, const char *chunk,
-	e_blf_file_authentication_type authentication_type);
-void *network_blf_buffer_reader_find_chunk(const char *buffer, unsigned long size, long chunk_type, short major_version,
-	e_blf_file_authentication_type authentication_type, unsigned long *out_size);
+bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, bool *out_must_byte_swap, long *out_chunk_size);
+bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, bool must_byte_swap, long desired_chunk_type,
+	short desired_version_major, long *out_chunk_size, const char **found_chunk_data, long *out_found_chunk_data_size,
+	short *out_version_minor, bool *out_eof_found);
+bool network_blf_find_chunk(const char *buffer, long buffer_count, bool must_byte_swap, long desired_chunk_type,
+	short desired_version_major, long *out_chunk_size, const char **found_chunk_data, long *out_found_chunk_data_size,
+	short *out_version_minor, bool *out_eof_found);
+bool network_blf_verify_end_of_file( const char *buffer, long buffer_count, bool must_byte_swap, const char *eof_chunk_buffer,
+	e_blf_file_authentication_type expected_authentication_type);
+void *network_blf_buffer_reader_find_chunk(const char *buffer, unsigned long buffer_count, long desired_chunk_type, short desired_version_major,
+	e_blf_file_authentication_type authentication_type, unsigned long *out_data_length);
 
 #endif // NETWORKING_TOOLS_NETWORK_BLF_H

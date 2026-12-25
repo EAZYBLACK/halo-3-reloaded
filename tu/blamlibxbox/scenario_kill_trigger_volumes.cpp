@@ -19,7 +19,7 @@
 extern "C" { __declspec(thread) s_kill_trigger_volume_runtime_state *g_scenario_kill_trigger_volumes_state; }
 
 // @address 0xf0b20 ?scenario_kill_trigger_volume_test_object@@YA_NJPA_N@Z
-bool scenario_kill_trigger_volume_test_object(long object_index, bool *always_kill)
+bool scenario_kill_trigger_volume_test_object(long object_index, bool *safe_position)
 {
     scenario *scenario = global_scenario;
     bool result = false;
@@ -36,20 +36,20 @@ bool scenario_kill_trigger_volume_test_object(long object_index, bool *always_ki
         }
     }
 
-    if (always_kill)
+    if (safe_position)
     {
-        *always_kill = true;
+        *safe_position = true;
         if (scenario->safe_zone_trigger_volumes.count > 0
             && (tls_game_time_globals()->time + (unsigned short)object_index) % scenario->safe_zone_trigger_volumes.count == 0)
         {
-            *always_kill = false;
+            *safe_position = false;
             for (long i = 0; i < scenario->safe_zone_trigger_volumes.count; i++)
             {
                 const short *indices = (const short *)scenario->safe_zone_trigger_volumes.address;
                 short trigger_volume_index = indices[i];
                 if (trigger_volume_index != -1 && scenario_trigger_volume_test_object(trigger_volume_index, object_index))
                 {
-                    *always_kill = true;
+                    *safe_position = true;
                     break;
                 }
             }

@@ -7,7 +7,7 @@ class c_animation_manager;
 
 extern "C" short *find_acceleration_axis_animation(short *out, const c_animation_manager *request, int mode);
 extern "C" void map_variant_validate_for_all_engines(c_map_variant *map_variant);
-extern "C" void process_weapon_ik(long object_index, long marker_name, long ik_index, real_matrix4x3 *matrix);
+extern "C" void process_weapon_ik(long unit_index, long weapon_index, long node_matrices_count, real_matrix4x3 *node_matrices);
 
 class c_animation_channel;
 class c_animation_manager;
@@ -16,9 +16,9 @@ union real_vector3d;
 
 extern "C" const c_model_animation *animation_manager_find_impulse_or_state_animation(
     const c_animation_manager *manager,
-    long weapon_class,
-    long weapon_type,
-    long impulse);
+    long weapon_class_name,
+    long weapon_type_name,
+    long search_name);
 extern "C" bool animation_manager_current_mode_contains_acceleration_screen(const c_animation_manager *manager);
 extern "C" float animation_channel_get_playback_ratio(const c_animation_channel *channel);
 extern "C" bool animation_manager_compute_wrapped_range_fraction(float value, float start, float end, float length, float *fraction);
@@ -26,9 +26,9 @@ extern "C" bool animation_manager_update_interpolators(c_animation_manager *mana
 extern "C" bool animation_manager_update_analog_movement_from_throttle(
     c_animation_manager *manager,
     long object_index,
-    const real_vector3d *velocity,
-    float blend_ratio,
-    bool limited);
+    const real_vector3d *throttle,
+    float force_blend_damping_scale,
+    bool force_walking);
 
 #include "animations/animation_interpolation.h"
 #include "animations/mixing_board/channels/animation_channel.h"
@@ -74,17 +74,17 @@ public:
     c_animation_manager();
     ~c_animation_manager();
 
-    void initialize(long object_index, long mixing_board_type);
-    bool reset_graph(long graph_tag_index, long model_tag_index, bool keep);
-    bool build_model_mapping_table(long model_tag_index, long *node_count, long *mapping, long maximum_node_count);
+    void initialize(long object_index, long mixing_board_definition_index);
+    bool reset_graph(long graph_tag_index, long model_tag_index, bool randomness_affects_game_state);
+    bool build_model_mapping_table(long model_tag_index, long *model_node_count, long *model_node_indices_to_animation_node_indices, long max_table_length);
     bool valid() const;
 
     __forceinline bool valid_graph() const { return m_graph_tag_index != -1; }
     __forceinline bool valid_goals() const { return (m_flags & 0x40) != 0; }
     __forceinline bool paused() const { return (m_flags & 1) != 0; }
-    __forceinline void pause_playback(bool paused)
+    __forceinline void pause_playback(bool pause_setting)
     {
-        if (paused)
+        if (pause_setting)
             m_flags |= 1;
         else
             m_flags &= ~1;
@@ -113,12 +113,12 @@ public:
     {
         return reinterpret_cast<unsigned char *>(const_cast<c_animation_manager *>(this) + 1);
     }
-    __forceinline c_animation_id find_goal_animation_id(long mode, long weapon_class, long weapon_type, long state, long flags) const
+    __forceinline c_animation_id find_goal_animation_id(long mode_name, long weapon_class_name, long weapon_type_name, long state_name, long flags) const
     {
         c_animation_id animation_id;
         s_animation_goal_settings current_goal;
         s_animation_goal_settings previous_goal;
-        internal_validate_goal_state(mode, weapon_class, weapon_type, state, flags, &current_goal, &previous_goal, &animation_id);
+        internal_validate_goal_state(mode_name, weapon_class_name, weapon_type_name, state_name, flags, &current_goal, &previous_goal, &animation_id);
         return animation_id;
     }
     __forceinline const c_model_animation *get_state_animation() const { return m_state_channel.get_animation(); }
@@ -135,77 +135,77 @@ public:
     const c_model_animation_graph *get_graph() const;
     const c_model_animation_graph *get_subgraph(c_animation_id animation_id) const;
     c_animation_id find_animation(long name) const;
-    long find_node(long name) const;
+    long find_node(long node_name) const;
 
-    bool find_goal(long mode, long weapon_class, long weapon_type, long state, long flags) const;
-    bool set_goal(long mode, long weapon_class, long weapon_type, long state, long flags, unsigned long playback_flags);
+    bool find_goal(long mode_name, long weapon_class_name, long weapon_type_name, long state_name, long flags) const;
+    bool set_goal(long input_mode_name, long input_weapon_class_name, long input_weapon_type_name, long input_state_name, long flags, unsigned long playback_flags);
     bool set_custom_goal(c_animation_id animation_id, long flags);
     bool recommend_state_change(
-        long mode,
-        long weapon_class,
-        long weapon_type,
-        long state,
-        long flags,
+        long input_mode_name,
+        long input_weapon_class_name,
+        long input_weapon_type_name,
+        long input_state_name,
+        long goal_flags,
         unsigned long playback_flags,
         s_animation_state_change_settings *settings) const;
     bool execute_state_change(const s_animation_state_change_settings *settings);
     void get_current_settings(s_animation_state_change_settings *settings) const;
 
-    c_animation_id find_state_animation_id(long weapon_class, long weapon_type, long state) const;
-    c_animation_id find_parallel_impulse_animation_id(long weapon_class, long weapon_type, long impulse) const;
-    c_animation_id find_impulse_or_state_animation_id(long weapon_class, long weapon_type, long name) const;
+    c_animation_id find_state_animation_id(long weapon_class_name, long weapon_type_name, long search_name) const;
+    c_animation_id find_parallel_impulse_animation_id(long weapon_class_name, long weapon_type_name, long search_name) const;
+    c_animation_id find_impulse_or_state_animation_id(long weapon_class_name, long weapon_type_name, long search_name) const;
     c_animation_id find_death_or_damage_animation_id(
-        long mode,
-        long damage,
+        long mode_name,
+        long damage_type,
         short desired_direction,
         short desired_region,
         short *actual_direction,
         short *actual_region) const;
-    c_animation_id locate_blend_animation(long mode, long weapon_class, long weapon_type, long blend_state_name, long *blend_state) const;
+    c_animation_id locate_blend_animation(long dest_mode_name, long dest_weapon_class, long dest_weapon_type, long dest_state_name, long *blend_state_name) const;
     c_animation_id locate_transition_animation(long mode, long from_state, long next_mode, long next_state, long *frame_delay) const;
     c_animation_id locate_new_animation_id_on_graph_change(
-        c_animation_id previous,
-        long key,
-        e_animation_graph_location location,
-        long weapon_class,
-        long weapon_type) const;
+        c_animation_id old_animation_id,
+        long impulse_name,
+        e_animation_graph_location graph_location,
+        long weapon_class_name,
+        long weapon_type_name) const;
 
-    bool setup_animation_channel_by_index(c_animation_channel *channel, c_animation_id animation_id, unsigned long playback_flags) const;
-    bool setup_animation_channel_by_name(c_animation_channel *channel, long name, unsigned long playback_flags) const;
+    bool setup_animation_channel_by_index(c_animation_channel *anim_channel, c_animation_id animation_id, unsigned long playback_flags) const;
+    bool setup_animation_channel_by_name(c_animation_channel *anim_channel, long animation_name, unsigned long playback_flags) const;
     bool setup_animation_channel_by_parallel_impulse(
-        c_animation_channel *channel,
-        long weapon_class,
-        long weapon_type,
-        long impulse,
+        c_animation_channel *anim_channel,
+        long weapon_class_name,
+        long weapon_type_name,
+        long impulse_name,
         unsigned long playback_flags) const;
     bool setup_animation_channel_by_death_or_damage(
-        c_animation_channel *channel,
-        long mode,
-        long damage,
+        c_animation_channel *animation_channel,
+        long mode_name,
+        long damage_type,
         short desired_direction,
         short desired_region,
         short *actual_direction,
         short *actual_region) const;
-    bool setup_auxilary_channel(c_auxilary_channel *channel, long weapon_class, long weapon_type, long impulse, unsigned long playback_flags) const;
-    bool setup_aiming_channel(c_aiming_channel *channel, long weapon_class, long weapon_type, long name, unsigned long playback_flags) const;
-    bool update_animation_channel(c_animation_channel *channel, animation_event_callback event_callback, long event_data) const;
-    bool update_animation_channel_on_graph_change(c_animation_channel *channel, long weapon_class, long weapon_type) const;
+    bool setup_auxilary_channel(c_auxilary_channel *auxiliary_channel, long weapon_class_name, long weapon_type_name, long impulse_name, unsigned long playback_flags) const;
+    bool setup_aiming_channel(c_aiming_channel *aiming_channel, long weapon_class_name, long weapon_type_name, long impulse_name, unsigned long playback_flags) const;
+    bool update_animation_channel(c_animation_channel *animation_channel, animation_event_callback event_callback, long user_param) const;
+    bool update_animation_channel_on_graph_change(c_animation_channel *anim_channel, long weapon_class_name, long weapon_type_name) const;
     bool update_state_animation(
         animation_event_callback event_callback,
-        long event_data,
-        long node_count,
-        real_orientation *orientations,
-        real_orientation *source_orientations);
-    bool update_mixing_board_components(animation_event_callback event_callback, long event_data) const;
+        long user_param,
+        long orientation_count,
+        real_orientation *original_orientations,
+        real_orientation *current_orientations);
+    bool update_mixing_board_components(animation_event_callback event_callback, long user_param) const;
     bool find_next_vehicle_suspension(suspension_animation_iterator *iterator) const;
     bool find_next_object_overlay(object_overlay_iterator *iterator) const;
 
-    void pause_state_channel(bool pause);
+    void pause_state_channel(bool pause_setting);
     bool state_channel_paused() const;
     bool state_channel_finished() const;
     float get_authored_state_time() const;
     bool current_state_contains_motion_data() const;
-    void read_state_motion_data(long node_count, real_vector3d *velocity, float *yaw_rate) const;
+    void read_state_motion_data(long object_index, real_vector3d *velocity, float *yaw_rate) const;
     __forceinline bool get_pill_offset_data(real_point3d *position, real_vector3d *velocity) const
     {
         bool result = false;
@@ -216,12 +216,12 @@ public:
         return result;
     }
     void set_state_position_to_last_frame();
-    bool start_interpolation(float duration, long node_count, real_orientation *orientations, real_orientation *source_orientations);
+    bool start_interpolation(float interpolation_time, long orientation_count, real_orientation *original_orientations, real_orientation *current_orientations);
     bool get_current_foot_tracking_state(
         long foot_index,
         c_enum<e_foot_tracking_state, unsigned char, 0, 4> *state,
         float *fraction,
-        short *frame) const;
+        short *target_frame) const;
 
     void get_node_orientations(
         const render_model_definition *render_model,
@@ -256,15 +256,15 @@ public:
     void reset_mixing_board();
     void reset_facial_animation_channels();
     void set_target_emotion(long emotion, float value, float time);
-    void set_target_emotion_by_name(long name, float value, float time);
+    void set_target_emotion_by_name(long emotion_name, float input_weight, float input_seconds);
 
 private:
-    bool internal_setup_animation_channel(c_animation_channel *channel, c_animation_channel_settings *settings) const;
-    bool internal_setup_auxilary_channel(c_auxilary_channel *channel, c_auxilary_channel_settings *settings) const;
+    bool internal_setup_animation_channel(c_animation_channel *anim_channel, c_animation_channel_settings *settings) const;
+    bool internal_setup_auxilary_channel(c_auxilary_channel *aux_channel, c_auxilary_channel_settings *settings) const;
     bool internal_setup_aiming_channel(c_aiming_channel *channel, c_aiming_channel_settings *settings) const;
-    void apply_transition_delta(float scale, real_orientation *orientation);
+    void apply_transition_delta(float scale, real_orientation *out_node_orientation);
     void apply_random_permutations_to_settings(c_animation_channel_settings *settings) const;
-    void internal_determine_goal_state(long mode, long weapon_class, long weapon_type, long state, s_animation_goal_settings *settings) const;
+    void internal_determine_goal_state(long input_mode_name, long input_weapon_class_name, long input_weapon_type_name, long input_state_name, s_animation_goal_settings *filtered_result) const;
     bool internal_validate_goal_state(
         long mode,
         long weapon_class,
@@ -308,11 +308,11 @@ public:
     real_vector3d m_transition_delta;
 };
 typedef char animation_manager_size[(sizeof(c_animation_manager) == 176) ? 1 : -1];
-extern "C" c_animation_id animation_manager_choose_random_variation(const c_animation_manager *manager, c_animation_id id);
+extern "C" c_animation_id animation_manager_choose_random_variation(const c_animation_manager *manager, c_animation_id animation_id);
 
 struct render_model_definition;
-void object_apply_function_overlay_node_orientations(long object_index, const render_model_definition *render_model,
-    c_animation_manager *manager, const c_static_flags<255> *node_mask, long node_count, real_orientation *orientations);
+void object_apply_function_overlay_node_orientations(long function_object_index, const render_model_definition *render_model,
+    c_animation_manager *animation_manager, const c_static_flags<255> *node_mask, long node_orientations_count, real_orientation *node_orientations);
 
 extern "C" const long g_facial_animation_emotion_names[9];
 extern "C" const short k_damage_direction_fallback_table[4];

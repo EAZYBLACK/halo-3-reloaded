@@ -176,11 +176,11 @@ unsigned char c_minidump_secure_writer_helper::end_stream()
 }
 
 // @address 0x1fc460 ?agnostic_stream_start@@YA_N_NPAUs_blam_zlib_memory@@PADJPAUz_stream_s@@W4e_zlib_compression_level@@@Z
-bool agnostic_stream_start(bool deflate, struct s_blam_zlib_memory *zlib_memory_pool_storage, char *buffer, long buffer_size,
+bool agnostic_stream_start(bool z_compress, struct s_blam_zlib_memory *zlib_memory_pool_storage, char *scratch_buffer, long scratch_size,
     struct z_stream_s *stream, enum e_zlib_compression_level compression_level)
 {
     bool success = false;
-    s_memory_pool *zlib_pool = fixed_memory_pool_new("zlib pool", buffer, buffer_size, _memory_pool_callback_list_none);
+    s_memory_pool *zlib_pool = fixed_memory_pool_new("zlib pool", scratch_buffer, scratch_size, _memory_pool_callback_list_none);
 
     memset(stream, 0, sizeof(*stream));
 
@@ -194,7 +194,7 @@ bool agnostic_stream_start(bool deflate, struct s_blam_zlib_memory *zlib_memory_
         stream->zfree = blam_zlib_free;
         stream->opaque = zlib_memory_pool_storage;
 
-        err = deflate
+        err = z_compress
             ? z_deflateInit2_(stream, compression_level, Z_DEFLATED, MAX_WBITS, 8, Z_DEFAULT_STRATEGY, ZLIB_VERSION, sizeof(*stream))
             : z_inflateInit2_(stream, MAX_WBITS, ZLIB_VERSION, sizeof(*stream));
         if (err == Z_OK)
@@ -213,28 +213,28 @@ bool agnostic_stream_start(bool deflate, struct s_blam_zlib_memory *zlib_memory_
 }
 
 // @address 0x1fc558 ?agnostic_stream_write@@YA_N_NPAUs_blam_zlib_memory@@PAUz_stream_s@@PADJPAJ3J40PA_N@Z
-bool agnostic_stream_write(bool deflate, struct s_blam_zlib_memory *memory, struct z_stream_s *stream, char *next_in, long avail_in,
+bool agnostic_stream_write(bool z_compress, struct s_blam_zlib_memory *zlib_memory_pool_storage, struct z_stream_s *stream, char *input_buffer, long input_buffer_size,
     // match: 0x1fc558: pointer __restrict qualifier prevents alias reload
-    long *__restrict bytes_consumed, char *next_out, long avail_out, long *bytes_written, bool finish, bool *done)
+    long *__restrict input_bytes_read, char *output_buffer, long output_buffer_size, long *output_bytes_written, bool end_of_input, bool *completed)
 {
     bool success = false;
     int err = Z_OK;
 
-    stream->next_in = (Bytef *)next_in;
-    stream->avail_in = avail_in;
-    stream->next_out = (Bytef *)next_out;
-    stream->avail_out = avail_out;
+    stream->next_in = (Bytef *)input_buffer;
+    stream->avail_in = input_buffer_size;
+    stream->next_out = (Bytef *)output_buffer;
+    stream->avail_out = output_buffer_size;
 
-    err = deflate ? z_deflate(stream, finish ? Z_FINISH : Z_NO_FLUSH) : z_inflate(stream, Z_NO_FLUSH);
+    err = z_compress ? z_deflate(stream, end_of_input ? Z_FINISH : Z_NO_FLUSH) : z_inflate(stream, Z_NO_FLUSH);
 
     if (err == Z_OK || err == Z_STREAM_END)
     {
-        *bytes_consumed = avail_in - stream->avail_in;
-        *bytes_written = avail_out - stream->avail_out;
-        if (finish && err == Z_STREAM_END)
+        *input_bytes_read = input_buffer_size - stream->avail_in;
+        *output_bytes_written = output_buffer_size - stream->avail_out;
+        if (end_of_input && err == Z_STREAM_END)
         {
             success = true;
-            *done = true;
+            *completed = true;
         }
         else
         {
@@ -260,30 +260,30 @@ extern "C" bool data_compress_file_writer_write(s_data_compress_file_writer *wri
 }
 
 // @address 0x1fc2e8 ?runtime_data_compress@@YA_NPBXKPAXPAKKW4e_zlib_compression_level@@K1@Z
-bool runtime_data_compress(const void *buffer, unsigned long buffer_size, void *destination, unsigned long *destination_size,
-    unsigned long capacity, e_zlib_compression_level level, unsigned long scratch_size, void *scratch_buffer)
+bool runtime_data_compress(const void *uncompressed_buffer, unsigned long buffer_size, void *compressed_buffer, unsigned long *compressed_size,
+    unsigned long maximum_compressed_size, e_zlib_compression_level compression_level, unsigned long scratch_size, void *scratch_buffer)
 {
     struct data_compress_runtime_header { unsigned long uncompressed_size; unsigned char compressed_data[1]; };
     bool success = false;
-    if (capacity >= 4)
+    if (maximum_compressed_size >= 4)
     {
         s_memory_pool *pool = fixed_memory_pool_new("zlib pool", scratch_buffer, (long)scratch_size, _memory_pool_callback_list_none);
         if (pool)
         {
             s_blam_zlib_memory memory;
             blam_zlib_initialize(pool, &memory);
-            data_compress_runtime_header *header = (data_compress_runtime_header *)destination;
+            data_compress_runtime_header *header = (data_compress_runtime_header *)compressed_buffer;
             header->uncompressed_size = buffer_size;
-            *destination_size = capacity - 4;
+            *compressed_size = maximum_compressed_size - 4;
             z_stream stream;
-            stream.next_in = (Bytef *)buffer;
+            stream.next_in = (Bytef *)uncompressed_buffer;
             stream.avail_in = buffer_size;
             stream.next_out = header->compressed_data;
-            stream.avail_out = *destination_size;
-            int error = compress3(destination_size, level, &memory, &stream);
+            stream.avail_out = *compressed_size;
+            int error = compress3(compressed_size, compression_level, &memory, &stream);
             if (error == Z_OK)
             {
-                *destination_size += 4;
+                *compressed_size += 4;
                 success = true;
             }
             blam_zlib_dispose(&memory);

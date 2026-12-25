@@ -55,12 +55,12 @@ static __forceinline void motor_system_creature_input_initialize_dead(s_characte
     input->sub_initialized = true;
 }
 static __forceinline void object_set_desired_velocities(
-    long object_index, const real_vector3d *linear_velocity, const real_vector3d *angular_velocity, bool unknown)
+    long object_index, const real_vector3d *translational_velocity, const real_vector3d *angular_velocity, bool force_active)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 4096);
-    if (linear_velocity)
-        object->translational_velocity = *linear_velocity;
-    havok_object_set_velocities(object_index, linear_velocity, angular_velocity, unknown);
+    if (translational_velocity)
+        object->translational_velocity = *translational_velocity;
+    havok_object_set_velocities(object_index, translational_velocity, angular_velocity, force_active);
 }
 static __forceinline bool motor_system_creature_velocities_unknown(long object_index)
 {
@@ -73,20 +73,20 @@ static __forceinline bool motor_system_creature_velocities_unknown(long object_i
     return result;
 }
 // @address 0xf1100 ?motor_system_creature_physics_update@@YA_NJPAUs_character_physics_update_input_datum@@PAUs_character_physics_update_output_datum@@@Z
-bool motor_system_creature_physics_update(long object_index, s_character_physics_update_input_datum *input,
-    s_character_physics_update_output_datum *output)
+bool motor_system_creature_physics_update(long creature_index, s_character_physics_update_input_datum *physics_input,
+    s_character_physics_update_output_datum *physics_output)
 {
-    creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, 4096);
+    creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, 4096);
     _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     const c_animation_manager *animation_manager = (const c_animation_manager *)object_header_block_get(creature,
         &creature->object.animation);
     real_point3d origin;
     real_vector3d linear_velocity;
-    object_get_origin(object_index, &origin);
+    object_get_origin(creature_index, &origin);
     if (test_bit(definition->physics.flags, 5))
         linear_velocity = creature->object.translational_velocity;
     else
-        object_get_velocities(object_index, &linear_velocity, 0);
+        object_get_velocities(creature_index, &linear_velocity, 0);
     c_character_physics_component *component = &creature->creature.physics;
     bool bd3 = test_bit(definition->physics.flags, 3);
     bool b8 = test_bit(creature->creature.flags, 8);
@@ -94,7 +94,7 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
     bool b5 = test_bit(creature->creature.flags, 5);
     bool b9 = test_bit(creature->object.physics_flags, 9);
     bool b7 = test_bit(creature->object.physics_flags, 7);
-    character_physics_update_input_datum_initialize(object_index, input, component, &definition->physics,
+    character_physics_update_input_datum_initialize(creature_index, physics_input, component, &definition->physics,
         creature->object.havok_component_index, animation_manager,
         1.0f, _havok_group_creatures, b7, false, true, false,
         b9, b5, b10, b8,
@@ -103,21 +103,21 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
             &creature->object.forward, &creature->object.forward, &linear_velocity, 0);
     switch (creature->creature.physics.get_mode()) {
     case c_character_physics_component::_mode_ground:
-        character_physics_update_input_datum_initialize_ground(input, component, false, false,
+        character_physics_update_input_datum_initialize_ground(physics_input, component, false, false,
             test_bit(creature->creature.flags, 6), 0.0f, 0.0f);
         break;
     case c_character_physics_component::_mode_flying:
-        character_physics_update_input_datum_initialize_flying(object_index, input, component,
+        character_physics_update_input_datum_initialize_flying(creature_index, physics_input, component,
             creature->creature.bank, 0.0f);
     switch (component->get_mode()) {
     case c_character_physics_component::_mode_ground:
-        component->get_mode_ground()->snap_facing(&creature->object.forward, &creature->object.up, input);
+        component->get_mode_ground()->snap_facing(&creature->object.forward, &creature->object.up, physics_input);
         break;
     case c_character_physics_component::_mode_flying:
-        component->get_mode_flying()->snap_facing(&creature->object.forward, &creature->object.up, input);
+        component->get_mode_flying()->snap_facing(&creature->object.forward, &creature->object.up, physics_input);
         break;
     case c_character_physics_component::_mode_dead:
-        component->get_mode_dead()->snap_facing(&creature->object.forward, &creature->object.up, input);
+        component->get_mode_dead()->snap_facing(&creature->object.forward, &creature->object.up, physics_input);
         break;
     case c_character_physics_component::_mode_sentinel:
     case c_character_physics_component::_mode_climbing:
@@ -129,23 +129,23 @@ bool motor_system_creature_physics_update(long object_index, s_character_physics
     }
         break;
     case c_character_physics_component::_mode_dead:
-        motor_system_creature_input_initialize_dead(input, &creature->creature.physics);
+        motor_system_creature_input_initialize_dead(physics_input, &creature->creature.physics);
         break;
     }
-    component->update(output, input);
-    bool moving = magnitude_squared3d(&input->desired_movement_speed) > 0.0f;
+    component->update(physics_output, physics_input);
+    bool moving = magnitude_squared3d(&physics_input->desired_movement_speed) > 0.0f;
     if (moving)
         creature->creature.flags |= 16;
     else
         creature->creature.flags &= ~16;
-    object_set_desired_velocities(object_index, &output->new_velocity, 0,
-        motor_system_creature_velocities_unknown(object_index));
+    object_set_desired_velocities(creature_index, &physics_output->new_velocity, 0,
+        motor_system_creature_velocities_unknown(creature_index));
     return true;
 }
 // @address 0x117f60 ?motor_system_creature_move@@YA_NJPAUs_character_physics_move_output_datum@@@Z
-bool motor_system_creature_move(long object_index, s_character_physics_move_output_datum *output)
+bool motor_system_creature_move(long creature_index, s_character_physics_move_output_datum *physics_output)
 {
-    creature_datum *creature = (creature_datum *)object_get_and_verify_type(object_index, 4096);
+    creature_datum *creature = (creature_datum *)object_get_and_verify_type(creature_index, 4096);
     bool result = false;
     _creature_definition *definition = TAG_GET('crea', _creature_definition, creature->object.definition_index);
     if (creature->object.havok_component_index != -1) {
@@ -153,10 +153,10 @@ bool motor_system_creature_move(long object_index, s_character_physics_move_outp
             creature->object.havok_component_index);
         if (havok_component_is_active(havok_component) || !test_bit(creature->object.physics_flags, 7)) {
             real_point3d origin;
-            object_get_origin(object_index, &origin);
+            object_get_origin(creature_index, &origin);
             s_character_physics_move_input_datum input;
             character_physics_move_input_datum_initialize(&input, &creature->creature.physics, &definition->physics,
-                object_index,
+                creature_index,
                 creature->object.havok_component_index, test_bit(creature->object.physics_flags, 9),
                     test_bit(creature->creature.flags, 5), false, false, false,
                 test_bit(definition->physics.flags, 3), false, false, &origin, &creature->object.up,
@@ -168,8 +168,8 @@ bool motor_system_creature_move(long object_index, s_character_physics_move_outp
                 &creature->creature.physics, true); break;
             default: input.in_relaxation_state = false; input.sub_initialized = true; break;
             }
-            creature->creature.physics.move(output, &input);
-            unsigned long output_flags = output->flags;
+            creature->creature.physics.move(physics_output, &input);
+            unsigned long output_flags = physics_output->flags;
             if (test_bit(output_flags,
                 2)) creature->object.physics_flags |= 8; else creature->object.physics_flags &= ~8;
             if (test_bit(~output_flags, 0)) creature->creature.flags |= 1024; else creature->creature.flags &= ~1024;

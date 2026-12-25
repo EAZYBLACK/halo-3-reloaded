@@ -20,6 +20,6 @@ struct s_sound_scenery_datum
     real_decibel outer_cone_gain;
 };
 
-void sound_scenery_place(long object_index, s_scenario_sound_scenery *placement);
+void sound_scenery_place(long object_index, s_scenario_sound_scenery *scenario_sound_scenery);
 
 #endif // SOUND_SOUND_SCENERY_H

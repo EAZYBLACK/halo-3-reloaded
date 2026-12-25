@@ -37,14 +37,14 @@ static __forceinline bool global_material_is_type(c_global_material_type materia
 }
 
 // @address 0x26f5b8 ?global_material_resolve_underwater_material_proxy@@YA?AVc_global_material_type@@V1@0@Z
-c_global_material_type global_material_resolve_underwater_material_proxy(c_global_material_type material, c_global_material_type underwater_material)
+c_global_material_type global_material_resolve_underwater_material_proxy(c_global_material_type material_type, c_global_material_type underwater_material_type)
 {
-    s_global_material_definition *definition = material.get_material(global_game_globals);
-    c_global_material_type result = material;
+    s_global_material_definition *definition = material_type.get_material(global_game_globals);
+    c_global_material_type result = material_type;
     if (definition) {
         for (long proxy_index = 0; proxy_index < definition->underwater_proxies_block.count; ++proxy_index) {
             s_global_material_underwater_proxy *proxy = TAG_BLOCK_GET_ELEMENT(&definition->underwater_proxies_block, proxy_index, s_global_material_underwater_proxy);
-            if (global_material_is_type(underwater_material, proxy->underwater_material_type)) {
+            if (global_material_is_type(underwater_material_type, proxy->underwater_material_type)) {
                 result = proxy->proxy_material_type;
                 break;
             } else {
@@ -65,12 +65,12 @@ static __forceinline bool materials_water_physics_test_point(const real_point3d 
 }
 
 // @address 0x104158 ?global_material_resolve_underwater_material_proxy@@YA?AVc_global_material_type@@V1@PBTreal_point3d@@@Z
-c_global_material_type global_material_resolve_underwater_material_proxy(c_global_material_type material, const real_point3d *position)
+c_global_material_type global_material_resolve_underwater_material_proxy(c_global_material_type material_type, const real_point3d *position)
 {
-    c_global_material_type result = material;
+    c_global_material_type result = material_type;
     c_global_material_type underwater_material;
     if (materials_water_physics_test_point(position, &underwater_material))
-        result = global_material_resolve_underwater_material_proxy(material, underwater_material);
+        result = global_material_resolve_underwater_material_proxy(material_type, underwater_material);
     return result;
 }
 

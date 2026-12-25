@@ -80,22 +80,22 @@ static __forceinline bool simulation_entity_type_is_object(long entity_type)
 // 0x42d388: the "map-variant creation" debug line with the entity's creation relevance
 // @address 0x4440c0 ?write_creation_description_to_string@c_simulation_map_variant_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@JPAD@Z
 void c_simulation_map_variant_entity_definition::write_creation_description_to_string(
-    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, long buffer_length, char *buffer)
 {
     float relevance = 0.0f;
-    simulation_calculate_entity_creation_priority(entity, telemetry, &relevance);
-    csnzprintf(buffer, buffer_size, "map-variant creation: relevance=%5.3f", relevance);
+    simulation_calculate_entity_creation_priority(entity, telemetry_data, &relevance);
+    csnzprintf(buffer, buffer_length, "map-variant creation: relevance=%5.3f", relevance);
 }
 
 // 0x42d4a8: the "map-variant update" debug line with the entity's update relevance and period
 // @address 0x4441e0 ?write_update_description_to_string@c_simulation_map_variant_entity_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_map_variant_entity_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
     float relevance = 0.0f;
     long period = 0;
     simulation_calculate_entity_update_priority(entity, update_data, &relevance, &period);
-    csnzprintf(buffer, buffer_size, "map-variant update: relevance=%5.3f:period=%d", relevance, period);
+    csnzprintf(buffer, buffer_length, "map-variant update: relevance=%5.3f:period=%d", relevance, period);
 }
 
 bool simulation_entity_is_equipment(const s_simulation_entity *entity)
@@ -111,12 +111,12 @@ bool simulation_entity_is_equipment(const s_simulation_entity *entity)
 }
 
 float simulation_calculate_entity_update_priority(const s_simulation_entity *entity,
-    const s_entity_update_data *update_data, float *relevance_out, long *period_out)
+    const s_entity_update_data *update_data, float *out_relevance, long *out_update_period)
 {
-    if (relevance_out)
-        *relevance_out = -1.0f;
-    if (period_out)
-        *period_out = -1;
+    if (out_relevance)
+        *out_relevance = -1.0f;
+    if (out_update_period)
+        *out_update_period = -1;
 
     long entity_type = entity->entity_type;
     const s_simulation_entity_update_configuration *configuration = network_configuration_get_entity_update_configuration(entity_type);
@@ -130,8 +130,8 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     bool special = false;
     unsigned long update_flags = update_data->update_mask;
     float relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->zero_relevance_distance, update_data->telemetry, &special);
-    if (relevance_out)
-        *relevance_out = relevance;
+    if (out_relevance)
+        *out_relevance = relevance;
 
     if (entity_type == _simulation_entity_type_first_object)
     {
@@ -150,8 +150,8 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
 
     long period = simulation_calculate_transmission_period(relevance, configuration->relevance.upper,
         configuration->relevance.lower, configuration->minimum_period, configuration->maximum_period);
-    if (period_out)
-        *period_out = period;
+    if (out_update_period)
+        *out_update_period = period;
 
     unsigned long last_update_time = update_data->update_timestamp;
     long time_since_update = (network_time_globals.time_locked ? network_time_globals.time_locked_timestamp : GetTickCount()) - last_update_time;
@@ -193,10 +193,10 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
 }
 
 // @address 0x45d270 simulation_calculate_entity_creation_priority
-float simulation_calculate_entity_creation_priority(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry, float *relevance_out)
+float simulation_calculate_entity_creation_priority(const s_simulation_entity *entity, const s_simulation_view_telemetry_data *telemetry_data, float *out_relevance)
 {
-    if (relevance_out)
-        *relevance_out = -1.0f;
+    if (out_relevance)
+        *out_relevance = -1.0f;
 
     long entity_type = entity->entity_type;
     const s_simulation_entity_creation_configuration *configuration = &g_network_configuration.simulation_entities[entity_type].creation_configuration;
@@ -208,9 +208,9 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
     {
         float relevance = 0.0f;
         float priority_range = configuration->creation_maximum_priority - configuration->creation_minimum_priority;
-        relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->creation_zero_relevance_distance, telemetry, 0);
-        if (relevance_out)
-            *relevance_out = relevance;
+        relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->creation_zero_relevance_distance, telemetry_data, 0);
+        if (out_relevance)
+            *out_relevance = relevance;
         priority = configuration->creation_minimum_priority + priority_range * relevance;
     }
 
@@ -233,9 +233,9 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
             {
                 long owner_absolute_index = owner_player_index & 0xffff;
                 bool owner_in_view = false;
-                for (long player_index = 0; player_index < telemetry->number_of_players; player_index++)
+                for (long player_index = 0; player_index < telemetry_data->number_of_players; player_index++)
                 {
-                    if (telemetry->players[player_index].absolute_player_index == owner_absolute_index)
+                    if (telemetry_data->players[player_index].absolute_player_index == owner_absolute_index)
                     {
                         owner_in_view = true;
                         break;

@@ -58,17 +58,17 @@ class c_gui_model_widget : public c_gui_widget
 public:
     c_gui_model_widget();
     virtual ~c_gui_model_widget() {}
-    virtual void initialize(const s_model_widget_block *definition);
+    virtual void initialize(const s_model_widget_block *template_and_override_block);
     virtual void post_initialize();
     virtual s_runtime_core_widget_definition *get_core_definition();
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
         e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation);
-    void add_definition_fields(const s_model_widget_definition *definition, bool require_nonzero_bounds);
+    void add_definition_fields(const s_model_widget_definition *definition, bool was_templated);
     s_model_widget_camera_settings_block *get_camera_settings_block();
     __forceinline s_model_widget_camera_settings_block *find_model_element(long key);
     void reset_player_appearance();
-    void set_player_appearance(const s_player_appearance *appearance, long appearance_index);
-    bool handle_camera_input(float angle_delta, float position_delta);
+    void set_player_appearance(const s_player_appearance *appearance, long team_index);
+    bool handle_camera_input(float yaw_delta, float zoom_delta);
     const s_player_appearance *get_player_appearance() const { return &m_player_appearance; }
     static void render(s_gui_model_widget_render_data *render_data);
 

@@ -100,14 +100,14 @@ long object_list_get_first(long object_list_index, long *reference_index)
   return -1;
 }
 
-void __tls_set_g_memory_pool_allocator(void *object)
+void __tls_set_g_memory_pool_allocator(void *new_address)
 {
-    data_set_new_base_address(tls_particle_data_address(), (s_data_array *)object);
+    data_set_new_base_address(tls_particle_data_address(), (s_data_array *)new_address);
 }
 
-void __tls_set_g_contrail_system_allocator(void *object)
+void __tls_set_g_contrail_system_allocator(void *new_address)
 {
-    data_set_new_base_address(tls_contrail_system_data_address(), (s_data_array *)object);
+    data_set_new_base_address(tls_contrail_system_data_address(), (s_data_array *)new_address);
 }
 
 
@@ -141,15 +141,15 @@ static __forceinline long object_list_count_next_object(s_data_array *array, lon
 }
 
 // @address 0x275098 ?__tls_set_g_object_list_header_data_allocator@@YAXPAX@Z
-void __tls_set_g_object_list_header_data_allocator(void *object)
+void __tls_set_g_object_list_header_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_object_list_header_data(), (s_data_array *)object);
+    data_set_new_base_address(&tls_object_list_header_data(), (s_data_array *)new_address);
 }
 
 // @address 0x2750b0 ?__tls_set_g_object_list_data_allocator@@YAXPAX@Z
-void __tls_set_g_object_list_data_allocator(void *object)
+void __tls_set_g_object_list_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_list_object_reference_data(), (s_data_array *)object);
+    data_set_new_base_address(&tls_list_object_reference_data(), (s_data_array *)new_address);
 }
 
 // @address 0x2750c8 object_list_remove
@@ -258,15 +258,15 @@ static __inline long object_lists_cluster_reference_next(long *iterator)
 }
 
 // @address 0x523350 ?ai_scripting_ignore@@YAXJE@Z
-void ai_scripting_ignore(long cluster_index, unsigned char set)
+void ai_scripting_ignore(long object_list_index, unsigned char ignore)
 {
     long iterator;
     long object_index = -1;
     long reference;
     long current;
-    if (cluster_index != -1) {
-        iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), cluster_index)->first_reference_index;
-        object_index = object_list_get_first(cluster_index, &iterator);
+    if (object_list_index != -1) {
+        iterator = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index)->first_reference_index;
+        object_index = object_list_get_first(object_list_index, &iterator);
     }
     current = object_index;
     if (current != -1) {
@@ -286,7 +286,7 @@ void ai_scripting_ignore(long cluster_index, unsigned char set)
             if (header && ((1U << header->object_type) & 0x1003) != 0) {
                 unit_datum *object = (unit_datum *)header->datum;
                 if (object) {
-                    if (set)
+                    if (ignore)
                         object->unit.unit_flags |= 128;
                     else
                         object->unit.unit_flags &= ~128;

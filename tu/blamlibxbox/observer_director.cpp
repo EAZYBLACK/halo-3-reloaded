@@ -77,11 +77,11 @@ struct s_director_vec3i;
 
 
 // @address 0x211ca0 ?handle_deleted_player@c_director@@UAAXJ@Z
-void c_director::handle_deleted_player(long target)
+void c_director::handle_deleted_player(long player_index)
 {
-    if (m_watched_player_index == target)
+    if (m_watched_player_index == player_index)
         m_watched_player_index = -1;
-    get_camera()->handle_deleted_player(target);
+    get_camera()->handle_deleted_player(player_index);
 }
 
 // @address 0x211cd0 director_in_free_camera_mode
@@ -119,12 +119,12 @@ bool c_observer_director::should_draw_hud_saved_film() const
 
 
 
-extern "C" unsigned char can_switch_to_first_person(int p0)
+extern "C" unsigned char can_switch_to_first_person(int target_object_index)
 {
     bool tr3;
     tr3 = 0;
-    if (p0 != -1) {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, p0);
+    if (target_object_index != -1) {
+        s_object_header *header = datum_get<s_object_header>(object_header_data, target_object_index);
         if ((1 << header->object_type & 4099) != 0) {
             unit_datum *unit = (unit_datum *)header->object;
             int tr11 = -1;
@@ -142,14 +142,14 @@ extern "C" unsigned char can_switch_to_first_person(int p0)
                     1;
             }
             int l50[4];
-            if ((unsigned int)tr31 != 0 && ((long)::director_game_desired_perspective(p0, (e_seat_state *)((long *)(char *)&l50))) == 1) {
+            if ((unsigned int)tr31 != 0 && ((long)::director_game_desired_perspective(target_object_index, (e_seat_state *)((long *)(char *)&l50))) == 1) {
                 tr31 = 0;
             }
             if ((unsigned int)tr31 != 0 && (_rotl(unit->object.damage_flags, 30) & 1) != 0) {
                 tr31 = 0;
             }
             if ((unsigned int)tr31 != 0 && (unsigned char)game_is_playback() != 0) {
-                return saved_film_director_unit_is_film_recorder(p0);
+                return saved_film_director_unit_is_film_recorder(target_object_index);
             } else {
                 tr3 = tr31;
             }
@@ -218,7 +218,7 @@ static __forceinline s_object_header *observer_director_object_header(long objec
 }
 
 // @address 0x2a47a8 game_director_get_dead_desired_camera_mode
-extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long user_index)
+extern "C" long game_director_get_dead_desired_camera_mode(long target_object_index, long user_index)
 {
     long result = 4;
     if (user_index != -1)
@@ -228,9 +228,9 @@ extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long
         bool is_biped = false;
         bool flagged = false;
         bool active = false;
-        if (unit_index != -1)
+        if (target_object_index != -1)
         {
-            s_object_header *header = observer_director_object_header(unit_index);
+            s_object_header *header = observer_director_object_header(target_object_index);
             long type_mask = 1 << header->object_type;
             if (type_mask & 0x1003)
                 last_active_time = ((unit_datum *)header->object)->unit.time_of_death;
@@ -245,8 +245,8 @@ extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long
             if (is_biped && !flagged)
             {
                 real_vector3d velocity;
-                object_get_velocities(unit_index, &velocity, 0);
-                if (!tls_game_globals()->game_lost && !motor_system_in_airborne_state(unit_index))
+                object_get_velocities(target_object_index, &velocity, 0);
+                if (!tls_game_globals()->game_lost && !motor_system_in_airborne_state(target_object_index))
                 {
                     if (velocity.i * velocity.i + (velocity.k * velocity.k + velocity.j * velocity.j) <
                         g_camera_globals.dead_camera_minimum_falling_velocity * g_camera_globals.dead_camera_minimum_falling_velocity)
@@ -389,9 +389,9 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
 }
 
 // @address 0x2a6298 get_good_near_object_camera_position
-extern "C" void get_good_near_object_camera_position(int object_index, real_point3d *position, real_vector3d *direction)
+extern "C" void get_good_near_object_camera_position(int best_unit_index, real_point3d *out_position, real_vector3d *out_forward)
 {
-    long next_object_index = object_index;
+    long next_object_index = best_unit_index;
     long root_object_index = -1;
     if (next_object_index != -1) {
         do {
@@ -433,8 +433,8 @@ extern "C" void get_good_near_object_camera_position(int object_index, real_poin
     scenario_location_from_point(&location, &point);
     if (location.cluster_reference.bsp_index == -1)
         point = root_node->position;
-    *position = point;
-    *direction = forward;
+    *out_position = point;
+    *out_forward = forward;
 }
 
 extern "C" {
@@ -442,19 +442,19 @@ extern "C" {
 }
 
 // @address 0x2a6498 fix_flying_camera_position
-extern "C" bool fix_flying_camera_position(real_point3d *point)
+extern "C" bool fix_flying_camera_position(real_point3d *position)
 {
     bool result = true;
     s_collision_test_flags flags;
     flags.collision_flags = _collision_test_environment_flags.collision_flags | 0x100004;
     flags.object_flags = _collision_test_environment_flags.object_flags | 1;
-    if (scenario_soft_ceilings_pin_camera_position(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
+    if (scenario_soft_ceilings_pin_camera_position(position, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
     {
-        if (scenario_soft_ceilings_pin_camera_position(point, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
+        if (scenario_soft_ceilings_pin_camera_position(position, g_camera_globals.flying_camera_bounding_sphere_radius, 10.0f))
             result = false;
-        else if (collision_test_point(flags, point, -1, -1, 0))
+        else if (collision_test_point(flags, position, -1, -1, 0))
             result = false;
-        else if (collision_test_sphere(flags, point, g_camera_globals.flying_camera_bounding_sphere_radius, -1, -1))
+        else if (collision_test_sphere(flags, position, g_camera_globals.flying_camera_bounding_sphere_radius, -1, -1))
             result = false;
     }
     return result;

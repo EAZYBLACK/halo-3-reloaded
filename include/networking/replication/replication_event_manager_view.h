@@ -24,7 +24,7 @@ private:
     virtual void notify_packet_acknowledged(long);
     virtual void notify_packet_retired(long, bool);
 
-    void mark_packet_delivered(long packet_index, bool delivered);
+    void mark_packet_delivered(long outgoing_packet_sequence_number, bool delivered);
 
 public:
     __forceinline c_replication_event_manager_view() : m_initialized(false) {}
@@ -36,9 +36,9 @@ public:
         c_replication_outgoing_event *m_event;
         c_event_record *m_next;
 
-        static void operator delete(void *pointer)
+        static void operator delete(void *where)
         {
-            ::network_heap_free_block(pointer);
+            ::network_heap_free_block(where);
         }
     };
 
@@ -51,9 +51,9 @@ public:
         c_event_record *m_event_list;
         c_packet_record *m_next;
 
-        static void operator delete(void *pointer)
+        static void operator delete(void *where)
         {
-            ::network_heap_free_block(pointer);
+            ::network_heap_free_block(where);
         }
     };
 

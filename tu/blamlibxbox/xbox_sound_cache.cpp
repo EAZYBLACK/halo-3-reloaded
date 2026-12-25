@@ -82,16 +82,16 @@ static __forceinline bool xbox_sound_cache_sound_io_pending(const s_cache_sound_
 }
 
 // @address 0x10a8e0 ?_sound_cache_sound_request@@YAKJPAUs_sound_permutation_chunk@@K@Z
-unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutation_chunk *chunk, unsigned long request)
+unsigned long _sound_cache_sound_request(long tag_index, s_sound_permutation_chunk *sound, unsigned long request_flags)
 {
     unsigned long result = 0;
-    bool reference = (request & 2) != 0;
+    bool reference = (request_flags & 2) != 0;
     bool pending = false;
-    if (chunk->file_offset_internal != -1 && chunk->cache_block_index == -1 && definition_index != -1 && (request & 1) != 0)
-        sound_cache_start_loading_sound(definition_index, chunk, &pending);
-    if (chunk->cache_block_index != -1) {
-        lruv_block_touch(xbox_sound_cache_globals.cache, chunk->cache_block_index);
-        s_cache_sound_datum *cache_sound = sound_cache_get_datum(chunk->cache_block_index);
+    if (sound->file_offset_internal != -1 && sound->cache_block_index == -1 && tag_index != -1 && (request_flags & 1) != 0)
+        sound_cache_start_loading_sound(tag_index, sound, &pending);
+    if (sound->cache_block_index != -1) {
+        lruv_block_touch(xbox_sound_cache_globals.cache, sound->cache_block_index);
+        s_cache_sound_datum *cache_sound = sound_cache_get_datum(sound->cache_block_index);
         if (xbox_sound_cache_sound_available(cache_sound))
             result |= 2;
         if (xbox_sound_cache_sound_io_pending(cache_sound))
@@ -101,7 +101,7 @@ unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutat
             result |= 4;
         }
     }
-    if ((result & 2) == 0 && (result & 8) == 0 && chunk->cache_block_index != -1)
+    if ((result & 2) == 0 && (result & 8) == 0 && sound->cache_block_index != -1)
         result |= 1;
     if (pending)
         result |= 8;
@@ -189,7 +189,7 @@ extern "C" bool sound_cache_is_block_locked(void *client_data, long block_index)
 }
 
 // @address 0x206ed8 ?sound_cache_delete_block_proc@@YAXPAXJ_N@Z
-void sound_cache_delete_block_proc(void *client_data, long block_index, bool purge)
+void sound_cache_delete_block_proc(void *unused_context, long block_index, bool deleting_during_block_alloc)
 {
     s_cache_sound_datum *cache_sound = sound_cache_get_datum(block_index);
     cache_sound->sound->cache_block_index = -1;
@@ -198,21 +198,21 @@ void sound_cache_delete_block_proc(void *client_data, long block_index, bool pur
 }
 
 // @address 0x22b398 cache_file_read_single_request_initiate
-extern "C" bool cache_file_read_single_request_initiate(c_asynchronous_io_arena *arena,
-    c_indirect_cache_file_location_atlas *atlas,c_indirect_cache_file_bulk_read_iterator *iterator,
- const s_indirect_cache_file_read_request *request,unsigned long offset,unsigned long limit,
- const c_basic_buffer<void> *override_buffer,unsigned long *out_size,c_asynchronous_io_marker *marker)
+extern "C" bool cache_file_read_single_request_initiate(c_asynchronous_io_arena *io_arena,
+    c_indirect_cache_file_location_atlas *location_atlas,c_indirect_cache_file_bulk_read_iterator *read_iterator,
+ const s_indirect_cache_file_read_request *read_request,unsigned long offset,unsigned long subrequest_read_size,
+ const c_basic_buffer<void> *optional_storage_buffer,unsigned long *out_used_storage_buffer_size,c_asynchronous_io_marker *out_bulk_io_marker)
 {
- s_indirect_cache_file_read_request partial_request=*request;
+ s_indirect_cache_file_read_request partial_request=*read_request;
  partial_request.offset+=offset;
- partial_request.storage=override_buffer?*override_buffer:request->storage.slice(offset,limit);
- unsigned long bytes_to_read=limit>request->unaligned_read_size-offset?request->unaligned_read_size-offset:limit;
+ partial_request.storage=optional_storage_buffer?*optional_storage_buffer:read_request->storage.slice(offset,subrequest_read_size);
+ unsigned long bytes_to_read=subrequest_read_size>read_request->unaligned_read_size-offset?read_request->unaligned_read_size-offset:subrequest_read_size;
  partial_request.unaligned_read_size=bytes_to_read;
- if(override_buffer) *out_size=bytes_to_read;
+ if(optional_storage_buffer) *out_used_storage_buffer_size=bytes_to_read;
  s_indirect_cache_file_read_request submission=partial_request;
- bool success=arena->submit_indirect_async_read(atlas,&submission,marker);
- if(iterator) iterator->read_progress(bytes_to_read,true);
- if(!success && iterator) iterator->read_progress(0,false);
+ bool success=io_arena->submit_indirect_async_read(location_atlas,&submission,out_bulk_io_marker);
+ if(read_iterator) read_iterator->read_progress(bytes_to_read,true);
+ if(!success && read_iterator) read_iterator->read_progress(0,false);
  return success;
 }
 
@@ -221,21 +221,21 @@ static __forceinline unsigned long xbox_sound_cache_align_size(unsigned long siz
     return (size + 4095) & ~4095;
 }
 // @address 0x22b4e0 cache_file_read_single_request_synchronous
-extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_arena *arena, c_indirect_cache_file_location_atlas *atlas,
-    c_indirect_cache_file_bulk_read_iterator *iterator, const s_indirect_cache_file_read_request *request, unsigned long offset,
-    unsigned long limit, const c_basic_buffer<void> *override_buffer, unsigned long *out_size, unsigned long *total_bytes)
+extern "C" long cache_file_read_single_request_synchronous(c_asynchronous_io_arena *io_arena, c_indirect_cache_file_location_atlas *location_atlas,
+    c_indirect_cache_file_bulk_read_iterator *read_iterator, const s_indirect_cache_file_read_request *read_request, unsigned long offset,
+    unsigned long subrequest_read_size, const c_basic_buffer<void> *optional_storage_buffer, unsigned long *out_used_storage_buffer_size, unsigned long *in_out_total_load_size)
 {
     c_asynchronous_io_marker marker;
     marker.set_io_status(0);
     long result;
-    if (cache_file_read_single_request_initiate(arena, atlas, iterator, request, offset, 0x20000000, 0, 0, &marker)) {
+    if (cache_file_read_single_request_initiate(io_arena, location_atlas, read_iterator, read_request, offset, 0x20000000, 0, 0, &marker)) {
         while (!marker.request_completed()) {
-            arena->update_with_quantum_entanglement(false);
-            if (iterator)
-                iterator->read_progress(0, true);
+            io_arena->update_with_quantum_entanglement(false);
+            if (read_iterator)
+                read_iterator->read_progress(0, true);
         }
         result = marker.get_io_status() == 1 ? 0 : 2;
-        *total_bytes += iterator ? marker.unaligned_requested_size : xbox_sound_cache_align_size(marker.unaligned_requested_size);
+        *in_out_total_load_size += read_iterator ? marker.unaligned_requested_size : xbox_sound_cache_align_size(marker.unaligned_requested_size);
     } else {
         result = 5;
     }
@@ -324,11 +324,11 @@ static __forceinline unsigned char xbox_sound_cache_read_permutation_chunk(const
     return success;
 }
 // @address 0x206f10 sound_cache_start_loading_sound
-extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permutation_chunk *chunk, bool *out_failed)
+extern "C" void sound_cache_start_loading_sound(long tag_index, s_sound_permutation_chunk *sound, bool *out_failed_to_start)
 {
     s_sound_cache_globals *globals = &xbox_sound_cache_globals;
-    long size = chunk->get_sample_size();
-    *out_failed = false;
+    long size = sound->get_sample_size();
+    *out_failed_to_start = false;
     if ((size & 0xfff) != 0)
         size = (size | 0xfff) + 1;
     long block_index = lruv_block_new(globals->cache, -1, size, 0);
@@ -336,17 +336,17 @@ extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permut
         void *block_address = (char *)globals->buffer_address + lruv_get_block_address(globals->cache, block_index);
         datum_new_at_index(globals->sounds, block_index);
         s_cache_sound_datum *cache_sound = sound_cache_get_datum(block_index);
-        chunk->cache_block_index = block_index;
-        xbox_sound_cache_datum_tag_index(cache_sound) = sound_index;
-        const cache_file_tag_instance *instance = &global_tag_instances[datum_index_to_absolute_index(sound_index)];
-        cache_sound->sound = chunk;
+        sound->cache_block_index = block_index;
+        xbox_sound_cache_datum_tag_index(cache_sound) = tag_index;
+        const cache_file_tag_instance *instance = &global_tag_instances[datum_index_to_absolute_index(tag_index)];
+        cache_sound->sound = sound;
         cache_sound->software_reference_count = 0;
         cache_sound->hardware_reference_count = 0;
-        if (!xbox_sound_cache_read_permutation_chunk(instance, chunk, chunk->get_sample_size(), c_basic_buffer<void>(block_address, size),
+        if (!xbox_sound_cache_read_permutation_chunk(instance, sound, sound->get_sample_size(), c_basic_buffer<void>(block_address, size),
                 xbox_sound_cache_datum_marker(cache_sound)))
         {
             s_lruv_cache *lruv = globals->cache;
-            *out_failed = true;
+            *out_failed_to_start = true;
             lruv_block_delete(lruv, block_index, false);
         }
     }

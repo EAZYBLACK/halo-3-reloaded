@@ -46,23 +46,23 @@ public:
     virtual const wchar_t *get_string() = 0;
     virtual void update(long user_index) = 0;
     __forceinline bool compute_text_bounds(
-        c_font_cache_base *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip, rectangle2d *caret_bounds)
+        c_font_cache_base *font_cache, long user_index, const rectangle2d *text_rect, float depth, const rectangle2d *window_bounds, rectangle2d *out_text_bounds)
     {
         rectangle2d text_bounds;
         long length = wcslen(get_string());
-        return compute_bounds_internal(font_cache, user, bounds, scale, clip, (short)length, &text_bounds, caret_bounds);
+        return compute_bounds_internal(font_cache, user_index, text_rect, depth, window_bounds, (short)length, &text_bounds, out_text_bounds);
     }
     static void render(s_user_interface_text_render_data *, const rectangle2d *);
 protected:
-    bool compute_bounds_internal(c_font_cache_base *font_cache, long user, const rectangle2d *bounds, float scale, const rectangle2d *clip,
-        short caret, rectangle2d *text_bounds, rectangle2d *caret_bounds);
+    bool compute_bounds_internal(c_font_cache_base *font_cache, long user_index, const rectangle2d *text_rect, float depth, const rectangle2d *window_bounds,
+        short caret_position_characters, rectangle2d *out_caret_bounds, rectangle2d *out_text_bounds);
 public:
     bool has_overflowed() const { return (m_flags & 8) != 0; }
-    __forceinline void set_render_uppercase(bool value) { if (value) m_flags |= 1; else m_flags &= ~1ul; }
+    __forceinline void set_render_uppercase(bool uppercase) { if (uppercase) m_flags |= 1; else m_flags &= ~1ul; }
     __forceinline void set_unknown_flag2(bool value) { if (value) m_flags |= 4; else m_flags &= ~4ul; }
-    __forceinline void set_font(long font) { m_font = font; }
-    __forceinline void set_drop_shadow_style(long style) { m_drop_shadow_style = style; }
-    __forceinline void set_justification(long justification) { m_justification = justification; }
+    __forceinline void set_font(long new_font) { m_font = new_font; }
+    __forceinline void set_drop_shadow_style(long drop_shadow_style) { m_drop_shadow_style = drop_shadow_style; }
+    __forceinline void set_justification(long new_justification) { m_justification = new_justification; }
     __forceinline bool get_render_uppercase() const { return (m_flags & 1) != 0; }
     __forceinline bool get_wrap_horizontally() const { return (m_flags & 4) != 0; }
     __forceinline bool get_align_vertically() const { return (m_flags & 2) != 0; }

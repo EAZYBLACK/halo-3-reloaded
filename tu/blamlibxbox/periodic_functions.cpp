@@ -1344,38 +1344,38 @@ const float k_half = 0.5f;
 const float k_quarter = 0.25f;
 const float k_byte_scale = 1.0f / 255.0f;
 
-float transition_function_evaluate(short function_type, float t)
+float transition_function_evaluate(short function_type, float value)
 {
-  t = CLAMP(t, k_real_zero, k_real_one);
+  value = CLAMP(value, k_real_zero, k_real_one);
   if (function_type != 0) {
-    float scaled = t * 1023.0f;
+    float scaled = value * 1023.0f;
     short index = (short)(long)(scaled - k_real_tenth + k_real_half);
     float fraction = (float)(scaled - __fcfid(__fctidz(scaled)));
     const unsigned char *table = transition_function_tables[function_type];
     if (index == 1023)
-      t = table[1023] * (1.0f / 255.0f);
+      value = table[1023] * (1.0f / 255.0f);
     else {
       float first = table[index] * (1.0f / 255.0f);
       float second = table[index + 1] * (1.0f / 255.0f);
-      t = first * (k_real_one - fraction) + second * fraction;
+      value = first * (k_real_one - fraction) + second * fraction;
     }
-    t = MIN(MAX(t, k_real_zero), k_real_one);
+    value = MIN(MAX(value, k_real_zero), k_real_one);
   }
-  return t;
+  return value;
 }
 
-float periodic_function_evaluate(short function, float time)
+float periodic_function_evaluate(short function_type, float time)
 {
-  if (function == 0)
+  if (function_type == 0)
     return k_one;
   float position = time * (256.0f / 7.0f);
   float fraction = (float)(position - __fcfid(__fctidz(position)));
   long index = (long)(position - fraction + k_half) & 0x3ff;
   long next = (index + 1) & 0x3ff;
-  const unsigned char *table = periodic_function_tables[function];
+  const unsigned char *table = periodic_function_tables[function_type];
   float first_sample = (float)table[index] * k_byte_scale;
   float next_sample = (float)table[next] * k_byte_scale;
-  if ((1 << function) & 0xc0) {
+  if ((1 << function_type) & 0xc0) {
     if (first_sample > k_three_quarters && next_sample < k_quarter)
       next_sample += k_one;
     float result = (k_one - fraction) * first_sample + next_sample * fraction;

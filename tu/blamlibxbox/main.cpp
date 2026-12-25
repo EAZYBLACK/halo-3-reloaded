@@ -587,7 +587,7 @@ extern "C" {
 
 
 // @address 0x14f9c8 ?demand_optional_resources_internal@c_tag_resource_cache_new@@QAAXPAUc_fixed_or_dynamic_resource_predictor@@PAVc_tag_resource_demand_callback@@@Z
-void c_tag_resource_cache_new::demand_optional_resources_internal(c_fixed_or_dynamic_resource_predictor *predictor,
+void c_tag_resource_cache_new::demand_optional_resources_internal(c_fixed_or_dynamic_resource_predictor *resource_predictor,
     c_tag_resource_demand_callback *demand_callback)
 {
     if (!tag_resource_page_table_all_pending_pages_processed(&m_cache_page_table))
@@ -602,7 +602,7 @@ void c_tag_resource_cache_new::demand_optional_resources_internal(c_fixed_or_dyn
     while (true) {
         if (active ? index >= first_count : index >= second_count)
             break;
-        c_tag_resource_cache_controller_demand_collector collector(m_use_fast_prediction ? predictor : 0);
+        c_tag_resource_cache_controller_demand_collector collector(m_use_fast_prediction ? resource_predictor : 0);
         demand_callback->demand_callback(index, &collector);
         if (m_enable_incremental_publish) {
             c_wrapped_flags flags;
@@ -674,28 +674,28 @@ static __forceinline void main_setup_targets_simple()
     c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
 }
 
-void unlock_resources_and_resume_render_thread(unsigned long flags)
+void unlock_resources_and_resume_render_thread(unsigned long token)
 {
-    if ((flags & 1) != 0) {
+    if ((token & 1) != 0) {
         c_rasterizer::rasterizer_device_release_thread();
         restricted_region_unlock_primary(4);
         restricted_region_unlock_primary(2);
     }
-    if ((flags & 2) != 0)
+    if ((token & 2) != 0)
         g_render_thread_enabled.set_if_equal(1, 0);
-    if ((flags & 3) != 0)
+    if ((token & 3) != 0)
         rasterizer_main_wake_render_thread();
 }
 
 // @address 0x1b8338 __tls_set_g_main_render_timing_data_allocator
-void __tls_set_g_main_render_timing_data_allocator(void *address)
+void __tls_set_g_main_render_timing_data_allocator(void *new_address)
 {
-    g_main_render_timing_data = (s_game_tick_time_samples *)address;
+    g_main_render_timing_data = (s_game_tick_time_samples *)new_address;
 }
 
-void main_thread_combine_timing_data(void *address)
+void main_thread_combine_timing_data(void *old_address)
 {
-    s_game_tick_time_samples *samples = (s_game_tick_time_samples *)address;
+    s_game_tick_time_samples *samples = (s_game_tick_time_samples *)old_address;
     g_main_gamestate_timing_data->accum(samples);
 }
 
@@ -716,10 +716,10 @@ extern "C" void port_bot_sim_director_tick(void);
 #endif
 
 // @address 0x1b8430 ?process_published_game_state@@YAX_N@Z
-void process_published_game_state(bool value)
+void process_published_game_state(bool render)
 {
     g_main_render_timing_data->accum(g_main_gamestate_timing_data);
-    if (value && main_rasterizer_thread_owns_device()) {
+    if (render && main_rasterizer_thread_owns_device()) {
 #if !defined(_XBOX) || defined(__clang__)
         render_interpolation_apply();
 #endif
@@ -911,7 +911,7 @@ extern "C" void main_loop_status_message(const wchar_t *message)
 }
 
 // @address 0x1b9cb0 main_activate_designer_zone
-extern "C" void main_activate_designer_zone(int bit_index)
+extern "C" void main_activate_designer_zone(int designer_zone_index)
 {
     unsigned int forbidden_bits;
     unsigned int required_bits;
@@ -923,10 +923,10 @@ extern "C" void main_activate_designer_zone(int bit_index)
         forbidden_bits = 0;
         required_bits = 0;
     }
-    unsigned int mask = 1U << bit_index;
+    unsigned int mask = 1U << designer_zone_index;
     if ((mask & forbidden_bits) == 0 && (mask & required_bits) != 0 &&
-        !main_request_bit_is_set(g_active_designer_zone_mask, bit_index)) {
-        main_request_set_bit(main_globals.activating_designer_zone_mask, bit_index);
+        !main_request_bit_is_set(g_active_designer_zone_mask, designer_zone_index)) {
+        main_request_set_bit(main_globals.activating_designer_zone_mask, designer_zone_index);
         main_globals.deactivating_designer_zone_mask &= ~mask;
         bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
                     main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
@@ -935,11 +935,11 @@ extern "C" void main_activate_designer_zone(int bit_index)
 }
 
 // @address 0x1b9d88 ?main_deactivate_cinematic_zone@@YAXH@Z
-void main_deactivate_cinematic_zone(int bit_index)
+void main_deactivate_cinematic_zone(int cinematic_zone_index)
 {
-    if (((1 << bit_index) & g_active_cinematic_zone_mask) == 0) return;
-    main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask | (1 << bit_index);
-    main_globals.activating_cinematic_zone_mask = main_globals.activating_cinematic_zone_mask & ~(1 << bit_index);
+    if (((1 << cinematic_zone_index) & g_active_cinematic_zone_mask) == 0) return;
+    main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask | (1 << cinematic_zone_index);
+    main_globals.activating_cinematic_zone_mask = main_globals.activating_cinematic_zone_mask & ~(1 << cinematic_zone_index);
     bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
                 main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
     main_globals.modify_zone_activation = !idle;
@@ -947,7 +947,7 @@ void main_deactivate_cinematic_zone(int bit_index)
 
 
 // @address 0x1b9e08 main_activate_cinematic_zone_for_debugging
-extern "C" void main_activate_cinematic_zone_for_debugging(int bit_index)
+extern "C" void main_activate_cinematic_zone_for_debugging(int cinematic_zone_index)
 {
     unsigned int cinematic_zone_mask;
     if (global_zone_set_index != -1) {
@@ -956,18 +956,18 @@ extern "C" void main_activate_cinematic_zone_for_debugging(int bit_index)
     } else {
         cinematic_zone_mask = 0;
     }
-    if (((1U << bit_index) & cinematic_zone_mask) == 0) {
+    if (((1U << cinematic_zone_index) & cinematic_zone_mask) == 0) {
         for (int i = 0; i < global_scenario->zone_sets.count; i++) {
             const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[i];
-            if ((zone_set->cinematic_zone_flags & (1U << bit_index)) != 0) {
+            if ((zone_set->cinematic_zone_flags & (1U << cinematic_zone_index)) != 0) {
                 main_switch_zone_set(i);
                 break;
             }
         }
     }
-    if (((1U << bit_index) & g_active_cinematic_zone_mask) == 0) {
-        main_globals.activating_cinematic_zone_mask = (1U << bit_index) | main_globals.activating_cinematic_zone_mask;
-        main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask & ~(1U << bit_index);
+    if (((1U << cinematic_zone_index) & g_active_cinematic_zone_mask) == 0) {
+        main_globals.activating_cinematic_zone_mask = (1U << cinematic_zone_index) | main_globals.activating_cinematic_zone_mask;
+        main_globals.deactivating_cinematic_zone_mask = main_globals.deactivating_cinematic_zone_mask & ~(1U << cinematic_zone_index);
         bool idle = main_globals.deactivating_designer_zone_mask == 0 && main_globals.activating_designer_zone_mask == 0 &&
                     main_globals.deactivating_cinematic_zone_mask == 0 && main_globals.activating_cinematic_zone_mask == 0;
         main_globals.modify_zone_activation = !idle;
@@ -975,45 +975,45 @@ extern "C" void main_activate_cinematic_zone_for_debugging(int bit_index)
 }
 
 
-void main_switch_zone_set(long zone_set_index)
+void main_switch_zone_set(long new_zone_set_index)
 {
     if (global_scenario == 0) return;
-    if (zone_set_index < 0) return;
-    if (zone_set_index >= global_scenario->zone_sets.count) return;
+    if (new_zone_set_index < 0) return;
+    if (new_zone_set_index >= global_scenario->zone_sets.count) return;
 #if !defined(_XBOX) || defined(__clang__)
-    simulation_campaign_state_record_zone_set(zone_set_index, false);
+    simulation_campaign_state_record_zone_set(new_zone_set_index, false);
 #endif
     bool load;
-    if (scenario_zone_set_is_fully_active(zone_set_index)) {
+    if (scenario_zone_set_is_fully_active(new_zone_set_index)) {
         if (main_globals.switch_zone_set == 0) return;
         main_globals.switch_zone_set = 0;
-        main_globals.switch_to_zone_set_index = zone_set_index;
+        main_globals.switch_to_zone_set_index = new_zone_set_index;
         load = false;
     } else {
         main_globals.switch_zone_set = 1;
-        main_globals.switch_to_zone_set_index = zone_set_index;
+        main_globals.switch_to_zone_set_index = new_zone_set_index;
         load = true;
     }
     chud_messaging_special_load(load);
 }
 
 // @address 0x1b9fb8 ?main_prepare_for_switch_zone_set@@YAXH@Z
-void main_prepare_for_switch_zone_set(int zone_set_index)
+void main_prepare_for_switch_zone_set(int new_zone_set_index)
 {
     if (global_scenario == 0) return;
-    if (zone_set_index < 0) return;
-    if (zone_set_index >= global_scenario->zone_sets.count) return;
+    if (new_zone_set_index < 0) return;
+    if (new_zone_set_index >= global_scenario->zone_sets.count) return;
 #if !defined(_XBOX) || defined(__clang__)
-    simulation_campaign_state_record_zone_set(zone_set_index, true);
+    simulation_campaign_state_record_zone_set(new_zone_set_index, true);
 #endif
-    if (zone_set_index == global_zone_set_index) {
+    if (new_zone_set_index == global_zone_set_index) {
         if (main_globals.prepare_to_switch_zone_set == 0) return;
         main_globals.prepare_to_switch_zone_set = 0;
-        main_globals.prepare_to_switch_to_zone_set_index = zone_set_index;
+        main_globals.prepare_to_switch_to_zone_set_index = new_zone_set_index;
         return;
     }
     main_globals.prepare_to_switch_zone_set = 1;
-    main_globals.prepare_to_switch_to_zone_set_index = zone_set_index;
+    main_globals.prepare_to_switch_to_zone_set_index = new_zone_set_index;
 }
 
 
@@ -1029,7 +1029,7 @@ void main_switch_zone_set_private()
 }
 
 // @address 0x1ba2c8 ?main_clear_global_pending_zone_activation@@YAXJ@Z
-void main_clear_global_pending_zone_activation(long zone_set_index)
+void main_clear_global_pending_zone_activation(long IGNORE_game_state_proc_flags)
 {
     if (main_globals.prepare_to_switch_zone_set != 0) {
         main_globals.prepare_to_switch_zone_set = 0;
@@ -1072,22 +1072,22 @@ extern "C" void main_reset_global_requests(void)
 }
 
 // @address 0x1baae8 main_status_dump
-extern "C" void main_status_dump(s_file_reference *output)
+extern "C" void main_status_dump(s_file_reference *crash_status_file)
 {
     char buffer[256];
-    if (output != 0) {
+    if (crash_status_file != 0) {
         const char *header = "fatal error detected, current status was:";
-        file_write(output, strlen(header), header);
-        file_write(output, 2, "\r\n");
+        file_write(crash_status_file, strlen(header), header);
+        file_write(crash_status_file, 2, "\r\n");
     }
     for (unsigned long i = 0; i < 32; i++) {
         s_main_status_value *status_value = &g_status_values[i];
         if (main_status_strnlen(status_value->status_type, 256) != 0) {
             buffer[0] = 0;
             ((c_static_string<256> *)buffer)->print("    %s: %s", status_value->status_type, status_value->status_data);
-            if (output != 0) {
-                file_write(output, ((const c_static_string<256> *)buffer)->length(), buffer);
-                file_write(output, 2, "\r\n");
+            if (crash_status_file != 0) {
+                file_write(crash_status_file, ((const c_static_string<256> *)buffer)->length(), buffer);
+                file_write(crash_status_file, 2, "\r\n");
             }
         }
     }
@@ -1152,7 +1152,7 @@ extern "C" char *getenv(const char *name); // the host C library's
 #endif
 
 // @address 0x1bac40 ?main_kick_startup_masking_sequence@@YAEE@Z
-unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture)
+unsigned char main_kick_startup_masking_sequence(unsigned char starting_for_blocking_map_load)
 {
     bool result = false;
     int movie_path[66];
@@ -1166,7 +1166,7 @@ unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture
     {
         *(unsigned char *)movie_path = 0;
         ((c_static_string<256> *)movie_path)->print("d:\\bink\\%s_%d.bik", "intro", 60);
-        bink_playback_start((char *)movie_path, -1, ((((unsigned char)use_alpha_texture != 0) ? -1 : 0) & 0x100) | (0xde & -0x101));
+        bink_playback_start((char *)movie_path, -1, ((((unsigned char)starting_for_blocking_map_load != 0) ? -1 : 0) & 0x100) | (0xde & -0x101));
         result = true;
         main_globals.startup_sequence = 0;
     }
@@ -1398,7 +1398,7 @@ extern "C" void main_crash_update_upload_progress(long current, long total)
 
 
 // @address 0x1f4878 upload_debug_get_output
-extern "C" bool upload_debug_get_output(char *buffer, long buffer_size)
+extern "C" bool upload_debug_get_output(char *buffer, long buffer_length)
 {
     if (buffer != NULL)
     {
@@ -1564,9 +1564,9 @@ extern "C" void crash_user_input_upload_now(const char *source, long size)
     netdebug_upload_file(NULL, crash_report_path.m_path.m_string, NULL, crash_text_buffer_upload_callback, NULL);
 }
 
-void __tls_set_g_physics_constants_allocator(void *allocator)
+void __tls_set_g_physics_constants_allocator(void *new_address)
 {
-    g_physics_constants = (s_physics_constants *)allocator;
+    g_physics_constants = (s_physics_constants *)new_address;
 }
 
 
@@ -2070,9 +2070,9 @@ extern "C" void main_encode_pair_entry(unsigned __int64 *data)
     }
 }
 
-void __tls_set_g_water_interaction_event_allocator(void *allocator)
+void __tls_set_g_water_interaction_event_allocator(void *new_address)
 {
-    g_water_new_interaction_events = (s_new_interaction_event *)allocator;
+    g_water_new_interaction_events = (s_new_interaction_event *)new_address;
 }
 
 // 0x211810: one pass over the four controllers. Each signed-in controller's cached profile summary is compared with the

@@ -84,7 +84,7 @@ float game_time_get_safe_in_seconds()
     return 0.0f;
 }
 
-void __tls_set_g_game_time_globals_allocator(void *object);
+void __tls_set_g_game_time_globals_allocator(void *new_address);
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_game_time_globals_allocator>::reserve_memory(
@@ -126,7 +126,7 @@ void game_time_dispose()
 void game_time_set_rate_scale_direct(float rate_scale)
 {
     // match: 0x1e6ef0: preserve the original volatile TLS read for the direct rate-scale options.
-    const s_game_options *options = &static_cast<game_globals_storage *volatile &>(game_globals)->options;
+    const game_options *options = &static_cast<game_globals_storage *volatile &>(game_globals)->options;
     float scale = rate_scale > 0.01f ? rate_scale : 0.01f;
     int ticks_per_second = (int)((float)options->game_tick_rate / scale + 0.5f);
     game_time_globals->tick_rate = (short)ticks_per_second;
@@ -191,10 +191,10 @@ static __forceinline bool game_time_user_interface_active()
 }
 
 // @address 0x1e6e40 game_time_set_paused
-extern "C" void game_time_set_paused(bool set, long reason)
+extern "C" void game_time_set_paused(bool paused, long reason)
 {
     game_time_globals_definition *globals = game_time_globals;
-    if (set)
+    if (paused)
         globals->paused_flags = (1 << reason) | globals->paused_flags;
     else
         globals->paused_flags = globals->paused_flags & ~(1 << reason);
@@ -239,7 +239,7 @@ extern "C" void game_time_update_paused_flags(void)
         controller_index = next_controller(controller_index);
     } while (controller_index != _controller_none);
 
-    if (g_message_globals.flag) {
+    if (g_message_globals.m_xbox_guide_active) {
         if (can_pause && !game_time_pause_reason_test(7))
             game_time_set_paused(1, 7);
     } else if (game_time_pause_reason_test(7)) {
@@ -254,9 +254,9 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 {
     return reserve_memory(name, "", size, 0);
 }
-void __tls_set_g_cinematic_globals_allocator(void *allocation)
+void __tls_set_g_cinematic_globals_allocator(void *new_address)
 {
-    cinematic_globals = (s_cinematic_globals_definition *)allocation;
+    cinematic_globals = (s_cinematic_globals_definition *)new_address;
 }
 
 // @address 0x1e7310 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_game_time_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
@@ -284,7 +284,7 @@ static __forceinline bool game_time_saved_film_in_progress()
 
 // 0x1e1d88
 // @address 0x1f1d00 saved_film_manager_seeking
-extern "C" unsigned char saved_film_manager_seeking(long *out)
+extern "C" unsigned char saved_film_manager_seeking(long *seek_time_available_out)
 {
     bool result = false;
     s_saved_film_manager_globals *timers = &saved_film_manager_globals;
@@ -292,7 +292,7 @@ extern "C" unsigned char saved_film_manager_seeking(long *out)
         long limit = timers->seek_film_tick;
         long now = g_universal_saved_film_tick.peek();
         if (timers->seek_film_tick != -1 && limit >= now) {
-            *out = limit - now;
+            *seek_time_available_out = limit - now;
             result = 1;
         }
     }
@@ -304,7 +304,7 @@ class c_simulation_world;
 
 
 // match: 0xa8190: helper boundary retains the networked predicate materialization.
-static __forceinline bool game_time_is_networked(const s_game_options *options)
+static __forceinline bool game_time_is_networked(const game_options *options)
 {
     bool result = false;
     if ((unsigned long)(options->game_simulation - 2) <= 3)
@@ -345,7 +345,7 @@ static __forceinline void game_time_advance_rate_scale_timer(float &timer, float
 }
 
 // @address 0xa8190
-bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_out, long *game_ticks_elapsed_out)
+bool game_time_update(float world_dt, float *elapsed_game_dt, long *game_ticks_elapsed_out)
 {
     bool result = false;
     float game_seconds_elapsed = 0.0f;
@@ -364,7 +364,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
     const game_globals_storage *game = static_cast<game_globals_storage *volatile &>(game_globals);
     if (game_time_update_in_progress(game) && game_time_globals->rate_scale_duration > 0.0f)
     {
-        game_time_advance_rate_scale_timer(game_time_globals->rate_scale_timer, world_seconds_elapsed);
+        game_time_advance_rate_scale_timer(game_time_globals->rate_scale_timer, world_dt);
         if (game_time_globals->rate_scale_timer < game_time_globals->rate_scale_duration)
         {
             float fraction = game_time_globals->rate_scale_timer / game_time_globals->rate_scale_duration;
@@ -404,7 +404,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
             game_ticks_limit = game_ticks_limit <= maximum_ticks ? game_ticks_limit : maximum_ticks;
         }
 
-        game_seconds_elapsed = world_seconds_elapsed * globals->speed;
+        game_seconds_elapsed = world_dt * globals->speed;
         game_ticks = game_seconds_elapsed * (float)globals->tick_rate + globals->leftover_ticks;
         game_ticks_target = (long)game_ticks;
         if (match_remote_time)
@@ -418,8 +418,8 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
             static float s_pll_target_buf = 0.45f;
 
             const float raw_ticks = game_seconds_elapsed * (float)globals->tick_rate;
-            const float dt_sec = world_seconds_elapsed > 0.0f
-                ? (world_seconds_elapsed < 0.25f ? world_seconds_elapsed : 0.25f) : 0.0f;
+            const float dt_sec = world_dt > 0.0f
+                ? (world_dt < 0.25f ? world_dt : 0.25f) : 0.0f;
             const float inst_buf = (float)game_ticks_limit - globals->leftover_ticks;
 
             if (s_pll_last_time < 0 || globals->time < s_pll_last_time || globals->time - s_pll_last_time > 8)
@@ -476,7 +476,7 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
             s_pll_last_time = globals->time + game_ticks_elapsed;
             result = true;
             game_time_globals->leftover_ticks = game_ticks_leftover;
-            if (game_seconds_elapsed_out) *game_seconds_elapsed_out = game_seconds_elapsed;
+            if (elapsed_game_dt) *elapsed_game_dt = game_seconds_elapsed;
             if (game_ticks_elapsed_out) *game_ticks_elapsed_out = game_ticks_elapsed;
             return result;
 #else
@@ -522,8 +522,8 @@ bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_o
         result = true;
     }
     game_time_globals->leftover_ticks = game_ticks_leftover;
-    if (game_seconds_elapsed_out)
-        *game_seconds_elapsed_out = game_seconds_elapsed;
+    if (elapsed_game_dt)
+        *elapsed_game_dt = game_seconds_elapsed;
     if (game_ticks_elapsed_out)
         *game_ticks_elapsed_out = game_ticks_elapsed;
     return result;

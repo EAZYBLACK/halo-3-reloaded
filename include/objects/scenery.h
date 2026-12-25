@@ -36,7 +36,7 @@ void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery);
 short scenery_animation_get_ticks_remaining_for_scripting(long scenery_index);
 void scenery_animation_start_idle(long scenery_index);
 bool scenery_animation_start_private(
-    long scenery_index, long graph_index, long animation_name, short frame_index,
-    long linked_object_index, bool repeat, bool interpolate);
+    long scenery_index, long animation_graph_index, long animation_name_id, short frame_index,
+    long relative_object_index, bool custom_animation, bool enable_looping);
 
 #endif // OBJECTS_SCENERY_H

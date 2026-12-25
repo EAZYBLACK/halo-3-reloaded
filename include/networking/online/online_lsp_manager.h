@@ -24,19 +24,19 @@ public:
     {
         internal_critical_section_enter(28);
         reset();
-        m_allow_raw_connections = true;
+        m_crash_mode = true;
         internal_critical_section_leave(28);
     }
     e_online_lsp_server_acquire_result acquire_server(e_online_lsp_service_type service_type,
-        long *out_connection_token, long *ip_address, unsigned short *port, const char *service);
-    void server_connected(long token);
-    void disconnect_from_server(long token, bool silent);
+        long *out_connection_token, long *ip_address, unsigned short *port, const char *system_description);
+    void server_connected(long connection_token);
+    void disconnect_from_server(long connection_token, bool client_completed_successfully);
 private:
     struct s_activated_server
     {
-        long server_index;
+        long currently_activated_server_index;
         unsigned long currently_activated_server_ip;
-        unsigned short port;
+        unsigned short currently_activated_server_port;
     };
     struct s_lsp_connection
     {
@@ -52,12 +52,12 @@ private:
         m_current_clients[client_index].connection_token = -1;
         m_current_clients[client_index].client_description.clear();
     }
-    __forceinline long find_slot_index_from_token(long token) const
+    __forceinline long find_slot_index_from_token(long connection_token) const
     {
         long slot_index = -1;
         for (long client_index = 0; client_index < 16; client_index++)
         {
-            if (m_current_clients[client_index].client_state != 0 && m_current_clients[client_index].connection_token == token)
+            if (m_current_clients[client_index].client_state != 0 && m_current_clients[client_index].connection_token == connection_token)
             {
                 slot_index = client_index;
                 break;
@@ -65,17 +65,17 @@ private:
         }
         return slot_index;
     }
-    bool anyone_connecting(long type);
-    bool anyone_connected(long type);
+    bool anyone_connecting(long service_type);
+    bool anyone_connected(long service_type);
     bool has_had_recent_activity();
     void clear_activated_servers();
     void reset();
-    bool register_best_server(e_online_lsp_service_type service_type, long port, long *ip_address, unsigned short *out_port);
-    long get_best_server_index(e_online_lsp_service_type service_type, long *out_score);
-    static bool service_type_in_list(const c_static_string<4> *service_type, const c_static_string<200> *service_list);
+    bool register_best_server(e_online_lsp_service_type service_type, long service_id, long *ip_address, unsigned short *port);
+    long get_best_server_index(e_online_lsp_service_type service_type, long *best_server_failure_count);
+    static bool service_type_in_list(const c_static_string<4> *service_requested, const c_static_string<200> *server_description);
 
-    bool m_available;
-    bool m_allow_raw_connections;
+    bool m_last_online_state;
+    bool m_crash_mode;
     s_activated_server m_activated_servers[5];
     long m_last_search_start_time;
     unsigned long m_last_use_time;

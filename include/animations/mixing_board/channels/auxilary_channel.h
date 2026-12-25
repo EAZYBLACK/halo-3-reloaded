@@ -16,7 +16,7 @@ public:
         m_frame_time = 0.0f;
     }
 
-    void set_frame_position(float frame_position);
+    void set_frame_position(float frame_time);
     float get_playback_ratio() const;
 
     float m_frame_time;

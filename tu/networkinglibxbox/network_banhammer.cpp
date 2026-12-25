@@ -241,7 +241,7 @@ bool network_banhammer_initialize()
     return g_network_banhammer_initialized;
 }
 
-e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index controller_index, bool *out_status)
+e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index controller_index, bool *refreshing_out)
 {
     s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
     long status = 0;
@@ -267,16 +267,16 @@ e_hopper_load_status network_banhammer_loaded_for_controller(e_controller_index 
 
 
 // 0x400df8
-void network_banhammer_remote_player_caught_cheating(const unsigned __int64 *player_xuid, const s_transport_secure_address *secure_address,
-    // match: 0x3e88a8: hoists the *player_identifier load above the trailing name NUL store (ld r11,0(r6) before sth r30,1Eh(r7))
-    const wchar_t *player_name, const unsigned __int64 *__restrict player_identifier, unsigned long cheat_flags)
+void network_banhammer_remote_player_caught_cheating(const unsigned __int64 *cheater_xuid, const s_transport_secure_address *secure_address,
+    // match: 0x3e88a8: hoists the *game_instance load above the trailing name NUL store (ld r11,0(r6) before sth r30,1Eh(r7))
+    const wchar_t *cheater_name, const unsigned __int64 *__restrict game_instance, unsigned long cheat_flags)
 {
     for (long cheater_index = 0; cheater_index < 64; cheater_index++)
     {
         s_network_banhammer_remote_cheater_data *cheater = &g_network_banhammer_globals.remote_cheater_cache[cheater_index];
         if (cheater->valid)
         {
-            if (memcmp(&cheater->xuid, player_xuid, sizeof(cheater->xuid)) == 0)
+            if (memcmp(&cheater->xuid, cheater_xuid, sizeof(cheater->xuid)) == 0)
             {
                 if (cheater->cheat_flags != cheat_flags)
                 {
@@ -289,10 +289,10 @@ void network_banhammer_remote_player_caught_cheating(const unsigned __int64 *pla
         else
         {
             memset(cheater, 0, sizeof(*cheater));
-            ustrnzcpy_inline(cheater->name, player_name, 16);
-            cheater->game_instance = *player_identifier;
+            ustrnzcpy_inline(cheater->name, cheater_name, 16);
+            cheater->game_instance = *game_instance;
             transport_secure_address_get_machine_id(secure_address, &cheater->machine_id);
-            cheater->xuid = *player_xuid;
+            cheater->xuid = *cheater_xuid;
             cheater->cheat_flags = cheat_flags;
             cheater->reported = false;
             cheater->valid = true;
@@ -344,26 +344,26 @@ void network_banhammer_initialize_controller(e_controller_index controller_index
 }
 
 // @address 0x3ea270 network_banhammer_get_local_players_for_web_event
-extern "C" void network_banhammer_get_local_players_for_web_event(s_network_web_event_local_player *players, long maximum, long *out_count)
+extern "C" void network_banhammer_get_local_players_for_web_event(s_network_web_event_local_player *local_players_out, long local_player_count_in, long *local_player_count_out)
 {
     // match: 0x3ea270: value range assumption guides branch lowering
-    __assume(maximum == 4);
+    __assume(local_player_count_in == 4);
     long count = 0;
-    memset(players, 0, maximum * sizeof(s_network_web_event_local_player));
+    memset(local_players_out, 0, local_player_count_in * sizeof(s_network_web_event_local_player));
     for (e_controller_index controller_index = first_controller(); controller_index != -1;
         controller_index = next_controller(controller_index))
     {
         s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[controller_index];
         if (TEST_BIT(controller->flags, 0))
         {
-            s_network_web_event_local_player *player = &players[count];
+            s_network_web_event_local_player *player = &local_players_out[count];
             player->controller_index = controller_index;
-            ustrnzcpy_inline(player->name, controller->name, 16);
-            player->xuid = controller->xuid;
+            ustrnzcpy_inline(player->player.name, controller->name, 16);
+            player->player.xuid = controller->xuid;
             count++;
         }
     }
-    *out_count = count;
+    *local_player_count_out = count;
 }
 
 
@@ -396,12 +396,12 @@ template char *c_static_string<1156>::append_print(const char *format, ...);
 extern template char *c_static_string<256>::append_print(const char *format, ...);
 extern template char *c_static_string<1024>::append_print(const char *format, ...);
 
-static __forceinline unsigned long network_banhammer_get_controller_cheat_flags(long index)
+static __forceinline unsigned long network_banhammer_get_controller_cheat_flags(long controller_index)
 {
-    s_network_banhammer_controller_data *data = &g_network_banhammer_globals.controller_data[index];
+    s_network_banhammer_controller_data *data = &g_network_banhammer_globals.controller_data[controller_index];
     unsigned long result = 0;
     if (data->flags & 1)
-        result = g_network_banhammer_globals.controller_data[index].cheat_flags | g_network_banhammer_globals.machine_cheat_flags;
+        result = g_network_banhammer_globals.controller_data[controller_index].cheat_flags | g_network_banhammer_globals.machine_cheat_flags;
     return result;
 }
 // @address 0x3ea370 ?network_banhammer_report_on_cheaters@@YAXXZ
@@ -414,13 +414,13 @@ void network_banhammer_report_on_cheaters(void)
             if (cheats != data->reported_cheat_flags) {
                 s_network_web_event_local_player players[4];
                 long count = 0;
-                cheating_player event;
+                s_network_web_event_cheating_local_player event;
                 memset(&event, 0, sizeof(event));
                 network_banhammer_get_local_players_for_web_event(players, 4, &count);
-                event.cheats = cheats;
-                event.controller_index = index;
-                ustrnzcpy_inline(event.name, data->name, 16);
-                event.xuid = data->xuid;
+                event.cheat_flags = cheats;
+                event.local_player.controller_index = index;
+                ustrnzcpy_inline(event.local_player.player.name, data->name, 16);
+                event.local_player.player.xuid = data->xuid;
                 if (network_web_event_report_local_cheater(&event, players, count))
                     data->reported_cheat_flags = cheats;
             }
@@ -431,13 +431,13 @@ void network_banhammer_report_on_cheaters(void)
         if (data->valid && !data->reported) {
             s_network_web_event_local_player players[4];
             long count = 0;
-            cheating_player event;
+            s_network_web_event_cheating_remote_player event;
             memset(&event, 0, sizeof(event));
             network_banhammer_get_local_players_for_web_event(players, 4, &count);
-            event.cheats = data->cheat_flags;
-            ustrnzcpy_inline(event.name, data->name, 16);
-            event.xuid = data->xuid;
-            event.identifier = data->machine_id;
+            event.cheat_flags = data->cheat_flags;
+            ustrnzcpy_inline(event.remote_player.name, data->name, 16);
+            event.remote_player.xuid = data->xuid;
+            event.machine_id = data->machine_id;
             data->reported = network_web_event_report_remote_cheater(data->game_instance, &event,
                 players, count);
         }
@@ -567,7 +567,7 @@ static __forceinline void network_banhammer_local_box_caught_cheating(unsigned l
 }
 
 // @address 0x3ea828 network_banhammer_check_manifest_for_file_hash
-extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned char *signature)
+extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned char *hash)
 {
     bool valid = true;
     s_network_banhammer_map_signatures *map_signatures = &g_network_banhammer_globals.map_signatures;
@@ -576,7 +576,7 @@ extern "C" bool network_banhammer_check_manifest_for_file_hash(const unsigned ch
         bool found = false;
         for (long signature_index = 0; signature_index < network_blf_payload_long(map_signatures->map_file_manifest_entry_count); signature_index++)
         {
-            if (memcmp(map_signatures->map_file_manifest_entries[signature_index], signature, sizeof(map_signatures->map_file_manifest_entries[signature_index])) == 0)
+            if (memcmp(map_signatures->map_file_manifest_entries[signature_index], hash, sizeof(map_signatures->map_file_manifest_entries[signature_index])) == 0)
             {
                 found = true;
                 break;
@@ -633,23 +633,23 @@ s_network_banhammer_controller_downloaders::s_network_banhammer_controller_downl
 // @address 0x3ec0e8 online_service_record_manager_update
 extern "C" void online_service_record_manager_update(c_online_service_record_manager *download)
 {
-    if (download->xuid != 0)
+    if (download->m_current_service_record_xuid != 0)
     {
-        if (download->state == _network_banhammer_download_idle || download->state == _network_banhammer_download_pending)
+        if (download->m_last_download_status == _network_banhammer_download_idle || download->m_last_download_status == _network_banhammer_download_pending)
         {
             c_url_string url;
             const char *data = 0;
             long size = 0;
-            online_url_make_matchmaking_user(&url, download->xuid);
+            online_url_make_matchmaking_user(&url, download->m_current_service_record_xuid);
             download->downloader.set_url(&url);
             long state = download->downloader.get_data(&data, &size);
-            if (state == _network_banhammer_download_complete && data != 0 && download->state != _network_banhammer_download_complete)
+            if (state == _network_banhammer_download_complete && data != 0 && download->m_last_download_status != _network_banhammer_download_complete)
             {
                 download->current_service_record.m_buffer = data;
                 download->current_service_record.m_buffer_length = size;
                 download->current_service_record_refresh_milliseconds = GetTickCount();
             }
-            download->state = state;
+            download->m_last_download_status = state;
         }
     }
 }

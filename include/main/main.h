@@ -5,13 +5,13 @@
 
 void publish_waiting_gamestate();
 #include "main/main_render_resources.h"
-void process_published_game_state(bool value);
-void main_switch_zone_set(long zone_set_index);
-void main_clear_global_pending_zone_activation(long zone_set_index);
-unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture);
+void process_published_game_state(bool render);
+void main_switch_zone_set(long new_zone_set_index);
+void main_clear_global_pending_zone_activation(long IGNORE_game_state_proc_flags);
+unsigned char main_kick_startup_masking_sequence(unsigned char starting_for_blocking_map_load);
 bool main_startup_sequence(void);
-void __tls_set_g_main_gamestate_timing_data_allocator(void *allocator);
-void __tls_set_g_water_interaction_event_allocator(void *allocator);
+void __tls_set_g_main_gamestate_timing_data_allocator(void *new_address);
+void __tls_set_g_water_interaction_event_allocator(void *new_address);
 void main_loop_body();
 void main_loop_body_single_threaded();
 void main_loop();
@@ -22,10 +22,10 @@ struct s_main_block_writer;
 extern "C" unsigned char main_events_pending(void);
 extern "C" void main_status(const char *status_type, const char *format, ...);
 #include "main/main_idle.h"
-extern "C" void main_activate_designer_zone(int bit_index);
-void main_deactivate_cinematic_zone(int bit_index);
-extern "C" void main_activate_cinematic_zone_for_debugging(int bit_index);
-void main_prepare_for_switch_zone_set(int actor_index);
+extern "C" void main_activate_designer_zone(int designer_zone_index);
+void main_deactivate_cinematic_zone(int cinematic_zone_index);
+extern "C" void main_activate_cinematic_zone_for_debugging(int cinematic_zone_index);
+void main_prepare_for_switch_zone_set(int new_zone_set_index);
 extern "C" void crash_uploading_render_pregame_safe(const char *text);
 extern "C" int minidump_writer_write_memory_inclusive_internal_no_committed(s_main_block_writer *writer);
 extern "C" int minidump_writer_write_memory_inclusive_internal_committed(s_main_block_writer *writer);
@@ -37,8 +37,8 @@ extern "C" long exceptions_update(void);
 
 struct s_main_stream_block;
 
-void __tls_set_g_main_render_timing_data_allocator(void *address);
-void main_thread_combine_timing_data(void *address);
+void __tls_set_g_main_render_timing_data_allocator(void *new_address);
+void main_thread_combine_timing_data(void *old_address);
 extern "C" const char *exception_code_get_string(unsigned long status);
 extern "C" void upload_debug_minidump_sequential_completion_callback(bool minidump_success, void *context);
 extern "C" int write_crash_text_buffer_to_disk();

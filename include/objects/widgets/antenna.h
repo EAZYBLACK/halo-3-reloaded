@@ -22,7 +22,7 @@ void antennas_dispose_from_old_map(void);
 void antennas_dispose(void);
 void antenna_delete(long antenna_index);
 void antenna_get_sorting_position(long antenna_index, real_point3d *position, s_location *location, long *object_index);
-long antenna_new(long tag_index, long object_index, real_matrix4x3 *matrix);
+long antenna_new(long antenna_definition_index, long object_index, real_matrix4x3 *unattached_matrix);
 extern "C" void antennas_update(void);
 extern "C" void antenna_render_transparent(void *user_data, unsigned short antenna_index);
 
@@ -49,7 +49,7 @@ typedef char antenna_datum_size[(sizeof(antenna_datum) == 0x64) ? 1 : -1];
 
 struct antenna_definition;
 
-void __tls_set_g_antenna_data_allocator(void *address);
+void __tls_set_g_antenna_data_allocator(void *new_address);
 void antenna_render_proper(antenna_datum *antenna, antenna_definition *definition);
 void antenna_update(antenna_datum *antenna, antenna_definition *definition, float delta_time);
 

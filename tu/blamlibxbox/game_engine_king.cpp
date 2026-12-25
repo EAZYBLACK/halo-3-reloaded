@@ -126,26 +126,26 @@ void c_king_engine::dispose_from_old_map() const
 }
 
 // @address 0x2ff950 ?get_hud_interface_state@c_king_engine@@UBAXJPAUgame_engine_interface_state@@@Z
-void c_king_engine::get_hud_interface_state(long player_index, game_engine_interface_state *state) const
+void c_king_engine::get_hud_interface_state(long player_index, game_engine_interface_state *interface_state) const
 {
     unsigned long teams_in_hill = teams_in_hill_from_players_in_hill(king_globals_get()->players_in_hill);
     player_datum *player = &((player_datum *)player_data->data)[(unsigned short)player_index];
     long team_mask = 1 << player->configuration.host.team_index;
-    state->friendly_has_possession_marker = (team_mask & teams_in_hill) != 0;
-    state->enemy_has_possession_marker = (teams_in_hill & ~team_mask) != 0;
+    interface_state->friendly_has_possession_marker = (team_mask & teams_in_hill) != 0;
+    interface_state->enemy_has_possession_marker = (teams_in_hill & ~team_mask) != 0;
 }
 
-void c_king_engine::score_header_string(c_static_wchar_string<256> *string) const
+void c_king_engine::score_header_string(c_static_wchar_string<256> *text) const
 {
-    game_engine_get_universal_string(0x115, string);
+    game_engine_get_universal_string(0x115, text);
 }
 
 // @address 0x2ff9e8 ?recompute_team_score@c_king_engine@@UBAXW4e_game_team@@JW4e_team_scoring_method@@@Z
-void c_king_engine::recompute_team_score(e_game_team team, long score_delta, e_team_scoring_method scoring_method) const
+void c_king_engine::recompute_team_score(e_game_team team_index, long player_adjustment, e_team_scoring_method scoring_method) const
 {
     if (scoring_method == _team_scoring_method_none)
         scoring_method = _team_scoring_method_sum;
-    c_game_engine::recompute_team_score(team, score_delta, scoring_method);
+    c_game_engine::recompute_team_score(team_index, player_adjustment, scoring_method);
 }
 
 void c_king_engine::apply_game_engine_traits_for_player(long player_index, c_player_traits *player_traits) const
@@ -623,7 +623,7 @@ void c_king_engine::update() const
         selected_area->set_color(color);
         for (c_area *area = &areas->m_areas[0]; area != &areas->m_areas[0] + areas->m_area_count; ++area) {
             if (area->is_selected())
-                multiplayer_object_submit_boundary((const vip_s_implicit_geometry_shape *)area, area->get_color(), area->get_object_index());
+                multiplayer_object_submit_boundary((const s_multiplayer_object_boundary_geometry_data *)area, area->get_color(), area->get_object_index());
         }
     }
 }
@@ -671,9 +671,9 @@ void king_engine_handle_hill_messages(long old_players_in_hill, long new_players
 }
 
 // @address 0x2ff7b0 ?submit_nav_points@c_king_engine@@UBAXJJ@Z
-void c_king_engine::submit_nav_points(long user_index, long player_index) const
+void c_king_engine::submit_nav_points(long user_index, long named_player_index) const
 {
-    c_game_engine::submit_nav_points(user_index, player_index);
+    c_game_engine::submit_nav_points(user_index, named_player_index);
     s_game_engine_globals *globals = tls_game_engine_globals();
     c_area *selected = globals->king().the_hills.find_selected_area();
     if (selected) {
@@ -724,26 +724,26 @@ static __forceinline void king_engine_adjust_statistic(long index, long statisti
 }
 // @address 0x2ff9f8 ?player_killed_player@c_king_engine@@UBAXJJJ_NV?$c_flags@W4e_game_engine_kill_flags@@J$0BI@@@J@Z
 void c_king_engine::player_killed_player(
-    long killer, long assistant, long victim, bool betrayal, c_flags<e_game_engine_kill_flags, long, 24> flags, long damage) const
+    long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire, c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count) const
 {
     short kill_points = king_variant->m_kill_points;
-    game_engine_player_killed_player((void *)this, killer, assistant, victim, betrayal, flags, damage);
-    if (killer != -1) {
-        if (king_engine_player_get_rfret(victim).v->ticks_on_hill > 0 && !betrayal && killer != victim)
-            king_engine_adjust_statistic(killer, 28);
-        if (!betrayal && killer != victim && king_engine_player_get_rfret(killer).v->ticks_on_hill > 0)
-            king_engine_adjust_statistic(killer, 27);
-        if (killer != victim && kill_points != 0) {
-            game_results_insert_carry_event(killer, _game_results_event_carry_type_king, -1);
-            game_engine_adjust_player_score(killer, kill_points);
+    game_engine_player_killed_player((void *)this, killing_player_index, killing_object_index, dead_player_index, friendly_fire, special_kill_flags, consecutive_kill_count);
+    if (killing_player_index != -1) {
+        if (king_engine_player_get_rfret(dead_player_index).v->ticks_on_hill > 0 && !friendly_fire && killing_player_index != dead_player_index)
+            king_engine_adjust_statistic(killing_player_index, 28);
+        if (!friendly_fire && killing_player_index != dead_player_index && king_engine_player_get_rfret(killing_player_index).v->ticks_on_hill > 0)
+            king_engine_adjust_statistic(killing_player_index, 27);
+        if (killing_player_index != dead_player_index && kill_points != 0) {
+            game_results_insert_carry_event(killing_player_index, _game_results_event_carry_type_king, -1);
+            game_engine_adjust_player_score(killing_player_index, kill_points);
         }
-        long absolute_index = datum_index_to_absolute_index(killer);
-        if (!betrayal && killer != victim && king_engine_player_get_rfret(killer).v->ticks_on_hill > 0) {
-            king_engine_adjust_statistic(killer, 27);
+        long absolute_index = datum_index_to_absolute_index(killing_player_index);
+        if (!friendly_fire && killing_player_index != dead_player_index && king_engine_player_get_rfret(killing_player_index).v->ticks_on_hill > 0) {
+            king_engine_adjust_statistic(killing_player_index, 27);
             ++king_globals_get()->hill_kills[absolute_index];
             if (king_globals_get()->hill_kills[absolute_index] == 5) {
                 long event = 0;
-                ::game_engine_award_medal(32, absolute_index, killer, victim, (int *)(&event));
+                ::game_engine_award_medal(32, absolute_index, killing_player_index, dead_player_index, (int *)(&event));
             }
         } else {
             king_globals_get()->hill_kills[absolute_index] = 0;

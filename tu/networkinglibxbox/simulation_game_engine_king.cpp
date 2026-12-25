@@ -70,7 +70,7 @@ long c_simulation_king_engine_globals_definition::update_minimum_required_bits(c
 
 // @address 0x43f5b8 ?write_update_description_to_string@c_simulation_king_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_king_engine_globals_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
   int period;
   float relevance;
@@ -81,7 +81,7 @@ void c_simulation_king_engine_globals_definition::write_update_description_to_st
   global_update_write_description_to_string(update_data, sizeof(name), name);
   simulation_calculate_entity_update_priority(entity,
       update_data, &relevance, (long *)&period);
-  csnzprintf(buffer, buffer_size, "king update: %s relevance=%5.3f: period=%d", name, relevance, period);
+  csnzprintf(buffer, buffer_length, "king update: %s relevance=%5.3f: period=%d", name, relevance, period);
 }
 
 
@@ -104,22 +104,22 @@ const char k_king_hill_timer_component_name[20] = "hill-timer-exists";
 c_simulation_king_engine_globals_definition g_simulation_king_engine_globals_definition;
 
 bool c_simulation_king_engine_globals_definition::entity_update_encode(bool initial_update,
-    unsigned long update_mask, unsigned long *updated_mask, long state_data_size,
-    const void *state_data, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, long maximum_bits, bool final_update)
+    unsigned long update_mask, unsigned long *update_mask_written, long state_data_size,
+    const void *state_data, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     const s_king_engine_state_data *state = (const s_king_engine_state_data *)state_data;
     bool result = false;
     unsigned long global_update_mask = update_mask & 63;
-    long global_maximum_bits = maximum_bits + 2;
-    if (global_update_encode(global_update_mask, updated_mask,
+    long global_maximum_bits = must_leave_space_bits + 2;
+    if (global_update_encode(global_update_mask, update_mask_written,
         (const s_game_engine_state_data *)state, packet, global_maximum_bits))
     {
         c_entity_update_encode_helper helper;
         long first_component_index = 6;
         long component_count = 8 - first_component_index;
         unsigned long king_update_mask = update_mask & (((1i64 << component_count) - 1) << first_component_index);
-        if (helper.make_room_for_update(packet, maximum_bits, first_component_index,
+        if (helper.make_room_for_update(packet, must_leave_space_bits, first_component_index,
             component_count, king_update_mask))
         {
             if (helper.write_component_header(6, k_king_players_in_hill_component_name))
@@ -128,7 +128,7 @@ bool c_simulation_king_engine_globals_definition::entity_update_encode(bool init
             if (helper.write_component_header(7, k_king_hill_timer_component_name))
                 packet->write_integer("hill-timer", state->hill_timer, 16);
             helper.finish_component();
-            helper.finish_update(updated_mask);
+            helper.finish_update(update_mask_written);
             result = true;
         }
     }
@@ -136,8 +136,8 @@ bool c_simulation_king_engine_globals_definition::entity_update_encode(bool init
 }
 
 // @address 0x43f750 ?entity_update_decode@c_simulation_king_engine_globals_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
-bool c_simulation_king_engine_globals_definition::entity_update_decode(bool initial, unsigned long *update_mask, long state_data_size,
-    void *state_data, c_bitstream *packet, bool flag)
+bool c_simulation_king_engine_globals_definition::entity_update_decode(bool initial_update, unsigned long *update_mask, long state_data_size,
+    void *state_data, c_bitstream *packet, bool decode_for_network)
 {
     s_king_engine_state_data *state = (s_king_engine_state_data *)state_data;
     unsigned long decoded_mask = 0;

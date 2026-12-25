@@ -125,7 +125,7 @@ static __forceinline bool network_search_broadcast_search_begin(long controller,
 static __forceinline bool network_search_recruiting_search_begin(long controller,long flags,long maximum,session *storage)
 {
   s_network_recruiting_search_globals &g = g_recruiting_search_globals;
-  if (!g.enabled)
+  if (!g.search_active)
   {
     bool success = false;
     bool unused = false;
@@ -134,28 +134,28 @@ static __forceinline bool network_search_recruiting_search_begin(long controller
         unused, &g.matchmaking_quality);
     if (success)
     {
-      g.enabled = true;
-      g.dirty = false;
-      g.count = maximum;
-      g.entries = storage;
-      memset(g.entries, 0, sizeof(session) * g.count);
+      g.search_active = true;
+      g.sessions_updated = false;
+      g.maximum_session_count = maximum;
+      g.session_storage = storage;
+      memset(g.session_storage, 0, sizeof(session) * g.maximum_session_count);
     }
   }
-  return g.enabled;
+  return g.search_active;
 }
 
-s_available_session *network_search_session(long index)
+s_available_session *network_search_session(long session_index)
 {
   s_available_session *result = 0;
-  if (index >= 0 && index < g_network_search_globals.available_sessions_count) {
-    s_available_session *slot = &g_network_search_globals.available_sessions[index];
+  if (session_index >= 0 && session_index < g_network_search_globals.available_sessions_count) {
+    s_available_session *slot = &g_network_search_globals.available_sessions[session_index];
     if (slot_ready(slot))
       result = slot;
   }
   return result;
 }
 
-extern "C" bool network_search_begin(long controller)
+extern "C" bool network_search_begin(long controller_index)
 {
   bool result = false;
 #if defined(__clang__)
@@ -170,8 +170,8 @@ extern "C" bool network_search_begin(long controller)
     g.available_sessions_count = g.maximum_sessions;
     switch (g.search_category)
     {
-    case 0: result = network_search_broadcast_search_begin(controller, g.available_sessions_count, g.available_sessions); break;
-    case 1: result = network_search_recruiting_search_begin(controller, g.squad_search_flags, g.available_sessions_count, g.available_sessions); break;
+    case 0: result = network_search_broadcast_search_begin(controller_index, g.available_sessions_count, g.available_sessions); break;
+    case 1: result = network_search_recruiting_search_begin(controller_index, g.squad_search_flags, g.available_sessions_count, g.available_sessions); break;
     case 2: result = true; break;
     // match: 0x419908: without it the switch gains a cmplwi 3/bge range check before the jump table
     default: __assume(0);
@@ -194,7 +194,7 @@ static __forceinline void network_search_recruiting_search_end()
   session_tracker_globals.session_tracker.release_storage();
   g.seeker.flags.m_storage &= ~1;
   // match: 0x419ad0: spelled `= false`, the zero is hoisted into nonvolatile r28 and the frame grows 112->128B
-  g.enabled = (bool)(_rotl(g.seeker.flags.m_storage & ~1u, 32) & 1);
+  g.search_active = (bool)(_rotl(g.seeker.flags.m_storage & ~1u, 32) & 1);
 }
 
 void network_search_end()

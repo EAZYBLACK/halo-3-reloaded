@@ -4,7 +4,7 @@
 #include "game/player_mapping_globals.h"
 struct s_player_mapping_globals;
 
-extern "C" long impact_new(const c_impact::s_contact_description *description, c_impact::e_states state);
+extern "C" long impact_new(const c_impact::s_contact_description *contact_description, c_impact::e_states state);
 
 extern "C" void impact_initialize_contact_description(c_impact::s_contact_description *description, c_impact::e_type type, bool use_marker,
     long object_index_a, long node_index_a, c_global_material_type material_a,

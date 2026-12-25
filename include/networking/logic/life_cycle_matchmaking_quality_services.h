@@ -1,6 +1,6 @@
 #ifndef NETWORKING_LOGIC_LIFE_CYCLE_MATCHMAKING_QUALITY_SERVICES_H
 #define NETWORKING_LOGIC_LIFE_CYCLE_MATCHMAKING_QUALITY_SERVICES_H
 
-extern "C" bool game_lsp_submit_matchmaking_quality(const void *data);
+extern "C" bool game_lsp_submit_matchmaking_quality(const void *matchmaking_quality_data);
 
 #endif

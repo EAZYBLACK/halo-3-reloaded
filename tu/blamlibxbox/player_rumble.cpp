@@ -40,8 +40,8 @@
 struct player_rumble_datum
 {
     player_rumble_impulse impulse[8];
-    float scales[8];
-    real_point2d target;
+    float time_elapsed[8];
+    real_point2d frequency_continuous;
 };
 struct rumble_data
 {
@@ -62,9 +62,9 @@ public:
 };
 
 // @address 0x227a20 __tls_set_g_rumble_globals_allocator
-void __tls_set_g_rumble_globals_allocator(void *value)
+void __tls_set_g_rumble_globals_allocator(void *new_address)
 {
-    g_rumble_globals = (s_rumble_globals *)value;
+    g_rumble_globals = (s_rumble_globals *)new_address;
 }
 
 void rumble_initialize(void)
@@ -101,10 +101,10 @@ void rumble_dispose_from_old_map(void)
     rumble_clear_all_now();
 }
 
-void rumble_player_impulse(long player_index, long rumble_index, long rumble_type, float intensity)
+void rumble_player_impulse(long user_index, long damage_response_index, long class_index, float scale)
 {
-    if (rumble_index != -1 && rumble_type != -1) {
-        s_rumble_player *player = (s_rumble_player *)g_rumble_globals + player_index;
+    if (damage_response_index != -1 && class_index != -1) {
+        s_rumble_player *player = (s_rumble_player *)g_rumble_globals + user_index;
         int slot = 0;
         float best = player->priorities[0];
         for (int i = 1; i < 8; i++) {
@@ -113,9 +113,9 @@ void rumble_player_impulse(long player_index, long rumble_index, long rumble_typ
                 best = player->priorities[i];
             }
         }
-        player->entries[slot].damage_response_index = rumble_index;
-        player->entries[slot].class_index = rumble_type;
-        player->entries[slot].rumble_scale = intensity;
+        player->entries[slot].damage_response_index = damage_response_index;
+        player->entries[slot].class_index = class_index;
+        player->entries[slot].rumble_scale = scale;
         player->priorities[slot] = 0.0f;
     }
 }
@@ -159,14 +159,14 @@ void rumble_clear_all_now(void)
 rumble_data rumble_calculate(player_rumble_datum *datum)
 {
     real_point2d position;
-    position.x = datum->target.x;
-    position.y = datum->target.y;
+    position.x = datum->frequency_continuous.x;
+    position.y = datum->frequency_continuous.y;
     for (long i = 0; i < 8; i++) {
         if (datum->impulse[i].damage_response_index == -1)
             continue;
         if (datum->impulse[i].class_index == -1)
             continue;
-        float scale = datum->scales[i];
+        float scale = datum->time_elapsed[i];
         s_damage_response_definition *definition =
             (s_damage_response_definition *)tag_get('drdf', datum->impulse[i].damage_response_index);
         if (datum->impulse[i].class_index < 0
@@ -451,7 +451,7 @@ void rumble_update(float elapsed_seconds)
             player_rumble_datum *datum = player_rumble_get(user);
             rumble_data output = rumble_calculate(datum);
             long player = player_rumble_player_index(user);
-            scales = datum->scales;
+            scales = datum->time_elapsed;
             for (long effect = 0; effect < 8; ++effect)
                 scales[effect] += elapsed_seconds;
             if (player != -1) {

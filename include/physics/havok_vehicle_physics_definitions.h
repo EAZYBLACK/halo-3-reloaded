@@ -22,7 +22,7 @@ typedef char havok_vehicle_physics_shapes_multisphere_shapes_offset[(sizeof(void
 union real_rectangle3d;
 struct s_havok_vehicle_physics_definition;
 
-bool havok_vehicle_physics_get_phantom_aabb(const s_havok_vehicle_physics_definition *definition, real_rectangle3d *aabb);
-void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *definition);
+bool havok_vehicle_physics_get_phantom_aabb(const s_havok_vehicle_physics_definition *physics, real_rectangle3d *aabb);
+void havok_vehicle_physics_definition_fixup(s_havok_vehicle_physics_definition *physics);
 
 #endif // PHYSICS_HAVOK_VEHICLE_PHYSICS_DEFINITIONS_H

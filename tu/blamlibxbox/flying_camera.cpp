@@ -434,13 +434,13 @@ c_flying_camera::c_flying_camera(long user_index)
 }
 
 // @address 0x2a8aa0 ?set_target@c_flying_camera@@UAAXJ@Z
-void c_flying_camera::set_target(long target)
+void c_flying_camera::set_target(long object_index)
 {
-    m_target_object_index = target;
-    if (target != -1 && ((1 << object_get_type(target)) & 0x1003) != 0)
+    m_target_object_index = object_index;
+    if (object_index != -1 && ((1 << object_get_type(object_index)) & 0x1003) != 0)
     {
         real_vector3d forward;
-        following_camera_deterministic(target, &m_position, &forward);
+        following_camera_deterministic(object_index, &m_position, &forward);
         euler_angles2d_from_vector3d(&m_orientation, &forward);
     }
 }

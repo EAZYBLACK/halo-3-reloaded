@@ -3,7 +3,7 @@
 
 // Functions defined in tu/graphicslibxbox/depth_of_field.cpp.
 
-void __tls_set_g_depth_of_field_game_globals_allocator(void *address);
+void __tls_set_g_depth_of_field_game_globals_allocator(void *new_address);
 
 #include "cache/restricted_memory_regions.h"
 #include "render/depth_of_field_types.h"

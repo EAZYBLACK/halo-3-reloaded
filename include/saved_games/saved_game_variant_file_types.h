@@ -18,7 +18,7 @@ struct s_blffile_game_variant : s_blffile_saved_game_file
     s_blf_chunk_game_variant variant;
     s_blf_chunk_end_of_file end_of_file;
     s_blffile_game_variant();
-    bool copy_to_and_validate(c_game_variant *variant, bool *valid) const;
+    bool copy_to_and_validate(c_game_variant *game_variant, bool *out_was_valid) const;
 };
 
 struct s_blf_chunk_map_variant
@@ -44,7 +44,7 @@ struct s_blffile_map_variant : s_blffile_saved_game_file
     s_blf_chunk_map_variant variant;
     s_blf_chunk_end_of_file end_of_file;
     s_blffile_map_variant();
-    bool copy_to_and_validate(c_map_variant *variant, bool *valid) const;
+    bool copy_to_and_validate(c_map_variant *variant, bool *out_was_valid) const;
 };
 
 typedef char blffile_game_variant_size[(sizeof(s_blffile_game_variant) == 0x3bc) ? 1 : -1];

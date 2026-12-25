@@ -82,10 +82,10 @@ long c_gui_property_value_datasource::get_current_item_count_internal()
     return number_of_possible_options;
 }
 
-bool c_sandbox_object_properties_items_datasource::get_text_value(long element_handle, long value_name, text_string *value)
+bool c_sandbox_object_properties_items_datasource::get_text_value(long element_handle, long value_name, text_string *buffer)
 {
     bool result = false;
-    value->clear();
+    buffer->clear();
     if (element_handle != -1 && value_name == _object_properties_string_value)
     {
         long property_name = -1;
@@ -115,9 +115,9 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 {
                     long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->spawn_time_in_seconds);
                     if (value_index == -1)
-                        value->clear();
+                        buffer->clear();
                     else
-                        values->get_text_value(value_index, _object_properties_string_name, value);
+                        values->get_text_value(value_index, _object_properties_string_name, buffer);
                     break;
                 }
                 case _object_properties_string_spare_clips:
@@ -126,9 +126,9 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 {
                     long value_index = map_variant_value_pair_get_value_index(property_name, (long)properties->shared_storage);
                     if (value_index == -1)
-                        value->clear();
+                        buffer->clear();
                     else
-                        values->get_text_value(value_index, _object_properties_string_name, value);
+                        values->get_text_value(value_index, _object_properties_string_name, buffer);
                     break;
                 }
                 case _object_properties_string_unique_object:
@@ -136,7 +136,7 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 case _object_properties_string_maximum_count:
                     break;
                 case _object_properties_string_on_map_at_start:
-                    values->get_text_value(!(properties->flags.get_unsafe() & 2), _object_properties_string_name, value);
+                    values->get_text_value(!(properties->flags.get_unsafe() & 2), _object_properties_string_name, buffer);
                     break;
                 case _object_properties_string_symmetry:
                 {
@@ -150,28 +150,28 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                         else if (asymmetric)
                             index = _game_engine_symmetric_placement_asymmetric;
                     }
-                    values->get_text_value(index, _object_properties_string_name, value);
+                    values->get_text_value(index, _object_properties_string_name, buffer);
                     break;
                 }
                 case _object_properties_string_team_affiliation:
-                    values->get_text_value(properties->team_affiliation, _object_properties_string_name, value);
+                    values->get_text_value(properties->team_affiliation, _object_properties_string_name, buffer);
                     break;
                 case _object_properties_string_shape_type:
                     values->get_text_value(map_variant_value_pair_get_value_index(property_name, (long)properties->shape),
-                        _object_properties_string_name, value);
+                        _object_properties_string_name, buffer);
                     break;
                 case _object_properties_string_shape_radius:
                 case _object_properties_string_shape_width:
-                    value->print(L"%.2f", (double)properties->boundary_width);
+                    buffer->print(L"%.2f", (double)properties->boundary_width);
                     break;
                 case _object_properties_string_shape_top:
-                    value->print(L"%.2f", (double)properties->boundary_positive_height);
+                    buffer->print(L"%.2f", (double)properties->boundary_positive_height);
                     break;
                 case _object_properties_string_shape_bottom:
-                    value->print(L"%.2f", (double)properties->boundary_negative_height);
+                    buffer->print(L"%.2f", (double)properties->boundary_negative_height);
                     break;
                 case _object_properties_string_shape_depth:
-                    value->print(L"%.2f", (double)properties->boundary_box_length);
+                    buffer->print(L"%.2f", (double)properties->boundary_box_length);
                     break;
                 default:
                     break;
@@ -212,9 +212,9 @@ extern "C" long object_properties_find_category(s_tag_block *block, long definit
     return 0;
 }
 
-bool c_gui_property_value_datasource::get_element(long index, void *element, long element_size)
+bool c_gui_property_value_datasource::get_element(long element_handle, void *element, long element_size)
 {
-    memcpy(element, &m_possible_options[index].string_id, sizeof(m_possible_options[index].string_id));
+    memcpy(element, &m_possible_options[element_handle].string_id, sizeof(m_possible_options[element_handle].string_id));
     return true;
 }
 
@@ -235,35 +235,35 @@ static __forceinline void gui_screen_object_properties_menu_sandbox_get_string(l
     }
 }
 
-bool c_gui_property_value_datasource::get_text_value(long element_handle, long value_name, text_string *value)
+bool c_gui_property_value_datasource::get_text_value(long element_handle, long value_name, text_string *buffer)
 {
     bool result = false;
-    value->clear();
+    buffer->clear();
     if (use_real_mode)
     {
         float range_value = element_handle * 0.5f;
         range_value += range_min;
-        value->print(L"%.2f", range_value);
+        buffer->print(L"%.2f", range_value);
     }
     else if (value_name == _object_properties_string_name && element_handle >= 0 && element_handle < number_of_possible_options)
     {
         if (m_possible_options[element_handle].string_id_value)
-            gui_screen_object_properties_menu_sandbox_get_string(m_possible_options[element_handle].string_id_value, value);
+            gui_screen_object_properties_menu_sandbox_get_string(m_possible_options[element_handle].string_id_value, buffer);
         else
-            value->print(L"%d", m_possible_options[element_handle].string_id);
+            buffer->print(L"%d", m_possible_options[element_handle].string_id);
         result = true;
     }
     return result;
 }
 
-bool c_gui_property_value_datasource::get_string_id_value(long index, long type, long *value)
+bool c_gui_property_value_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (type == _object_properties_string_name)
+    if (value_name == _object_properties_string_name)
     {
-        if (index >= 0 && index < number_of_possible_options)
+        if (element_handle >= 0 && element_handle < number_of_possible_options)
         {
-            *value = m_possible_options[index].string_id_value;
+            *value = m_possible_options[element_handle].string_id_value;
             result = true;
         }
     }
@@ -579,7 +579,7 @@ bool c_sandbox_object_properties_screen_widget::handle_controller_input_message(
 
 // @address 0x4f6268 ?handle_list_item_chosen@c_sandbox_object_properties_screen_widget@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_controller_input_message *message,
-    long list_name, c_gui_list_item_widget *item, c_gui_data *data)
+    long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     long property_name;
@@ -587,10 +587,10 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
     {
     case _object_properties_string_object_properties_list:
     {
-        if (data->get_string_id_value(item->get_element_handle(), _object_properties_string_name, &property_name) &&
-            property_name != -1 && property_name != 0 && item->get_enabled())
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _object_properties_string_name, &property_name) &&
+            property_name != -1 && property_name != 0 && list_item_widget->get_enabled())
         {
-            gui_widget_get_parent_list(item)->invoke_submenu(_object_properties_string_common_spinner, property_name, false);
+            gui_widget_get_parent_list(list_item_widget)->invoke_submenu(_object_properties_string_common_spinner, property_name, false);
             c_gui_widget *list = get_child_widget(_gui_list_widget, _object_properties_string_common_spinner);
             if (list)
             {
@@ -650,8 +650,8 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
     break;
     case _object_properties_string_common_spinner:
     {
-        property_name = data->get_name();
-        long value_index = item->get_element_handle();
+        property_name = datasource->get_name();
+        long value_index = list_item_widget->get_element_handle();
         s_variant_object_datum object;
         game_engine_get_runtime_map_variant()->get_variant_object_datum(map_variant_index, &object);
         s_variant_multiplayer_object_properties_definition *properties = &object.multiplayer_game_object_properties;
@@ -726,7 +726,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
                 player_index = tls_player_mapping_globals()->input_user_player_mapping[user_index];
             game_engine_sandbox_variant_properties_change_enqueue(player_index, map_variant_index, (const int *)properties);
         }
-        item->handle_widget_back_out();
+        list_item_widget->handle_widget_back_out();
         handled = true;
     }
     break;

@@ -51,14 +51,14 @@ public:
     virtual void dispose();
     virtual c_gui_list_widget *create_list_widget(const s_list_widget_block *definition);
     virtual e_gui_location get_gui_location() const { return _gui_location_matchmaking_searching; }
-    virtual bool handle_dialog_result(const c_dialog_result_message *message);
+    virtual bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual void initialize();
     virtual void post_initialize();
     virtual void initialize_datasource();
     virtual bool handle_list_item_chosen(
-        const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data);
-    virtual void update(unsigned long time);
+        const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
+    virtual void update(unsigned long current_milliseconds);
 protected:
     virtual e_render_data_size get_render_data_size();
 public:
@@ -98,7 +98,7 @@ private:
     void update_status();
     void update_tips();
     void update_ping_pong();
-    void update_progress(unsigned long time);
+    void update_progress(unsigned long current_milliseconds);
 };
 
 // Functions defined in tu/interfacelibxbox/gui_screen_matchmaking_searching.cpp.

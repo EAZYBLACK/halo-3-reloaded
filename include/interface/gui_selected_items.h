@@ -34,7 +34,7 @@ class c_load_pregame_selection_screen_message : public c_load_screen_message
 public:
     c_load_pregame_selection_screen_message(e_controller_index controller, e_window_index window, long layered_position,
         e_gui_selected_item_type selection_type);
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
 
     e_gui_selected_item_type m_selection_type;
 };

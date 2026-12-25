@@ -99,7 +99,7 @@ void light_volume_states_update_states(c_light_volume_states *states, unsigned l
   states->m_valid_states |= update;
 }
 
-void c_contrail_states::update_states(unsigned long update_mask)
+void c_contrail_states::update_states(unsigned long states)
 {
     unsigned long previous_flags;
     unsigned long pending_update;
@@ -114,7 +114,7 @@ void c_contrail_states::update_states(unsigned long update_mask)
     short tick_rate;
     float tick_seconds;
     int tick_count;
-    pending_update = used_states & ~valid_states & update_mask;
+    pending_update = used_states & ~valid_states & states;
     previous_flags = valid_states;
     if (pending_update) {
         if (pending_update & 61) {
@@ -157,15 +157,15 @@ void c_contrail_states::update_states(unsigned long update_mask)
     valid_states = previous_flags | pending_update;
 }
 
-void c_contrail_states::set_contrail_system(class c_contrail_system const * _sym_p1)
+void c_contrail_states::set_contrail_system(class c_contrail_system const * contrail_system)
 {
-  if (_sym_p1 != m_contrail_system) {
+  if (contrail_system != m_contrail_system) {
     unsigned long old_flags = object_element_flags(m_contrail_system);
-    m_contrail_system = _sym_p1;
+    m_contrail_system = contrail_system;
     used_states &= ~old_flags;
     valid_states &= ~0x80;
     valid_states &= ~0x7000;
-    used_states |= object_element_flags(_sym_p1);
+    used_states |= object_element_flags(contrail_system);
     update_states(0xf0c0);
   }
 }

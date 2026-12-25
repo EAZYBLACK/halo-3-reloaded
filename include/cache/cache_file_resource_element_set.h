@@ -17,10 +17,10 @@ struct c_cache_file_resource_uber_location_table
     c_cache_file_resource_runtime_location_table *m_shared_location_table;
     c_cache_file_resource_runtime_location_table *m_prefetch_location_table;
 
-    __forceinline bool location_index_is_file(long index) const { return index >= 0 && index < m_file_location_table->m_file_locations.count(); }
+    __forceinline bool location_index_is_file(long location_index) const { return location_index >= 0 && location_index < m_file_location_table->m_file_locations.count(); }
     __forceinline const s_cache_file_resource_file_location *get_first_element(long index) const { return m_file_location_table->m_file_locations.begin() + index; }
-    __forceinline bool location_index_is_shared(long index) const { return index >= 0 && index < m_shared_location_table->m_header_file_locations->actual_count; }
-    __forceinline bool location_index_is_prefetch(long index) const { return index >= 0 && index < m_prefetch_location_table->m_header_file_locations->actual_count; }
+    __forceinline bool location_index_is_shared(long location_index) const { return location_index >= 0 && location_index < m_shared_location_table->m_header_file_locations->actual_count; }
+    __forceinline bool location_index_is_prefetch(long location_index) const { return location_index >= 0 && location_index < m_prefetch_location_table->m_header_file_locations->actual_count; }
     __forceinline long get_maximum_location_count() const { return m_file_location_table->m_file_locations.count() + m_shared_location_table->m_header_file_locations->maximum_count + m_prefetch_location_table->m_header_file_locations->maximum_count; }
     __forceinline void initialize_for_new_map(c_cache_file_resource_file_location_table *file_location_table,
         c_cache_file_resource_runtime_location_table *shared_location_table, c_cache_file_resource_runtime_location_table *prefetch_location_table)

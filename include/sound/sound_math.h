@@ -8,7 +8,7 @@
 
 float calculate_simple_distance_attenuation(float minimum, float maximum, float distance);
 void calculate_positional_speaker_gain_internal(const real_vector3d *localized_and_normalized_sound_position,
-    c_static_array<float, 5> *out_speaker_gains, bool squared, long speaker_count);
+    c_static_array<float, 5> *out_speaker_gains, bool use_linear_speaker_gain, long speaker_count);
 
 enum e_sound_speaker
 {

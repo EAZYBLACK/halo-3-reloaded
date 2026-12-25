@@ -51,24 +51,24 @@ typedef char simulation_queue_decoded_creation_state_size_offset[(offsetof(s_sim
 typedef char simulation_queue_decoded_update_state_offset[(offsetof(s_simulation_queue_decoded_update_data, state_data) == 0xc) ? 1 : -1];
 typedef char simulation_queue_decoded_update_state_size_offset[(offsetof(s_simulation_queue_decoded_update_data, state_data_size) == 0x40c) ? 1 : -1];
 
-bool simulation_queue_entity_creation_allocate(s_simulation_queue_entity_data *data, unsigned long initial_update_mask,
-    s_simulation_queue_element **out_element, long *out_gamestate_index);
+bool simulation_queue_entity_creation_allocate(s_simulation_queue_entity_data *entity_data, unsigned long initial_update_mask,
+    s_simulation_queue_element **simulation_queue_element_out, long *gamestate_index_out);
 void simulation_queue_entity_creation_apply(const s_simulation_queue_element *element);
-bool simulation_queue_entity_update_allocate(s_simulation_queue_entity_data *data, long gamestate_index,
-    unsigned long update_mask, s_simulation_queue_element **out_element);
-void simulation_queue_entity_deletion_insert(s_simulation_entity *entity, bool force_cleanup);
+bool simulation_queue_entity_update_allocate(s_simulation_queue_entity_data *entity_data, long gamestate_index,
+    unsigned long update_mask, s_simulation_queue_element **simulation_queue_element_out);
+void simulation_queue_entity_deletion_insert(s_simulation_entity *entity, bool force_cleanup_after_deletion);
 void simulation_queue_entity_deletion_apply(struct s_simulation_queue_element const * element);
 void simulation_queue_entity_promotion_insert(s_simulation_entity *entity);
 void simulation_queue_entity_promotion_apply(struct s_simulation_queue_element const * _sym_p0);
 
-extern "C" unsigned char decode_simulation_queue_update_from_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_decoded_update_data *update);
+extern "C" unsigned char decode_simulation_queue_update_from_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_decoded_update_data *decoded_update_data);
 
 class c_bitstream;
-extern "C" bool simulation_queue_entity_decode_header(c_bitstream *packet, long *entity_type, long *gamestate_index);
+extern "C" bool simulation_queue_entity_decode_header(c_bitstream *bitstream, long *entity_type, long *gamestate_index);
 bool encode_simulation_queue_creation_to_buffer(unsigned char *buffer, long buffer_size, long gamestate_index,
-    s_simulation_queue_entity_data *data, unsigned long initial_update_mask, long *out_buffer_size);
-bool encode_simulation_queue_update_to_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_entity_data *data,
-    long gamestate_index, unsigned long update_mask, long *out_buffer_size);
-extern "C" bool decode_simulation_queue_creation_from_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_decoded_creation_data *creation);
+    s_simulation_queue_entity_data *entity_data, unsigned long initial_update_mask, long *encoded_size_out);
+bool encode_simulation_queue_update_to_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_entity_data *entity_data,
+    long gamestate_index, unsigned long update_mask, long *encoded_size_out);
+extern "C" bool decode_simulation_queue_creation_from_buffer(unsigned char *buffer, long buffer_size, s_simulation_queue_decoded_creation_data *decoded_creation_data);
 
 #endif // SIMULATION_SIMULATION_QUEUE_ENTITIES_H

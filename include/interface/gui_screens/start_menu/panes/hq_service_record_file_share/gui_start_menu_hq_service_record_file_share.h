@@ -20,7 +20,7 @@ extern "C" bool parse_xml_current_progress(void *self, wchar_t *buffer, unsigned
 
 class c_gui_custom_bitmap_widget;
 class c_gui_data;
-extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(c_gui_custom_bitmap_widget *widget, c_gui_data *data, long index, long unknown);
+extern "C" void gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(c_gui_custom_bitmap_widget *widget, c_gui_data *datasource, long element_handle, long use_compressed_format);
 
 
 
@@ -48,7 +48,7 @@ public:
     virtual void dispose();
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual void initialize_datasource();
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     static long m_next_load_target_slot_index; // the slot to select once the list has loaded, or -1
     unsigned __int64 m_owner_xuid;
     unsigned __int64 m_share_xuid;
@@ -69,7 +69,7 @@ public:
 
 protected:
     void update_slots();
-    void get_bnet_status_for_slot(c_gui_list_widget *list, long element_handle, bool *has_first, bool *has_second);
+    void get_bnet_status_for_slot(c_gui_list_widget *slots_list, long element_handle, bool *slot_for_bnet_pro, bool *slot_bnet_pro_important);
     void update_info_pane();
 };
 
@@ -92,7 +92,7 @@ public:
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual void update();
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
 
     __forceinline c_gui_file_share_slots_datasource(c_online_files_enumerator *enumerator,
         long controller_index, bool show_quota);

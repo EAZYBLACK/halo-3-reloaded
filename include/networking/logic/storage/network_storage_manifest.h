@@ -28,8 +28,8 @@ public:
         s_network_http_request_hash hash;
         long expiration_milliseconds;
     };
-    e_entry_state get_entry_state(const s_network_storage_cache_key *key);
-    void add_untracked_entry(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash, long lifetime_seconds);
+    e_entry_state get_entry_state(const s_network_storage_cache_key *cache_key);
+    void add_untracked_entry(const s_network_storage_cache_key *cache_key, const s_network_http_request_hash *hash, long untracked_lifetime_seconds);
     __forceinline bool slot_valid(long entry_index) {
         return m_untracked_entries[entry_index].state == _entry_state_untracked_success
             || m_untracked_entries[entry_index].state == _entry_state_untracked_file_not_found;
@@ -44,6 +44,6 @@ public:
 };
 
 extern "C" bool network_storage_manifest_get_hash(c_network_storage_manifest *manifest,
-    const s_network_storage_cache_key *key, s_network_http_request_hash *hash);
+    const s_network_storage_cache_key *cache_key, s_network_http_request_hash *hash);
 
 #endif // NETWORKING_LOGIC_STORAGE_NETWORK_STORAGE_MANIFEST_H

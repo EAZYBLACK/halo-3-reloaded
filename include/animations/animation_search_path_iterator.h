@@ -19,11 +19,11 @@ struct real_matrix4x3;
 
 class c_model_animation_graph {
 public:
-  const c_model_animation *get_animation(c_animation_id reference) const;
+  const c_model_animation *get_animation(c_animation_id animation_id) const;
   // match: 0x130578: noalias keeps default_transition in r15 for a direct epilogue store; without it the value is reloaded from the stack (gprlr_16)
-  __declspec(noalias) c_animation_id find_transition(long mode, long weapon_class, long weapon_type, long state, char direction, char region,
-      long destination_mode, long destination_state, char destination_direction, char destination_region, char type) const;
-  void get_graph_and_animation(c_animation_id reference, const c_model_animation_graph **out_definition, const c_model_animation **out_part) const;
+  __declspec(noalias) c_animation_id find_transition(long mode_name, long weapon_class_name, long weapon_name, long action_name, char src_index_a, char src_index_b,
+      long dest_mode, long dest_action, char dest_index_a, char dest_index_b, char transition_type) const;
+  void get_graph_and_animation(c_animation_id animation_id, const c_model_animation_graph **graph_out, const c_model_animation **animation_out) const;
   static __forceinline void get_animation_root_orientation(
       long graph_index, c_animation_id animation_id, float animation_time, const render_model_definition *render_model,
       real_orientation *orientation);
@@ -40,18 +40,18 @@ public:
   const c_weapon_class *find_weapon_class(long mode, long weapon_class) const;
   bool find_next_mode_ik_point(ik_point_iterator *iterator) const;
   bool find_next_weapon_ik_point(ik_point_iterator *iterator) const;
-  bool animation_contains_movement_data(c_animation_id reference) const;
-  __forceinline const c_model_animation_tag_resource_member *get_resource_group_member(c_animation_id reference) const;
-  e_foot_tracking_state find_foot_tracking_default_state(long member_index, long mode_name) const;
+  bool animation_contains_movement_data(c_animation_id animation_id) const;
+  __forceinline const c_model_animation_tag_resource_member *get_resource_group_member(c_animation_id animation_id) const;
+  e_foot_tracking_state find_foot_tracking_default_state(long foot_index, long mode_name) const;
   // match: 0x2a1548: without noalias the two find_animation results in reset_facial_animation_channels spill at 84/88 instead of 80/84
   __declspec(noalias) c_animation_id find_animation(long name) const;
-  c_animation_id find_action(long mode, long weapon_class, long weapon_type, long action, long *out_mode, long *out_class, long *out_type) const;
-  c_animation_id find_overlay(long mode, long weapon_class, long weapon_type, long overlay, long *out_mode, long *out_class, long *out_type) const;
-  c_animation_id find_damage_animation(long mode, long weapon_class, long weapon_type, long damage, long direction, long region,
-      long *out_mode, long *out_class, long *out_type) const;
-  const animation_aiming_screen_bounds *get_blend_screen_bounds(c_animation_id reference) const;
-  bool get_animation_data(c_animation_id reference, c_animation_data *out_data) const;
-  bool get_local_animation_data(const c_model_animation *animation, c_animation_data *out_data) const;
+  c_animation_id find_action(long mode_name, long weapon_class_name, long weapon_name, long action_name, long *actual_mode_name, long *actual_weapon_class_name, long *actual_weapon_type_name) const;
+  c_animation_id find_overlay(long mode_name, long weapon_class_name, long weapon_name, long overlay_name, long *actual_mode_name, long *actual_weapon_class_name, long *actual_weapon_type_name) const;
+  c_animation_id find_damage_animation(long mode_name, long weapon_class_name, long weapon_name, long damage_name, long direction, long region,
+      long *actual_mode_name, long *actual_weapon_class_name, long *actual_weapon_type_name) const;
+  const animation_aiming_screen_bounds *get_blend_screen_bounds(c_animation_id animation_id) const;
+  bool get_animation_data(c_animation_id animation_id, c_animation_data *animation_data) const;
+  bool get_local_animation_data(const c_model_animation *animation, c_animation_data *animation_data) const;
   // match: 0x312760: __restrict on matrices keeps the shipped PIAU mangling; plain pointers emit PAU and miss the @address name
   void node_matrices_from_orientations_with_gun_hand_swap(real_matrix4x3 *__restrict matrices,
       // match: 0x312760: __restrict on orientations/base keeps the shipped PIBU mangling; plain pointers emit PBU and miss the @address name
@@ -66,10 +66,10 @@ private:
 public:
   __forceinline const animation_graph_node *get_node(long node_index) const;
   __forceinline short get_node_count() const { return (short)m_node_list.count; }
-  __forceinline void node_matrices_from_orientations(real_matrix4x3 *matrices,
-      const real_orientation *orientations, const real_matrix4x3 *base_matrices) const
+  __forceinline void node_matrices_from_orientations(real_matrix4x3 *out_node_matrices,
+      const real_orientation *node_orientations, const real_matrix4x3 *root_matrix) const
   {
-    internal_node_matrices_from_orientations(0, m_node_list.count, matrices, orientations, base_matrices);
+    internal_node_matrices_from_orientations(0, m_node_list.count, out_node_matrices, node_orientations, root_matrix);
   }
   // definitions:
   s_tag_reference m_parent_tag_reference;

@@ -50,24 +50,24 @@ s_file_reference *file_reference_set_name(s_file_reference *reference, const cha
     return reference;
 }
 
-char *file_reference_get_name(const s_file_reference *reference, unsigned long parts, char *buffer, long size)
+char *file_reference_get_name(const s_file_reference *reference, unsigned long parts, char *out_name, long name_length)
 {
     struct { char *root; char *drive; char *extension; char *directory; } p;
     char path[256] = {0};
     file_location_get_full_path(reference->location, reference->path, path, 256);
     file_path_split(path, &p.drive, &p.directory, &p.root, &p.extension, reference->flags & 1);
-    buffer[0] = 0;
+    out_name[0] = 0;
     if (parts & 1)
-        file_path_add_name(buffer, 256, p.drive);
+        file_path_add_name(out_name, 256, p.drive);
     if (parts & 2)
-        file_path_add_name(buffer, 256, p.directory);
+        file_path_add_name(out_name, 256, p.directory);
     if (parts & 4)
-        file_path_add_name(buffer, 256, p.root);
+        file_path_add_name(out_name, 256, p.root);
     if ((parts & 8) && *p.extension) {
-        int length = strlen(buffer);
+        int length = strlen(out_name);
         char *extension = p.extension;
-        char *end = buffer + length;
-        if (end != buffer) {
+        char *end = out_name + length;
+        if (end != out_name) {
             *end++ = '.';
             *end = 0;
             length++;
@@ -76,7 +76,7 @@ char *file_reference_get_name(const s_file_reference *reference, unsigned long p
         strncpy(end, extension, remaining);
         end[remaining - 1] = 0;
     }
-    return buffer;
+    return out_name;
 }
 
 bool file_create_parent_directories_if_not_present(const s_file_reference *reference)

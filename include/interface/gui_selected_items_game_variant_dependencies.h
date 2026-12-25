@@ -14,13 +14,13 @@ class c_synchronized_long;
 // Typed external dependencies of gui_selected_items_game_variant.cpp.
 extern "C" {
 void gui_game_variant_subitem_selectable_item_datasource_update_content_enumeration(c_gui_game_variant_subitem_selectable_item_datasource *self);
-void *build_default_game_variant(c_game_variant *variant, long engine_type);
-bool ui_saved_game_item_metadata_get_metadata_text(const void *metadata, long string_id, c_static_wchar_string<1024> *string);
+void *build_default_game_variant(c_game_variant *variant, long game_engine_type);
+bool ui_saved_game_item_metadata_get_metadata_text(const void *metadata, long line_name, c_static_wchar_string<1024> *text);
 long content_catalogue_content_item_try_and_get_from_file_reference(const c_content_catalogue *catalogue, const s_file_reference *file);
-long saved_game_files_read(long catalogue_index, long content_item_index, void *buffer, unsigned long size, c_synchronized_long *completion,
+long saved_game_files_read(long controller_index, long content_item_index, void *buffer, unsigned long buffer_size, c_synchronized_long *success,
     c_synchronized_long *done);
-void saved_game_item_metadata_initialize(s_saved_game_item_metadata *metadata, long index, int file_type, const wchar_t *name,
-    const wchar_t *description, unsigned __int64 identifier, unsigned __int64 size_in_bytes);
+void saved_game_item_metadata_initialize(s_saved_game_item_metadata *metadata, long controller_index, int file_type, const wchar_t *in_name,
+    const wchar_t *in_description, unsigned __int64 unique_id, unsigned __int64 size_in_bytes);
 bool internal_async_yield_until_done(
     c_synchronized_long *done, bool (*yield_function)(c_synchronized_long *), bool idle, bool with_idle, long file, long line);
 }

@@ -8,6 +8,6 @@ enum e_game_engine_globals_message_type
     k_fade_to_black_cache_latch = 0,
 };
 
-void post_game_engine_globals_message(e_game_engine_globals_message_type type, char bit, short value);
+void post_game_engine_globals_message(e_game_engine_globals_message_type message_type, char user_index, short message_parameter);
 
 #endif // GAME_GAME_ENGINE_GLOBALS_MESSAGES_H

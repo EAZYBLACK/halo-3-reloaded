@@ -81,7 +81,7 @@ struct s_start_menu_game_campaign_marketplace_binding
 // @address 0x3c8520 ?user_interface_networking_get_closed@@YA_NXZ
 
 // @address 0x49bcc8 parse_xml_ui_screen_party_privacy
-bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long capacity)
+bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long buffer_length)
 {
     bool copied;
     int max_players;
@@ -112,7 +112,7 @@ bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long capa
             }
         }
         if (static_cast<c_gui_screen_widget *>(context)->get_string_by_string_id(string_id, &buffer)) {
-            copy_length = (unsigned int)capacity;
+            copy_length = (unsigned int)buffer_length;
             if (copy_length > 0x400) copy_length = 0x400;
             ustrnzcpy(output, buffer.get_string(), copy_length);
             copied = true;
@@ -122,21 +122,21 @@ bool parse_xml_ui_screen_party_privacy(void *context, wchar_t *output, long capa
 }
 
 // @address 0x4c2128 ?parse_xml_primary_mission_objectives@@YA_NPAXPA_WJ@Z
-bool parse_xml_primary_mission_objectives(void *context, wchar_t *output, long capacity)
+bool parse_xml_primary_mission_objectives(void *context, wchar_t *buffer, long buffer_length)
 {
     c_static_wchar_string<256> text;
     user_interface_build_primary_objectives_text(&text);
-    ustrnzcpy(output, text.get_string(), capacity);
-    return *output != 0;
+    ustrnzcpy(buffer, text.get_string(), buffer_length);
+    return *buffer != 0;
 }
 
 // @address 0x4c2190 ?parse_xml_secondary_mission_objectives@@YA_NPAXPA_WJ@Z
-bool parse_xml_secondary_mission_objectives(void *context, wchar_t *output, long capacity)
+bool parse_xml_secondary_mission_objectives(void *context, wchar_t *buffer, long buffer_length)
 {
     c_static_wchar_string<256> text;
     user_interface_build_secondary_objectives_text(&text);
-    ustrnzcpy(output, text.get_string(), capacity);
-    return *output != 0;
+    ustrnzcpy(buffer, text.get_string(), buffer_length);
+    return *buffer != 0;
 }
 
 // @address 0x5026a8 ?close_start_menu@c_start_menu_pane_screen_widget@@QAAXXZ
@@ -253,16 +253,16 @@ void c_start_menu_game_campaign::update(unsigned long current_milliseconds)
 // @address 0x294128 ?content_catalogue_display_device_selection_guide_interface@@YAXW4e_controller_index@@@Z
 
 // @address 0x4c1c58 ?handle_dialog_result@c_start_menu_game_campaign@@UAA_NPBVc_dialog_result_message@@@Z
-bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_message *message)
+bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
-    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, message);
+    bool handled = c_start_menu_game_multiplayer::handle_leave_game_response(this, dialog_result_message);
     if (!handled)
     {
-        switch (message->get_dialog_name())
+        switch (dialog_result_message->get_dialog_name())
         {
         case _start_menu_string_in_campaign_save_and_quit:
         case _start_menu_string_in_coop_end_game:
-            if (message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == 0)
             {
                 c_window_manager *manager = &g_window_manager;
                 manager->m_fade_in = 1;
@@ -272,7 +272,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             handled = true;
             break;
         case _start_menu_string_in_campaign_revert_to_last_save:
-            if (message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == 0)
             {
                 ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_main_revert_map);
                 close_start_menu();
@@ -280,7 +280,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
             handled = true;
             break;
         case _start_menu_string_in_campaign_restart_level:
-            if (message->get_dialog_result() == 0)
+            if (dialog_result_message->get_dialog_result() == 0)
             {
                 ::simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_type_reset_map);
                 close_start_menu();
@@ -290,7 +290,7 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
         case _start_menu_string_lobby_privacy:
         {
             long advertisement = user_interface_networking_get_session_advertisement();
-            switch ((unsigned long)message->get_dialog_result())
+            switch ((unsigned long)dialog_result_message->get_dialog_result())
             {
             case 0: advertisement = 0; break;
             case 1: advertisement = 1; break;
@@ -307,10 +307,10 @@ bool c_start_menu_game_campaign::handle_dialog_result(const c_dialog_result_mess
     if (!handled)
     {
         handled = false;
-        if (message->get_dialog_name() == _start_menu_string_device_selection)
+        if (dialog_result_message->get_dialog_name() == _start_menu_string_device_selection)
         {
-            if (message->get_dialog_result() == 0)
-                content_catalogue_display_device_selection_guide_interface(message->get_controller());
+            if (dialog_result_message->get_dialog_result() == 0)
+                content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             handled = true;
         }
     }
@@ -398,13 +398,13 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
 
 // @address 0x4c1e38 ?handle_list_item_chosen@c_start_menu_game_campaign@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_start_menu_game_campaign::handle_list_item_chosen(const c_controller_input_message *message,
-    long list, c_gui_list_item_widget *item, c_gui_data *data)
+    long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list == _start_menu_string_start_menu_items)
+    if (list_name == _start_menu_string_start_menu_items)
     {
         long choice = -1;
-        if (data->get_string_id_value(item->get_element_handle(), _start_menu_string_name, &choice))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice))
         {
 #if !defined(_XBOX) || defined(__clang__)
             // Going back is the host's to do in a predicted campaign game (networking/campaign_netcode_setting.h).
@@ -485,7 +485,7 @@ bool c_start_menu_game_campaign::handle_list_item_chosen(const c_controller_inpu
         }
     }
     if (!handled)
-        handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list, item, data);
+        handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 

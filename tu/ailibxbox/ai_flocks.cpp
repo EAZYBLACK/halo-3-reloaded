@@ -137,44 +137,44 @@ static __forceinline float flock_cosine(float angle)
   return (float)cos((double)angle);
 }
 // @address 0xe34b0 ?perlin_state_update@@YAXPAUs_perlin_state@@MMM_NPATreal_point3d@@@Z
-void perlin_state_update(s_perlin_state *state, float magnitude, float minimum_period, float maximum_period, bool planar, real_point3d *offset)
+void perlin_state_update(s_perlin_state *perlin, float offset_scale, float offset_period_min, float offset_period_max, bool ground_based, real_point3d *offset_ref)
 {
-  ++state->random_offset_ticks;
-  if (state->random_offset_ticks > state->random_offset_total_ticks) {
-    state->previous_random_offset = state->random_offset;
-    state->random_offset.x = _real_random_range(tls_random_seed(), -magnitude, magnitude);
-    state->random_offset.y = _real_random_range(tls_random_seed(), -magnitude, magnitude);
-    if (planar)
-      state->random_offset.z = 0.0f;
+  ++perlin->random_offset_ticks;
+  if (perlin->random_offset_ticks > perlin->random_offset_total_ticks) {
+    perlin->previous_random_offset = perlin->random_offset;
+    perlin->random_offset.x = _real_random_range(tls_random_seed(), -offset_scale, offset_scale);
+    perlin->random_offset.y = _real_random_range(tls_random_seed(), -offset_scale, offset_scale);
+    if (ground_based)
+      perlin->random_offset.z = 0.0f;
     else
-      state->random_offset.z = _real_random_range(tls_random_seed(), -magnitude, magnitude);
-    float period = _real_random_range(tls_random_seed(), minimum_period, maximum_period);
-    state->random_offset_total_ticks = (short)ai_flocks_max(1L, ai_flocks_seconds_to_ticks_round(period));
-    state->random_offset_ticks = 0;
+      perlin->random_offset.z = _real_random_range(tls_random_seed(), -offset_scale, offset_scale);
+    float period = _real_random_range(tls_random_seed(), offset_period_min, offset_period_max);
+    perlin->random_offset_total_ticks = (short)ai_flocks_max(1L, ai_flocks_seconds_to_ticks_round(period));
+    perlin->random_offset_ticks = 0;
   }
   float blend;
-  if (state->random_offset_total_ticks > 0) {
-    blend = flock_cosine(3.1415927f * ((float)state->random_offset_ticks / (float)state->random_offset_total_ticks));
+  if (perlin->random_offset_total_ticks > 0) {
+    blend = flock_cosine(3.1415927f * ((float)perlin->random_offset_ticks / (float)perlin->random_offset_total_ticks));
     blend *= 0.5f;
     blend += 0.5f;
   } else
     blend = 0.0f;
-  float delta_x = state->random_offset.x - state->previous_random_offset.x;
-  float delta_y = state->random_offset.y - state->previous_random_offset.y;
-  offset->x = state->previous_random_offset.x + delta_x * (1.0f - blend);
-  offset->y = state->previous_random_offset.y + delta_y * (1.0f - blend);
-  if (planar)
-    offset->z = 0.0f;
+  float delta_x = perlin->random_offset.x - perlin->previous_random_offset.x;
+  float delta_y = perlin->random_offset.y - perlin->previous_random_offset.y;
+  offset_ref->x = perlin->previous_random_offset.x + delta_x * (1.0f - blend);
+  offset_ref->y = perlin->previous_random_offset.y + delta_y * (1.0f - blend);
+  if (ground_based)
+    offset_ref->z = 0.0f;
   else {
-    float delta_z = state->random_offset.z - state->previous_random_offset.z;
-    offset->z = state->previous_random_offset.z + delta_z * (1.0f - blend);
+    float delta_z = perlin->random_offset.z - perlin->previous_random_offset.z;
+    offset_ref->z = perlin->previous_random_offset.z + delta_z * (1.0f - blend);
   }
 }
 
 // @address 0x575950 ?flock_remove_creature@@YA_NJJ@Z
-bool flock_remove_creature(long owner_index, long object_index)
+bool flock_remove_creature(long flock_index, long creature_index)
 {
-  flock_datum *owner = datum_get<flock_datum>(g_flocks_data, owner_index);
+  flock_datum *owner = datum_get<flock_datum>(g_flocks_data, flock_index);
   long *reference = &owner->first_boid_index;
   bool removed = false;
   while (*reference != -1) {
@@ -185,7 +185,7 @@ bool flock_remove_creature(long owner_index, long object_index)
       link = (boid_state *)((char *)object + object->creature.ai_state_storage.offset);
     else
       link = 0;
-    if (current_index == object_index) {
+    if (current_index == creature_index) {
       *reference = link->next_boid_index;
       link->flock_index = -1;
       owner->boid_count--;
@@ -198,9 +198,9 @@ bool flock_remove_creature(long owner_index, long object_index)
 }
 
 // @address 0x575ba0 ?flock_update_bounding_box@@YAXJ@Z
-void flock_update_bounding_box(long index)
+void flock_update_bounding_box(long flock_index)
 {
-  flock_datum *f = datum_get<flock_datum>(g_flocks_data, index);
+  flock_datum *f = datum_get<flock_datum>(g_flocks_data, flock_index);
   real_rectangle3d bounds = {FLT_MAX, -FLT_MAX, FLT_MAX, -FLT_MAX, FLT_MAX, -FLT_MAX};
   flock_boid_iterator it;
   it.boid_index = -1;
@@ -256,11 +256,11 @@ static __forceinline void ai_flocks_data_make_invalid(s_data_array *data)
 
 
 // @address 0xe3140 flocks_dispose_from_old_structure_bsp
-extern "C" void flocks_dispose_from_old_structure_bsp(long flock_index)
+extern "C" void flocks_dispose_from_old_structure_bsp(long deactivating_structure_bsp_mask)
 {
   flock_boid_iterator boids;
   boids.boid_index = -1;
-  boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
+  boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, deactivating_structure_bsp_mask)->first_boid_index;
   creature_datum *creature;
   while ((creature = flock_boid_iterator_advance(&boids)) != 0) {
     boid_state *link = flock_boid_link_block(creature);
@@ -268,7 +268,7 @@ extern "C" void flocks_dispose_from_old_structure_bsp(long flock_index)
       link->flock_index = -1;
     object_delete(boids.boid_index);
   }
-  ::datum_delete(g_flocks_data, flock_index);
+  ::datum_delete(g_flocks_data, deactivating_structure_bsp_mask);
 }
 
 // @address 0xe3200 flocks_dispose_from_bsp_mask
@@ -324,7 +324,7 @@ static __forceinline float ai_flocks_axis_distance(float value, const float *bou
 }
 
 // @address 0xe2fe8 ?flocks_handle_weapon_detonation@@YAXPATreal_point3d@@@Z
-void flocks_handle_weapon_detonation(real_point3d *point)
+void flocks_handle_weapon_detonation(real_point3d *position)
 {
   flock_iterator iterator;
   flock_iterator_new(&iterator);
@@ -335,9 +335,9 @@ void flocks_handle_weapon_detonation(real_point3d *point)
       float tag_radius = ((flock_definition *)tag_get(NONE, flock->definition_index))->danger_radius;
       if (tag_radius > 0.0f)
         danger_radius = tag_radius;
-      if (flock_volume_test_point(iterator.index, point, danger_radius + 1.0f)) {
+      if (flock_volume_test_point(iterator.index, position, danger_radius + 1.0f)) {
         flock->danger_ticks = (short)ai_flocks_seconds_to_ticks_round(3.0f);
-        flock->danger_point = *point;
+        flock->danger_point = *position;
         flock->danger_scale = 2.0f;
       }
     }
@@ -450,7 +450,7 @@ namespace {
 }
 
 // @address 0x577e00 ?flock_volume_test_point@@YA_NJPATreal_point3d@@M@Z
-bool flock_volume_test_point(long flock_index, real_point3d *point, float radius)
+bool flock_volume_test_point(long flock_index, real_point3d *position, float radius)
 {
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
   scenario *scenario = global_scenario;
@@ -461,7 +461,7 @@ bool flock_volume_test_point(long flock_index, real_point3d *point, float radius
       trigger_volume_get_matrix(&((scenario_trigger_volume *)scenario->trigger_volumes.address)[definition->bounding_volume_index], &matrix)) {
     const real_point3d *extents = &((scenario_trigger_volume *)scenario->trigger_volumes.address)[definition->bounding_volume_index].extents;
     real_vector3d offset;
-    vector_from_points3d(&matrix.position, point, &offset);
+    vector_from_points3d(&matrix.position, position, &offset);
     result = true;
     for (short axis = 0; axis < 3; ++axis) {
       float distance = dot_product3d(&matrix.rotation.basis[axis], &offset);
@@ -475,7 +475,7 @@ bool flock_volume_test_point(long flock_index, real_point3d *point, float radius
 }
 
 // @address 0x577f50 ?flock_get_by_name@@YAJJ@Z
-long flock_get_by_name(long name)
+long flock_get_by_name(long flock_name)
 {
   scenario *scenario = (struct scenario *)global_scenario;
   long result = -1;
@@ -485,7 +485,7 @@ long flock_get_by_name(long name)
   while ((flock = flock_iterator_next(&iterator)) != 0) {
     if (flock->instance_index >= 0 && flock->instance_index < scenario->ai_flock_instances.count) {
       s_flock_instance *definition = &((s_flock_instance *)scenario->ai_flock_instances.address)[flock->instance_index];
-      if (definition->name == name) {
+      if (definition->name == flock_name) {
         result = iterator.index;
         break;
       }
@@ -496,14 +496,14 @@ long flock_get_by_name(long name)
 
 // @address 0xd1338 ?game_test_cluster_activation@@YA_NPBUs_cluster_reference@@@Z
 // @address 0x575a00 ?flock_update_activation_status@@YA_NJ@Z
-bool flock_update_activation_status(long index)
+bool flock_update_activation_status(long flock_index)
 {
-  flock_datum *f = datum_get<flock_datum>(g_flocks_data, index);
+  flock_datum *f = datum_get<flock_datum>(g_flocks_data, flock_index);
   scenario *s = (scenario *)global_scenario;
   bool result = false;
   flock_boid_iterator it;
   it.boid_index = -1;
-  it.next_boid_index = datum_get<flock_datum>(g_flocks_data, index)->first_boid_index;
+  it.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
   creature_datum *boid;
   while ((boid = flock_boid_iterator_advance(&it)) != 0) {
     object_header_datum *h = object_header_get(it.boid_index);
@@ -585,10 +585,10 @@ static __forceinline short ai_flocks_short_random_range(short minimum, short max
 }
 
 // @address 0x574e50 ?boid_state_initialize@@YAXJPAUboid_state@@FM@Z
-void boid_state_initialize(long flock_index, boid_state *state, short p2, float p3)
+void boid_state_initialize(long flock_index, boid_state *state, short source_index, float scale)
 {
-  state->source_index = p2;
-  state->scale = p3;
+  state->source_index = source_index;
+  state->scale = scale;
   const real_point3d *zero = &k_real_math_origin3d;
   state->flock_index = -1;
   state->sink_index = -1;
@@ -619,17 +619,17 @@ void boid_state_initialize(long flock_index, boid_state *state, short p2, float 
 // The guard goto keeps the inner source-count check before accumulating weights.
 // The weighted-pick goto keeps the 1 used by (1 << i) hoisted above the flag dispatch.
 // @address 0x5750e8 flock_choose_source
-extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
+extern "C" short flock_choose_source(flock_datum *flock, s_flock_instance *flock_instance)
 {
   short result = -1;
-  long count = b->source_count;
+  long count = flock_instance->source_count;
   if (0 >= count) goto return_result;
-  if ((short)a->active_sources > 0) {
-    if (((unsigned short)b->flags & (1 << 4)) != 0) {
+  if ((short)flock->active_sources > 0) {
+    if (((unsigned short)flock_instance->flags & (1 << 4)) != 0) {
       for (short round = 0; round < 2; round = (short)(round + 1)) {
         short fresh = 0;
-        for (short i = 0; i < b->source_count; i = (short)(i + 1)) {
-          if (((1 << i) & a->active_sources) != 0 && (a->used_sources & (1 << i)) == 0)
+        for (short i = 0; i < flock_instance->source_count; i = (short)(i + 1)) {
+          if (((1 << i) & flock->active_sources) != 0 && (flock->used_sources & (1 << i)) == 0)
             fresh = (short)(fresh + 1);
         }
         if (fresh > 0) {
@@ -637,8 +637,8 @@ extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
           random_seed_next(seed);
           short pick = (unsigned short)(((unsigned)(*seed >> 16) * fresh) >> 16);
           short seen = 0;
-          for (short i = 0; i < b->source_count; i = (short)(i + 1)) {
-            if (((1 << i) & a->active_sources) != 0 && (a->used_sources & (1 << i)) == 0) {
+          for (short i = 0; i < flock_instance->source_count; i = (short)(i + 1)) {
+            if (((1 << i) & flock->active_sources) != 0 && (flock->used_sources & (1 << i)) == 0) {
               if (pick == seen) {
                 result = i;
                 break;
@@ -649,21 +649,21 @@ extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
         }
         if (result != -1)
           break;
-        a->used_sources = 0;
+        flock->used_sources = 0;
       }
     } else {
       short distinct = 0;
       float zero = k_real_zero_storage;
       float sum = zero;
-      if (b->source_count > 0) {
+      if (flock_instance->source_count > 0) {
         short i = 0;
         do {
-          if (((1 << i) & a->active_sources) != 0) {
+          if (((1 << i) & flock->active_sources) != 0) {
             distinct = (short)(distinct + 1);
-            sum = b->sources[i].weight + sum;
+            sum = flock_instance->sources[i].weight + sum;
           }
           i = (short)(i + 1);
-        } while (i < b->source_count);
+        } while (i < flock_instance->source_count);
         if (!(sum <= zero)) {
           unsigned long *seed = tls_random_seed();
           random_seed_next(seed);
@@ -671,9 +671,9 @@ extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
           float fraction = worked * 1.5259022e-05f;
           float pick = fraction * sum;
           float acc = zero;
-          for (short i = 0; i < b->source_count; i = (short)(i + 1)) {
-            if (((1 << i) & a->active_sources) != 0) {
-              acc = b->sources[i].weight + acc;
+          for (short i = 0; i < flock_instance->source_count; i = (short)(i + 1)) {
+            if (((1 << i) & flock->active_sources) != 0) {
+              acc = flock_instance->sources[i].weight + acc;
               if (pick <= acc) {
                 result = i;
                 break;
@@ -688,8 +688,8 @@ extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
         random_seed_next(seed);
         short pick = (unsigned short)(((unsigned)(*seed >> 16) * distinct) >> 16);
         short seen = 0;
-        for (short i = 0; i < b->source_count; i = (short)(i + 1)) {
-          if (((1 << i) & a->active_sources) != 0) {
+        for (short i = 0; i < flock_instance->source_count; i = (short)(i + 1)) {
+          if (((1 << i) & flock->active_sources) != 0) {
             if (pick == seen) {
               result = i;
               break;
@@ -707,23 +707,23 @@ return_result:
 
 
 // @address 0x576330 flock_set_spewing
-extern "C" void flock_set_spewing(flock_datum *flock, const s_flock_instance *instance, bool active)
+extern "C" void flock_set_spewing(flock_datum *flock, const s_flock_instance *flock_instance, bool spew)
 {
-  if (active) {
-    if (instance->flags & (1 << 4))
+  if (spew) {
+    if (flock_instance->flags & (1 << 4))
       flock->spew_source_index = -1;
     else
-      flock->spew_source_index = flock_choose_source((flock_datum *)flock, (s_flock_instance *)instance);
+      flock->spew_source_index = flock_choose_source((flock_datum *)flock, (s_flock_instance *)flock_instance);
     flock->spew_threshold = -1;
-    flock->spewing = active;
+    flock->spewing = spew;
   } else {
-    const short &minimum = instance->boid_count_min;
+    const short &minimum = flock_instance->boid_count_min;
     if (minimum > 0)
       flock->spew_threshold = ai_flocks_short_random_range(minimum,
-          (short)((instance->boid_count_max + minimum) / 2));
+          (short)((flock_instance->boid_count_max + minimum) / 2));
     else
       flock->spew_threshold = 0;
-    flock->spewing = active;
+    flock->spewing = spew;
     flock->spew_source_index = -1;
   }
 }
@@ -827,16 +827,16 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
 }
 
 // @address 0x576420 ?flock_update@@YAXJ@Z
-void flock_update(long index)
+void flock_update(long flock_index)
 {
-    flock_datum *flock = datum_get<flock_datum>(g_flocks_data, index);
+    flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
     scenario *s = global_scenario;
     short definition = flock->instance_index;
     if (definition < 0 || definition >= s->ai_flock_instances.count)
         return;
     s_flock_instance *instance = &((s_flock_instance *)s->ai_flock_instances.address)[definition];
     if (((1 << instance->bsp_index) & (short)g_active_structure_bsp_mask) != 0) {
-    if (flock_update_activation_status(index)) {
+    if (flock_update_activation_status(flock_index)) {
         if (flock->boid_creation_delay_ticks > 0)
             flock->boid_creation_delay_ticks--;
         if ((short)flock->active_sources > 0 && flock->boid_creation_delay_ticks <= 0 && flock->emitting) {
@@ -846,7 +846,7 @@ void flock_update(long index)
             } else if (flock->spewing) {
                 flock_set_spewing((flock_datum *)flock, (const s_flock_instance *)instance, false);
             }
-            if (flock->spewing && flock_create_creature(index, flock->spew_source_index) != -1) {
+            if (flock->spewing && flock_create_creature(flock_index, flock->spew_source_index) != -1) {
                 float minimum_period = 1.0f;
                 float maximum_period = 1.0f;
                 if (instance->production_frequency_min > 0.0f)
@@ -866,12 +866,12 @@ void flock_update(long index)
     }
     if (flock->boid_count <= 0)
         return;
-    flock_update_bounding_box(index);
-    flock_update_danger(index);
-    flock_update_targets(index);
+    flock_update_bounding_box(flock_index);
+    flock_update_danger(flock_index);
+    flock_update_targets(flock_index);
     flock_boid_iterator iterator;
     iterator.boid_index = -1;
-    iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, index)->first_boid_index;
+    iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
     creature_datum *creature = flock_boid_iterator_next(&iterator);
     if (creature == 0)
         return;
@@ -882,7 +882,7 @@ void flock_update(long index)
                 if (link->erase) {
                     object_delete(iterator.boid_index);
                 } else if (link->active) {
-                    boid_update(index, iterator.boid_index);
+                    boid_update(flock_index, iterator.boid_index);
                     link->inactive_ticks = 0;
                 } else {
                     short count = (short)(link->inactive_ticks + 1);
@@ -918,9 +918,9 @@ static __forceinline long ai_flocks_record_new(short scenario_index,long definit
  return i;
 }
 // @address 0x574f70 flock_place
-bool flock_place(long scenario_index) {
+bool flock_place(long flock_instance_index) {
  scenario *s=global_scenario;
- s_flock_instance *instance=(s_flock_instance *)tag_block_get_element_with_size(&s->ai_flock_instances,scenario_index, sizeof(s_flock_instance));
+ s_flock_instance *instance=(s_flock_instance *)tag_block_get_element_with_size(&s->ai_flock_instances,flock_instance_index, sizeof(s_flock_instance));
  bool result=false;
  if(instance->creature_index>=0 && instance->creature_index<s->creature_palette.count) {
   scenario_object_palette_entry *creature=(scenario_object_palette_entry *)tag_block_get_element_with_size(
@@ -929,7 +929,7 @@ bool flock_place(long scenario_index) {
    if(instance->flock_palette_index>=0 && instance->flock_palette_index<s->ai_flock_palette.count) {
     s_tag_reference *definition=(s_tag_reference *)tag_block_get_element_with_size(&s->ai_flock_palette,instance->flock_palette_index,sizeof(s_tag_reference));
     if(definition->index!=-1) {
-     long i=ai_flocks_record_new((short)scenario_index,definition->index);
+     long i=ai_flocks_record_new((short)flock_instance_index,definition->index);
      if(i!=-1) {
       if(instance->flags&4) { flock_datum *f=datum_get<flock_datum>(g_flocks_data,i); f->emitting=false; }
       result=true;
@@ -1000,53 +1000,53 @@ static __forceinline real_vector3d *ai_flocks_vector_from_line3d(const real_vect
 }
 // @address 0xe3768 ?boundary_force_bounding_volume@@YAXPAUs_flock_instance@@PATreal_point3d@@PAMPATreal_vector3d@@_NPA_N@Z
 // match: 0xe3768: strength restrict keeps the 1.0f load and fmr fr31 below the flags test
-void boundary_force_bounding_volume(s_flock_instance *instance, real_point3d * point, float *__restrict strength,
+void boundary_force_bounding_volume(s_flock_instance *flock_instance, real_point3d * position, float *__restrict environment_total_ref,
     // match: 0xe3768: moved restrict keeps the flags halfword load below the pool loads and zero-vector load in r11
-    real_vector3d *force, bool horizontal_only, bool *__restrict moved)
+    real_vector3d *normal_ref, bool ground_based, bool *__restrict modified_position)
 {
   scenario *scenario = global_scenario;
   float range = 1.0f;
-  bool clamp = (instance->flags & 2) != 0;
-  *strength = 0.0f;
-  *moved = false;
-  *force = *global_zero_vector3d;
-  if (instance->ecology_margin > 0.0f)
-    range = instance->ecology_margin;
+  bool clamp = (flock_instance->flags & 2) != 0;
+  *environment_total_ref = 0.0f;
+  *modified_position = false;
+  *normal_ref = *global_zero_vector3d;
+  if (flock_instance->ecology_margin > 0.0f)
+    range = flock_instance->ecology_margin;
   real_matrix4x3 matrix;
-  if (instance->bounding_volume_index >= 0 && instance->bounding_volume_index < scenario->trigger_volumes.count &&
-      trigger_volume_get_matrix(&((scenario_trigger_volume *)scenario->trigger_volumes.address)[instance->bounding_volume_index], &matrix)) {
+  if (flock_instance->bounding_volume_index >= 0 && flock_instance->bounding_volume_index < scenario->trigger_volumes.count &&
+      trigger_volume_get_matrix(&((scenario_trigger_volume *)scenario->trigger_volumes.address)[flock_instance->bounding_volume_index], &matrix)) {
     real_vector3d offset;
-    vector_from_points3d(&matrix.position, point, &offset);
+    vector_from_points3d(&matrix.position, position, &offset);
     float maximum = 0.0f;
-    long axis_count = horizontal_only ? 2 : 3;
-    const real_point3d *extents = &((scenario_trigger_volume *)scenario->trigger_volumes.address)[instance->bounding_volume_index].extents;
+    long axis_count = ground_based ? 2 : 3;
+    const real_point3d *extents = &((scenario_trigger_volume *)scenario->trigger_volumes.address)[flock_instance->bounding_volume_index].extents;
     for (short axis = 0; axis < axis_count; ++axis) {
       float distance = dot_product3d(&offset, &matrix.rotation.basis[axis]);
       if (distance <= range) {
         float amount = range - distance;
         amount = PIN(amount, 0.0f, range);
         float weight = amount / range * ai_flocks_boundary_force_scale;
-        ai_flocks_vector_from_line3d(force, &matrix.rotation.basis[axis], weight, force);
+        ai_flocks_vector_from_line3d(normal_ref, &matrix.rotation.basis[axis], weight, normal_ref);
         if (weight > maximum)
           maximum = weight;
         if (clamp && distance < 0.0f) {
-          point_from_line3d(point, &matrix.rotation.basis[axis], -distance, point);
-          *moved = true;
+          point_from_line3d(position, &matrix.rotation.basis[axis], -distance, position);
+          *modified_position = true;
         }
       }
       if (distance >= extents->n[axis] - range) {
         float weight = (1.0f - PIN(extents->n[axis] - distance, 0.0f, range) / range) * ai_flocks_boundary_force_scale;
-        ai_flocks_vector_from_line3d(force, &matrix.rotation.basis[axis], -weight, force);
+        ai_flocks_vector_from_line3d(normal_ref, &matrix.rotation.basis[axis], -weight, normal_ref);
         if (weight > maximum)
           maximum = weight;
         if (clamp && distance > extents->n[axis]) {
-          point_from_line3d(point, &matrix.rotation.basis[axis], extents->n[axis] - distance, point);
-          *moved = true;
+          point_from_line3d(position, &matrix.rotation.basis[axis], extents->n[axis] - distance, position);
+          *modified_position = true;
         }
       }
     }
-    normalize3d(force);
-    *strength = maximum;
+    normalize3d(normal_ref);
+    *environment_total_ref = maximum;
   }
 }
 static __forceinline float ai_flocks_target_hysteresis_scale()
@@ -1062,10 +1062,10 @@ static const float k_flock_one = 1.0f;
 static const float k_flock_epsilon = 0.0001f;
 static __forceinline float ai_flocks_target_magnitude_yz_squared(const real_vector3d *v) { return v->k*v->k + v->j*v->j; }
 // @address 0x575eb0 boid_update_target
-extern "C" void boid_update_target(long flock_index, long object_index)
+extern "C" void boid_update_target(long flock_index, long creature_index)
 {
     flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
-    creature_datum *object = (creature_datum *)object_get_and_verify_type(object_index, NONE);
+    creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
     flock_definition *definition = (flock_definition *)tag_get(NONE, flock->definition_index);
     boid_state *link = object->creature.ai_state_type == 1 ? (boid_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
     scenario *scenario = global_scenario;
@@ -1073,8 +1073,8 @@ extern "C" void boid_update_target(long flock_index, long object_index)
     if (instance->enemy_flock == -1) return;
     real_point3d origin;
     real_vector3d forward;
-    object_get_origin(object_index, &origin);
-    object_get_orientation(object_index, &forward, 0);
+    object_get_origin(creature_index, &origin);
+    object_get_orientation(creature_index, &forward, 0);
     if (link->target_object_index != -1) {
         creature_datum *target = (creature_datum *)object_get_and_verify_type(link->target_object_index, NONE);
         bool dead = (target->object.damage_flags & 4) != 0;
@@ -1168,10 +1168,10 @@ static __forceinline float ai_flocks_boid_dot(const real_point3d *a, const real_
   return a->i * b->i + (a->k * b->k + a->j * b->j);
 }
 // @address 0x576b70 ?boid_update@@YAXJJ@Z
-void boid_update(long flock_index, long boid_index)
+void boid_update(long flock_index, long creature_index)
 {
   flock_datum *flock = datum_get<flock_datum>(g_flocks_data, flock_index);
-  creature_datum *object = (creature_datum *)object_get_and_verify_type(boid_index, NONE);
+  creature_datum *object = (creature_datum *)object_get_and_verify_type(creature_index, NONE);
   flock_definition *definition = (flock_definition *)tag_get(NONE, flock->definition_index);
   s_flock_instance *instance = (s_flock_instance *)&((s_flock_instance *)global_scenario->ai_flock_instances.address)[flock->instance_index];
   if (object->creature.ai_state_type != 1)
@@ -1187,7 +1187,7 @@ void boid_update(long flock_index, long boid_index)
   s_creature_control_data control;
   creature_control_clear(&control);
   real_point3d position;
-  object_get_origin(boid_index, &position);
+  object_get_origin(creature_index, &position);
   float perch_scale_a = instance->scale_to_zero_source_radius;
   float scale = 1.0f;
   float perch_scale_b = instance->scale_to_zero_sink_radius;
@@ -1227,7 +1227,7 @@ void boid_update(long flock_index, long boid_index)
   if (scale < 0.9999f) {
     if (scale <= 0.005f)
       scale = 0.005f;
-    object_set_scale(boid_index, state->scale * scale, 0.0f, false);
+    object_set_scale(creature_index, state->scale * scale, 0.0f, false);
   }
   float steering = definition->ave_throttle;
   float neighbor_radius = definition->neighborhood_radius;
@@ -1329,7 +1329,7 @@ void boid_update(long flock_index, long boid_index)
     ai_flocks_vector_from_line3d(&velocity, &direction, boundary_weight, &velocity);
     total_weight += boundary_weight;
     if (pushed)
-      object_set_position_direct(boid_index, &position, 0, 0, 0, false);
+      object_set_position_direct(creature_index, &position, 0, 0, 0, false);
     if (boundary_weight > 0.0f) {
       boid_state_clamp_perlin(state, &direction);
     } else if (!planar) {
@@ -1505,12 +1505,12 @@ void boid_update(long flock_index, long boid_index)
     moving = total_weight > maximum_speed;
   if (moving) {
     if (normalize3d(&velocity) == 0.0f)
-      object_get_orientation(boid_index, &velocity, 0);
+      object_get_orientation(creature_index, &velocity, 0);
     state->moving = 1;
     state->perched = 0;
   } else {
     throttle = *global_zero_vector3d;
-    object_get_orientation(boid_index, &velocity, 0);
+    object_get_orientation(creature_index, &velocity, 0);
     state->moving = 0;
     if (state->want_to_move_ticks > 0) {
       state->want_to_move_ticks--;
@@ -1529,8 +1529,8 @@ void boid_update(long flock_index, long boid_index)
   }
   ai_flocks_boid_set_control(state->perched, &throttle, &velocity, &control);
   generate_up_vector3d(&velocity, &control.up);
-  creature_set_actively_controlled(boid_index, true);
-  ((creature_datum *)object_get_and_verify_type(boid_index, NONE))->creature.control = control;
+  creature_set_actively_controlled(creature_index, true);
+  ((creature_datum *)object_get_and_verify_type(creature_index, NONE))->creature.control = control;
 }
 
 extern "C" {

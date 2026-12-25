@@ -44,11 +44,11 @@ struct s_networking_join_data;
 struct s_transport_secure_address;
 
 extern "C" unsigned char network_join_is_busy(void);
-extern "C" bool content_catalogue_enumeration_active_on_controllers(unsigned long *mask);
+extern "C" bool content_catalogue_enumeration_active_on_controllers(unsigned long *out_controller_mask);
 extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group, const c_network_session *s, long reason);
 void network_join_queue_update(void);
-extern "C" void network_join_calculate_full_queue_desirability(const c_network_session_membership *membership);
-void network_join_flush_our_join_from_join_queue(const s_transport_secure_address *our_address, unsigned __int64 our_join_nonce);
+extern "C" void network_join_calculate_full_queue_desirability(const c_network_session_membership *session_membership);
+void network_join_flush_our_join_from_join_queue(const s_transport_secure_address *host_we_are_joining, unsigned __int64 our_join_nonce);
 bool network_join_process_joins_from_queue();
 
 // Data defined in tu/networkinglibxbox/network_join.cpp that other units use.
@@ -57,15 +57,15 @@ extern s_networking_join_data g_network_join_data;
 struct s_transport_secure_identifier;
 struct s_transport_secure_key;
 
-unsigned char network_join_to_remote_squad(bool join_directly, bool join_to_public_slots, bool require_leader,
-    e_network_session_class session_class, const s_transport_secure_identifier *session_identifier,
-    const s_transport_secure_key *session_key, const s_transport_secure_address *session_address);
+unsigned char network_join_to_remote_squad(bool join_local_machine_only, bool join_to_public_slots, bool enforce_leader_restriction,
+    e_network_session_class session_class, const s_transport_secure_identifier *session_id,
+    const s_transport_secure_key *session_key, const s_transport_secure_address *remote_address);
 
 class c_network_session;
 struct transport_address;
 struct s_network_session_join_request;
 
-void network_join_add_join_to_queue(c_network_session *session, const transport_address *address, const s_network_session_join_request *request);
+void network_join_add_join_to_queue(c_network_session *session, const transport_address *incoming_address, const s_network_session_join_request *request);
 
 struct s_online_context;
 extern "C" const s_online_context g_group_creation_contexts[2];

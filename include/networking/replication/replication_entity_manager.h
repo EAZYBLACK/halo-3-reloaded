@@ -29,7 +29,7 @@ public:
     long m_entity_creation_start_position;
 private:
     long preallocate_entity();
-    long create_local_entity_internal(long entity_index);
+    long create_local_entity_internal(long absolute_index);
 public:
     __forceinline s_replication_entity_data *get_entity(long entity_index) { return &m_entity_data[entity_index & 1023]; }
     __forceinline c_simulation_entity_database *get_client() { return m_client; }

@@ -121,18 +121,18 @@ static __forceinline bool hs_library_external_trigger_volume_test_object(long vo
 }
 
 // 0x2ba1d8
-void hs_teleport_players_not_in_trigger_volume(short volume, short flag)
+void hs_teleport_players_not_in_trigger_volume(short trigger_volume_index, short flag_index)
 {
     for (long player_index = ::data_next_index(tls_player_data(), -1); player_index != -1;
          player_index = data_next_index_inline(tls_player_data(), player_index)) {
         player_datum *player = datum_get<player_datum>(tls_player_data(), player_index);
-        if (player->unit_index != -1 && !hs_library_external_trigger_volume_test_object(volume, player->unit_index))
-            hs_object_teleport(player->unit_index, flag);
+        if (player->unit_index != -1 && !hs_library_external_trigger_volume_test_object(trigger_volume_index, player->unit_index))
+            hs_object_teleport(player->unit_index, flag_index);
     }
 }
 
 // @address 0x2cfc08 hs_trigger_volume_test_objects
-extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index, int test_object_list, unsigned char require_all)
+extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index, int object_list_index, unsigned char require_all)
 {
     object_datum *object_data;
     unsigned char require_all_flag;
@@ -148,9 +148,9 @@ extern "C" signed char hs_trigger_volume_test_objects(short trigger_volume_index
     int next_object_index;
     long reference_iterator_storage;
     first_trigger_object = -1;
-    if (test_object_list != -1) {
-        reference_iterator_storage = datum_get<object_list_header_datum>(tls_object_list_header_data(), test_object_list)->first_reference_index;
-        first_trigger_object = object_list_get_first(test_object_list, &reference_iterator_storage);
+    if (object_list_index != -1) {
+        reference_iterator_storage = datum_get<object_list_header_datum>(tls_object_list_header_data(), object_list_index)->first_reference_index;
+        first_trigger_object = object_list_get_first(object_list_index, &reference_iterator_storage);
     }
     object_index = first_trigger_object;
     if (first_trigger_object != -1) {
@@ -214,12 +214,12 @@ static __forceinline long hs_library_external_distance_list_next(long list, long
 }
 
 // 0x2ba710
-float hs_objects_distance_to_object(long object_list_index, long object_index)
+float hs_objects_distance_to_object(long object_list_index, long target_object_index)
 {
     float result = 3.4028234663852886e38f;
-    if (object_index != -1) {
+    if (target_object_index != -1) {
         real_point3d origin;
-        object_get_origin(object_index, &origin);
+        object_get_origin(target_object_index, &origin);
         long reference_index;
         for (long current_object_index = hs_library_external_distance_list_first(object_list_index, &reference_index);
              current_object_index != -1;
@@ -235,12 +235,12 @@ float hs_objects_distance_to_object(long object_list_index, long object_index)
 }
 
 // @address 0x2d0198 hs_objects_distance_to_flag
-extern "C" float hs_objects_distance_to_flag(long object_list, short flag_index) {
+extern "C" float hs_objects_distance_to_flag(long object_list_index, short flag_index) {
     float result = 3.4028234663852886e38f;
     if (flag_index >= 0 && flag_index < global_scenario->cutscene_flags.count()) {
         scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[flag_index];
         long iterator;
-        long object = hs_flag_list_first(object_list, &iterator);
+        long object = hs_flag_list_first(object_list_index, &iterator);
         if (object == -1)
             return -1.0f;
         float flag_x = flag->position.x;
@@ -255,7 +255,7 @@ extern "C" float hs_objects_distance_to_flag(long object_list, short flag_index)
             float distance = sqrtf(y*y + (x*x + z*z));
             if (result > distance)
                 result = distance;
-            object = hs_flag_list_next(object_list, &iterator);
+            object = hs_flag_list_next(object_list_index, &iterator);
         } while (object != -1);
         if (result != 3.4028234663852886e38f)
             return result;
@@ -264,10 +264,10 @@ extern "C" float hs_objects_distance_to_flag(long object_list, short flag_index)
 }
 
 // 0x2baca8
-void hs_object_destroy_by_name(short name_index)
+void hs_object_destroy_by_name(short object_name_index)
 {
-    if (name_index != -1 && name_index >= 0 && name_index < 0x800) {
-        long object_index = tls_object_name_list()[name_index];
+    if (object_name_index != -1 && object_name_index >= 0 && object_name_index < 0x800) {
+        long object_index = tls_object_name_list()[object_name_index];
         if (object_index != -1 && !object_is_or_contains_player(object_index))
             object_delete(object_index);
     }
@@ -288,24 +288,24 @@ static __forceinline void hs_library_external_object_destroy(long object_index)
 }
 
 // 0x2ba9f8
-void hs_object_create_anew(short name_index)
+void hs_object_create_anew(short object_name_index)
 {
-    if (name_index != -1) {
-        hs_library_external_object_destroy(hs_library_external_object_index_from_name_index(name_index));
-        object_new_by_name(name_index, false, false);
+    if (object_name_index != -1) {
+        hs_library_external_object_destroy(hs_library_external_object_index_from_name_index(object_name_index));
+        object_new_by_name(object_name_index, false, false);
     }
 }
 
-void hs_object_create(short name_index)
+void hs_object_create(short object_name_index)
 {
-    if (name_index != -1)
-        object_new_by_name(name_index, false, false);
+    if (object_name_index != -1)
+        object_new_by_name(object_name_index, false, false);
 }
 
-void hs_object_create_clone(short name_index)
+void hs_object_create_clone(short object_name_index)
 {
-    if (name_index != -1)
-        object_new_by_name(name_index, true, false);
+    if (object_name_index != -1)
+        object_new_by_name(object_name_index, true, false);
 }
 
 // 0x2bad20
@@ -329,14 +329,14 @@ void hs_object_destroy_all_type_mask(long type_mask)
     }
 }
 
-void hs_object_iterate_names_containing(const char *substring,void (*callback)(short))
+void hs_object_iterate_names_containing(const char *name_string,void (*iterator)(short))
 {
   scenario *scenario_data=global_scenario_get();
   for(short name_index=0;name_index<scenario_data->object_names.count;name_index++)
   {
     scenario_object_name *name = (scenario_object_name *)tag_block_get_element_with_size(
         &scenario_data->object_names, name_index, sizeof(scenario_object_name));
-    if(strstr(name->name,substring)) callback(name_index);
+    if(strstr(name->name,name_string)) iterator(name_index);
   }
 }
 
@@ -358,12 +358,12 @@ static __forceinline real_vector3d *hs_library_external_transform_vector(const r
     return result;
 }
 extern "C" void hs_object_orient(
-    long object_index, const real_point3d *position, const real_vector3d *forward, const real_vector3d *up, bool update_player, bool)
+    long object_index, const real_point3d *position, const real_vector3d *forward, const real_vector3d *up, bool set_position, bool)
 {
     if (object_index != -1)
     {
         unit_datum *object = (unit_datum *)object_get(object_index);
-        if (update_player)
+        if (set_position)
         {
             if (object->object.parent_object_index != -1)
                 object_detach(object_index);
@@ -404,15 +404,15 @@ extern "C" void hs_object_orient(
             simulation_action_object_update(object_index, 0x10000);
             if (player_index != -1)
             {
-                if (update_player)
+                if (set_position)
                 {
                     player_teleport(player_index, -1, false, position);
-                    update_player = false;
+                    set_position = false;
                 }
                 player_set_facing(player_index, &facing);
             }
         }
-        object_set_position_direct(object_index, update_player ? position : 0, forward, up, 0, false);
+        object_set_position_direct(object_index, set_position ? position : 0, forward, up, 0, false);
     }
 }
 
@@ -427,7 +427,7 @@ extern "C" void hs_object_teleport(long object_index, short flag_index)
     hs_object_orient(object_index, &flag->position, &forward, &up, true, true);
 }
 
-void hs_objects_predict(long object_list_index,bool low_priority)
+void hs_objects_predict(long object_list_index,bool low_detail)
 {
   long reference_index;
   long object_index = -1;
@@ -443,25 +443,25 @@ void hs_objects_predict(long object_list_index,bool low_priority)
 }
 
 // @address 0x2d1238 hs_effect_new_from_object_marker
-extern "C" void hs_effect_new_from_object_marker(long effect_index, long object_index, long marker_name)
+extern "C" void hs_effect_new_from_object_marker(long definition_index, long object_index, long marker_id)
 {
     object_marker markers;
-    if (effect_index != -1 && object_index != -1 &&
-        internal_object_get_markers_by_string_id(object_index, marker_name, &markers, 1, false) != 0) {
+    if (definition_index != -1 && object_index != -1 &&
+        internal_object_get_markers_by_string_id(object_index, marker_id, &markers, 1, false) != 0) {
         long tag_storage;
-        c_tag_index *tag = new (&tag_storage) c_tag_index(effect_index);
-        ::effect_new_attached_from_marker_name(*tag, 0, 0, object_index, -1, marker_name, 1.0f, 1.0f,
+        c_tag_index *tag = new (&tag_storage) c_tag_index(definition_index);
+        ::effect_new_attached_from_marker_name(*tag, 0, 0, object_index, -1, marker_id, 1.0f, 1.0f,
             0, 0, 0, 1);
     }
 }
 
 // 0x2bbc98
-void hs_damage_object_effect(long damage_effect, long object_index)
+void hs_damage_object_effect(long definition_index, long object_index)
 {
-    if (!game_simulation::game_is_predicted() && object_index != -1 && damage_effect != -1 &&
-        tag_get_group_tag(damage_effect) == 'jpt!') {
+    if (!game_simulation::game_is_predicted() && object_index != -1 && definition_index != -1 &&
+        tag_get_group_tag(definition_index) == 'jpt!') {
         s_damage_data damage;
-        damage_data_new(&damage, damage_effect);
+        damage_data_new(&damage, definition_index);
         object_get_origin(object_index, &damage.origin);
         damage.epicenter = damage.origin;
         scenario_location_from_point(&damage.location, &damage.origin);
@@ -505,9 +505,9 @@ void hs_damage_object(long object_index, long material_name, float damage_amount
 }
 
 // @address 0x2d12d8 ?hs_effect_new_on_ground@@YAXJJ@Z
-void hs_effect_new_on_ground(long effect_index, long object_index)
+void hs_effect_new_on_ground(long definition_index, long object_index)
 {
-    if (effect_index != -1 && object_index != -1) {
+    if (definition_index != -1 && object_index != -1) {
         real_point3d origin;
         object_get_origin(object_index, &origin);
         collision_result collision;
@@ -517,13 +517,13 @@ void hs_effect_new_on_ground(long effect_index, long object_index)
         if (collision_test_vector(flags, false, &origin, global_down3d, -1, -1, -1, &collision)) {
             real_point3d effect_point;
             point_from_line3d(&collision.point, &collision.plane.normal, 0.01f, &effect_point);
-            effect_new_from_point_vector(effect_index, &effect_point, global_down3d, &collision.plane.normal, 0, 1, 0, 0);
+            effect_new_from_point_vector(definition_index, &effect_point, global_down3d, &collision.plane.normal, 0, 1, 0, 0);
         }
     }
 }
 
 // 0x2bbff8
-void hs_damage_players(long damage_effect)
+void hs_damage_players(long definition_index)
 {
     if (!game_simulation::game_is_predicted()) {
         c_player_with_unit_iterator players;
@@ -532,7 +532,7 @@ void hs_damage_players(long damage_effect)
             player_datum *player = players.get_datum();
             if (player->unit_index != -1) {
                 s_damage_data damage;
-                damage_data_new(&damage, damage_effect);
+                damage_data_new(&damage, definition_index);
                 object_get_origin(player->unit_index, &damage.origin);
                 damage.epicenter = damage.origin;
                 scenario_location_from_point(&damage.location, &damage.origin);
@@ -554,11 +554,11 @@ static __forceinline long hs_library_external_object_get_root_parent(long object
 }
 
 // @address 0x2d03d0 hs_object_create_folder_internal
-extern "C" void hs_object_create_folder_internal(int id, s_tag_block *table, s_tag_block *palette, long stride)
+extern "C" void hs_object_create_folder_internal(int folder_index, s_tag_block *table, s_tag_block *palette, long stride)
 {
     for (short i = 0; i < table->count; i++) {
         s_scenario_object_datum *entry = (s_scenario_object_datum *)((char *)table->address + i * stride);
-        if (entry->editor_folder_index != id)
+        if (entry->editor_folder_index != folder_index)
             continue;
         s_object_globals *name_data = tls_object_runtime_globals();
         long first = name_data->scenario_object_to_object_index_type_start_index[entry->object_identifier.m_type];
@@ -570,34 +570,34 @@ extern "C" void hs_object_create_folder_internal(int id, s_tag_block *table, s_t
 }
 
 // @address 0x2d04a8 hs_object_create_folder
-extern "C" void hs_object_create_folder(int id)
+extern "C" void hs_object_create_folder(int folder_index)
 {
-    if (id != -1) {
+    if (folder_index != -1) {
         scenario *scenario_data = global_scenario;
-        hs_object_create_folder_internal(id, &scenario_data->crates, &scenario_data->crate_palette, 0xb0);
-        hs_object_create_folder_internal(id, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
-        hs_object_create_folder_internal(id, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
-        hs_object_create_folder_internal(id, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
-        hs_object_create_folder_internal(id, &scenario_data->equipment, &scenario_data->equipment_palette, 0x8c);
-        hs_object_create_folder_internal(id, &scenario_data->weapons, &scenario_data->weapon_palette, 0xa8);
-        hs_object_create_folder_internal(id, &scenario_data->machines, &scenario_data->machine_palette, 0x70);
-        hs_object_create_folder_internal(id, &scenario_data->terminals, &scenario_data->terminal_palette, 0x60);
-        hs_object_create_folder_internal(id, &scenario_data->controls, &scenario_data->control_palette, 100);
-        hs_object_create_folder_internal(id, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
-        hs_object_create_folder_internal(id, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
-        hs_object_create_folder_internal(id, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
-        hs_object_create_folder_internal(id, &scenario_data->lights, &scenario_data->lights_palette, 0x8c);
+        hs_object_create_folder_internal(folder_index, &scenario_data->crates, &scenario_data->crate_palette, 0xb0);
+        hs_object_create_folder_internal(folder_index, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
+        hs_object_create_folder_internal(folder_index, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
+        hs_object_create_folder_internal(folder_index, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
+        hs_object_create_folder_internal(folder_index, &scenario_data->equipment, &scenario_data->equipment_palette, 0x8c);
+        hs_object_create_folder_internal(folder_index, &scenario_data->weapons, &scenario_data->weapon_palette, 0xa8);
+        hs_object_create_folder_internal(folder_index, &scenario_data->machines, &scenario_data->machine_palette, 0x70);
+        hs_object_create_folder_internal(folder_index, &scenario_data->terminals, &scenario_data->terminal_palette, 0x60);
+        hs_object_create_folder_internal(folder_index, &scenario_data->controls, &scenario_data->control_palette, 100);
+        hs_object_create_folder_internal(folder_index, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
+        hs_object_create_folder_internal(folder_index, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
+        hs_object_create_folder_internal(folder_index, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
+        hs_object_create_folder_internal(folder_index, &scenario_data->lights, &scenario_data->lights_palette, 0x8c);
     }
 }
 
 // 0x2bae68
-extern "C" void hs_object_destroy_folder_internal(int id, s_tag_block *table, void *unused, long stride)
+extern "C" void hs_object_destroy_folder_internal(int folder_index, s_tag_block *table, void *palette, long stride)
 {
     if (table->count <= 0)
         return;
     for (short i = 0; i < table->count; i++) {
         s_scenario_object_datum *entry = (s_scenario_object_datum *)((char *)table->address + i * stride);
-        if (entry->editor_folder_index != id)
+        if (entry->editor_folder_index != folder_index)
             continue;
         signed char type = entry->object_identifier.m_type;
         s_object_globals *name_data = tls_object_runtime_globals();
@@ -647,7 +647,7 @@ static __forceinline float hs_library_external_angle_to_radians(float angle)
 
 // @address 0x2cfd60 ?hs_objects_can_see_object@@YA_NJJM@Z
 // 0x2ba420
-bool hs_objects_can_see_object(long object_list_index, long target_object_index, float angle)
+bool hs_objects_can_see_object(long object_list_index, long target_object_index, float degrees)
 {
     bool result = false;
     long reference_index;
@@ -669,7 +669,7 @@ bool hs_objects_can_see_object(long object_list_index, long target_object_index,
                         unit_get_head_position(target_object_index, &target_position);
                     else
                         target_position = object_get(target_object_index)->bounding_center;
-                    can_see = unit_can_see_point(object_index, &target_position, hs_library_external_angle_to_radians(angle));
+                    can_see = unit_can_see_point(object_index, &target_position, hs_library_external_angle_to_radians(degrees));
                 }
                 if (can_see != 0) {
                     result = true;
@@ -699,7 +699,7 @@ bool hs_objects_can_see_object(long object_list_index, long target_object_index,
 
 // @address 0x2cfef0 ?hs_objects_can_see_flag@@YA_NJFM@Z
 // 0x2ba5b0
-bool hs_objects_can_see_flag(long object_list_index, short flag_index, float angle)
+bool hs_objects_can_see_flag(long object_list_index, short flag_index, float degrees)
 {
     bool result = false;
     long reference_index;
@@ -718,7 +718,7 @@ bool hs_objects_can_see_flag(long object_list_index, short flag_index, float ang
                 short flag = flag_index;
                 bool can_see = false;
                 if (flag >= 0 && flag < scenario_data->cutscene_flags.count()) {
-                    can_see = unit_can_see_point(object_index, &scenario_data->cutscene_flags[flag].position, hs_library_external_angle_to_radians(angle));
+                    can_see = unit_can_see_point(object_index, &scenario_data->cutscene_flags[flag].position, hs_library_external_angle_to_radians(degrees));
                     scenario_data = global_scenario;
                 }
                 if (can_see != 0) {
@@ -749,46 +749,46 @@ bool hs_objects_can_see_flag(long object_list_index, short flag_index, float ang
 
 // @address 0x2d0990 hs_object_destroy_folder
 // 0x2bb050
-extern "C" void hs_object_destroy_folder(int id)
+extern "C" void hs_object_destroy_folder(int folder_index)
 {
-    if (id != -1) {
+    if (folder_index != -1) {
         scenario *scenario_data = global_scenario;
         hs_object_destroy_folder_internal(
-            id, &scenario_data->crates, &scenario_data->crate_palette, 0xb0);
-        hs_object_destroy_folder_internal(id, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
-        hs_object_destroy_folder_internal(id, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
-        hs_object_destroy_folder_internal(id, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
+            folder_index, &scenario_data->crates, &scenario_data->crate_palette, 0xb0);
+        hs_object_destroy_folder_internal(folder_index, &scenario_data->scenery, &scenario_data->scenery_palette, 0xb4);
+        hs_object_destroy_folder_internal(folder_index, &scenario_data->bipeds, &scenario_data->biped_palette, 0x74);
+        hs_object_destroy_folder_internal(folder_index, &scenario_data->vehicles, &scenario_data->vehicle_palette, 0xa8);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->equipment, &scenario_data->equipment_palette, 0x8c);
+            folder_index, &scenario_data->equipment, &scenario_data->equipment_palette, 0x8c);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->weapons, &scenario_data->weapon_palette, 0xa8);
+            folder_index, &scenario_data->weapons, &scenario_data->weapon_palette, 0xa8);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->machines, &scenario_data->machine_palette, 0x70);
+            folder_index, &scenario_data->machines, &scenario_data->machine_palette, 0x70);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->terminals, &scenario_data->terminal_palette, 0x60);
-        hs_object_destroy_folder_internal(id, &scenario_data->controls, &scenario_data->control_palette, 100);
+            folder_index, &scenario_data->terminals, &scenario_data->terminal_palette, 0x60);
+        hs_object_destroy_folder_internal(folder_index, &scenario_data->controls, &scenario_data->control_palette, 100);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
+            folder_index, &scenario_data->sound_scenery, &scenario_data->sound_scenery_palette, 0x70);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
+            folder_index, &scenario_data->giants, &scenario_data->giant_palette, 0x84);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
+            folder_index, &scenario_data->effect_scenery, &scenario_data->effect_scenery_palette, 0x54);
         hs_object_destroy_folder_internal(
-            id, &scenario_data->lights, &scenario_data->lights_palette, 0x8c);
+            folder_index, &scenario_data->lights, &scenario_data->lights_palette, 0x8c);
     }
 }
 
 // @address 0x2d13f0 ?hs_damage_new@@YAXJF@Z
-void hs_damage_new(long p0, short p1)
+void hs_damage_new(long definition_index, short flag_index)
 {
     bool is_predicted = false;
 
     if (tls_game_globals()->options.game_simulation == 4) is_predicted = true;
-    if (is_predicted == 0 && p0 != -1 && tag_get_group_tag(p0) == 'jpt!')
+    if (is_predicted == 0 && definition_index != -1 && tag_get_group_tag(definition_index) == 'jpt!')
     {
-        scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[(short)p1];
+        scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[(short)flag_index];
         s_damage_data damage;
-        damage_data_new(&damage, p0);
+        damage_data_new(&damage, definition_index);
         damage.epicenter = flag->position;
         damage.origin = flag->position;
         scenario_location_from_point(&damage.location, &flag->position);
@@ -797,20 +797,20 @@ void hs_damage_new(long p0, short p1)
 }
 
 // @address 0x2d0f08 ?hs_effect_new@@YAXJF@Z
-void hs_effect_new(long effect_index, short flag_index)
+void hs_effect_new(long definition_index, short flag_index)
 {
-    if (effect_index != -1 && flag_index != -1) {
-        unsigned long group_tag = tag_get_group_tag(effect_index);
+    if (definition_index != -1 && flag_index != -1) {
+        unsigned long group_tag = tag_get_group_tag(definition_index);
         scenario_cutscene_flag *flag = &global_scenario->cutscene_flags[flag_index];
         real_vector3d forward;
         vector3d_from_euler_angles2d(&forward, &flag->facing);
         if (group_tag == 0x65666665) {
-            effect_new_from_point_vector(effect_index, &flag->position, &forward, global_up3d, 1, 1, 0, 0);
+            effect_new_from_point_vector(definition_index, &flag->position, &forward, global_up3d, 1, 1, 0, 0);
             return;
         }
         if (group_tag == 0x6a707421) {
             s_damage_data damage;
-            damage_data_new(&damage, effect_index);
+            damage_data_new(&damage, definition_index);
             damage.damage_owner = *damage_owner_unknown();
             damage.scales[0] = 1.0f;
             scenario_location_from_point(&damage.location, &flag->position);
@@ -824,24 +824,24 @@ void hs_effect_new(long effect_index, short flag_index)
 }
 
 // @address 0x2d1090 ?hs_effect_new_at_ai_point@@YAXJJ@Z
-void hs_effect_new_at_ai_point(long effect_index, long point_reference)
+void hs_effect_new_at_ai_point(long definition_index, long point_ref)
 {
-    if (valid_point_ref(point_reference)) {
-        long point_index = point_reference & 0xffff;
-        cs_point_set *point_set = cs_get_point_set((point_reference >> 16) & 0xffff);
+    if (valid_point_ref(point_ref)) {
+        long point_index = point_ref & 0xffff;
+        cs_point_set *point_set = cs_get_point_set((point_ref >> 16) & 0xffff);
         cs_point *point = (cs_point *)tag_block_get_element_with_size(&point_set->point_data, point_index, sizeof(cs_point));
-        unsigned long group_tag = tag_get_group_tag(effect_index);
+        unsigned long group_tag = tag_get_group_tag(definition_index);
         real_vector3d forward;
         real_point3d position;
         vector3d_from_euler_angles2d(&forward, &point->facing);
         ai_point_get_position(&point->position, &position);
         if (group_tag == 0x65666665) {
-            effect_new_from_point_vector(effect_index, &position, &forward, global_up3d, 1, 1, 0, 0);
+            effect_new_from_point_vector(definition_index, &position, &forward, global_up3d, 1, 1, 0, 0);
             return;
         }
         if (group_tag == 0x6a707421) {
             s_damage_data damage;
-            damage_data_new(&damage, effect_index);
+            damage_data_new(&damage, definition_index);
             damage.damage_owner = *damage_owner_unknown();
             damage.scales[0] = 1.0f;
             scenario_location_from_point(&damage.location, &position);

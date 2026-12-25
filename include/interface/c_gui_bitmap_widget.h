@@ -45,17 +45,17 @@ public:
 protected:
     virtual e_animation_state get_ambient_state();
 public:
-    virtual void initialize(const struct s_bitmap_widget_block *bitmap_widget_block);
-    virtual void set_animated_state_baseline(s_animation_transform *baseline);
+    virtual void initialize(const struct s_bitmap_widget_block *template_and_override_block);
+    virtual void set_animated_state_baseline(s_animation_transform *transform);
     virtual bool within_focus_chain();
     virtual void update_render_state(unsigned long current_milliseconds);
     virtual const struct bitmap_data *get_current_bitmap() const;
-    virtual real_rectangle2d *get_current_bounds(real_rectangle2d *out);
+    virtual real_rectangle2d *get_current_bounds(real_rectangle2d *unanimated_bounds);
     virtual s_runtime_core_widget_definition *get_core_definition();
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
-        e_controller_index local_controller_index, bool a, bool b, bool c);
+        e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation);
     static void add_definition_fields(const struct s_bitmap_widget_definition *source_definition,
-        struct s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool replace);
+        struct s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool was_templated);
     long m_override_sprite_bitmap_index;
     long m_override_sprite_frame;
     long m_override_sprite_sequence;

@@ -87,15 +87,15 @@ private:
         const phys_shape_container &container_b,
         unsigned int key_b) const;
     __forceinline bool is_disable_gravity_lift_rigid_body_collision(
-        unsigned long filter_info_a,
-        unsigned long filter_info_b,
+        unsigned long collision_filter_info_a,
+        unsigned long collision_filter_info_b,
         const phys_collision_proxy &body_a,
-        const phys_shape_container &container_b,
-        unsigned int key_b) const;
+        const phys_shape_container &b_container,
+        unsigned int b_key) const;
     __forceinline bool is_dead_environment_shape_key(
-        long group_a,
-        const phys_shape &shape_b,
-        unsigned int key_b) const;
+        long havok_group_a,
+        const phys_shape &b_shape,
+        unsigned int b_key) const;
     __forceinline bool is_primitive_collision(
         const phys_collision_proxy &body_a,
         const phys_collision_proxy &body_b,
@@ -169,19 +169,19 @@ __forceinline bool c_group_filter::is_environment_mopp_versus_mopp_collision(
 }
 
 __forceinline bool c_group_filter::is_disable_gravity_lift_rigid_body_collision(
-    unsigned long filter_info_a,
-    unsigned long filter_info_b,
+    unsigned long collision_filter_info_a,
+    unsigned long collision_filter_info_b,
     const phys_collision_proxy &body_a,
-    const phys_shape_container &container_b,
-    unsigned int key_b) const
+    const phys_shape_container &b_container,
+    unsigned int b_key) const
 {
-    long group_a = filter_info_a & 0x1f;
-    long group_b = filter_info_b & 0x1f;
+    long group_a = collision_filter_info_a & 0x1f;
+    long group_b = collision_filter_info_b & 0x1f;
     bool result = false;
-    if (group_b == 8 && key_b != (unsigned int)-1)
+    if (group_b == 8 && b_key != (unsigned int)-1)
     {
         __declspec(align(16)) phys_shape_buffer buffer;
-        const phys_shape *shape_b = container_b.get_child_shape(key_b, buffer);
+        const phys_shape *shape_b = b_container.get_child_shape(b_key, buffer);
         if (shape_b->get_type_id() != PHYS_SHAPE_BOUNDING)
         {
             unsigned long mask = 0x10622;
@@ -192,20 +192,20 @@ __forceinline bool c_group_filter::is_disable_gravity_lift_rigid_body_collision(
 }
 
 __forceinline bool c_group_filter::is_dead_environment_shape_key(
-    long group_a,
-    const phys_shape &shape_b,
-    unsigned int key_b) const
+    long havok_group_a,
+    const phys_shape &b_shape,
+    unsigned int b_key) const
 {
     bool result = false;
-    unsigned long user_data = shape_b.get_user_data();
+    unsigned long user_data = b_shape.get_user_data();
     const c_environment_surface_shape *surface_shape = 0;
     switch (user_data)
     {
     case k_environment_surface_shape_user_data:
-        surface_shape = (const c_environment_surface_shape *)&shape_b;
+        surface_shape = (const c_environment_surface_shape *)&b_shape;
         break;
     case k_environement_body_user_data:
-        surface_shape = ((const c_environment_mopp_bv_tree_shape *)&shape_b)->get_environment_surface_shape();
+        surface_shape = ((const c_environment_mopp_bv_tree_shape *)&b_shape)->get_environment_surface_shape();
         break;
     }
     if (surface_shape != 0)
@@ -213,14 +213,14 @@ __forceinline bool c_group_filter::is_dead_environment_shape_key(
         long surface_index;
         long sink_class;
         long type;
-        values_from_shape_key(&surface_index, &sink_class, &type, key_b);
-        if (type == 1 && sink_class != 5 && havok_group_soft_surface_sink_class_get((e_havok_group)group_a) != sink_class)
+        values_from_shape_key(&surface_index, &sink_class, &type, b_key);
+        if (type == 1 && sink_class != 5 && havok_group_soft_surface_sink_class_get((e_havok_group)havok_group_a) != sink_class)
         {
             result = true;
         }
         else
         {
-            result = !surface_shape->is_key_alive(key_b);
+            result = !surface_shape->is_key_alive(b_key);
         }
     }
     return result;
@@ -304,34 +304,34 @@ phys_bool c_group_filter::allows_collision(
     return phys_bool(is_collision_enabled);
 }
 
-extern "C" bool group_filter_is_phantom_shape_versus_environment_collision(const phys_collision_proxy *a, const phys_collision_proxy *b,
-    const phys_shape_container *container, unsigned long key)
+extern "C" bool group_filter_is_phantom_shape_versus_environment_collision(const phys_collision_proxy *body_a, const phys_collision_proxy *body_b,
+    const phys_shape_container *b_container, unsigned long b_key)
 {
-    const phys_collider *root_a = a->get_root_collider();
-    const phys_collider *root_b = b->get_root_collider();
+    const phys_collider *root_a = body_a->get_root_collider();
+    const phys_collider *root_b = body_b->get_root_collider();
     bool result = false;
-    if (havok_collision_filter_is_environment_rigid_body(phys_get_rigid_body(root_b)) && a->m_proxy_shape->get_type_id() == PHYS_SHAPE_BOUNDING) result = true;
+    if (havok_collision_filter_is_environment_rigid_body(phys_get_rigid_body(root_b)) && body_a->m_proxy_shape->get_type_id() == PHYS_SHAPE_BOUNDING) result = true;
     else if (havok_collision_filter_is_environment_rigid_body(phys_get_rigid_body(root_a))) {
         __declspec(align(16)) phys_shape_buffer buffer;
-        const phys_shape *s = container->get_child_shape(key, buffer);
+        const phys_shape *s = b_container->get_child_shape(b_key, buffer);
         result = s != 0 && s->get_type_id() == PHYS_SHAPE_BOUNDING;
     }
     return result;
 }
 
-extern "C" bool group_filter_is_disabled_shape_vs_phantom_collision(const phys_collider *a, const phys_collider *b,
+extern "C" bool group_filter_is_disabled_shape_vs_phantom_collision(const phys_collider *collidable_a, const phys_collider *collidable_b,
     const phys_collision_proxy *body_a, const phys_collision_proxy *body_b,
-    const phys_shape_container *container, unsigned long key)
+    const phys_shape_container *b_container, unsigned long b_key)
 {
-    const phys_rigid_body *rigid_b = phys_get_rigid_body(b);
+    const phys_rigid_body *rigid_b = phys_get_rigid_body(collidable_b);
     bool disabled = false;
     if (rigid_b && !havok_collision_filter_is_environment_rigid_body(rigid_b)) {
         __declspec(align(16)) phys_shape_buffer buffer;
-        const phys_shape *s = container->get_child_shape(key, buffer);
+        const phys_shape *s = b_container->get_child_shape(b_key, buffer);
         if (s->get_type_id() == PHYS_SHAPE_BOUNDING) {
             long component_b = ::havok_entity_get_havok_component_index(rigid_b);
             if (component_b != -1) {
-                const phys_rigid_body *rigid_a = phys_get_rigid_body(a);
+                const phys_rigid_body *rigid_a = phys_get_rigid_body(collidable_a);
                 if (rigid_a->m_motion.m_type == 7 || rigid_a->m_motion.m_type == 6) {
                     disabled = true;
                 } else {
@@ -351,20 +351,20 @@ extern "C" bool group_filter_is_disabled_shape_vs_phantom_collision(const phys_c
 }
 
 // @address 0x115540 group_filter_is_phantom_shape_versus_phantom_collision
-extern "C" bool group_filter_is_phantom_shape_versus_phantom_collision(const c_group_filter *filter, const phys_collider *a,
-    const phys_collider *b, bool *enabled)
+extern "C" bool group_filter_is_phantom_shape_versus_phantom_collision(const c_group_filter *filter, const phys_collider *collidable_a,
+    const phys_collider *collidable_b, bool *is_collision_enabled)
 {
-    if (b->get_type_id() != 2 && a->get_type_id() != 2) {
+    if (collidable_b->get_type_id() != 2 && collidable_a->get_type_id() != 2) {
         return false;
     }
-    return group_filter_is_phantom_shape_a_versus_phantom_b_collision(a, b, enabled)
-        || group_filter_is_phantom_shape_a_versus_phantom_b_collision(b, a, enabled);
+    return group_filter_is_phantom_shape_a_versus_phantom_b_collision(collidable_a, collidable_b, is_collision_enabled)
+        || group_filter_is_phantom_shape_a_versus_phantom_b_collision(collidable_b, collidable_a, is_collision_enabled);
 }
 
 
-e_soft_surface_sink_class havok_group_soft_surface_sink_class_get(e_havok_group type)
+e_soft_surface_sink_class havok_group_soft_surface_sink_class_get(e_havok_group havok_group)
 {
-  switch (type) {
+  switch (havok_group) {
   case _havok_group_bipeds:
     return (e_soft_surface_sink_class)1;
   case _havok_group_crates:
@@ -440,20 +440,20 @@ extern "C" inline const s_physics_model_primitive *havok_collision_filter_get_pr
 }
 
 
-inline bool group_filter_is_phantom_shape_a_versus_phantom_b_collision(const phys_collider *a,const phys_collider *b,bool *enabled)
+inline bool group_filter_is_phantom_shape_a_versus_phantom_b_collision(const phys_collider *collidable_a,const phys_collider *collidable_b,bool *is_collision_enabled)
 {
  bool result=false;
- if(b->get_type_id()==2) {
-  long b_index=::havok_entity_get_havok_component_index(phys_get_world_object(b));
+ if(collidable_b->get_type_id()==2) {
+  long b_index=::havok_entity_get_havok_component_index(phys_get_world_object(collidable_b));
   if(b_index!=-1) {
    int type=((s_object_header *)tls_object_header_data()->data)[datum_index_to_absolute_index(
        ((c_havok_component *)g_havok_component_data->data
            + datum_index_to_absolute_index(b_index))->get_object_index())].object_type;
    if(((1<<type)&7391)==0) {
-    long a_index=::havok_entity_get_havok_component_index(phys_get_world_object(a));
+    long a_index=::havok_entity_get_havok_component_index(phys_get_world_object(collidable_a));
     if(a_index!=-1) {
      c_havok_component *havok_component=(c_havok_component *)g_havok_component_data->data + (datum_index_to_absolute_index(a_index));
-     *enabled=(havok_component->m_flags & 512) != 0;
+     *is_collision_enabled=(havok_component->m_flags & 512) != 0;
      result=true;
     }
    }
@@ -465,9 +465,9 @@ inline bool group_filter_is_phantom_shape_a_versus_phantom_b_collision(const phy
 
 // @address 0x115a08 group_filter_collidable_b_evalulate_primitive_collision_group
 extern "C" unsigned char group_filter_collidable_b_evalulate_primitive_collision_group(const phys_group_filter *filter,
-    const phys_collision_proxy *a, const phys_collision_proxy *b, const phys_shape *shape_b, bool *collision)
+    const phys_collision_proxy *body_a, const phys_collision_proxy *body_b, const phys_shape *shape_b, bool *is_collision_enabled)
 {
-    const s_physics_model_primitive *primitive_a = a->m_proxy_shape ? havok_collision_filter_get_primitive(a->m_proxy_shape) : 0;
+    const s_physics_model_primitive *primitive_a = body_a->m_proxy_shape ? havok_collision_filter_get_primitive(body_a->m_proxy_shape) : 0;
     const s_physics_model_primitive *primitive_b = shape_b ? havok_collision_filter_get_primitive(shape_b) : 0;
     const signed char *group_a = &primitive_a->proxy_collision_group;
     const signed char *group_b = &primitive_b->proxy_collision_group;
@@ -475,9 +475,9 @@ extern "C" unsigned char group_filter_collidable_b_evalulate_primitive_collision
     unsigned char has_b = primitive_b != 0 && (unsigned char)*group_b != 255;
     bool result = false;
     if (has_a || has_b) {
-    const phys_collider *root_a = a->get_root_collider();
+    const phys_collider *root_a = body_a->get_root_collider();
     int filter_a = root_a->get_collision_filter_info();
-    const phys_collider *root_b = b->get_root_collider();
+    const phys_collider *root_b = body_b->get_root_collider();
     int filter_b = root_b->get_collision_filter_info();
     if (has_a) {
         filter_a = (filter_a & 0xffff0000) | *group_a;
@@ -485,15 +485,15 @@ extern "C" unsigned char group_filter_collidable_b_evalulate_primitive_collision
     if (has_b) {
         filter_b = (filter_b & 0xffff0000) | *group_b;
     }
-    *collision = filter->allows_collision((unsigned int)filter_b, (unsigned int)filter_a);
+    *is_collision_enabled = filter->allows_collision((unsigned int)filter_b, (unsigned int)filter_a);
         result = true;
     }
     return result;
 }
 
-extern "C" bool group_filter_is_no_collision_with_environment_rigid_body_vs_environment(const phys_collider *a,const phys_collider *b) {
- const phys_rigid_body *body_a=phys_get_rigid_body(a);
- const phys_rigid_body *body_b=phys_get_rigid_body(b);
+extern "C" bool group_filter_is_no_collision_with_environment_rigid_body_vs_environment(const phys_collider *collidable_a,const phys_collider *collidable_b) {
+ const phys_rigid_body *body_a=phys_get_rigid_body(collidable_a);
+ const phys_rigid_body *body_b=phys_get_rigid_body(collidable_b);
  bool result=false;
  if(body_a && body_b && (body_b->m_motion.m_type==7 || body_b->m_motion.m_type==6)) {
   long component_index=::havok_entity_get_havok_component_index(body_a);

@@ -54,7 +54,7 @@ public:
     }
 
     void move_to_target(e_slider_target_positions target_position, e_slider_movement_pattern movement_pattern, t_short_fixed<8> duration);
-    void move_to_target(e_slider_target_positions target_position, e_slider_movement_pattern movement_pattern, float duration);
+    void move_to_target(e_slider_target_positions target_position, e_slider_movement_pattern movement_pattern, float seconds);
     void snap_to_position(float position);
     bool update();
 

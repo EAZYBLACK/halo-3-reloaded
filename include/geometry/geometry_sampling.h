@@ -14,19 +14,19 @@ extern const unsigned int k_dhenn3_unpack_shift[4];
 union real_rgb_color;
 union real_vector3d;
 
-void calculate_dominant_light_from_lightprobe(const float *key_light, const float *fill_light, const float *ambient_light,
-    real_vector3d *direction, real_rgb_color *color, float *intensity);
+void calculate_dominant_light_from_lightprobe(const float *probe_r, const float *probe_g, const float *probe_b,
+    real_vector3d *dir, real_rgb_color *intensity, float *contrast);
 
 union real_point3d;
 struct s_geometry_sampling_probe;
 
-extern "C" long geometry_sampler_sample_one_air_probe(const real_point3d *point, long probe_index, s_geometry_sampling_probe *result);
+extern "C" long geometry_sampler_sample_one_air_probe(const real_point3d *sample_point, long air_probe_index, s_geometry_sampling_probe *lighting_sample);
 
 struct s_geometry_sample;
 enum e_geometry_sample_result;
 
-extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &point, const real_vector3d &vector, bool test_objects,
-    long ignore_object_index, bool sample_lightprobe, bool sample_diffuse, s_geometry_sample &sample);
+extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &ray_start, const real_vector3d &ray_dir, bool ignore_all_objects,
+    long ignore_object_index, bool light_probe, bool sample_diffuse, s_geometry_sample &sampled_result);
 
 extern "C" {
 }
@@ -80,10 +80,10 @@ class c_geometry_sampler {
 public:
     static bool g_bounce_light_only;
     static float g_bounce_light_scale;
-    static e_geometry_test_vector_result geometry_test_vector(const real_point3d &point, const real_vector3d &vector, bool test_objects,
-        long ignore_object_index, bool ignore_lighting, bool test_back_facing, bool find_material, s_geometry_test_result &result);
-    static bool geometry_test_collision_result(long structure_bsp_index, long object_index, long instance_index, long surface_index,
-        const real_point3d *point, bool ignore_lighting, bool find_material, bool &collision_valid, s_geometry_test_result &result);
+    static e_geometry_test_vector_result geometry_test_vector(const real_point3d &ray_start, const real_vector3d &ray_dir, bool ignore_all_objects,
+        long ignore_object_index, bool ignore_lightmap_samples, bool ignore_instanced_geometry, bool get_render_method_index, s_geometry_test_result &result);
+    static bool geometry_test_collision_result(long structure_bsp_index, long collision_object_index, long collision_instanced_geometry_instance_index, long collision_surface_index,
+        const real_point3d *collision_point, bool ignore_lightmap_samples, bool get_render_method_index, bool &early_out, s_geometry_test_result &test_result);
     static s_geometry_sample m_default_lightprobe_sample;
 private:
     static long find_render_method_index_from_collision(long bsp_index, long instance_index, long surface_index);

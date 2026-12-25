@@ -7,104 +7,104 @@
 #include "units/unit_control.h"
 
 // @address 0x2cf7c8 ?apply_animation_seat@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_animation_seat(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_animation_seat(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->animation_seat = ((const recorded_seat_event *)event)->seat;
-    *stream += 6;
+    control->animation_seat = ((const recorded_seat_event *)anim_event_v1)->seat;
+    *playback_stream += 6;
 }
 
 // @address 0x2cf7e8 ?apply_aiming_speed@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_aiming_speed(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_aiming_speed(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->aiming_speed = ((const recorded_aiming_speed_event *)event)->speed;
-    *stream += 6;
+    control->aiming_speed = ((const recorded_aiming_speed_event *)anim_event_v1)->speed;
+    *playback_stream += 6;
 }
 
 // @address 0x2cf808 ?apply_control_flags@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_control_flags(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_control_flags(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->control_flags = ((const recorded_flags_event *)event)->flags;
-    *stream += 6;
+    control->control_flags = ((const recorded_flags_event *)anim_event_v1)->flags;
+    *playback_stream += 6;
 }
 
 // @address 0x2cf820 ?apply_primary_weapon_index@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_primary_weapon_index(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_primary_weapon_index(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->weapon_set_indices[0] = ((const recorded_weapon_event *)event)->index;
-    *stream += 6;
+    control->weapon_set_indices[0] = ((const recorded_weapon_event *)anim_event_v1)->index;
+    *playback_stream += 6;
 }
 
 // @address 0x2cf838 ?apply_secondary_weapon_index@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_secondary_weapon_index(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_secondary_weapon_index(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->weapon_set_indices[1] = ((const recorded_weapon_event *)event)->index;
-    *stream += 6;
+    control->weapon_set_indices[1] = ((const recorded_weapon_event *)anim_event_v1)->index;
+    *playback_stream += 6;
 }
 
 // @address 0x2cf850 ?apply_throttle@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_throttle(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_throttle(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    const char *next = *stream;
-    control->throttle.i = ((const throttle_set_event_v1 *)event)->throttle.i;
-    control->throttle.j = ((const throttle_set_event_v1 *)event)->throttle.j;
+    const char *next = *playback_stream;
+    control->throttle.i = ((const throttle_set_event_v1 *)anim_event_v1)->throttle.i;
+    control->throttle.j = ((const throttle_set_event_v1 *)anim_event_v1)->throttle.j;
     control->throttle.k = 0.0f;
-    *stream = next + 12;
+    *playback_stream = next + 12;
 }
 
 // @address 0x2cf880 ?apply_facing_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_facing_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_facing_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->facing_vector = ((const multi_vector_set_event_v1 *)event)->vector;
-    *stream += 16;
+    control->facing_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
+    *playback_stream += 16;
 }
 
 // @address 0x2cf8b0 ?apply_aiming_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_aiming_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_aiming_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->aiming_vector = ((const multi_vector_set_event_v1 *)event)->vector;
-    *stream += 16;
+    control->aiming_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
+    *playback_stream += 16;
 }
 
 // @address 0x2cf8e0 ?apply_looking_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_looking_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_looking_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    control->looking_vector = ((const multi_vector_set_event_v1 *)event)->vector;
-    *stream += 16;
+    control->looking_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
+    *playback_stream += 16;
 }
 
 // @address 0x2cf910 ?apply_angle_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_angle_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_angle_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
     real_vector3d vector;
-    vector3d_from_euler_angles2d(&vector, &((const angle_vector_set_event_v1 *)event)->angles);
-    if (((const angle_vector_set_event_v1 *)event)->type != 21) control->facing_vector = vector;
-    if (((const angle_vector_set_event_v1 *)event)->type != 20) control->aiming_vector = vector;
-    if (((const angle_vector_set_event_v1 *)event)->type != 19) control->looking_vector = vector;
-    *stream += sizeof(angle_vector_set_event_v1);
+    vector3d_from_euler_angles2d(&vector, &((const angle_vector_set_event_v1 *)anim_event_v1)->angles);
+    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != 21) control->facing_vector = vector;
+    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != 20) control->aiming_vector = vector;
+    if (((const angle_vector_set_event_v1 *)anim_event_v1)->type != 19) control->looking_vector = vector;
+    *playback_stream += sizeof(angle_vector_set_event_v1);
 }
 
 // @address 0x2cf9a8 ?apply_multi_vector@@YAXPAUunit_control_data@@PBUanimation_event_v1@@PAPBD@Z
-void apply_multi_vector(unit_control_data *control, const animation_event_v1 *event, const char **stream)
+void apply_multi_vector(unit_control_data *control, const animation_event_v1 *anim_event_v1, const char **playback_stream)
 {
-    if (((const multi_vector_set_event_v1 *)event)->type != 14)
-        control->facing_vector = ((const multi_vector_set_event_v1 *)event)->vector;
-    if (((const multi_vector_set_event_v1 *)event)->type != 13)
-        control->aiming_vector = ((const multi_vector_set_event_v1 *)event)->vector;
-    if (((const multi_vector_set_event_v1 *)event)->type != 12)
-        control->looking_vector = ((const multi_vector_set_event_v1 *)event)->vector;
-    *stream += sizeof(multi_vector_set_event_v1);
+    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != 14)
+        control->facing_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
+    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != 13)
+        control->aiming_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
+    if (((const multi_vector_set_event_v1 *)anim_event_v1)->type != 12)
+        control->looking_vector = ((const multi_vector_set_event_v1 *)anim_event_v1)->vector;
+    *playback_stream += sizeof(multi_vector_set_event_v1);
 }
 
 // @address 0x2cfa40 ?recorded_animation_initialize_event_stream_v1@@YAXPAUanimation_playback_controller@@PAUunit_control_data@@PAPBDE@Z
 void recorded_animation_initialize_event_stream_v1(
-    animation_playback_controller *controller, unit_control_data *control, const char **playback_stream, unsigned char version)
+    animation_playback_controller *animation_state, unit_control_data *control, const char **playback_stream, unsigned char unit_control_version)
 {
-    recorded_animation_initialize_unit_control(control, playback_stream, version);
+    recorded_animation_initialize_unit_control(control, playback_stream, unit_control_version);
 }
 
 // @address 0x2cfa50 ?recorded_animation_apply_event_stream_v1@@YA_NPAUanimation_playback_controller@@PAUunit_control_data@@PAJPAPBD@Z
 bool recorded_animation_apply_event_stream_v1(
-    animation_playback_controller *controller, unit_control_data *control, long *ticks, const char **playback_stream)
+    animation_playback_controller *animation_state, unit_control_data *control, long *ticks, const char **playback_stream)
 {
     bool result = true;
     const animation_event_v1 *event = (const animation_event_v1 *)*playback_stream;

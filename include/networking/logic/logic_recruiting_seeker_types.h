@@ -55,11 +55,11 @@ public:
   m_session_search_count=0; m_current_session_search_index=-1; m_total_session_search_failures=0; m_total_session_searches=0; m_total_session_contacted_count=0; m_total_sessions_found=0; m_current_sessions_contacted_count=0;
   memset(m_session_searches,0,sizeof(m_session_searches)); m_search_start_time=0; m_current_search_completed_time=0; m_game_mode=0; m_game_type=0;
  }
- bool search_begin(e_controller_index controller_index, long playlist_index, bool, c_matchmaking_quality *quality);
+ bool search_begin(e_controller_index controller_index, long squad_search_flags, bool, c_matchmaking_quality *matchmaking_quality);
 private:
  friend void network_recruiting_search_update(void);
  void update_online_session_search_initiate();
- void build_online_query_from_query(const s_recruiting_session_search_query *query, s_online_session_search_parameters *parameters);
+ void build_online_query_from_query(const s_recruiting_session_search_query *query, s_online_session_search_parameters *online_query_out);
  void update_session_search();
  void update_online_session_search();
  void update_tracked_session_statistics();

@@ -97,7 +97,7 @@ struct phys_collision_input;
 #include "phys/phys_volume_callback_shape.h"
 class c_phantom_shape : public phys_volume_callback_shape {
 public:
-    __forceinline c_phantom_shape(phys_fixup_tag flag, long material_index) : phys_volume_callback_shape(flag)
+    __forceinline c_phantom_shape(phys_fixup_tag halo, long material_index) : phys_volume_callback_shape(halo)
     {
         initialize_tag_shape_reference_count_and_user_data(this, material_index);
     }
@@ -129,7 +129,7 @@ struct physics_model_material { long fallback_name; long name; long flags; };
 class c_convex_transform_shape : public phys_convex_xform_shape
 {
 public:
-    __forceinline c_convex_transform_shape(phys_fixup_tag flag, phys_ulong user_data, phys_shape *shape) : phys_convex_xform_shape(flag)
+    __forceinline c_convex_transform_shape(phys_fixup_tag halo, phys_ulong user_data, phys_shape *shape) : phys_convex_xform_shape(halo)
     {
         m_single_child_shape = phys_single_shape_container(shape);
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
@@ -141,8 +141,8 @@ public:
 class c_bv_shape : public phys_bounding_shape
 {
 public:
-    __forceinline c_bv_shape(phys_fixup_tag, phys_ulong user_data, const phys_shape *bounding_shape, const phys_shape *child_shape) :
-        phys_bounding_shape(bounding_shape, child_shape)
+    __forceinline c_bv_shape(phys_fixup_tag, phys_ulong user_data, const phys_shape *boundingVolumeShape, const phys_shape *childShape) :
+        phys_bounding_shape(boundingVolumeShape, childShape)
     {
         initialize_tag_shape_reference_count_and_user_data(this, user_data);
     }
@@ -239,36 +239,36 @@ c_transform_shape::c_transform_shape(phys_fixup_tag flag, long data, phys_shape 
     initialize_tag_shape_reference_count_and_user_data(this, 0);
 }
 
-phys_shape *physics_model_get_shape_from_type_and_index(const s_physics_model_definition *model, short shape_type, short shape_index)
+phys_shape *physics_model_get_shape_from_type_and_index(const s_physics_model_definition *physics_model, short shape_type, short shape_index)
 {
     phys_shape *shape = 0;
     switch (shape_type) {
-    case _physics_model_shape_type_sphere: shape = (phys_shape *)model->spheres[shape_index].shape; break;
-    case _physics_model_shape_type_multi_sphere: shape = (phys_shape *)model->multi_spheres[shape_index].shape; break;
-    case _physics_model_shape_type_capsule: shape = (phys_shape *)model->pills[shape_index].shape; break;
-    case _physics_model_shape_type_box: shape = (phys_shape *)model->boxes[shape_index].shape; break;
-    case _physics_model_shape_type_triangle: shape = (phys_shape *)model->triangles[shape_index].shape; break;
-    case _physics_model_shape_type_convex_vertices: shape = (phys_shape *)model->polyhedra[shape_index].shape; break;
-    case _physics_model_shape_type_list: shape = (phys_shape *)model->lists[shape_index].shape; break;
-    case _physics_model_shape_type_mopp: shape = (phys_shape *)model->mopps[shape_index].shape; break;
-    case _physics_model_shape_type_phantom_shape: shape = (phys_shape *)model->phantom_shapes[shape_index].shape; break;
+    case _physics_model_shape_type_sphere: shape = (phys_shape *)physics_model->spheres[shape_index].shape; break;
+    case _physics_model_shape_type_multi_sphere: shape = (phys_shape *)physics_model->multi_spheres[shape_index].shape; break;
+    case _physics_model_shape_type_capsule: shape = (phys_shape *)physics_model->pills[shape_index].shape; break;
+    case _physics_model_shape_type_box: shape = (phys_shape *)physics_model->boxes[shape_index].shape; break;
+    case _physics_model_shape_type_triangle: shape = (phys_shape *)physics_model->triangles[shape_index].shape; break;
+    case _physics_model_shape_type_convex_vertices: shape = (phys_shape *)physics_model->polyhedra[shape_index].shape; break;
+    case _physics_model_shape_type_list: shape = (phys_shape *)physics_model->lists[shape_index].shape; break;
+    case _physics_model_shape_type_mopp: shape = (phys_shape *)physics_model->mopps[shape_index].shape; break;
+    case _physics_model_shape_type_phantom_shape: shape = (phys_shape *)physics_model->phantom_shapes[shape_index].shape; break;
     }
     return shape;
 }
 
 // 0x1c0cc8
-s_tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_definition *model,
-    const s_physics_model_constraint_reference *reference, long *element_size)
+s_tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_definition *physics_model_definition,
+    const s_physics_model_constraint_reference *reference, long *tag_block_element_size)
 {
     s_tag_block *block = 0;
     switch (reference->constraint_type) {
-    case 0: block = &model->hinge_constraints; *element_size = 120; break;
-    case 1: block = &model->limited_hinge_constraints; *element_size = 132; break;
-    case 2: block = &model->ragdoll_constraints; *element_size = 148; break;
-    case 3: block = &model->stiff_spring_constraints; *element_size = 124; break;
-    case 4: block = &model->ball_and_socket_constraints; *element_size = 120; break;
-    case 5: block = &model->prismatic_constraints; *element_size = 132; break;
-    case 6: block = &model->powered_chains_block; *element_size = 24; break;
+    case 0: block = &physics_model_definition->hinge_constraints; *tag_block_element_size = 120; break;
+    case 1: block = &physics_model_definition->limited_hinge_constraints; *tag_block_element_size = 132; break;
+    case 2: block = &physics_model_definition->ragdoll_constraints; *tag_block_element_size = 148; break;
+    case 3: block = &physics_model_definition->stiff_spring_constraints; *tag_block_element_size = 124; break;
+    case 4: block = &physics_model_definition->ball_and_socket_constraints; *tag_block_element_size = 120; break;
+    case 5: block = &physics_model_definition->prismatic_constraints; *tag_block_element_size = 132; break;
+    case 6: block = &physics_model_definition->powered_chains_block; *tag_block_element_size = 24; break;
     // match: 0x1d0b58: __assume(0) omits the jump-table bounds check for the unreachable default
     default: __assume(0);
     }
@@ -276,7 +276,7 @@ s_tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_de
 }
 
 // @address 0x1d0c08 physics_model_constraint_reference_get_constraint_bodies
-s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constraint_bodies(s_physics_model_definition *model,
+s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constraint_bodies(s_physics_model_definition *physics_model_definition,
     const s_physics_model_constraint_reference *reference)
 {
     int guard;
@@ -292,7 +292,7 @@ s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constr
         g_physics_model_default_constraint.reference.constraint_type_index = 0;
     }
     s_physics_model_constraint_bodies *result = 0;
-    block = physics_model_constraint_reference_get_tag_block(model, reference, &element_size);
+    block = physics_model_constraint_reference_get_tag_block(physics_model_definition, reference, &element_size);
     index = reference->constraint_type_index;
     if (index < block->count) {
         if ((unsigned short)reference->constraint_type == 6) {
@@ -499,10 +499,10 @@ static __forceinline s_global_material_definition *physics_model_definitions_mat
     return physics_model_definitions_material_get(physics_model_definitions_material_index(name));
 }
 // @address 0x1d0898 ?physics_model_compute_best_material_rigid_body@@YAJJJPAVc_global_material_type@@@Z
-long physics_model_compute_best_material_rigid_body(long model_index, long body_index, c_global_material_type *global_material)
+long physics_model_compute_best_material_rigid_body(long physics_model_definition_index, long rigid_body_index, c_global_material_type *global_material_type)
 {
-    s_physics_model_definition *model = TAG_GET('phmo', s_physics_model_definition, model_index);
-    phys_shape *shape = model->rigid_bodies[body_index].shape;
+    s_physics_model_definition *model = TAG_GET('phmo', s_physics_model_definition, physics_model_definition_index);
+    phys_shape *shape = model->rigid_bodies[rigid_body_index].shape;
     long material_name = 0;
     if (shape->m_type == 27)
         shape = (phys_shape *)((phys_bvh_tree_shape *)shape)->get_compound_shape();
@@ -521,7 +521,7 @@ long physics_model_compute_best_material_rigid_body(long model_index, long body_
         if (!physics_model_definitions_material(material_name))
             material_name = material->fallback_name;
     }
-    global_material->m_index = primitive->material_type;
+    global_material_type->m_index = primitive->material_type;
     return material_name;
 }
 
@@ -774,10 +774,10 @@ static void physics_model_unpack_shapes_64(s_physics_model_definition *physics_m
 }
 #endif
 // @address 0x1d00c8 ?physics_model_fixup@@YAXJ_N@Z
-void physics_model_fixup(long physics_model_index, bool vtables_only)
+void physics_model_fixup(long physics_model_definition_index, bool vtables_only)
 {
     vtables_only = false;
-    s_physics_model_definition *physics_model = (s_physics_model_definition *)TAG_GET('phmo', s_physics_model_definition, physics_model_index);
+    s_physics_model_definition *physics_model = (s_physics_model_definition *)TAG_GET('phmo', s_physics_model_definition, physics_model_definition_index);
 #ifdef HALO3_64BIT
     physics_model_unpack_shapes_64(physics_model);
 #endif

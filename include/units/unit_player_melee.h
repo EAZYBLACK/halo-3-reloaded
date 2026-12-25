@@ -22,6 +22,6 @@ struct s_unit_player_melee_damage_target {
 
 extern "C" void simulation_request_unit_melee_damage(
     long unit_index, long damage_definition_index, long clang_damage_definition_index,
-    const s_unit_player_melee_damage_target *damage_target, bool predicted);
+    const s_unit_player_melee_damage_target *damage_target, bool insert_in_simulation_queue);
 
 #endif // UNITS_UNIT_PLAYER_MELEE_H

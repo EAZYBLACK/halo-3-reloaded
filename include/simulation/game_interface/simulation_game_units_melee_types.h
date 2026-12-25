@@ -36,9 +36,9 @@ typedef char simulation_unit_melee_clang_event_size[(sizeof(s_simulation_unit_me
 
 // Melee simulation users share this fixed-size target.
 
-extern "C" void unit_determine_melee_contest(long unit_index, long damage_effect_index, long clang_effect_index, const s_damage_owner *damage_owner,
-    const s_unit_player_melee_damage_target *damage_target, bool *out_synchronized, bool *out_clang);
-extern "C" void unit_resolve_melee_attack(long unit_index, long damage_effect_index, long clang_effect_index,
-    const s_damage_owner *damage_owner, const s_unit_player_melee_damage_target *damage_target, bool synchronized, bool clang);
+extern "C" void unit_determine_melee_contest(long unit_index, long damage_definition_index, long clang_damage_definition_index, const s_damage_owner *damage_owner,
+    const s_unit_player_melee_damage_target *damage_target, bool *out_contest, bool *out_clang_contest);
+extern "C" void unit_resolve_melee_attack(long unit_index, long damage_definition_index, long clang_damage_definition_index,
+    const s_damage_owner *damage_owner, const s_unit_player_melee_damage_target *input_damage_target, bool melee_contest, bool clang_contest);
 
 #endif

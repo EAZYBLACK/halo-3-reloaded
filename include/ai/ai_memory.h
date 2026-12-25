@@ -9,15 +9,15 @@
 
 // AI runtime allocation managers, data names, and thread-local storage.
 void __tls_set_g_ai_globals_allocator(void *);
-void __tls_set_g_command_script_allocator(void *object);
-void __tls_set_g_objectives_data_allocator(void *object);
-void __tls_set_g_tasks_data_allocator(void *address);
-void __tls_set_g_squad_data_allocator(void *address);
-void __tls_set_g_squad_group_data_allocator(void *address);
-void __tls_set_g_prop_data_allocator(void *object);
-void __tls_set_g_prop_ref_data_allocator(void *object);
-void __tls_set_g_tracking_data_allocator(void *object);
-void __tls_set_g_dynamic_firing_set_allocator(void *object);
+void __tls_set_g_command_script_allocator(void *new_address);
+void __tls_set_g_objectives_data_allocator(void *new_address);
+void __tls_set_g_tasks_data_allocator(void *new_address);
+void __tls_set_g_squad_data_allocator(void *new_address);
+void __tls_set_g_squad_group_data_allocator(void *new_address);
+void __tls_set_g_prop_data_allocator(void *new_address);
+void __tls_set_g_prop_ref_data_allocator(void *new_address);
+void __tls_set_g_tracking_data_allocator(void *new_address);
+void __tls_set_g_dynamic_firing_set_allocator(void *new_address);
 
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_ai_globals_allocator> g_ai_globals_layout_allocation;

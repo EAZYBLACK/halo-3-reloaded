@@ -12,8 +12,8 @@ struct c_screenshots_handler;
 extern "C" long g_maximum_film_autosave_bytes[];
 
 extern "C" void levels_begin_dlc_enumeration(void);
-extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handler *queue, long item_index);
-extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_screenshots_handler *queue, long item_index, const wchar_t *name, const wchar_t *description);
+extern "C" bool screenshots_handler_begin_screenshot_delete(c_screenshots_handler *queue, long screenshot_index);
+extern "C" bool screenshots_handler_begin_screenshot_change_title_description(c_screenshots_handler *queue, long screenshot_index, const wchar_t *screenshot_title, const wchar_t *screenshot_description);
 extern "C" void screenshots_handler_update(c_screenshots_handler *queue);
 
 struct s_autosave_queue_enumeration_task;
@@ -25,7 +25,7 @@ bool levels_dlc_enumeration_callback(s_autosave_queue_enumeration_task *task);
 #else
 e_async_completion levels_dlc_enumeration_callback(s_autosave_queue_enumeration_task *task);
 #endif
-extern "C" bool saved_game_files_filename_match(long category, const s_file_reference *reference);
+extern "C" bool saved_game_files_filename_match(long game_file_type, const s_file_reference *file);
 extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_handler *queue);
 
 extern "C" void autosave_queue_initialize_for_new_map();

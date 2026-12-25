@@ -186,7 +186,7 @@ short stealth_morph_get_desire(long actor_index, s_behavior_input const *input, 
 }
 
 // @address 0x58b9c8 ?stealth_morph_next@@YAFJPAVc_behavior_state@@0@Z
-short stealth_morph_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short stealth_morph_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     short next = -2;
     actor_datum *actor = (actor_datum *)stalker_pureform_datum_get(tls_actor_data(), actor_index, sizeof(actor_datum));
@@ -230,11 +230,11 @@ static __forceinline long actor_type_flood_stalker_path_object_type(long index)
 }
 }
 // @address 0x58ba58 ?pathfind_to_tank@@YA_NJPA_N@Z
-bool pathfind_to_tank(long index, bool * finished)
+bool pathfind_to_tank(long actor_index, bool * ready)
 {
-    actor_datum *a = actor_type_flood_stalker_path_actor_get(index);
+    actor_datum *a = actor_type_flood_stalker_path_actor_get(actor_index);
     bool result = true;
-    actor_find_pathfinding_location(index);
+    actor_find_pathfinding_location(actor_index);
     if (a->pathfinding_timeslice)
     {
         result = false;
@@ -242,16 +242,16 @@ bool pathfind_to_tank(long index, bool * finished)
         if (target != -1)
         {
             c_destination_orders orders;
-            memset(&orders.action.m_alignment, 0, sizeof(orders.action.m_alignment));
-            memset(&orders.action, 0, sizeof(orders.action));
+            memset(&orders.m_destination_action.m_alignment, 0, sizeof(orders.m_destination_action.m_alignment));
+            memset(&orders.m_destination_action, 0, sizeof(orders.m_destination_action));
             memset(&orders, 0, sizeof(orders));
             orders.to_prop(target);
-            result = ::actor_move(index, &orders, (path_state *)0);
+            result = ::actor_move(actor_index, &orders, (path_state *)0);
         }
     }
-    if (actor_type_flood_stalker_path_check_finished(index))
-        *finished = true;
-    else if (actor_type_flood_stalker_path_check_executing(index) && a->sector_ref.valid())
+    if (actor_type_flood_stalker_path_check_finished(actor_index))
+        *ready = true;
+    else if (actor_type_flood_stalker_path_check_executing(actor_index) && a->sector_ref.valid())
     {
         pathfinding_sector *s = pathfinding_sector_get(a->sector_ref);
         if (s && (s->flags & 16))
@@ -269,15 +269,15 @@ bool pathfind_to_tank(long index, bool * finished)
                         break;
                 }
             }
-            *finished = all;
+            *ready = all;
         }
     }
     if (a->unit_index != -1 && actor_type_flood_stalker_path_object_type(a->unit_index) == 7)
-        *finished = false;
+        *ready = false;
     return result;
 }
 // @address 0x58bcb0 ?stealth_morph_perform@@YA_NJPAVc_behavior_state@@@Z
-bool stealth_morph_perform(long actor_index, c_behavior_state *state)
+bool stealth_morph_perform(long actor_index, c_behavior_state *data)
 {
     bool should_morph = false;
     actor_datum *actor = stalker_actor_get(actor_index);
@@ -296,13 +296,13 @@ bool stealth_morph_perform(long actor_index, c_behavior_state *state)
     return true;
 }
 // @address 0x58bd80 ?pureform_stealth_active_camo_control_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_stealth_active_camo_control_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_stealth_active_camo_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_set_active_camo(actor_index);
     return -1;
 }
 // @address 0x58be18 ?pureform_stealth_damage_morph_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     character_morph_properties *properties = character_definition_morph_properties_get(actor->character_index);
@@ -348,7 +348,7 @@ short pureform_stealth_damage_morph_get_impulse(long actor_index, c_behavior_sta
 
 
 // @address 0x58bf50 ?pureform_search_morph_get_impulse@@YAFJPAVc_behavior_state@@@Z
-short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *state)
+short pureform_search_morph_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     if (behavior_search_get_desire(actor_index, 0, 0) > 0 && ::actor_allowed_to_morph(actor_index, false, _pureform_stalker) &&
@@ -415,7 +415,7 @@ namespace {
 
 }
 // @address 0x58c1d8 ?behavior_stealth_stalk_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short behavior_stealth_stalk_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     short result = -1;
     if (stealth_stalk_relevant(actor_index))
@@ -444,13 +444,13 @@ short behavior_stealth_stalk_next(long actor_index, c_behavior_state *state, c_b
 }
 
 // @address 0x58c738 ?behavior_stealth_stalk_control@@YAXJPAVc_behavior_state@@@Z
-void behavior_stealth_stalk_control(long actor_index, c_behavior_state *state)
+void behavior_stealth_stalk_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     if (actor->target_prop_index != -1)
     {
         prop_ref_datum *prop = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
-        c_stealth_stalk_data *stalk_state = (c_stealth_stalk_data *)state;
+        c_stealth_stalk_data *stalk_state = (c_stealth_stalk_data *)data;
         float distance = stalk_state->stalk_close ? 6.0f : 4.0f;
         if (prop->distance < distance)
             stalk_state->stalk_close = true;
@@ -492,13 +492,13 @@ short behavior_charge_recover_get_desire(long actor_index, s_behavior_input cons
     return desire;
 }
 // @address 0x58c8c0 ?behavior_charge_recover_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_charge_recover_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short behavior_charge_recover_next(long actor_index, c_behavior_state *data, c_behavior_state *next_data)
 {
     short next = actor_type_flood_stalker_path_finished(actor_index) ? -1 : -2;
     return next;
 }
 // @address 0x58cb90 ?behavior_charge_recover_control@@YAXJPAVc_behavior_state@@@Z
-void behavior_charge_recover_control(long actor_index, c_behavior_state *state)
+void behavior_charge_recover_control(long actor_index, c_behavior_state *data)
 {
     actor_datum *actor = stalker_actor_get(actor_index);
     actor->aim_type = 2;
@@ -519,18 +519,18 @@ short behavior_stealth_stalk_group_get_desire(long actor_index, s_behavior_input
 }
 
 // @address 0x55a390 ?behavior_stealth_stalk_group_next@@YAFJPAVc_behavior_state@@0@Z
-short behavior_stealth_stalk_group_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
+short behavior_stealth_stalk_group_next(long actor_index, c_behavior_state *data, c_behavior_state *next_state)
 {
     return -2;
 }
 
 // @address 0x58cc30 ?behavior_stealth_stalk_group_decide@@YAFJFPAVc_behavior_state@@@Z
-short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c_behavior_state *state)
+short behavior_stealth_stalk_group_decide(long actor_index, short layer, c_behavior_state *new_state_data)
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
-    c_stealth_stalk_group_data *group_state = (c_stealth_stalk_group_data *)actor_behavior_state_get(actor, state_index);
+    c_stealth_stalk_group_data *group_state = (c_stealth_stalk_group_data *)actor_behavior_state_get(actor, layer);
     if (group_state->selected_child != -1 &&
-        actor_behavior_state_get(actor, (short)(state_index + 1))->behavior_index == 27 &&
+        actor_behavior_state_get(actor, (short)(layer + 1))->behavior_index == 27 &&
         actor->target_prop_index != -1)
     {
         prop_ref_datum *ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), actor->target_prop_index);
@@ -563,7 +563,7 @@ short behavior_stealth_stalk_group_decide(long actor_index, short state_index, c
     {
         group_state->timer = 0;
     }
-    return behavior_decide_sequential_looping(actor_index, state_index, state);
+    return behavior_decide_sequential_looping(actor_index, layer, new_state_data);
 }
 
 // 0x572b38 stealth stalk group activate: reset path, seed target from prop object
@@ -571,9 +571,9 @@ namespace {
 
 }
 // @address 0x58c8f8 ?behavior_charge_recover_activate@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_charge_recover_activate(long actor_index, c_behavior_state *state)
+bool behavior_charge_recover_activate(long actor_index, c_behavior_state *data)
 {
-    c_charge_recover_data *recover = (c_charge_recover_data *)state;
+    c_charge_recover_data *recover = (c_charge_recover_data *)data;
     actor_datum *actor = stalker_actor_get(actor_index);
     actor->path.valid = false;
     actor->path.ignorable_object_index = -1;
@@ -602,9 +602,9 @@ bool behavior_charge_recover_activate(long actor_index, c_behavior_state *state)
 struct path_state;
 
 // @address 0x58c9e0 ?behavior_charge_recover_perform@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_charge_recover_perform(long actor_index, c_behavior_state *state)
+bool behavior_charge_recover_perform(long actor_index, c_behavior_state *data)
 {
-    c_charge_recover_data *recover = (c_charge_recover_data *)state;
+    c_charge_recover_data *recover = (c_charge_recover_data *)data;
     actor_datum *actor = stalker_actor_get(actor_index);
     if ((!actor_type_flood_stalker_path_executing(actor_index) || fp_ref_equals(actor->current_position_index, FP_REF_NONE)) &&
         actor->unit_index != -1 && !actor_type_flood_stalker_path_executing(actor_index) && actor->pathfinding_timeslice) {
@@ -670,7 +670,7 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
         context.target_line_of_sight_optional = true;
         context.target_hint_position = stalk->target_position;
         if (actor_type_flood_stalker_path_executing(actor_index) && actor->destination_orders.m_destination_type == 3) {
-            firing_position_ref previous = actor->destination_orders.firing_position;
+            firing_position_ref previous = actor->destination_orders.m_firing_position;
             if (!fp_ref_equals(previous, FP_REF_NONE)) {
                 context.former_position_valid = true;
                 context.former_position_index = previous;
@@ -711,16 +711,16 @@ bool behavior_stealth_stalk_perform(long actor_index, c_behavior_state *behavior
 }
 
 // @address 0x54eed0 ?stealth_morph_activate@@YA_NJPAVc_behavior_state@@@Z
-bool stealth_morph_activate(long actor_index, c_behavior_state *state)
+bool stealth_morph_activate(long actor_index, c_behavior_state *data)
 {
     actor_type_flood_stalker_actor_path_clear(stalker_actor_get(actor_index));
     return true;
 }
 
 // @address 0x58cc20 ?behavior_stealth_stalk_group_activate@@YA_NJPAVc_behavior_state@@@Z
-bool behavior_stealth_stalk_group_activate(long actor_index, c_behavior_state *state)
+bool behavior_stealth_stalk_group_activate(long actor_index, c_behavior_state *data)
 {
-    c_stealth_stalk_group_data *group = static_cast<c_stealth_stalk_group_data *>(state);
+    c_stealth_stalk_group_data *group = static_cast<c_stealth_stalk_group_data *>(data);
     group->timer = 0;
     return true;
 }

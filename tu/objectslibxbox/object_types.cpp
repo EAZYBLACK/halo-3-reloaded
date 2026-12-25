@@ -46,47 +46,47 @@ struct s_scenario_sound_scenery;
 struct s_scenario_device;
 
 extern "C" {
-bool crate_update(long object_index);
-void vehicle_preprocess_node_orientations(long context, const c_static_flags<255> *node_mask, long node_count,
+bool crate_update(long crate_index);
+void vehicle_preprocess_node_orientations(long vehicle_index, const c_static_flags<255> *node_mask, long node_orientation_count,
     real_orientation *node_orientations);
-bool giant_compute_function_value(long giant_index, long function_name, long function_instance, float *value,
+bool giant_compute_function_value(long giant_index, long function_name, long function_owner_definition_index, float *value,
     bool *active, bool *deterministic);
 }
 
-void item_attach_to_marker(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
-bool device_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_activation, bool *in_active_clusters);
+void item_attach_to_marker(long parent_object_index, long parent_marker_name, long child_item_index, long child_marker_name);
+bool device_compute_activation(long device_index, const s_game_cluster_bit_vectors *cluster_activation, bool *out_active);
 void vehicle_handle_deleted_object(long vehicle_object_index, long deleted_object_index);
-void projectile_handle_deleted_object(long projectile_index, long object_index);
+void projectile_handle_deleted_object(long projectile_index, long deleted_object_index);
 void biped_dispose_from_old_structure_bsp(long biped_index);
 void biped_adjust_placement(object_placement_data *data);
 bool biped_new(long biped_index, object_placement_data *placement, bool *out_of_memory);
 void biped_place(long biped_index, s_scenario_biped *scenario_biped);
 bool biped_update(long biped_index);
-bool biped_post_update(long biped_index);
-bool biped_compute_function_value(long biped_index, long function_type, long unused_argument, float *value_out,
-    bool *positive_out, bool *deterministic);
-void biped_handle_deleted_object(long biped_index, long object_index);
+bool biped_post_update(long unit_index);
+bool biped_compute_function_value(long biped_index, long function_type, long function_owner_definition_index, float *value_out,
+    bool *active, bool *deterministic);
+void biped_handle_deleted_object(long biped_index, long deleted_object_index);
 void biped_fix_transform(long biped_index, real_point3d *position, real_vector3d *forward, real_vector3d *up);
-void biped_postprocess_node_matrices(long biped_index, long node_count, real_matrix4x3 *node_matrices);
+void biped_postprocess_node_matrices(long biped_index, long node_matrices_count, real_matrix4x3 *node_matrices);
 void biped_reset(long biped_index);
 
-bool vehicle_new(long object_index, object_placement_data *placement, bool *out_of_memory);
+bool vehicle_new(long vehicle_index, object_placement_data *placement, bool *out_of_memory);
 void vehicle_place(long vehicle_index, s_scenario_vehicle *scenario_vehicle);
 bool vehicle_update(long vehicle_index);
-bool vehicle_compute_function_value(long vehicle_index, long function_name, long function_index, float *value,
+bool vehicle_compute_function_value(long vehicle_index, long function_name, long function_owner_definition_index, float *value,
     bool *active, bool *deterministic);
-void vehicle_reset(long object_index);
+void vehicle_reset(long vehicle_index);
 
-bool weapon_new(long weapon_index, object_placement_data *placement, bool *out);
+bool weapon_new(long weapon_index, object_placement_data *placement, bool *out_of_memory);
 void weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon);
 bool weapon_update(long weapon_index);
-bool weapon_compute_function_value(long object_index, long function_name, long argument, float *value,
+bool weapon_compute_function_value(long weapon_index, long function_name, long function_owner_definition_index, float *value,
     bool *active, bool *deterministic);
 
 bool equipment_new(long equipment_index, object_placement_data *placement_data, bool *out_of_memory);
 void equipment_place(long equipment_index, s_scenario_equipment *scenario_equipment);
 bool equipment_update(long equipment_index);
-bool equipment_compute_function_value(long equipment_index, long function_type, long unused, float *value_out,
+bool equipment_compute_function_value(long object_index, long function_type, long function_owner_definition_index, float *value_out,
     bool *active_out, bool *deterministic);
 
 bool device_terminal_new(long terminal_index, object_placement_data *placement, bool *out_of_memory);
@@ -94,53 +94,53 @@ bool device_terminal_update(long terminal_index);
 bool device_terminal_compute_function_value(long terminal_index, long function_index, long unused, float *value,
     bool *active, bool *deterministic);
 
-bool projectile_new(long object_index, object_placement_data *placement_data, bool *out_of_memory);
+bool projectile_new(long projectile_index, object_placement_data *placement_data, bool *out_of_memory);
 bool projectile_update(long projectile_index);
-bool projectile_compute_function_value(long object_index, long function, long unused, float *result,
-    bool *active, bool *unused_out);
-bool projectile_handle_parent_destroyed(long object_index);
+bool projectile_compute_function_value(long projectile_index, long function, long function_owner_definition_index, float *result,
+    bool *active, bool *deterministic);
+bool projectile_handle_parent_destroyed(long projectile_index);
 
 void scenery_initialize_for_new_structure_bsp(long scenery_index);
-bool scenery_new(long scenery_index, object_placement_data *placement_data, bool *out_of_memory);
+bool scenery_new(long object_index, object_placement_data *placement_data, bool *out_of_memory);
 void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery);
 bool scenery_update(long scenery_index);
-void scenery_move(long object_index);
-bool scenery_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active);
-void scenery_preprocess_root_node_matrix(long scenery_index, real_matrix4x3 *matrix);
+void scenery_move(long scenery_index);
+bool scenery_compute_activation(long scenery_index, const s_game_cluster_bit_vectors *cluster_activation, bool *out_active);
+void scenery_preprocess_root_node_matrix(long object_index, real_matrix4x3 *node_matrix);
 
-bool machine_new(long object_index, object_placement_data *placement, bool *out_of_memory);
-void machine_place(long object_index, s_scenario_machine *scenario_machine);
-void machine_unplace(long object_index);
-void machine_delete(long object_index);
-bool device_update(long object_index);
-bool machine_compute_activation(long object_index, const s_game_cluster_bit_vectors *active, bool *out_active);
+bool machine_new(long machine_index, object_placement_data *placement, bool *out_of_memory);
+void machine_place(long machine_index, s_scenario_machine *scenario_machine);
+void machine_unplace(long machine_index);
+void machine_delete(long machine_index);
+bool device_update(long device_index);
+bool machine_compute_activation(long machine_index, const s_game_cluster_bit_vectors *cluster_activation, bool *out_active);
 
-void control_place(long object_index, s_scenario_control *placement);
-void sound_scenery_place(long object_index, s_scenario_sound_scenery *placement);
-bool sound_scenery_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active);
+void control_place(long control_index, s_scenario_control *scenario_control);
+void sound_scenery_place(long object_index, s_scenario_sound_scenery *scenario_sound_scenery);
+bool sound_scenery_compute_activation(long sound_scenery_index, const s_game_cluster_bit_vectors *cluster_activation, bool *out_active);
 
-bool crate_new(long object_index, object_placement_data *placement_data, bool *out_of_memory);
-void crate_place(long object_index, s_scenario_crate *scenario_crate);
-void item_move(long item_index);
+bool crate_new(long crate_index, object_placement_data *placement_data, bool *out_of_memory);
+void crate_place(long crate_index, s_scenario_crate *scenario_crate);
+void item_move(long object_index);
 
-bool creature_new(long object_index, object_placement_data *placement, bool *out_of_memory);
+bool creature_new(long creature_index, object_placement_data *placement, bool *out_of_memory);
 bool creature_update(long creature_index);
-bool creature_compute_function_value(long creature_index, long function_name, long function_index, float *value,
+bool creature_compute_function_value(long creature_index, long function_name, long function_owner_definition_index, float *value,
     bool *active, bool *deterministic);
 
 bool giant_new(long giant_index, object_placement_data *placement, bool *out_of_memory);
 void giant_place(long giant_index, s_scenario_giant *scenario_giant);
 bool giant_update(long giant_index);
-void giant_preprocess_node_orientations(long giant_index, const c_static_flags<255> *node_flags, long node_count,
-    real_orientation *orientations);
+void giant_preprocess_node_orientations(long giant_index, const c_static_flags<255> *node_mask, long node_orientation_count,
+    real_orientation *node_orientations);
 
 void object_create_children(long object_index);
-bool object_compute_function_value(long object_index, long function_name, long argument, float *value,
+bool object_compute_function_value(long object_index, long function_name, long function_owner_definition_index, float *value,
     bool *active, bool *deterministic);
 
 bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_memory);
-bool mover_update(long object_index);
-bool mover_post_update(long object_index);
+bool mover_update(long mover_index);
+bool mover_post_update(long mover_index);
 
 bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_memory);
 void unit_create_children(long unit_index);
@@ -148,11 +148,11 @@ void unit_delete(long unit_index);
 bool unit_update(long unit_index);
 bool unit_post_update(long unit_index);
 void unit_detach_simulation_entity(long unit_index);
-void unit_detach_from_parent(long unit_index);
-void unit_handle_deleted_object(long unit_index, long object_index);
-void unit_handle_deleted_player(long unit_index, long player_index);
-void unit_animation_preprocess_root_node_matrix(long object_index, real_matrix4x3 *matrix);
-void unit_notify_impulse_sound(long unit_index, long sound_index, long handle);
+void unit_detach_from_parent(long object_index);
+void unit_handle_deleted_object(long unit_index, long deleted_object_index);
+void unit_handle_deleted_player(long unit_index, long deleted_player_index);
+void unit_animation_preprocess_root_node_matrix(long unit_index, real_matrix4x3 *matrix);
+void unit_notify_impulse_sound(long unit_index, long sound_definition_index, long impulse_sound_index);
 
 bool item_new(long item_index, object_placement_data *placement, bool *out_of_memory);
 bool item_update(long item_index);
@@ -163,14 +163,14 @@ void devices_initialize(void);
 void devices_dispose(void);
 void devices_initialize_for_new_map(void);
 void devices_dispose_from_old_map();
-bool device_new(long object_index, object_placement_data *placement, bool *out_of_memory);
-void device_place(long object_index, s_scenario_device *scenario_device);
-void device_unplace(long object_index);
-void device_delete(long object_index);
-bool machine_update(long object_index);
-bool device_compute_function_value(long object_index, long function, long index, float *out_value,
-    bool *out_active, bool *out_changed);
-void device_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_mask,
+bool device_new(long device_index, object_placement_data *placement, bool *out_of_memory);
+void device_place(long device_index, s_scenario_device *actual_scenario_device);
+void device_unplace(long device_index);
+void device_delete(long device_index);
+bool machine_update(long machine_index);
+bool device_compute_function_value(long device_index, long function, long function_owner_definition_index, float *out_value,
+    bool *out_active, bool *deterministic);
+void device_preprocess_node_orientations(long device_index, const c_static_flags<255> *node_mask,
     long node_orientations_count, real_orientation *node_orientations);
 
 namespace {
@@ -529,19 +529,19 @@ bool object_type_update(long object_index) {
  }
  return result;
 }
-bool object_type_compute_function_value(long object_index, long p1, long p2, float *p3, bool *p4, bool *p5) {
+bool object_type_compute_function_value(long object_index, long function, long function_owner_tag_index, float *value, bool *active, bool *deterministic) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
  bool result = false;
- *p3 = 0.0f;
- *p4 = false;
+ *value = 0.0f;
+ *active = false;
  for (long type_index = 0; !result && definition->part_definitions[type_index]; type_index++) {
   object_type_definition *type = definition->part_definitions[type_index];
-  if (type->datum_compute_function_value) result = type->datum_compute_function_value(object_index, p1, p2, p3, p4, p5);
+  if (type->datum_compute_function_value) result = type->datum_compute_function_value(object_index, function, function_owner_tag_index, value, active, deterministic);
  }
  if (!result) {
-  *p3 = 0.0f;
-  *p4 = false;
+  *value = 0.0f;
+  *active = false;
  }
  return result;
 }
@@ -553,12 +553,12 @@ void object_type_fix_transform(long object_index, real_point3d *position, real_v
   if (type->datum_fix_transform) type->datum_fix_transform(object_index, position, forward, up);
  }
 }
-void object_type_fix_transform_from_physics(long object_index, real_matrix4x3 *transform) {
+void object_type_fix_transform_from_physics(long object_index, real_matrix4x3 *world_matrix) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
  for (long type_index = 0; definition->part_definitions[type_index]; type_index++) {
   object_type_definition *type = definition->part_definitions[type_index];
-  if (type->datum_fix_transform_from_physics) type->datum_fix_transform_from_physics(object_index, transform);
+  if (type->datum_fix_transform_from_physics) type->datum_fix_transform_from_physics(object_index, world_matrix);
  }
 }
 void object_type_delete(long object_index) {
@@ -582,7 +582,7 @@ void object_type_adjust_placement(object_placement_data *placement) {
   }
  }
 }
-bool object_type_new(long object_index, object_placement_data *placement, bool *out_of_objects) {
+bool object_type_new(long object_index, object_placement_data *placement, bool *out_of_memory) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
  bool success = true;
@@ -591,7 +591,7 @@ bool object_type_new(long object_index, object_placement_data *placement, bool *
   object_type_definition *type_definition = definition->part_definitions[type_index];
   if (type_definition->datum_new) {
    object_data->types_created.set(type_index, success);
-   success = success && type_definition->datum_new(object_index, placement, out_of_objects);
+   success = success && type_definition->datum_new(object_index, placement, out_of_memory);
   }
  }
  return success;
@@ -612,13 +612,13 @@ void object_type_unplace(long object_index) {
   if (type->datum_unplace) type->datum_unplace(object_index);
  }
 }
-void object_type_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_mask, long node_count,
+void object_type_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_mask, long node_orientation_count,
     real_orientation *node_orientations) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
  for (short type_index = 0; definition->part_definitions[type_index]; type_index++) {
   object_type_definition *type = definition->part_definitions[type_index];
-  if (type->datum_preprocess_node_orientations) type->datum_preprocess_node_orientations(object_index, node_mask, node_count, node_orientations);
+  if (type->datum_preprocess_node_orientations) type->datum_preprocess_node_orientations(object_index, node_mask, node_orientation_count, node_orientations);
  }
 }
 // @rdata 0x8202496c
@@ -642,11 +642,11 @@ extern "C" void object_type_preprocess_node_orientations(const c_interpolator_co
  }
 }
 
-void object_type_fix_transform_to_physics(long object_index, real_matrix4x3 *transform) {
+void object_type_fix_transform_to_physics(long object_index, real_matrix4x3 *world_matrix) {
  object_datum *object_data = OBJECT_GET(object_index, object_datum, _object_mask_all);
  object_type_definition *definition = object_type_definition_get(object_data->object_identifier.get_type());
  for (long type_index = 0; definition->part_definitions[type_index]; type_index++) {
   object_type_definition *type = definition->part_definitions[type_index];
-  if (type->datum_fix_transform_to_physics) type->datum_fix_transform_to_physics(object_index, transform);
+  if (type->datum_fix_transform_to_physics) type->datum_fix_transform_to_physics(object_index, world_matrix);
  }
 }

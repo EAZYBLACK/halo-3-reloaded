@@ -58,7 +58,7 @@ struct s_player_mapping_globals;
 // @address 0x85843c c_performance_throttles::m_current_throttles
 static void *visibility_render_objects_reset_memory_get(long handle);
 // @address 0x180320 render_visibility_add_first_person_object_to_items
-extern "C" void render_visibility_add_first_person_object_to_items(long p0, long p1, bool /*p2*/, bool /*p3*/)
+extern "C" void render_visibility_add_first_person_object_to_items(long user_index, long p1, bool /*p2*/, bool /*p3*/)
 {
     s_render_object_first_person_globals *globals = &render_object_globals;
     void *first_person = object_try_and_get_and_verify_type(globals->first_person_camera_object_index, (unsigned long)-1);
@@ -80,7 +80,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                 {
                     render_model_definition *definition = (render_model_definition *)tag_get(0, instance->render_model_index);
                     if (processed < globals->first_person_model_count - 1)
-                        c_object_renderer::submit_object_attachments(p0, instance->object_index);
+                        c_object_renderer::submit_object_attachments(user_index, instance->object_index);
                     if (definition->render_geometry.meshes.count > 0) {
                         unsigned long item_index = c_visible_items::m_items.objects.m_count;
                         if (item_index < c_visible_items::m_items.objects.m_maximum_count)
@@ -215,7 +215,7 @@ void visibility_render_objects_get_region_zsort_offsets(long object_index, long 
 
 // @address 0x315c68 ?visibility_render_objects_find_geometry@@YA_NHIIPAFHPAEPAHPA_N@Z
 bool visibility_render_objects_find_geometry(int target_object_index, unsigned int render_model_index,
-    unsigned int render_view_index, short *object_lod, int previous_lod_value, unsigned char *region_mask, int *region_total, bool *geometry_changed)
+    unsigned int player_window_index, short *desired_level_of_detail, int last_level_of_detail, unsigned char *mesh_indices, int *region_count, bool *using_old_permutation)
 {
     char cached_lod_byte;
     const render_model_definition *geometry_model_definition;
@@ -225,10 +225,10 @@ bool visibility_render_objects_find_geometry(int target_object_index, unsigned i
     char *region_zsort;
 
     geometry_model_definition = (const render_model_definition *)tag_get(0, render_model_index);
-    ::object_get_region_information(target_object_index, (long *)(region_total), &region_permutations,
+    ::object_get_region_information(target_object_index, (long *)(region_count), &region_permutations,
         &region_zsort, 0);
-    if ((*object_lod != 1) && (*object_lod == 0)) {
-        *region_total = 1;
+    if ((*desired_level_of_detail != 1) && (*desired_level_of_detail == 0)) {
+        *region_count = 1;
     }
     cached_permutations = 0;
     cached_render_state_index = object_get_cached_render_state(target_object_index);
@@ -239,44 +239,44 @@ bool visibility_render_objects_find_geometry(int target_object_index, unsigned i
 #if !defined(_XBOX) || defined(__clang__)
     else
     {
-        *geometry_changed = true;
+        *using_old_permutation = true;
         return false;
     }
 #endif
-    visibility_render_objects_geometry_in_cache(render_model_index, *region_total, region_permutations,
-        cached_permutations, *object_lod, 1, region_mask, geometry_changed);
-    cached_lod_byte = *object_lod;
-    if (3 >= render_view_index) {
+    visibility_render_objects_geometry_in_cache(render_model_index, *region_count, region_permutations,
+        cached_permutations, *desired_level_of_detail, 1, mesh_indices, using_old_permutation);
+    cached_lod_byte = *desired_level_of_detail;
+    if (3 >= player_window_index) {
         *render_object_get_render_state_last_level_of_detail(target_object_index) = (char)cached_lod_byte;
     }
     return 0 < geometry_model_definition->render_geometry.meshes.count;
 }
 
-bool visibility_render_objects_geometry_in_cache(long index, long region_count, const char *permutations, char *permutations_out,
-    long level_of_detail, bool first_person, unsigned char *values_out, bool *any_out)
+bool visibility_render_objects_geometry_in_cache(long render_model_index, long region_count, const char *region_permutation_indices, char *last_region_permutation_indices,
+    long level_of_detail, bool desired_geometry, unsigned char *mesh_indices, bool *using_old_permutation)
 {
-    *any_out = false;
-    const render_model_definition *model = (const render_model_definition *)global_tag_instances[(unsigned short)index].definition;
+    *using_old_permutation = false;
+    const render_model_definition *model = (const render_model_definition *)global_tag_instances[(unsigned short)render_model_index].definition;
     unsigned short valid_mask = 0;
     for (long region_index = 0; region_index < region_count; region_index++) {
-        long permutation_index = (unsigned char)permutations[region_index];
+        long permutation_index = (unsigned char)region_permutation_indices[region_index];
         if (permutation_index != -1 && permutation_index < ((const s_render_model_region *)model->regions.address)[region_index].permutation_count)
             valid_mask |= 1 << region_index;
     }
     for (long region_index = 0; region_index < region_count; region_index++) {
         if (valid_mask & (1 << region_index)) {
             const s_render_model_region *region = &((const s_render_model_region *)model->regions.address)[region_index];
-            values_out[region_index] = (unsigned char)region->permutations[permutations[region_index]].mesh_start_index;
-            permutations_out[region_index] = permutations[region_index];
+            mesh_indices[region_index] = (unsigned char)region->permutations[region_permutation_indices[region_index]].mesh_start_index;
+            last_region_permutation_indices[region_index] = region_permutation_indices[region_index];
         } else {
-            values_out[region_index] = 255;
+            mesh_indices[region_index] = 255;
         }
     }
     return true;
 }
 
 // @address 0x315e70 visibility_render_objects_compute_level_of_detail
-int visibility_render_objects_compute_level_of_detail(long object_index, int view_index, const s_model_level_of_detail *fade, float distance, signed char previous_lod)
+int visibility_render_objects_compute_level_of_detail(long object_index, int player_window_index, const s_model_level_of_detail *level_of_detail_definition, float distance, signed char last_lod)
 {
     float scaled_distance = distance;
     int cinematic_in_progress;
@@ -297,7 +297,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
     float zoom_magnification;
     zoom_magnification = 1.0f;
     int current_view_index;
-    current_view_index = c_player_view::get_global_player_view()->view_index;
+    current_view_index = c_player_view::get_global_player_view()->user_index;
     int unit_index;
     if (current_view_index != -1) {
         long player_index = tls_player_mapping_globals()->output_user_player_mapping[current_view_index];
@@ -315,9 +315,9 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
             }
         }
     }
-    float fade_distance = fade->cutoff_distance * zoom_magnification;
+    float fade_distance = level_of_detail_definition->cutoff_distance * zoom_magnification;
     int result = 1;
-    if (fade->render_model_index != -1) {
+    if (level_of_detail_definition->render_model_index != -1) {
         cinematic = tls_cinematic_globals();
         cinematic_in_progress = 0;
         if (cinematic != 0) {
@@ -330,9 +330,9 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
                 // This tag field also controls shadows, so scale only the local LOD threshold.
                 fade_distance *= port_config_draw_distance();
 #endif
-                if (previous_lod == 0) {
+                if (last_lod == 0) {
                     lod_distance = scaled_distance + 0.5f;
-                } else if (previous_lod == 1) {
+                } else if (last_lod == 1) {
                     lod_distance = scaled_distance - 0.5f;
                 }
                 if (lod_distance > fade_distance) {
@@ -348,8 +348,8 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
 
 
 // @address 0x315a60 render_object_get_object_render_info
-extern "C" bool render_object_get_object_render_info(long object_index, float distance, long view_index,
-    s_render_object_info *info, signed char previous_lod, signed char *lod)
+extern "C" bool render_object_get_object_render_info(long object_index, float lod_distance, long player_window_index,
+    s_render_object_info *info, signed char last_lod, signed char *desired_object_lod)
 {
     bool result = false;
     bool visible = false;
@@ -365,11 +365,11 @@ extern "C" bool render_object_get_object_render_info(long object_index, float di
             if (!test_bit(object->flags, 19))
             {
                 if (test_bit(object->damage_flags, 2))
-                    distance *= 1.7f;
-                signed char new_lod = (signed char)visibility_render_objects_compute_level_of_detail(object_index, view_index, &model->level_of_detail, distance, previous_lod);
-                *lod = new_lod;
+                    lod_distance *= 1.7f;
+                signed char new_lod = (signed char)visibility_render_objects_compute_level_of_detail(object_index, player_window_index, &model->level_of_detail, lod_distance, last_lod);
+                *desired_object_lod = new_lod;
                 result = new_lod != -1;
-                *lod = PIN(new_lod, 0, 1);
+                *desired_object_lod = PIN(new_lod, 0, 1);
             }
             visibility_render_objects_get_region_zsort_offsets(object_index, definition->model.index, info);
         }
@@ -390,7 +390,7 @@ static __forceinline void *visibility_render_objects_reset_memory_get(long handl
     return result;
 }
 
-typedef char visibility_view_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, view_index) == 10688))) ? 1 : -1];
+typedef char visibility_user_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, user_index) == 10688))) ? 1 : -1];
 typedef char visibility_zoom_offset[(
     (offsetof(s_player_control_globals, output_state) + offsetof(s_player_control_output_state, output) +
         offsetof(s_player_control_state, desired_zoom_level) == 1002)) ? 1 : -1];

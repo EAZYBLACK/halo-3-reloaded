@@ -79,43 +79,43 @@ void c_game_engine_vip_variant::validate()
     return;
 }
 
-void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *source)
+void c_game_engine_vip_variant::set(const c_game_engine_vip_variant *variant)
 {
     c_game_engine_vip_variant *settings = this;
     short value;
     unsigned char enabled;
-    ((c_game_engine_base_variant *)settings)->set((const c_game_engine_base_variant *)source);
+    ((c_game_engine_base_variant *)settings)->set((const c_game_engine_base_variant *)variant);
     settings->m_miscellaneous_options.m_flags.m_storage |= 1;
-    update_flag(&settings->m_variant_flags.m_storage, 1, source->m_variant_flags.m_storage & 1);
-    update_flag(&settings->m_variant_flags.m_storage, 2, _rotl((unsigned short)source->m_variant_flags.m_storage, 31) & 1);
-    update_flag(&settings->m_variant_flags.m_storage, 4, _rotl((unsigned short)source->m_variant_flags.m_storage, 30) & 1);
-    value = (short)source->get_score_to_win_round();
+    update_flag(&settings->m_variant_flags.m_storage, 1, variant->m_variant_flags.m_storage & 1);
+    update_flag(&settings->m_variant_flags.m_storage, 2, _rotl((unsigned short)variant->m_variant_flags.m_storage, 31) & 1);
+    update_flag(&settings->m_variant_flags.m_storage, 4, _rotl((unsigned short)variant->m_variant_flags.m_storage, 30) & 1);
+    value = (short)variant->get_score_to_win_round();
     if (value < 0 || value > 500) {
         value = 15;
     }
     settings->m_score_to_win_round = value;
-    copy_offset(&settings->m_kill_points, &source->m_kill_points);
-    copy_offset(&settings->m_takedown_points, &source->m_takedown_points);
-    copy_offset(&settings->m_kill_as_vip_points, &source->m_kill_as_vip_points);
-    copy_offset(&settings->m_vip_death_points, &source->m_vip_death_points);
-    copy_offset(&settings->m_destination_arrival_points, &source->m_destination_arrival_points);
-    copy_offset(&settings->m_suicide_points, &source->m_suicide_points);
-    copy_offset(&settings->m_vip_suicide_points, &source->m_vip_suicide_points);
-    copy_offset(&settings->m_betrayal_points, &source->m_betrayal_points);
-    if (source->m_vip_selection <= 3) settings->m_vip_selection = source->m_vip_selection; else settings->m_vip_selection = 0;
-    if (source->m_zone_movement <= 10) settings->m_zone_movement = source->m_zone_movement; else settings->m_zone_movement = 0;
-    enabled = source->m_zone_order.m_storage;
+    copy_offset(&settings->m_kill_points, &variant->m_kill_points);
+    copy_offset(&settings->m_takedown_points, &variant->m_takedown_points);
+    copy_offset(&settings->m_kill_as_vip_points, &variant->m_kill_as_vip_points);
+    copy_offset(&settings->m_vip_death_points, &variant->m_vip_death_points);
+    copy_offset(&settings->m_destination_arrival_points, &variant->m_destination_arrival_points);
+    copy_offset(&settings->m_suicide_points, &variant->m_suicide_points);
+    copy_offset(&settings->m_vip_suicide_points, &variant->m_vip_suicide_points);
+    copy_offset(&settings->m_betrayal_points, &variant->m_betrayal_points);
+    if (variant->m_vip_selection <= 3) settings->m_vip_selection = variant->m_vip_selection; else settings->m_vip_selection = 0;
+    if (variant->m_zone_movement <= 10) settings->m_zone_movement = variant->m_zone_movement; else settings->m_zone_movement = 0;
+    enabled = variant->m_zone_order.m_storage;
     if (enabled > 1) {
         enabled = 1;
     }
     settings->m_zone_order.m_storage = enabled;
-    if ((short)source->m_influence_radius >= 0 && (short)source->m_influence_radius <= 50)
-        settings->m_influence_radius = source->m_influence_radius;
+    if ((short)variant->m_influence_radius >= 0 && (short)variant->m_influence_radius <= 50)
+        settings->m_influence_radius = variant->m_influence_radius;
     else
         settings->m_influence_radius = 0;
-    settings->m_vip_team_traits.set(&source->m_vip_team_traits, true);
-    settings->m_vip_influence_traits.set(&source->m_vip_influence_traits, true);
-    settings->m_vip_traits.set(&source->m_vip_traits, true);
+    settings->m_vip_team_traits.set(&variant->m_vip_team_traits, true);
+    settings->m_vip_influence_traits.set(&variant->m_vip_influence_traits, true);
+    settings->m_vip_traits.set(&variant->m_vip_traits, true);
 }
 
 // @address 0x27c658 ?set@c_game_engine_vip_variant@@QAAXPBUs_game_engine_vip_variant_definition@@@Z

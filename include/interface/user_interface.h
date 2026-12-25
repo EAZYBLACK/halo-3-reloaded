@@ -23,7 +23,7 @@ struct s_user_interface_tag_globals
 
 typedef char user_interface_tag_globals_screens_offset[(offsetof(s_user_interface_tag_globals, gui_widget_blocks) == 0x30) ? 1 : -1];
 
-void user_interface_update(float elapsed_seconds);
+void user_interface_update(float shell_seconds_elapsed);
 const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void);
 c_gui_data *interface_get_global_datasource(long identifier);
 bool get_alpha_is_locked_down(void);
@@ -42,13 +42,13 @@ struct s_user_interface_shared_globals const * user_interface_shared_tag_globals
 union rectangle2d;
 
 extern "C" void user_interface_update_toast_position(void);
-extern "C" void user_interface_get_projection_plane_distances(float *first, float *second, float *third);
+extern "C" void user_interface_get_projection_plane_distances(float *near_clip_plane_distance, float *projection_plane_distance, float *far_clip_plane_distance);
 extern "C" bool get_alpha_is_external_beta(void);
 extern "C" bool get_alpha_custom_games_disabled(void);
-extern "C" void user_interface_render(long user_index, long controller_index, long render_flags,
-    const rectangle2d *window_bounds, long render_target, bool is_screenshot);
+extern "C" void user_interface_render(long controller, long user_index, long window,
+    const rectangle2d *viewport_bounds, long rasterizer_render_surface, bool is_screenshot);
 extern "C" bool attract_mode_should_start(void);
-extern "C" void user_interface_get_number_of_render_windows(long user, long *horizontal, long *vertical);
+extern "C" void user_interface_get_number_of_render_windows(long user_index, long *horizontal_window_count, long *vertical_window_count);
 
 void user_interface_initialize(void);
 void user_interface_dispose(void);

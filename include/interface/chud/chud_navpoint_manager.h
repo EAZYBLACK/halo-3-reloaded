@@ -100,8 +100,8 @@ private:
     void submit_scripted_navpoints(long user_index);
     long determine_distanced_navpoint(long user_index);
     friend void chud_navpoint_manager_draw(c_chud_navpoint_manager *, long);
-    static unsigned long get_managed_navpoint_arrow_color(s_managed_navpoint *navpoint);
-    static unsigned long get_managed_navpoint_text_color(s_managed_navpoint *navpoint);
+    static unsigned long get_managed_navpoint_arrow_color(s_managed_navpoint *managed_navpoint);
+    static unsigned long get_managed_navpoint_text_color(s_managed_navpoint *managed_navpoint);
 };
 
 typedef char chud_navpoint_manager_size[(sizeof(c_chud_navpoint_manager) == 0x950) ? 1 : -1];

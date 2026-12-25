@@ -136,7 +136,7 @@ void c_main_menu_screen_widget::post_initialize()
             mode = 0;
     }
     this->m_last_ui_lockdown_level = mode;
-    main_menu_screen_widget_compute_active_players(this, this->block);
+    main_menu_screen_widget_compute_active_players(this, this->m_last_active_players);
     if (found) {
         long id = 0;
         bool skip = g_thread_system_initialized.value == 0 || get_current_thread_index() == 3;
@@ -327,8 +327,8 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
         dirty = true;
 
     main_menu_screen_widget_compute_active_players(this, identifiers);
-    if (memcmp(identifiers, this->block, sizeof(identifiers)) != 0) {
-        memcpy(this->block, identifiers, sizeof(identifiers));
+    if (memcmp(identifiers, this->m_last_active_players, sizeof(identifiers)) != 0) {
+        memcpy(this->m_last_active_players, identifiers, sizeof(identifiers));
         dirty = true;
     }
 
@@ -504,13 +504,13 @@ bool c_main_menu_screen_widget::get_string_by_string_id(long string_identifier, 
 
 // @address 0x4c0d48 ?handle_list_item_chosen@c_main_menu_screen_widget@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_main_menu_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool suppressed = gui_screen_main_menu_input_suppressed();
     bool handled = false;
     if (!suppressed && list_name == _main_menu_string_main_menu) {
         long value = -1;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), _main_menu_string_name, &value)) {
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _main_menu_string_name, &value)) {
             long game_mode = _gui_game_mode_none;
             switch (value) {
             case _main_menu_string_campaign:

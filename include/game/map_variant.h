@@ -78,20 +78,20 @@ public:
     c_map_variant();
     void create_default(e_map_id map_id);
     void initialize_for_scenario();
-    void recalculate_quota(long quota_index, long notify);
-    long get_scenario_object_reserved_map_variant_index(e_object_type object_type, long scenario_index) const;
+    void recalculate_quota(long definition_index, long affect_runtime_values);
+    long get_scenario_object_reserved_map_variant_index(e_object_type object_type, long scenario_datum_index) const;
     bool update_scenario_object_properties(long object_index) const;
-    bool get_object_scenario_properties(long object_index, e_object_type *object_type, long *scenario_index);
-    bool register_scenario_object(long object_index, bool from_game_options);
-    void register_scenario_object(e_object_type type, long scenario_index);
-    void register_object(long object_index, long placement_index);
-    void remove_object(long variant_object_index, e_object_removal_origin origin);
-    bool get_variant_object_datum(long object_index, s_variant_object_datum *variant_object) const;
-    void set_variant_object_datum(long variant_object_index, const s_variant_object_datum *variant_object, bool edited);
+    bool get_object_scenario_properties(long map_variant_index, e_object_type *object_type, long *scenario_datum_index);
+    bool register_scenario_object(long object_index, bool edited);
+    void register_scenario_object(e_object_type object_type, long scenario_datum_index);
+    void register_object(long object_index, long map_variant_index);
+    void remove_object(long variant_object_index, e_object_removal_origin removal_origin);
+    bool get_variant_object_datum(long map_variant_index, s_variant_object_datum *variant_object) const;
+    void set_variant_object_datum(long map_variant_index, const s_variant_object_datum *variant_object, bool mark_as_edited);
     void save_to(c_map_variant *destination) const;
     void encode(c_bitstream *packet) const;
-    void apply_multiplayer_properties(long variant_object_index, long object_index) const;
-    void apply_multiplayer_properties(const s_variant_multiplayer_object_properties_definition *properties, long object_index) const;
+    void apply_multiplayer_properties(long map_variant_index, long new_object_index) const;
+    void apply_multiplayer_properties(const s_variant_multiplayer_object_properties_definition *multiplayer_properties, long new_object_index) const;
     long find_definition_index(long variant_object_index);
     static void setup_object_properties(s_variant_object_datum *variant_object);
 
@@ -136,7 +136,7 @@ public:
     c_static_array<s_variant_quota, 256> quotas;
     long m_gamestate_indices[80];
 };
-void map_variant_register_object(long object_index, long variant_object_index, long creation_origin);
+void map_variant_register_object(long object_index, long desired_map_variant_index, long creation_origin);
 
 typedef char map_variant_size_metadata[(sizeof(s_saved_game_item_metadata) == 0xf8) ? 1 : -1];
 typedef char map_variant_size_mp_props[(sizeof(s_variant_multiplayer_object_properties_definition) == 24) ? 1 : -1];

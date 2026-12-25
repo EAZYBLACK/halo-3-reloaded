@@ -76,11 +76,11 @@ static __forceinline void particle_location_add_emitter(c_particle_location *loc
     location->m_emitter_list_tail = emitter_index;
 }
 // @address 0x153120 particle_location_create
-extern "C" long particle_location_create(unsigned char type, long system_index, unsigned long flags)
+extern "C" long particle_location_create(unsigned char priority, long parent_system_index, unsigned long random_seed)
 {
     long result = -1;
     s_data_array *locations = (s_data_array *)g_particle_location_data_array;
-    if (locations->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_particle_location].holdbacks[type].m_budget) {
+    if (locations->actual_count + 1 <= effect_globals->component_holdbacks[_effect_holdback_type_particle_location].holdbacks[priority].m_budget) {
         result = datum_new((s_data_array *)g_particle_location_data_array);
         c_particle_location *location = particle_location_get(result);
         location->m_emitter_list_head = -1;
@@ -91,9 +91,9 @@ extern "C" long particle_location_create(unsigned char type, long system_index, 
         location->m_bounding_sphere_radius = 0.0f;
         location->m_flags = 0;
         location->m_lod_amount = 1.0f;
-        location->m_parent_system_index = system_index;
-        location->m_random_seed = (unsigned char)flags;
-        const c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(system_index)];
+        location->m_parent_system_index = parent_system_index;
+        location->m_random_seed = (unsigned char)random_seed;
+        const c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[datum_index_to_absolute_index(parent_system_index)];
         const c_particle_system_definition *definition = get_location_system_definition(system);
         for (long i = 0; i < definition->get_emitter_count(); ++i) {
             long emitter_index = particle_emitter_new(system->m_priority, result, i);
@@ -102,14 +102,14 @@ extern "C" long particle_location_create(unsigned char type, long system_index, 
                     &((c_particle_emitter *)g_particle_emitter_data->data)[datum_index_to_absolute_index(emitter_index)]);
             }
         }
-        g_particle_location_last_allocation_succeeded[type] = true;
+        g_particle_location_last_allocation_succeeded[priority] = true;
     } else {
-        g_particle_location_last_allocation_succeeded[type] = false;
+        g_particle_location_last_allocation_succeeded[priority] = false;
     }
     return result;
 }
 // @address 0x153510 particle_location_pulse
-extern "C" int particle_location_pulse(s_particle_location_datum *location, float delta, c_particle_state_list *state_list)
+extern "C" int particle_location_pulse(s_particle_location_datum *location, float delta_time, c_particle_state_list *particle_states)
 {
     long count = 0;
     c_particle_system *system =
@@ -126,7 +126,7 @@ extern "C" int particle_location_pulse(s_particle_location_datum *location, floa
             c_particle_emitter *emitter =
                 &((c_particle_emitter *)((s_data_array *)g_particle_emitter_data)->data)[(unsigned short)emitter_index];
             if (update_emitters)
-                count += particle_emitter_pulse(emitter, delta, state_list);
+                count += particle_emitter_pulse(emitter, delta_time, particle_states);
             else if (remove_emitters)
                 count -= particle_emitter_release_particles((c_particle_emitter *)emitter);
             emitter_index = emitter->m_next_sibling_index;

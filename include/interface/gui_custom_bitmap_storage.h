@@ -16,7 +16,7 @@ extern "C" c_screenshots_handler *g_screenshots_handler;
 
 extern "C" c_screenshots_handler *screenshots_handler_acquire(long controller_index);
 extern "C" bool screenshots_handler_build_image(
-    c_screenshots_handler *queue, c_gui_custom_bitmap_widget *widget, bool use_compressed_format, long aspect_index);
+    c_screenshots_handler *queue, c_gui_custom_bitmap_widget *image, bool use_compressed_destination, long desired_aspect_ratio);
 extern "C" void screenshots_handler_release(void);
 extern "C" void screenshots_handler_terminate_with_extreme_prejudice(void);
 

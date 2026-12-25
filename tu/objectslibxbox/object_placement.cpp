@@ -138,9 +138,9 @@ extern "C" void object_activation_regions_dispose(void)
 }
 
 // @address 0x346a90 ?__tls_set_g_object_placement_globals_allocator@@YAXPAX@Z
-void __tls_set_g_object_placement_globals_allocator(void *value)
+void __tls_set_g_object_placement_globals_allocator(void *new_address)
 {
-    object_placement_globals = (s_object_placement_globals *)value;
+    object_placement_globals = (s_object_placement_globals *)new_address;
 }
 
 typedef unsigned int uint;
@@ -172,13 +172,13 @@ void object_placement_initialize_for_new_map(void)
     object_placement_globals->ever_processed_structure_bsp_mask = 0;
 }
 
-static __forceinline long object_type_get_palette_tag_block_offset(e_object_type type)
+static __forceinline long object_type_get_palette_tag_block_offset(e_object_type object_type)
 {
-    return object_type_definition_get(type)->palette_tag_block_offset;
+    return object_type_definition_get(object_type)->palette_tag_block_offset;
 }
-static __forceinline s_tag_block *scenario_get_object_type_scenario_palette(scenario *scenario_data, e_object_type type)
+static __forceinline s_tag_block *scenario_get_object_type_scenario_palette(scenario *scenario_data, e_object_type object_type)
 {
-    long offset = object_type_get_palette_tag_block_offset(type);
+    long offset = object_type_get_palette_tag_block_offset(object_type);
     return (s_tag_block *)((char *)scenario_data + offset);
 }
 
@@ -200,28 +200,28 @@ scenario_object_palette_entry *scenario_object_get_palette_entry(scenario *scena
     return result;
 }
 
-const s_scenario_object_datum *scenario_object_try_and_get(scenario *scenario, e_object_type type, long index)
+const s_scenario_object_datum *scenario_object_try_and_get(scenario *scenario, e_object_type object_type, long scenario_datum_index)
 {
     const s_scenario_object_datum *result = 0;
-    if (type >= 0 && type < 14)
+    if (object_type >= 0 && object_type < 14)
     {
-        object_type_definition *definition = object_type_definition_get(type);
+        object_type_definition *definition = object_type_definition_get(object_type);
         s_tag_block *datums = (s_tag_block *)((char *)scenario + definition->placement_tag_block_offset);
-        if (index >= 0 && index < datums->count)
+        if (scenario_datum_index >= 0 && scenario_datum_index < datums->count)
         {
-            result = (const s_scenario_object_datum *)((char *)datums->address + index * definition->placement_tag_block_element_size);
+            result = (const s_scenario_object_datum *)((char *)datums->address + scenario_datum_index * definition->placement_tag_block_element_size);
         }
     }
     return result;
 }
 
 
-bool object_definition_has_persistent_state(e_object_type type, long definition_index)
+bool object_definition_has_persistent_state(e_object_type object_type, long object_definition_index)
 {
-    bool result = ((1 << type) & 0x1d9f) != 0;
-    if (!result && ((1 << type) & 64) != 0)
+    bool result = ((1 << object_type) & 0x1d9f) != 0;
+    if (!result && ((1 << object_type) & 64) != 0)
     {
-        _object_definition *definition = (_object_definition *)((void *)tag_get(0, definition_index));
+        _object_definition *definition = (_object_definition *)((void *)tag_get(0, object_definition_index));
         if (definition != 0 && definition->model.index != -1)
         {
             s_model_definition *model = (s_model_definition *)((void *)tag_get(0, definition->model.index));
@@ -350,9 +350,9 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 __declspec(thread) s_object_schedule_globals *g_object_schedule_globals;
 object_schedule_globals_allocation_manager g_object_schedule_globals_allocator;
 
-void __tls_set_g_object_schedule_globals_allocator(void *address)
+void __tls_set_g_object_schedule_globals_allocator(void *new_address)
 {
-    g_object_schedule_globals = (s_object_schedule_globals *)address;
+    g_object_schedule_globals = (s_object_schedule_globals *)new_address;
 }
 
 // @address 0x3465a8 ?object_scheduler_initialize@@YAXXZ
@@ -617,7 +617,7 @@ static __forceinline structure_identifier object_placement_structure_identifier(
 
 // @address 0x348338 object_placement_find_initial_location
 extern "C" unsigned char object_placement_find_initial_location(
-    unsigned long active_mask, const real_point3d *point, float radius, surface_identifier *output)
+    unsigned long active_bsp_mask, const real_point3d *center, float radius, surface_identifier *out_location)
 {
     bool result = false;
     unsigned long mask = g_active_structure_bsp_mask;
@@ -633,12 +633,12 @@ extern "C" unsigned char object_placement_find_initial_location(
 #else
             collision_bsp_test_sphere(((const collision_bsp **)&g_collision_bsp_cache)[thread_offset + index],
 #endif
-                c_collision_bsp_test_sphere_flags(5), 0, 0, point, radius, &sphere_result);
+                c_collision_bsp_test_sphere_flags(5), 0, 0, center, radius, &sphere_result);
             if (sphere_result.surface_count != 0)
             {
                 long surface = sphere_result.surface_leaf_indices[0];
-                output->surface_index = (short)surface;
-                output->structure = object_placement_structure_identifier(index, surface);
+                out_location->surface_index = (short)surface;
+                out_location->structure = object_placement_structure_identifier(index, surface);
                 result = true;
                 break;
             }
@@ -652,7 +652,7 @@ extern "C" unsigned char object_placement_find_initial_location(
 
 
 // @address 0x3468a8 object_activation_regions_add_region
-extern "C" void object_activation_regions_add_region(int activating_object, unsigned char allocate_region)
+extern "C" void object_activation_regions_add_region(int object_index, unsigned char havok_garbage_collection)
 {
     s_object_header *object_header;
     unsigned char location_bsp;
@@ -660,16 +660,16 @@ extern "C" void object_activation_regions_add_region(int activating_object, unsi
     int new_region_index;
     s_object_activation_region *new_region_entry;
     s_object_activation_region local;
-    object_header = datum_get<s_object_header>(object_header_data, activating_object);
+    object_header = datum_get<s_object_header>(object_header_data, object_index);
     if (((1 << object_header->object_type) & 0x1cdf) == 0) return;
     if (((object_datum *)object_header->datum)->parent_object_index != -1) return;
-    local.havok_group = havok_object_activation_region_calculate(activating_object, &local.bounds);
-    object_get_location(activating_object, &local.location);
+    local.havok_group = havok_object_activation_region_calculate(object_index, &local.bounds);
+    object_get_location(object_index, &local.location);
     location_bsp = local.location.cluster_reference.bsp_index;
     region_timestamp = game_time_globals->time;
     local.creation_time = region_timestamp;
     if (location_bsp == 255) return;
-    if (!allocate_region && g_havok_world) {
+    if (!havok_garbage_collection && g_havok_world) {
         havok_activate_region(local.havok_group, &local.bounds);
         return;
     }
@@ -686,9 +686,9 @@ extern "C" void object_activation_regions_add_region(int activating_object, unsi
 
 // match: 0x424638: forwarding boundary pins argument setup order; inlined, mr r3,r31 sinks below the call setup
 static __forceinline long object_new_from_scenario_bypass_simulation_object_placement_test(
-    e_object_type type, long index, s_scenario_object_datum *object, s_tag_block *palette, long definition, bool flag)
+    e_object_type object_type, long scenario_datum_index, s_scenario_object_datum *scenario_object, s_tag_block *palette, long remapped_object_definition_index, bool multiplayer_cinematic_object)
 {
-    return object_new_from_scenario_internal(type, (short)index, object, palette, definition, false, false, flag);
+    return object_new_from_scenario_internal(object_type, (short)scenario_datum_index, scenario_object, palette, remapped_object_definition_index, false, false, multiplayer_cinematic_object);
 }
 
 // @address 0x424638 object_placement_create_from_simulation
@@ -718,7 +718,7 @@ extern "C" long object_placement_create_from_simulation(const s_simulation_objec
 
 
 // @address 0x350718 ?destroy_child_objects_from_marker_name@@YAXJJ@Z
-void destroy_child_objects_from_marker_name(long object_index, long zone_set_index)
+void destroy_child_objects_from_marker_name(long object_index, long marker_name)
 {
     s_model_variant *variant;
     object_datum *object = object_get(object_index);
@@ -732,7 +732,7 @@ void destroy_child_objects_from_marker_name(long object_index, long zone_set_ind
         {
             s_model_variant_attachment *entry = (s_model_variant_attachment *)tag_block_get_element_with_size(
                 &variant->objects, region_index, sizeof(s_model_variant_attachment));
-            if (entry->parent_marker == zone_set_index && entry->child_object.index != -1)
+            if (entry->parent_marker == marker_name && entry->child_object.index != -1)
             {
                 long child_index = object->first_child_object_index;
                 while (child_index != -1)
@@ -790,11 +790,11 @@ static __forceinline s_variant_object_datum *object_placement_variant_placement_
 }
 
 // @address 0x3729f0 item_multiplayer_at_rest_state_initialize
-extern "C" void item_multiplayer_at_rest_state_initialize(long object_index)
+extern "C" void item_multiplayer_at_rest_state_initialize(long item_index)
 {
     if (game_globals->options.game_mode == 2)
     {
-        s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
+        s_object_header *header = datum_get<s_object_header>(object_header_data, item_index);
         object_datum *object = (object_datum *)header->datum;
         bool result = false;
         if (object->scenario_datum_index != -1)
@@ -811,7 +811,7 @@ extern "C" void item_multiplayer_at_rest_state_initialize(long object_index)
         }
         if (result)
         {
-            object_set_at_rest(object_index, false);
+            object_set_at_rest(item_index, false);
             object_placement_item_flags_set(&((item_datum *)object)->inventory_flags, 2, true);
             object_placement_item_flags_set(&((item_datum *)object)->inventory_flags, 3, true);
         }
@@ -853,10 +853,10 @@ void object_placement_initialize_for_new_structure_bsp(unsigned long activating_
 }
 
 // @address 0x346bf0 ?object_placement_prepare_for_new_zone_set@@YAXKK@Z
-void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned long new_mask)
+void object_placement_prepare_for_new_zone_set(unsigned long old_active_structure_bsp_mask, unsigned long new_active_structure_bsp_mask)
 {
     ++g_havok_globals.can_modify_state;
-    if (new_mask != old_mask)
+    if (new_active_structure_bsp_mask != old_active_structure_bsp_mask)
     {
         c_object_iterator<object_datum> iterator;
         iterator.begin(0, 0);
@@ -882,7 +882,7 @@ void object_placement_prepare_for_new_zone_set(unsigned long old_mask, unsigned 
                         break;
                     case 1:
                     case 2:
-                        result = (scenario_object->can_connect_to_bsp_flags & new_mask) != 0;
+                        result = (scenario_object->can_connect_to_bsp_flags & new_active_structure_bsp_mask) != 0;
                         break;
                     case -1:
                         result = false;
@@ -929,7 +929,7 @@ static __forceinline structure_bsp *object_placement_structure_bsp_definition_ge
 
 // @address 0x346e68 ?object_placement_prepare_for_non_bsp_zone_set_switch@@YAXPBUs_game_non_bsp_zone_set@@0PAVc_scenario_resource_registry@@@Z
 void object_placement_prepare_for_non_bsp_zone_set_switch(
-    const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set, c_scenario_resource_registry *pending_zone_registry)
+    const s_game_non_bsp_zone_set *old_non_bsp_zone_set, const s_game_non_bsp_zone_set *new_non_bsp_zone_set, c_scenario_resource_registry *pending_zone_registry)
 {
     c_object_iterator<object_datum> iterator;
     iterator.begin(0, 0);
@@ -980,7 +980,7 @@ extern "C" void object_activation_regions_update()
 // ---------------------------------------------------------------------------
 
 // @address 0x348478 scenario_objects_synchronize_parent_placement
-extern "C" void scenario_objects_synchronize_parent_placement(unsigned long *bitmask, char *scenario_base)
+extern "C" void scenario_objects_synchronize_parent_placement(unsigned long *just_placed_objects, char *scenario_base)
 {
     for (long type = 0; type < 14; type++) {
         object_type_definition *definition = (object_type_definition *)((object_type_definition **)object_type_definitions)[type];
@@ -991,7 +991,7 @@ extern "C" void scenario_objects_synchronize_parent_placement(unsigned long *bit
             long offset = g_scenario_object_offsets[type];
             for (long l = 0; l < block->count; l++) {
                 unsigned long word = (unsigned long)l + (unsigned long)offset;
-                if (((1u << (word & 31)) & bitmask[(long)word >> 5]) == 0)
+                if (((1u << (word & 31)) & just_placed_objects[(long)word >> 5]) == 0)
                     continue;
                 s_scenario_object_datum *element = (s_scenario_object_datum *)tag_block_get_element_with_size(block, l, stride);
                 bool valid = false;
@@ -1067,35 +1067,35 @@ static __forceinline void object_placement_pixel_to_color(unsigned long pixel, r
 }
 
 // @address 0x346f50
-bool object_placement_data_new_from_scenario_object(e_object_type type, long scenario_index, const s_scenario_object_datum *object,
-    s_tag_block *palette, bool force, bool cinematic, object_placement_data *placement)
+bool object_placement_data_new_from_scenario_object(e_object_type object_type, long scenario_datum_index, const s_scenario_object_datum *scenario_object,
+    s_tag_block *palette_block, bool force_physically_simulated_objects_at_rest, bool multiplayer_cinematic_object, object_placement_data *out_placement_data)
 {
     bool result = false;
     bool multiplayer = game_is_multiplayer();
-    bool allowed = (object->placement_flags & (1 << 6)) == 0;
+    bool allowed = (scenario_object->placement_flags & (1 << 6)) == 0;
     long engine = multiplayer ? object_placement_options_get()->multiplayer_variant.get_game_engine_index() : 0;
-    object_type_definition *type_definition = object_type_definition_get(type);
+    object_type_definition *type_definition = object_type_definition_get(object_type);
     const s_scenario_multiplayer_object_properties *scenario_properties = 0;
     s_scenario_multiplayer_object_properties properties;
-    scenario_object_palette_entry *palette_entry = object->palette_index != -1 && object->palette_index >= 0 && object->palette_index < palette->count
-        ? (scenario_object_palette_entry *)tag_block_get_element_with_size(palette, object->palette_index, sizeof(scenario_object_palette_entry)) : 0;
+    scenario_object_palette_entry *palette_entry = scenario_object->palette_index != -1 && scenario_object->palette_index >= 0 && scenario_object->palette_index < palette_block->count
+        ? (scenario_object_palette_entry *)tag_block_get_element_with_size(palette_block, scenario_object->palette_index, sizeof(scenario_object_palette_entry)) : 0;
     long definition_index = palette_entry ? palette_entry->reference.index : -1;
     allowed &= definition_index != -1;
     memset(&properties, 0, sizeof(properties));
     if (allowed) {
       if (multiplayer) {
-        switch (type) {
-        case _object_type_vehicle: scenario_properties = &((const s_scenario_unit_placement *)object)->multiplayer; break;
-        case _object_type_weapon: scenario_properties = &((const s_scenario_unit_placement *)object)->multiplayer; break;
-        case _object_type_equipment: scenario_properties = &((const s_scenario_equipment *)object)->multiplayer; break;
-        case _object_type_scenery: scenario_properties = &((const s_scenario_scenery_placement *)object)->multiplayer; break;
-        case _object_type_crate: scenario_properties = &((const s_scenario_crate_placement *)object)->multiplayer; break;
+        switch (object_type) {
+        case _object_type_vehicle: scenario_properties = &((const s_scenario_unit_placement *)scenario_object)->multiplayer; break;
+        case _object_type_weapon: scenario_properties = &((const s_scenario_unit_placement *)scenario_object)->multiplayer; break;
+        case _object_type_equipment: scenario_properties = &((const s_scenario_equipment *)scenario_object)->multiplayer; break;
+        case _object_type_scenery: scenario_properties = &((const s_scenario_scenery_placement *)scenario_object)->multiplayer; break;
+        case _object_type_crate: scenario_properties = &((const s_scenario_crate_placement *)scenario_object)->multiplayer; break;
         }
         if (scenario_properties)
             memcpy(&properties, scenario_properties, sizeof(properties));
       }
         if (multiplayer) {
-            switch (type) {
+            switch (object_type) {
             case _object_type_vehicle: definition_index = game_engine_remap_vehicle_definition_index(definition_index); break;
             case _object_type_weapon: definition_index = game_engine_remap_weapon_definition_index(definition_index); break;
             }
@@ -1103,7 +1103,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                 game_globals_storage *globals = game_globals;
                 c_map_variant *map_variant = &globals->options.map_variant;
                 if (map_variant_is_valid((const s_map_variant_validation *)map_variant) && !globals->options.map_variant.m_built_in) {
-                    long index = map_variant->get_scenario_object_reserved_map_variant_index(type, scenario_index);
+                    long index = map_variant->get_scenario_object_reserved_map_variant_index(object_type, scenario_datum_index);
                     s_variant_object_datum variant_object;
                     map_variant->get_variant_object_datum(index, &variant_object);
                     if (variant_object.flags.test(_variant_object_placement_edited_bit))
@@ -1138,49 +1138,49 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
     }
     if (allowed && type_definition) {
         if (definition_index != -1) {
-            object_placement_data_new(placement, definition_index, -1, 0);
-            placement->position = object->position;
-            float scale = object->scale;
+            object_placement_data_new(out_placement_data, definition_index, -1, 0);
+            out_placement_data->position = scenario_object->position;
+            float scale = scenario_object->scale;
             if (scale <= 0.0f) scale = 1.0f;
-            placement->scale = scale;
-            placement->multiplayer_cinematic_object = cinematic;
-            vectors3d_from_euler_angles3d(&placement->forward, &placement->up, &object->rotation);
-            placement->bsp_placement_policy = (char)get_runtime_object_placement_policy(object);
+            out_placement_data->scale = scale;
+            out_placement_data->multiplayer_cinematic_object = multiplayer_cinematic_object;
+            vectors3d_from_euler_angles3d(&out_placement_data->forward, &out_placement_data->up, &scenario_object->rotation);
+            out_placement_data->bsp_placement_policy = (char)get_runtime_object_placement_policy(scenario_object);
             result = true;
-            if (((1 << type) & 0x1447) && (unsigned short)type_definition->placement_tag_block_element_size >= 108) {
-                const s_scenario_object_permutation *permutation = (const s_scenario_object_permutation *)object;
-                placement->variant_name = permutation->model_variant;
-                placement->change_color_override_mask = permutation->active_colors;
-                if (!placement->variant_name) placement->variant_name = 0;
-                object_placement_pixel_to_color(permutation->colors[0], &placement->change_color_overrides[0]);
-                object_placement_pixel_to_color(permutation->colors[1], &placement->change_color_overrides[1]);
-                object_placement_pixel_to_color(permutation->colors[2], &placement->change_color_overrides[2]);
-                object_placement_pixel_to_color(permutation->colors[3], &placement->change_color_overrides[3]);
+            if (((1 << object_type) & 0x1447) && (unsigned short)type_definition->placement_tag_block_element_size >= 108) {
+                const s_scenario_object_permutation *permutation = (const s_scenario_object_permutation *)scenario_object;
+                out_placement_data->variant_name = permutation->model_variant;
+                out_placement_data->change_color_override_mask = permutation->active_change_color_flags;
+                if (!out_placement_data->variant_name) out_placement_data->variant_name = 0;
+                object_placement_pixel_to_color(permutation->colors[0], &out_placement_data->change_color_overrides[0]);
+                object_placement_pixel_to_color(permutation->colors[1], &out_placement_data->change_color_overrides[1]);
+                object_placement_pixel_to_color(permutation->colors[2], &out_placement_data->change_color_overrides[2]);
+                object_placement_pixel_to_color(permutation->colors[3], &out_placement_data->change_color_overrides[3]);
             }
         }
-        placement->object_identifier = object->object_identifier;
-        if (force && ((1 << object->object_identifier.get_type()) & 0x1cdf))
-            placement->flags |= 8;
-        else if (test_bit(object->placement_flags, 8))
-            placement->flags |= 8;
+        out_placement_data->object_identifier = scenario_object->object_identifier;
+        if (force_physically_simulated_objects_at_rest && ((1 << scenario_object->object_identifier.get_type()) & 0x1cdf))
+            out_placement_data->flags |= 8;
+        else if (test_bit(scenario_object->placement_flags, 8))
+            out_placement_data->flags |= 8;
         else
-            placement->flags &= ~8;
-        placement->scenario_datum_index = scenario_index;
+            out_placement_data->flags &= ~8;
+        out_placement_data->scenario_datum_index = scenario_datum_index;
         if (scenario_properties)
-            memcpy(&placement->multiplayer_placement_data, &properties, sizeof(properties));
-        placement->parent_marker = 0;
-        placement->child_marker = 0;
-        placement->parent_object_index = -1;
-        if ((unsigned short)object->parent_object_name_index != 0xffff && object->parent_object_name_index >= 0 && object->parent_object_name_index < 2048) {
-            long parent_index = ((long *)g_object_name_list)[object->parent_object_name_index];
-            if (parent_index != -1 && parent_index != object->object_identifier.find_object_index()) {
-                placement->parent_object_index = parent_index;
-                placement->parent_marker = object->parent_marker_name;
-                placement->child_marker = object->child_marker_name;
+            memcpy(&out_placement_data->multiplayer_placement_data, &properties, sizeof(properties));
+        out_placement_data->parent_marker = 0;
+        out_placement_data->child_marker = 0;
+        out_placement_data->parent_object_index = -1;
+        if ((unsigned short)scenario_object->parent_object_name_index != 0xffff && scenario_object->parent_object_name_index >= 0 && scenario_object->parent_object_name_index < 2048) {
+            long parent_index = ((long *)g_object_name_list)[scenario_object->parent_object_name_index];
+            if (parent_index != -1 && parent_index != scenario_object->object_identifier.find_object_index()) {
+                out_placement_data->parent_object_index = parent_index;
+                out_placement_data->parent_marker = scenario_object->parent_marker_name;
+                out_placement_data->child_marker = scenario_object->child_marker_name;
                 if (object_try_and_get_and_verify_type(parent_index, -1)) {
                     real_matrix4x3 matrix;
                     object_get_world_matrix(parent_index, &matrix);
-                    placement->position = matrix.position;
+                    out_placement_data->position = matrix.position;
                 }
             }
         }
@@ -1188,7 +1188,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
             game_globals_storage *globals = game_globals;
             c_map_variant *map_variant = &globals->options.map_variant;
             if (map_variant_is_valid((const s_map_variant_validation *)map_variant) && !globals->options.map_variant.m_built_in) {
-                long index = map_variant->get_scenario_object_reserved_map_variant_index(type, scenario_index);
+                long index = map_variant->get_scenario_object_reserved_map_variant_index(object_type, scenario_datum_index);
                 if (index != -1) {
                     const s_variant_object_datum *variant_object = 0;
                     if (index >= 0 && index < 640)
@@ -1196,9 +1196,9 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                     if (variant_object->flags.test(_variant_object_placement_edited_bit) &&
                         !variant_object->flags.test(_variant_object_placement_spawn_from_object_bit))
                     {
-                        placement->parent_marker = 0;
-                        placement->child_marker = 0;
-                        placement->parent_object_index = -1;
+                        out_placement_data->parent_marker = 0;
+                        out_placement_data->child_marker = 0;
+                        out_placement_data->parent_object_index = -1;
                     }
                 }
             }
@@ -1263,10 +1263,10 @@ static __forceinline void object_placement_variant_object_flag_set(s_variant_obj
     else
         variant_object->flags.m_storage &= ~mask;
 }
-__forceinline void c_map_variant::register_scenario_object(e_object_type type, long scenario_index)
+__forceinline void c_map_variant::register_scenario_object(e_object_type object_type, long scenario_datum_index)
 {
-    if (object_placement_map_variant_collect_object_type(type)) {
-        long variant_object_index = m_object_type_start_index[type] + scenario_index;
+    if (object_placement_map_variant_collect_object_type(object_type)) {
+        long variant_object_index = m_object_type_start_index[object_type] + scenario_datum_index;
         if (game_is_authoritative()) {
             object_placement_variant_object_flag_set(&m_variant_objects[variant_object_index], _map_variant_scenario_object_bit, true);
             object_placement_variant_object_flag_set(&m_variant_objects[variant_object_index], _map_variant_never_created_scenario_object, true);
@@ -1275,7 +1275,7 @@ __forceinline void c_map_variant::register_scenario_object(e_object_type type, l
 }
 
 // @address 0x347960
-void object_placement_create_global_objects(long game_mode, bool only_unplaced)
+void object_placement_create_global_objects(long game_mode, bool test_object_existence_before_creation)
 {
     scenario *scenario_data = global_scenario;
     c_static_flags<5888> created_objects;
@@ -1290,7 +1290,7 @@ void object_placement_create_global_objects(long game_mode, bool only_unplaced)
             for (long index = 0; index < datums->count; index++) {
                 s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)tag_block_get_element_with_size(datums, index, datum_size);
                 bool place = scenario_object_is_placed_globally(scenario_data, scenario_object);
-                if (only_unplaced && scenario_object->object_identifier.find_object_index() != NONE)
+                if (test_object_existence_before_creation && scenario_object->object_identifier.find_object_index() != NONE)
                     place = false;
                 if (place) {
                     s_variant_multiplayer_object_properties_definition properties;
@@ -1351,12 +1351,12 @@ static __forceinline bool scenario_object_placed_in_structure_bsps(const s_scena
 }
 
 // @address 0x347ca8 ?object_placement_create_active_zone_set_objects@@YAXJ@Z
-void object_placement_create_active_zone_set_objects(long mode)
+void object_placement_create_active_zone_set_objects(long create_mode)
 {
     scenario *scenario_data = global_scenario;
     unsigned long active_structure_bsp_mask = g_active_structure_bsp_mask;
     object_placement_create_sky_objects(active_structure_bsp_mask);
-    if (mode != 2) {
+    if (create_mode != 2) {
         unsigned long activating_structure_bsp_mask = active_structure_bsp_mask & ~object_placement_globals->ever_processed_structure_bsp_mask;
         c_static_flags<5888> existing_objects;
         existing_objects.clear();
@@ -1387,7 +1387,7 @@ void object_placement_create_active_zone_set_objects(long mode)
                     s_scenario_object_datum *scenario_object = (s_scenario_object_datum *)tag_block_get_element_with_size(datums, index, datum_size);
                     if (test_bit(scenario_object->placement_flags, 10) || scenario_object_placed_globally(scenario_object->placement_flags))
                         continue;
-                    bool persistent = mode == 1 && scenario_object_has_persistent_state(scenario_data, scenario_object);
+                    bool persistent = create_mode == 1 && scenario_object_has_persistent_state(scenario_data, scenario_object);
                     unsigned long structure_bsp_mask = persistent ? activating_structure_bsp_mask : active_structure_bsp_mask;
                     if (!scenario_object_placed_in_structure_bsps(scenario_object, structure_bsp_mask))
                         continue;

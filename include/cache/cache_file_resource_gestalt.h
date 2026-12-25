@@ -14,7 +14,7 @@ struct s_cache_file_zone_resource_usage
     unsigned long deferred_required_size;
     unsigned long optional_memory_size;
     unsigned long streamed_size;
-    unsigned long disk_size;
+    unsigned long dvd_memory_size;
 };
 
 struct s_cache_file_zone_manifest

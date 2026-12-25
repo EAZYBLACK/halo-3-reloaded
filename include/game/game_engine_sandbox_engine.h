@@ -19,11 +19,11 @@ public:
   virtual void player_update(long player_index) const;
   virtual void apply_game_engine_traits_for_player(long player_index, c_player_traits *traits) const;
   virtual void handle_deleted_object(long object_index) const;
-  virtual void score_header_string(c_static_wchar_string<256> *string) const;
-  virtual void player_killed_player(long killer, long dead_unit, long victim, bool betrayal,
-                                    c_flags<e_game_engine_kill_flags, long, 24> flags, long streak) const;
-  virtual void adjust_object_gravity(long object_index, real_vector3d *gravity) const;
-  virtual void prepare_for_new_state(long state) const;
+  virtual void score_header_string(c_static_wchar_string<256> *text) const;
+  virtual void player_killed_player(long killing_player_index, long killing_object_index, long dead_player_index, bool friendly_fire,
+                                    c_flags<e_game_engine_kill_flags, long, 24> special_kill_flags, long consecutive_kill_count) const;
+  virtual void adjust_object_gravity(long object_index, real_vector3d *in_out_gravity) const;
+  virtual void prepare_for_new_state(long new_state) const;
   virtual void player_hump(long player_index) const;
   virtual e_simulation_entity_type get_simulation_entity_type(void) const;
   virtual void promote_to_simulation_authority(void) const;
@@ -32,14 +32,14 @@ public:
   virtual bool apply_simulation_update(unsigned long update_mask, long state_data_size, const void *state_data) const;
   virtual bool handle_incoming_simulation_event(e_simulation_event_type event_type, const void *payload) const;
 
-  static void player_delete_object(long player_index, long object_index);
+  static void player_delete_object(long player_index, long map_variant_index);
   void toggle_player_mode(long player_index) const;
-  static void player_unlock_object(long player_index, float time, bool force_attached);
+  static void player_unlock_object(long player_index, float throw_force, bool skip_object_update);
   static void player_lock_object_for_edit(long player_index, long object_index);
   void update_player(long player_index) const;
   static void manipulate_object(long player_index, long object_index);
-  void rotate_object(long player_index, long object_index, float x, float y, float z) const;
-  static bool shoot_probe_for_player(long player_index, long *hit_object);
+  void rotate_object(long player_index, long object_index, float yaw, float pitch, float roll) const;
+  static bool shoot_probe_for_player(long player_index, long *hit_object_index);
 };
 
 extern c_sandbox_engine internal_sandbox_engine;

@@ -12,8 +12,8 @@ public:
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
 
 private:
-    char m_text[4096];
-    long m_text_length;
+    char m_buffer[4096];
+    long m_buffer_length;
 };
 
 typedef char gui_screen_alpha_motd_size[(sizeof(void *) != 4 || ((sizeof(c_gui_screen_alpha_motd) == 0x2a90))) ? 1 : -1];
@@ -21,12 +21,12 @@ typedef char gui_screen_alpha_motd_size[(sizeof(void *) != 4 || ((sizeof(c_gui_s
 class c_gui_screen_alpha_locked_down : public c_gui_screen_widget
 {
 public:
-    __forceinline c_gui_screen_alpha_locked_down(long name) : c_gui_screen_widget(name), m_timeout_time(0x7fffffffL) {}
+    __forceinline c_gui_screen_alpha_locked_down(long name) : c_gui_screen_widget(name), m_allow_dismissal_milliseconds(0x7fffffffL) {}
     virtual void post_initialize();
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
 
 private:
-    long m_timeout_time;
+    long m_allow_dismissal_milliseconds;
 };
 
 typedef char gui_screen_alpha_locked_down_size[(sizeof(void *) != 4 || ((sizeof(c_gui_screen_alpha_locked_down) == 0x1a90))) ? 1 : -1];

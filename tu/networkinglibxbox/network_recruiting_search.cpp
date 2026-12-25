@@ -12,12 +12,12 @@
 
 void network_recruiting_search_update(void)
 {
-    if (g_recruiting_search_globals.enabled) {
+    if (g_recruiting_search_globals.search_active) {
         if (!(g_recruiting_search_globals.seeker.flags.get() & 32)) {
             g_recruiting_search_globals.seeker.update_session_search();
         }
-        for (int i = 0; i < g_recruiting_search_globals.count; i++) {
-            s_available_session *entry = &g_recruiting_search_globals.entries[i];
+        for (int i = 0; i < g_recruiting_search_globals.maximum_session_count; i++) {
+            s_available_session *entry = &g_recruiting_search_globals.session_storage[i];
             if (entry->session_valid) {
                 int entry_time = entry->last_update_timestamp;
                 int now;
@@ -28,7 +28,7 @@ void network_recruiting_search_update(void)
                 }
                 if (now - entry_time > 10000) {
                     memset(entry, 0, sizeof(*entry));
-                    g_recruiting_search_globals.dirty = 1;
+                    g_recruiting_search_globals.sessions_updated = 1;
                 }
             }
         }

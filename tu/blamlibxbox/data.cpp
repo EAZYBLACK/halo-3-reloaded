@@ -118,12 +118,12 @@ void *datum_try_and_get(const s_data_array *data, long datum_index)
     return result;
 }
 
-long data_next_index(s_data_array *array, long index)
+long data_next_index(s_data_array *data, long index)
 {
-    long absolute_index = data_next_absolute_index(array, (index + 1) & 0xffff);
+    long absolute_index = data_next_absolute_index(data, (index + 1) & 0xffff);
     long result = -1;
     if (absolute_index != -1)
-        result = (*(unsigned short *)(array->data + absolute_index * array->size) << 16) | absolute_index;
+        result = (*(unsigned short *)(data->data + absolute_index * data->size) << 16) | absolute_index;
     return result;
 }
 
@@ -157,10 +157,10 @@ static __forceinline long data_next_index_with_flags(s_data_array *data, long in
 }
 
 // @address 0xe6000 data_iterator_next_with_byte_flags
-extern "C" void *data_iterator_next_with_byte_flags(s_data_iterator *iterator, long offset, unsigned char mask, unsigned char match)
+extern "C" void *data_iterator_next_with_byte_flags(s_data_iterator *iterator, long flag_offset, unsigned char flag_mask, unsigned char flag_value)
 {
     s_data_array *data = iterator->data;
-    long absolute_index = data_next_index_with_flags(data, iterator->absolute_index + 1, offset, mask, match);
+    long absolute_index = data_next_index_with_flags(data, iterator->absolute_index + 1, flag_offset, flag_mask, flag_value);
     void *result;
     if (absolute_index != -1) {
         unsigned short *datum = (unsigned short *)(data->data + absolute_index * data->size);
@@ -195,26 +195,26 @@ long datum_new_at_index(s_data_array *data, long requested_index)
 }
 
 // @address 0x1fc628 ?data_new@@YAPAUs_data_array@@PBDJJJPAVc_allocation_base@@@Z
-s_data_array *data_new(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator)
+s_data_array *data_new(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation)
 {
-    s_data_array *data = (s_data_array *)allocator->allocate(data_allocation_size(maximum_count, size, alignment_bits), name);
+    s_data_array *data = (s_data_array *)allocation->allocate(data_allocation_size(maximum_count, size, alignment_bits), name);
     if (data) {
-        data_initialize(data, name, maximum_count, size, alignment_bits, allocator);
+        data_initialize(data, name, maximum_count, size, alignment_bits, allocation);
         data->flags |= 4;
     }
     return data;
 }
 
 // @address 0x1fc6d8 ?data_new_disconnected@@YAPAXPBDJJJPAVc_allocation_base@@@Z
-void *data_new_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator)
+void *data_new_disconnected(const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation)
 {
 #ifdef HALO3_64BIT
-    void *data = allocator->allocate((long)(sizeof(s_data_array) + (((maximum_count + 31) >> 5) << 2)), name);
+    void *data = allocation->allocate((long)(sizeof(s_data_array) + (((maximum_count + 31) >> 5) << 2)), name);
 #else
-    void *data = allocator->allocate((((maximum_count + 31) >> 5) + 21) << 2, name);
+    void *data = allocation->allocate((((maximum_count + 31) >> 5) + 21) << 2, name);
 #endif
     if (data != 0)
-        data_initialize_disconnected((s_data_array *)data, name, maximum_count, size, 0, allocator, (char *)data + sizeof(s_data_array));
+        data_initialize_disconnected((s_data_array *)data, name, maximum_count, size, 0, allocation, (char *)data + sizeof(s_data_array));
     return data;
 }
 
@@ -235,11 +235,11 @@ static __forceinline char *data_align_storage(s_data_array *data, long alignment
 }
 
 void data_initialize(s_data_array *data, const char *name, long maximum_count, long size,
-                     long alignment_bits, c_allocation_base *allocator)
+                     long alignment_bits, c_allocation_base *allocation)
 {
     char *storage = data_align_storage(data, alignment_bits);
     char *end = storage + maximum_count * size;
-    data_initialize_disconnected(data, name, maximum_count, size, alignment_bits, allocator, end);
+    data_initialize_disconnected(data, name, maximum_count, size, alignment_bits, allocation, end);
     data->data = storage;
     data->offset_to_data = storage - (char *)data;
     data->flags &= ~2;
@@ -318,33 +318,33 @@ long datum_new_at_absolute_index(s_data_array *data, long absolute_index)
     return -1;
 }
 
-void datum_initialize(s_data_array *data, s_datum_header *datum)
+void datum_initialize(s_data_array *data, s_datum_header *header)
 {
-    memset(datum, 0, data->size);
+    memset(header, 0, data->size);
     if (data->next_identifier == -1)
         data->next_identifier = (short)0x8000;
-    datum->identifier = data->next_identifier++;
+    header->identifier = data->next_identifier++;
 }
 
-void data_set_new_base_address(s_data_array **out, s_data_array *block)
+void data_set_new_base_address(s_data_array **pointer_to_set, s_data_array *new_address)
 {
-    if (block != 0) {
-        if (block->offset_to_data != 0) {
-            char *rebased_address = (char *)block + block->offset_to_data;
-            if (block->data != rebased_address)
-                block->data = rebased_address;
+    if (new_address != 0) {
+        if (new_address->offset_to_data != 0) {
+            char *rebased_address = (char *)new_address + new_address->offset_to_data;
+            if (new_address->data != rebased_address)
+                new_address->data = rebased_address;
         } else {
-            block->data = 0;
+            new_address->data = 0;
         }
-        if (block->offset_to_bit_vector != 0) {
-            char *rebased_address = (char *)block + block->offset_to_bit_vector;
-            if (block->in_use_bit_vector != rebased_address)
-                block->in_use_bit_vector = rebased_address;
+        if (new_address->offset_to_bit_vector != 0) {
+            char *rebased_address = (char *)new_address + new_address->offset_to_bit_vector;
+            if (new_address->in_use_bit_vector != rebased_address)
+                new_address->in_use_bit_vector = rebased_address;
         } else {
-            block->in_use_bit_vector = 0;
+            new_address->in_use_bit_vector = 0;
         }
     }
-    *out = block;
+    *pointer_to_set = new_address;
 }
 
 // 0x1ec7b0
@@ -354,26 +354,26 @@ static __forceinline bool data_in_use_bit_test(const unsigned long *vector, long
 }
 
 // data_next_index: the first allocated datum at or after the absolute index, or -1.
-long data_next_absolute_index(const s_data_array *data, long index)
+long data_next_absolute_index(const s_data_array *data, long absolute_index)
 {
     long result = -1;
-    if (index >= 0 && index < data->first_unallocated) {
+    if (absolute_index >= 0 && absolute_index < data->first_unallocated) {
         unsigned long *in_use = (unsigned long *)data->in_use_bit_vector;
         char *elements = data->data;
         do {
-            __dcbt(index * data->size, elements);
-            if (data_in_use_bit_test(in_use, index)) {
-                result = index;
+            __dcbt(absolute_index * data->size, elements);
+            if (data_in_use_bit_test(in_use, absolute_index)) {
+                result = absolute_index;
                 break;
             }
-            index++;
-        } while (index < data->first_unallocated);
+            absolute_index++;
+        } while (absolute_index < data->first_unallocated);
     }
     return result;
 }
 
 // @address 0x1fc828 data_initialize_disconnected
-void data_initialize_disconnected(s_data_array *data, const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocator, char *end)
+void data_initialize_disconnected(s_data_array *data, const char *name, long maximum_count, long size, long alignment_bits, c_allocation_base *allocation, char *in_use_bit_vector)
 {
     memset(data, 0, sizeof(*data));
     csstrnzcpy(data->name, name, sizeof(data->name));
@@ -384,9 +384,9 @@ void data_initialize_disconnected(s_data_array *data, const char *name, long max
     data->data = 0;
     data->offset_to_data = 0;
     data->valid = 0;
-    data->in_use_bit_vector = end;
-    data->offset_to_bit_vector = end - (char *)data;
-    data->allocation = allocator;
+    data->in_use_bit_vector = in_use_bit_vector;
+    data->offset_to_bit_vector = in_use_bit_vector - (char *)data;
+    data->allocation = allocation;
     data->flags |= 3;
 #if !defined(_XBOX) || defined(__clang__)
     g_checkpoint_array_owners.remember(data);

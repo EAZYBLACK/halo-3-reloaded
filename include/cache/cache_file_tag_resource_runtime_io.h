@@ -6,6 +6,6 @@
 
 class c_cache_file_tag_resource_runtime_manager;
 
-extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(c_cache_file_tag_resource_runtime_manager *manager, short progress, const char *path);
+extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(c_cache_file_tag_resource_runtime_manager *manager, short campaign_insertion_point_index, const char *map_name);
 
 #endif // CACHE_CACHE_FILE_TAG_RESOURCE_RUNTIME_IO_H

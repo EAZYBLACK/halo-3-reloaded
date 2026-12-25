@@ -50,17 +50,17 @@ public:
     __forceinline long get_source() const { return m_source; }
 
     // March 82730e20 / 82730f18 (objects.cpp, out of line there).
-    __forceinline void create_from_sky(e_object_type type, long sky_index) {
+    __forceinline void create_from_sky(e_object_type type, long sky_identifier) {
         m_type = (char)type;
         m_source = _object_source_sky;
         m_origin_bsp_index = -1;
-        m_unique_id = sky_index;
+        m_unique_id = sky_identifier;
     }
     __forceinline long get_sky_identifier() const { return m_unique_id; }
 
     long find_object_index() const;
     bool is_equal(const c_object_identifier *other) const;
-    struct s_scenario_object_datum *find_scenario_object_from_scenario(struct scenario *scenario, long *out_index) const;
+    struct s_scenario_object_datum *find_scenario_object_from_scenario(struct scenario *scenario, long *out_scenario_object_index) const;
 };
 
 struct s_damage_owner {
@@ -92,17 +92,17 @@ struct s_scenario_object_datum;
 template<long k_bit_count> class c_static_flags;
 
 bool object_type_update(long object_index);
-bool object_type_compute_function_value(long object_index, long p1, long p2, float *p3, bool *p4, bool *p5);
+bool object_type_compute_function_value(long object_index, long function, long function_owner_tag_index, float *value, bool *active, bool *deterministic);
 void object_type_fix_transform(long object_index, real_point3d *position, real_vector3d *forward, real_vector3d *up);
-void object_type_fix_transform_from_physics(long object_index, real_matrix4x3 *transform);
+void object_type_fix_transform_from_physics(long object_index, real_matrix4x3 *world_matrix);
 void object_type_delete(long object_index);
 void object_type_adjust_placement(object_placement_data *placement);
-bool object_type_new(long object_index, object_placement_data *placement, bool *out_of_objects);
+bool object_type_new(long object_index, object_placement_data *placement, bool *out_of_memory);
 void object_type_place(long object_index,const s_scenario_object_datum *scenario_object);
 void object_type_unplace(long object_index);
-void object_type_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_mask, long node_count,
+void object_type_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_mask, long node_orientation_count,
     real_orientation *node_orientations);
-void object_type_fix_transform_to_physics(long object_index, real_matrix4x3 *transform);
+void object_type_fix_transform_to_physics(long object_index, real_matrix4x3 *world_matrix);
 
 // Data defined in tu/objectslibxbox/object_types.cpp that other units use.
 
@@ -112,7 +112,7 @@ extern object_type_definition *first_object_type_definition;
 extern object_type_definition *object_type_definitions[14];
 
 // Look up the definition for an object type.
-__forceinline object_type_definition *object_type_definition_get(e_object_type type) { return object_type_definitions[type]; }
+__forceinline object_type_definition *object_type_definition_get(e_object_type object_type) { return object_type_definitions[object_type]; }
 
 // The object types whose handle_deleted_object / handle_deleted_player is set (object_types_initialize builds them).
 extern "C" {

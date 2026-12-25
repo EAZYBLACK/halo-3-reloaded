@@ -314,7 +314,7 @@ static __forceinline void gui_screen_take_screenshot_copy_description(wchar_t *d
 }
 
 // @address 0x4f8170 ?update@c_saved_film_take_screenshot@@UAAXK@Z
-void c_saved_film_take_screenshot::update(unsigned long time)
+void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
 {
     s_take_screenshot_write_task task;
     switch (m_state)
@@ -507,7 +507,7 @@ void c_saved_film_take_screenshot::update(unsigned long time)
         }
         break;
     }
-    c_gui_screen_widget::update(time);
+    c_gui_screen_widget::update(current_milliseconds);
 }
 
 // @address 0x4f8a50 ?handle_list_item_chosen@c_saved_film_take_screenshot@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
@@ -773,9 +773,9 @@ void c_saved_film_snippet_screen::dispose()
 }
 
 // @address 0x4f94f0 ?update@c_saved_film_snippet_screen@@UAAXK@Z
-void c_saved_film_snippet_screen::update(unsigned long time)
+void c_saved_film_snippet_screen::update(unsigned long current_milliseconds)
 {
-    c_gui_screen_widget::update(time);
+    c_gui_screen_widget::update(current_milliseconds);
 }
 
 // @address 0x4f94f8 ?handle_controller_input_message@c_saved_film_snippet_screen@@UAA_NPBVc_controller_input_message@@@Z

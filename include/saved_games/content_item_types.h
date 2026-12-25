@@ -40,10 +40,10 @@ struct s_content_item {
     bool open(bool create, bool no_profile_transfer, long maximum_content_size_bytes, bool synchronous);
     friend bool content_item_create(s_content_item *item, e_game_content_type content_type, c_content_catalogue *catalogue,
         const wchar_t *name, const wchar_t *display_name, long flags, long maximum_size, bool synchronous);
-    bool get_file_reference(s_file_reference *reference) const;
-    bool get_directory_reference(s_file_reference *reference);
-    const char *get_container_full_path(char *buffer, long buffer_size, bool drive_only) const;
-    wchar_t *get_display_name(wchar_t *display_name, long display_name_size) const;
+    bool get_file_reference(s_file_reference *file) const;
+    bool get_directory_reference(s_file_reference *file);
+    const char *get_container_full_path(char *buffer, long maximum_buffer_length, bool include_directory_specifier) const;
+    wchar_t *get_display_name(wchar_t *display_name, long maximum_characters) const;
     void close(bool synchronous);
     __forceinline ~s_content_item() { close(true); }
 protected:
@@ -56,8 +56,8 @@ protected:
     void set_game_content_type(e_game_content_type content_type);
     void set_content_catalogue(c_content_catalogue *catalogue);
     void set_content_data(const _XCONTENT_DATA *data);
-    bool flush(bool synchronous);
-    void create_from_enumeration(e_game_content_type content_type, c_content_catalogue *catalogue, const _XCONTENT_DATA *data);
+    bool flush(bool immediate);
+    void create_from_enumeration(e_game_content_type game_content_type, c_content_catalogue *content_catalogue, const _XCONTENT_DATA *content_data);
     friend class c_content_item_overlapped_task;
     friend class c_content_catalogue;
     friend void content_catalogue_content_item_flush(c_content_catalogue *catalogue, long content_item_index, bool synchronous);

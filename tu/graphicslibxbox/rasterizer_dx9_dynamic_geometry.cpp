@@ -109,10 +109,10 @@ struct c_rasterizer_vertex_shader;
 struct c_rasterizer_pixel_shader;
 
 // @address 0x17df90 ?draw_fullscreen_quad@c_rasterizer@@SAXHH@Z
-void c_rasterizer::draw_fullscreen_quad(int width, int height)
+void c_rasterizer::draw_fullscreen_quad(int target_width, int target_height)
 {
-    float x_offset = (float)(-1.0 / width);
-    float y_offset = (float)(1.0 / height);
+    float x_offset = (float)(-1.0 / target_width);
+    float y_offset = (float)(1.0 / target_height);
 
     rasterizer_vertex_screen vertices[3];
     vertices[0].x = -1.0f + x_offset;
@@ -149,26 +149,26 @@ void c_rasterizer::draw_worldspace_polygon(const rasterizer_vertex_world *vertic
 }
 
 // @address 0x195a30 ?draw_fullscreen_quad_with_texture_xform@c_rasterizer@@SAXHHPBTreal_rectangle2d@@@Z
-void c_rasterizer::draw_fullscreen_quad_with_texture_xform(int width, int height, const real_rectangle2d *rectangle)
+void c_rasterizer::draw_fullscreen_quad_with_texture_xform(int target_width, int target_height, const real_rectangle2d *texture_rect)
 {
-    float x_offset = (float)(-1.0 / width);
-    float y_offset = (float)(1.0 / height);
+    float x_offset = (float)(-1.0 / target_width);
+    float y_offset = (float)(1.0 / target_height);
 
     rasterizer_vertex_screen vertices[3];
     vertices[0].x = -1.0f + x_offset;
     vertices[0].y = 1.0f + y_offset;
-    vertices[0].u = rectangle->x0;
-    vertices[0].v = rectangle->y0;
+    vertices[0].u = texture_rect->x0;
+    vertices[0].v = texture_rect->y0;
     vertices[0].color = 0xffffffff;
     vertices[1].x = 1.0f + x_offset;
     vertices[1].y = 1.0f + y_offset;
-    vertices[1].u = rectangle->x1;
-    vertices[1].v = rectangle->y0;
+    vertices[1].u = texture_rect->x1;
+    vertices[1].v = texture_rect->y0;
     vertices[1].color = 0xffffffff;
     vertices[2].x = -1.0f + x_offset;
     vertices[2].y = -1.0f + y_offset;
-    vertices[2].u = rectangle->x0;
-    vertices[2].v = rectangle->y1;
+    vertices[2].u = texture_rect->x0;
+    vertices[2].v = texture_rect->y1;
     vertices[2].color = 0xffffffff;
 
     D3DDevice_SetRenderState_CullMode(g_device, 0);
@@ -178,26 +178,26 @@ void c_rasterizer::draw_fullscreen_quad_with_texture_xform(int width, int height
 }
 
 // @address 0x19fa00 ?draw_screen_quad_with_texture_transform@c_rasterizer@@SAXHHPBTreal_rectangle2d@@0@Z
-void c_rasterizer::draw_screen_quad_with_texture_transform(int width, int height, const real_rectangle2d *rectangle, const real_rectangle2d *rectangle2)
+void c_rasterizer::draw_screen_quad_with_texture_transform(int target_width, int target_height, const real_rectangle2d *dest_texcoords, const real_rectangle2d *source_texcoords)
 {
-    float x_offset = (float)(-1.0 / width);
-    float y_offset = (float)(1.0 / height);
+    float x_offset = (float)(-1.0 / target_width);
+    float y_offset = (float)(1.0 / target_height);
 
     rasterizer_vertex_screen vertices[3];
-    vertices[0].x = rectangle->x0 * 2.0f - 1.0f + x_offset;
-    vertices[0].y = y_offset - rectangle->y0 * 2.0f + 1.0f;
-    vertices[0].u = rectangle2->x0;
-    vertices[0].v = rectangle2->y0;
+    vertices[0].x = dest_texcoords->x0 * 2.0f - 1.0f + x_offset;
+    vertices[0].y = y_offset - dest_texcoords->y0 * 2.0f + 1.0f;
+    vertices[0].u = source_texcoords->x0;
+    vertices[0].v = source_texcoords->y0;
     vertices[0].color = 0xffffffff;
-    vertices[1].x = rectangle->x1 * 2.0f - 1.0f + x_offset;
-    vertices[1].y = y_offset - rectangle->y0 * 2.0f + 1.0f;
-    vertices[1].u = rectangle2->x1;
-    vertices[1].v = rectangle2->y0;
+    vertices[1].x = dest_texcoords->x1 * 2.0f - 1.0f + x_offset;
+    vertices[1].y = y_offset - dest_texcoords->y0 * 2.0f + 1.0f;
+    vertices[1].u = source_texcoords->x1;
+    vertices[1].v = source_texcoords->y0;
     vertices[1].color = 0xffffffff;
-    vertices[2].x = rectangle->x0 * 2.0f - 1.0f + x_offset;
-    vertices[2].y = y_offset - rectangle->y1 * 2.0f + 1.0f;
-    vertices[2].u = rectangle2->x0;
-    vertices[2].v = rectangle2->y1;
+    vertices[2].x = dest_texcoords->x0 * 2.0f - 1.0f + x_offset;
+    vertices[2].y = y_offset - dest_texcoords->y1 * 2.0f + 1.0f;
+    vertices[2].u = source_texcoords->x0;
+    vertices[2].v = source_texcoords->y1;
     vertices[2].color = 0xffffffff;
 
     D3DDevice_SetRenderState_CullMode(g_device, 0);
@@ -206,7 +206,7 @@ void c_rasterizer::draw_screen_quad_with_texture_transform(int width, int height
     D3DDevice_SetRenderState_CullMode(g_device, 2);
 }
 
-typedef char rasterizer_player_view_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, view_index) == 0x29c0))) ? 1 : -1];
+typedef char rasterizer_player_user_index_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, user_index) == 0x29c0))) ? 1 : -1];
 
 // The hardware-format slot packs with the wrapper frame: inlining the bitmap local
 // into rasterizer_quad_screenspace grows its frame 0x70 -> 0x80, so the wrapper stays.
@@ -400,10 +400,10 @@ rectangle2d g_rasterizer_viewport_bounds;
 #endif
 
 // @address 0x4709c0 ?draw_debug_line2d@c_rasterizer@@SAXABTreal_point3d@@0KK@Z
-void c_rasterizer::draw_debug_line2d(const real_point3d &point0, const real_point3d &point1, unsigned long color0, unsigned long color1)
+void c_rasterizer::draw_debug_line2d(const real_point3d &point1, const real_point3d &point2, unsigned long color0, unsigned long color1)
 {
     rasterizer_vertex_debug vertices[2];
-    const real_point3d *points[2] = { &point0, &point1 };
+    const real_point3d *points[2] = { &point1, &point2 };
     unsigned long colors[2] = { color0, color1 };
     for (long vertex_index = 0; vertex_index < 2; vertex_index++)
     {
@@ -537,14 +537,14 @@ extern "C" void rasterizer_scale_screen_vertices(rasterizer_vertex_screen *verti
 }
 
 // @address 0x462a38 water_renderer_render_tessellation
-extern "C" void water_renderer_render_tessellation(bool enabled)
+extern "C" void water_renderer_render_tessellation(bool is_screenshot)
 {
     if (g_water_refraction_enabled)
     {
         rasterizer_dx9_dynamic_geometry_set_z_buffer_off();
         D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), 0);
         D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 15);
-        int constant = enabled;
+        int constant = is_screenshot;
         D3DDevice_SetVertexShaderConstantB(c_rasterizer::get_device(), 104, &constant, 1);
         c_water_renderer::render_cluster_parts(_entry_point_water_tessellation, 3);
     }
@@ -616,7 +616,7 @@ extern "C" void set_motion_blur_parameters()
     constants.blur_scale.l = -g_motion_blur_scale_y;
     {
         real_rgb_color multiplier;
-        player_effect_get_motion_blur_adjustment(c_player_view::get_global_player_view()->view_index, &multiplier);
+        player_effect_get_motion_blur_adjustment(c_player_view::get_global_player_view()->user_index, &multiplier);
         constants.blur_scale.i *= multiplier.red;
         constants.blur_scale.j *= multiplier.red;
         constants.blur_scale.k *= multiplier.green;
@@ -628,7 +628,7 @@ extern "C" void set_motion_blur_parameters()
     constants.blur_scale.l *= constants.blur_parameters.j;
     {
         real_point2d screen_point;
-        chud_get_crosshair_screen_position(c_player_view::get_global_player_view()->view_index, &screen_point);
+        chud_get_crosshair_screen_position(c_player_view::get_global_player_view()->user_index, &screen_point);
         constants.screen_center.i = screen_point.x * 2.0f - 1.0f;
         constants.screen_center.j = 1.0f - screen_point.y * 2.0f;
         constants.screen_center.l = 0.0f;

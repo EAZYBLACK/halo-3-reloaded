@@ -470,21 +470,21 @@ void c_visibility_collection::generate_instance_visible_parts(s_visible_instance
 }
 
 // @address 0x166f40 ?compute_instance_alpha@c_visibility_collection@@KAMPAUstructure_instanced_geometry_instance@@J@Z
-float c_visibility_collection::compute_instance_alpha(structure_instanced_geometry_instance *geometry,long bsp_index){
+float c_visibility_collection::compute_instance_alpha(structure_instanced_geometry_instance *instance,long structure_bsp_index){
  c_player_view *view=c_player_view::get_global_player_view();
  long fade_start=instance_default_fade_start_pixels;
  long fade_end=instance_default_fade_end_pixels;
  float alpha=1.0f;
  scenario_structure_bsp_reference *structure = (scenario_structure_bsp_reference *)tag_block_get_element_with_size(
-     &global_scenario->structure_bsp_references, bsp_index, sizeof(scenario_structure_bsp_reference));
+     &global_scenario->structure_bsp_references, structure_bsp_index, sizeof(scenario_structure_bsp_reference));
  if(structure->default_instance_fade_start_pixels>0 && structure->default_instance_fade_start_pixels>structure->default_instance_fade_end_pixels){fade_start=structure->default_instance_fade_start_pixels;fade_end=structure->default_instance_fade_end_pixels;}
- if(geometry->fade_screen_pixels_start>0 && geometry->fade_screen_pixels_start>=geometry->fade_screen_pixels_end){fade_start=geometry->fade_screen_pixels_start;fade_end=geometry->fade_screen_pixels_end;}
+ if(instance->fade_screen_pixels_start>0 && instance->fade_screen_pixels_start>=instance->fade_screen_pixels_end){fade_start=instance->fade_screen_pixels_start;fade_end=instance->fade_screen_pixels_end;}
  if(fade_start>0 && fade_start>=fade_end){
   float scale=PIN(c_performance_throttles::m_current_throttles.instance_fade_modifier,0.001f,1.0f);
   if(view){
    float fade_range=(float)(fade_start-fade_end);
    long diameter=(long)render_projection_sphere_diameter_in_pixels(view->get_render_projection(),
-       &geometry->world_bounding_sphere_center,geometry->world_bounding_sphere_radius);
+       &instance->world_bounding_sphere_center,instance->world_bounding_sphere_radius);
    diameter=(long)((float)diameter*scale);
    if(fade_start!=fade_end) alpha=PIN((float)(diameter-fade_end)/fade_range,0.0f,1.0f);
    else alpha=diameter>=fade_start?1.0f:0.0f;
@@ -495,26 +495,26 @@ float c_visibility_collection::compute_instance_alpha(structure_instanced_geomet
 
 // @address 0x2c5888 ?convert_part_keys_to_bitvector@@YA_NPBUs_render_geometry@@JPAKJJAAV?$phys_array@I@@2@Z
 bool convert_part_keys_to_bitvector(const s_render_geometry *render_geometry, long mesh_index, unsigned long *part_visibility_bitvector,
-    long part_offset, long row, phys_array<unsigned int> &hits, phys_array<unsigned int> &part_indices)
+    long bitvector_bit_count, long subpart_count, phys_array<unsigned int> &hits, phys_array<unsigned int> &partial_hits)
 {
     s_per_mesh_mopp *mopp = (s_per_mesh_mopp *)tag_block_get_element_with_size(
         &render_geometry->per_mesh_mopp, mesh_index, sizeof(s_per_mesh_mopp));
     bool result = false;
-    if (hits.getSize() > 0 || part_indices.getSize() > 0)
+    if (hits.getSize() > 0 || partial_hits.getSize() > 0)
         result = true;
     for (long key_count = 0; key_count < hits.getSize(); key_count++) {
         unsigned short start_index = *visibility_collection_structure_mesh_get_mopp_part_reorder_element(
-            mopp, part_offset, row, (unsigned short)hits[key_count]);
+            mopp, bitvector_bit_count, subpart_count, (unsigned short)hits[key_count]);
         unsigned short end_index = *visibility_collection_structure_mesh_get_mopp_part_reorder_element(
-            mopp, part_offset, row, (unsigned short)hits[key_count + 1]);
+            mopp, bitvector_bit_count, subpart_count, (unsigned short)hits[key_count + 1]);
         for (long part_index = start_index; part_index <= end_index; part_index++) {
-            unsigned short real_part_index = *visibility_collection_structure_mesh_get_mopp_part_order_element(mopp, part_offset, row, (short)part_index);
+            unsigned short real_part_index = *visibility_collection_structure_mesh_get_mopp_part_order_element(mopp, bitvector_bit_count, subpart_count, (short)part_index);
             part_visibility_bitvector[real_part_index >> 5] |= 1 << (real_part_index & 31);
         }
         key_count++;
     }
-    for (long index = 0; index < part_indices.getSize(); index++) {
-        long part_index = part_indices[index];
+    for (long index = 0; index < partial_hits.getSize(); index++) {
+        long part_index = partial_hits[index];
         part_visibility_bitvector[part_index >> 5] |= 1 << (part_index & 31);
     }
     return result;

@@ -18,9 +18,9 @@ struct s_hs_unit_seat_mapping
 };
 typedef char hs_unit_seats_size_unit_seat_mapping[(sizeof(s_hs_unit_seat_mapping) == 12) ? 1 : -1];
 
-bool hs_match_unit_seat_internal(long unit_index,long seat_index,long seat_set);
+bool hs_match_unit_seat_internal(long unit_index,long seat_index,long hs_unit_seat_designator);
 
-long hs_get_unit_seats(long unit_index, long seat_set, e_vehicle_seat_desire seat_desire,
-    e_unit_seat_occupancy_type occupancy_type, unit_seat_source *sources, long maximum_count);
+long hs_get_unit_seats(long object_index, long hs_unit_seat_designator, e_vehicle_seat_desire seat_desire_type,
+    e_unit_seat_occupancy_type occupancy_type, unit_seat_source *out_unit_seats, long maximum_count);
 
 #endif // HS_HS_UNIT_SEATS_H

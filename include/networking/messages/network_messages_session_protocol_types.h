@@ -23,29 +23,29 @@ struct s_network_message_election_refuse {
 };
 class c_network_message_peer_connect {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 class c_network_message_join_abort {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 class c_network_message_peer_reestablish {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
     static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
 };
 class c_network_message_election_refuse {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 class c_network_message_join_refuse {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 struct s_network_message_session_disband {
@@ -53,7 +53,7 @@ struct s_network_message_session_disband {
 };
 class c_network_message_session_disband {
 public:
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 struct s_network_message_election {
     s_transport_secure_identifier session_id;
@@ -65,8 +65,8 @@ struct s_network_message_election {
 };
 class c_network_message_election {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 #include "networking/session/network_session.h"
 struct s_network_message_join_request {
@@ -86,8 +86,8 @@ struct s_network_message_join_request {
 };
 class c_network_message_join_request {
 public:
-    static void encode(c_bitstream *stream, long message_storage_size, const void *message_storage);
-    static bool decode(c_bitstream *stream, long message_storage_size, void *message_storage);
+    static void encode(c_bitstream *packet, long message_storage_size, const void *message_storage);
+    static bool decode(c_bitstream *packet, long message_storage_size, void *message_storage);
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

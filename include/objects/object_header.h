@@ -32,8 +32,8 @@ struct object_region_information {
 };
 
 // Out-of-line objects.obj functions
-void *object_try_and_get_and_verify_type(datum_index object_index, unsigned long type_mask);
-void *object_try_and_get_unsafe_and_verify_type(datum_index object_index, unsigned long type_mask);
+void *object_try_and_get_and_verify_type(datum_index object_index, unsigned long valid_type_flags);
+void *object_try_and_get_unsafe_and_verify_type(datum_index object_index, unsigned long valid_type_flags);
 long object_get_ultimate_parent(datum_index object_index);
 
 // Local inline body for inlined call sites, named apart from the out-of-line function above:
@@ -51,18 +51,18 @@ static __forceinline long inl_object_get_ultimate_parent(long object_index)
 real_point3d *object_get_origin(datum_index object_index, real_point3d *origin);
 void object_get_orientation(datum_index object_index, real_vector3d *forward, real_vector3d *up);
 real_matrix4x3 *object_get_world_matrix(datum_index object_index, real_matrix4x3 *matrix);
-void object_get_velocities(datum_index object_index, real_vector3d *linear_velocity, real_vector3d *angular_velocity);
-void object_set_velocities(datum_index object_index, const real_vector3d *linear_velocity, const real_vector3d *angular_velocity);
-real_point3d *object_get_center_of_mass(datum_index object_index, real_point3d *center);
-void object_get_region_information(datum_index object_index, long *region_count, char **region_permutations,
-    char **visible_permutations, object_region_information **region_information);
+void object_get_velocities(datum_index object_index, real_vector3d *translational_velocity, real_vector3d *angular_velocity);
+void object_set_velocities(datum_index object_index, const real_vector3d *translational_velocity, const real_vector3d *angular_velocity);
+real_point3d *object_get_center_of_mass(datum_index object_index, real_point3d *center_of_mass);
+void object_get_region_information(datum_index object_index, long *region_count, char **region_permutation_indices,
+    char **region_render_permutation_indices, object_region_information **region_information);
 bool object_get_change_color(datum_index object_index, long change_color_index, real_rgb_color *color);
 void object_delete(datum_index object_index);
 void object_detach(datum_index object_index);
 void havok_object_deactivate(datum_index object_index);
 void object_reconnect_to_physics(datum_index object_index);
 void object_disconnect_from_physics(datum_index object_index);
-void objects_dispose_from_old_structure_bsp(unsigned long old_structure_bsp_mask);
+void objects_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask);
 void attachments_delete(datum_index object_index);
 
 #endif // INCLUDE_OBJECTS_OBJECT_HEADER_H

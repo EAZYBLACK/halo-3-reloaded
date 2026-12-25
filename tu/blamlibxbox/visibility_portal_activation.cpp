@@ -46,9 +46,9 @@ typedef char visibility_portal_machine_index_offset[(sizeof(void *) != 4 || (off
 typedef char visibility_portal_machine_bsp_offset[(sizeof(void *) != 4 || (offsetof(visibility_portal_machine_datum,
     portal_structure_bsp_index) == 0x236)) ? 1 : -1];
 
-void __tls_set_g_director_camera_scripted_allocator(void *allocator)
+void __tls_set_g_director_camera_scripted_allocator(void *new_address)
 {
-    g_director_camera_scripted = (bool *)allocator;
+    g_director_camera_scripted = (bool *)new_address;
 }
 
 // Registers a member of field layout 1 (see c_restricted_memory::add_member) and publishes its
@@ -56,9 +56,9 @@ void __tls_set_g_director_camera_scripted_allocator(void *allocator)
 // only in the layout index, the update callback and the thread-local pointer.
 
 // @address 0x1ce700 ?__tls_set_g_active_portal_bitvectors_allocator@@YAXPAX@Z
-void __tls_set_g_active_portal_bitvectors_allocator(void *value)
+void __tls_set_g_active_portal_bitvectors_allocator(void *new_address)
 {
-    g_active_portal_bitvectors = (unsigned long *)value;
+    g_active_portal_bitvectors = (unsigned long *)new_address;
 }
 
 // @address 0x1cea30 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_active_portal_bitvectors_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -130,9 +130,9 @@ void portal_activation_dispose_from_old_map(void)
 // @address 0x1ce7c8 ?portal_activation_clear_portals@@YAXXZ
 
 // @address 0x1ce7c0 ?portal_activation_dispose_from_old_structure_bsp@@YAXK@Z
-void portal_activation_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void portal_activation_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
-    (void)structure_bsp_mask;
+    (void)deactivating_structure_bsp_mask;
     portal_activation_clear_portals();
 }
 
@@ -206,7 +206,7 @@ void portal_activation_door_portal_search_for_doors(void)
 }
 
 // @address 0x1ce758 portal_activation_initialize_for_new_structure_bsp
-extern "C" void portal_activation_initialize_for_new_structure_bsp(unsigned int structure_bsp_mask)
+extern "C" void portal_activation_initialize_for_new_structure_bsp(unsigned int activating_structure_bsp_mask)
 {
     unsigned int bit_index;
     int byte_offset;
@@ -214,7 +214,7 @@ extern "C" void portal_activation_initialize_for_new_structure_bsp(unsigned int 
     bit_index = 0;
     byte_offset = 0;
     do {
-        if (((1 << bit_index) & structure_bsp_mask) != 0) {
+        if (((1 << bit_index) & activating_structure_bsp_mask) != 0) {
             memset((char *)g_active_portal_bitvectors + byte_offset, -1, 16 * sizeof(unsigned long));
         }
         byte_offset = byte_offset + 0x40;

@@ -115,8 +115,8 @@ struct s_network_message_membership_update
     short player_update_count;
     s_network_message_membership_update_peer peers[16];
     s_network_message_membership_update_player players[16];
-    bool player_addition_number_updated;
-    long player_addition_number;
+    bool player_sequence_number_updated;
+    long player_sequence_number;
     bool leader_updated;
     long leader_peer_index;
     bool host_updated;

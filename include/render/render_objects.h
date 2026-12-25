@@ -7,8 +7,8 @@
 
 // Functions defined in tu/graphicslibxbox/render_objects.cpp.
 
-void __tls_set_g_render_object_globals_allocator(void *allocator);
-void render_objects_reset_render_state(long unused);
+void __tls_set_g_render_object_globals_allocator(void *new_address);
+void render_objects_reset_render_state(long game_state_proc_flags);
 
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
@@ -17,7 +17,7 @@ extern t_restricted_allocation_manager<4, static_cast<void (*)(void *)>(0), stat
 
 struct render_lighting;
 
-extern "C" bool object_get_render_model_instance_bitfield_visible(long object_index, void **out_address);
+extern "C" bool object_get_render_model_instance_bitfield_visible(long object_index, void **instance_bitfield);
 extern "C" void render_objects_set_hiz_stencil_state(void *memory);
 class c_player_view;
 extern "C" void render_objects_render_transparent_pass(c_player_view *view);
@@ -29,7 +29,7 @@ extern "C" float render_objects_compute_falloff_weight(float p0, float p1, float
 union real_point3d;
 struct s_object_render_context;
 
-extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference cluster_reference, const real_point3d *point);
+extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference starting_cluster_reference, const real_point3d *eye_point);
 
 // Set while the hierarchical-Z stencil pass is in use: render_albedo, c_object_renderer::render_static_lighting and the
 // transparency pass set the hi-z stencil state only then.

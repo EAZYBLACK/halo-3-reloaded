@@ -15,11 +15,11 @@
 
 // The index of the entry named `name` in the tag's entries block, or -1.
 // @address 0xacdd8 ?render_model_find_marker_group_by_name@@YAJJJ@Z
-long render_model_find_marker_group_by_name(long tag_index, long name)
+long render_model_find_marker_group_by_name(long render_model_index, long name)
 {
     long result = -1;
-    if (tag_index != -1 && name != -1 && name != 0) {
-        render_model_definition *definition = (render_model_definition *)global_tag_instances[datum_index_to_absolute_index(tag_index)].definition;
+    if (render_model_index != -1 && name != -1 && name != 0) {
+        render_model_definition *definition = (render_model_definition *)global_tag_instances[datum_index_to_absolute_index(render_model_index)].definition;
         for (int i = 0; i < definition->marker_groups.count; i++) {
             if (((render_model_marker_group *)definition->marker_groups.address)[i].name == name) {
                 result = i;
@@ -33,7 +33,7 @@ long render_model_find_marker_group_by_name(long tag_index, long name)
 // @address 0x591580 render_model_get_markers_by_group_index
 long render_model_get_markers_by_group_index(long render_model_definition_index, long marker_group_index, const char *region_permutation_indices,
                   long node_remap_count, const long *node_remapping_table, long node_count,
-                  const real_matrix4x3 *node_matrices, bool mirror, object_marker *markers, long maximum_marker_count)
+                  const real_matrix4x3 *node_matrices, bool mirrored_flag, object_marker *markers, long maximum_marker_count)
 {
     long marker_count = 0;
 
@@ -72,7 +72,7 @@ long render_model_get_markers_by_group_index(long render_model_definition_index,
                         matrix4x3_compute_product(&default_node_matrix, &object_marker->node_matrix, &object_marker->matrix);
                     }
                     object_marker->radius = marker->scale;
-                    if (mirror) {
+                    if (mirrored_flag) {
                         negate_vector3d(&object_marker->matrix.left, &object_marker->matrix.left);
                     }
                 } else {

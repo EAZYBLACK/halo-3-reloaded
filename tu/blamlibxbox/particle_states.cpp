@@ -138,10 +138,10 @@ const unsigned long k_particle_states_available_mask = 0xef803;
 
 // @address 0x2c9340 particle_set_scales
 extern "C" void particle_set_scales(
-    const c_particle *particle, long unused, unsigned char state_a, unsigned char state_b, real *value_a, real *value_b)
+    const c_particle *particle, long valid_states, unsigned char primary_scale_index, unsigned char secondary_scale_index, real *primary_scale, real *secondary_scale)
 {
-  unsigned long mask_a = 1 << state_a;
-  unsigned long mask_b = 1 << state_b;
+  unsigned long mask_a = 1 << primary_scale_index;
+  unsigned long mask_b = 1 << secondary_scale_index;
   if ((mask_a | mask_b) & k_particle_states_available_mask)
   {
     c_particle_state_list list;
@@ -151,8 +151,8 @@ extern "C" void particle_set_scales(
     (&list)->set_particle_location(location);
     particle_state_list_set_particle(&list, particle);
     if (mask_a & k_particle_states_available_mask)
-      *value_a = list.get_state_value(state_a);
+      *primary_scale = list.get_state_value(primary_scale_index);
     if (mask_b & k_particle_states_available_mask)
-      *value_b = list.get_state_value(state_b);
+      *secondary_scale = list.get_state_value(secondary_scale_index);
   }
 }

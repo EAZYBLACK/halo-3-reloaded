@@ -34,7 +34,7 @@ public:
     virtual void deallocate(void *allocation) {}
 
     __forceinline void clear_allocation_space();
-    __forceinline void set_allocation_space(c_basic_buffer<void> buffer);
+    __forceinline void set_allocation_space(c_basic_buffer<void> allocation_range);
 
     // m_first keeps the original allocation; m_second is the descending cursor and its used size.
     c_cache_file_tag_resource_runtime_buffer m_available_region;
@@ -79,10 +79,10 @@ struct c_tag_resource_cache_stoler
 struct c_cache_file_resource_optional_cache_backend : public c_optional_cache_backend
 {
     __forceinline c_cache_file_resource_optional_cache_backend() {}
-    virtual void initialize(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *user_memory_configurations);
+    virtual void initialize(e_map_memory_configuration map_configuration, s_optional_cache_user_memory_configuration *user_memory_configurations);
     virtual void dispose();
-    virtual void *try_to_allocate(long slot_index, long load_mode, long token, c_optional_cache_user_callback *listener);
-    void *try_to_steal_memory(int slot_index, int load_mode, int token, c_optional_cache_user_callback *listener);
+    virtual void *try_to_allocate(long slot_index, long priority, long size, c_optional_cache_user_callback *listener);
+    void *try_to_steal_memory(int slot_index, int priority, int size, c_optional_cache_user_callback *listener);
     void try_to_steal_memory_blocking(int slot_index);
     virtual void deallocate(long slot_index, void *resource);
     bool m_active;
@@ -139,7 +139,7 @@ public:
         m_actual_runtime_decompressor_count(0), m_decompression_scratch_buffer(), m_decompression_buffer_locked(false) {}
 
     void initialize(c_allocation_base *allocator, c_wrapped_array<const s_tag_persistent_identifier> codec_definitions,
-        c_cache_file_decompressor_registry *decompressor_registry,
+        c_cache_file_decompressor_registry *cache_file_decompressor_registry,
         c_wrapped_array<const s_cache_file_resource_streaming_sublocation_table> streaming_sublocation_tables);
     __forceinline void dispose(c_cache_file_tag_resource_runtime_control_allocation *allocator);
 
@@ -223,13 +223,13 @@ public:
     class c_cache_file_tag_resource_datum_handler : public c_tag_resource_cache_file_datum_handler
     {
     public:
-        c_basic_buffer<void> get_control_data(long resource_handle, bool page) override;
+        c_basic_buffer<void> get_control_data(long resource_handle, bool is_optional) override;
         c_tag_resource_fixup get_root_address_fixup(long resource_handle) override;
         bool is_streamed(long resource_handle) override;
         long get_resource_definition(long resource_handle) override;
         long get_resource_owner(long resource_handle) override;
         c_wrapped_array<const s_tag_resource_fixup_location> get_control_fixups(long resource_handle) override;
-        c_basic_buffer<void> get_interop_buffer(long resource_handle, bool optional) override;
+        c_basic_buffer<void> get_interop_buffer(long resource_handle, bool is_optional) override;
         c_wrapped_array<const s_tag_resource_interop_location> get_interop_locations(long resource_handle) override;
         bool any_pageable_data(long resource_handle) override;
         bool any_optional_data(long resource_handle) override;
@@ -241,14 +241,14 @@ public:
         bool is_optional(long resource_handle) override { return false; }
 #endif
 
-        __forceinline void initialize_for_new_map(tag_header *header, long zone_tag_index, c_wrapped_array<s_cache_file_resource_runtime_data_new> runtime_data,
-            bool streaming, c_cache_file_resource_uber_location_table *element_set)
+        __forceinline void initialize_for_new_map(tag_header *tags_header, long cache_file_resource_gestalt_index, c_wrapped_array<s_cache_file_resource_runtime_data_new> resource_runtime_data,
+            bool cache_streaming_data, c_cache_file_resource_uber_location_table *resource_file_location_table)
         {
-            m_tags_header = header;
-            m_cache_file_resource_gestalt_index = zone_tag_index;
-            m_resource_runtime_data = runtime_data;
-            m_cache_streaming_data = streaming;
-            m_file_location_table = element_set;
+            m_tags_header = tags_header;
+            m_cache_file_resource_gestalt_index = cache_file_resource_gestalt_index;
+            m_resource_runtime_data = resource_runtime_data;
+            m_cache_streaming_data = cache_streaming_data;
+            m_file_location_table = resource_file_location_table;
         }
         __forceinline void dispose_from_old_map()
         {
@@ -268,8 +268,8 @@ public:
 
     c_cache_file_tag_resource_runtime_manager();
 
-    void initialize_for_new_map(tag_header *header, long game_mode, long cache_file_resource_gestalt_index,
-        c_wrapped_array<const s_cache_file_tag_resource_vtable *> resource_vtables, c_cache_file_decompressor_registry *codec_resolver);
+    void initialize_for_new_map(tag_header *tags_header, long game_mode, long cache_file_resource_gestalt_index,
+        c_wrapped_array<const s_cache_file_tag_resource_vtable *> global_resource_vtable_table, c_cache_file_decompressor_registry *cache_file_decompressor_registry);
     template <typename t_layout_table_owner>
     __forceinline void initialize_layout_table(const t_layout_table_owner *owner, c_cache_file_decompressor_registry *codec_resolver);
     __forceinline void initialize_external_access();
@@ -286,8 +286,8 @@ public:
     void commit_zone_state();
     __forceinline c_tag_resource_cache_new *get_resource_cache() { return &m_threaded_tag_resource_cache; }
     void pump_io();
-    unsigned char resource_stream_async(long index, unsigned char high_priority, long offset, long size,
-        c_basic_buffer<void> buffer, c_asynchronous_io_marker *marker);
+    unsigned char resource_stream_async(long resource_handle, unsigned char allowed_to_stream_unconditionally, long offset, long used_size,
+        c_basic_buffer<void> stream_destination, c_asynchronous_io_marker *io_marker);
 
     bool register_resource(long owner, long resource_type, void *resource) override;
     void unregister_resource(long owner, long resource_type, void *resource) override;
@@ -296,32 +296,32 @@ public:
 #else
     bool is_loaded() override { return true; }
 #endif
-    bool is_resource_required(long owner, long resource_handle) const override;
-    bool is_resource_deferred(long owner, long resource_handle) const override { return false; }
-    bool is_resource_pending(long owner, long resource_handle) const override;
+    bool is_resource_required(long resource_owner, long resource_handle) const override;
+    bool is_resource_deferred(long resource_owner, long resource_handle) const override { return false; }
+    bool is_resource_pending(long resource_owner, long resource_handle) const override;
 
     bool should_prefetch_location(long handle) override;
 
-    bool try_to_grab_restore_range(c_basic_buffer<void> window, c_basic_buffer<void> *out_buffer) override;
-    bool try_to_resize_contiguous_range(c_basic_buffer<void> *buffer, unsigned long minimum_size, unsigned long requested_size, long flags) override;
+    bool try_to_grab_restore_range(c_basic_buffer<void> desired_range, c_basic_buffer<void> *out_range) override;
+    bool try_to_resize_contiguous_range(c_basic_buffer<void> *in_out_range, unsigned long minimum_new_size, unsigned long desired_new_size, long minimum_free_size) override;
     void shrink_for_buyback(c_basic_buffer<void> *in_out_range, unsigned long new_size) override;
-    void reclaim_stolen_memory(c_basic_buffer<void> *out) override;
-    void release_allocation(c_basic_buffer<void> *out) override;
-    void make_range_writeable(c_basic_buffer<void> window) override;
+    void reclaim_stolen_memory(c_basic_buffer<void> *in_out_range) override;
+    void release_allocation(c_basic_buffer<void> *in_out_range) override;
+    void make_range_writeable(c_basic_buffer<void> range) override;
     void make_range_read_only() override;
 
     void update_io_state() override;
     void spinning_for_blocking_io() override;
-    bool request_data(c_indirect_cache_file_bulk_read_iterator *iterator) override;
-    bool request_data_async(const s_indirect_cache_file_read_request *request, c_synchronized_long *bytes_read, c_asynchronous_io_marker *marker) override;
+    bool request_data(c_indirect_cache_file_bulk_read_iterator *synchronous_read_iterator) override;
+    bool request_data_async(const s_indirect_cache_file_read_request *read_request, c_synchronized_long *bytes_read, c_asynchronous_io_marker *out_async_request_done) override;
 
-    bool get_location(unsigned __int64 position, s_indirect_cache_file_location *location) override;
+    bool get_location(unsigned __int64 location_identifier, s_indirect_cache_file_location *out_location) override;
 
     void initialize_resize_buffer(c_basic_buffer<void>) override {}
-    void resize_no_fail(c_basic_buffer<void> old_buffer, c_basic_buffer<void> new_buffer) override;
+    void resize_no_fail(c_basic_buffer<void> old_contiguous_region, c_basic_buffer<void> new_contiguous_region) override;
     void dispose_resize_buffer(c_basic_buffer<void>) override {}
 
-    bool collect_tag_resources(long tag_index, long prediction_atom, c_tag_resource_prediction_atom_collector *collector) override;
+    bool collect_tag_resources(long tag_index, long prediction_atom, c_tag_resource_prediction_atom_collector *resource_cache_predictor) override;
 
     void *try_to_steal_memory(unsigned long size) override;
     void *steal_memory_shouldnt_fail(unsigned long size) override;

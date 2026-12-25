@@ -15,20 +15,20 @@ public:
         };
     };
 
-    __forceinline void set(const real_point3d *p, short reference_frame, short structure_bsp_index) {
-        m_point = *p;
+    __forceinline void set(const real_point3d *point, short reference_frame, short structure_bsp_index) {
+        m_point = *point;
         location[0] = reference_frame;
         location[1] = structure_bsp_index;
     }
 
-    __forceinline void set(const real_point3d *p, short reference_frame) {
-        m_point = *p;
+    __forceinline void set(const real_point3d *point, short reference_frame) {
+        m_point = *point;
         location[0] = reference_frame;
         location[1] = -1;
     }
 
-    __forceinline void set(const real_point3d *p) {
-        m_point = *p;
+    __forceinline void set(const real_point3d *point) {
+        m_point = *point;
         location[0] = -1;
         location[1] = -1;
     }

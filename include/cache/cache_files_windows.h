@@ -12,7 +12,7 @@
 
 // Functions defined in tu/blamlibxbox/cache_files_windows.cpp.
 
-extern "C" long cache_files_get_file_status(const char *path);
+extern "C" long cache_files_get_file_status(const char *map_name);
 
 void cache_file_block_until_not_busy();
 extern "C" void cache_files_copy_do_work(void);
@@ -21,26 +21,26 @@ struct s_cache_file_header;
 struct s_cache_files_windows_load_status;
 struct s_file_handle;
 
-extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(s_cache_files_windows_load_status *status, short progress, const char *path);
-extern "C" bool cache_file_is_ready(const char *path);
-extern "C" long cache_files_get_current_load_action(const char *path);
-extern "C" long cache_files_get_pending_load_action(const char *path);
+extern "C" void cache_file_tag_resource_runtime_manager_start_prefetching_map(s_cache_files_windows_load_status *status, short campaign_insertion_point_index, const char *map_name);
+extern "C" bool cache_file_is_ready(const char *dvd_path);
+extern "C" long cache_files_get_current_load_action(const char *map_name);
+extern "C" long cache_files_get_pending_load_action(const char *map_name);
 extern "C" void cache_file_copy_release_buffer();
-extern "C" bool cache_files_copy_in_progress_internal(float *progress_out);
-extern "C" float cache_files_individual_map_progress(const char *path);
-extern "C" void cached_map_file_close(long index);
+extern "C" bool cache_files_copy_in_progress_internal(float *out_progress);
+extern "C" float cache_files_individual_map_progress(const char *map_name);
+extern "C" void cached_map_file_close(long map_file_index);
 extern "C" void cache_files_initialize(void);
-extern "C" bool cache_file_open(const char *path, s_cache_file_header *header);
+extern "C" bool cache_file_open(const char *scenario_name, s_cache_file_header *header);
 
 extern "C" void cache_files_delete_if_language_has_changed(void);
 extern "C" void cache_files_delete_if_build_number_has_changed(void);
 extern "C" void cache_files_copy_halt(void);
-extern "C" bool map_names_are_equal(const char *path_a, const char *path_b);
-extern "C" void cached_map_files_open_all(bool *p0);
-void cached_map_files_delete(enum e_map_file_index _sym_p0, enum e_map_file_index _sym_p1);
-enum e_map_file_index cached_map_files_find_free_map(long size, short type);
-unsigned long cached_map_file_get_size(enum e_map_file_index _sym_p0);
-void cached_map_file_get_path(e_map_file_index index, char *path, unsigned int size);
+extern "C" bool map_names_are_equal(const char *name1, const char *name2);
+extern "C" void cached_map_files_open_all(bool *out_all_files_valid);
+void cached_map_files_delete(enum e_map_file_index start_map_file_index, enum e_map_file_index final_map_file_index);
+enum e_map_file_index cached_map_files_find_free_map(long size, short scenario_type);
+unsigned long cached_map_file_get_size(enum e_map_file_index map_file_index);
+void cached_map_file_get_path(e_map_file_index map_file_index, char *path, unsigned int count);
 
 
 // Shared declarations used by cache_files_windows.cpp.
@@ -81,7 +81,7 @@ typedef char cache_copy_fake_decompressor_size[(sizeof(void *) != 4 || ((sizeof(
 class c_cache_file_copy_optional_cache_callback : public c_optional_cache_user_callback
 {
 public:
-    virtual void get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration);
+    virtual void get_memory_configuration(e_map_memory_configuration map_configuration, s_optional_cache_user_memory_configuration *out_memory_configuration);
     virtual void idle(const void *);
     virtual void terminate(const void *);
 };

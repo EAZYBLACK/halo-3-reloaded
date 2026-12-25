@@ -49,7 +49,7 @@ struct s_scenario_object_permutation
 {
     s_scenario_object_datum object;
     long model_variant;
-    unsigned long active_colors;
+    unsigned long active_change_color_flags;
     unsigned long colors[4];
 };
 

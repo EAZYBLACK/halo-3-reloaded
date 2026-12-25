@@ -581,7 +581,7 @@ void c_gui_screen_matchmaking_searching::update_tips()
 
 // @address 0x4f2908 ?update@c_gui_screen_matchmaking_searching@@UAAXK@Z
 
-void c_gui_screen_matchmaking_searching::update(unsigned long time)
+void c_gui_screen_matchmaking_searching::update(unsigned long current_milliseconds)
 {
     long state;
     c_gui_widget *roster = this->get_child_widget(_gui_list_widget, _matchmaking_searching_string_roster);
@@ -600,7 +600,7 @@ void c_gui_screen_matchmaking_searching::update(unsigned long time)
     update_status();
     update_tips();
     update_ping_pong();
-    update_progress(time);
+    update_progress(current_milliseconds);
     user_interface_matchmaking_update_hopper_statistics_for_screen(
         &m_hopper_stats_downloader,
         &m_statistics_current_hopper_id,
@@ -644,11 +644,11 @@ void c_gui_screen_matchmaking_searching::update(unsigned long time)
     } else if (state == 3) {
         group = _matchmaking_searching_string_search_setting_up_match;
     } else {
-        c_gui_screen_widget::update(time);
+        c_gui_screen_widget::update(current_milliseconds);
         return;
     }
     gui_screen_widget_load_display_group_by_name(this, 1, group);
-    c_gui_screen_widget::update(time);
+    c_gui_screen_widget::update(current_milliseconds);
 }
 
 void c_gui_screen_matchmaking_searching::initialize()
@@ -765,7 +765,7 @@ void c_gui_screen_matchmaking_searching::update_ping_pong()
     }
 }
 
-void c_gui_screen_matchmaking_searching::update_progress(unsigned long time)
+void c_gui_screen_matchmaking_searching::update_progress(unsigned long current_milliseconds)
 {
     c_gui_widget *bar = this->get_child_widget(_gui_group_widget, _matchmaking_searching_string_progress);
     if (bar && m_current_progress.type != 0) {
@@ -778,7 +778,7 @@ void c_gui_screen_matchmaking_searching::update_progress(unsigned long time)
             }
             float progress = (float)current / (float)total;
             m_assembling_progress_ratio = progress;
-            bar->start_animation_at_time((e_animation_state)k_matchmaking_progress_animation, (unsigned long)((float)time - (1.0f - progress) * 999.0f), true);
+            bar->start_animation_at_time((e_animation_state)k_matchmaking_progress_animation, (unsigned long)((float)current_milliseconds - (1.0f - progress) * 999.0f), true);
             bar->set_visible(true);
             return;
         }
@@ -813,26 +813,26 @@ e_render_data_size c_gui_screen_matchmaking_searching::get_render_data_size()
     return k_render_data_size_large;
 }
 
-bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_result_message *message)
+bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool dialog_handled = false;
-    switch (message->get_dialog_name()) {
+    switch (dialog_result_message->get_dialog_name()) {
     case k_leave_searching_squad_dialog:
-        if (message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == 0)
             user_interface_leave_squad(dialog_handled);
         dialog_handled = true;
         break;
     case k_abort_matchmaking_dialog:
-        if (message->get_dialog_result() == 0)
+        if (dialog_result_message->get_dialog_result() == 0)
             network_life_cycle_abort_matchmaking();
         dialog_handled = true;
         break;
     }
     if (!dialog_handled) {
         dialog_handled = false;
-        if (message->get_dialog_name() == _user_interface_utilities_string_need_to_select_storage_device_to_save) {
-            if (message->get_dialog_result() == 0)
-                content_catalogue_display_device_selection_guide_interface(message->get_controller());
+        if (dialog_result_message->get_dialog_name() == _user_interface_utilities_string_need_to_select_storage_device_to_save) {
+            if (dialog_result_message->get_dialog_result() == 0)
+                content_catalogue_display_device_selection_guide_interface(dialog_result_message->get_controller());
             dialog_handled = true;
         }
     }
@@ -841,12 +841,12 @@ bool c_gui_screen_matchmaking_searching::handle_dialog_result(const c_dialog_res
 
 // @address 0x4f3808 ?handle_list_item_chosen@c_gui_screen_matchmaking_searching@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _matchmaking_searching_string_roster) {
         long selected = -1;
-        if (data->get_integer_value(list_item->get_element_handle(), _roster_data_column_player_index, &selected)) {
+        if (datasource->get_integer_value(list_item_widget->get_element_handle(), _roster_data_column_player_index, &selected)) {
             e_controller_index controller_index = message->get_controller();
             long player_index = ::user_interface_session_get_player_at_local_controller(controller_index);
             const s_player_identifier *local_player = user_interface_session_get_player_identifier(player_index);

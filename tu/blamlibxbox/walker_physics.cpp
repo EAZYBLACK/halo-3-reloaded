@@ -31,24 +31,24 @@
 // @address 0x593ae0 ?calculate_law_off_cosines_angle@@YAMMMM@Z
 // @address 0x5941d0?change_leg_group_stuck_state@c_walker_physics@@SAJPBUs_walker_physics_definition@@JJ_N@Z
 
-float calculate_law_off_cosines_angle(float a, float b, float c)
+float calculate_law_off_cosines_angle(float opposite_angle_to_solve_length, float a_length, float b_length)
 {
-    float denominator = 2.0f * b * c;
-    float numerator = b * b + c * c - a * a;
+    float denominator = 2.0f * a_length * b_length;
+    float numerator = a_length * a_length + b_length * b_length - opposite_angle_to_solve_length * opposite_angle_to_solve_length;
     float cosine = fabs(denominator - 0.0f) < 0.0001f ? 0.0f : numerator / denominator;
     float clamped = PIN(cosine, -1.0f, 1.0f);
     return (float)acos(PIN(clamped, -1.0f, 1.0f));
 }
 
-long c_walker_physics::change_leg_group_stuck_state(const s_walker_physics_definition *definition, long object_index, long group, bool stuck)
+long c_walker_physics::change_leg_group_stuck_state(const s_walker_physics_definition *walker_physics_definition, long object_index, long leg_group, bool stuck)
 {
     long result = 0;
     s_physics_model_instance instance;
     if (physics_model_instance_new(&instance, object_index)) {
         c_runtime_node_to_havok_component_rigid_body_index_mapping mapping(object_index);
-        for (long leg_index = 0; leg_index < definition->leg_count; leg_index++) {
-            const s_walker_leg_definition *leg = &definition->legs[leg_index];
-            if (leg->enabled && leg->group == group && leg->node != -1) {
+        for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++) {
+            const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
+            if (leg->enabled && leg->group == leg_group && leg->node != -1) {
                 long body_index = mapping.get_rigid_body_index(leg->node);
                 if (body_index != -1) {
                     c_havok_contact_point_iterator iterator(object_index, false);
@@ -64,7 +64,7 @@ long c_walker_physics::change_leg_group_stuck_state(const s_walker_physics_defin
 }
 
 // @address 0x594358 ?calculate_foot_group_center_matrix@c_walker_physics@@SA_NPBUs_walker_physics_definition@@JJPAUreal_matrix4x3@@@Z
-bool c_walker_physics::calculate_foot_group_center_matrix(const s_walker_physics_definition *definition, long object_index, long group, real_matrix4x3 *matrix)
+bool c_walker_physics::calculate_foot_group_center_matrix(const s_walker_physics_definition *walker_physics_definition, long object_index, long leg_group, real_matrix4x3 *matrix)
 {
     long front_min_height = -1;
     long front_min_leg = -1;
@@ -75,10 +75,10 @@ bool c_walker_physics::calculate_foot_group_center_matrix(const s_walker_physics
     long rear_max_height = -1;
     long rear_max_leg = -1;
     bool result = false;
-    for (long leg_index = 0; leg_index < definition->leg_count; leg_index++)
+    for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++)
     {
-        const s_walker_leg_definition *leg = &definition->legs[leg_index];
-        if (leg->enabled && leg->group == group)
+        const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
+        if (leg->enabled && leg->group == leg_group)
         {
             if (leg->leg_side == 0)
             {
@@ -114,10 +114,10 @@ bool c_walker_physics::calculate_foot_group_center_matrix(const s_walker_physics
         real_matrix4x3 front_max_foot;
         real_matrix4x3 rear_min_foot;
         real_matrix4x3 rear_max_foot;
-        walker_physics_calculate_foot_matrix(definition, object_index, front_min_leg, false, &front_min_foot);
-        walker_physics_calculate_foot_matrix(definition, object_index, front_max_leg, false, &front_max_foot);
-        walker_physics_calculate_foot_matrix(definition, object_index, rear_min_leg, false, &rear_min_foot);
-        walker_physics_calculate_foot_matrix(definition, object_index, rear_max_leg, false, &rear_max_foot);
+        walker_physics_calculate_foot_matrix(walker_physics_definition, object_index, front_min_leg, false, &front_min_foot);
+        walker_physics_calculate_foot_matrix(walker_physics_definition, object_index, front_max_leg, false, &front_max_foot);
+        walker_physics_calculate_foot_matrix(walker_physics_definition, object_index, rear_min_leg, false, &rear_min_foot);
+        walker_physics_calculate_foot_matrix(walker_physics_definition, object_index, rear_max_leg, false, &rear_max_foot);
         real_point3d front_center, rear_center;
         add_points3d(&front_min_foot.position, &front_max_foot.position, &front_center);
         add_points3d(&rear_min_foot.position, &rear_max_foot.position, &rear_center);
@@ -152,10 +152,10 @@ bool c_walker_physics::calculate_foot_group_center_matrix(const s_walker_physics
 }
 
 // @address 0x593b80 ?keyframe_leg@c_walker_physics@@CAXPBUs_walker_physics_definition@@JJ_NPBUreal_matrix4x3@@2PBTreal_vector3d@@M@Z
-void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definition, long object_index, long leg_index, bool unused,
-    const real_matrix4x3 *matrix_a, const real_matrix4x3 *matrix_b, const real_vector3d *vector, float angle)
+void c_walker_physics::keyframe_leg(const s_walker_physics_definition *walker_physics_definition, long object_index, long leg_index, bool stuck,
+    const real_matrix4x3 *pivot_matrix, const real_matrix4x3 *inverse_pivot_matrix, const real_vector3d *pivot_center_foot_offset, float turn)
 {
-    const s_walker_leg_definition *leg = &definition->legs[leg_index];
+    const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
     const _object_definition *object_definition = (const _object_definition *)tag_get('obje', object->definition_index);
     const s_model_definition *model_definition = (const s_model_definition *)tag_get('hlmt', object_definition->model.index);
@@ -176,19 +176,19 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
     const real_vector3d leg_vector = leg->vector;
     const real_matrix4x3 *node_matrix = object_get_node_matrix(object_index, leg->node_a);
     real_matrix4x3 node_transform;
-    matrix4x3_compute_product(matrix_b, node_matrix, &node_transform);
+    matrix4x3_compute_product(inverse_pivot_matrix, node_matrix, &node_transform);
     real_vector3d offset = leg_vector;
     add_vectors3d(&offset, &node_transform.position, &offset);
     real_vector3d direction = offset;
     float length = normalize3d(&direction);
     if (length != 0.0f) {
-        float cosine = (float)cos((double)angle);
-        float sine = (float)sin((double)angle);
+        float cosine = (float)cos((double)turn);
+        float sine = (float)sin((double)turn);
         rotate_vector_about_axis(&direction, global_up3d, sine, cosine);
         scale_vector3d(&direction, length, &offset);
     }
     subtract_vectors3d(&offset, &node_transform.position, &offset);
-    add_vectors3d(&offset, vector, &offset);
+    add_vectors3d(&offset, pivot_center_foot_offset, &offset);
     float offset_i2 = offset.i * offset.i;
     float offset_j2 = offset.j * offset.j;
     float leg_i2 = leg_vector.i * leg_vector.i;
@@ -224,7 +224,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
             rotate_vector_about_axis(&rotation.up, &rotation.left, sine_signed, cosine_signed);
             rotate_vector_about_axis(&rotation.forward, &rotation.left, sine_signed, cosine_signed);
         } else {
-            const real_vector3d *axis = &matrix_a->up;
+            const real_vector3d *axis = &pivot_matrix->up;
             rotate_vector_about_axis(&rotation.forward, axis, sine_signed, cosine_signed);
             rotate_vector_about_axis(&rotation.left, axis, sine_signed, cosine_signed);
             rotate_vector_about_axis(&rotation.up, axis, sine_signed, cosine_signed);
@@ -270,14 +270,14 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
 }
 
 // @address 0x5938c0 ?keyframe_leg_group@c_walker_physics@@SAXPBUs_walker_physics_definition@@PBUreal_matrix3x3@@JJJPBJPBTreal_vector3d@@M@Z
-void c_walker_physics::keyframe_leg_group(const s_walker_physics_definition *definition, const real_matrix3x3 *orientation,
-    long object_index, long group_a, long group_b, const long *flags, const real_vector3d *vector, float angle)
+void c_walker_physics::keyframe_leg_group(const s_walker_physics_definition *walker_physics_definition, const real_matrix3x3 *rotation,
+    long object_index, long leg_group, long planted_leg_group, const long *stuck_foot_bit_vector, const real_vector3d *foot_displacement, float turn)
 {
     real_point3d center = *global_origin3d;
     long count = 0;
-    for (long leg_index = 0; leg_index < definition->leg_count; leg_index++) {
-        const s_walker_leg_definition *leg = &definition->legs[leg_index];
-        if (leg->enabled && leg->group == group_b) {
+    for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++) {
+        const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
+        if (leg->enabled && leg->group == planted_leg_group) {
             const real_matrix4x3 *node_matrix = object_get_node_matrix(object_index, leg->node_a);
             add_points3d(&center, &node_matrix->position, &center);
             count++;
@@ -286,15 +286,15 @@ void c_walker_physics::keyframe_leg_group(const s_walker_physics_definition *def
     if ((float)count > 0.0f)
         scale_point3d(&center, 1.0f / (float)count, &center);
     real_matrix4x3 matrix;
-    matrix.rotation = *orientation;
+    matrix.rotation = *rotation;
     matrix.position = center;
     matrix.scale = 1.0f;
     real_matrix4x3 inverse;
     matrix4x3_inverse(&matrix, &inverse);
-    for (long leg_index = 0; leg_index < definition->leg_count; leg_index++) {
-        const s_walker_leg_definition *leg = &definition->legs[leg_index];
-        if (leg->enabled && leg->group == group_a)
-            keyframe_leg(definition, object_index, leg_index, ((*flags & (1 << leg_index)) != 0), &matrix, &inverse, vector, angle);
+    for (long leg_index = 0; leg_index < walker_physics_definition->leg_count; leg_index++) {
+        const s_walker_leg_definition *leg = &walker_physics_definition->legs[leg_index];
+        if (leg->enabled && leg->group == leg_group)
+            keyframe_leg(walker_physics_definition, object_index, leg_index, ((*stuck_foot_bit_vector & (1 << leg_index)) != 0), &matrix, &inverse, foot_displacement, turn);
     }
-    *(long *)flags = *flags;
+    *(long *)stuck_foot_bit_vector = *stuck_foot_bit_vector;
 }

@@ -42,12 +42,12 @@ struct s_cache_file_sound_pitch_range;
 unsigned long sound_pitch_range_get_runtime_permutation_flags(const s_cache_file_sound_definition *definition,const s_cache_file_sound_pitch_range *range);
 void sound_pitch_range_set_runtime_permutation_flags(const s_cache_file_sound_definition *definition,
     const s_cache_file_sound_pitch_range *range,
-    unsigned long flags);
+    unsigned long permutation_flags);
 void cache_file_sound_definitions_initialize_for_new_map();
 
 struct s_platform_sound_playback_definition;
 // Gets the platform playback definition for a cached sound definition.
-const s_platform_sound_playback_definition *sound_definition_try_and_get_platform_playback(s_cache_file_sound_definition *definition);
+const s_platform_sound_playback_definition *sound_definition_try_and_get_platform_playback(s_cache_file_sound_definition *sound);
 
 // One bit of a pitch range's 32-bit played-permutation flags. A pitch range has up to 63 permutations: PowerPC slw
 // gives 0 for a shift count of 32..63, x86 shl takes the count mod 32 (1 << 32 is 1), so the PC build spells out the

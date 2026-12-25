@@ -47,19 +47,19 @@ bool c_replication_control_view::has_data_to_transmit() {
 }
 
 void c_replication_control_view::write_to_packet(
-    LONG_PTR packet_index, long request_index, const void *request, long request_size, c_bitstream *packet, long space_bits)
+    LONG_PTR request_identifier, long request_type, const void *telemetry_data, long packet_sequence_number, c_bitstream *packet, long must_leave_space_bits)
 {
-    unsigned long control_mask = 1 << packet_index;
+    unsigned long control_mask = 1 << request_identifier;
     packet->push_position();
     packet->write_bool("control-exists", true);
-    packet->write_integer("control-index", (long)packet_index, 5);
+    packet->write_integer("control-index", (long)request_identifier, 5);
     packet->write_bool("motion-exists", (m_motion_available_send & control_mask) != 0);
     if (m_motion_available_send & control_mask)
-        player_motion_encode(packet, &m_motion[packet_index]);
+        player_motion_encode(packet, &m_motion[request_identifier]);
     packet->write_bool("prediction-exists", (m_prediction_available_send & control_mask) != 0);
     if (m_prediction_available_send & control_mask)
-        player_prediction_encode(packet, &m_prediction[packet_index], true);
-    if (packet->get_space_left_in_bits() < space_bits)
+        player_prediction_encode(packet, &m_prediction[request_identifier], true);
+    if (packet->get_space_left_in_bits() < must_leave_space_bits)
     {
         packet->pop_position(true);
     }
@@ -68,11 +68,11 @@ void c_replication_control_view::write_to_packet(
         packet->pop_position(false);
         m_motion_available_send &= ~control_mask;
         m_prediction_available_send &= ~control_mask;
-        m_motion_timestamp[packet_index] = network_time_get();
+        m_motion_timestamp[request_identifier] = network_time_get();
     }
 }
 
-void c_replication_control_view::write_terminator_to_packet(long packet_index, c_bitstream *packet)
+void c_replication_control_view::write_terminator_to_packet(long packet_sequence_number, c_bitstream *packet)
 {
     packet->write_bool("control-exists", false);
 }
@@ -185,14 +185,14 @@ void c_replication_control_view::process_incoming_request(s_replication_incoming
 }
 
 // @address 0x4327a0 ?build_outgoing_requests@c_replication_control_view@@UAAJPBXJPAUs_replication_outgoing_request@@@Z
-long c_replication_control_view::build_outgoing_requests(const void *data, long maximum_requests, s_replication_outgoing_request *requests)
+long c_replication_control_view::build_outgoing_requests(const void *telemetry_data, long maximum_number_of_requests, s_replication_outgoing_request *requests)
 {
     long request_count = 0;
     unsigned long control_mask = 1;
     s_replication_outgoing_request *request = requests;
     for (long control_index = 0; control_index < 32; control_index++, control_mask <<= 1)
     {
-        if (request_count >= maximum_requests)
+        if (request_count >= maximum_number_of_requests)
             break;
         long motion_available = m_motion_available_send & control_mask;
         long prediction_available = m_prediction_available_send & control_mask;
@@ -214,7 +214,7 @@ long c_replication_control_view::build_outgoing_requests(const void *data, long 
         {
             float relevance;
             long transmission_period;
-            m_telemetry_provider->calculate_control_relevance(control_index, data, &relevance, &transmission_period);
+            m_telemetry_provider->calculate_control_relevance(control_index, telemetry_data, &relevance, &transmission_period);
             long elapsed = network_time_since_inline(m_motion_timestamp[control_index]);
             if (elapsed >= g_network_configuration.replication_max_priority_threshold)
             {

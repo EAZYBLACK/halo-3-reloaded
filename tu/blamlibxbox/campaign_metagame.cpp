@@ -186,7 +186,7 @@ static __forceinline long campaign_metagame_seconds_to_ticks_round(float seconds
     return (long)((float)tls_game_time_globals()->tick_rate * seconds + 0.5f);
 }
 
-void campaign_metagame_award_points(long object_index, short score_delta)
+void campaign_metagame_award_points(long object_index, short point_count)
 {
     if (object_index == -1)
         return;
@@ -207,7 +207,7 @@ void campaign_metagame_award_points(long object_index, short score_delta)
     s_campaign_metagame_definition *block = campaign_metagame_scale_block_get();
     int timer = campaign_metagame_seconds_to_ticks_round(block->window_seconds);
     float scale = campaign_metagame_scenario_subtotal_multiplier_get();
-    float f_delta = (float)score_delta;
+    float f_delta = (float)point_count;
     int delta = (int)(scale * f_delta);
     m->transient_scripted_points_amount = delta;
     m->transient_scripted_points_timer = timer;
@@ -244,9 +244,9 @@ static void campaign_metagame_check_for_vidmaster_alpha_achievement(long control
 }
 
 // @address 0x2284b0 campaign_metagame_award_level_completion_achivement
-extern "C" void campaign_metagame_award_level_completion_achivement(long player_index, long key, long difficulty)
+extern "C" void campaign_metagame_award_level_completion_achivement(long controller_index, long key, long campaign_difficulty)
 {
-    if (difficulty <= 0)
+    if (campaign_difficulty <= 0)
         return;
     struct s_achievement_pair {
         long key;
@@ -261,15 +261,15 @@ extern "C" void campaign_metagame_award_level_completion_achivement(long player_
             long achievement = pairs[i].achievement;
             if (achievement == -1)
                 return;
-            game_grant_achievement_to_local_player((e_controller_index)player_index, (e_achievement)achievement, false);
+            game_grant_achievement_to_local_player((e_controller_index)controller_index, (e_achievement)achievement, false);
             if (key == 0xc30) // TU2: Halo, the last level
-                campaign_metagame_check_for_vidmaster_alpha_achievement(player_index, difficulty);
+                campaign_metagame_check_for_vidmaster_alpha_achievement(controller_index, campaign_difficulty);
             return;
         }
     }
 }
 
-void campaign_metagame_award_secondary_skull(long object_index, short p1)
+void campaign_metagame_award_secondary_skull(long object_index, short secondary_skull_index)
 {
     if (game_is_playback() || object_index == -1)
         return;
@@ -290,7 +290,7 @@ void campaign_metagame_award_secondary_skull(long object_index, short p1)
 
     c_player_profile_interface *profile = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
     int old_flags = profile->m_campaign.awarded_secondary_skull_bitvector;
-    short p1_short = (short)p1;
+    short p1_short = (short)secondary_skull_index;
     if (p1_short >= 0 && p1_short < 5) {
         int new_flags = (1 << p1_short) | old_flags;
         if (new_flags != old_flags) {
@@ -300,7 +300,7 @@ void campaign_metagame_award_secondary_skull(long object_index, short p1)
     }
 }
 
-void campaign_metagame_award_primary_skull(long object_index, short p1)
+void campaign_metagame_award_primary_skull(long object_index, short primary_skull_index)
 {
     if (game_is_playback() || object_index == -1)
         return;
@@ -321,7 +321,7 @@ void campaign_metagame_award_primary_skull(long object_index, short p1)
 
     c_player_profile_interface *profile = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
     int old_flags = profile->m_campaign.awarded_primary_skull_bitvector;
-    short p1_short = (short)p1;
+    short p1_short = (short)primary_skull_index;
     if (p1_short >= 0 && p1_short < 9) {
         int new_flags = (1 << p1_short) | old_flags;
         if (new_flags != old_flags) {
@@ -338,7 +338,7 @@ void campaign_metagame_award_primary_skull(long object_index, short p1)
 c_level campaign_metagame_get_highest_level(void)
 {
   c_level result(4);
-  s_game_options *options = &tls_game_globals()->options;
+  game_options *options = &tls_game_globals()->options;
   for (long i = 0; i < 16; i++) {
     game_player_options *player = &options->players[i];
     if (player->valid) {
@@ -405,12 +405,12 @@ int campaign_metagame_compute_medal(unsigned char flags)
 
 // The scenario's curve value at the given game time (the first entry later than it), 1 when there is none.
 // @address 0x229548 campaign_metagame_scenario_completion_multiplier_get
-float campaign_metagame_scenario_completion_multiplier_get(long ticks, float *time)
+float campaign_metagame_scenario_completion_multiplier_get(long tick_count, float *optional_threshold_minutes)
 {
   float result = 1.0f;
-  float minutes = tls_game_time_globals()->tick_length * (float)ticks * 0.016666668f;
-  if (time)
-    *time = -1.0f;
+  float minutes = tls_game_time_globals()->tick_length * (float)tick_count * 0.016666668f;
+  if (optional_threshold_minutes)
+    *optional_threshold_minutes = -1.0f;
   scenario *scenario = global_scenario;
   if (scenario->campaign_metagame_scenario_block.count && !tls_game_globals()->options.campaign_insertion_point) {
     s_campaign_metagame_time_curve *curve = (s_campaign_metagame_time_curve *)scenario->campaign_metagame_scenario_block.address;
@@ -420,8 +420,8 @@ float campaign_metagame_scenario_completion_multiplier_get(long ticks, float *ti
         s_campaign_metagame_time_entry *entry = &entries[i];
         if (entry->time > minutes) {
           result = entry->point_count_multiplier;
-          if (time)
-            *time = entry->time;
+          if (optional_threshold_minutes)
+            *optional_threshold_minutes = entry->time;
           break;
         }
       }
@@ -625,26 +625,26 @@ extern "C" void metagame_postgame_end(void)
 }
 
 // @address 0x229d78 campaign_metagame_initialize_for_saved_game
-void campaign_metagame_initialize_for_saved_game(unsigned int flags)
+void campaign_metagame_initialize_for_saved_game(unsigned int game_state_proc_flags)
 {
-  if ((int)(flags & 0x400) == 0)
+  if ((int)(game_state_proc_flags & 0x400) == 0)
     return;
   g_campaign_metagame_runtime_globals->flags |= 0x10;
 }
 
 // @address 0x229da0 campaign_metagame_add_negative_points
-extern "C" void campaign_metagame_add_negative_points(long player_index, float points)
+extern "C" void campaign_metagame_add_negative_points(long player_index, float negative_points)
 {
     s_metagame_state *owner_slot = template_metagame_state_get(g_campaign_metagame_runtime_globals, player_index, 0);
     s_metagame_state_secondary *player_slot = template_metagame_state_get(
         &g_campaign_metagame_runtime_globals_secondary, player_index, 1);
     int limit = owner_slot->scripted_points + owner_slot->subtotal;
-    int total = (int)(points + 0.5f) + player_slot->score;
-    player_slot->score = total;
+    int total = (int)(negative_points + 0.5f) + player_slot->secondary_subtotal;
+    player_slot->secondary_subtotal = total;
     if (total > limit)
-        player_slot->score = limit;
+        player_slot->secondary_subtotal = limit;
     else
-        player_slot->score = total;
+        player_slot->secondary_subtotal = total;
 }
 
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *), void (*k_set_allocator_function)(void *)>
@@ -720,7 +720,7 @@ s_metagame_state_secondary *template_metagame_state_get(s_campaign_metagame_runt
     player_datum *player = &((player_datum *)players->data)[datum_index_to_absolute_index(player_index)];
     long found = -1;
     for (long i = 0; i < 4; i++) {
-        if (memcmp(&player->player_identifier, g_campaign_metagame_runtime_globals_secondary.stats[i].key, sizeof(g_campaign_metagame_runtime_globals_secondary.stats[i].key)) == 0)
+        if (memcmp(&player->player_identifier, g_campaign_metagame_runtime_globals_secondary.stats[i].player_identifier, sizeof(g_campaign_metagame_runtime_globals_secondary.stats[i].player_identifier)) == 0)
             found = i;
     }
     if (found == -1) {
@@ -733,7 +733,7 @@ s_metagame_state_secondary *template_metagame_state_get(s_campaign_metagame_runt
         while (iterator.m_datum) {
             for (long i = 0; i < 4; i++) {
                 if ((iterator.m_datum->flags & 2) == 0 && memcmp(&iterator.m_datum->player_identifier,
-                    g_campaign_metagame_runtime_globals_secondary.stats[i].key, sizeof(g_campaign_metagame_runtime_globals_secondary.stats[i].key)) == 0)
+                    g_campaign_metagame_runtime_globals_secondary.stats[i].player_identifier, sizeof(g_campaign_metagame_runtime_globals_secondary.stats[i].player_identifier)) == 0)
                     used |= 1 << i;
             }
             iterator.m_datum = (player_datum *)::data_iterator_next(&iterator.m_iterator);
@@ -741,8 +741,8 @@ s_metagame_state_secondary *template_metagame_state_get(s_campaign_metagame_runt
         for (long i = 0; i < 4; i++) {
             if ((used & (1 << i)) == 0) {
                 found = i;
-                memcpy(g_campaign_metagame_runtime_globals_secondary.stats[found].key, &player->player_identifier,
-                    sizeof(g_campaign_metagame_runtime_globals_secondary.stats[found].key));
+                memcpy(g_campaign_metagame_runtime_globals_secondary.stats[found].player_identifier, &player->player_identifier,
+                    sizeof(g_campaign_metagame_runtime_globals_secondary.stats[found].player_identifier));
                 break;
             }
         }
@@ -851,7 +851,7 @@ extern "C" bool parse_xml_skulls(long unused, wchar_t *buffer, unsigned long buf
 
 // @address 0x4f13b0 parse_multiplier_helper
 extern "C" void parse_multiplier_helper(
-    c_gui_widget *source, float multiplier, wchar_t *buffer, unsigned long buffer_length)
+    c_gui_widget *screen, float multiplier, wchar_t *buffer, unsigned long buffer_length)
 {
     c_static_wchar_string<1024> string;
     if (fabs(multiplier - 1.0f) >= 0.0001f && fabs(multiplier) >= 0.0001f)
@@ -865,7 +865,7 @@ extern "C" void parse_multiplier_helper(
     }
     else
     {
-        source->get_string_by_string_id(_string_id_multiplier_default, &string);
+        screen->get_string_by_string_id(_string_id_multiplier_default, &string);
     }
     string.copy_to(buffer, buffer_length);
 }
@@ -1038,7 +1038,7 @@ extern "C" void campaign_metagame_finalize(void)
                     extra_total = (short)(scores->style_counts[k] + extra_total);
             }
             scores->style_total_count = extra_total;
-            int delta = scores->scripted_points - other->score + scores->subtotal;
+            int delta = scores->scripted_points - other->secondary_subtotal + scores->subtotal;
             float rate = globals->time_bonus;
             scores->player_final_score = (int)((float)delta * rate);
             total = (float)scores->player_final_score + total;
@@ -1172,8 +1172,8 @@ extern "C" s_campaign_metagame_bucket *campaign_metagame_try_and_get_kill_defini
     } else if (type_mask & 0x800) {
         _creature_definition *definition = (_creature_definition *)tag_get('crea',
             ((unit_datum *)header->datum)->object.definition_index);
-        if (definition->campaign_metagame.count == 1)
-            result = (s_campaign_metagame_bucket *)definition->campaign_metagame.address;
+        if (definition->campaign_metagame_bucket_block.count == 1)
+            result = (s_campaign_metagame_bucket *)definition->campaign_metagame_bucket_block.address;
     } else if (type_mask & 0x400) {
         projectile_definition *definition = (projectile_definition *)tag_get('proj',
             ((unit_datum *)header->datum)->object.definition_index);

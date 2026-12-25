@@ -30,8 +30,8 @@ static __forceinline float character_physics_game_tick_length()
 }
 
 // @address 0xf0d28 ?character_physics_flying_update_turning@@YA_NJPBUs_character_physics_flying_definition@@PBTreal_vector3d@@1MPAM@Z
-bool character_physics_flying_update_turning(long object_index, const s_character_physics_flying_definition *definition,
-    const real_vector3d *vector, const real_vector3d *vector2, float p4, float *p5)
+bool character_physics_flying_update_turning(long object_index, const s_character_physics_flying_definition *flying,
+    const real_vector3d *desired_facing_vector, const real_vector3d *throttle, float turning_threshold, float *bank)
 {
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 0xffffffff);
     float axis_epsilon = 0.0001f;
@@ -42,8 +42,8 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
     {
         if (magnitude_squared3d(&object->angular_velocity) < k_flying_stationary_angular_velocity * k_flying_stationary_angular_velocity)
         {
-            if (magnitude_squared3d(vector2) < axis_epsilon)
-                turning = dot_product3d(&object->forward, vector) > p4;
+            if (magnitude_squared3d(throttle) < axis_epsilon)
+                turning = dot_product3d(&object->forward, desired_facing_vector) > turning_threshold;
         }
     }
     if (turning)
@@ -52,24 +52,24 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
     }
     else
     {
-        axis = *vector;
-        float push = definition->flying_pitch_amount * vector2->k;
+        axis = *desired_facing_vector;
+        float push = flying->flying_pitch_amount * throttle->k;
         if (push != 0.0f)
         {
             axis.k += push;
             if (normalize3d(&axis) == 0.0f)
-                axis = *vector;
+                axis = *desired_facing_vector;
         }
     }
     real_vector3d cross;
     cross_product3d(&object->forward, &object->up, &cross);
-    float dot = dot_product3d(&cross, vector);
+    float dot = dot_product3d(&cross, desired_facing_vector);
     float turn = dot * 3.3333333f;
-    turn = turn * vector2->i - vector2->j;
+    turn = turn * throttle->i - throttle->j;
     if (turn > 1.5f)
         turn = 1.5f;
-    float target = definition->flying_bank_amount * turn;
-    float current = *p5;
+    float target = flying->flying_bank_amount * turn;
+    float current = *bank;
     float slowdown;
     if (target * current <= 0.0f)
     {
@@ -90,24 +90,24 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
             slowdown = 0.0f;
         }
     }
-    float blend = slowdown * definition->flying_bank_apply_time + (1.0f - slowdown) * definition->flying_bank_decay_time;
+    float blend = slowdown * flying->flying_bank_apply_time + (1.0f - slowdown) * flying->flying_bank_decay_time;
     float ticks = character_physics_game_seconds_to_ticks_real(blend);
     if (ticks > 0.0f)
-        *p5 = (target - current) / ticks + current;
+        *bank = (target - current) / ticks + current;
     else
-        *p5 = target;
+        *bank = target;
     limits.x0 = -3.1415927f;
     limits.x1 = 3.1415927f;
     limits.y0 = -1.5707964f;
     limits.y1 = 1.5707964f;
-    if (definition->flying_angular_acceleration == 0.0f)
+    if (flying->flying_angular_acceleration == 0.0f)
     {
         object->forward = axis;
     }
     else
     {
         unit_euler_aiming_update(0, 0.0f, &object->forward, &axis, character_physics_game_tick_length(), &object->angular_velocity, &limits,
-            definition->flying_angular_velocity, definition->flying_angular_acceleration, 0);
+            flying->flying_angular_velocity, flying->flying_angular_acceleration, 0);
         axis_epsilon = character_physics_utilities_final_axis_epsilon;
     }
     float separation = dot_product3d(&object->forward, &object->up);

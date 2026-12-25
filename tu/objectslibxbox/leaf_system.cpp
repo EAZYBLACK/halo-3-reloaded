@@ -145,14 +145,14 @@ typedef char leaf_definition_distance_offset[(offsetof(leaf_system_new_definitio
 
 
 // @address 0x1852a8 ?leaf_system_unattached_visible_render@@YAXJ@Z
-void leaf_system_unattached_visible_render(long view)
+void leaf_system_unattached_visible_render(long entry_point)
 {
     for (long index = ::data_next_index(g_leaf_system_data, -1); index != -1;
         index = inl_data_next_index(g_leaf_system_data, index))
     {
         s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, index);
         if (datum->object_index == -1 && leaf_system_visible(index))
-            leaf_system_render_opaque(index, view);
+            leaf_system_render_opaque(index, entry_point);
     }
 }
 
@@ -221,10 +221,10 @@ static __forceinline bool lsv_get_cluster_visible(c_visibility_collection *c, co
     return (region->visible_cluster_bitvector[ref->bsp_index][cluster >> 5] & bit) != 0;
 }
 // @address 0x380300 ?leaf_system_visible@@YA_NJ@Z
-bool leaf_system_visible(long index)
+bool leaf_system_visible(long leaf_system_index)
 {
     bool visible = false;
-    s_leaf_system_datum *s = datum_get<s_leaf_system_datum>(g_leaf_system_data, index);
+    s_leaf_system_datum *s = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
     if (!lsv_game_invisible() && s->object_index == -1 && s->location.cluster_reference.bsp_index != (signed char)-1 &&
         s->location.cluster_reference.cluster_index != -1)
     {
@@ -325,11 +325,11 @@ void leaf_system_sample_lighting(long leaf_system_index)
 }
 
 // @address 0x381bf8 ?leaf_system_setup_shader@@YA_NJ@Z
-bool leaf_system_setup_shader(long index)
+bool leaf_system_setup_shader(long leaf_system_index)
 {
     bool result = c_rasterizer::set_explicit_shaders(55, _vertex_type_world, _transfer_vector_vertex_none, _entry_point_default);
     ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
-    s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, index);
+    s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, leaf_system_index);
     struct { float x, y, z, w; } color;
     color.x = 0.0f;
     color.y = 0.0f;
@@ -375,9 +375,9 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
 }
 
 // @address 0x563ef0 ?__tls_set_g_squad_group_data_allocator@@YAXPAX@Z
-void __tls_set_g_squad_group_data_allocator(void *address)
+void __tls_set_g_squad_group_data_allocator(void *new_address)
 {
-    data_set_new_base_address((s_data_array **)&g_ai_squad_group_data, (s_data_array *)address);
+    data_set_new_base_address((s_data_array **)&g_ai_squad_group_data, (s_data_array *)new_address);
 }
 
 
@@ -401,16 +401,16 @@ static __forceinline void leaf_system_new_get_bounding_sphere(long object_index,
     *radius = object->bounding_radius;
 }
 // @address 0x380078 ?leaf_system_new@@YAJJJPAUreal_matrix4x3@@@Z
-long leaf_system_new(long definition_index, long object_index, real_matrix4x3 *matrix)
+long leaf_system_new(long leaf_system_definition_index, long object_index, real_matrix4x3 *unattached_matrix)
 {
     long result = -1;
-    if (definition_index != -1)
+    if (leaf_system_definition_index != -1)
     {
         result = datum_new(g_leaf_system_data);
         if (result != -1)
         {
             s_leaf_system_datum *datum = datum_get<s_leaf_system_datum>(g_leaf_system_data, result);
-            leaf_system_new_definition *definition = TAG_GET('lswd', leaf_system_new_definition, definition_index);
+            leaf_system_new_definition *definition = TAG_GET('lswd', leaf_system_new_definition, leaf_system_definition_index);
             memset(datum->leaves, 0, sizeof(datum->leaves));
             for (long index = 0; index < definition->leaf_types.count; ++index)
             {
@@ -429,7 +429,7 @@ long leaf_system_new(long definition_index, long object_index, real_matrix4x3 *m
                 }
             }
             else
-                datum->origin = matrix->position;
+                datum->origin = unattached_matrix->position;
             float radius = definition->radius;
             datum->movement_bounding_box.x0 = datum->origin.x - radius;
             datum->movement_bounding_box.x1 = datum->origin.x + radius;
@@ -441,7 +441,7 @@ long leaf_system_new(long definition_index, long object_index, real_matrix4x3 *m
             set_real_vector3d(&datum->lighting_sample, 0.0f, 0.0f, 0.0f);
             datum->object_index = object_index;
             datum->next_emission_time_left = 0.0f;
-            datum->definition_index = definition_index;
+            datum->definition_index = leaf_system_definition_index;
             scenario_location_from_point(&datum->location, &datum->origin);
         }
     }

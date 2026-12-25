@@ -26,7 +26,7 @@ struct s_function_definition_internal {
 class c_exponent_function_compact
 {
 public:
-    float evaluate(float value) const;
+    float evaluate(float input) const;
 private:
     float m_amplitude_min;
     float m_amplitude_max;
@@ -36,7 +36,7 @@ private:
 class c_linear_key_function
 {
 public:
-    float evaluate(float value) const;
+    float evaluate(float input) const;
 private:
     // Control-point source data precedes the precomputed evaluation vectors.
     // March identifies k_max_control_points; its byte-swap table spans 0x50 bytes.
@@ -50,7 +50,7 @@ class c_multi_part_function_compact
 {
 public:
     struct s_function_part { unsigned char type; float domain_max; };
-    float evaluate(float value) const;
+    float evaluate(float input) const;
     __forceinline long get_size_in_bytes() const;
 private:
     static __forceinline long get_size_of_part(c_function_definition::e_function_type type)
@@ -64,9 +64,9 @@ private:
         }
         return size;
     }
-    static __forceinline const s_function_part *increment_function_part_pointer(const s_function_part *part)
+    static __forceinline const s_function_part *increment_function_part_pointer(const s_function_part *function_pointer)
     {
-        return (const s_function_part *)((const char *)part + get_size_of_part((c_function_definition::e_function_type)part->type));
+        return (const s_function_part *)((const char *)function_pointer + get_size_of_part((c_function_definition::e_function_type)function_pointer->type));
     }
     long m_function_count;
     s_function_part m_parts[1];
@@ -75,20 +75,20 @@ private:
 class c_multi_part_function_iterator
 {
 public:
-    static c_multi_part_function_compact *increment_multi_part_function_pointer(c_multi_part_function_compact *function, unsigned char count);
+    static c_multi_part_function_compact *increment_multi_part_function_pointer(c_multi_part_function_compact *function, unsigned char graph_index);
 };
 
 class c_spline_function_compact
 {
 public:
-    __forceinline float evaluate(float value) const
+    __forceinline float evaluate(float input) const
     {
         real_vector4d powers;
-        powers.x = value;
-        powers.y = value;
-        powers.z = value;
+        powers.x = input;
+        powers.y = input;
+        powers.z = input;
         powers.w = 1.0f;
-        powers.y *= value;
+        powers.y *= input;
         powers.x *= powers.y;
         return dot_product4d(&m_basis_elements, &powers);
     }
@@ -99,7 +99,7 @@ private:
 class c_spline2_function_compact : public c_spline_function_compact
 {
 public:
-    float evaluate(float value) const;
+    float evaluate(float input) const;
 private:
     float m_left_x;
     float m_width;
@@ -109,9 +109,9 @@ private:
 class c_transition_function_compact
 {
 public:
-    float evaluate(float value) const
+    float evaluate(float input) const
     {
-        return transition_function_evaluate(m_function_index, value) * (m_amplitude_max - m_amplitude_min) + m_amplitude_min;
+        return transition_function_evaluate(m_function_index, input) * (m_amplitude_max - m_amplitude_min) + m_amplitude_min;
     }
 private:
     unsigned char m_function_index;
@@ -122,9 +122,9 @@ private:
 class c_linear_function_compact
 {
 public:
-    __forceinline float evaluate(float value) const
+    __forceinline float evaluate(float input) const
     {
-        return m_slope * value + m_offset;
+        return m_slope * input + m_offset;
     }
 private:
     float m_slope;

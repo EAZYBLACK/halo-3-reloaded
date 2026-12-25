@@ -48,7 +48,7 @@ __declspec(align(8)) s_oriented_bounding_box c_occlusion_view::x_projection_boun
 
 
 // @address 0x18eb70 rasterizer_setup_targets_shadow_generate
-void rasterizer_setup_targets_shadow_generate(long unused, long x1, long y1)
+void rasterizer_setup_targets_shadow_generate(long clear_targets, long resolve_width, long resolve_height)
 {
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)2);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
@@ -61,8 +61,8 @@ void rasterizer_setup_targets_shadow_generate(long unused, long x1, long y1)
     rectangle2d bounds;
     bounds.y0 = 0;
     bounds.x0 = 0;
-    bounds.x1 = x1;
-    bounds.y1 = y1;
+    bounds.x1 = resolve_width;
+    bounds.y1 = resolve_height;
     c_rasterizer::set_viewport(bounds, 0.0f, 1.0f);
     c_rasterizer::clear(16, -1, 1.0f, 0);
     c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);
@@ -75,7 +75,7 @@ extern "C" {
 
 
 // @address 0x4810d0 ?compute_visibility@c_occlusion_view@@UAAXPBTreal_point3d@@@Z
-void c_occlusion_view::compute_visibility(const real_point3d *point)
+void c_occlusion_view::compute_visibility(const real_point3d *main_camera_position)
 {
     s_visibility_input buffer;
     c_visibility_collection collection(&buffer);
@@ -83,13 +83,13 @@ void c_occlusion_view::compute_visibility(const real_point3d *point)
         m_projection_bounds.m_extents.j * m_projection_bounds.m_extents.j
         + m_projection_bounds.m_extents.k * m_projection_bounds.m_extents.k);
     long structure_bsp_index;
-    long leaf_index = scenario_leaf_index_from_point(point, &structure_bsp_index);
+    long leaf_index = scenario_leaf_index_from_point(main_camera_position, &structure_bsp_index);
     s_cluster_reference cluster_reference;
     if (leaf_index != NONE)
         cluster_reference = scenario_cluster_reference_from_leaf_index(structure_bsp_index, leaf_index);
     else
         cluster_reference_invalidate(&cluster_reference);
-    collection.compute(_visibility_collection_type_lightmap_shadow, 32, 0, 0, point, separation,
+    collection.compute(_visibility_collection_type_lightmap_shadow, 32, 0, 0, main_camera_position, separation,
             g_visibility_globals.collection_input->visible_items_marker_index, cluster_reference,
             g_visibility_globals.collection_input->user_index,
             g_visibility_globals.collection_input->player_window_index);
@@ -142,11 +142,11 @@ static __forceinline void render_occlusions()
 }
 
 // @address 0x4811b0 ?render@c_occlusion_view@@UAAXPBTreal_point3d@@@Z
-void c_occlusion_view::render(const real_point3d *point)
+void c_occlusion_view::render(const real_point3d *main_camera_position)
 {
     c_visible_items::push_marker();
     memcpy(&m_projection_bounds, &x_projection_bounds, sizeof(m_projection_bounds));
-    compute_visibility(point);
+    compute_visibility(main_camera_position);
     setup_camera(c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
     render_setup();
     render_occlusions_push_structure_marker();

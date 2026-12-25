@@ -106,7 +106,7 @@ static __forceinline bool render_lightmap_shadows_rectangle_intersects(const rea
 
 
 void render_lightmap_shadow_calculate_radius(long object_index, const real_point3d *position, const real_vector3d *forward,
-    float *frustum_radius, float *projected_radius, bool a, bool b)
+    float *frustum_radius, float *projected_radius, bool include_children, bool include_siblings)
 {
     if (object_index != -1)
     {
@@ -128,16 +128,16 @@ void render_lightmap_shadow_calculate_radius(long object_index, const real_point
         if (projected + object->bounding_radius > *projected_radius)
             *projected_radius = projected + object->bounding_radius;
 
-        if (b && object->next_object_index != -1)
-            render_lightmap_shadow_calculate_radius(object->next_object_index, position, forward, frustum_radius, projected_radius, a, b);
-        if (a && object->first_child_object_index != -1)
-            render_lightmap_shadow_calculate_radius(object->first_child_object_index, position, forward, frustum_radius, projected_radius, a, true);
+        if (include_siblings && object->next_object_index != -1)
+            render_lightmap_shadow_calculate_radius(object->next_object_index, position, forward, frustum_radius, projected_radius, include_children, include_siblings);
+        if (include_children && object->first_child_object_index != -1)
+            render_lightmap_shadow_calculate_radius(object->first_child_object_index, position, forward, frustum_radius, projected_radius, include_children, true);
     }
 }
 
 
 // @address 0x18c170 ?compute_visibility@c_lightmap_shadows_view@@QAAXJJ@Z
-void c_lightmap_shadows_view::compute_visibility(long object_index, long light_index)
+void c_lightmap_shadows_view::compute_visibility(long object_index, long forced_shadow_receiver_object_index)
 {
     light_geometry geometry;
     if (object_shadow_visible(object_index, &m_projection_bounds, &geometry))
@@ -348,13 +348,13 @@ static __forceinline void render_lightmap_shadows_multiply_colors(const real_rgb
 // @address 0x18edd8 atmosphere_fog_interface_compute_scattering
 // match: 0x18edd8: pointer __restrict qualifier prevents alias reload
 extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atmosphere_parameters *__restrict parameters,
-    const real_point3d *point, const real_point3d *eye, float distance_bias, real_linear_rgb_color *transmittance,
-    real_linear_rgb_color *inscattering)
+    const real_point3d *view_point, const real_point3d *fragment_point, float distance_bias, real_linear_rgb_color *extinction,
+    real_linear_rgb_color *inscatter)
 {
     if (g_rasterizer_game_states->atmosphere_fog_enabled && parameters->atmosphere_enabled)
     {
         real_vector3d direction;
-        render_lightmap_shadows_fog_vector(eye, point, &direction);
+        render_lightmap_shadows_fog_vector(fragment_point, view_point, &direction);
         float distance = normalize3d(&direction);
         real_vector3d sun_direction = parameters->sun_direction;
         normalize3d_with_default(&sun_direction, global_down3d);
@@ -362,8 +362,8 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
         float fog_distance = MAX(parameters->distance_bias + distance + distance_bias, 0.0f);
         fog_distance = MIN(fog_distance, parameters->max_fog_thickness);
         const real_rgb_color *mie_scattering = &parameters->beta_p;
-        float point_height = MAX(point->z - parameters->reference_datum_plane, 0.0f);
-        float eye_height = MAX(eye->z - parameters->reference_datum_plane, 0.0f);
+        float point_height = MAX(view_point->z - parameters->reference_datum_plane, 0.0f);
+        float eye_height = MAX(fragment_point->z - parameters->reference_datum_plane, 0.0f);
         const float *rayleigh_density_scale = &parameters->mie_height;
         float height_difference = point_height - eye_height;
         float rayleigh_integral;
@@ -386,13 +386,13 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
         const float mie_red = (float)mie_scattering->red;
         // match: 0x18edd8: const reference binding preserves temporary lifetime
         const float &rayleigh_red = (float)rayleigh_scattering->red;
-        transmittance->red = (float)exp(-(mie_red * rayleigh_integral + rayleigh_red * mie_integral));
-        transmittance->green = (float)exp(-(rayleigh_scattering->green * mie_integral + mie_scattering->green * rayleigh_integral));
-        transmittance->blue = (float)exp(-(rayleigh_scattering->blue * mie_integral + mie_scattering->blue * rayleigh_integral));
+        extinction->red = (float)exp(-(mie_red * rayleigh_integral + rayleigh_red * mie_integral));
+        extinction->green = (float)exp(-(rayleigh_scattering->green * mie_integral + mie_scattering->green * rayleigh_integral));
+        extinction->blue = (float)exp(-(rayleigh_scattering->blue * mie_integral + mie_scattering->blue * rayleigh_integral));
         real_linear_rgb_color scattering_fraction;
-        scattering_fraction.red = 1.0f - transmittance->red;
-        scattering_fraction.green = 1.0f - transmittance->green;
-        scattering_fraction.blue = 1.0f - transmittance->blue;
+        scattering_fraction.red = 1.0f - extinction->red;
+        scattering_fraction.green = 1.0f - extinction->green;
+        scattering_fraction.blue = 1.0f - extinction->blue;
         float rayleigh_phase = render_lightmap_shadows_square(cosine) + 1.0f;
         float anisotropy = parameters->heyey_greenstein;
         const float &square_anisotropy = parameters->heyey_greenstein;
@@ -412,23 +412,23 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
         render_lightmap_shadows_add_scattering_coefficients(&parameters->beta_m, &parameters->beta_p, &scattering);
         if (!(magnitude_squared3d(&scattering) < 0.0001f))
         {
-            inscattering->red = scattered.red / scattering.i;
-            inscattering->green = scattered.green / scattering.j;
-            inscattering->blue = scattered.blue / scattering.k;
+            inscatter->red = scattered.red / scattering.i;
+            inscatter->green = scattered.green / scattering.j;
+            inscatter->blue = scattered.blue / scattering.k;
         }
         else
         {
-            inscattering->red = 0.0f;
-            inscattering->green = 0.0f;
-            inscattering->blue = 0.0f;
+            inscatter->red = 0.0f;
+            inscatter->green = 0.0f;
+            inscatter->blue = 0.0f;
         }
     }
     else
     {
-        transmittance->red = transmittance->green = transmittance->blue = 1.0f;
-        inscattering->blue = 0.0f;
-        inscattering->red = 0.0f;
-        inscattering->green = 0.0f;
+        extinction->red = extinction->green = extinction->blue = 1.0f;
+        inscatter->blue = 0.0f;
+        inscatter->red = 0.0f;
+        inscatter->green = 0.0f;
     }
 }
 
@@ -594,10 +594,10 @@ __forceinline void c_rasterizer::inl_set_vertex_shader_constant(long start_regis
 }
 
 // @address 0x474990 ?render_ambient@c_lightmap_shadows_view@@QAAXMMJJ@Z
-void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution_scale, long object_index, long model_index)
+void c_lightmap_shadows_view::render_ambient(float shadow_alpha, float shadow_resolution, long object_index, long model_index)
 {
     c_lightmap_shadows_view *view = this;
-    long shadow_size = (long)((float)c_rasterizer::render_globals.k_shadow_resolution * resolution_scale);
+    long shadow_size = (long)((float)c_rasterizer::render_globals.k_shadow_resolution * shadow_resolution);
 #if !defined(_XBOX) || defined(__clang__)
     shadow_size = PIN(shadow_size, 16, c_rasterizer::render_globals.k_shadow_resolution);
 #else
@@ -672,7 +672,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
     c_rasterizer::set_vertex_shader_constant(12, 2, bounds);
     c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? 5 : 6));
     real_vector4d fade;
-    render_lightmap_shadows_set_vector4d(&fade, shadow_fade, shadow_fade, shadow_fade, shadow_fade);
+    render_lightmap_shadows_set_vector4d(&fade, shadow_alpha, shadow_alpha, shadow_alpha, shadow_alpha);
     c_rasterizer::set_pixel_shader_constant(11, 1, &fade);
     if (c_rasterizer::set_explicit_shaders(53, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_albedo))
     {
@@ -896,7 +896,7 @@ static __forceinline void render_lightmap_shadows_set_alpha_blend(long mode)
 }
 
 // @address 0x18d770 ?submit_visibility_and_render@c_lightmap_shadows_view@@QAAXMM@Z
-void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, float scale)
+void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_alpha, float shadow_resolution)
 {
     real_vector4d front_color, back_color;
     long quality;
@@ -906,23 +906,23 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     if (inl_cinematic_in_progress() || screenshot_globals_get()->in_progress ||
         shadow_quality != _port_shadow_quality_original)
         quality = 3;
-    else if (scale >= 1.0f)
+    else if (shadow_resolution >= 1.0f)
         quality = 2;
-    else if (scale > 0.18f)
+    else if (shadow_resolution > 0.18f)
         quality = 1;
     else
         quality = 0;
 #else
     if (inl_cinematic_in_progress() || screenshot_globals_get()->in_progress)
         quality = 3;
-    else if (scale >= 1.0f)
+    else if (shadow_resolution >= 1.0f)
         quality = 2;
-    else if (scale > 0.18f)
+    else if (shadow_resolution > 0.18f)
         quality = 1;
     else
         quality = 0;
 #endif
-    long size = (long)((float)c_rasterizer::render_globals.k_shadow_resolution * scale);
+    long size = (long)((float)c_rasterizer::render_globals.k_shadow_resolution * shadow_resolution);
 #if !defined(_XBOX) || defined(__clang__)
     size = PIN(size, 16, c_rasterizer::render_globals.k_shadow_resolution);
     long resolve_size = (long)((float)ceil((float)(size + 1) * 0.125f) * 8.0f);
@@ -992,7 +992,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? 5 : 6));
     D3DDevice_FlushHiZStencil(c_rasterizer::get_device(), (D3DFHZS_FLUSHTYPE)1);
     real_vector4d fade;
-    render_lightmap_shadows_set_vector4d(&fade, shadow_fade, shadow_fade, shadow_fade, shadow_fade);
+    render_lightmap_shadows_set_vector4d(&fade, shadow_alpha, shadow_alpha, shadow_alpha, shadow_alpha);
     c_rasterizer::set_pixel_shader_constant(11, 1, &fade);
     if (c_rasterizer::set_explicit_shaders(k_lightmap_shadows_quality_shader_indices[quality], _vertex_type_tiny_position,
             _transfer_vector_vertex_none, _entry_point_default))
@@ -1149,7 +1149,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
             pcss_params[28] = direction.i;
             pcss_params[29] = direction.j;
             pcss_params[30] = direction.k;
-            pcss_params[31] = shadow_fade;
+            pcss_params[31] = shadow_alpha;
             // world units a unit of shadow depth spans, and across the map (the shadow camera is orthographic)
             pcss_params[32] = 1.0f / MAX(fabsf(shadow_projection->projection_matrix[2][2]), 1e-6f);
             pcss_params[33] = 2.0f / MAX(fabsf(shadow_projection->projection_matrix[0][0]), 1e-6f);
@@ -1186,7 +1186,7 @@ float shadow_reduce_distance_scale = 1.01f;
 
 
 // @address 0x18f1f8 ?render@c_lightmap_shadows_view@@QAAXJ@Z
-void c_lightmap_shadows_view::render(long ignored_object_index)
+void c_lightmap_shadows_view::render(long ignore_object_index)
 {
     long shadow_count = 0;
     if (c_performance_throttles::m_current_throttles.shadow_generate_count > 0)
@@ -1202,7 +1202,7 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                 bool visible = false;
                 if (!object_is_hidden(object_index))
                     visible = true;
-                if (object_index != ignored_object_index && object->parent_object_index == -1 && visible && hierarchy->lod_transparency.shadow_alpha != 0)
+                if (object_index != ignore_object_index && object->parent_object_index == -1 && visible && hierarchy->lod_transparency.shadow_alpha != 0)
                 {
                     float scale = 0.0f;
                     if (c_player_view::get_global_player_view())

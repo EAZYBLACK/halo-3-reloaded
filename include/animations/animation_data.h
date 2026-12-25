@@ -49,11 +49,11 @@ public:
     ~c_animation_data() {}
     bool valid() const;
     __forceinline long total_size() const { return m_data_sizes->total_size(); }
-    __forceinline void setup(const unsigned char *data, long node_count, long movement_data_type,
-        long frame_count, const c_animation_data_sizes *sizes)
+    __forceinline void setup(const unsigned char *data_address, long node_count, long movement_data_type,
+        long frame_count, const c_animation_data_sizes *data_sizes)
     {
-        m_data = data;
-        m_data_sizes = sizes;
+        m_data = data_address;
+        m_data_sizes = data_sizes;
         m_movement_data_type = (unsigned char)movement_data_type;
         m_node_count = (unsigned char)node_count;
         m_frame_count = (short)frame_count;
@@ -62,10 +62,10 @@ public:
     __forceinline bool contains_pill_offset_data() const { return m_data_sizes->contains_pill_offset_data(); }
     __forceinline const unsigned char *get_data(long offset, long size) const { return m_data + offset; }
     // March animation_data.h:307 (827f9b78): the two component sizes are real locals.
-    __forceinline const unsigned char *get_flag_data(long offset, long size, long component) const
+    __forceinline const unsigned char *get_flag_data(long offset, long size, long flag_offset) const
     {
         long aligned_component_size = ((m_node_count + 31) >> 5) * 4;
-        offset += aligned_component_size * component;
+        offset += aligned_component_size * flag_offset;
         long component_size = size / 3;
         // March asserts component_size * 3 == size.
         return get_data(offset, component_size);

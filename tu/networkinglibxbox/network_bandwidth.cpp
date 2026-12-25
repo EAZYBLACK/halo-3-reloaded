@@ -102,7 +102,7 @@ void network_bandwidth_notify_live_service_qos_measurement(const s_transport_qos
   }
 }
 
-long network_bandwidth_compute_average(long sample_count, const long *samples)
+long network_bandwidth_compute_average(long sample_count, const long *sample_values)
 {
     if (sample_count <= 0)
         return 0;
@@ -116,10 +116,10 @@ long network_bandwidth_compute_average(long sample_count, const long *samples)
         sorted_count = 0;
         for (long sample_index = 0; sample_index < sample_count; sample_index++) {
             for (long insertion_index = sorted_count; insertion_index >= 0; insertion_index--) {
-                if (insertion_index > 0 && sorted[insertion_index - 1] > samples[sample_index]) {
+                if (insertion_index > 0 && sorted[insertion_index - 1] > sample_values[sample_index]) {
                     sorted[insertion_index] = sorted[insertion_index - 1];
                 } else {
-                    sorted[insertion_index] = samples[sample_index];
+                    sorted[insertion_index] = sample_values[sample_index];
                     break;
                 }
             }
@@ -131,7 +131,7 @@ long network_bandwidth_compute_average(long sample_count, const long *samples)
         if (trim_count > 0 && sorted_count > 0)
             memmove(sorted, sorted + trim_count, sorted_count * 4);
     } else {
-        memcpy(sorted, samples, sample_count * 4);
+        memcpy(sorted, sample_values, sample_count * 4);
         sorted_count = sample_count;
     }
     if (sorted_count <= 0)

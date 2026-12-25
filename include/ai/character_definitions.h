@@ -241,31 +241,31 @@ typedef char character_definition_guardian_offset[(offsetof(character_definition
 typedef char character_definition_scarab_offset[(offsetof(character_definition, scarab) == 0x168) ? 1 : -1];
 typedef char character_definition_morph_offset[(offsetof(character_definition, morph) == 0x1a4) ? 1 : -1];
 
-character_general_properties *character_definition_general_properties_get(long tag_index);
-character_movement_properties *character_definition_movement_properties_get(long tag_index);
-character_charge_properties *character_definition_charge_multi_properties_get(long player_index);
-character_vehicle_properties *character_vehicle_properties_get(long actor_index, long key);
+character_general_properties *character_definition_general_properties_get(long character_definition_index);
+character_movement_properties *character_definition_movement_properties_get(long character_definition_index);
+character_charge_properties *character_definition_charge_multi_properties_get(long actor_index);
+character_vehicle_properties *character_vehicle_properties_get(long actor_index, long unit_definition_index);
 character_idle_properties *character_definition_idle_multi_properties_get(long actor_index);
-character_grenade_properties *actor_grenade_properties_get(long player_index);
-character_grenade_properties *character_grenade_properties_get(long tag_index, short identifier);
-character_engage_properties *character_definition_engage_multi_properties_get(long player_index);
-character_weapon_properties *character_weapon_properties_get(long definition_index, long weapon_definition_index);
-character_firing_pattern_properties *actor_firing_pattern_properties_get(long player_index);
+character_grenade_properties *actor_grenade_properties_get(long actor_index);
+character_grenade_properties *character_grenade_properties_get(long character_definition_index, short identifier);
+character_engage_properties *character_definition_engage_multi_properties_get(long actor_index);
+character_weapon_properties *character_weapon_properties_get(long actor_index, long weapon_definition_index);
+character_firing_pattern_properties *actor_firing_pattern_properties_get(long actor_index);
 character_evasion_properties *character_definition_evasion_multi_properties_get(long actor_index);
-character_cover_properties *character_definition_cover_multi_properties_get(long player_index);
-character_retreat_properties *character_definition_retreat_multi_properties_get(long player_index);
-character_presearch_properties *character_definition_presearch_multi_properties_get(long player_index);
-character_search_properties *character_definition_search_multi_properties_get(long player_index);
-character_vitality_properties *character_definition_vitality_properties_get(long tag_index);
-character_morph_properties *character_definition_morph_properties_get(long tag_index);
-character_swarm_properties *character_definition_swarm_multi_properties_get(long player_index);
-character_ready_properties *character_definition_ready_multi_properties_get(long player_index);
-character_combatform_properties *character_definition_combatform_multi_properties_get(long player_index);
+character_cover_properties *character_definition_cover_multi_properties_get(long actor_index);
+character_retreat_properties *character_definition_retreat_multi_properties_get(long actor_index);
+character_presearch_properties *character_definition_presearch_multi_properties_get(long actor_index);
+character_search_properties *character_definition_search_multi_properties_get(long actor_index);
+character_vitality_properties *character_definition_vitality_properties_get(long character_definition_index);
+character_morph_properties *character_definition_morph_properties_get(long character_definition_index);
+character_swarm_properties *character_definition_swarm_multi_properties_get(long actor_index);
+character_ready_properties *character_definition_ready_multi_properties_get(long actor_index);
+character_combatform_properties *character_definition_combatform_multi_properties_get(long actor_index);
 character_weapon_properties *actor_weapon_properties_get(long actor_index);
 
 struct s_character_charge_entry;
 
-extern "C" s_character_charge_entry *actor_charge_difficulty_limits_get(long player_index);
+extern "C" s_character_charge_entry *actor_charge_difficulty_limits_get(long actor_index);
 
 typedef char character_vehicle_style_offset[(offsetof(character_vehicle_properties, style) == 0x10) ? 1 : -1];
 

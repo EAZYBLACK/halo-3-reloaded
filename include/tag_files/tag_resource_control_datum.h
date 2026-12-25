@@ -19,7 +19,7 @@ class c_tag_resource_cache_control_datum_info
 {
 public:
     c_tag_resource_cache_controller *m_cache_controller;
-    __forceinline void initialize_for_new_map(c_tag_resource_cache_controller *controller) { m_cache_controller = controller; }
+    __forceinline void initialize_for_new_map(c_tag_resource_cache_controller *cache_controller) { m_cache_controller = cache_controller; }
     __forceinline void dispose_from_old_map() { m_cache_controller = 0; }
 };
 
@@ -31,10 +31,10 @@ struct s_tag_resource_control_datum
     unsigned char m_state;
     long page_handle;
     __forceinline bool test_flag(long bit) const { return (m_flags & (1 << bit)) != 0; }
-    __forceinline void set_flag(long bit, bool value)
+    __forceinline void set_flag(long bit, bool state)
     {
         unsigned char mask = 1 << bit;
-        if (value)
+        if (state)
             m_flags |= mask;
         else
             m_flags &= ~mask;
@@ -42,17 +42,17 @@ struct s_tag_resource_control_datum
 };
 class c_tag_resource_control_datum {
 public:
-    __forceinline c_tag_resource_control_datum(bool cache, long h, c_tag_resource_cache_control_datum_info *o,
-        s_tag_resource_control_datum *d, c_resource_buffer_handler *f)
-        : m_internal_resource_handle(h), m_external_resource_handle(c_tag_resource_cache_internal_handle(h).m_external_resource_handle),
-          m_is_optional(c_tag_resource_cache_internal_handle(h).m_is_optional), m_optional_caching_enabled(cache), m_datum_info(o), m_resource_datum(d), m_resource_datum_handler(f) {}
+    __forceinline c_tag_resource_control_datum(bool optional_caching_enabled, long resource_handle, c_tag_resource_cache_control_datum_info *datum_info,
+        s_tag_resource_control_datum *resource_datum, c_resource_buffer_handler *resource_datum_handler)
+        : m_internal_resource_handle(resource_handle), m_external_resource_handle(c_tag_resource_cache_internal_handle(resource_handle).m_external_resource_handle),
+          m_is_optional(c_tag_resource_cache_internal_handle(resource_handle).m_is_optional), m_optional_caching_enabled(optional_caching_enabled), m_datum_info(datum_info), m_resource_datum(resource_datum), m_resource_datum_handler(resource_datum_handler) {}
     int m_internal_resource_handle;
     long m_external_resource_handle;
     bool m_is_optional;
     unsigned char m_optional_caching_enabled;
     c_tag_resource_cache_control_datum_info *m_datum_info;
     s_tag_resource_control_datum *m_resource_datum;
-    void set_state(e_tag_resource_control_datum_state state);
+    void set_state(e_tag_resource_control_datum_state new_state);
     bool always_required() const;
     __forceinline long get_absolute_internal_index() const { return m_internal_resource_handle & 0xffff; }
     long get_desired_page_reservation() const;
@@ -66,9 +66,9 @@ public:
     __forceinline bool should_have_page_data() const { return (m_resource_datum->m_flags & 0x20) != 0; }
     __forceinline bool test_flag(long bit) const { return m_resource_datum->test_flag(bit); }
     bool deferred() const;
-    __forceinline void set_flag(long bit, bool value)
+    __forceinline void set_flag(long bit, bool state)
     {
-        m_resource_datum->set_flag(bit, value);
+        m_resource_datum->set_flag(bit, state);
     }
     c_resource_buffer_handler *m_resource_datum_handler;
 };

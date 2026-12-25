@@ -88,7 +88,7 @@ __forceinline s_atmosphere_constant_tag &atmosphere_vertex_constant_tag()
 long c_atmosphere_fog_interface::m_last_custom_index = -1;
 
 // @address 0x17c7a8 ?populate_atmosphere_parameters@c_atmosphere_fog_interface@@SAXUs_cluster_reference@@PAUs_weighted_atmosphere_parameters@@@Z
-void c_atmosphere_fog_interface::populate_atmosphere_parameters(s_cluster_reference cluster, s_weighted_atmosphere_parameters *parameters)
+void c_atmosphere_fog_interface::populate_atmosphere_parameters(s_cluster_reference starting_cluster_reference, s_weighted_atmosphere_parameters *atmosphere_parameters)
 {
     if (tls_rasterizer_game_states()->atmosphere_fog_enabled)
     {
@@ -101,7 +101,7 @@ void c_atmosphere_fog_interface::populate_atmosphere_parameters(s_cluster_refere
                 for (long setting_index = 0; setting_index < definition->atmosphere_settings.count; setting_index++)
                 {
                     const c_atmosphere_setting *setting = TAG_BLOCK_GET_ELEMENT(&definition->atmosphere_settings, setting_index, const c_atmosphere_setting);
-                    atmosphere_fog_interface_accumulate_atmosphere_settings(cluster, setting, parameters, setting->weight);
+                    atmosphere_fog_interface_accumulate_atmosphere_settings(starting_cluster_reference, setting, atmosphere_parameters, setting->weight);
                 }
             }
         }
@@ -182,9 +182,9 @@ static __forceinline void atmosphere_convert_xyY_to_RGB(const c_color_xyY &xyY, 
 }
 
 // @address 0x17c850 atmosphere_fog_interface_get_sun_parameters
-extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_index sky_index, const c_atmosphere_setting *setting,
+extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_index starting_cluster_reference, const c_atmosphere_setting *setting,
     // match: 0x17c850: __restrict keeps xyz in fprs across the color stores (removal adds an lfs xyz reload and recolors the fmuls chain)
-    real_linear_rgb_color *__restrict color, real_vector3d *__restrict direction)
+    real_linear_rgb_color *__restrict sun_intensity, real_vector3d *__restrict sun_direction)
 {
     if (TEST_BIT(setting->m_atmosphere_flags, 1))
     {
@@ -197,32 +197,32 @@ extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_ind
         float intensity = setting->m_dominant_light_intensity;
         c_color_RGB converted;
         atmosphere_convert_xyY_to_RGB(xyY, intensity, converted);
-        color->red = converted.red;
-        color->green = converted.green;
-        color->blue = converted.blue;
+        sun_intensity->red = converted.red;
+        sun_intensity->green = converted.green;
+        sun_intensity->blue = converted.blue;
         float pitch_sine = sine((setting->dominant_light_theta * 0.0055555557f) * 3.1415927f);
         float yaw_cosine = cosine((setting->dominant_light_phi * 0.0055555557f) * 3.1415927f);
         float next_pitch_angle = setting->dominant_light_theta * 0.0055555557f;
-        direction->i = pitch_sine * yaw_cosine;
-        direction->j = sine(next_pitch_angle * 3.1415927f) * (float)sin((double)((setting->dominant_light_phi * 0.0055555557f) * 3.1415927f));
-        direction->k = cosine((setting->dominant_light_theta * 0.0055555557f) * 3.1415927f);
+        sun_direction->i = pitch_sine * yaw_cosine;
+        sun_direction->j = sine(next_pitch_angle * 3.1415927f) * (float)sin((double)((setting->dominant_light_phi * 0.0055555557f) * 3.1415927f));
+        sun_direction->k = cosine((setting->dominant_light_theta * 0.0055555557f) * 3.1415927f);
     }
     else
     {
-        if (sky_index.index != -1)
+        if (starting_cluster_reference.index != -1)
             get_sun_constants_from_sky(
-                (long)((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[sky_index.index].default_sky_reference_index,
-                color, direction);
+                (long)((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[starting_cluster_reference.index].default_sky_reference_index,
+                sun_intensity, sun_direction);
     }
 }
 
 // @address 0x17cac0 ?set_constant@c_atmosphere_fog_interface@@SAXPBUs_weighted_atmosphere_parameters@@_N1@Z
-void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parameters *parameters, bool enabled, bool vertex_shader)
+void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parameters *parameters, bool fogged, bool vertex_shader)
 {
     if (parameters && tls_rasterizer_game_states()->atmosphere_fog_enabled)
     {
-        enabled = parameters && parameters->atmosphere_enabled;
-        if (!enabled)
+        fogged = parameters && parameters->atmosphere_enabled;
+        if (!fogged)
             disable_atmosphere();
         else
         {
@@ -286,17 +286,17 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
 }
 
 // @address 0x17fc70 get_sun_constants_from_sky
-extern "C" void get_sun_constants_from_sky(long index, real_linear_rgb_color *color, real_vector3d *direction)
+extern "C" void get_sun_constants_from_sky(long scenario_sky_index, real_linear_rgb_color *sun_intensity, real_vector3d *sun_direction)
 {
-    color->red = color->green = color->blue = 1.0f;
-    *direction = *global_down3d;
+    sun_intensity->red = sun_intensity->green = sun_intensity->blue = 1.0f;
+    *sun_direction = *global_down3d;
 
     const s_tag_block *skies = &global_scenario->sky_references;
-    if (!VALID_INDEX(index, skies->count))
+    if (!VALID_INDEX(scenario_sky_index, skies->count))
         return;
 
     // match: 0x17fcd8: Byte-scaled sky lookup puts the block base in the first add operand and the scaled index in the second.
-    const long &sky_offset = index * static_cast<long>(sizeof(scenario_sky_reference));
+    const long &sky_offset = scenario_sky_index * static_cast<long>(sizeof(scenario_sky_reference));
     const char *const &sky_data = static_cast<const char *>(skies->address);
     const scenario_sky_reference *sky = reinterpret_cast<const scenario_sky_reference *>(sky_data + sky_offset);
     const datum_index sky_object_index = sky->sky_reference.index;
@@ -317,10 +317,10 @@ extern "C" void get_sun_constants_from_sky(long index, real_linear_rgb_color *co
         return;
 
     const s_sky_gen_light *light = TAG_BLOCK_GET_ELEMENT(lights, lights->count - 1, const s_sky_gen_light);
-    color->red = (light->intensity.red * light->solid_angle) * 0.2f;
-    color->green = (light->intensity.green * light->solid_angle) * 0.2f;
-    color->blue = (light->intensity.blue * light->solid_angle) * 0.2f;
-    *direction = light->direction;
+    sun_intensity->red = (light->intensity.red * light->solid_angle) * 0.2f;
+    sun_intensity->green = (light->intensity.green * light->solid_angle) * 0.2f;
+    sun_intensity->blue = (light->intensity.blue * light->solid_angle) * 0.2f;
+    *sun_direction = light->direction;
 }
 
 // @address 0x190690 ?disable_atmosphere@c_atmosphere_fog_interface@@SAXXZ
@@ -376,9 +376,9 @@ void c_atmosphere_fog_interface::initialize_for_new_structure_bsp(unsigned long)
 }
 
 // @address 0x24de18 ?change_pvs@c_atmosphere_fog_interface@@SAXPBUs_game_cluster_bit_vectors@@0_N@Z
-void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, const s_game_cluster_bit_vectors *new_pvs, bool force)
+void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, const s_game_cluster_bit_vectors *new_cluster_activation, bool local)
 {
-    if (force != 1)
+    if (local != 1)
         return;
     scenario *sky_scenario = global_scenario;
     if (!sky_scenario)
@@ -400,7 +400,7 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
             ((const scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[bsp_index].structure_bsp.index);
         for (short cluster_index = 0; cluster_index < bsp->clusters.count; cluster_index++)
         {
-            if (!new_pvs->bit_vectors[bsp_index].test(cluster_index))
+            if (!new_cluster_activation->bit_vectors[bsp_index].test(cluster_index))
                 continue;
             const structure_cluster *cluster = TAG_BLOCK_GET_ELEMENT(&bsp->clusters, cluster_index, structure_cluster);
             signed char palette = cluster->atmosphere_palette_index;

@@ -88,7 +88,7 @@ static __forceinline bool network_join_session_all_players_present(const c_netwo
 {
   bool result = false;
   if (network_join_session_established(session))
-    result = session->m_session_membership.m_shared_network_membership.peers[session->m_session_membership.m_local_peer_index].connection_state == 8;
+    result = session->m_session_membership.m_shared_network_membership.peers[session->m_session_membership.m_local_peer_index].peer_connection_state == 8;
   return result;
 }
 // @address 0x82c160 ?g_network_join_data@@3Us_networking_join_data@@A
@@ -638,9 +638,9 @@ static __forceinline bool network_join_catalogue_busy(const c_content_catalogue 
       || catalogue->m_enumeration_task.get_task_state() == 3;
 }
 // @address 0xa27d0 content_catalogue_enumeration_active_on_controllers
-bool content_catalogue_enumeration_active_on_controllers(unsigned long *mask)
+bool content_catalogue_enumeration_active_on_controllers(unsigned long *out_controller_mask)
 {
-  *mask = 0;
+  *out_controller_mask = 0;
   for (long controller_index = 0; controller_index < 4; controller_index++) {
     if (controller_in_use(controller_get((e_controller_index)controller_index))) {
       const c_content_catalogue *catalogue = &content_catalogues().user_catalogues[controller_index];
@@ -650,11 +650,11 @@ bool content_catalogue_enumeration_active_on_controllers(unsigned long *mask)
         unsigned char idle = busy == 0;
         unsigned char active = (idle == 0) && 1;
         if (active || catalogue->m_enumeration_metadata_task != -1)
-          *mask |= 1 << controller_index;
+          *out_controller_mask |= 1 << controller_index;
       }
     }
   }
-  return *mask != 0;
+  return *out_controller_mask != 0;
 }
 
 // @address 0xa2908 get_alpha_eula_accepted
@@ -708,9 +708,9 @@ void network_join_clear_squad_join_result(void)
 
 
 // @address 0x41d8e8 ?network_join_to_remote_squad@@YAE_N00W4e_network_session_class@@PBUs_transport_secure_identifier@@PBUs_transport_secure_key@@PBUs_transport_secure_address@@@Z
-unsigned char network_join_to_remote_squad(bool join_directly, bool join_to_public_slots, bool require_leader,
-    e_network_session_class session_class, const s_transport_secure_identifier *session_identifier,
-    const s_transport_secure_key *session_key, const s_transport_secure_address *session_address)
+unsigned char network_join_to_remote_squad(bool join_local_machine_only, bool join_to_public_slots, bool enforce_leader_restriction,
+    e_network_session_class session_class, const s_transport_secure_identifier *session_id,
+    const s_transport_secure_key *session_key, const s_transport_secure_address *remote_address)
 {
   c_network_session *current_session;
   c_network_session_manager *manager;
@@ -730,10 +730,10 @@ unsigned char network_join_to_remote_squad(bool join_directly, bool join_to_publ
   start_join = 0;
   request_join = 0;
   manager = g_network_session_manager;
-  if (manager->get_session(session_identifier) == 0) {
-    if (join_directly) {
+  if (manager->get_session(session_id) == 0) {
+    if (join_local_machine_only) {
       start_join = 1;
-    } else if ((!require_leader || ::network_life_cycle_squad_local_peer_is_leader()) && squad_session) {
+    } else if ((!enforce_leader_restriction || ::network_life_cycle_squad_local_peer_is_leader()) && squad_session) {
       if (squad_session->m_session_membership.m_shared_network_membership.peer_count == 1)
         start_join = 1;
       else
@@ -743,20 +743,20 @@ unsigned char network_join_to_remote_squad(bool join_directly, bool join_to_publ
   join_started = ((unsigned char)start_join);
   if (join_started != 0) {
     g_network_join_data.queued_squad_join.session_class = session_class;
-    g_network_join_data.queued_squad_join.session_id = *session_identifier;
+    g_network_join_data.queued_squad_join.session_id = *session_id;
     g_network_join_data.queued_squad_join.session_key = *session_key;
-    g_network_join_data.queued_squad_join.host_secure_address = *session_address;
+    g_network_join_data.queued_squad_join.host_secure_address = *remote_address;
     g_network_join_data.queued_squad_join.join_nonce = transport_secure_nonce_generate();
     g_network_join_data.queued_squad_join.platform = 0;
     g_network_join_data.queued_squad_join.join_to_public_slots = join_to_public_slots;
   } else if (request_join != 0) {
     join_data_address = &join_data;
     memset(join_data_address, 0, sizeof(join_data));
-    identifier = *session_identifier;
+    identifier = *session_id;
     join_data.session_class = session_class;
     join_data.session_id = identifier;
     join_data.session_key = *session_key;
-    join_data.host_secure_address = *session_address;
+    join_data.host_secure_address = *remote_address;
     join_data.join_nonce = transport_secure_nonce_generate();
     join_data.join_to_public_slots = join_to_public_slots;
     join_data.platform = 0;
@@ -895,14 +895,14 @@ void network_join_queue_update(void)
 // Local copy of c_network_session::acknowledge_join_request: the image inlines the
 // refuse-send body at the 3 call sites below while keeping out-of-line calls at the other
 // sites in this file, and the linker does not reproduce that selective inline from calls.
-static __forceinline void network_join_acknowledge_join_request(c_network_session *session, const transport_address *address, long reason)
+static __forceinline void network_join_acknowledge_join_request(c_network_session *session, const transport_address *incoming_address, long refuse_reason)
 {
   s_network_message_join_refuse refuse;
   memset(&refuse, 0, sizeof(refuse));
   managed_session_get_id(session->m_managed_session_index, &refuse.session_id);
-  refuse.join_refuse_reason = (e_network_join_refuse_reason)reason;
+  refuse.join_refuse_reason = (e_network_join_refuse_reason)refuse_reason;
   c_network_message_gateway *gateway = session->m_message_gateway;
-  gateway->send_message_directed(address, _network_message_type_join_refuse, sizeof(refuse), &refuse);
+  gateway->send_message_directed(incoming_address, _network_message_type_join_refuse, sizeof(refuse), &refuse);
 }
 static __forceinline bool network_join_get_matchmaking_gather_party_properties(s_matchmaking_gather_party_properties *properties)
 {
@@ -921,7 +921,7 @@ static __forceinline bool network_join_get_matchmaking_gather_party_properties(s
 }
 // @address 0x41e160 ?network_join_add_join_to_queue@@YAXPAVc_network_session@@PBUtransport_address@@PBUs_network_session_join_request@@@Z
 struct s_network_session_host_owner;
-void network_join_add_join_to_queue(c_network_session *session, const transport_address *address, const s_network_session_join_request *join_request)
+void network_join_add_join_to_queue(c_network_session *session, const transport_address *incoming_address, const s_network_session_join_request *join_request)
 {
   s_networking_join_data *data = &g_network_join_data;
   long entry_count = data->join_queue_entry_count;
@@ -967,7 +967,7 @@ void network_join_add_join_to_queue(c_network_session *session, const transport_
     if (!already_joined) {
       s_networking_join_queue_entry *entry = &data->join_queue[entry_count];
       memset(entry, 0, sizeof(s_networking_join_queue_entry));
-      entry->address = *address;
+      entry->address = *incoming_address;
       memcpy(&entry->join_nonce, join_request, sizeof(*join_request));
       entry->time_inserted_into_the_queue = network_join_time_get();
       entry->time_client_was_last_notified = -1;
@@ -996,11 +996,11 @@ void network_join_add_join_to_queue(c_network_session *session, const transport_
     }
   }
   else
-    network_join_acknowledge_join_request(session, address, refuse_reason);
+    network_join_acknowledge_join_request(session, incoming_address, refuse_reason);
 }
 
 // @address 0x41e4d8 network_join_calculate_full_queue_desirability
-extern "C" void network_join_calculate_full_queue_desirability(const c_network_session_membership *membership)
+extern "C" void network_join_calculate_full_queue_desirability(const c_network_session_membership *session_membership)
 {
   s_networking_join_data *data = &g_network_join_data;
   c_network_session *group = network_join_get_group_session_for_join();
@@ -1028,7 +1028,7 @@ extern "C" void network_join_calculate_full_queue_desirability(const c_network_s
       index++;
     }
   }
-  data->number_of_peers_expected_in_membership_at_last_desiribility_calculation = membership->m_shared_network_membership.peer_count;
+  data->number_of_peers_expected_in_membership_at_last_desiribility_calculation = session_membership->m_shared_network_membership.peer_count;
 }
 
 // @address 0x41e648 ?network_join_flush_join_queue@@YAXXZ
@@ -1050,7 +1050,7 @@ void network_join_flush_join_queue(void)
 }
 
 // @address 0x41e708 ?network_join_flush_our_join_from_join_queue@@YAXPBUs_transport_secure_address@@_K@Z
-void network_join_flush_our_join_from_join_queue(const s_transport_secure_address *our_address, unsigned __int64 our_join_nonce)
+void network_join_flush_our_join_from_join_queue(const s_transport_secure_address *host_we_are_joining, unsigned __int64 our_join_nonce)
 {
   s_networking_join_data *join_data = &g_network_join_data;
   if (join_data->join_queue_mode != 0 && join_data->join_queue_mode != 4) {
@@ -1063,7 +1063,7 @@ void network_join_flush_our_join_from_join_queue(const s_transport_secure_addres
       for (long queue_index = 0; queue_index < join_data->join_queue_entry_count; queue_index++) {
         s_networking_join_queue_entry *entry = &join_data->join_queue[0];
         for (long peer_index = 0; peer_index < entry->joining_peer_count; peer_index++) {
-          if (transport_secure_address_compare(&entry->joining_peers[peer_index].address, our_address)) {
+          if (transport_secure_address_compare(&entry->joining_peers[peer_index].address, host_we_are_joining)) {
             if (our_join_nonce > entry->join_nonce) {
               session->acknowledge_join_request(&entry->address, _network_join_refuse_reason_session_booted);
               network_join_remove_join_from_queue_internal(entry);

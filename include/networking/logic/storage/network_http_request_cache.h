@@ -8,8 +8,8 @@
 class c_network_http_request_description;
 struct s_network_http_request_hash;
 
-void network_http_request_cache_add_file_to_cache(const c_network_http_request_description *description, const void *data,
-    long size, s_network_http_request_hash *hash);
+void network_http_request_cache_add_file_to_cache(const c_network_http_request_description *file_to_add, const void *buffer,
+    long size, s_network_http_request_hash *out_file_hash);
 
 struct s_network_request_cache_entry
 {

@@ -8,6 +8,6 @@ void *_physical_memory_malloc(memory_stage stage, const char *name, long size, u
 
 extern "C" void physical_memory_resize_region_initialize(void);
 extern "C" void physical_memory_stage_pop(long stage);
-extern "C" void physical_memory_system_malloc(unsigned long size, void *address, unsigned long flags);
+extern "C" void physical_memory_system_malloc(unsigned long size, void *expected_address, unsigned long memory_protection);
 
 #endif // CACHE_PHYSICAL_MEMORY_MAP_H

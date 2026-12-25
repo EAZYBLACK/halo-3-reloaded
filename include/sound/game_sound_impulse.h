@@ -19,18 +19,18 @@ public:
         scale = value;
         m_deterministic_permutation = 0;
     }
-    __forceinline c_game_sound_impulse_parameters &set_deterministic_permutation(const s_game_sound_deterministic_permutation *value) {
-        m_deterministic_permutation = value;
+    __forceinline c_game_sound_impulse_parameters &set_deterministic_permutation(const s_game_sound_deterministic_permutation *deterministic_permutation) {
+        m_deterministic_permutation = deterministic_permutation;
         return *this;
     }
     __forceinline c_game_sound_impulse_parameters &set_playback_label(long label) {
         playback_label = label;
         return *this;
     }
-    long submit_attached_sound(long object_index, short node_index, const real_point3d *point, const real_vector3d *forward);
-    long submit_attached_sound_from_marker(long object_index, long marker_name);
+    long submit_attached_sound(long object_index, short node_index, const real_point3d *position, const real_vector3d *forward);
+    long submit_attached_sound_from_marker(long object_index, long marker_label);
     __forceinline long submit_unattached_sound(const s_sound_location *location, s_game_sound_impulse_internal_parameters *storage);
-    long submit_unattached_object_sound(long object_index, long sound_type);
+    long submit_unattached_object_sound(long object_index, long marker_label);
     long submit_unspatialized_sound(void);
 };
 

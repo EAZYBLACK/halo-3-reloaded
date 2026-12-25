@@ -13,6 +13,6 @@ extern "C" const char *k_game_simulation_names[];      /* k_game_simulation_name
 extern "C" const char *k_game_playback_names[];      /* k_game_playback_names */
 extern "C" void hs_wake(long thread_index, long waking_thread_index);
 extern "C++" s_cluster_reference scripted_camera_get_deterministic_cluster_reference(void);
-extern "C" bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_runtime_globals *metagame, s_campaign_metagame_runtime_globals_secondary *slots);
+extern "C" bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_runtime_globals *metagame_primary, s_campaign_metagame_runtime_globals_secondary *metagame_secondary);
 
 #endif // GAME_GAME_RUNTIME_DEPENDENCIES_H

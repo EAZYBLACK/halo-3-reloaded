@@ -35,17 +35,17 @@ public:
     unsigned long random_seed;
     union { long sources[4]; float m_doppler_shift[4]; };
 
-    __forceinline void initialize(long identifier, unsigned long seed, unsigned char flip_flop)
+    __forceinline void initialize(long controller_identifier, unsigned long starting_seed, unsigned char flip_flop)
     {
-        m_controller_identifier = identifier;
-        random_seed = seed;
+        m_controller_identifier = controller_identifier;
+        random_seed = starting_seed;
         flag_a = ~flip_flop;
         flags &= 3;
         flags |= 1;
         flags &= ~2;
         memset(sources, 0, sizeof(sources));
     }
-    __forceinline bool matches_identifier(long identifier) const { return m_controller_identifier == identifier; }
+    __forceinline bool matches_identifier(long controller_identifier) const { return m_controller_identifier == controller_identifier; }
     __forceinline bool can_start_synchronized_sounds() const
     {
         return !(flags & 1) && m_controller_identifier != NONE && (flags >> 2) == 0;
@@ -60,10 +60,10 @@ public:
         flags |= 2;
     }
 
-    __forceinline void add_synch_count(long count)
+    __forceinline void add_synch_count(long additional_sounds)
     {
         if (m_controller_identifier != -1)
-            synchronized_sound_count += count;
+            synchronized_sound_count += additional_sounds;
     }
     __forceinline signed char synchronized_sound_ready(signed char synchronized_marker)
     {
@@ -87,7 +87,7 @@ public:
         }
     }
 
-    void update_controller_source(const s_sound_source *source, bool value);
+    void update_controller_source(const s_sound_source *source, bool flip_flop);
 };
 
 #endif

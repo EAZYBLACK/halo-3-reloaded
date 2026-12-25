@@ -115,13 +115,13 @@ float equipment_active_fraction(long equipment_index)
 }
 
 // @address 0xfbf50 ?equipment_compute_function_value@@YA_NJJJPAMPA_N1@Z
-bool equipment_compute_function_value(long equipment_index, long function_type, long unused, float *value_out, bool *active_out, bool *)
+bool equipment_compute_function_value(long object_index, long function_type, long function_owner_definition_index, float *value_out, bool *active_out, bool *)
 {
     bool handled = false;
     float zero = 0.0f;
     float one = 1.0f;
     float value = zero;
-    equipment_datum *equipment = (equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
+    equipment_datum *equipment = (equipment_datum *)object_get_and_verify_type(object_index, NONE);
     if (function_type != _string_id_age)
     {
         if (function_type == _string_id_death)
@@ -196,7 +196,7 @@ __forceinline void c_chud_equipment_effect_manager::add_noisemaker_zone(long dat
 }
 
 // @address 0x4889e8 ?noisemaker_zone_calculate_blip@c_chud_equipment_effect_manager@@QAAXJJPATreal_point3d@@@Z
-void c_chud_equipment_effect_manager::noisemaker_zone_calculate_blip(long zone_index, long blip_index, real_point3d *point)
+void c_chud_equipment_effect_manager::noisemaker_zone_calculate_blip(long zone_index, long blip_index, real_point3d *blip_position)
 {
     s_noisemaker_zone *zone = &m_noisemaker_zones[zone_index];
     unsigned long seed = ((blip_index << 12) ^ blip_index) << 4 ^ zone->datum_index ^ zone->start_time;
@@ -207,10 +207,10 @@ void c_chud_equipment_effect_manager::noisemaker_zone_calculate_blip(long zone_i
     float direction = (float)((random_seed_next(&seed) >> 16) % 1000) * 0.001f > 0.5f ? 1.0f : -1.0f;
     float angle = periodic_function_evaluate(10, angle_phase + time) * direction * 0.9424779f + angle_offset;
     float radius = periodic_function_evaluate(10, radius_phase + time) * zone->blip_radius;
-    point->x = (float)cos(angle) * radius + zone->position.x;
+    blip_position->x = (float)cos(angle) * radius + zone->position.x;
     float sine = (float)sin(angle);
-    point->z = zone->position.z;
-    point->y = sine * radius + zone->position.y;
+    blip_position->z = zone->position.z;
+    blip_position->y = sine * radius + zone->position.y;
 }
 
 struct s_animation_event_data;
@@ -261,7 +261,7 @@ struct effect_vector_field;
 static const float equipment_default_transition_time = 4.0f;
 
 // @address 0x3704c0 equipment_activate
-extern "C" unsigned char equipment_activate(long equipment_index, long unit_index, long flags)
+extern "C" unsigned char equipment_activate(long equipment_index, long owner_unit_index, long network_predicted)
 {
     bool result = false;
     bool use_effects = true;
@@ -286,11 +286,11 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                     switch (type)
                     {
                     case 0:
-                        if (unit_index == -1)
+                        if (owner_unit_index == -1)
                             break;
                         {
                             s_equipment_definition *shield_definition = (s_equipment_definition *)tag_get(0, equipment->item.object.definition_index);
-                            ((unit_datum *)object_get_and_verify_type(unit_index, NONE))->object.shield_vitality =
+                            ((unit_datum *)object_get_and_verify_type(owner_unit_index, NONE))->object.shield_vitality =
                                 ((s_equipment_type_super_shield *)shield_definition->equipment_types[0].address)->shield_ceiling_multiplier;
                         }
                         result = true;
@@ -298,7 +298,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                     case 1:
                         break;
                     case 2:
-                        if (unit_index == -1)
+                        if (owner_unit_index == -1)
                             break;
                         {
                             s_equipment_definition *action_definition = (s_equipment_definition *)tag_get(0, equipment->item.object.definition_index);
@@ -313,7 +313,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                             request.equipment.network_throw_immediate = 0;
                             memcpy(&request.equipment.network_aiming_origin, zero_vector, sizeof(request.equipment.network_aiming_origin));
                             request.equipment.network_aiming_vector = *zero_vector;
-                            result = action_submit(unit_index, (const action_request *)&request);
+                            result = action_submit(owner_unit_index, (const action_request *)&request);
                             use_effects = (result == 0);
                         }
                         break;
@@ -325,9 +325,9 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                     {
                         s_equipment_definition *transition_definition = (s_equipment_definition *)tag_get(0, equipment->item.object.definition_index);
                         s_equipment_transition_data *transition = (s_equipment_transition_data *)transition_definition->equipment_types[6].address;
-                        if (unit_index == -1)
+                        if (owner_unit_index == -1)
                             break;
-                        long player_index = ((unit_datum *)object_get_and_verify_type(unit_index, NONE))->unit.player_index;
+                        long player_index = ((unit_datum *)object_get_and_verify_type(owner_unit_index, NONE))->unit.player_index;
                         if (player_index == -1)
                             break;
                         float transition_time = (transition->transition_time > 0.0f) ? transition->transition_time : equipment_default_transition_time;
@@ -364,11 +364,11 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
                             if (sound_index != -1)
                                 unspatialized_impulse_sound_new(sound_index, one);
                             long effect_index = definition->effect_index;
-                            if (effect_index != -1 && unit_index != -1)
+                            if (effect_index != -1 && owner_unit_index != -1)
                             {
                                 long effect_storage;
                                 c_tag_index *effect = new (&effect_storage) c_tag_index(effect_index);
-                                effect_new_from_object(*effect, 0, 0, unit_index, one, one, 0, 0, 1);
+                                effect_new_from_object(*effect, 0, 0, owner_unit_index, one, one, 0, 0, 1);
                             }
                             if (definition->max_charges != 0)
                                 equipment->charges_used = equipment->charges_used + 1;
@@ -384,7 +384,7 @@ extern "C" unsigned char equipment_activate(long equipment_index, long unit_inde
 }
 
 // @address 0xf5430 ?equipment_update@@YAXJJ@Z
-void equipment_update(long equipment_index, long unit_index)
+void equipment_update(long equipment_index, long owner_unit_index)
 {
     equipment_datum *equipment = (equipment_datum *)object_get_and_verify_type(equipment_index, NONE);
     if ((_rotl(equipment->item.object.damage_flags, 30) & 1) == 0)
@@ -419,13 +419,13 @@ void equipment_update(long equipment_index, long unit_index)
                         {
                             long tag_storage;
                             c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->activation_effect.index);
-                            effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 1);
+                            effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, 1);
                         }
                         if (elapsed + 1 == end_ticks && invincibility->ending_effect.index != -1)
                         {
                             long tag_storage;
                             c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->ending_effect.index);
-                            effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 1);
+                            effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, 1);
                         }
                         if (invincibility->ongoing_effect.index != -1)
                         {
@@ -433,14 +433,14 @@ void equipment_update(long equipment_index, long unit_index)
                             {
                                 long tag_storage;
                                 c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->ongoing_effect.index);
-                                equipment->looping_effect_index = effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 0);
+                                equipment->looping_effect_index = effect_new_from_object(*tag, 0, 0, owner_unit_index, 0.0f, 0.0f, 0, 0, 0);
                             }
                             else
                                 effect_ping(equipment->looping_effect_index, invincibility->ongoing_effect.index, 0.0f, 0.0f, false);
                         }
-                        if (elapsed >= 0 && elapsed <= duration_ticks && unit_index != -1)
+                        if (elapsed >= 0 && elapsed <= duration_ticks && owner_unit_index != -1)
                         {
-                            s_unit_datum *unit = (s_unit_datum *)object_get_and_verify_type(unit_index, NONE);
+                            s_unit_datum *unit = (s_unit_datum *)object_get_and_verify_type(owner_unit_index, NONE);
                             if (duration_ticks > 0)
                             {
                                 const float &recharge = 1.0f / (float)duration_ticks;
@@ -476,11 +476,11 @@ static __forceinline void havok_component_wake_all_bodies_in_phantoms(c_havok_co
 }
 
 // Note: accepted C bridge differs from other callers' response and argument types.
-static __forceinline void object_deplete_body(long object_index, const s_damage_owner *owner, unsigned char reporting_info)
+static __forceinline void object_deplete_body(long object_index, const s_damage_owner *depleter, unsigned char damage_reporting_info)
 {
     s_damage_response_data response;
     memset(&response, 0, sizeof(response));
-    object_deplete_body_internal(object_index, 0, owner, &response, true, reporting_info);
+    object_deplete_body_internal(object_index, 0, depleter, &response, true, damage_reporting_info);
 }
 
 static __forceinline s_equipment_datum *equipment_get(long equipment_index)
@@ -493,13 +493,13 @@ static __forceinline c_animation_manager *object_get_animation_manager(s_equipme
     return (c_animation_manager *)((char *)object + (short)object->item.object.animation.offset);
 }
 
-static __forceinline bool equipment_begin_animation_state(long equipment_index, long state, long flags, unsigned long playback_flags)
+static __forceinline bool equipment_begin_animation_state(long equipment_index, long state_name, long goal_flags, unsigned long playback_flags)
 {
     s_equipment_datum *equipment = equipment_get(equipment_index);
     bool result = false;
     if ((unsigned short)equipment->item.object.animation.offset != 0xffff)
         result = ((c_animation_manager *)((char *)equipment + (short)equipment->item.object.animation.offset))
-                     ->set_goal(226, 226, 226, state, flags, playback_flags);
+                     ->set_goal(226, 226, 226, state_name, goal_flags, playback_flags);
     return result;
 }
 
@@ -513,9 +513,9 @@ static __forceinline bool equipment_animation_state_is_idle(long state)
     return result;
 }
 
-static __forceinline const s_equipment_type_proximity_mine *equipment_get_proximity_mine_definition(long definition_index)
+static __forceinline const s_equipment_type_proximity_mine *equipment_get_proximity_mine_definition(long equipment_definition_index)
 {
-    return (const s_equipment_type_proximity_mine *)((s_equipment_definition *)tag_get(0, definition_index))->equipment_types[3].address;
+    return (const s_equipment_type_proximity_mine *)((s_equipment_definition *)tag_get(0, equipment_definition_index))->equipment_types[3].address;
 }
 
 static __forceinline const s_equipment_type_motion_tracker_noise *equipment_get_orbit_definition(long definition_index)
@@ -717,14 +717,14 @@ static void camera_owner_clear_flag(short *flags)
     *flags &= ~1;
 }
 // @address 0x37a7c0 terminal_start
-extern "C" void terminal_start(long object_index)
+extern "C" void terminal_start(long terminal_index)
 {
     // match: 0x37a7c0: dead locals pin the fmuls fr0/fr12 sequencing in the offset multiplies below.
     float pad_a = 0.0f, pad_b = 0.0f, pad_c = 0.0f, pad_d = 0.0f;
     float pad_e = 0.0f, pad_f = 0.0f, pad_g = 0.0f, pad_h = 0.0f;
     float pad_i = 0.0f, pad_j = 0.0f, pad_k = 0.0f, pad_l = 0.0f;
     float pad_m = 0.0f, pad_n = 0.0f, pad_o = 0.0f, pad_p = 0.0f;
-    _terminal_datum *object = camera_owner_get(object_index);
+    _terminal_datum *object = camera_owner_get(terminal_index);
     s_terminal_definition *definition = (s_terminal_definition *)tag_get(0, object->definition_index);
     director_script_camera(true);
     object->can_exit = false;
@@ -735,7 +735,7 @@ extern "C" void terminal_start(long object_index)
     float exposure = definition->exposure;
     render_animate_exposure_full(exposure_scale == 0.0f ? exposure : fx->m_exposure_stops, exposure, exposure_scale, 1.0f, equipment_default_transition_time);
     if (definition->activation_sound.index != -1)
-        scripted_sound_new_internal(definition->activation_sound.index, object_index, 1.0f, k_equipment_zero_gain, k_equipment_zero_gain, -1, NULL);
+        scripted_sound_new_internal(definition->activation_sound.index, terminal_index, 1.0f, k_equipment_zero_gain, k_equipment_zero_gain, -1, NULL);
 
     if (tls_game_globals()->options.game_mode == 1 && players_get_active_and_in_game_count(true) > 1 && object->reader_unit_index != -1)
     {
@@ -753,8 +753,8 @@ extern "C" void terminal_start(long object_index)
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    object_get_origin(object_index, &position);
-    object_get_orientation(object_index, &forward, &up);
+    object_get_origin(terminal_index, &position);
+    object_get_orientation(terminal_index, &forward, &up);
     real_vector3d offset;
     offset.i = g_terminal_camera_forward_offset * forward.i;
     offset.j = g_terminal_camera_forward_offset * forward.j;
@@ -772,7 +772,7 @@ extern "C" void terminal_start(long object_index)
     scripted_camera_set_internal(_scenario_camera_type_target_relative, &position, &facing, equipment_default_transition_time, -1, -1);
 
     camera_owner_clear_flag(&object->flags);
-    _terminal_datum *owner = camera_owner_get(object_index);
+    _terminal_datum *owner = camera_owner_get(terminal_index);
     owner->screen_state = 1;
     owner->screen_state_timer = 0;
     c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.m_show_all = false;

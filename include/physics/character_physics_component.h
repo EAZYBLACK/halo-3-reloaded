@@ -34,8 +34,8 @@ public:
     };
 
     void set_mode(e_mode new_mode);
-    void update(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input);
-    void move(s_character_physics_move_output_datum *output, const s_character_physics_move_input_datum *input);
+    void update(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input);
+    void move(s_character_physics_move_output_datum *physics_output, const s_character_physics_move_input_datum *physics_input);
     void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input);
 
     // March: physics\character_physics.cpp:53 (ASSERT m_object_index!=NONE after the stores)
@@ -69,8 +69,8 @@ public:
     __forceinline c_character_physics_mode_melee_datum *get_mode_melee() { return &m_melee; }
 
 private:
-    void update_animation(s_character_physics_update_output_datum *output,
-        const s_character_physics_update_input_datum *input);
+    void update_animation(s_character_physics_update_output_datum *physics_output,
+        const s_character_physics_update_input_datum *physics_input);
     // March: physics\character_physics.cpp:431 (counter = game_seconds_to_ticks_round(k_collision_damage_immunity_duration))
     void ping_collision_damage_immunity_counter();
 

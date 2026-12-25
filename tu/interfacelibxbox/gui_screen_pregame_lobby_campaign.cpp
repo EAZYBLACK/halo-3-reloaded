@@ -183,7 +183,7 @@ void c_gui_screen_pregame_lobby_campaign::update_status()
 }
 
 extern "C" {
-bool parse_xml_lobby_campaign_level(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_campaign_level(void *context, wchar_t *buffer, long buffer_length)
 {
     c_static_wchar_string<1024> string;
     e_campaign_id campaign_id;
@@ -195,11 +195,11 @@ bool parse_xml_lobby_campaign_level(void *context, wchar_t *output, long capacit
     {
         string.set(level.name);
     }
-    string.copy_to(output, capacity);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
-bool parse_xml_lobby_campaign_difficulty(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_campaign_difficulty(void *context, wchar_t *buffer, long buffer_length)
 {
     c_static_wchar_string<1024> string;
     c_static_wchar_string<1024> title;
@@ -212,11 +212,11 @@ bool parse_xml_lobby_campaign_difficulty(void *context, wchar_t *output, long ca
     {
         string.set(title.m_string);
     }
-    string.copy_to(output, capacity);
+    string.copy_to(buffer, buffer_length);
     return true;
 }
 
-bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long capacity)
+bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *buffer, long buffer_length)
 {
     e_map_id map_id;
     e_campaign_id campaign_id;
@@ -228,7 +228,7 @@ bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long cap
         short index = (short)network_life_cycle_session_get_campaign_insertion_point();
         if (levels_try_and_get_campaign_insertion(map_id, &list) && index >= 0 && index < list.insertion_point_count)
         {
-            ustrnzcpy(output, list.insertion_point_names[index], capacity);
+            ustrnzcpy(buffer, list.insertion_point_names[index], buffer_length);
             result = true;
         }
     }
@@ -237,13 +237,13 @@ bool parse_xml_lobby_campaign_insertion(void *context, wchar_t *output, long cap
 }
 
 bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
-    const c_controller_input_message *message, long list, c_gui_list_item_widget *chosen, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list == _pregame_lobby_campaign_string_lobby_list)
+    if (list_name == _pregame_lobby_campaign_string_lobby_list)
     {
         long action = -1;
-        if (data->get_string_id_value(chosen->get_element_handle(), _pregame_lobby_campaign_string_target, &action))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _pregame_lobby_campaign_string_target, &action))
         {
             switch (action)
             {
@@ -289,7 +289,7 @@ bool c_gui_screen_pregame_lobby_campaign::handle_list_item_chosen(
     }
     if (!handled)
     {
-        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list, chosen, data);
+        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     }
     return handled;
 }
@@ -332,10 +332,10 @@ static __forceinline bool gui_screen_pregame_lobby_campaign_content_ready(const 
 // match: 0x4dcb88: without it the intrinsic memcpy lowers late, reordering the r3/r5 call setup and swapping r27/r28 colors across update
 #pragma function(memcpy)
 // @address 0x4dcb88 ?update@c_gui_screen_pregame_lobby_campaign@@UAAXK@Z
-void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
+void c_gui_screen_pregame_lobby_campaign::update(unsigned long current_milliseconds)
 {
     e_controller_index controller = _controller_index_none;
-    c_gui_screen_pregame_lobby::update(milliseconds);
+    c_gui_screen_pregame_lobby::update(current_milliseconds);
     if (user_interface_squad_exists() && user_interface_get_session_game_mode() == _session_game_mode_pregame)
     {
         c_gui_bitmap_widget *difficulty =
@@ -353,7 +353,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
             }
         }
         if (m_last_player_count != -1 &&
-            (player_count != m_last_player_count || memcmp(&players, &m_players, sizeof(players)) != 0))
+            (player_count != m_last_player_count || memcmp(&players, &m_last_player_identifiers, sizeof(players)) != 0))
         {
             const long max_coop_players = saved_game_files_get_max_coop_players();
             if (player_count >= 1 && player_count <= max_coop_players &&
@@ -373,7 +373,7 @@ void c_gui_screen_pregame_lobby_campaign::update(unsigned long milliseconds)
             }
         }
         m_last_player_count = player_count;
-        memcpy(&m_players, &players, sizeof(m_players));
+        memcpy(&m_last_player_identifiers, &players, sizeof(m_last_player_identifiers));
     }
     bool loading = false;
     bool was_loading = m_progress_dialog_start_time_milliseconds != 0;

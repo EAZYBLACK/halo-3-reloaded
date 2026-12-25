@@ -38,7 +38,7 @@ public:
     }
 
     void handle_authority_control(const unit_control_data *control);
-    bool generate_control(long *unit_index, unit_control_data *control);
+    bool generate_control(long *control_unit_index, unit_control_data *control);
     bool build_motion_data(const unit_control_data *control, s_player_motion *motion) const;
 
     bool exists() const { return m_simulation_actor_index != -1; }

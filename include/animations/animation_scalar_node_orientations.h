@@ -6,8 +6,8 @@
 
 // match: keep scalar flags ABI; the canonical c_flags parameter emits extra code.
 struct flags256;
-extern "C" void internal_compute_node_orientations_new(long graph_index, c_animation_id animation_id, long node_count, float frame,
-    float weight, const flags256 *node_flags, real_orientation *orientations, unsigned long computation_flags, bool blend,
-    float blend_frame, float blend_weight);
+extern "C" void internal_compute_node_orientations_new(long graph_index, c_animation_id animation_id, long total_orientations, float frame_time,
+    float blend_weight, const flags256 *optional_node_mask, real_orientation *orientation_list, unsigned long computation_flags, bool dual_frame,
+    float dual_frame_time, float dual_blend_rate);
 
 #endif

@@ -16,20 +16,20 @@ union real_point3d;
 
 class c_object_renderer {
 public:
-  static void render_active_camo_object_context(const void *context, long active_camo_value);
+  static void render_active_camo_object_context(const void *user_data, long active_camo_value);
   static void submit_object_attachments(long, long);
   static long add_object_render_context(void);
-  static bool add_transparent_mesh_part(const s_render_geometry *render_geometry, const s_mesh *mesh, const s_part *part, long p3, long p4,
-      const s_object_render_context *context, long p6, real_point3d *point, bool p8, unsigned char p9, void (*p10)(const void *, long));
+  static bool add_transparent_mesh_part(const s_render_geometry *render_geometry, const s_mesh *mesh, const s_part *part, long region_index, long skinning_memory_designator,
+      const s_object_render_context *render_context, long mesh_part_index, real_point3d *origin, bool is_sky, unsigned char sort_layer, void (*render_callback)(const void *, long));
   static void pop_marker(void);
-  static void render_albedo(long p1);
+  static void render_albedo(long mesh_part_flags);
   static void render_unattached_widgets(e_entry_point entry_point);
-  static void render_object_contexts(e_entry_point entry_point, long p1);
+  static void render_object_contexts(e_entry_point entry_point, long mesh_part_mask);
   static void render_object_widgets(e_entry_point entry_point);
   static void render_lights(e_entry_point entry_point);
   static void render_shadows_generate(c_rasterizer::e_z_buffer_mode z_buffer_mode);
-  static void submit_visibility(long render);
-  static void setup_shared_state_for_mesh_part(s_context_mesh_part *part, bool allow_redundant_state_filtering);
+  static void submit_visibility(long submit_visibility_flags);
+  static void setup_shared_state_for_mesh_part(s_context_mesh_part *part, bool possible_redundant_skinning_mesh_constant_update);
   static void render_object_context_instances(
       s_context_mesh_part *part, e_entry_point entry_point, unsigned long *instance_mask, long stencil_index, long flags);
   static long add_context_mesh_part(s_object_render_context *render_context, s_render_object_info *info, unsigned long *subpart_bitvector,
@@ -54,7 +54,7 @@ public:
       bool possible_redundant_skinning_mesh_constant_update);
   static void render_transparent_object_mesh_part(const void *user_data, long user_context);
   static void render_shield_impact_mesh_part(const void *user_data, long user_context);
-  static void render_static_lighting(long p1);
+  static void render_static_lighting(long mesh_part_flags);
 };
 
 #endif // RENDER_OBJECT_RENDERER_H

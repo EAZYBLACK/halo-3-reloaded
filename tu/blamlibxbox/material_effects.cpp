@@ -68,12 +68,12 @@ static __forceinline bool material_effects_type_has_effects(long material_effect
 }
 
 s_material_effect_material *material_effect_find_material_internal(
-    const s_material_effect *effect, e_material_effect_search search, c_global_material_type material_type)
+    const s_material_effect *effect, e_material_effect_search search_type, c_global_material_type surface_material_type)
 {
-    bool search_first = (_material_effect_search_sounds == search);
+    bool search_first = (_material_effect_search_sounds == search_type);
     s_material_effect_material *result = NULL;
     long count = search_first ? effect->sounds.count : effect->effects.count;
-    c_global_material_type current_material_type = material_type;
+    c_global_material_type current_material_type = surface_material_type;
     while (!result && current_material_type.get_material(global_game_globals))
     {
         s_global_material_definition *global_material = current_material_type.get_material(global_game_globals);
@@ -95,12 +95,12 @@ s_material_effect_material *material_effect_find_material_internal(
     return result;
 }
 
-long material_effect_resolve_effect_type(long material_effects_index, e_material_effect_search search, long effect_type)
+long material_effect_resolve_effect_type(long effects_definition_index, e_material_effect_search search_type, long effect_type)
 {
     long result = NONE;
     for (long type = effect_type; type != NONE; type = material_effects_fallback_effect_type(type))
     {
-        if (material_effects_type_has_effects(material_effects_index, search, type))
+        if (material_effects_type_has_effects(effects_definition_index, search_type, type))
         {
             result = type;
             break;
@@ -110,29 +110,29 @@ long material_effect_resolve_effect_type(long material_effects_index, e_material
 }
 
 s_material_effect_material *material_effect_find_material(
-    long material_effects_index, e_effect_type effect_type, e_material_effect_search search, c_global_material_type material_type)
+    long effects_definition_index, e_effect_type generic_effect_type, e_material_effect_search search_type, c_global_material_type surface_material_type)
 {
- s_material_effects_definition *definition=TAG_GET('foot', s_material_effects_definition, material_effects_index);
- long resolved_effect_type=material_effect_resolve_effect_type(material_effects_index,search,effect_type);
+ s_material_effects_definition *definition=TAG_GET('foot', s_material_effects_definition, effects_definition_index);
+ long resolved_effect_type=material_effect_resolve_effect_type(effects_definition_index,search_type,generic_effect_type);
  s_material_effect_material *result=NULL;
  if(resolved_effect_type!=NONE) {
   s_material_effect *effect=TAG_BLOCK_GET_ELEMENT(&definition->effects,resolved_effect_type,s_material_effect);
-  result=material_effect_find_material_internal(effect,search,material_type);
+  result=material_effect_find_material_internal(effect,search_type,surface_material_type);
  }
  return result;
 }
 
 // @address 0x26f978 ?global_material_material_effect_find_material_recursive@@YAPAUs_material_effect_material@@Vc_global_material_type@@W4e_effect_type@@W4e_material_effect_search@@0@Z
-s_material_effect_material *global_material_material_effect_find_material_recursive(c_global_material_type material_type,
-    e_effect_type effect_type, e_material_effect_search search, c_global_material_type target_material_type)
+s_material_effect_material *global_material_material_effect_find_material_recursive(c_global_material_type object_material_type,
+    e_effect_type effect_type, e_material_effect_search search_type, c_global_material_type surface_material_type)
 {
-    c_global_material_type current_material_type = material_type;
+    c_global_material_type current_material_type = object_material_type;
     s_material_effect_material *result = NULL;
     while (!result && current_material_type.get_material(global_game_globals))
     {
         s_global_material_definition *material = current_material_type.get_material(global_game_globals);
         if (material->material_effects.index != NONE)
-            result = material_effect_find_material(material->material_effects.index, effect_type, search, target_material_type);
+            result = material_effect_find_material(material->material_effects.index, effect_type, search_type, surface_material_type);
         current_material_type = material->parent_type;
     }
     return result;
@@ -198,9 +198,9 @@ static void probe_mfx_trace(bool skip, const real_point3d *point, long foot, c_g
 }
 
 // @address 0x106398 ?material_effect_find_effects@@YAX_NPBTreal_point3d@@JVc_global_material_type@@20W4e_effect_type@@W4e_sweetener_size@@PAJ@Z
-void material_effect_find_effects(bool skip_proximity_check, const real_point3d *point, long material_effects_index,
-    c_global_material_type material_type, c_global_material_type target_material_type, bool underwater, e_effect_type effect_type,
-    e_sweetener_size sweetener_size, long *out_values)
+void material_effect_find_effects(bool suppress_visibility_check, const real_point3d *point, long material_effects_definition_index,
+    c_global_material_type object_material_type, c_global_material_type surface_material_type, bool calculate_underwater_material_proxy, e_effect_type effect_type,
+    e_sweetener_size sweetener_size, long *out_result)
 {
     e_effect_type resolved_effect_type;
     if (effect_type == _effect_type_grinding)
@@ -208,8 +208,8 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
     else
         resolved_effect_type = effect_type;
     for (long i = 0; i < 7; i++)
-        out_values[i] = NONE;
-    if (!skip_proximity_check)
+        out_result[i] = NONE;
+    if (!suppress_visibility_check)
     {
         float radius = 10.0f;
         switch (effect_type)
@@ -252,20 +252,20 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
     }
     s_material_effect_material *sound_material = NULL;
     s_material_effect_material *effect_material = NULL;
-    if (underwater)
-        target_material_type = global_material_resolve_underwater_material_proxy(target_material_type, point);
-    s_global_material_definition *material_definition = target_material_type.get_material(global_game_globals);
-    if (material_effects_index != NONE)
+    if (calculate_underwater_material_proxy)
+        surface_material_type = global_material_resolve_underwater_material_proxy(surface_material_type, point);
+    s_global_material_definition *material_definition = surface_material_type.get_material(global_game_globals);
+    if (material_effects_definition_index != NONE)
     {
-        sound_material = material_effect_find_material(material_effects_index, resolved_effect_type, _material_effect_search_sounds, target_material_type);
-        effect_material = material_effect_find_material(material_effects_index, effect_type, _material_effect_search_effects, target_material_type);
+        sound_material = material_effect_find_material(material_effects_definition_index, resolved_effect_type, _material_effect_search_sounds, surface_material_type);
+        effect_material = material_effect_find_material(material_effects_definition_index, effect_type, _material_effect_search_effects, surface_material_type);
     }
     if (!sound_material)
         sound_material = global_material_material_effect_find_material_recursive(
-            material_type, resolved_effect_type, _material_effect_search_sounds, target_material_type);
+            object_material_type, resolved_effect_type, _material_effect_search_sounds, surface_material_type);
     if (!effect_material)
         effect_material = global_material_material_effect_find_material_recursive(
-            material_type, effect_type, _material_effect_search_effects, target_material_type);
+            object_material_type, effect_type, _material_effect_search_effects, surface_material_type);
     if (sound_material)
     {
         if (sound_material->sweetener_mode == _material_effect_sweetener_mode_enabled && sweetener_size != NONE)
@@ -276,17 +276,17 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
                 {
                 case _effect_type_grinding:
                 case _effect_type_rolling:
-                    out_values[1] = material_definition->rolling_sound.index;
+                    out_result[1] = material_definition->rolling_sound.index;
                     break;
                 }
             }
             else
-                out_values[1] = material_definition->effect_sounds[sweetener_size].index;
+                out_result[1] = material_definition->effect_sounds[sweetener_size].index;
         }
         long sound_index = sound_material->tag.index;
         long secondary_sound_index = sound_material->secondary_tag.index;
-        out_values[2] = secondary_sound_index;
-        out_values[0] = sound_index;
+        out_result[2] = secondary_sound_index;
+        out_result[0] = sound_index;
     }
     if (effect_material)
     {
@@ -297,23 +297,23 @@ void material_effect_find_effects(bool skip_proximity_check, const real_point3d 
                 switch (effect_type)
                 {
                 case _effect_type_grinding:
-                    out_values[4] = material_definition->grinding_effect.index;
+                    out_result[4] = material_definition->grinding_effect.index;
                     break;
                 case _effect_type_rolling:
-                    out_values[4] = material_definition->rolling_effect.index;
+                    out_result[4] = material_definition->rolling_effect.index;
                     break;
                 }
             }
             else
-                out_values[4] = material_definition->sweetener_effect[sweetener_size].index;
+                out_result[4] = material_definition->sweetener_effect[sweetener_size].index;
         }
         long effect_index = effect_material->tag.index;
         long secondary_effect_index = effect_material->secondary_tag.index;
-        out_values[5] = secondary_effect_index;
-        out_values[3] = effect_index;
+        out_result[5] = secondary_effect_index;
+        out_result[3] = effect_index;
     }
     if (material_definition && sweetener_size != NONE)
-        out_values[6] = material_definition->water_ripple[sweetener_size].index;
-    probe_mfx_trace(skip_proximity_check, point, material_effects_index, material_type, target_material_type, underwater,
-        (long)effect_type, (long)sweetener_size, out_values, sound_material, effect_material);
+        out_result[6] = material_definition->water_ripple[sweetener_size].index;
+    probe_mfx_trace(suppress_visibility_check, point, material_effects_definition_index, object_material_type, surface_material_type, calculate_underwater_material_proxy,
+        (long)effect_type, (long)sweetener_size, out_result, sound_material, effect_material);
 }

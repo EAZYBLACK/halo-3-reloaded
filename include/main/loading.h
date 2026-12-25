@@ -4,10 +4,10 @@
 // Functions defined in tu/blamlibxbox/loading.cpp that other units call.
 
 extern "C" void loading_get_campaign_map(int *campaign_id, int *map_id);
-extern "C" long main_load_map_with_insertion_point(short progress,const char *path,long type);
-extern "C" long main_load_map_status_with_insertion_point(short map_index, const char *path);
-extern "C" char *get_next_scenario_path(char *path,long path_size);
-extern "C" void loading_basic_progress_update_size(unsigned int units);
+extern "C" long main_load_map_with_insertion_point(short campaign_insertion_point_index,const char *map_name,long map_load_type);
+extern "C" long main_load_map_status_with_insertion_point(short campaign_insertion_point_index, const char *map_name);
+extern "C" char *get_next_scenario_path(char *path,long maximum_characters);
+extern "C" void loading_basic_progress_update_size(unsigned int bytes_remaining);
 
 enum e_cache_file_load_action
 {
@@ -31,7 +31,7 @@ struct s_main_loading_action
     bool kill_intro_and_campaign;
 };
 
-extern "C" bool main_loading_get_action(s_main_loading_action *action);
+extern "C" bool main_loading_get_action(s_main_loading_action *out_action);
 
 struct loading_map_path_cache
 {

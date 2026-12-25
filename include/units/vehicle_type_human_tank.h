@@ -29,13 +29,13 @@ class c_vehicle_type_human_tank
     friend class c_vehicle_type_component;
 public:
     __forceinline c_vehicle_stop_counter *get_stop_counter() { return &m_stop_counter; }
-    __forceinline bool kills_riders_at_terminal_velocity(long object_index);
-    __forceinline bool should_override_deactivation(long object_index);
-    __forceinline void adjust_gravity(long vehicle_index, real_vector3d *gravity);
+    __forceinline bool kills_riders_at_terminal_velocity(long vehicle_index);
+    __forceinline bool should_override_deactivation(long vehicle_index);
+    __forceinline void adjust_gravity(long vehicle_index, real_vector3d *gravity_acceleration);
 
     void update_control(long vehicle_index);
     void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
-    bool compute_function_value(long vehicle_index, long function_name, float *value, bool *active);
+    bool compute_function_value(long vehicle_index, long function_name, float *magnitude, bool *force_active);
 
 private:
     void compute_tread_speeds(long vehicle_index, float *left_tread_speed, float *right_tread_speed);

@@ -187,14 +187,14 @@ static __forceinline c_content_catalogue *saved_film_content_catalogue_get(e_con
 
 // @address 0x4f7478 ?handle_list_item_chosen@c_saved_film_control_pad@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_saved_film_control_pad::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_id, c_gui_list_item_widget *list_item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_id == 0x1055f)
+    if (list_name == 0x1055f)
     {
         long selected[4];
         selected[0] = -1;
-        if (data->get_string_id_value(list_item->get_element_handle(), 0x10010, selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), 0x10010, selected))
         {
             handled = true;
             switch (selected[0])
@@ -302,13 +302,13 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
 }
 
 // @address 0x4f7900 ?handle_dialog_result@c_saved_film_control_pad@@UAA_NPBVc_dialog_result_message@@@Z
-bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_message *message)
+bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_message *dialog_result_message)
 {
     bool handled = false;
-    switch (message->m_dialog_name)
+    switch (dialog_result_message->m_dialog_name)
     {
     case _film_control_exit_dialog:
-        if (message->m_dialog_result == _gui_dialog_choice_first)
+        if (dialog_result_message->m_dialog_result == _gui_dialog_choice_first)
         {
             if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task != _screenshots_uploader_task_none)
             {
@@ -316,7 +316,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
                 if (memory)
                 {
                     long name = m_name;
-                    e_controller_index controller = message->m_controller;
+                    e_controller_index controller = dialog_result_message->m_controller;
                     c_load_dialog_screen_message *dialog = new (memory) c_load_dialog_screen_message(controller,
                         get_render_window(), m_name, _film_control_upload_exit_dialog, name);
                     if (dialog)
@@ -329,7 +329,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
         handled = true;
         break;
     case _film_control_upload_exit_dialog:
-        if (message->m_dialog_result == _gui_dialog_choice_first)
+        if (dialog_result_message->m_dialog_result == _gui_dialog_choice_first)
         {
             screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
             saved_film_manager_request_end_film();
@@ -338,7 +338,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
         break;
     }
     if (!handled)
-        handled = saved_film_control_pad_handle_storage_result(message);
+        handled = saved_film_control_pad_handle_storage_result(dialog_result_message);
     return handled;
 }
 

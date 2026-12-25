@@ -3,8 +3,8 @@
 
 // Functions defined in tu/blamlibxbox/periodic_functions.cpp that other units call.
 
-float transition_function_evaluate(short function_type, float t);
-float periodic_function_evaluate(short function, float time);
+float transition_function_evaluate(short function_type, float value);
+float periodic_function_evaluate(short function_type, float time);
 
 extern "C" {
 extern unsigned char transition_function_tables[][1024];

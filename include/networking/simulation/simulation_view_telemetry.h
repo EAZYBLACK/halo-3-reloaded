@@ -37,7 +37,7 @@ class c_simulation_view_telemetry_provider
 {
 public:
     const void *get_telemetry_for_for_view();
-    void calculate_control_relevance(long control_index, const void *telemetry, float *relevance, long *transmission_period);
+    void calculate_control_relevance(long control_index, const void *telemetry_data, float *relevance, long *transmission_period);
     bool entity_is_active(long entity_index) const;
 
     c_simulation_view *m_view;

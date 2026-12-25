@@ -33,10 +33,10 @@ extern "C" {
 char transport_secure_identifier_string[32];
 }
 
-inline void transport_address_ipv4_build(transport_address *address, unsigned long ip, unsigned short port)
+inline void transport_address_ipv4_build(transport_address *address, unsigned long ipv4_address, unsigned short port)
 {
     address->address_length = 4;
-    address->address.ipv4_address = ip;
+    address->address.ipv4_address = ipv4_address;
     address->port = port;
 }
 
@@ -84,21 +84,21 @@ void transport_security_initialize(void)
 }
 
 // 0x3a0d50
-bool transport_secure_key_create(s_transport_session_description *description, e_transport_platform platform)
+bool transport_secure_key_create(s_transport_session_description *secure_host_description, e_transport_platform secure_key_platform)
 {
     bool created = false;
-    if (transport_secure_address_get(&description->secure_address))
+    if (transport_secure_address_get(&secure_host_description->secure_address))
     {
-        if (platform == _transport_platform_xenon)
+        if (secure_key_platform == _transport_platform_xenon)
         {
-            int error = XNetCreateKey(&description->secure_identifier, &description->secure_key);
+            int error = XNetCreateKey(&secure_host_description->secure_identifier, &secure_host_description->secure_key);
             if (error == 0)
                 created = true;
         }
         else
         {
-            memset(&description->secure_identifier, 0, sizeof(description->secure_identifier));
-            memset(&description->secure_key, 0, sizeof(description->secure_key));
+            memset(&secure_host_description->secure_identifier, 0, sizeof(secure_host_description->secure_identifier));
+            memset(&secure_host_description->secure_key, 0, sizeof(secure_host_description->secure_key));
             created = true;
         }
     }
@@ -110,34 +110,34 @@ void transport_secure_address_reset_for_new_networking_mode(void *)
     g_transport_security_globals.local_address_valid = false;
 }
 
-bool transport_secure_address_get(s_transport_secure_address *address)
+bool transport_secure_address_get(s_transport_secure_address *secure_address)
 {
-    if (address != 0)
+    if (secure_address != 0)
     {
-        memcpy(address, &g_transport_security_globals.secure_address, sizeof(s_transport_secure_address));
+        memcpy(secure_address, &g_transport_security_globals.secure_address, sizeof(s_transport_secure_address));
     }
     return g_transport_security_globals.local_address_valid;
 }
 
-bool transport_secure_address_decode(const s_transport_session_description *description, const s_transport_secure_address *secure_address,
-    unsigned short port, transport_address *address)
+bool transport_secure_address_decode(const s_transport_session_description *secure_host_description, const s_transport_secure_address *secure_address,
+    unsigned short port, transport_address *usable_address)
 {
     in_addr ina;
     bool decoded = false;
-    if (XNetXnAddrToInAddr((const XNADDR *)secure_address, &description->secure_identifier, &ina) == 0)
+    if (XNetXnAddrToInAddr((const XNADDR *)secure_address, &secure_host_description->secure_identifier, &ina) == 0)
     {
         decoded = true;
     }
     if (decoded)
     {
-        transport_address_ipv4_build(address, ina.s_addr, port);
-        return transport_address_valid(address);
+        transport_address_ipv4_build(usable_address, ina.s_addr, port);
+        return transport_address_valid(usable_address);
     }
     return decoded;
 }
 
 // 0x3a0f68
-bool transport_secure_identifier_retrieve(const transport_address *usable_address, e_transport_platform platform,
+bool transport_secure_identifier_retrieve(const transport_address *usable_address, e_transport_platform address_platform,
     s_transport_secure_identifier *secure_identifier, s_transport_secure_address *secure_address)
 {
     bool retrieved = false;
@@ -335,13 +335,13 @@ bool transport_address_get_insecure_xbox_address(const transport_address *insecu
 }
 
 // 0x3a82e8
-extern "C" void get_system_ip_addresses(c_static_string<16> *insecure_address, c_static_string<128> *secure_address)
+extern "C" void get_system_ip_addresses(c_static_string<16> *insecure_address_string, c_static_string<128> *secure_address)
 {
     s_transport_secure_address local_secure_address;
     local_secure_address.ina[0] = 0;
     memset(local_secure_address.ina + 1, 0, sizeof(s_transport_secure_address) - 1);
 
-    insecure_address->set("0.0.0.0");
+    insecure_address_string->set("0.0.0.0");
     secure_address->set("0.0.0.0");
 
     if (transport_secure_address_get(&local_secure_address))
@@ -355,7 +355,7 @@ extern "C" void get_system_ip_addresses(c_static_string<16> *insecure_address, c
 
             transport_secure_address_to_string(&local_secure_address, secure_address_string, sizeof(secure_address_string), true, true);
             secure_address->set(secure_address_string);
-            insecure_address->print("%hd.%hd.%hd.%hd",
+            insecure_address_string->print("%hd.%hd.%hd.%hd",
                 address.address.ipv4_address >> 24,
                 (address.address.ipv4_address >> 16) & 0xff,
                 (address.address.ipv4_address >> 8) & 0xff,

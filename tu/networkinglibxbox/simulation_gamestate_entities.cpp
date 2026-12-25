@@ -53,9 +53,9 @@ static __forceinline s_simulation_gamestate_entity *simulation_gamestate_entity_
         (index & 0xffff) * sizeof(s_simulation_gamestate_entity));
 }
 
-void __tls_set_g_breakable_surface_set_broken_event_allocator(void *object)
+void __tls_set_g_breakable_surface_set_broken_event_allocator(void *new_address)
 {
-    data_set_new_base_address(&g_breakable_surface_event_data, (s_data_array *)object);
+    data_set_new_base_address(&g_breakable_surface_event_data, (s_data_array *)new_address);
 }
 
 static __forceinline long restricted_region_add_simulation_gamestate_entity_member(const char *name, const char *type,
@@ -101,15 +101,15 @@ void t_restricted_allocation_manager<3,
 }
 
 // @address 0x3c5398 ?__tls_set_g_simulation_gamestate_entity_data_allocator@@YAXPAX@Z
-void __tls_set_g_simulation_gamestate_entity_data_allocator(void *object)
+void __tls_set_g_simulation_gamestate_entity_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&tls_simulation_gamestate_entity_data_slot(), (s_data_array *)object);
+    data_set_new_base_address(&tls_simulation_gamestate_entity_data_slot(), (s_data_array *)new_address);
 }
 
-void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestate_clear_data *clear_data)
+void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestate_clear_data *gamestate_clear_data_out)
 {
     c_data_iterator<s_simulation_gamestate_entity> iterator;
-    memset(clear_data, 0, sizeof(*clear_data));
+    memset(gamestate_clear_data_out, 0, sizeof(*gamestate_clear_data_out));
     iterator.begin(tls_simulation_gamestate_entity_data());
     while (iterator.next())
     {
@@ -117,7 +117,7 @@ void simulation_gamestate_entities_build_clear_flags(s_simulation_queue_gamestat
         if (datum->marked_for_deletion == 0)
         {
             short absolute_index = iterator.get_absolute_index();
-            clear_data->simulation_gamestate_entities_to_clear[absolute_index >> 5] |= 1UL << (absolute_index & 31);
+            gamestate_clear_data_out->simulation_gamestate_entities_to_clear[absolute_index >> 5] |= 1UL << (absolute_index & 31);
             datum->marked_for_deletion = 1;
         }
     }
@@ -143,17 +143,17 @@ long simulation_gamestate_entity_create(void)
     return index;
 }
 
-long simulation_gamestate_entity_get_object_index(long entity_index)
+long simulation_gamestate_entity_get_object_index(long gamestate_index)
 {
     long object_index = -1;
     s_simulation_gamestate_entity *datum = 0;
     s_data_array *data = tls_simulation_gamestate_entity_data();
-    if (entity_index != -1) {
-        int absolute_index = entity_index & 0xffff;
+    if (gamestate_index != -1) {
+        int absolute_index = gamestate_index & 0xffff;
         if (absolute_index < data->first_unallocated) {
             short *entry = (short *)(data->data + data->size * absolute_index);
             int identifier = *entry;
-            if (identifier != 0 && identifier == (entity_index >> 16))
+            if (identifier != 0 && identifier == (gamestate_index >> 16))
                 datum = (s_simulation_gamestate_entity *)entry;
         }
     }
@@ -162,12 +162,12 @@ long simulation_gamestate_entity_get_object_index(long entity_index)
     return object_index;
 }
 
-long simulation_gamestate_entity_get_object_index_type_safe(long handle, unsigned long type_mask)
+long simulation_gamestate_entity_get_object_index_type_safe(long gamestate_index, unsigned long object_type_mask)
 {
     long result = -1;
-    if (handle != -1) {
-        long object_index = simulation_gamestate_entity_get_object_index(handle);
-        if (object_index != -1 && ((1 << object_header_get(object_index)->object_type) & type_mask))
+    if (gamestate_index != -1) {
+        long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
+        if (object_index != -1 && ((1 << object_header_get(object_index)->object_type) & object_type_mask))
             result = object_index;
     }
     return result;
@@ -197,10 +197,10 @@ void t_restricted_allocation_manager<1,
 
 
 
-bool c_simulation_object_refresh_event_definition::apply_game_event(long reference_count, const long *references,
+bool c_simulation_object_refresh_event_definition::apply_game_event(long reference_gamestate_count, const long *gamestate_indices,
     long payload_size, const void *payload)
 {
-    long handle = references[0];
+    long handle = gamestate_indices[0];
     bool result = false;
     if (handle != -1) {
         s_data_array *data = tls_simulation_gamestate_entity_data();
@@ -240,15 +240,15 @@ bool c_simulation_map_variant_entity_definition::delete_game_entity(long gamesta
 }
 
 bool c_simulation_map_variant_entity_definition::build_updated_state_data(const s_simulation_entity *entity,
-    unsigned long *update_mask, long size, void *state)
+    unsigned long *update_mask, long update_state_data_size, void *update_state_data)
 {
     long object_index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
-    return map_variant_build_simulation_update(&tls_game_engine_globals()->runtime_map_variant, object_index, update_mask, size,
-        static_cast<s_map_variant_object_simulation_state *>(state));
+    return map_variant_build_simulation_update(&tls_game_engine_globals()->runtime_map_variant, object_index, update_mask, update_state_data_size,
+        static_cast<s_map_variant_object_simulation_state *>(update_state_data));
 }
 
 bool c_simulation_map_variant_entity_definition::update_game_entity(long gamestate_index, unsigned long update_mask,
-    long state_size, const void *state_data)
+    long update_state_data_size, const void *update_state_data)
 {
     bool result = false;
     long object_index = simulation_gamestate_entity_get_object_index(gamestate_index);
@@ -256,8 +256,8 @@ bool c_simulation_map_variant_entity_definition::update_game_entity(long gamesta
     {
         // match: 0x444740: taking the map address directly gives this r30 and shifts the three saved decode arguments down one register.
         c_map_variant *const &map_variant = &tls_game_engine_globals()->runtime_map_variant;
-        result = map_variant_apply_simulation_update(map_variant, object_index, update_mask, state_size,
-            static_cast<const s_map_variant_object_simulation_decode_state *>(state_data));
+        result = map_variant_apply_simulation_update(map_variant, object_index, update_mask, update_state_data_size,
+            static_cast<const s_map_variant_object_simulation_decode_state *>(update_state_data));
     }
     return result;
 }

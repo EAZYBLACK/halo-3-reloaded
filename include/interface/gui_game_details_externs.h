@@ -7,8 +7,8 @@ template<long k_maximum_count> class c_static_wchar_string;
 struct s_data_array;
 struct s_level_datum;
 
-extern "C" unsigned char user_interface_get_timespan_string(long timespan, long format, long relative, c_static_wchar_string<1024> *string);
-extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_level_datum *result);
+extern "C" unsigned char user_interface_get_timespan_string(long length_in_seconds, long format, long show_unused_components, c_static_wchar_string<1024> *text);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data_array, int map_id, s_level_datum *level);
 extern "C" long network_squad_session_get_countdown_delayed_culprit(void);
 
 

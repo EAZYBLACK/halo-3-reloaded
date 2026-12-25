@@ -33,9 +33,9 @@ public:
     __forceinline void set(long bit, bool enable) { if (enable) storage |= 1 << bit; else storage &= ~(1 << bit); }
 };
 
-static __forceinline c_motor_program_definition *debug_motor_program_definition_get(e_motor_program program)
+static __forceinline c_motor_program_definition *debug_motor_program_definition_get(e_motor_program program_type)
 {
-    return g_program_definition[program];
+    return g_program_definition[program_type];
 }
 
 static __forceinline c_motor_program_definition *motor_system_program_definition_get(long object_index)
@@ -51,26 +51,26 @@ bool c_motor_task::program_default()
 }
 
 // 0xdd8d8
-void motor_system_interrupted(long object_index, c_motor_task *task, bool reset_channel)
+void motor_system_interrupted(long mover_index, c_motor_task *task, bool clear_animation_channel)
 {
     if (!task->interrupted) {
         c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
         s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
         task->interrupted = true;
         if (task_definition && task_definition->interrupted)
-            task_definition->interrupted(object_index, task);
+            task_definition->interrupted(mover_index, task);
         if (task->action != _action_none) {
             const s_action_definition *action_definition = action_get_definition(task->action);
             if (action_definition->interrupt)
-                action_definition->interrupt(object_index, task->action);
+                action_definition->interrupt(mover_index, task->action);
         }
-        if (reset_channel) {
-            c_animation_channel *channel = motor_animation_task_get_channel(object_index, task);
+        if (clear_animation_channel) {
+            c_animation_channel *channel = motor_animation_task_get_channel(mover_index, task);
             channel->reset();
         }
         task->clear();
-    } else if (reset_channel) {
-        c_animation_channel *channel = motor_animation_task_get_channel(object_index, task);
+    } else if (clear_animation_channel) {
+        c_animation_channel *channel = motor_animation_task_get_channel(mover_index, task);
         channel->reset();
     }
 }
@@ -99,13 +99,13 @@ static __forceinline bool motor_system_task_program_default(c_motor_task *task)
 }
 
 // 0xecf88
-bool motor_system_finished(long object_index, c_motor_task *task, c_animation_channel *channel)
+bool motor_system_finished(long mover_index, c_motor_task *task, c_animation_channel *channel)
 {
     c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
     s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
     bool finished = !motor_system_task_program_default(task);
     if (task_definition && task_definition->finished)
-        finished = task_definition->finished(object_index, task);
+        finished = task_definition->finished(mover_index, task);
     if (finished) {
         if (channel && channel->valid())
             channel->set_playback_complete();
@@ -114,42 +114,42 @@ bool motor_system_finished(long object_index, c_motor_task *task, c_animation_ch
         if (action != _action_none) {
             const s_action_definition *action_definition = action_get_definition(action);
             if (action_definition->finished)
-                action_definition->finished(object_index, action);
+                action_definition->finished(mover_index, action);
         }
     }
     return finished;
 }
 
 // 0x122a88
-void motor_system_animation_event(long object_index, c_motor_task *task, long event)
+void motor_system_animation_event(long mover_index, c_motor_task *task, long event_flags)
 {
     if (task && task->valid()) {
         c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
         s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
         if (task_definition && task_definition->motor_event)
-            task_definition->motor_event(object_index, task, _motor_event_animation_event);
+            task_definition->motor_event(mover_index, task, _motor_event_animation_event);
         if (task->action != _action_none) {
             const s_action_definition *action_definition = action_get_definition(task->action);
             if (action_definition->action_event)
-                action_definition->action_event(object_index, task->action, event);
+                action_definition->action_event(mover_index, task->action, event_flags);
         }
     }
 }
 
 // 0x33e6a0
-bool motor_task_update(long object_index)
+bool motor_task_update(long mover_index)
 {
     bool result = false;
     for (short index = 0; index < 4; index++) {
-        mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
+        mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, NONE);
         c_motor_task *task = (c_motor_task *)((char *)object + object->motor_tasks.offset) + index;
         if (task && task->valid()) {
             c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
             s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
             result |= task->task != 0;
             if (task_definition && task_definition->update) {
-                if (!task_definition->update(object_index, task))
-                    motor_system_finished(object_index, task, motor_animation_task_get_channel(object_index, task));
+                if (!task_definition->update(mover_index, task))
+                    motor_system_finished(mover_index, task, motor_animation_task_get_channel(mover_index, task));
             }
         }
     }
@@ -184,21 +184,21 @@ bool motor_system_object_post_update(long object_index)
 }
 
 // 0x33e548
-bool motor_system_update(long object_index)
+bool motor_system_update(long mover_index)
 {
     bool result = false;
-    mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
+    mover_datum *object = (mover_datum *)object_get_and_verify_type(mover_index, NONE);
     short program_offset = object->motor_state.offset;
     long program = *(long *)((char *)object + program_offset);
     if (program != -1 && g_program_definition[program]) {
-        bool interrupted = motor_task_update(object_index);
-        bool updated = action_update(object_index);
+        bool interrupted = motor_task_update(mover_index);
+        bool updated = action_update(mover_index);
         program = *(long *)((char *)object + program_offset);
         bool changed = updated | interrupted;
         c_motor_program_definition *definition = program != -1 ? g_program_definition[program] : 0;
-        bool handled = definition->update(object_index, 0);
+        bool handled = definition->update(mover_index, 0);
         bool combined = handled | changed;
-        bool posted = motor_system_object_post_update(object_index);
+        bool posted = motor_system_object_post_update(mover_index);
         result = posted | combined;
     }
     return result;

@@ -112,7 +112,7 @@ long c_simulation_sandbox_engine_globals_definition::update_minimum_required_bit
 
 // @address 0x43dc88 ?write_update_description_to_string@c_simulation_sandbox_engine_globals_definition@@UAAXPBUs_simulation_entity@@PBUs_entity_update_data@@JPAD@Z
 void c_simulation_sandbox_engine_globals_definition::write_update_description_to_string(
-    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer)
+    const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_length, char *buffer)
 {
   int period;
   float relevance;
@@ -123,7 +123,7 @@ void c_simulation_sandbox_engine_globals_definition::write_update_description_to
   global_update_write_description_to_string(update_data, sizeof(name), name);
   simulation_calculate_entity_update_priority(entity,
       update_data, &relevance, (long *)&period);
-  csnzprintf(buffer, buffer_size, "sandbox update: %s relevance=%5.3f: period=%d", name, relevance, period);
+  csnzprintf(buffer, buffer_length, "sandbox update: %s relevance=%5.3f: period=%d", name, relevance, period);
 }
 
 
@@ -135,24 +135,24 @@ struct s_game_engine_state_data;
 
 // @address 0x43df08 ?entity_update_decode@c_simulation_sandbox_engine_globals_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
 bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
-    bool initial, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *stream, bool flag)
+    bool initial_update, unsigned long *update_mask, long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
 {
     s_sandbox_engine_state_data *state = (s_sandbox_engine_state_data *)state_data;
     unsigned long decoded_mask = 0;
-    bool success = c_simulation_game_engine_globals_definition::global_update_decode(&decoded_mask, (s_game_engine_state_data *)state, stream);
+    bool success = c_simulation_game_engine_globals_definition::global_update_decode(&decoded_mask, (s_game_engine_state_data *)state, packet);
     unsigned long mask;
     if (success) {
-        if (stream->read_bool("player-roles-exist")) {
-            state->player_role_bit_array = (unsigned short)stream->read_integer("player-roles", 16);
+        if (packet->read_bool("player-roles-exist")) {
+            state->player_role_bit_array = (unsigned short)packet->read_integer("player-roles", 16);
             mask = decoded_mask | 64;
         } else {
             mask = decoded_mask;
         }
-        if (stream->read_bool("edited-object-ids-exist")) {
+        if (packet->read_bool("edited-object-ids-exist")) {
             short i = 0;
             do {
-                if (stream->read_bool("edited-object-exists")) {
-                    state->edited_object_ids[i] = stream->read_integer("edited-object-id", 10);
+                if (packet->read_bool("edited-object-exists")) {
+                    state->edited_object_ids[i] = packet->read_integer("edited-object-id", 10);
                 } else {
                     state->edited_object_ids[i] = -1;
                 }
@@ -160,16 +160,16 @@ bool c_simulation_sandbox_engine_globals_definition::entity_update_decode(
             } while (i < 16);
             mask |= 128;
         }
-        if (stream->read_bool("total-budget-exists")) {
-            state->currently_spent_budget = (unsigned short)stream->read_integer("currently-spent-budget", 16);
+        if (packet->read_bool("total-budget-exists")) {
+            state->currently_spent_budget = (unsigned short)packet->read_integer("currently-spent-budget", 16);
             mask |= 256;
         }
-        if (stream->read_bool("variant-object-count-exists")) {
-            state->number_of_variant_objects = stream->read_integer("variant-object-count", 32);
+        if (packet->read_bool("variant-object-count-exists")) {
+            state->number_of_variant_objects = packet->read_integer("variant-object-count", 32);
             mask |= 512;
         }
-        if (stream->read_bool("game-type-exists")) {
-            state->game_engine_subtype = stream->read_integer("game-type", 32);
+        if (packet->read_bool("game-type-exists")) {
+            state->game_engine_subtype = packet->read_integer("game-type", 32);
             mask |= 1024;
         }
     } else {
@@ -217,16 +217,16 @@ long c_simulation_map_variant_entity_definition::update_minimum_required_bits(
 
 // @address 0x444348 ?create_game_entity@c_simulation_map_variant_entity_definition@@UAA_NJJPBXKJ0@Z
 bool c_simulation_map_variant_entity_definition::create_game_entity(
-    long handle, long creation_data_size, const void *creation_data,
-    unsigned long update_mask, long state_data_size, const void *state_data)
+    long gamestate_index, long creation_data_size, const void *creation_data,
+    unsigned long initial_update_mask, long initial_state_data_size, const void *initial_state_data)
 {
     long entity_data = *(const long *)creation_data;
     s_game_engine_globals *globals = tls_game_engine_globals();
     s_simulation_gamestate_entity *data_block = (s_simulation_gamestate_entity *)tls_simulation_gamestate_entity_data()->data;
-    data_block[datum_index_to_absolute_index(handle)].object_index = entity_data;
-    globals->runtime_map_variant.m_gamestate_indices[entity_data] = handle;
-    if (update_mask != 0) {
-        update_game_entity(handle, update_mask, state_data_size, state_data);
+    data_block[datum_index_to_absolute_index(gamestate_index)].object_index = entity_data;
+    globals->runtime_map_variant.m_gamestate_indices[entity_data] = gamestate_index;
+    if (initial_update_mask != 0) {
+        update_game_entity(gamestate_index, initial_update_mask, initial_state_data_size, initial_state_data);
     }
     return 1;
 }
@@ -284,14 +284,14 @@ static __forceinline void simulation_game_engine_sandbox_gamestate_index_encode(
 
 // @address 0x4447d0 ?entity_update_encode@c_simulation_map_variant_entity_definition@@UAA_N_NKPAKJPBXPBUs_simulation_view_telemetry_data@@PAVc_bitstream@@J0@Z
 bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initial_update,
-    unsigned long update_mask, unsigned long *updated_mask, long state_data_size,
-    const void *state_data, const s_simulation_view_telemetry_data *telemetry,
-    c_bitstream *packet, long maximum_bits, bool is_replicated)
+    unsigned long update_mask, unsigned long *update_mask_written, long state_data_size,
+    const void *state_data, const s_simulation_view_telemetry_data *telemetry_data,
+    c_bitstream *packet, long must_leave_space_bits, bool encode_for_network)
 {
     const s_sandbox_map_variant_object_state *states = (const s_sandbox_map_variant_object_state *)state_data;
     c_entity_update_encode_helper helper;
     bool result = false;
-    if (helper.make_room_for_update(packet, maximum_bits, 0, 32, update_mask))
+    if (helper.make_room_for_update(packet, must_leave_space_bits, 0, 32, update_mask))
     {
         for (long object_index = 0; object_index < 8; object_index++)
         {
@@ -300,10 +300,10 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
             if (helper.write_component_header(component_index, "map-variant-object-position-exists"))
             {
                 bool active = true;
-                if (is_replicated)
+                if (encode_for_network)
                 {
-                    if (object_state->entity_index != -1 && telemetry)
-                        active = telemetry->provider->entity_is_active(object_state->entity_index);
+                    if (object_state->entity_index != -1 && telemetry_data)
+                        active = telemetry_data->provider->entity_is_active(object_state->entity_index);
                 }
                 if (active)
                 {
@@ -328,10 +328,10 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
             if (helper.write_component_header(component_index + 2, "map-variant-object-properties-exist"))
             {
                 bool active = true;
-                if (is_replicated)
+                if (encode_for_network)
                 {
-                    if (object_state->entity_index != -1 && telemetry)
-                        active = telemetry->provider->entity_is_active(object_state->entity_index);
+                    if (object_state->entity_index != -1 && telemetry_data)
+                        active = telemetry_data->provider->entity_is_active(object_state->entity_index);
                 }
                 if (active)
                 {
@@ -372,15 +372,15 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
             helper.finish_component();
             if (helper.write_component_header(component_index + 1, "map-variant-object-indices-exist"))
             {
-                if (is_replicated)
+                if (encode_for_network)
                 {
                     long entity_index = object_state->entity_index;
                     long parent_entity_index = object_state->parent_entity_index;
                     bool active = entity_index == -1;
-                    if (entity_index != -1 && telemetry)
-                        active = telemetry->provider->entity_is_active(entity_index);
+                    if (entity_index != -1 && telemetry_data)
+                        active = telemetry_data->provider->entity_is_active(entity_index);
                     if (active && parent_entity_index != -1)
-                        active = telemetry->provider->entity_is_active(parent_entity_index);
+                        active = telemetry_data->provider->entity_is_active(parent_entity_index);
                     if (active)
                     {
                         packet->write_bool("entity-exists", entity_index != -1);
@@ -411,10 +411,10 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
             if (helper.write_component_header(component_index + 3, "map-variant-object-budget-exists"))
             {
                 bool active = true;
-                if (is_replicated)
+                if (encode_for_network)
                 {
-                    if (object_state->entity_index != -1 && telemetry)
-                        active = telemetry->provider->entity_is_active(object_state->entity_index);
+                    if (object_state->entity_index != -1 && telemetry_data)
+                        active = telemetry_data->provider->entity_is_active(object_state->entity_index);
                 }
                 if (active)
                 {
@@ -430,7 +430,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
             }
             helper.finish_component();
         }
-        helper.finish_update(updated_mask);
+        helper.finish_update(update_mask_written);
         result = true;
     }
     return result;
@@ -440,9 +440,9 @@ bool c_simulation_map_variant_entity_definition::entity_update_encode(bool initi
 
 // @address 0x444638 ?build_baseline_state_data@c_simulation_map_variant_entity_definition@@UAA_NJPBXJPAX@Z
 bool c_simulation_map_variant_entity_definition::build_baseline_state_data(
-    long creation_size, const void *creation_data, long state_size, void *state_data)
+    long creation_data_size, const void *creation_data, long baseline_state_data_size, void *baseline_state_data)
 {
-    s_sandbox_map_variant_object_state *states = (s_sandbox_map_variant_object_state *)state_data;
+    s_sandbox_map_variant_object_state *states = (s_sandbox_map_variant_object_state *)baseline_state_data;
     memset(states, 0, sizeof(*states) * 8);
     for (long i = 0; i < 8; ++i)
     {
@@ -471,8 +471,8 @@ static __forceinline long simulation_game_engine_sandbox_gamestate_index_decode(
 }
 
 // @address 0x444eb8 ?entity_update_decode@c_simulation_map_variant_entity_definition@@UAA_N_NPAKJPAXPAVc_bitstream@@0@Z
-bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initial_update, unsigned long *updated_mask,
-    long state_data_size, void *state_data, c_bitstream *packet, bool is_replicated)
+bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initial_update, unsigned long *update_mask,
+    long state_data_size, void *state_data, c_bitstream *packet, bool decode_for_network)
 {
     s_sandbox_map_variant_object_state *states = (s_sandbox_map_variant_object_state *)state_data;
     unsigned long mask = 0;
@@ -517,7 +517,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
         }
         if (packet->read_bool("identity"))
         {
-            if (is_replicated)
+            if (decode_for_network)
             {
                 if (packet->read_bool("entity-exists"))
                 {
@@ -560,7 +560,7 @@ bool c_simulation_map_variant_entity_definition::entity_update_decode(bool initi
         }
     }
     bool result = success && mask != 0;
-    *updated_mask = mask;
+    *update_mask = mask;
     return result;
 }
 
@@ -616,31 +616,31 @@ bool c_simulation_map_variant_entity_definition::entity_type_is_gameworld_object
 
 // @address 0x55a910 ?entity_can_be_created@c_simulation_map_variant_entity_definition@@UAA_NPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
 bool c_simulation_map_variant_entity_definition::entity_can_be_created(const s_simulation_entity *entity,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return true;
 }
 
 // @address 0x415870 ?creation_minimum_required_bits@c_simulation_map_variant_entity_definition@@UAAJPBUs_simulation_entity@@PBUs_simulation_view_telemetry_data@@@Z
 long c_simulation_map_variant_entity_definition::creation_minimum_required_bits(const s_simulation_entity *entity,
-    const s_simulation_view_telemetry_data *telemetry)
+    const s_simulation_view_telemetry_data *telemetry_data)
 {
     return 32;
 }
 
 // @address 0x55a910 ?entity_state_lossy_compare@c_simulation_map_variant_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_map_variant_entity_definition::entity_state_lossy_compare(void *first, void *second, long size)
+bool c_simulation_map_variant_entity_definition::entity_state_lossy_compare(void *state_data_a, void *state_data_b, long state_data_size)
 {
     return true;
 }
 
 // @address 0x55a910 ?entity_creation_lossy_compare@c_simulation_map_variant_entity_definition@@UAA_NPAX0J@Z
-bool c_simulation_map_variant_entity_definition::entity_creation_lossy_compare(void *first, void *second, long size)
+bool c_simulation_map_variant_entity_definition::entity_creation_lossy_compare(void *creation_data_a, void *creation_data_b, long creation_data_size)
 {
     return true;
 }
 
 // @address 0x233de8 ?prepare_creation_data_for_gameworld@c_simulation_map_variant_entity_definition@@UAAXJPAX@Z
-void c_simulation_map_variant_entity_definition::prepare_creation_data_for_gameworld(long size, void *creation_data)
+void c_simulation_map_variant_entity_definition::prepare_creation_data_for_gameworld(long creation_data_size, void *creation_data)
 {
 }

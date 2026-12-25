@@ -11,7 +11,7 @@ struct s_compose_mapping
 struct c_static_wchar_string_1024;
 
 extern s_online_guide_state g_online_guide_globals;
-extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string_1024 *text);
+extern "C" void string_list_get_interface_string(long tag_index, long string, c_static_wchar_string_1024 *buffer);
 }
 
 #endif // NETWORKING_ONLINE_ONLINE_GUIDE_XENON_SERVICES_H

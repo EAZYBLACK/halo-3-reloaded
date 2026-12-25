@@ -39,14 +39,14 @@ struct runtime_link_iterator
 c_sector_ref g_sector_none = {-1, 0xffff};
 
 namespace {
-static __forceinline void runtime_link_iterator_new(runtime_link_iterator *iterator, const pathfinding_data *data, long sector_index, long link_index)
+static __forceinline void runtime_link_iterator_new(runtime_link_iterator *iterator, const pathfinding_data *pf_data, long sector_index, long first_link_index)
 {
     iterator->sector_index = sector_index;
     iterator->link_index = -1;
     iterator->vertex_index = -1;
-    iterator->next_link_index = (unsigned short)link_index;
-    iterator->first_link_index = (unsigned short)link_index;
-    iterator->pf_data = (pathfinding_data *)data;
+    iterator->next_link_index = (unsigned short)first_link_index;
+    iterator->first_link_index = (unsigned short)first_link_index;
+    iterator->pf_data = (pathfinding_data *)pf_data;
     iterator->iteration_count = 0;
 }
 }
@@ -63,11 +63,11 @@ pathfinding_data *pathfinding_data_get(short structure_bsp_index)
     return result;
 }
 
-unsigned short runtime_cw_link(const pathfinding_data *data, long link_index, long sector_index)
+unsigned short runtime_cw_link(const pathfinding_data *pf_data, long link_index, long sector_index)
 {
     long result = -1;
     runtime_link_iterator iterator;
-    runtime_link_iterator_new(&iterator, data, sector_index, link_index);
+    runtime_link_iterator_new(&iterator, pf_data, sector_index, link_index);
     runtime_link_iterator_next(&iterator);
     while (runtime_link_iterator_next(&iterator)) {
         if (iterator.link_index == link_index)
@@ -116,13 +116,13 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *__restrict iterat
     return link;
 }
 
-bool sector_broken(short structure_bsp_index, pathfinding_data *data, pathfinding_sector *sector)
+bool sector_broken(short structure_bsp_index, pathfinding_data *pf_data, pathfinding_sector *sector)
 {
     bool result = false;
     short node_index = sector->hint_data;
     while (node_index != -1)
     {
-        pathfinding_hint *node = &((pathfinding_hint *)data->hints.address)[node_index];
+        pathfinding_hint *node = &((pathfinding_hint *)pf_data->hints.address)[node_index];
         if (node->type == 7)
         {
             s_structure_bsp_resource *resource = &global_structure_bsp_get(structure_bsp_index)->resource_interface;

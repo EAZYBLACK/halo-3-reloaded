@@ -15,8 +15,8 @@ extern "C" void tag_resource_page_table_defragment_pages(c_tag_resource_page_tab
 extern "C" __declspec(noalias) void tag_resource_page_table_get_necessary_resource_space(c_tag_resource_page_table *, unsigned long *, unsigned long *);
 // match: 0x22e898: without noalias update_active_resources keeps the result byte in r3 and reloads it.
 extern "C" __declspec(noalias) void tag_resource_cache_controller_fixup_available_and_necessary_resources(
-    c_tag_resource_cache_controller *controller, bool *any_changed, c_tag_resource_address_cache_control_interface *address_cache_control);
-extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_pages(c_tag_resource_page_table *table, unsigned int minimum_size);
-extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_page_table_io_listener *listener);
+    c_tag_resource_cache_controller *controller, bool *out_state_change, c_tag_resource_address_cache_control_interface *address_cache_control);
+extern "C" void tag_resource_page_table_try_to_buyback_memory_from_optional_pages(c_tag_resource_page_table *table, unsigned int buyback);
+extern "C" void tag_resource_page_table_try_to_load_more_pending_pages(c_tag_resource_page_table *table, c_tag_resource_page_table_io_listener *async_io_listener);
 
 #endif // CACHE_TAG_RESOURCE_EXTERNAL_ACCESS_CALLS_H

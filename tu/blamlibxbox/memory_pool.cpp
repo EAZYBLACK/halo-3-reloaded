@@ -67,14 +67,14 @@ static inline s_memory_pool_block *pool_base_block(s_memory_pool *pool, char *ba
     return (s_memory_pool_block *)base;
 }
 
-extern "C" s_memory_pool *memory_pool_new(const char *pool_name,int pool_size,unsigned int callback_kind,unsigned int *allocation_base)
+extern "C" s_memory_pool *memory_pool_new(const char *pool_name,int pool_size,unsigned int tracking_callback_index,unsigned int *allocation_base)
 {
   s_memory_pool *new_pool;
   
   new_pool = (s_memory_pool *)((c_allocation_base *)allocation_base)->allocate(
       pool_size + sizeof(s_memory_pool) + sizeof(s_memory_pool_block), (const char *)pool_name);
   if (new_pool) {
-    memory_pool_initialize(new_pool, pool_name, pool_size, (e_memory_pool_callback_list)callback_kind,
+    memory_pool_initialize(new_pool, pool_name, pool_size, (e_memory_pool_callback_list)tracking_callback_index,
         (c_allocation_base *)allocation_base);
   }
   return new_pool;
@@ -89,7 +89,7 @@ void memory_pool_dispose(s_memory_pool *pool)
 }
 
 extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_name, long pool_size,
-    e_memory_pool_callback_list callback_list, c_allocation_base *allocator)
+    e_memory_pool_callback_list tracking_callback_index, c_allocation_base *allocation)
 {
 #ifdef HALO3_64BIT
     uintptr_t pool_address = reinterpret_cast<uintptr_t>(pool);
@@ -99,8 +99,8 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     pool->signature = 0x706f6f6c;
     pool->name.set(pool_name);
     aligned_data_base = ((pool_address + sizeof(s_memory_pool) + 15) & ~static_cast<uintptr_t>(15));
-    pool->allocation = allocator;
-    pool->reference_tracking_callback_index = callback_list;
+    pool->allocation = allocation;
+    pool->reference_tracking_callback_index = tracking_callback_index;
     pool_data_offset = (aligned_data_base != 0) ? static_cast<int>(aligned_data_base - pool_address) : 0;
 #else
     unsigned int pool_address = address_from_pointer(pool);
@@ -110,8 +110,8 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     pool->signature = 0x706f6f6c;
     pool->name.set(pool_name);
     aligned_data_base = ((pool_address + 83) & -16);
-    pool->allocation = allocator;
-    pool->reference_tracking_callback_index = callback_list;
+    pool->allocation = allocation;
+    pool->reference_tracking_callback_index = tracking_callback_index;
     pool_data_offset = ((aligned_data_base != 0)) ? (aligned_data_base - pool_address) : 0;
 #endif
     pool->base_handle = pool_data_offset;
@@ -125,7 +125,7 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     return;
 }
 
-int memory_pool_block_allocate_handle(s_memory_pool *pool, long block_reference, long request_size, const char *file, long line)
+int memory_pool_block_allocate_handle(s_memory_pool *pool, long reference_value, long request_size, const char *file, long line)
 {
     s_memory_pool_block *new_block;
     char *new_block_data;
@@ -147,7 +147,7 @@ int memory_pool_block_allocate_handle(s_memory_pool *pool, long block_reference,
     result = 0;
     new_block = memory_pool_block_new(pool, aligned_size, 0, 0);
     if (new_block != 0) {
-        new_block->reference_value = block_reference;
+        new_block->reference_value = reference_value;
         new_block_data = (char *)new_block + 16;
         pool->free_size -= new_block->size;
         result = new_block_data ? (new_block_data - (char *)pool) : 0;
@@ -207,20 +207,20 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
 }
 
 // @address 0x82297508 ?memory_pool_block_free@@YAXPAUs_memory_pool@@J@Z
-void memory_pool_block_free(s_memory_pool *heap, long offset)
+void memory_pool_block_free(s_memory_pool *pool, long payload_handle)
 {
-  long header_offset = offset - 16;
-  s_memory_pool_block *block = header_offset ? (s_memory_pool_block *)((char *)heap + header_offset) : 0;
+  long header_offset = payload_handle - 16;
+  s_memory_pool_block *block = header_offset ? (s_memory_pool_block *)((char *)pool + header_offset) : 0;
   // match: 0x82297508: volatile pointer cast preserves memory access order
-  heap->free_size += ((volatile s_memory_pool_block *)block)->size;
+  pool->free_size += ((volatile s_memory_pool_block *)block)->size;
   if (block->previous_block_handle != 0)
-    ((s_memory_pool_block *)((char *)heap + block->previous_block_handle))->next_block_handle = block->next_block_handle;
+    ((s_memory_pool_block *)((char *)pool + block->previous_block_handle))->next_block_handle = block->next_block_handle;
   else
-    heap->first_block_handle = block->next_block_handle;
+    pool->first_block_handle = block->next_block_handle;
   if (block->next_block_handle != 0)
-    ((s_memory_pool_block *)((char *)heap + block->next_block_handle))->previous_block_handle = block->previous_block_handle;
+    ((s_memory_pool_block *)((char *)pool + block->next_block_handle))->previous_block_handle = block->previous_block_handle;
   else
-    heap->last_block_handle = block->previous_block_handle;
+    pool->last_block_handle = block->previous_block_handle;
 }
 
 void memory_pool_compact(struct s_memory_pool * pool)
@@ -259,12 +259,12 @@ void memory_pool_compact(struct s_memory_pool * pool)
 }
 
 
-s_memory_pool_block *memory_pool_block_initialize(s_memory_pool *pool, char *memory, int size, const char *name,
-    int line, s_memory_pool_block *next, s_memory_pool_block *previous)
+s_memory_pool_block *memory_pool_block_initialize(s_memory_pool *pool, char *base_address, int size, const char *file,
+    int line, s_memory_pool_block *next_block, s_memory_pool_block *previous_block)
 {
-  s_memory_pool_block *block = (s_memory_pool_block *)memory;
+  s_memory_pool_block *block = (s_memory_pool_block *)base_address;
 #ifdef HALO3_64BIT
-  if (pool->debug) block = (s_memory_pool_block *)(memory + sizeof(s_memory_pool_debug_header));
+  if (pool->debug) block = (s_memory_pool_block *)(base_address + sizeof(s_memory_pool_debug_header));
 #else
   if (pool->debug) block++;
 #endif
@@ -278,15 +278,15 @@ s_memory_pool_block *memory_pool_block_initialize(s_memory_pool *pool, char *mem
     }
   }
   block->size = size;
-  block->next_block_handle = next ? (char *)next - (char *)pool : 0;
-  block->previous_block_handle = previous ? (char *)previous - (char *)pool : 0;
-  if (!previous) pool->first_block_handle = (char *)block - (char *)pool; else previous->next_block_handle = (char *)block - (char *)pool;
-  if (!next) pool->last_block_handle = (char *)block - (char *)pool; else next->previous_block_handle = (char *)block - (char *)pool;
+  block->next_block_handle = next_block ? (char *)next_block - (char *)pool : 0;
+  block->previous_block_handle = previous_block ? (char *)previous_block - (char *)pool : 0;
+  if (!previous_block) pool->first_block_handle = (char *)block - (char *)pool; else previous_block->next_block_handle = (char *)block - (char *)pool;
+  if (!next_block) pool->last_block_handle = (char *)block - (char *)pool; else next_block->previous_block_handle = (char *)block - (char *)pool;
   return block;
 }
 
 // @address 0x297780 ?memory_pool_block_new_from_end_of_pool@@YAPAUs_memory_pool_block@@PAUs_memory_pool@@JPBDJ@Z
-s_memory_pool_block *memory_pool_block_new_from_end_of_pool(s_memory_pool *pool, long size, const char *name, long line)
+s_memory_pool_block *memory_pool_block_new_from_end_of_pool(s_memory_pool *pool, long size, const char *file, long line)
 {
     s_memory_pool_block *result = 0;
     char *memory;
@@ -306,7 +306,7 @@ s_memory_pool_block *memory_pool_block_new_from_end_of_pool(s_memory_pool *pool,
 }
 
 // @address 0x297820 ?memory_pool_block_new_from_in_between_blocks@@YAPAUs_memory_pool_block@@PAUs_memory_pool@@JPBDJ@Z
-s_memory_pool_block *memory_pool_block_new_from_in_between_blocks(s_memory_pool *pool, long size, const char *name, long line)
+s_memory_pool_block *memory_pool_block_new_from_in_between_blocks(s_memory_pool *pool, long size, const char *file, long line)
 {
     s_memory_pool_block *result = 0;
     s_memory_pool_block *block = pool_block(pool, pool->first_block_handle);
@@ -340,16 +340,16 @@ static __forceinline s_memory_pool_block *memory_pool_block_new_at_start(s_memor
        (s_memory_pool_block *)pool_block(pool, pool->first_block_handle), 0);
  return block;
 }
-extern "C" s_memory_pool_block *memory_pool_block_new(s_memory_pool *pool, long size, const char *source_file, long source_line)
+extern "C" s_memory_pool_block *memory_pool_block_new(s_memory_pool *pool, long actual_size, const char *source_file, long source_line)
 {
  s_memory_pool_block *block;
  const char *file=0; long line=0;
  if(pool->can_allocate_from_anywhere_in_the_pool) {
-   block=memory_pool_block_new_from_in_between_blocks(pool,size,file,line);
+   block=memory_pool_block_new_from_in_between_blocks(pool,actual_size,file,line);
    if(!block) {
-     block=memory_pool_block_new_at_start(pool,size,file,line);
-     if(!block) block=memory_pool_block_new_from_end_of_pool(pool,size,file,line);
+     block=memory_pool_block_new_at_start(pool,actual_size,file,line);
+     if(!block) block=memory_pool_block_new_from_end_of_pool(pool,actual_size,file,line);
    }
- } else block=memory_pool_block_new_from_end_of_pool(pool,size,file,line);
+ } else block=memory_pool_block_new_from_end_of_pool(pool,actual_size,file,line);
  return block;
 }

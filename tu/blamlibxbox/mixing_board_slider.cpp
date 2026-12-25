@@ -18,23 +18,23 @@ template<typename t_type> inline t_type const &mixing_board_slider_min(t_type co
 {
     return a > b ? b : a;
 }
-inline float clamp_to_unit_space(float value)
+inline float clamp_to_unit_space(float input)
 {
-    return MIN(MAX(value, 0.0f), 1.0f);
+    return MIN(MAX(input, 0.0f), 1.0f);
 }
 
 // 0xdbed0
-void c_mixing_board_slider::move_to_target(e_slider_target_positions target_position, e_slider_movement_pattern movement_pattern, float duration)
+void c_mixing_board_slider::move_to_target(e_slider_target_positions target_position, e_slider_movement_pattern movement_pattern, float seconds)
 {
     t_short_fixed<8> scaled;
     movement_pattern = (e_slider_movement_pattern)PIN(movement_pattern, 0, 6);
-    duration = PIN(duration, 0.0f, 127.0f);
+    seconds = PIN(seconds, 0.0f, 127.0f);
     if ((g_short_fixed_8_scale_initialized & 1) == 0)
     {
         g_short_fixed_8_scale_initialized |= 1;
         g_short_fixed_8_scale = literal_256_0f;
     }
-    scaled.m_value = (short)(g_short_fixed_8_scale * duration);
+    scaled.m_value = (short)(g_short_fixed_8_scale * seconds);
     move_to_target(target_position, movement_pattern, scaled);
 }
 

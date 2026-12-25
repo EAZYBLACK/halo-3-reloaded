@@ -45,7 +45,7 @@ struct s_player_control_input_state
     short tracking_temporary_zoom_ticks;
     bool rotate_weapons_in_progress;
     bool rotate_weapons_suppress;
-    bool switch_grenade_held;
+    bool switch_grenade_button_was_down;
     bool weapon_is_lowered;
     float scripted_set_pitch_velocity;
     long scripted_set_pitch_ticks;

@@ -39,7 +39,7 @@ public:
     }
     virtual void reset();
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     virtual void success(unsigned long return_result);
     virtual void complete();
     virtual bool is_result_successful(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error);
@@ -71,7 +71,7 @@ public:
     {
     }
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     e_controller_index m_controller_index;
     XMARKETPLACE_ASSET m_asset;
 };
@@ -90,7 +90,7 @@ public:
     {
     }
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     __forceinline void initialize(e_controller_index controller_index, unsigned __int64 offer_id)
     {
         m_controller_index = controller_index;

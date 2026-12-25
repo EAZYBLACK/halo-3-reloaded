@@ -55,20 +55,20 @@ public:
     s_replication_entity_view_data m_entity_data[1024];
     unsigned __int64 m_valid_entity_mask[16];
     s_replication_entity_manager_view_statistics m_statistics;
-    __forceinline void create_entity(long id) { set_state(id, _replication_entity_view_state_ready); }
+    __forceinline void create_entity(long entity_index) { set_state(entity_index, _replication_entity_view_state_ready); }
     void mark_entity_for_deletion(long entity_index);
     void reset();
     void set_entity_dirty(long entity_index, unsigned long update_mask);
 private:
-    s_replication_entity_view_data *get_entity(long id);
+    s_replication_entity_view_data *get_entity(long entity_index);
     void set_pending_update(unsigned long index, bool enabled);
     void push_status_record(long entity_index, long type);
     bool handle_incoming_creation(long entity_index, long entity_type, const s_replication_allocation_block *blocks);
-    void record_entity_update(long entity_index, unsigned long update_mask);
+    void record_entity_update(long entity_index, unsigned long update_mask_written);
     bool write_creation_to_packet(long, const void *, c_bitstream *, long);
     bool write_deletion_to_packet(long, const void *, c_bitstream *, long);
     bool write_update_to_packet(long, const void *, c_bitstream *, long);
-    void set_state(long id, e_replication_entity_view_state state);
+    void set_state(long entity_index, e_replication_entity_view_state state);
     friend class c_simulation_view;
     friend struct s_simulation_entity_manager;
 };

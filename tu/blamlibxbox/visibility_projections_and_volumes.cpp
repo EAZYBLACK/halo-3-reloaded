@@ -110,14 +110,14 @@ static __forceinline __vector4 visibility_projections_and_volumes_pack(const rea
     visibility_projections_and_volumes_scale_vector(n, plane->distance, &scaled);
     return XMVectorSet(n->i, n->j, n->k, -(scaled.j * n->j + (scaled.i * n->i + scaled.k * n->k)));
 }
-bool visibility_volume_build(const visibility_projection *projection, long index, const real_rectangle2d *rectangle, visibility_volume *volume)
+bool visibility_volume_build(const visibility_projection *projection, long projection_index, const real_rectangle2d *frustum_bounds, visibility_volume *volume)
 {
     real_rectangle2d &volume_rectangle = volume->frustum_bounds;
     bool result = false;
-    if (!(rectangle->x0 >= rectangle->x1) && !(rectangle->y0 >= rectangle->y1))
+    if (!(frustum_bounds->x0 >= frustum_bounds->x1) && !(frustum_bounds->y0 >= frustum_bounds->y1))
     {
-        volume->frustum_bounds = *rectangle;
-        volume->projection_index = (short)index;
+        volume->frustum_bounds = *frustum_bounds;
+        volume->projection_index = (short)projection_index;
         real_rectangle2d scaled;
         visibility_projections_and_volumes_scale(&volume->frustum_bounds, projection->far_distance, &scaled);
         visibility_projections_and_volumes_set_point(&volume->world_vertices[1], scaled.x0, scaled.y0, -projection->far_distance);
@@ -187,9 +187,9 @@ static __forceinline const visibility_cluster *visibility_projections_and_volume
     return &region->clusters[index];
 }
 // @address 0x166ca8 ?visibility_region_test_sphere@@YA_NPBUs_visibility_region@@JPBTreal_point3d@@MPA_N@Z
-bool visibility_region_test_sphere(const s_visibility_region *region, long cluster_index, const real_point3d *center, float radius, bool *inside_out)
+bool visibility_region_test_sphere(const s_visibility_region *region, long region_cluster_index, const real_point3d *bounding_center, float bounding_radius, bool *fully_contained)
 {
-    const visibility_cluster *cluster = visibility_projections_and_volumes_get_cluster(region, cluster_index);
+    const visibility_cluster *cluster = visibility_projections_and_volumes_get_cluster(region, region_cluster_index);
     bool result = false;
     bool inside = false;
     for (long group = 0; group < region->projection_count; ++group)
@@ -199,12 +199,12 @@ bool visibility_region_test_sphere(const s_visibility_region *region, long clust
             long absolute_index = cluster->first_volume_indices[group] + index;
             const visibility_volume *volume = &region->volumes[absolute_index];
             __dcbt(0, &region->volumes[absolute_index + 1]);
-            long test = visibility_volume_test_sphere_planes(volume->vector_planes, center, radius);
+            long test = visibility_volume_test_sphere_planes(volume->vector_planes, bounding_center, bounding_radius);
             result |= test != 0;
             inside |= test == 2;
         }
     }
-    *inside_out = inside;
+    *fully_contained = inside;
     return result;
 }
 
@@ -293,22 +293,22 @@ static __forceinline void visibility_projections_and_volumes_enclose_projected(r
  if (bounds->z1 < point->z) bounds->z1 = point->z;
 }
 // @address 0x18ce08 ?visibility_project_connected_points_clipped@@YA_NPBUvisibility_projection@@MPBTreal_point3d@@JPAT2@PAFJPATreal_rectangle3d@@_N55@Z
-bool visibility_project_connected_points_clipped(const visibility_projection *projection, float margin, const real_point3d *world_points,
-    long world_point_count, real_point3d *points_out, short *count_out, long maximum_points, real_rectangle3d *bounds, bool clip_near,
-    bool clip_far, bool unused)
+bool visibility_project_connected_points_clipped(const visibility_projection *projection, float k_near_plane_offset, const real_point3d *k_world_volume_points,
+    long k_world_volume_points_count, real_point3d *clipped_projected_point_cloud_out, short *clipped_projected_point_cloud_out_count, long k_max_clipped_points_out, real_rectangle3d *projected_bounds, bool clip_near_plane,
+    bool clip_far_plane, bool clip_output_points_to_projection)
 {
  // Project the 24 connected world points against the near plane without point output.
- world_point_count = 24;
- points_out = NULL;
- count_out = NULL;
- clip_near = true;
- clip_far = false;
+ k_world_volume_points_count = 24;
+ clipped_projected_point_cloud_out = NULL;
+ clipped_projected_point_cloud_out_count = NULL;
+ clip_near_plane = true;
+ clip_far_plane = false;
  bool empty = true;
- clip_far &= projection->far_bounded_flag || projection->far_bounded_spherical_flag;
- *bounds = k_null_rectangle3d_storage;
+ clip_far_plane &= projection->far_bounded_flag || projection->far_bounded_spherical_flag;
+ *projected_bounds = k_null_rectangle3d_storage;
  unsigned char rejected[16];
  memset(rejected, 0, sizeof(rejected));
- float near_distance = projection->volume.portal_nearest_z + margin >= 0.000015258799976669252f ? projection->volume.portal_nearest_z + margin : 0.000015258799976669252f;
+ float near_distance = projection->volume.portal_nearest_z + k_near_plane_offset >= 0.000015258799976669252f ? projection->volume.portal_nearest_z + k_near_plane_offset : 0.000015258799976669252f;
  real_plane3d near_plane;
  visibility_projections_and_volumes_plane(&near_plane, &projection->volume.world_vertices[4], &projection->basis_to_world.rotation.up);
  visibility_projections_and_volumes_negate_plane(&near_plane, &near_plane);
@@ -320,17 +320,17 @@ bool visibility_project_connected_points_clipped(const visibility_projection *pr
  visibility_projections_and_volumes_plane(&far_plane, far_point, &far_normal);
  visibility_projections_and_volumes_negate_plane(&far_plane, &far_plane);
  real_point3d points[32];
- memcpy(points, world_points, world_point_count * sizeof(real_point3d));
+ memcpy(points, k_world_volume_points, k_world_volume_points_count * sizeof(real_point3d));
  const float neg_one = -1.0f;
  const float zero = 0.0f;
  for (long plane_index = 0; plane_index < 2; ++plane_index) {
-  if (plane_index == 0 && !clip_near) continue;
-  if (plane_index == 1 && !clip_far) continue;
+  if (plane_index == 0 && !clip_near_plane) continue;
+  if (plane_index == 1 && !clip_far_plane) continue;
   const real_plane3d *plane = plane_index == 0 ? &near_plane : &far_plane;
   bool sides[32];
-  for (long i = 0; i < world_point_count; ++i)
+  for (long i = 0; i < k_world_volume_points_count; ++i)
    sides[i] = visibility_projections_and_volumes_plane_distance(plane, &points[i]) > -0.0001f;
-  for (long edge = 0; edge < world_point_count / 2; ++edge) {
+  for (long edge = 0; edge < k_world_volume_points_count / 2; ++edge) {
    long index_zero = edge * 2;
    long index_one = index_zero + 1;
    rejected[edge] |= !sides[index_zero] && !sides[index_one];
@@ -345,9 +345,9 @@ bool visibility_project_connected_points_clipped(const visibility_projection *pr
   }
  }
  long clipped_point_count = 0;
- for (long edge = 0; edge < world_point_count / 2; ++edge) {
+ for (long edge = 0; edge < k_world_volume_points_count / 2; ++edge) {
   if (!rejected[edge]) {
-        real_rectangle3d * bounds_blk = bounds;
+        real_rectangle3d * bounds_blk = projected_bounds;
    for (long endpoint = 0; endpoint < 2; ++endpoint) {
     long index = edge * 2 + endpoint;
     real_point3d view;
@@ -358,13 +358,13 @@ bool visibility_project_connected_points_clipped(const visibility_projection *pr
     projected.x = view.x * scale;
     projected.y = view.y * scale;
     projected.z = view.z;
-    if (points_out) points_out[clipped_point_count] = projected;
+    if (clipped_projected_point_cloud_out) clipped_projected_point_cloud_out[clipped_point_count] = projected;
     empty = false;
     visibility_projections_and_volumes_enclose_projected(bounds_blk, &projected);
     ++clipped_point_count;
    }
   }
  }
- if (count_out) *count_out = (short)clipped_point_count;
+ if (clipped_projected_point_cloud_out_count) *clipped_projected_point_cloud_out_count = (short)clipped_point_count;
  return !empty;
 }

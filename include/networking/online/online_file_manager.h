@@ -46,7 +46,7 @@ public:
         memset(m_enqueue_queue, 0, sizeof(m_enqueue_queue));
     }
     static __forceinline e_async_completion (*enqueue_callback())(s_async_task *) { return async_do_enqueue_for_transfer; }
-    __forceinline void enqueue_for_transfer(const s_queued_work_item *item)
+    __forceinline void enqueue_for_transfer(const s_queued_work_item *work_item)
     {
         if (m_enqueue_for_transfer_async_task_id != -1)
             internal_async_yield_until_done(&m_enqueue_for_transfer_async_task_signal, simple_yield_function, true, false, 0, 0);
@@ -54,12 +54,12 @@ public:
         {
             if (m_enqueue_queue[index].type == _queued_work_item_type_none)
             {
-                m_enqueue_queue[index] = *item;
+                m_enqueue_queue[index] = *work_item;
                 break;
             }
         }
     }
-    void update(bool *changed);
+    void update(bool *out_files_changed);
     s_queued_work_item m_enqueue_queue[8];
     long m_enqueue_for_transfer_async_task_id;
     c_synchronized_long m_enqueue_for_transfer_async_task_signal;
@@ -99,10 +99,10 @@ union u_online_file_transfer_data {
 
 class c_online_files_active_transfer_tracker {
 public:
-    void set_transfers(s_queued_work_item_status_tracker *new_transfers, long new_count, bool *changed);
-    void update_transfer_status(const char *filename, e_queued_work_item_status_state state, float progress);
-    bool get_transfer_status(long transfer_index, s_queued_work_item_status *status) const;
-    bool get_transfer_status_by_slot(unsigned __int64 owner_xuid, long slot, s_queued_work_item_status *status) const;
+    void set_transfers(s_queued_work_item_status_tracker *new_active_transfers, long new_active_transfer_count, bool *transfers_list_changed);
+    void update_transfer_status(const char *base_filename, e_queued_work_item_status_state status_state, float progress_ratio);
+    bool get_transfer_status(long transfer_index, s_queued_work_item_status *out_transfer_status) const;
+    bool get_transfer_status_by_slot(unsigned __int64 share_identifier, long slot_index, s_queued_work_item_status *out_transfer_status) const;
     __forceinline void mark_dirty()
     {
         m_need_refresh = true;
@@ -139,19 +139,19 @@ class c_online_file_manager : s_online_file_manager_self {
 public:
     c_online_file_manager();
     void stop();
-    __forceinline void set_upstream_quota(long quota)
+    __forceinline void set_upstream_quota(long bytes_per_second)
     {
         if (m_quota_upstream_bytes_per_second_test_override == -1)
-            m_http_client.set_upstream_quota(quota);
+            m_http_client.set_upstream_quota(bytes_per_second);
     }
     static __forceinline c_online_file_manager *get()
     {
         return (c_online_file_manager *)(&g_online_file_manager);
     }
-    __forceinline void memory_initialize(e_map_memory_configuration configuration);
-    void enqueue_for_transfer(e_queued_work_item_type type, const s_online_file_description *description, const char *name,
-        const char *hash, unsigned __int64 owner_xuid, unsigned __int64 requester_xuid, long slot, bool user_initiated);
-    void attempt_failed(bool forced, const s_queued_work_item_status_tracker *transfers);
+    __forceinline void memory_initialize(e_map_memory_configuration memory_configuration);
+    void enqueue_for_transfer(e_queued_work_item_type work_item_type, const s_online_file_description *description, const char *source_filename,
+        const char *server_identifier, unsigned __int64 user_xuid, unsigned __int64 share_identifier, long slot_index, bool from_auto_queue);
+    void attempt_failed(bool failure_was_fatal, const s_queued_work_item_status_tracker *queued_file);
     void update();
     __forceinline void start()
     {
@@ -200,11 +200,11 @@ private:
     void start_enumerate_files();
     void end_enumerate_files();
     void setup_task(s_work_item_transfer_task *task);
-    static void create_file_reference_with_extension(s_file_reference *reference, const char *name, const char *extension);
-    void start_compressing_file(const s_queued_work_item_status_tracker *tracker);
-    void start_uploading_file(const s_queued_work_item_status_tracker *tracker, bool compressed);
-    void start_downloading_file(const s_queued_work_item_status_tracker *tracker, bool downloaded);
-    void start_decompressing_file(const s_queued_work_item_status_tracker *tracker);
+    static void create_file_reference_with_extension(s_file_reference *destination_file_reference, const char *base_filename, const char *extension);
+    void start_compressing_file(const s_queued_work_item_status_tracker *status_tracker);
+    void start_uploading_file(const s_queued_work_item_status_tracker *status_tracker, bool resume_upload);
+    void start_downloading_file(const s_queued_work_item_status_tracker *status_tracker, bool resume_download);
+    void start_decompressing_file(const s_queued_work_item_status_tracker *status_tracker);
     static e_async_completion async_do_enumerate_and_or_cleanup_files(s_async_task *task);
     static e_async_completion async_do_upload(s_async_task *task);
     static e_async_completion async_do_compression(s_async_task *task);
@@ -212,7 +212,7 @@ private:
     static e_async_completion async_do_bump_transfer_priority(s_async_task *task);
     static e_async_completion async_do_decompression(s_async_task *task);
 public:
-  void bump_transfer_priority(char const *p0);
+  void bump_transfer_priority(char const *transfer_name);
 };
 
 typedef char online_file_manager_size_check[(sizeof(void *) != 4 || sizeof(c_online_file_manager) == 0x76f8) ? 1 : -1];

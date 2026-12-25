@@ -6,7 +6,7 @@
 #include "networking/tools/blf_authentication_types.h"
 
 void *network_blf_buffer_reader_find_chunk(
-    const char *buffer, unsigned long size, long chunk_type, short major_version, e_blf_file_authentication_type authentication_type, unsigned long *chunk_size);
+    const char *buffer, unsigned long buffer_count, long desired_chunk_type, short desired_version_major, e_blf_file_authentication_type authentication_type, unsigned long *out_data_length);
 
 // The chunk of a downloaded file that holds each type of data, and the version this game reads.
 template<typename t_blf_type> struct s_http_blf_chunk;

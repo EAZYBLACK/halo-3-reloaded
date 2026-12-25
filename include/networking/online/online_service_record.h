@@ -42,15 +42,15 @@ struct c_online_service_record
 class c_online_service_record_manager
 {
 public:
-    long state;
+    long m_last_download_status;
     c_http_stored_buffer_downloader<2768> downloader;
-    unsigned __int64 xuid;
+    unsigned __int64 m_current_service_record_xuid;
     __int64 current_service_record_refresh_milliseconds;
     c_online_service_record current_service_record;
 };
 
 typedef char online_service_record_downloader_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, downloader) == 4))) ? 1 : -1];
-typedef char online_service_record_xuid_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, xuid) == 4456))) ? 1 : -1];
+typedef char online_service_record_m_current_service_record_xuid_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, m_current_service_record_xuid) == 4456))) ? 1 : -1];
 typedef char online_service_record_current_service_record_offset[(sizeof(void *) != 4 || ((offsetof(c_online_service_record_manager, current_service_record) == 4472))) ? 1 : -1];
 
 extern c_online_service_record_manager g_online_service_record_manager;

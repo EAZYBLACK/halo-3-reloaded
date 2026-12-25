@@ -90,7 +90,7 @@ void c_rasterizer::set_render_target(long index, e_surface surface)
     long result = c_rasterizer::get_device()->SetRenderTarget(index, d3d_surface);
 }
 
-c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::e_surface mode)
+c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::e_surface surface_context)
 {
     c_render_surface_group *slot = this;
     int index = 0;
@@ -115,7 +115,7 @@ c_render_surface *c_render_surface_group::get_specialized_surface(c_rasterizer::
     }
     if (slot->m_group_desc.specialization_flags & 8) {
         index *= 4;
-        switch (mode) {
+        switch (surface_context) {
         case c_rasterizer::_surface_accum_HDR:
         case c_rasterizer::_surface_accum_HDR_secondary:
             if (c_rasterizer::g_HDR_alpha_blend && c_rasterizer::g_HDR_render_mode == 2)
@@ -200,9 +200,9 @@ long c_rasterizer::get_surface_width(e_surface surface)
 }
 
 // @address 0x17f008 ?get_render_target_alpha_multiplier@c_rasterizer@@SAMJ@Z
-float c_rasterizer::get_render_target_alpha_multiplier(long render_target)
+float c_rasterizer::get_render_target_alpha_multiplier(long surface_index)
 {
-    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(g_color_surfaces[render_target]);
+    c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(g_color_surfaces[surface_index]);
     return 1.0f / (float)(1 << render_surface->get_surface_description().surface_exp_bias);
 }
 
@@ -391,18 +391,18 @@ inline unsigned long c_rasterizer_texture_ref::get_d3d_format()
 }
 
 // @address 0x4673c8 ?resolve_entire_surface@c_rasterizer@@SAXVc_rasterizer_texture_ref@@J@Z
-void c_rasterizer::resolve_entire_surface(c_rasterizer_texture_ref texture, long source_target)
+void c_rasterizer::resolve_entire_surface(c_rasterizer_texture_ref surface, long source_render_target)
 {
-    unsigned long flags = source_target;
-    unsigned long format = texture.get_d3d_format();
+    unsigned long flags = source_render_target;
+    unsigned long format = surface.get_d3d_format();
     if (format == 0x1a20015a || format == 0x2d22ab9f)
         flags |= 0xec000000;
-    D3DDevice_Resolve(c_rasterizer::get_device(), flags, 0, texture.get_d3d_texture(), 0, 0, 0, 0, 1.0f, 0, 0);
+    D3DDevice_Resolve(c_rasterizer::get_device(), flags, 0, surface.get_d3d_texture(), 0, 0, 0, 0, 1.0f, 0, 0);
 }
 
-__forceinline void c_rasterizer::set_pixel_shader_constant_bool(long start, long count, const int *values)
+__forceinline void c_rasterizer::set_pixel_shader_constant_bool(long constant_index, long count, const int *values)
 {
-    D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), start, values, count);
+    D3DDevice_SetPixelShaderConstantB(c_rasterizer::get_device(), constant_index, values, count);
 }
 
 extern "C" {
@@ -1006,14 +1006,14 @@ real_vector2d c_rasterizer::g_tiling_viewport_offset;
 // @address 0x161f60 D3DDevice_SetViewportF
 }
 // @address 0x161e60 ?set_viewport@c_rasterizer@@SAXABTrectangle2d@@MM@Z
-void c_rasterizer::set_viewport(union rectangle2d const &p0, float p1, float p2)
+void c_rasterizer::set_viewport(union rectangle2d const &viewport_bounds, float minz, float maxz)
 {
     long vp[10];
-    short sx1 = p0.x1;
+    short sx1 = viewport_bounds.x1;
     long *cursor = &vp[1];
-    short sx0 = p0.x0;
-    short sy1 = p0.y1;
-    short sy0 = p0.y0;
+    short sx0 = viewport_bounds.x0;
+    short sy1 = viewport_bounds.y1;
+    short sy0 = viewport_bounds.y0;
     int x0 = sx0;
     int y0 = sy0;
     int w = sx1 - x0;

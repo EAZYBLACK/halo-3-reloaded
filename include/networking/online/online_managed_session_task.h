@@ -13,21 +13,21 @@ class c_managed_session_overlapped_task : public c_overlapped_task
 public:
     __forceinline c_managed_session_overlapped_task() : c_overlapped_task(0, 0) { }
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     virtual void success(unsigned long return_result);
     virtual void failure(unsigned long calling_result, unsigned long overlapped_error,
         unsigned long overlapped_extended_error);
     virtual void complete();
-    __forceinline void process_modify(long context, void (*callback)(long, bool, unsigned long), s_online_session *session,
+    __forceinline void process_modify(long managed_session_index, void (*completion_routine)(long, bool, unsigned long), s_online_session *session,
         s_online_session *desired_session, s_online_session *actual_session);
-    __forceinline void process_add_players(long context, void (*callback)(long, bool, unsigned long), s_online_session *session,
-        const unsigned __int64 *player_xuids, const bool *player_filter, const bool *player_private_slots, long player_count);
-    __forceinline void process_game_start(long context, void (*callback)(long, bool, unsigned long), s_online_session *session);
-    __forceinline void process_game_end(long context, void (*callback)(long, bool, unsigned long), s_online_session *session);
-    void process_remove_players(long context, void (*callback)(long, bool, unsigned long), s_online_session *session,
-        const unsigned __int64 *player_xuids, const bool *player_filter, long player_count);
+    __forceinline void process_add_players(long managed_session_index, void (*completion_routine)(long, bool, unsigned long), s_online_session *session,
+        const unsigned __int64 *player_xuids, const bool *online_enabled, const bool *player_private_slots, long player_count);
+    __forceinline void process_game_start(long managed_session_index, void (*completion_routine)(long, bool, unsigned long), s_online_session *session);
+    __forceinline void process_game_end(long managed_session_index, void (*completion_routine)(long, bool, unsigned long), s_online_session *session);
+    void process_remove_players(long managed_session_index, void (*completion_routine)(long, bool, unsigned long), s_online_session *session,
+        const unsigned __int64 *player_xuids, const bool *online_enabled, long player_count);
 protected:
-    void filter_local_users(long player_count, const unsigned __int64 *player_xuids, const bool *player_filter,
+    void filter_local_users(long player_count, const unsigned __int64 *player_xuids, const bool *online_enabled,
         const bool *player_private_slots);
 public:
     long m_task_type;

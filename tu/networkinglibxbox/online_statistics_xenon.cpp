@@ -858,7 +858,7 @@ static __forceinline unsigned long online_statistics_xenon_leaderboard_id_get(lo
 static __forceinline unsigned long online_statistics_xenon_property_id_get(long property_id) { return k_online_property_id_map[property_id]; }
 
 // @address 0x41f248 ?online_global_stats_write_initiate@@YA_NPAXJPBUs_online_stat_write@@@Z
-bool online_global_stats_write_initiate(void * context, long write_count, struct s_online_stat_write const * writes)
+bool online_global_stats_write_initiate(void * session_handle, long write_count, struct s_online_stat_write const * stat_writes)
 {
     // match: 0x41f248: value range assumption guides branch lowering
     __assume(write_count == 1);
@@ -868,7 +868,7 @@ bool online_global_stats_write_initiate(void * context, long write_count, struct
     for (long write_index = 0; write_index < write_count; write_index++)
     {
         s_internal_leaderboard_write *current_write = &leaderboard_writes[write_index];
-        const s_online_stat_write *write = &writes[write_index];
+        const s_online_stat_write *write = &stat_writes[write_index];
         current_write->leaderboard_id = online_statistics_xenon_leaderboard_id_get(write->leaderboard_id);
         current_write->property_count = write->property_count;
         for (long property_index = 0; property_index < write->property_count; property_index++)
@@ -880,21 +880,21 @@ bool online_global_stats_write_initiate(void * context, long write_count, struct
         }
     }
     (g_online_statistics_globals.global_stat_write)
-        ->initialize((void *)(context), 0, write_count, leaderboard_writes);
+        ->initialize((void *)(session_handle), 0, write_count, leaderboard_writes);
     success = ::overlapped_task_start_internal(g_online_statistics_globals.global_stat_write,
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 492);
     return success;
 }
 
 // @address 0x41f340 ?online_stats_write_initiate@@YA_NJPAX_KJPBUs_online_stat_write@@@Z
-bool online_stats_write_initiate(long player_index, void * handle, unsigned __int64 xuid, long write_count, struct s_online_stat_write const * writes)
+bool online_stats_write_initiate(long player_index, void * session_handle, unsigned __int64 xuid, long write_count, struct s_online_stat_write const * stat_writes)
 {
     s_internal_leaderboard_write leaderboard_writes[4];
     memset(leaderboard_writes, 0, sizeof(leaderboard_writes));
     for (long write_index = 0; write_index < write_count; ++write_index)
     {
         s_internal_leaderboard_write *current_write = &leaderboard_writes[write_index];
-        const s_online_stat_write *source_write = &writes[write_index];
+        const s_online_stat_write *source_write = &stat_writes[write_index];
         current_write->leaderboard_id = online_statistics_xenon_leaderboard_id_get(source_write->leaderboard_id);
         current_write->property_count = source_write->property_count;
         for (long property_index = 0; property_index < source_write->property_count; ++property_index)
@@ -906,7 +906,7 @@ bool online_stats_write_initiate(long player_index, void * handle, unsigned __in
         }
     }
     (g_online_statistics_globals.player_stat_writes[player_index])
-        ->initialize((void *)(handle), xuid, write_count, leaderboard_writes);
+        ->initialize((void *)(session_handle), xuid, write_count, leaderboard_writes);
     return ::overlapped_task_start_internal(g_online_statistics_globals.player_stat_writes[player_index],
         (char const *)("..\\networking\\online\\online_statistics_xenon.cpp"), 580);
 }

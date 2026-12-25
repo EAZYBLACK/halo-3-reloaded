@@ -92,15 +92,15 @@ static __forceinline c_gui_data *start_menu_settings_find_data(c_gui_screen_widg
     return 0;
 }
 
-bool c_settings_controls_sidebar_items_datasource::get_string_id_value(long element,
+bool c_settings_controls_sidebar_items_datasource::get_string_id_value(long element_handle,
                                                                        long value_name, long *value)
 {
     bool result = false;
-    if (element != -1 && value_name == _string_id_value)
+    if (element_handle != -1 && value_name == _string_id_value)
     {
         long name = -1;
         c_gui_data *base = this->get_base_datasource();
-        if (base->get_string_id_value(element, _string_id_name, &name))
+        if (base->get_string_id_value(element_handle, _string_id_name, &name))
         {
             c_gui_data *data = start_menu_settings_find_data(this->screen, (int)name, 0);
             if (data)
@@ -149,7 +149,7 @@ bool c_settings_controls_sidebar_items_datasource::get_string_id_value(long elem
     else
     {
         c_gui_data *base = this->get_base_datasource();
-        result = base->get_string_id_value(element, value_name, (long *)value);
+        result = base->get_string_id_value(element_handle, value_name, (long *)value);
     }
     return result;
 }
@@ -256,16 +256,16 @@ void c_start_menu_settings_controls::initialize()
     add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<button-layout-description", this, parse_xml_button_layout));
 }
 
-bool parse_xml_controller_setting(c_gui_screen_widget *screen, wchar_t *buffer, long buffer_length, long name, long value)
+bool parse_xml_controller_setting(c_gui_screen_widget *screen_widget, wchar_t *buffer, long buffer_length, long datasource_name, long controller_value)
 {
     bool result = false;
     long string_id;
     c_gui_data *data = 0;
-    for (int datasource_index = 0; datasource_index < screen->m_datasource_count; ++datasource_index)
+    for (int datasource_index = 0; datasource_index < screen_widget->m_datasource_count; ++datasource_index)
     {
-        if (screen->m_datasource[datasource_index]->get_name() == name)
+        if (screen_widget->m_datasource[datasource_index]->get_name() == datasource_name)
         {
-            data = (c_gui_data *)screen->m_datasource[datasource_index];
+            data = (c_gui_data *)screen_widget->m_datasource[datasource_index];
             break;
         }
     }
@@ -274,12 +274,12 @@ bool parse_xml_controller_setting(c_gui_screen_widget *screen, wchar_t *buffer, 
         for (int item = data->get_first_element_handle(); item != -1; item = data->get_next_element_handle(item))
         {
             long integer = -1;
-            if (data->get_integer_value(item, _string_id_value, &integer) && integer == value)
+            if (data->get_integer_value(item, _string_id_value, &integer) && integer == controller_value)
             {
                 if (data->get_string_id_value(item, _string_id_description, &string_id))
                 {
                     s_start_menu_settings_text text;
-                    if (screen->get_string_by_string_id(string_id, &text))
+                    if (screen_widget->get_string_by_string_id(string_id, &text))
                     {
                         unsigned int count = buffer_length;
                         if (count > 1024)
@@ -371,7 +371,7 @@ bool c_start_menu_settings_appearance::handle_dialog_result(const c_dialog_resul
 }
 
 // @address 0x4d2718 parse_xml_service_tag
-extern "C" bool parse_xml_service_tag(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_service_tag(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     wchar_t text[256];
@@ -381,12 +381,12 @@ extern "C" bool parse_xml_service_tag(void *context, wchar_t *output, long capac
     if (profile)
     {
         ((c_static_wchar_string<256> *)text)->set(profile->m_appearance.desired_service_tag);
-        unsigned int count = capacity;
+        unsigned int count = buffer_length;
         if (count > 256)
         {
             count = 256;
         }
-        ustrnzcpy(output, text, count);
+        ustrnzcpy(buffer, text, count);
         result = true;
     }
     return result;
@@ -394,7 +394,7 @@ extern "C" bool parse_xml_service_tag(void *context, wchar_t *output, long capac
 
 // 0x4ba9f0
 // @address 0x4d2798 parse_xml_gender
-extern "C" bool parse_xml_gender(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_gender(void *context, wchar_t *buffer, long buffer_length)
 {
     bool result = false;
     s_start_menu_settings_text text;
@@ -407,12 +407,12 @@ extern "C" bool parse_xml_gender(void *context, wchar_t *output, long capacity)
         result = screen->get_string_by_string_id(string_id, &text);
         if (result)
         {
-            unsigned int count = capacity;
+            unsigned int count = buffer_length;
             if (count > 1024)
             {
                 count = 1024;
             }
-            ustrnzcpy(output, text.m_string, count);
+            ustrnzcpy(buffer, text.m_string, count);
         }
     }
     return result;
@@ -482,13 +482,13 @@ void c_start_menu_settings_controls::initialize_datasource()
 }
 
 // @address 0x4d16c0 ?submenu_invoked@c_start_menu_settings_controls@@UAAXPAVc_gui_list_widget@@@Z
-void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *list_widget)
+void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller_index = get_any_responding_controller();
     if ((unsigned int)controller_index <= 3 && controller_get(controller_index)->in_use())
     {
         c_player_profile_interface *profile = controller_get(controller_index)->get_player_profile_interface();
-        long name = list_widget->m_name;
+        long name = submenu_widget->m_name;
         long value;
         if (name <= _string_id_look_centering)
         {
@@ -517,7 +517,7 @@ void c_start_menu_settings_controls::submenu_invoked(c_gui_list_widget *list_wid
             value = (unsigned char)(((unsigned int)profile->m_flags >> 3) & 1);
         }
         if (value != -1)
-            list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+            submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
     }
 }
 
@@ -543,13 +543,13 @@ void c_settings_voice_sidebar_items_datasource::get_column_names(long *const col
 }
 
 // @address 0x4d53b8 ?get_string_id_value@c_settings_voice_sidebar_items_datasource@@UAA_NJJPAJ@Z
-bool c_settings_voice_sidebar_items_datasource::get_string_id_value(long element, long value_name, long *value)
+bool c_settings_voice_sidebar_items_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (element != -1 && (value_name == _string_id_value || value_name == _string_id_description))
+    if (element_handle != -1 && (value_name == _string_id_value || value_name == _string_id_description))
     {
         long name = -1;
-        if (m_base_datasource->get_string_id_value(element, _string_id_name, &name))
+        if (m_base_datasource->get_string_id_value(element_handle, _string_id_name, &name))
         {
             c_gui_data *data = start_menu_settings_find_data(screen, (int)name, 0);
             if (data)
@@ -589,14 +589,14 @@ bool c_settings_voice_sidebar_items_datasource::get_string_id_value(long element
     }
     else
     {
-        result = m_base_datasource->get_string_id_value(element, value_name, value);
+        result = m_base_datasource->get_string_id_value(element_handle, value_name, value);
     }
     return result;
 }
 
 // 0x4bdce8
 // @address 0x4d5aa0 ?submenu_invoked@c_start_menu_settings_voice@@UAAXPAVc_gui_list_widget@@@Z
-void c_start_menu_settings_voice::submenu_invoked(c_gui_list_widget *list_widget)
+void c_start_menu_settings_voice::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller_index = get_any_responding_controller();
     if ((unsigned int)controller_index > 3)
@@ -610,7 +610,7 @@ void c_start_menu_settings_voice::submenu_invoked(c_gui_list_widget *list_widget
     c_player_profile_interface *profile = controller_get(controller_index)
         ->get_player_profile_interface();
     long value;
-    switch (list_widget->m_name)
+    switch (submenu_widget->m_name)
     {
     case _string_id_voice_mute:
         value = profile->voice.mute_setting;
@@ -626,7 +626,7 @@ void c_start_menu_settings_voice::submenu_invoked(c_gui_list_widget *list_widget
     }
     if (value != -1)
     {
-        list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
     }
 }
 
@@ -655,16 +655,16 @@ void c_start_menu_settings_voice::update(unsigned long current_milliseconds)
 // @address 0x4d6ad0 ?reset_brightness@c_start_menu_settings_display@@AAAXXZ
 void c_start_menu_settings_display::reset_brightness()
 {
-    if (m_pending_value != -1)
+    if (m_old_display_brightness != -1)
     {
         get_any_responding_controller();
         long value = global_preferences_get_display_brightness();
-        long old_value = m_pending_value;
+        long old_value = m_old_display_brightness;
         if (value != old_value && old_value >= 0)
         {
             player_profile_set_global_value(old_value);
         }
-        m_pending_value = -1;
+        m_old_display_brightness = -1;
     }
 }
 
@@ -704,7 +704,7 @@ void c_start_menu_settings_display::update(unsigned long current_milliseconds)
 
 // 0x4bf048
 // @address 0x4d6e00 ?submenu_invoked@c_start_menu_settings_display@@UAAXPAVc_gui_list_widget@@@Z
-void c_start_menu_settings_display::submenu_invoked(c_gui_list_widget *list_widget)
+void c_start_menu_settings_display::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller = get_any_responding_controller();
     if ((unsigned int)controller > 3)
@@ -717,21 +717,21 @@ void c_start_menu_settings_display::submenu_invoked(c_gui_list_widget *list_widg
     }
     c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
     long value;
-    switch (list_widget->m_name)
+    switch (submenu_widget->m_name)
     {
     case _start_menu_string_display_subtitles:
         value = ((int (*)(c_player_profile_interface *))global_preferences_get_subtitle_setting)(profile);
         break;
     case _start_menu_string_display_brightness:
         value = global_preferences_get_display_brightness();
-        m_pending_value = global_preferences_get_display_brightness();
+        m_old_display_brightness = global_preferences_get_display_brightness();
         break;
     default:
         return;
     }
     if (value != -1)
     {
-        list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
     }
 }
 
@@ -748,12 +748,12 @@ void c_settings_film_autosave_sidebar_items_datasource::get_column_names(long *c
 }
 
 // @address 0x4d7090 ?get_string_id_value@c_settings_film_autosave_sidebar_items_datasource@@UAA_NJJPAJ@Z
-bool c_settings_film_autosave_sidebar_items_datasource::get_string_id_value(long index, long id, long *out)
+bool c_settings_film_autosave_sidebar_items_datasource::get_string_id_value(long element_handle, long value_name, long *out)
 {
-    if (index != -1 && (id == _string_id_value || id == _string_id_description))
+    if (element_handle != -1 && (value_name == _string_id_value || value_name == _string_id_description))
     {
         long found = -1;
-        if (m_base_datasource->get_string_id_value(index, _string_id_name, &found))
+        if (m_base_datasource->get_string_id_value(element_handle, _string_id_name, &found))
         {
             c_gui_screen_widget *owner_screen = screen;
             int count = owner_screen->m_datasource_count;
@@ -784,7 +784,7 @@ bool c_settings_film_autosave_sidebar_items_datasource::get_string_id_value(long
                             if (item->get_integer_value(k, _string_id_value, &value) && value == expect)
                             {
                                 long result = -1;
-                                if (item->get_string_id_value(k, id == _string_id_value ? _string_id_name : _string_id_description, &result))
+                                if (item->get_string_id_value(k, value_name == _string_id_value ? _string_id_name : _string_id_description, &result))
                                 {
                                     *out = result;
                                 }
@@ -799,7 +799,7 @@ bool c_settings_film_autosave_sidebar_items_datasource::get_string_id_value(long
         }
         return true;
     }
-    return m_base_datasource->get_string_id_value(index, id, out);
+    return m_base_datasource->get_string_id_value(element_handle, value_name, out);
 }
 
 // 0x4bf4d8
@@ -874,7 +874,7 @@ void c_start_menu_settings_voice::initialize_datasource()
 
 // 0x4bf888
 // @address 0x4d7640 ?submenu_invoked@c_start_menu_settings_film_autosave@@UAAXPAVc_gui_list_widget@@@Z
-void c_start_menu_settings_film_autosave::submenu_invoked(c_gui_list_widget *list_widget)
+void c_start_menu_settings_film_autosave::submenu_invoked(c_gui_list_widget *submenu_widget)
 {
     e_controller_index controller = get_any_responding_controller();
     if ((unsigned int)controller > 3)
@@ -888,7 +888,7 @@ void c_start_menu_settings_film_autosave::submenu_invoked(c_gui_list_widget *lis
     c_player_profile_interface *values =
         (c_player_profile_interface *)controller_get(controller)->get_player_profile_interface();
     long value;
-    switch (list_widget->m_name)
+    switch (submenu_widget->m_name)
     {
     case _string_id_film_autosave_editor:
         value = values->film_auto_save_editor;
@@ -904,7 +904,7 @@ void c_start_menu_settings_film_autosave::submenu_invoked(c_gui_list_widget *lis
     }
     if (value != -1)
     {
-        list_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
+        submenu_widget->set_focused_datasource_element_from_value(_string_id_value, value, false);
     }
 }
 
@@ -961,7 +961,7 @@ static __forceinline bool start_menu_settings_controls_selected(c_gui_list_widge
 }
 
 // @address 0x4d5b38 parse_xml_voice_setting_description
-extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     do
@@ -1014,10 +1014,10 @@ extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *outp
             s_start_menu_settings_text text;
             if (screen->get_string_by_string_id(value, &text))
             {
-                unsigned int count = capacity;
+                unsigned int count = buffer_length;
                 if (count > 1024)
                     count = 1024;
-                ustrnzcpy(output, text.m_string, count);
+                ustrnzcpy(buffer, text.m_string, count);
                 success = true;
             }
         }
@@ -1025,7 +1025,7 @@ extern "C" bool parse_xml_voice_setting_description(void *context, wchar_t *outp
     return success;
 }
 // @address 0x4d76d8 parse_xml_film_autosave_setting_description
-extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar_t *output, long capacity)
+extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar_t *buffer, long buffer_length)
 {
     bool success = false;
     do
@@ -1078,10 +1078,10 @@ extern "C" bool parse_xml_film_autosave_setting_description(void *context, wchar
             s_start_menu_settings_text text;
             if (screen->get_string_by_string_id(value, &text))
             {
-                unsigned int count = capacity;
+                unsigned int count = buffer_length;
                 if (count > 1024)
                     count = 1024;
-                ustrnzcpy(output, text.m_string, count);
+                ustrnzcpy(buffer, text.m_string, count);
                 success = true;
             }
         }
@@ -1233,7 +1233,7 @@ bool c_start_menu_settings_display::handle_controller_input_message(const c_cont
                 case _start_menu_string_display_brightness:
                     if (value >= 0)
                         player_profile_set_global_value(value);
-                    m_pending_value = -1;
+                    m_old_display_brightness = -1;
                     break;
                 }
                 handled = true;

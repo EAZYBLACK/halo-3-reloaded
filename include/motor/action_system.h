@@ -9,14 +9,14 @@ struct action_request;
 union real_vector2d;
 union real_vector3d;
 
-bool action_update(long object_index);
-bool action_submit(long index, const action_request *request);
-void unit_align_facing(long object_index, const real_vector3d *data);
-void unit_align_facing2d(long unit_index, const real_vector2d *facing);
-bool action_submit(long unit_index, e_action type);
-extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long message, long parameter);
+bool action_update(long mover_index);
+bool action_submit(long mover_index, const action_request *request);
+void unit_align_facing(long unit_index, const real_vector3d *alignment_vector);
+void unit_align_facing2d(long unit_index, const real_vector2d *alignment_vector);
+bool action_submit(long mover_index, e_action action_type);
+extern "C" void unit_handle_message_from_weapon(long unit_index, long weapon_index, long unit_message, long weapon_slot);
 extern "C" bool ai_scripting_biped_morph(long object_index);
-bool action_executing(long object_index, e_action action);
+bool action_executing(long mover_index, e_action action_type);
 
 // One row per e_action: the action's name, its priority against other actions and its flags.
 struct s_action_usage

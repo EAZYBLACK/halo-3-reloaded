@@ -43,18 +43,18 @@ static __forceinline real_vector3d *obstacle_avoidance_cross_product3d(const rea
 }
 
 // @address 0xc9ef0 actor_moving_nondirectional_flying_vector_avoidance
-extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_index, long object_index, real_vector3d *desired_vector,
+extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_index, long unit_index, real_vector3d *facing_vector,
     // match: 0xc9ef0: pointer __restrict qualifier prevents alias reload
-    const real_vector3d *current_vector, real_vector3d *avoidance_vector, float *__restrict throttle, float *__restrict urgency,
-    bool use_object_axes)
+    const real_vector3d *movement_vector, real_vector3d *avoidance_impulse, float *__restrict throttle_scale, float *__restrict urgency,
+    bool forward_movement)
 {
     collision_result collision;
     bool success = true;
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_unit);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, _object_mask_unit);
     long definition_index = object->definition_index;
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, definition_index);
     float closest_distance = k_real_max;
-    real_vector3d new_vector = *desired_vector;
+    real_vector3d new_vector = *facing_vector;
     bool hits[4];
     hits[0] = false;
     hits[1] = false;
@@ -70,17 +70,17 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
         float sense_distance = maximum_distance;
         {
             real_vector3d current_direction;
-            memcpy(&current_direction, current_vector, sizeof(current_direction));
+            memcpy(&current_direction, movement_vector, sizeof(current_direction));
             normalize3d(&current_direction);
             real_vector3d scaled_vector;
-            scale_vector3d(desired_vector, sense_distance, &scaled_vector);
+            scale_vector3d(facing_vector, sense_distance, &scaled_vector);
             if (sense_distance > dot_product3d(&current_direction, &scaled_vector))
             {
                 sense_distance = dot_product3d(&current_direction, &scaled_vector);
             }
         }
 
-        set_real_vector3d(avoidance_vector, 0.0f, 0.0f, 0.0f);
+        set_real_vector3d(avoidance_impulse, 0.0f, 0.0f, 0.0f);
 
         const real_vector3d *forward;
         const real_vector3d *up;
@@ -88,7 +88,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
         real_vector3d left;
         real_vector3d forward_direction;
         real_vector3d up_direction;
-        if (use_object_axes)
+        if (forward_movement)
         {
             forward = &object->forward;
             up = &object->up;
@@ -97,7 +97,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
         }
         else
         {
-            memcpy(&forward_direction, desired_vector, sizeof(forward_direction));
+            memcpy(&forward_direction, facing_vector, sizeof(forward_direction));
             if (normalize3d(&forward_direction) == 0.0f)
             {
                 memcpy(&forward_direction, global_forward3d, sizeof(forward_direction));
@@ -117,7 +117,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
             left_axis = &left;
         }
 
-        *throttle = 1.0f;
+        *throttle_scale = 1.0f;
         real_point3d points[4];
         {
             real_point3d position = object->bounding_center;
@@ -140,7 +140,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
             scale_vector3d(forward, ray_lengths[ray_index], &ray);
             const s_collision_test_flags flags = k_movement_collision_flags;
             const real_point3d *ray_point = &points[ray_index];
-            bool hit = collision_test_vector(flags, false, ray_point, &ray, object_index, NONE, NONE, &collision);
+            bool hit = collision_test_vector(flags, false, ray_point, &ray, unit_index, NONE, NONE, &collision);
             if (hit)
             {
                 float ray_length = ray_lengths[ray_index];
@@ -177,7 +177,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
 
             if (closest_distance < k_real_max)
             {
-                *throttle = 0.3f + 0.7f * closest_distance / sense_distance;
+                *throttle_scale = 0.3f + 0.7f * closest_distance / sense_distance;
                 *urgency = 1.0f - PIN(closest_distance / sense_distance, 0.0f, 1.0f);
             }
 
@@ -187,7 +187,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
                 float angle = maximum_angle * sqrt(scale);
                 angle = PIN(angle, 0.0f, maximum_angle);
                 left_angle += angle;
-                avoidance_vector->k -= sqrt(scale) * 1.0f;
+                avoidance_impulse->k -= sqrt(scale) * 1.0f;
             }
             if (hits[1])
             {
@@ -195,7 +195,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
                 float angle = maximum_angle * sqrt(scale);
                 angle = PIN(angle, 0.0f, maximum_angle);
                 up_angle -= angle;
-                avoidance_vector->j -= sqrt(scale) * 1.0f;
+                avoidance_impulse->j -= sqrt(scale) * 1.0f;
             }
             if (hits[2])
             {
@@ -203,7 +203,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
                 float angle = maximum_angle * sqrt(scale);
                 angle = PIN(angle, 0.0f, maximum_angle);
                 left_angle -= angle;
-                avoidance_vector->k += sqrt(scale) * 1.0f;
+                avoidance_impulse->k += sqrt(scale) * 1.0f;
             }
             if (hits[3])
             {
@@ -211,7 +211,7 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
                 float angle = maximum_angle * sqrt(scale);
                 angle = PIN(angle, 0.0f, maximum_angle);
                 up_angle += angle;
-                avoidance_vector->j += sqrt(scale) * 1.0f;
+                avoidance_impulse->j += sqrt(scale) * 1.0f;
             }
 
             float left_cosine = obstacle_avoidance_cosine(left_angle);
@@ -222,9 +222,9 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
             rotate_vector_about_axis(&new_vector, up, up_sine, up_cosine);
         }
 
-        if (use_object_axes)
+        if (forward_movement)
         {
-            *desired_vector = new_vector;
+            *facing_vector = new_vector;
         }
         else
         {
@@ -232,13 +232,13 @@ extern "C" bool actor_moving_nondirectional_flying_vector_avoidance(long actor_i
             real_vector3d scaled_axis;
             real_vector3d scaled_forward;
             real_vector3d object_left;
-            scale_vector3d(forward, avoidance_vector->i, &scaled_forward);
-            scale_vector3d(left_axis, avoidance_vector->j, &scaled_axis);
+            scale_vector3d(forward, avoidance_impulse->i, &scaled_forward);
+            scale_vector3d(left_axis, avoidance_impulse->j, &scaled_axis);
             add_vectors3d(&scaled_forward, &scaled_axis, &world_vector);
-            scale_vector3d(up, avoidance_vector->k, &scaled_axis);
+            scale_vector3d(up, avoidance_impulse->k, &scaled_axis);
             add_vectors3d(&world_vector, &scaled_axis, &world_vector);
             obstacle_avoidance_cross_product3d(&object->up, &object->forward, &object_left);
-            set_real_vector3d(avoidance_vector, dot_product3d(&world_vector, &object->forward), dot_product3d(&world_vector, &object_left),
+            set_real_vector3d(avoidance_impulse, dot_product3d(&world_vector, &object->forward), dot_product3d(&world_vector, &object_left),
                 dot_product3d(&world_vector, &object->up));
         }
     }

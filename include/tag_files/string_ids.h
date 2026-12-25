@@ -3,7 +3,7 @@
 
 // Functions defined in tu/blamlibxbox/string_ids.cpp that other units call.
 
-long string_id_number(long number);
+long string_id_number(long index);
 
 // Global string ids (set 0 of the string_ids table, in table order): object function names and animation
 // mode, state and action names, and user interface datasource column and value names.

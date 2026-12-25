@@ -4,7 +4,7 @@
 #include "cache/restricted_memory_regions.h"
 
 void __tls_set_g_object_activation_regions_allocator(void *address);
-void __tls_set_g_object_placement_globals_allocator(void *address);
+void __tls_set_g_object_placement_globals_allocator(void *new_address);
 
 typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
 	&__tls_set_g_object_activation_regions_allocator> c_object_activation_regions_allocation_manager;

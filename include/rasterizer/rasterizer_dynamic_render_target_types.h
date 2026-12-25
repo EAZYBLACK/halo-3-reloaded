@@ -18,8 +18,8 @@ class c_dynamic_render_targets {
     static c_static_array<long, 6> m_used_targets;
     static s_data_array *m_targets;
     friend void set_texture_proc_render_cortana();
-    static __forceinline s_dynamic_render_target *get_target(long target_index) {
-        return datum_get<s_dynamic_render_target>(m_targets, target_index);
+    static __forceinline s_dynamic_render_target *get_target(long target_handle) {
+        return datum_get<s_dynamic_render_target>(m_targets, target_handle);
     }
 public:
     static long allocated_flags;

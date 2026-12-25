@@ -32,9 +32,9 @@ struct s_saved_game_item_metadata
 
     void initialize(e_controller_index controller_index, e_saved_game_file_type file_type,
         const wchar_t *name, const wchar_t *description, unsigned __int64 size_in_bytes);
-    static e_metadata_file_type get_file_type_from_saved_game_type(e_saved_game_file_type file_type);
+    static e_metadata_file_type get_file_type_from_saved_game_type(e_saved_game_file_type saved_game_type);
     e_metadata_file_type get_metadata_file_type() const;
-    bool get_metadata_text(long string_id, c_static_wchar_string<1024> *string) const;
+    bool get_metadata_text(long line_name, c_static_wchar_string<1024> *string) const;
 };
 
 

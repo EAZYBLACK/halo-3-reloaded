@@ -30,7 +30,7 @@ static __forceinline actor_datum *ai_hint_reserved_next_actor(long *next_index)
 }
 
 // @address 0x5423d0 ?ai_hint_reserved@@YA_NJVc_hint_ref@@@Z
-bool ai_hint_reserved(long actor_index, c_hint_ref hint)
+bool ai_hint_reserved(long actor_index, c_hint_ref hint_ref)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     bool reserved = false;
@@ -43,7 +43,7 @@ bool ai_hint_reserved(long actor_index, c_hint_ref hint)
         {
             if (other != actor && other->interaction_target.valid() && other->interaction_target.m_object_interaction == 0)
             {
-                bool same_hint = other->interaction_target.m_hint_ref == hint;
+                bool same_hint = other->interaction_target.m_hint_ref == hint_ref;
                 if (same_hint)
                 {
                     reserved = true;

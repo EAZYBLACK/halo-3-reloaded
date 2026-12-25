@@ -272,9 +272,9 @@ void prop_find_pathfinding_location_internal(long actor_index, long object_index
         }
     }
 }
-void prop_find_pathfinding_location(long actor_index, long ref_index)
+void prop_find_pathfinding_location(long actor_index, long prop_ref_index)
 {
-    prop_ref_datum *ref = (prop_ref_datum *)pathfinding_datum_get(tls_prop_ref_data(), ref_index, sizeof(prop_ref_datum));
+    prop_ref_datum *ref = (prop_ref_datum *)pathfinding_datum_get(tls_prop_ref_data(), prop_ref_index, sizeof(prop_ref_datum));
     prop_state *state = pathfinding_prop_state_get(ref);
     if (ref->status >= 1 && ref->status <= 2 && (object_pathfinding_available(ref->object_index) || !state->pathfinding_data_valid))
     {
@@ -319,7 +319,7 @@ static __forceinline c_sector_ref pathfinding_sector_from_point(const real_point
 }
 
 // @address 0xc17c0 ?object_get_pathfinding_location@@YAXJPAVc_sector_ref@@PAVc_ai_point3d@@@Z
-void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_ai_point3d *point)
+void object_get_pathfinding_location(long object_index, c_sector_ref *sector_ref, c_ai_point3d *position_ref)
 {
     long parent = pathfinding_ultimate_parent_inline(object_index);
     object_datum *object = pathfinding_object_get(parent, NONE);
@@ -327,10 +327,10 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_
     c_sector_ref location;
     location.clear();
     if (TEST_BIT(0x1003, type) && pathfinding_unit_is_attached(parent)) {
-        if (point) {
+        if (position_ref) {
             real_point3d origin;
             object_get_origin(parent, &origin);
-            point->set(&origin);
+            position_ref->set(&origin);
         }
         location = pathfinding_unit_get_attached_sector(parent);
     } else {
@@ -345,42 +345,42 @@ void object_get_pathfinding_location(long object_index, c_sector_ref *sector, c_
         switch (type) {
         case _object_type_biped:
             biped_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
-            if (point) {
+            if (position_ref) {
                 if (location != NONE)
-                    ai_point3d_new(&position, reference_object, flags, point);
+                    ai_point3d_new(&position, reference_object, flags, position_ref);
                 else
-                    point->set(&position);
+                    position_ref->set(&position);
             }
             break;
         case _object_type_vehicle:
             vehicle_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
-            if (point) {
+            if (position_ref) {
                 if (location != NONE)
-                    ai_point3d_new(&position, reference_object, flags, point);
+                    ai_point3d_new(&position, reference_object, flags, position_ref);
                 else
-                    point->set(&position);
+                    position_ref->set(&position);
             }
             break;
         case _object_type_giant:
-            if (sector) {
+            if (sector_ref) {
                 giant_find_pathfinding_location(parent, 0, 0, &location, &position, &reference_object, &flags);
-            } else if (point) {
+            } else if (position_ref) {
                 object_get_origin(parent, &position);
-                point->set(&position);
+                position_ref->set(&position);
             }
             break;
         default:
             position = object->bounding_center;
-            location = pathfinding_sector_from_point(&position, point);
+            location = pathfinding_sector_from_point(&position, position_ref);
             break;
         }
     }
-    if (sector)
-        *sector = location;
+    if (sector_ref)
+        *sector_ref = location;
 }
 
 // @address 0x5836a8 ?object_get_giant_pathfinding_location@@YAXJPAVc_sector_ref@@PAVc_ai_point3d@@@Z
-void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sector, c_ai_point3d *point)
+void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sector_ref, c_ai_point3d *position_ref)
 {
     long parent = pathfinding_ultimate_parent_inline(object_index);
     object_datum *object = pathfinding_object_get(parent, NONE);
@@ -389,21 +389,21 @@ void object_get_giant_pathfinding_location(long object_index, c_sector_ref *sect
     location.clear();
     if (((1 << type) & 0x1003) != 0 && pathfinding_unit_is_attached(parent))
     {
-        if (point)
+        if (position_ref)
         {
             real_point3d origin;
             object_get_origin(parent, &origin);
-            point->set(&origin);
+            position_ref->set(&origin);
         }
         location = pathfinding_unit_get_attached_sector(parent);
     }
-    else if (point)
+    else if (position_ref)
     {
         object_datum *original = pathfinding_object_get(object_index, NONE);
-        point->set(&original->bounding_center);
-        if (sector)
-            location = giant_sector_from_point(&point->m_point);
+        position_ref->set(&original->bounding_center);
+        if (sector_ref)
+            location = giant_sector_from_point(&position_ref->m_point);
     }
-    if (sector)
-        *sector = location;
+    if (sector_ref)
+        *sector_ref = location;
 }

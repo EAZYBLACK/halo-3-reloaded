@@ -35,9 +35,9 @@ extern "C" {
 __declspec(thread) s_structure_seam_globals *g_structure_seam_globals;
 }
 
-void __tls_set_g_hs_runtime_globals_allocator(void *allocator)
+void __tls_set_g_hs_runtime_globals_allocator(void *new_address)
 {
-    g_hs_runtime_globals = static_cast<s_hs_runtime_globals *>(allocator);
+    g_hs_runtime_globals = static_cast<s_hs_runtime_globals *>(new_address);
 }
 
 
@@ -46,41 +46,41 @@ void __tls_set_g_hs_runtime_globals_allocator(void *allocator)
 
 
 // @address 0xabe50 structure_seams_connected_cluster_references_get
-bool structure_seams_connected_cluster_references_get(long scenario_tag, s_cluster_reference reference, bool include_self, s_cluster_stack *out)
+bool structure_seams_connected_cluster_references_get(long scenario_definition_index, s_cluster_reference cluster_reference, bool include_initial_cluster, s_cluster_stack *cluster_references)
 {
-    scenario *scenario_data = (scenario *)tag_get(0, scenario_tag);
+    scenario *scenario_data = (scenario *)tag_get(0, scenario_definition_index);
     structure_bsp *bsp = (structure_bsp *)tag_get(0,
-        ((scenario_structure_bsp_reference *)scenario_data->structure_bsp_references.address)[reference.bsp_index].structure_bsp.index);
-    structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[reference.cluster_index];
-    if (include_self)
-        out->push_back(reference);
+        ((scenario_structure_bsp_reference *)scenario_data->structure_bsp_references.address)[cluster_reference.bsp_index].structure_bsp.index);
+    structure_cluster *cluster = &((structure_cluster *)bsp->clusters.address)[cluster_reference.cluster_index];
+    if (include_initial_cluster)
+        cluster_references->push_back(cluster_reference);
     long seam_index_index = 0;
     if (cluster->seam_indices.count > 0) {
         s_structure_seam_globals *globals = g_structure_seam_globals;
         do {
         long seam_index = ((signed char *)cluster->seam_indices.address)[seam_index_index];
         s_seam_mapping &mapping = globals->seam_mappings[seam_index];
-        bool above = mapping.bsp_indices[1] == reference.bsp_index;
-        if (mapping.bsp_indices[above] == reference.bsp_index && mapping.bsp_indices[!above] != -1) {
+        bool above = mapping.bsp_indices[1] == cluster_reference.bsp_index;
+        if (mapping.bsp_indices[above] == cluster_reference.bsp_index && mapping.bsp_indices[!above] != -1) {
             bool unmatched = false;
             for (long i = 0; i < mapping.cluster_count; ++i) {
                 const s_seam_cluster_mapping &cm = mapping.clusters[i];
-                if (cm.cluster_indices[above] == reference.cluster_index) {
+                if (cm.cluster_indices[above] == cluster_reference.cluster_index) {
                     long other_cluster = cm.cluster_indices[!above];
                     if (other_cluster != -1) {
-                        if (!out->full()) {
+                        if (!cluster_references->full()) {
                             long other_bsp = mapping.bsp_indices[!above];
                             bool unique = true;
-                            for (long j = 0; j < out->m_count; ++j) {
-                                const s_cluster_reference &existing = out->m_elements[j];
+                            for (long j = 0; j < cluster_references->m_count; ++j) {
+                                const s_cluster_reference &existing = cluster_references->m_elements[j];
                                 if (existing.bsp_index == other_bsp && existing.cluster_index == other_cluster) {
                                     unique = false;
                                     break;
                                 }
                             }
                             if (unique) {
-                                out->push();
-                                s_cluster_reference *top = out->get_top();
+                                cluster_references->push();
+                                s_cluster_reference *top = cluster_references->get_top();
                                 top->bsp_index = (signed char)other_bsp;
                                 top->cluster_index = (unsigned char)other_cluster;
                             }
@@ -93,11 +93,11 @@ bool structure_seams_connected_cluster_references_get(long scenario_tag, s_clust
             if (unmatched) {
                 for (long i = 0; i < mapping.cluster_count; ++i) {
                     if (mapping.clusters[i].cluster_indices[above] == -1) {
-                        if (!out->full()) {
-                            out->push();
+                        if (!cluster_references->full()) {
+                            cluster_references->push();
                             long other_cluster = mapping.clusters[i].cluster_indices[!above];
                             long other_bsp = mapping.bsp_indices[!above];
-                            s_cluster_reference *top = out->get_top();
+                            s_cluster_reference *top = cluster_references->get_top();
                             top->bsp_index = (signed char)other_bsp;
                             top->cluster_index = (unsigned char)other_cluster;
                         }
@@ -107,24 +107,24 @@ bool structure_seams_connected_cluster_references_get(long scenario_tag, s_clust
         }
         } while (++seam_index_index < cluster->seam_indices.count);
     }
-    return out->m_count != 0;
+    return cluster_references->m_count != 0;
 }
 
 
 // @address 0x1c6588 __tls_set_g_structure_seam_globals_allocator
-void __tls_set_g_structure_seam_globals_allocator(void *value)
+void __tls_set_g_structure_seam_globals_allocator(void *new_address)
 {
-    g_structure_seam_globals = (s_structure_seam_globals *)value;
+    g_structure_seam_globals = (s_structure_seam_globals *)new_address;
 }
 
 
 // @address 0x1c6598 collision_materials_extant_flags_initialize
-void collision_materials_extant_flags_initialize(long scenario_tag, c_static_flags<512> *flags, long bsp_index)
+void collision_materials_extant_flags_initialize(long scenario_tag_index, c_static_flags<512> *flags, long structure_bsp_index)
 {
     unsigned long *active_seam_flags = g_structure_seam_globals->active_seams_mask.m_storage;
-    scenario *scenario_data = (scenario *)tag_get(0, scenario_tag);
+    scenario *scenario_data = (scenario *)tag_get(0, scenario_tag_index);
     structure_bsp *bsp =
-        (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario_data->structure_bsp_references.address)[bsp_index].structure_bsp.index);
+        (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario_data->structure_bsp_references.address)[structure_bsp_index].structure_bsp.index);
     flags->clear();
     for (long index = 0; index < bsp->collision_materials.count; ++index) {
         short seam_index = ((s_structure_bsp_seam_link *)bsp->collision_materials.address)[index].seam_index;
@@ -142,7 +142,7 @@ static __forceinline structure_bsp *structure_seams_connect_bsp_get(scenario *sc
     return (structure_bsp *)tag_get(0, ((scenario_structure_bsp_reference *)scenario_data->structure_bsp_references.address)[index].structure_bsp.index);
 }
 
-void structure_seams_disconnect(long scenario_index, long structure_bsp_index)
+void structure_seams_disconnect(long scenario_definition_index, long structure_bsp_index)
 {
     structure_bsp *structure = structure_seams_connect_bsp_get(
         (scenario *)tag_get(0, global_scenario_index), structure_bsp_index);
@@ -252,10 +252,10 @@ static __forceinline long structure_seams_other_bsp(long first_bsp, long second_
 }
 // @address 0x1c6c18 structure_seams_connected_edge_get
 // match: 0x1c6c18: pointer __restrict qualifier prevents alias reload
-extern "C" bool structure_seams_connected_edge_get(long bsp_index, long edge_index, long * __restrict other_bsp_index, long *other_edge_index)
+extern "C" bool structure_seams_connected_edge_get(long structure_bsp_index, long edge_index, long * __restrict connected_structure_bsp_index, long *connected_edge_index)
 {
     scenario_structure_bsp_reference *references = (scenario_structure_bsp_reference *)((scenario *)global_scenario)->structure_bsp_references.address;
-    structure_bsp *bsp = structure_seams_global_bsp_get(references, bsp_index);
+    structure_bsp *bsp = structure_seams_global_bsp_get(references, structure_bsp_index);
     s_structure_bsp_resources *resources = structure_seams_resources_get(&bsp->resource_interface);
     bool result = false;
     collision_edge *edge = &((collision_edge *)resources->collision_bsp->edges.address)[edge_index];
@@ -267,12 +267,12 @@ extern "C" bool structure_seams_connected_edge_get(long bsp_index, long edge_ind
             long first_bsp = mapping->bsp_indices[0];
             long second_bsp = mapping->bsp_indices[1];
             if (first_bsp != -1 && second_bsp != -1) {
-                long connected_bsp = structure_seams_other_bsp(first_bsp, second_bsp, bsp_index);
+                long connected_bsp = structure_seams_other_bsp(first_bsp, second_bsp, structure_bsp_index);
                 long seam_edge_index = edge_mapping->seam_edge_index;
-                *other_bsp_index = connected_bsp;
+                *connected_structure_bsp_index = connected_bsp;
                 structure_bsp *other_bsp = structure_seams_global_bsp_get(references, connected_bsp);
-                *other_edge_index = other_bsp->seam_mappings[seam_index].original_geometry[seam_edge_index];
-                result = *other_edge_index != -1;
+                *connected_edge_index = other_bsp->seam_mappings[seam_index].original_geometry[seam_edge_index];
+                result = *connected_edge_index != -1;
             }
         }
     }
@@ -309,13 +309,13 @@ static __forceinline float structure_seams_distance_squared(const real_point3d *
     return structure_seams_magnitude_squared(&delta);
 }
 // @address 0x1c66a0 ?structure_seams_connect@@YAXJJ@Z
-void structure_seams_connect(long scenario_index, long structure_bsp_index)
+void structure_seams_connect(long scenario_definition_index, long structure_bsp_index)
 {
     s_structure_seam_globals *globals = g_structure_seam_globals;
     long bsp_index = structure_bsp_index;
     if ((unsigned long)((1 << bsp_index) & g_structure_seam_globals->connected_bsps_mask) == 0) {
         const cache_file_tag_instance *scenario_entry =
-            &global_tag_instances[datum_index_to_absolute_index(scenario_index)];
+            &global_tag_instances[datum_index_to_absolute_index(scenario_definition_index)];
         structure_bsp *structure = structure_seams_connect_bsp_get(
             (scenario *)scenario_entry->definition, structure_bsp_index);
         for (long seam_index = 0; seam_index < structure->seam_mappings.count(); ++seam_index) {
@@ -378,13 +378,13 @@ void structure_seams_connect(long scenario_index, long structure_bsp_index)
 }
 
 // @address 0x1a8af8 ?scenario_initialize_for_new_structure_bsp@@YAXK@Z
-void scenario_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+void scenario_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
-    unsigned long active_mask = g_active_structure_bsp_mask | structure_bsp_mask;
+    unsigned long active_mask = g_active_structure_bsp_mask | activating_structure_bsp_mask;
     long bsp_index = 0;
     do {
         long bit = 1 << bsp_index;
-        if ((bit & structure_bsp_mask) != 0 &&
+        if ((bit & activating_structure_bsp_mask) != 0 &&
             (unsigned long)(g_structure_seam_globals->connected_bsps_mask & bit) == 0)
             structure_seams_connect((global_scenario_index), bsp_index);
         ++bsp_index;

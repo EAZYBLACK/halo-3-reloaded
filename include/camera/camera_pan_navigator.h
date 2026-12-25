@@ -3,8 +3,8 @@
 
 class c_camera_pan_navigator {
 public:
-    bool set_parameters(float duration, float acceleration_time, float deceleration_time, float initial_scale, float final_scale);
-    float evaluate(long ticks);
+    bool set_parameters(float total_time, float ease_in_time, float ease_out_time, float start_velocity_scale, float end_velocity_scale);
+    float evaluate(long current_tick_count);
 private:
     float m_a;
     float m_x;

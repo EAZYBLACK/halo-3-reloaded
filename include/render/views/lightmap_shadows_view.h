@@ -11,12 +11,12 @@ class c_lightmap_shadows_view : public c_world_view
 public:
     __forceinline c_lightmap_shadows_view();
     virtual void render_submit_visibility();
-    void submit_visibility_and_render(float shadow_fade, float scale);
-    void render(long ignored_object_index);
-    void render_ambient(float shadow_fade, float resolution_scale, long object_index, long model_index);
-    void compute_visibility(long object_index, long light_index);
+    void submit_visibility_and_render(float shadow_alpha, float shadow_resolution);
+    void render(long ignore_object_index);
+    void render_ambient(float shadow_alpha, float shadow_resolution, long object_index, long model_index);
+    void compute_visibility(long object_index, long forced_shadow_receiver_object_index);
     static bool object_shadow_visible(long object_index, s_oriented_bounding_box *obb, light_geometry *geometry);
-    void setup_camera(long width, long height);
+    void setup_camera(long shadow_resolution_x, long shadow_resolution_y);
     void render_setup_internal() const;
 
     s_oriented_bounding_box m_projection_bounds;

@@ -35,18 +35,18 @@ extern "C" c_gui_screen_widget *gui_alert_screen_widget_get_current_alert_ui_for
 extern "C" void window_manager_play_input_sound(int override_index, int input_type, unsigned int input_component);
 extern "C" void user_interface_networking_in_progress_update(void);
 
-extern "C" void window_manager_begin_transition_out(c_window_manager *window_manager, c_gui_screen_widget *screen, int animation_mode);
+extern "C" void window_manager_begin_transition_out(c_window_manager *window_manager, c_gui_screen_widget *screen, int transition_type);
 
 union rectangle2d;
 struct s_window_manager_screen_render_data;
 class c_gui_widget;
 
 extern "C" void window_manager_add_widgets_to_render_list_recursive(
-    const rectangle2d *viewport_bounds, c_gui_widget *widget,
-    s_window_manager_screen_render_data *render_data, long controller_index);
+    const rectangle2d *window_bounds, c_gui_widget *root_widget,
+    s_window_manager_screen_render_data *render_data, long local_controller_index);
 extern "C" void window_manager_render(
     c_window_manager *window_manager, e_window_index window_index, long user_index,
-    const rectangle2d *window_bounds, bool is_screenshot);
+    const rectangle2d *viewport_bounds, bool is_screenshot);
 
 // The singleton used by window-manager methods and their GUI callers.
 extern "C" c_window_manager g_window_manager;

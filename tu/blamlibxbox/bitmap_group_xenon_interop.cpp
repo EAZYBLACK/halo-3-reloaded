@@ -142,10 +142,10 @@ namespace
 }
 
 // @address 0x298970 ?tag_d3d_texture_fixup@@YA_NPAUs_tag_interop@@PAVc_tag_interop_verifier@@@Z
-bool tag_d3d_texture_fixup(s_tag_interop *tag_interop, c_tag_interop_verifier *verifier)
+bool tag_d3d_texture_fixup(s_tag_interop *texture_interop, c_tag_interop_verifier *interop_verifier)
 {
     c_typed_tag_interop<s_render_texture_descriptor, s_tag_d3d_texture> *interop =
-        (c_typed_tag_interop<s_render_texture_descriptor, s_tag_d3d_texture> *)tag_interop;
+        (c_typed_tag_interop<s_render_texture_descriptor, s_tag_d3d_texture> *)texture_interop;
     s_render_texture_descriptor *descriptor = interop->get_descriptor();
     s_tag_d3d_texture *texture = interop->get();
     bitmap_xenon_texture_build_header_inline(interop, texture);
@@ -153,10 +153,10 @@ bool tag_d3d_texture_fixup(s_tag_interop *tag_interop, c_tag_interop_verifier *v
 }
 
 // @address 0x298cb0 tag_d3d_texture_interleaved_fixup
-extern "C" bool tag_d3d_texture_interleaved_fixup(s_tag_interop *interop, c_tag_interop_verifier *interop_verifier)
+extern "C" bool tag_d3d_texture_interleaved_fixup(s_tag_interop *texture_interleaved_interop, c_tag_interop_verifier *interop_verifier)
 {
     c_typed_tag_interop<s_render_texture_interleaved_descriptor, s_tag_d3d_texture_interleaved> *typed_interop =
-        (c_typed_tag_interop<s_render_texture_interleaved_descriptor, s_tag_d3d_texture_interleaved> *)interop;
+        (c_typed_tag_interop<s_render_texture_interleaved_descriptor, s_tag_d3d_texture_interleaved> *)texture_interleaved_interop;
     s_render_texture_interleaved_descriptor *descriptor = typed_interop->get_descriptor();
     s_tag_d3d_texture_interleaved *tag_texture_interleaved = typed_interop->get();
     const s_render_texture_format *format0 = &descriptor->formats[0];

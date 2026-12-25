@@ -40,8 +40,8 @@ class c_font_cache_base;
 // @address 0x119cb88 g_controller_globals
 namespace {
 
-static __forceinline c_player_profile_interface *get_player_profile_interface(c_controller_interface *controller) {
-    return controller->get_player_profile_interface();
+static __forceinline c_player_profile_interface *get_player_profile_interface(c_controller_interface *screen) {
+    return screen->get_player_profile_interface();
 }
 static __forceinline bool get_async_io_busy(const c_player_profile_interface *profile) {
     return (profile->m_flags & 0x100) != 0;
@@ -102,20 +102,20 @@ void c_start_menu_settings_appearance_emblem::update_render_state(unsigned long 
 }
 // @address 0x4d4040 ?handle_list_item_chosen@c_start_menu_settings_appearance_emblem@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
 bool c_start_menu_settings_appearance_emblem::handle_list_item_chosen(
-    const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     bool foreground = false;
-    switch (list) {
+    switch (list_name) {
     case _emblem_foreground_list:
         foreground = true;
     case _emblem_background_list: {
         c_controller_interface *controller = controller_get(message->get_controller());
         c_player_profile_interface *profile = get_player_profile_interface(controller);
         s_emblem_info info = get_emblem_info(profile);
-        long element = item->get_element_handle();
+        long element = list_item_widget->get_element_handle();
         long image = -1;
-        if (data->get_integer_value(element, 0x10327, &image)) {
+        if (datasource->get_integer_value(element, 0x10327, &image)) {
             bool valid = image >= 0;
             if (valid) {
                 if (foreground) info.foreground_emblem_index = (unsigned char)image;
@@ -126,7 +126,7 @@ bool c_start_menu_settings_appearance_emblem::handle_list_item_chosen(
         handled = true;
     } break;
     }
-    if (!handled) handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list, item, data);
+    if (!handled) handled = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 // @address 0x4d4158 ?handle_controller_input_message@c_start_menu_settings_appearance_emblem@@UAA_NPBVc_controller_input_message@@@Z

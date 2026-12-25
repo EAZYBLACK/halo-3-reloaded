@@ -182,7 +182,7 @@ const s_matchmaking_single_hopper_statistics *
 c_gui_screen_pregame_lobby_matchmaking::get_hopper_statistics(void)
 {
     const s_matchmaking_single_hopper_statistics *result = 0;
-    unsigned short hopper_id = this->hopper_id;
+    unsigned short hopper_id = this->m_statistics_current_hopper_id;
     if (hopper_id != 0xffff) {
         unsigned short current_hopper = network_squad_session_get_hopper();
         if (hopper_id == current_hopper)
@@ -278,9 +278,9 @@ template<> c_http_blf_simple_downloader<s_dynamic_matchmaking_hopper_statistics>
 }
 
 
-static __forceinline void gui_screen_pregame_lobby_matchmaking_set_child_visible(c_gui_widget *screen, e_gui_widget_type type, long name, int visible)
+static __forceinline void gui_screen_pregame_lobby_matchmaking_set_child_visible(c_gui_widget *screen, e_gui_widget_type widget_type, long widget_name, int visible)
 {
-    c_gui_widget *child = screen->get_child_widget(type, name);
+    c_gui_widget *child = screen->get_child_widget(widget_type, widget_name);
     if (child)
     {
 #if defined(_XBOX) && !defined(__clang__)
@@ -321,13 +321,13 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
     }
     if (matchmaking_is_lobby_in_live_mode()
         && user_interface_matchmaking_hopper_catalog_load_status() == 2
-        && hopper_catalog_state != 2) {
+        && m_last_hopper_catalog_load_status != 2) {
         s_gui_single_game_setup_storage setup;
         const s_gui_game_setup_storage *last_game_setup = global_preferences_get_game_setup_storage();
         setup.game_mode = _gui_game_mode_matchmaking;
         memcpy(setup.matchmaking_storage, &last_game_setup->matchmaking, sizeof(setup.matchmaking_storage));
         g_gui_pregame_setup_manager.restore_game_setup(&setup);
-        hopper_catalog_state = 2;
+        m_last_hopper_catalog_load_status = 2;
     }
     update_population();
     update_nightmap();
@@ -348,7 +348,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
 
     user_interface_matchmaking_update_hopper_statistics_for_screen(
         &m_hopper_statistics_downloader,
-        &hopper_id,
+        &m_statistics_current_hopper_id,
         &m_hopper_statistics);
     statistics = get_hopper_statistics();
     total_population_valid = (unsigned char)(statistics && statistics->total_online_population > 0);
@@ -460,13 +460,13 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_controller_input_message(con
 
 // 0x4c5ea8
 bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
     if (list_name == _pregame_lobby_string_lobby_list)
     {
         long selected = -1;
-        if (data->get_string_id_value(list_item_widget->get_element_handle(), 0x10011, &selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), 0x10011, &selected))
         {
             e_gui_selected_item_type type = _gui_selected_item_none;
             if (selected == 0x273)
@@ -508,7 +508,7 @@ bool c_gui_screen_pregame_lobby_matchmaking::handle_list_item_chosen(
         }
     }
     if (!handled)
-        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        handled = c_gui_screen_pregame_lobby::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return handled;
 }
 

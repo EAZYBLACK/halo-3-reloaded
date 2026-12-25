@@ -137,12 +137,12 @@ bool render_camera_build_viewport_frustum_bounds(const render_camera * __restric
 // Scale interface bounds for the Xenon scaler.
 // @address 0x158c38 rectangle2d_scale_around_origin
 // match: 0x158c38: __restrict on scale pins the scale.x/scale.y loads above the bounds stores (short-convert chain recolors + reorders without it)
-extern "C" void rectangle2d_scale_around_origin(rectangle2d *bounds, const real_point2d * __restrict scale)
+extern "C" void rectangle2d_scale_around_origin(rectangle2d *in_out, const real_point2d * __restrict scale)
 {
-    bounds->x0 = (short)((float)bounds->x0 * scale->x);
-    bounds->y0 = (short)((float)bounds->y0 * scale->y);
-    bounds->x1 = (short)((float)bounds->x1 * scale->x);
-    bounds->y1 = (short)((float)bounds->y1 * scale->y);
+    in_out->x0 = (short)((float)in_out->x0 * scale->x);
+    in_out->y0 = (short)((float)in_out->y0 * scale->y);
+    in_out->x1 = (short)((float)in_out->x1 * scale->x);
+    in_out->y1 = (short)((float)in_out->y1 * scale->y);
 }
 
 // @address 0x167118 render_projection_sphere_diameter_in_pixels
@@ -191,32 +191,32 @@ const view_config &splitscreen_view_config(bool widescreen, long count, long scr
 }
 
 // @address 0x158678 ?render_view_compute_window_bounds@@YAXJJPATrectangle2d@@0@Z
-void render_view_compute_window_bounds(long screen, long arrangement, rectangle2d *bounds, rectangle2d *clipped)
+void render_view_compute_window_bounds(long player_window_index, long player_window_count, rectangle2d *out_window_pixel_bounds, rectangle2d *out_window_title_safe_pixel_bounds)
 {
     rectangle2d fullscreen_bounds;
     get_fullscreen_render_pixel_bounds(&fullscreen_bounds);
     bool widescreen = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
-    const view_config *view = &splitscreen_view_config(widescreen, arrangement, screen);
+    const view_config *view = &splitscreen_view_config(widescreen, player_window_count, player_window_index);
     long width = fullscreen_bounds.x1 - fullscreen_bounds.x0;
     long height = fullscreen_bounds.y1 - fullscreen_bounds.y0;
-    bounds->x0 = (short)(view->left * width);
-    bounds->x1 = (short)(view->right * width);
-    bounds->y0 = (short)(view->top * height);
-    bounds->y1 = (short)(view->bottom * height);
-    if (arrangement > 1 && port_config_splitscreen_symmetric_hud())
+    out_window_pixel_bounds->x0 = (short)(view->left * width);
+    out_window_pixel_bounds->x1 = (short)(view->right * width);
+    out_window_pixel_bounds->y0 = (short)(view->top * height);
+    out_window_pixel_bounds->y1 = (short)(view->bottom * height);
+    if (player_window_count > 1 && port_config_splitscreen_symmetric_hud())
     {
         // Round 2.5% of the viewport width and 3.5% of its height once for each pair of edges.
-        const int dx = ((bounds->x1 - bounds->x0) + 20) / 40;
-        const int dy = (7 * (bounds->y1 - bounds->y0) + 100) / 200;
-        clipped->x0 = bounds->x0 + dx;
-        clipped->x1 = bounds->x1 - dx;
-        clipped->y0 = bounds->y0 + dy;
-        clipped->y1 = bounds->y1 - dy;
+        const int dx = ((out_window_pixel_bounds->x1 - out_window_pixel_bounds->x0) + 20) / 40;
+        const int dy = (7 * (out_window_pixel_bounds->y1 - out_window_pixel_bounds->y0) + 100) / 200;
+        out_window_title_safe_pixel_bounds->x0 = out_window_pixel_bounds->x0 + dx;
+        out_window_title_safe_pixel_bounds->x1 = out_window_pixel_bounds->x1 - dx;
+        out_window_title_safe_pixel_bounds->y0 = out_window_pixel_bounds->y0 + dy;
+        out_window_title_safe_pixel_bounds->y1 = out_window_pixel_bounds->y1 - dy;
         return;
     }
     rectangle2d safe_bounds;
     rasterizer_get_view_title_safe_pixel_bounds(&safe_bounds, widescreen && view->render_target_resolution == 1);
-    render_cameras_calculate_safe_bounds(bounds, &safe_bounds, clipped);
+    render_cameras_calculate_safe_bounds(out_window_pixel_bounds, &safe_bounds, out_window_title_safe_pixel_bounds);
 }
 
 // @address 0x8b9318 g_chud_draw_globals
@@ -311,13 +311,13 @@ const float k_render_camera_width_scale = 1280.0f;
 const float k_render_camera_height_scale = 720.0f;
 }
 // @address 0x158cf8 render_camera_build_projection
-extern "C" void render_camera_build_projection(const render_camera *camera, const real_rectangle2d *bounds,
-    render_projection *projection, float depth)
+extern "C" void render_camera_build_projection(const render_camera *camera, const real_rectangle2d *frustum_bounds,
+    render_projection *projection, float desired_aspect_ratio)
 {
     float near_clip = camera->z_near;
     float far_clip = camera->z_far;
     render_camera_projection parameters;
-    render_camera_build_view_parameters(camera, bounds, &parameters, depth);
+    render_camera_build_view_parameters(camera, frustum_bounds, &parameters, desired_aspect_ratio);
     real_vector3d backward;
     real_vector3d left;
     real_vector3d up;
@@ -380,14 +380,14 @@ extern "C" void render_camera_build_projection(const render_camera *camera, cons
 // @address 0x159068 render_camera_build_view_parameters
 extern "C" void render_camera_build_view_parameters(
     // match: 0x159068: __restrict on projection keeps camera bounds loads above projection stores (frame 0xC0->0xB0 + reorder without it)
-    const render_camera *camera, const real_rectangle2d *bounds, render_camera_projection *__restrict projection, float aspect_override)
+    const render_camera *camera, const real_rectangle2d *frustum_bounds, render_camera_projection *__restrict projection, float desired_aspect_ratio)
 {
     real_point2d scale;
     scale.x = (float)camera->display_pixel_bounds.x1 / (float)camera->render_pixel_bounds.x1;
     scale.y = (float)camera->display_pixel_bounds.y1 / (float)camera->render_pixel_bounds.y1;
     projection->width = (float)(camera->window_pixel_bounds.x1 - camera->window_pixel_bounds.x0) * scale.x;
     projection->height = (float)(camera->window_pixel_bounds.y1 - camera->window_pixel_bounds.y0) * scale.y;
-    if (!bounds)
+    if (!frustum_bounds)
     {
         projection->bounds.y1 = 1.0f;
         projection->bounds.x1 = 1.0f;
@@ -395,7 +395,7 @@ extern "C" void render_camera_build_view_parameters(
         projection->bounds.x0 = -1.0f;
     }
     else
-        projection->bounds = *bounds;
+        projection->bounds = *frustum_bounds;
     float half_field_of_view = render_cameras_half_field_of_view(camera);
     projection->half_width = (projection->bounds.x1 - projection->bounds.x0) * 0.5f;
     projection->half_height = (projection->bounds.y1 - projection->bounds.y0) * 0.5f;
@@ -405,7 +405,7 @@ extern "C" void render_camera_build_view_parameters(
         render_cameras_compute_projection_factors(projection, half_field_of_view);
     float tangent = initial.tangent;
     float aspect = initial.aspect;
-    if (aspect_override == 0.0f)
+    if (desired_aspect_ratio == 0.0f)
     {
         float target_aspect = 0.0f;
         target_aspect = rasterizer_get_aspect_ratio();
@@ -416,7 +416,7 @@ extern "C" void render_camera_build_view_parameters(
             aspect = (aspect / display_aspect) * target_aspect;
     }
     else
-        aspect = aspect_override;
+        aspect = desired_aspect_ratio;
     bool cinematic = render_cameras_cinematic_active();
     if (cinematic != 0)
     {
@@ -492,7 +492,7 @@ static __forceinline void render_cameras_first_person_copy_model(long object_ind
 }
 
 // @address 0x163530 first_person_weapon_build_models
-extern "C" long first_person_weapon_build_models(long user_index, long object_index, long maximum_model_count, render_first_person_model *models)
+extern "C" long first_person_weapon_build_models(long user_index, long first_person_object_index, long maximum_model_count, render_first_person_model *models)
 {
     maximum_model_count = 4;
     s_first_person_weapon_user_data *first_person = render_cameras_first_person_get(user_index);
@@ -516,7 +516,7 @@ extern "C" long first_person_weapon_build_models(long user_index, long object_in
     }
     memcpy(&first_person->camera_matrix, &camera, sizeof(camera));
     if (active && visible && !render_cameras_first_person_hidden() &&
-        first_person->unit_index == object_index && first_person->unit_index != -1)
+        first_person->unit_index == first_person_object_index && first_person->unit_index != -1)
     {
         render_first_person_model *unit_model = 0;
         for (long slot = 0; slot < 2; ++slot)
@@ -531,7 +531,7 @@ extern "C" long first_person_weapon_build_models(long user_index, long object_in
                     ++model_count;
                 }
                 if (unit_model && weapon->object_indices[6] != -1)
-                    first_person_weapon_build_model(object_index, weapon->object_indices[6], 1, &camera,
+                    first_person_weapon_build_model(first_person_object_index, weapon->object_indices[6], 1, &camera,
                         weapon->node_matrix_count, weapon->node_matrices, weapon->hands_matrix_remapping_table, unit_model);
                 if (model_count < maximum_model_count && (weapon->flags & 4) && weapon->object_indices[4] != -1)
                 {
@@ -546,11 +546,11 @@ extern "C" long first_person_weapon_build_models(long user_index, long object_in
         }
     }
     if (model_count < maximum_model_count && first_person->object_indices[7] != -1 &&
-        first_person->unit_index == object_index && first_person->unit_index != -1)
+        first_person->unit_index == first_person_object_index && first_person->unit_index != -1)
     {
         long render_model_index = first_person->object_indices[7];
         render_model_definition *render_model = TAG_GET('mode', render_model_definition, render_model_index);
-        object_datum *object = object_get(object_index);
+        object_datum *object = object_get(first_person_object_index);
         _object_definition *definition = TAG_GET('obje', _object_definition, object->definition_index);
         if (definition->model.index != -1)
         {
@@ -560,13 +560,13 @@ extern "C" long first_person_weapon_build_models(long user_index, long object_in
                 render_model_definition *object_render_model = TAG_GET(
                     'mode', render_model_definition, model->render_model_index);
                 long node_count = 0;
-                real_matrix4x3 *nodes = render_cameras_object_node_matrices(object_index, &node_count);
+                real_matrix4x3 *nodes = render_cameras_object_node_matrices(first_person_object_index, &node_count);
                 if (render_model->nodes.count == object_render_model->nodes.count &&
                     (unsigned long)render_model->node_list_checksum == (unsigned long)object_render_model->node_list_checksum &&
                     (render_model->dont_draw_over_cosine_angle == 0.0f || camera.forward.k < render_model->dont_draw_over_cosine_angle))
                 {
                     render_first_person_model *model = &models[model_count];
-                    render_cameras_first_person_copy_model(object_index, render_model_index, node_count, nodes, model);
+                    render_cameras_first_person_copy_model(first_person_object_index, render_model_index, node_count, nodes, model);
                     ++model_count;
                 }
             }

@@ -10,11 +10,11 @@ struct s_visibility_region;
 struct visibility_projection;
 struct visibility_volume;
 
-bool visibility_volume_build(const visibility_projection *projection, long index, const real_rectangle2d *rectangle, visibility_volume *volume);
-bool visibility_region_test_sphere(const s_visibility_region *region, long cluster_index, const real_point3d *center, float radius, bool *inside_out);
-bool visibility_project_connected_points_clipped(const visibility_projection *projection, float margin,
-    const real_point3d *world_points, long world_point_count, real_point3d *points_out, short *count_out,
-    long maximum_points, real_rectangle3d *bounds, bool clip_near, bool clip_far, bool unused);
+bool visibility_volume_build(const visibility_projection *projection, long projection_index, const real_rectangle2d *frustum_bounds, visibility_volume *volume);
+bool visibility_region_test_sphere(const s_visibility_region *region, long region_cluster_index, const real_point3d *bounding_center, float bounding_radius, bool *fully_contained);
+bool visibility_project_connected_points_clipped(const visibility_projection *projection, float k_near_plane_offset,
+    const real_point3d *k_world_volume_points, long k_world_volume_points_count, real_point3d *clipped_projected_point_cloud_out, short *clipped_projected_point_cloud_out_count,
+    long k_max_clipped_points_out, real_rectangle3d *projected_bounds, bool clip_near_plane, bool clip_far_plane, bool clip_output_points_to_projection);
 
 #include <vectorintrinsics.h>
 

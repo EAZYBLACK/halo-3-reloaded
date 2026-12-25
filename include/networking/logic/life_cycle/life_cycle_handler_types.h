@@ -78,12 +78,12 @@ public:
     char m_pending_state_change_entry_data[k_maximum_state_change_entry_data_size];
     __forceinline c_matchmaking_quality *get_matchmaking_quality() { return &m_matchmaking_quality; }
     __declspec(align(8)) c_matchmaking_quality m_matchmaking_quality;
-    bool m_game_exhausted;
-    bool m_game_exhausted_handled;
-    char m_game_exhausted_padding[2];
-    bool m_cached_identifier_valid;
-    s_transport_secure_identifier m_cached_identifier;
-    long m_last_game_end_sequence;
+    bool m_primary_map_load_failure;
+    bool m_secondary_map_load_failure;
+    char m_map_load_failure_padding[2];
+    bool m_matchmaking_messaging_session_identifier_valid;
+    s_transport_secure_identifier m_matchmaking_messaging_session_identifier;
+    long m_matchmaking_messaging_current_cookie;
 };
 
 #pragma pack(push, 4)
@@ -115,23 +115,23 @@ public:
 
 protected:
     static void build_player_options(const s_network_session_player *player, unsigned long machine_valid_mask,
-        const s_machine_identifier *machines, const c_game_variant *variant, long unused, long player_index, bool adjust_skill,
-        long quality, game_player_options *options);
+        const s_machine_identifier *machine_identifiers, const c_game_variant *variant, long matchmaking_hopper_identifier, long player_index, bool modify_skill_update_weight,
+        long game_quality, game_player_options *player_options);
     static void update_advertised_session(const s_matchmaking_session_properties *session_properties);
     static bool session_has_minimum_player_count_to_start_game_in_hopper(const c_network_session *session);
     bool setup_initial_participants(c_network_session *session);
-    void update_matchmaking_search_criteria(bool use_group);
+    void update_matchmaking_search_criteria(bool use_group_for_party_size);
     void disband_group_session();
     bool all_squad_peers_established_in_group();
     void get_matchmaking_progress_for_squad_search(s_life_cycle_matchmaking_progress *progress_out);
     void get_matchmaking_progress_for_setting_up_match(s_life_cycle_matchmaking_progress *progress_out);
-    void update_search_progress(const c_matchmaking_seeker *matchmaking_seeker, bool unused, unsigned long time);
+    void update_search_progress(const c_matchmaking_seeker *matchmaking_seeker, bool in_desperation, unsigned long desperation_start_time);
     void squad_session_host_abort_matchmaking();
     void reset_session_state();
     void matchmaking_update_required_files_for_hopper();
 
 private:
-    bool pick_teams_for_group_internal(bool update, unsigned long excluded_parties);
+    bool pick_teams_for_group_internal(bool apply_teams_to_session, unsigned long party_exclude_mask);
 
 protected:
     // Offset 4 is never written by March's constructor or initialize(); the name is a guess (life_cycle_manager.cpp).
@@ -152,9 +152,9 @@ typedef char life_cycle_manager_observer_offset[(sizeof(void *) != 4 || (offseto
 typedef char life_cycle_manager_entry_data_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_pending_state_change_entry_data) == 0x6c)) ? 1 : -1];
 typedef char life_cycle_manager_quality_offset[
     (sizeof(void *) != 4 || offsetof(c_life_cycle_state_manager, m_matchmaking_quality) == 0x80) ? 1 : -1];
-typedef char life_cycle_manager_game_exhausted_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_game_exhausted) == 0x98f4)) ? 1 : -1];
+typedef char life_cycle_manager_game_exhausted_offset[(sizeof(void *) != 4 || (offsetof(c_life_cycle_state_manager, m_primary_map_load_failure) == 0x98f4)) ? 1 : -1];
 typedef char life_cycle_manager_game_exhausted_handled_offset[
-    (sizeof(void *) != 4 || offsetof(c_life_cycle_state_manager, m_game_exhausted_handled) == 0x98f5) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(c_life_cycle_state_manager, m_secondary_map_load_failure) == 0x98f5) ? 1 : -1];
 typedef char life_cycle_manager_size[(sizeof(void *) != 4 || (sizeof(c_life_cycle_state_manager) == 0x9908)) ? 1 : -1];
 typedef char life_cycle_handler_size[(sizeof(void *) != 4 || (sizeof(c_life_cycle_state_handler) == 0x28)) ? 1 : -1];
 #endif

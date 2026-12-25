@@ -15,9 +15,9 @@
 #include "scenario/scenario_tag.h"
 #include "structures/structure_cluster_portal.h"
 
-bool game_sound_distance_compare(long index_a, long index_b, const void *distances)
+bool game_sound_distance_compare(long inA, long inB, const void *distance_array)
 {
-    return static_cast<const float *>(distances)[index_a] > static_cast<const float *>(distances)[index_b];
+    return static_cast<const float *>(distance_array)[inA] > static_cast<const float *>(distance_array)[inB];
 }
 
 // @rdata 0x8202496c k_game_sound_normalize_epsilon

@@ -207,10 +207,10 @@ char g_ai_scratch_flags[2];
 
 // @address 0x12c298 ?firing_position_ref_hash_compare@@YA_NPBX0@Z
 namespace {
-static __forceinline void hash_table_set_functions(s_hash_table *table, unsigned long (*hash)(void *),
-    unsigned char (*equal)(void *, void *)) {
- table->hash_function = hash;
- table->compare_function = equal;
+static __forceinline void hash_table_set_functions(s_hash_table *table, unsigned long (*hash_function)(void *),
+    unsigned char (*compare_function)(void *, void *)) {
+ table->hash_function = hash_function;
+ table->compare_function = compare_function;
 }
 }
 
@@ -222,16 +222,16 @@ typedef void (*field_proc_t)(void *field);
 
 
 // @address 0xd4190 ?ai_chance_this_tick@@YAMM@Z
-float ai_chance_this_tick(float chance) {
- chance = ((chance > 0.0f ? chance : 0.0f) < 1.0f) ? (chance > 0.0f ? chance : 0.0f) : 1.0f;
- return 1.0f - (float)pow((double)(1.0f - chance), (double)game_tick_length());
+float ai_chance_this_tick(float chance_per_second) {
+ chance_per_second = ((chance_per_second > 0.0f ? chance_per_second : 0.0f) < 1.0f) ? (chance_per_second > 0.0f ? chance_per_second : 0.0f) : 1.0f;
+ return 1.0f - (float)pow((double)(1.0f - chance_per_second), (double)game_tick_length());
 }
 
 
 // @address 0x511008 ?__tls_set_g_ai_globals_allocator@@YAXPAX@Z
-void __tls_set_g_ai_globals_allocator(void *address)
+void __tls_set_g_ai_globals_allocator(void *new_address)
 {
- ai_globals = (ai_globals_type *)address;
+ ai_globals = (ai_globals_type *)new_address;
 }
 
 // @address 0x511418 ?ai_dispose@@YAXXZ
@@ -240,7 +240,7 @@ void ai_dispose() {
 }
 
 // @address 0x5119f8 ?ai_initialize_for_saved_game@@YAXJ@Z
-void ai_initialize_for_saved_game(long saved_game_index) {
+void ai_initialize_for_saved_game(long game_state_proc_flags) {
 #if !defined(_XBOX) || defined(__clang__)
  // A checkpoint can contain the previous executable's allocator address.
  // Rebind it alongside the callbacks before hash_table_dispose can use it.
@@ -279,7 +279,7 @@ void ai_globals_initialize_for_new_map()
 // @address 0x12a9e8 ?squad_actor_iterator_new@@YAXPAUsquad_actor_iterator@@J_N@Z
 
 // 0x4f80c0
-void ai_erase(long squad_index, bool immediately)
+void ai_erase(long squad_index, bool immediate)
 {
  if (ai_globals->ai_initialized_for_map) {
   if (squad_index != -1) {
@@ -288,7 +288,7 @@ void ai_erase(long squad_index, bool immediately)
    if (::squad_actor_iterator_next(&squad_iterator) == 0)
     return;
    do {
-    actor_erase(squad_iterator.index, immediately);
+    actor_erase(squad_iterator.index, immediate);
    } while (::squad_actor_iterator_next(&squad_iterator) != 0);
    return;
   }
@@ -299,7 +299,7 @@ void ai_erase(long squad_index, bool immediately)
   iterator.m_iterator.data = actor_data;
   if (actor_iterator_next(&iterator) != 0) {
    do {
-    actor_erase(iterator.index, immediately);
+    actor_erase(iterator.index, immediate);
    } while (actor_iterator_next(&iterator) != 0);
   }
  }
@@ -335,37 +335,37 @@ static __forceinline real_vector3d *ai_set_vector3d(real_vector3d *vector, float
 }
 }
 // @address 0x512430 ?ai_generate_line_of_fire_pill@@YAXJJPAUline_of_fire_pill@@@Z
-void ai_generate_line_of_fire_pill(long object_index, long owner_index, line_of_fire_pill *pill)
+void ai_generate_line_of_fire_pill(long unit_index, long prop_index, line_of_fire_pill *pill)
 {
-    biped_datum *object = ai_unit_get_and_verify_type(object_index, 1);
+    biped_datum *object = ai_unit_get_and_verify_type(unit_index, 1);
     real_matrix4x3 *unit = (real_matrix4x3 *)((char *)object + object->object.node_matrices_offset);
     float height;
     float radius;
-    ::biped_get_physics_pill_from_definition(object_index, &pill->base, (float *)(&height), (float *)(&radius));
+    ::biped_get_physics_pill_from_definition(unit_index, &pill->base, (float *)(&height), (float *)(&radius));
     pill->base.x = unit->position.x;
     pill->base.y = unit->position.y;
     pill->spherical = height == 0.0f;
     ai_set_vector3d(&pill->directed_height, 0.0f, 0.0f, height);
     pill->width = radius + 0.15f;
-    pill->prop_index = owner_index;
-    pill->unit_index = object_index;
+    pill->prop_index = prop_index;
+    pill->unit_index = unit_index;
 }
 
 
 
 // @address 0x512d78 ?ai_get_unit_responsible_for_damage@@YAJJ_N@Z
-long ai_get_unit_responsible_for_damage(long object_index, bool prefer_vehicle)
+long ai_get_unit_responsible_for_damage(long damage_owner_object_index, bool responsible_for_weapon_fire)
 {
  long responsible_index = -1;
- if (object_index != -1) {
-  unit_datum *datum = (unit_datum *)object_try_and_get_and_verify_type(object_index, 0x1003);
+ if (damage_owner_object_index != -1) {
+  unit_datum *datum = (unit_datum *)object_try_and_get_and_verify_type(damage_owner_object_index, 0x1003);
   if (datum != 0) {
-   if (prefer_vehicle && datum->unit.weapon_control_unit_index != -1) {
+   if (responsible_for_weapon_fire && datum->unit.weapon_control_unit_index != -1) {
     responsible_index = datum->unit.weapon_control_unit_index;
    } else if (datum->unit.motion_control_unit_index != -1) {
     responsible_index = datum->unit.motion_control_unit_index;
    } else {
-    responsible_index = object_index;
+    responsible_index = damage_owner_object_index;
    }
   }
  }
@@ -401,15 +401,15 @@ static __forceinline long ai_damage_object_get_root(long object_index)
 }
 }
 // @address 0x513c00 ?ai_handle_damage@@YAXJJFJMPBTreal_vector3d@@_N@Z
-void ai_handle_damage(long object_index, long damaging_object_index, short damage_type, long damage_definition_index, float damage,
-    const real_vector3d *direction, bool ignore_actor)
+void ai_handle_damage(long unit_index, long damage_owner_object_index, short damage_category, long damage_aftermath_flags, float fraction,
+    const real_vector3d *damage_velocity, bool delayed)
 {
-    if (ai_globals->ai_initialized_for_map && damage >= 0.0f) {
-        long responsible_unit_index = ai_get_unit_responsible_for_damage(damaging_object_index, damage_type != 9);
+    if (ai_globals->ai_initialized_for_map && fraction >= 0.0f) {
+        long responsible_unit_index = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != 9);
         biped_datum *responsible_unit = responsible_unit_index == -1 ? 0 : ai_unit_get_and_verify_type(responsible_unit_index, 0x1003);
-        biped_datum *unit = ai_unit_get_and_verify_type(object_index, 0x1003);
+        biped_datum *unit = ai_unit_get_and_verify_type(unit_index, 0x1003);
         if (responsible_unit && responsible_unit->unit.actor_index != -1) {
-            long reference_index = ::prop_ref_get_acknowledged_by_object_index(responsible_unit->unit.actor_index, object_index);
+            long reference_index = ::prop_ref_get_acknowledged_by_object_index(responsible_unit->unit.actor_index, unit_index);
             if (reference_index != -1) {
                 prop_ref_datum *reference = datum_get<prop_ref_datum>(prop_ref_data, reference_index);
                 prop_view *view = ai_damage_prop_view_get(reference);
@@ -426,9 +426,9 @@ void ai_handle_damage(long object_index, long damaging_object_index, short damag
             }
         }
         if (unit->unit.actor_index != -1) {
-            if (!ignore_actor && damage_type != 1 && unit->unit.actor_index != -1)
-                actor_handle_damage(unit->unit.actor_index, damage_type, damage_definition_index, responsible_unit_index,
-                    damage, direction);
+            if (!delayed && damage_category != 1 && unit->unit.actor_index != -1)
+                actor_handle_damage(unit->unit.actor_index, damage_category, damage_aftermath_flags, responsible_unit_index,
+                    fraction, damage_velocity);
             if (responsible_unit)
                 game_allegiance_provoke(responsible_unit->unit.team, unit->unit.team);
         }
@@ -526,20 +526,20 @@ static const float ai_swarm_spawner_minimum_delay = 0.1f;
 // @rdata 0x82022e1c
 static const float ai_swarm_spawner_maximum_delay = 0.5f;
 // @address 0x5142c0 ?ai_handle_effect_creation@@YAXHFHFMMPBUreal_matrix4x3@@@Z
-void ai_handle_effect_creation(int p0, short p1, int p2, short p3, float p7, float p8, const real_matrix4x3 *p6)
+void ai_handle_effect_creation(int character_definition_index, short ticks, int object_index, short node_index, float velocity_min, float velocity_max, const real_matrix4x3 *local_transform)
 {
     if (ai_globals->ai_initialized_for_map) {
-        character_general_properties *props = character_definition_general_properties_get(p0);
+        character_general_properties *props = character_definition_general_properties_get(character_definition_index);
         if ((props->flags & 1) != 0) {
             swarm_spawner_definition def;
             def.reference.marker_name = 0;
-            def.velocity_min = p7;
-            def.velocity_max = p8;
-            def.reference.character_definition_index = p0;
-            def.lifetime_ticks = p1;
-            def.reference.object_index = p2;
-            def.node_index = p3;
-            def.local_transform = p6;
+            def.velocity_min = velocity_min;
+            def.velocity_max = velocity_max;
+            def.reference.character_definition_index = character_definition_index;
+            def.lifetime_ticks = ticks;
+            def.reference.object_index = object_index;
+            def.node_index = node_index;
+            def.local_transform = local_transform;
             def.yaw_min = 0.0f;
             def.yaw_max = 0.0f;
             def.pitch_min = 0.0f;
@@ -557,10 +557,10 @@ void ai_handle_effect_creation(int p0, short p1, int p2, short p3, float p7, flo
     }
 }
 // @address 0x5143a8 ?actor_endangering_player@@YAJ_N0PAK@Z
-long actor_endangering_player(bool require_target,bool all_players,unsigned long *player_mask) {
+long actor_endangering_player(bool must_be_attacking,bool build_player_mask,unsigned long *player_mask_out) {
  long time=game_time_globals->time;
  long result=-1;
- if(all_players) *player_mask=0;
+ if(build_player_mask) *player_mask_out=0;
  u_ai_prop_iterator iterator;
  u_ai_prop_begin(&iterator);
  while(u_ai_prop_next(&iterator)) {
@@ -598,7 +598,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
       creature=swarm_creature_iterator_next(&creature_iterator);
      }
     }
-    if(require_target && reference->distance>15.0f) {
+    if(must_be_attacking && reference->distance>15.0f) {
      if(!actor->fire_state || actor->target_prop_index!=iterator.iterator.index) ignore=true;
     }
     if(!ignore) {
@@ -607,9 +607,9 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
      object_get_origin(reference->object_index,&origin);
      float distance=u_ai_distance(&actor->position.body_position,&origin);
      if(distance<4.0f) {
-      if(!all_players) return actor_index;
+      if(!build_player_mask) return actor_index;
       result=actor_index;
-      *player_mask|=1<<(unsigned short)unit->unit.player_index;
+      *player_mask_out|=1<<(unsigned short)unit->unit.player_index;
       continue;
      }
      {
@@ -632,17 +632,17 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
         }
        }
        if(reference->status>=1 && reference->status<=2 && distance<range) {
-        if(!all_players) return actor_index;
+        if(!build_player_mask) return actor_index;
       result=actor_index;
-      *player_mask|=1<<(unsigned short)unit->unit.player_index;
+      *player_mask_out|=1<<(unsigned short)unit->unit.player_index;
         continue;
        }
        else if(reference->status>=3) {
         prop_view *view=ai_damage_prop_view_get(reference);
         if(view && distance<(actor_is_giant(actor)?50.0f:12.0f) && time-view->last_visible_time<u_ai_seconds_to_ticks_round(5.0f)) {
-         if(!all_players) return actor_index;
+         if(!build_player_mask) return actor_index;
       result=actor_index;
-      *player_mask|=1<<(unsigned short)unit->unit.player_index;
+      *player_mask_out|=1<<(unsigned short)unit->unit.player_index;
         }
        }
       }
@@ -652,7 +652,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
    }
   }
  }
- return all_players?result:-1;
+ return build_player_mask?result:-1;
 }
 // @address 0x5141e0 ?ai_handle_weapon_trade@@YAXJJJJ@Z
 // @address 0x57ecf0 ?actor_dialogue_event@@YA_NJFJPAUai_information_data@@@Z
@@ -674,17 +674,17 @@ static __forceinline void u_ai_actor_handle_weapon_trade(long actor_index, long 
  else
   actor_dialogue_event(actor_index, 92, player->unit_index, 0);
 }
-void ai_handle_weapon_trade(long actor_index, long player_index, long old_weapon, long new_weapon)
+void ai_handle_weapon_trade(long actor_index, long player_index, long old_weapon_index, long new_weapon_index)
 {
  if (ai_globals->ai_initialized_for_map)
-  u_ai_actor_handle_weapon_trade(actor_index, player_index, old_weapon, new_weapon);
+  u_ai_actor_handle_weapon_trade(actor_index, player_index, old_weapon_index, new_weapon_index);
 }
 
 // @address 0x514908 ?ai_enemies_can_see_player@@YA_NPAJ@Z
-bool ai_enemies_can_see_player(long *unit_index) {
+bool ai_enemies_can_see_player(long *object_index) {
  long actor_index=actor_endangering_player(false,false,0);
  if(actor_index!=-1) {
-  *unit_index=u_ai_actor_get(actor_index)->unit_index;
+  *object_index=u_ai_actor_get(actor_index)->unit_index;
   return true;
  }
  return false;
@@ -726,10 +726,10 @@ static __forceinline float u_ai_normalize2d(real_vector2d *v)
     return length;
 }
 // @address 0xb9390 actor_resurrection_biped_safe
-extern "C" bool actor_resurrection_biped_safe(long index)
+extern "C" bool actor_resurrection_biped_safe(long biped_index)
 {
  s_game_globals *g = global_game_globals;
- biped_datum *biped = u_ai_object_get_and_verify_type(index);
+ biped_datum *biped = u_ai_object_get_and_verify_type(biped_index);
  bool result = true;
  float delay = 4.0f, pill_radius = 5.0f, clump_radius = 5.0f, combat_radius = 10.0f;
  if (g && g->ai_globals.count() > 0) {
@@ -740,7 +740,7 @@ extern "C" bool actor_resurrection_biped_safe(long index)
   result = false;
  } else {
   real_point3d origin;
-  object_get_origin(index, &origin);
+  object_get_origin(biped_index, &origin);
   c_object_iterator<biped_datum> projectiles;
   projectiles.begin(32, 0);
   for (;;) {
@@ -802,7 +802,7 @@ static __forceinline swarm_datum *u_ai_swarm_iterator_next(clump_actor_cursor *i
 }
 
 long ai_release_inactive_swarms(
-    long unused, unsigned char *working_memory, long working_memory_size, bool *more_to_release, char *description, long description_size)
+    long garbage_collection_mode, unsigned char *working_memory, long working_memory_size, bool *more_to_release, char *description, long description_length)
 {
  long released_count = 0;
  long released_actor_count = 0;
@@ -830,7 +830,7 @@ long ai_release_inactive_swarms(
 
 // @address 0x512368 ?ai_release_inactive_squads@@YAJJPAEJPA_NPADJ@Z
 long ai_release_inactive_squads(
-    long unused, unsigned char *working_memory, long working_memory_size, bool *more_to_release, char *description, long description_size)
+    long garbage_collection_mode, unsigned char *working_memory, long working_memory_size, bool *more_to_release, char *description, long description_length)
 {
  potentially_releasable_storage *storage = (potentially_releasable_storage *)working_memory;
  long released_count = 0;
@@ -887,7 +887,7 @@ void *ai_scratch_allocate(unsigned int size)
 namespace {
 }
 // @address 0x513ac0 ai_handle_equipment_release
-extern "C" void ai_handle_equipment_release(long object_index, long owner_index)
+extern "C" void ai_handle_equipment_release(long object_index, long creator_object_index)
 {
     s_object_header *header = datum_get<s_object_header>(object_header_data, object_index);
     if ((1 << header->object_type) & 2) {
@@ -907,12 +907,12 @@ extern "C" void ai_handle_equipment_release(long object_index, long owner_index)
                         = ((vehicle_datum *)ai_unit_get_and_verify_type(object_index, 1))->vehicle.type_component.get_auto_turret(object_index);
                     if (auto_turret != 0) {
                         c_vehicle_auto_turret *turret = auto_turret;
-                        damage_compute_damage_owner_from_object_index(owner_index, &turret->m_damage_owner);
+                        damage_compute_damage_owner_from_object_index(creator_object_index, &turret->m_damage_owner);
                         turret->m_damage_owner_valid = true;
                     }
                 }
             } else {
-                vehicle_set_auto_turret(object_index, -1, k_real_zero_storage, k_real_zero_storage, k_real_zero_storage, owner_index);
+                vehicle_set_auto_turret(object_index, -1, k_real_zero_storage, k_real_zero_storage, k_real_zero_storage, creator_object_index);
             }
             action_submit(object_index, _action_close);
         }
@@ -926,22 +926,22 @@ extern "C" void ai_handle_equipment_release(long object_index, long owner_index)
 
 // @address 0xca978 ?scenario_location_from_point@@YAXPAUs_location@@PBTreal_point3d@@@Z
 // @address 0xd8780 ?ai_test_line_of_fire@@YA_NJJPBTreal_point3d@@PBTreal_vector3d@@PAJ@Z
-bool ai_test_line_of_fire(long p0, long p1, const real_point3d *p2, const real_vector3d *p3, long *p4)
+bool ai_test_line_of_fire(long actor_index, long ignore_unit_index, const real_point3d *origin, const real_vector3d *vector, long *prop_index_reference)
 {
     line_of_fire_pill pills[32];
     bool success = true;
     long value = -1;
-    short count = ai_find_line_of_fire_friend_pills(p0, 32, pills);
+    short count = ai_find_line_of_fire_friend_pills(actor_index, 32, pills);
     short pill_index;
     for (pill_index = 0; pill_index < count; pill_index++)
     {
         bool hit = false;
-        if (pills[pill_index].unit_index == p1)
+        if (pills[pill_index].unit_index == ignore_unit_index)
             continue;
         if (pills[pill_index].spherical)
-            hit = fast_vector_intersects_sphere(p2, p3, &pills[pill_index].base, pills[pill_index].width);
+            hit = fast_vector_intersects_sphere(origin, vector, &pills[pill_index].base, pills[pill_index].width);
         else
-            hit = vector_intersects_pill3d(p2, p3, &pills[pill_index].base, &pills[pill_index].directed_height, pills[pill_index].width);
+            hit = vector_intersects_pill3d(origin, vector, &pills[pill_index].base, &pills[pill_index].directed_height, pills[pill_index].width);
         if (hit)
         {
             success = false;
@@ -949,18 +949,18 @@ bool ai_test_line_of_fire(long p0, long p1, const real_point3d *p2, const real_v
             break;
         }
     }
-    if (p4)
-        *p4 = value;
+    if (prop_index_reference)
+        *prop_index_reference = value;
     return success;
 }
 
 // @address 0xd8880 ?ai_find_location@@YA_NPBTreal_point3d@@PAUs_location@@@Z
-bool ai_find_location(const real_point3d *point, s_location *location)
+bool ai_find_location(const real_point3d *position, s_location *location)
 {
     real_point3d p;
-    p.x = point->x;
-    p.y = point->y;
-    p.z = point->z + 0.1f;
+    p.x = position->x;
+    p.y = position->y;
+    p.z = position->z + 0.1f;
     scenario_location_from_point(location, &p);
     return location->cluster_reference.bsp_index != -1;
 }
@@ -968,12 +968,12 @@ bool ai_find_location(const real_point3d *point, s_location *location)
 // @address 0xac7d8 ?game_team_is_enemy@@YA_NW4e_game_team@@0@Z
 // @address 0x52eeb0 ?actor_stimulus_vehicle_eviction@@YAXJJ@Z
 // @address 0x512c68 ?ai_try_vehicle_eviction@@YA_NJJ_N@Z
-bool ai_try_vehicle_eviction(long actor_index, long unit_index, bool evict)
+bool ai_try_vehicle_eviction(long actor_index, long requesting_unit_index, bool actually_evict)
 {
     bool result = false;
     actor_datum *actor = (actor_datum *)(actor_data->data + ((unsigned short)actor_index) * sizeof(actor_datum));
-    if (unit_index != -1) {
-        biped_datum *unit = ai_unit_get_and_verify_type(unit_index, 8195);
+    if (requesting_unit_index != -1) {
+        biped_datum *unit = ai_unit_get_and_verify_type(requesting_unit_index, 8195);
         if (unit->unit.player_index != -1 && !game_team_is_enemy(unit->unit.team, (e_game_team)actor->team_index)) {
             if (actor->root_vehicle_index != -1) {
                 object_datum *vehicle = (object_datum *)ai_unit_get_and_verify_type(actor->root_vehicle_index, 1);
@@ -982,7 +982,7 @@ bool ai_try_vehicle_eviction(long actor_index, long unit_index, bool evict)
                         (vehicle_definition *)tag_get(0, vehicle->definition_index);
                     if (((_rotl(definition->flags, 23) & 1) == 0)) {
                         result = true;
-                        if (evict)
+                        if (actually_evict)
                             actor_stimulus_vehicle_eviction(actor_index, unit->unit.player_index);
                     }
                 }
@@ -1007,37 +1007,37 @@ static __forceinline void u_ai_actor_handle_stun(long actor_index, float stun, c
     }
 }
 // @address 0x513e20 ?ai_handle_stun@@YAXJMPBTreal_vector3d@@@Z
-void ai_handle_stun(long unit_index, float stun, const real_vector3d *direction)
+void ai_handle_stun(long unit_index, float stun, const real_vector3d *damage_velocity)
 {
     if (ai_globals->ai_initialized_for_map) {
         biped_datum *unit = ai_unit_get_and_verify_type(unit_index, 0x2003);
         if (unit->unit.actor_index != -1)
-            u_ai_actor_handle_stun(unit->unit.actor_index, stun, direction);
+            u_ai_actor_handle_stun(unit->unit.actor_index, stun, damage_velocity);
     }
 }
 // @address 0x10cdf8 ?internal_object_get_markers_by_string_id@@YAFJJPAUobject_marker@@F_N@Z
 // @address 0xbdd28 ?unit_get_body_position@@YA_NJPATreal_point3d@@@Z
 // @address 0xafa98 ?object_get_center_of_mass@@YAPATreal_point3d@@JPAT1@@Z
 // @address 0xc7e58 ?ai_get_center_of_mass@@YAXJPATreal_point3d@@@Z
-void ai_get_center_of_mass(long object_index, real_point3d *point)
+void ai_get_center_of_mass(long object_index, real_point3d *center_of_mass)
 {
     object_datum *object = datum_get<s_object_header>(object_header_data, object_index)->datum;
     long bits = 1 << object->identifier_type;
     if ((bits & 0x1003) != 0) {
-        unit_get_body_position(object_index, point);
+        unit_get_body_position(object_index, center_of_mass);
         return;
     }
     else if ((bits & 0x800) != 0) {
         object_marker marker;
         internal_object_get_markers_by_string_id(object_index, 177, &marker, 1, false);
-        *point = marker.matrix.position;
+        *center_of_mass = marker.matrix.position;
         return;
     }
     if (object->parent_object_index == -1 && object->havok_component_index != -1) {
-        object_get_center_of_mass(object_index, point);
+        object_get_center_of_mass(object_index, center_of_mass);
         return;
     }
-    *point = object->bounding_center;
+    *center_of_mass = object->bounding_center;
 }
 
 static __forceinline void u_ai7_actor_iterator_new(actor_iterator *iterator, bool active_only)
@@ -1076,16 +1076,16 @@ static __forceinline void u_ai7_squad_actor_iterator_new(squad_actor_iterator *i
 }
 
 // @address 0x511878 ?ai_dispose_from_old_structure_bsp@@YAXK@Z
-void ai_dispose_from_old_structure_bsp(unsigned long mask)
+void ai_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
     if (ai_globals->ai_initialized_for_map) {
-        flocks_dispose_from_bsp_mask(mask);
+        flocks_dispose_from_bsp_mask(deactivating_structure_bsp_mask);
         union dispose_iterators iterators;
         u_ai7_actor_iterator_new(&iterators.actors, false);
         actor_datum *actor = actor_iterator_next(&iterators.actors);
         while (actor != 0) {
             if (actor->position.body_location.cluster_reference.bsp_index != -1
-                && (((1 << actor->position.body_location.cluster_reference.bsp_index) & mask)) != 0) {
+                && (((1 << actor->position.body_location.cluster_reference.bsp_index) & deactivating_structure_bsp_mask)) != 0) {
                 actor_set_active(iterators.actors.index, false);
                 u_ai7_location_invalidate(&actor->position.body_location);
             }
@@ -1216,16 +1216,16 @@ static __forceinline actor_datum *u_ai11_clump_actor_iterator_next(clump_actor_i
 
 
 // @address 0x5124e8 ?ai_find_line_of_fire_friend_pills@@YAFJFPAUline_of_fire_pill@@@Z
-short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, line_of_fire_pill *shapes)
+short ai_find_line_of_fire_friend_pills(long actor_index, short max_pill_count, line_of_fire_pill *pills)
 {
     short count = 0;
-    actor_datum *actor = u_ai_actor_get(object_index);
+    actor_datum *actor = u_ai_actor_get(actor_index);
     if (actor->clump_index != -1) {
         clump_actor_iterator actor_iterator;
         actor_datum *member;
         u_ai11_clump_actor_iterator_new(&actor_iterator, actor->clump_index);
         while ((member = (actor_datum *)u_ai11_clump_actor_iterator_next(&actor_iterator)) != 0) {
-            if (actor_iterator.index == object_index)
+            if (actor_iterator.index == actor_index)
                 continue;
             if (count >= 32)
                 continue;
@@ -1237,14 +1237,14 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
             s_object_header *header = datum_get<s_object_header>(object_header_data, unit_index);
             if (header->object_type != 0)
                 continue;
-            ai_generate_line_of_fire_pill(unit_index, -1, &shapes[count]);
+            ai_generate_line_of_fire_pill(unit_index, -1, &pills[count]);
             count++;
         }
     }
     {
         actor_prop_ref_iterator prop_iterator;
         prop_ref_datum *prop_ref;
-        u_ai10_actor_prop_ref_iterator_new(&prop_iterator, object_index);
+        u_ai10_actor_prop_ref_iterator_new(&prop_iterator, actor_index);
         while ((prop_ref = u_ai10_actor_prop_ref_iterator_next(&prop_iterator)) != 0) {
             prop_state *state;
             if (prop_ref->tracking_index != -1)
@@ -1267,7 +1267,7 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
                 continue;
             if (count >= 32)
                 continue;
-            ai_generate_line_of_fire_pill(target_object, prop_iterator.index, &shapes[count]);
+            ai_generate_line_of_fire_pill(target_object, prop_iterator.index, &pills[count]);
             count++;
         }
     }
@@ -1300,8 +1300,8 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
             if (unit->object.parent_object_index != -1
                 && ai_get_root_vehicle(unit->object.parent_object_index) == actor->root_vehicle_index)
                 continue;
-            long prop = prop_ref_get_by_object_index(object_index, player->unit_index, false, _clump_importance_ignore);
-            ai_generate_line_of_fire_pill(player->unit_index, prop, &shapes[count]);
+            long prop = prop_ref_get_by_object_index(actor_index, player->unit_index, false, _clump_importance_ignore);
+            ai_generate_line_of_fire_pill(player->unit_index, prop, &pills[count]);
             count++;
         }
     }
@@ -1341,20 +1341,20 @@ static __forceinline prop_ref_datum *u_ai11_clump_prop_ref_iterator_next(actor_p
 
 
 // @address 0x513508 ?ai_handle_allegiance_status_changed@@YAXW4e_game_team@@0_N11@Z
-void ai_handle_allegiance_status_changed(e_game_team team_a, e_game_team team_b, bool broken, bool permanently, bool update)
+void ai_handle_allegiance_status_changed(e_game_team team1_index, e_game_team team2_index, bool broken, bool permanently_broken, bool propagate_broken)
 {
     if (ai_globals->ai_initialized_for_map) {
-        if (update)
-            game_allegiance_propogate_broken(team_a, team_b, broken, permanently);
+        if (propagate_broken)
+            game_allegiance_propogate_broken(team1_index, team2_index, broken, permanently_broken);
         clump_actor_cursor iterator;
         clump_datum *clump;
         u_ai11_clump_iterator_new(&iterator);
         while ((clump = u_ai11_clump_iterator_next(&iterator)) != 0) {
             short other_team = -1;
-            if (clump->team_index == team_a)
-                other_team = (short)team_b;
-            else if (clump->team_index == team_b)
-                other_team = (short)team_a;
+            if (clump->team_index == team1_index)
+                other_team = (short)team2_index;
+            else if (clump->team_index == team2_index)
+                other_team = (short)team1_index;
             if (other_team != -1) {
                 unsigned short clump_index = (unsigned short)iterator.index;
                 clump_actor_iterator actor_iterator;
@@ -1369,11 +1369,11 @@ void ai_handle_allegiance_status_changed(e_game_team team_a, e_game_team team_b,
                 u_ai11_clump_prop_iterator_new(&prop_iterator, clump_index);
                 while ((prop = u_ai11_clump_prop_iterator_next(&prop_iterator)) != 0) {
                     if (prop->team_index == other_team) {
-                        if (!permanently)
+                        if (!permanently_broken)
                             prop->ally = true;
                         prop->enemy = broken;
                         prop->flags |= 64;
-                        if (!broken && !permanently) {
+                        if (!broken && !permanently_broken) {
                             c_dialogue_event event(94, prop->object_index, -1, -1, -1, 0);
                             ai_dialogue_event(&event);
                         }
@@ -1405,7 +1405,7 @@ void ai_handle_allegiance_status_changed(e_game_team team_a, e_game_team team_b,
 
 
 // @address 0x5116e0 ?ai_initialize_for_new_structure_bsp@@YAXK@Z
-void ai_initialize_for_new_structure_bsp(unsigned long mask)
+void ai_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
     if (ai_globals->ai_initialized_for_map) {
         actor_iterator iterator;
@@ -1427,13 +1427,13 @@ void ai_initialize_for_new_structure_bsp(unsigned long mask)
         for (short index = 0; index < scenario->ai_flock_instances.count; ++index) {
             const s_flock_instance *flock = &((s_flock_instance *)scenario->ai_flock_instances.address)[index];
             short bsp_index = flock->bsp_index;
-            if (bsp_index >= 0 && bsp_index < scenario->structure_bsp_references.count && ((1 << bsp_index) & mask) != 0 && (flock->flags & 1) == 0)
+            if (bsp_index >= 0 && bsp_index < scenario->structure_bsp_references.count && ((1 << bsp_index) & activating_structure_bsp_mask) != 0 && (flock->flags & 1) == 0)
                 flock_place(index);
         }
     }
 }
 
-void __tls_set_g_spawner_globals_allocator(void *object);
+void __tls_set_g_spawner_globals_allocator(void *new_address);
 
 // @address 0x511018 ?ai_initialize@@YAXXZ
 void ai_initialize()
@@ -1554,18 +1554,18 @@ static __forceinline s_equipment_definition *ai_9a68_unit_definition_get(long ob
     return (s_equipment_definition *)tag_get(0, unit->object.definition_index);
 }
 // @address 0x5138a8 ai_handle_noisemaker
-extern "C" void ai_handle_noisemaker(long object_index)
+extern "C" void ai_handle_noisemaker(long equipment_index)
 {
     squad_datum *squad = 0;
     if (ai_globals->ai_initialized_for_map) {
-        biped_datum *unit = ai_unit_get_and_verify_type(object_index, 1);
+        biped_datum *unit = ai_unit_get_and_verify_type(equipment_index, 1);
         s_damage_owner owner = unit->object.damage_owner;
         signed char team = owner.damage_owner_team_index;
-        s_equipment_definition *definition = ai_9a68_unit_definition_get(object_index);
+        s_equipment_definition *definition = ai_9a68_unit_definition_get(equipment_index);
         const s_equipment_type_motion_tracker_noise *orbit =
             (const s_equipment_type_motion_tracker_noise *)definition->equipment_types[4].address;
         struct { real_point3d point; float w; } center;
-        object_get_center_of_mass(object_index, &center.point);
+        object_get_center_of_mass(equipment_index, &center.point);
         actor_iterator iterator;
         u_ai10_actor_iterator_new(&iterator, false);
         actor_datum *actor = actor_iterator_next(&iterator);
@@ -1661,15 +1661,15 @@ static __forceinline bool ai_damage_mission_critical(long unit_index)
     return result;
 }
 // @address 0x104e40 ?ai_adjust_damage@@YA_NJJPAUs_damage_data@@PAM@Z
-bool ai_adjust_damage(long damaging_unit_index, long damaged_unit_index, s_damage_data *damage_data, float *damage)
+bool ai_adjust_damage(long owner_object_index, long damaged_object_index, s_damage_data *damage_data, float *damage)
 {
     actor_datum *actor = 0;
     bool adjusted = false;
     bool has_player_passenger = false;
     bool player_damage = false;
-    if (damaging_unit_index != -1) {
-        const s_model_damage_info *model = object_get_damage_info(damaged_unit_index);
-        biped_datum *damaging_unit = (biped_datum *)object_try_and_get_and_verify_type(damaging_unit_index, 0x1003);
+    if (owner_object_index != -1) {
+        const s_model_damage_info *model = object_get_damage_info(damaged_object_index);
+        biped_datum *damaging_unit = (biped_datum *)object_try_and_get_and_verify_type(owner_object_index, 0x1003);
         if (damaging_unit) {
             if (damaging_unit->unit.actor_index != -1) {
                 actor = datum_get<actor_datum>(actor_data, damaging_unit->unit.actor_index);
@@ -1693,7 +1693,7 @@ bool ai_adjust_damage(long damaging_unit_index, long damaged_unit_index, s_damag
             adjusted = true;
         } else if (actor && (damage_data->flags & 8)) {
             do {
-                s_object_header *header = datum_get<s_object_header>(object_header_data, damaged_unit_index);
+                s_object_header *header = datum_get<s_object_header>(object_header_data, damaged_object_index);
                 if (((1 << header->object_type) & 0x1003) != 0) {
                     biped_datum *damaged_unit = (biped_datum *)header->datum;
                     if (game_globals->options.game_mode == 1 && damaged_unit->unit.player_index != -1 &&
@@ -1752,7 +1752,7 @@ static __forceinline void ai_inactive_add(potentially_releasable_storage *storag
     ++storage->releasable_count;
 }
 // @address 0x512148 ?ai_find_inactive_squads@@YAXJPAEJ@Z
-void ai_find_inactive_squads(long unused, unsigned char *working_memory, long working_memory_size)
+void ai_find_inactive_squads(long garbage_collection_mode, unsigned char *working_memory, long working_memory_size)
 {
     potentially_releasable_storage *storage = (potentially_releasable_storage *)working_memory;
     storage->releasable_count = 0;
@@ -1886,18 +1886,18 @@ static __forceinline void ai_death_obsess(long unit_index)
     }
 }
 // @address 0x512e08 ?ai_handle_death@@YAXJJFM@Z
-void ai_handle_death(long unit_index, long damage_object, short damage_type, float damage)
+void ai_handle_death(long unit_index, long damage_owner_object_index, short damage_category, float damage_fraction)
 {
     biped_datum *unit = (biped_datum *)object_get(unit_index);
     long actor_index = unit->unit.actor_index;
     if (actor_index == -1 && unit->unit.player_index == -1)
         return;
-    long responsible = ai_get_unit_responsible_for_damage(damage_object, damage_type != 9);
+    long responsible = ai_get_unit_responsible_for_damage(damage_owner_object_index, damage_category != 9);
     bool suppress_dialogue = false;
     if (actor_index != -1 && responsible != -1) {
         actor_datum *actor = ai_death_actor_get(actor_index);
         biped_datum *killer = (biped_datum *)object_get(responsible);
-        if (damage_type == 6 && game_team_is_enemy(unit->unit.team, killer->unit.team) && actor->combat_status < 6)
+        if (damage_category == 6 && game_team_is_enemy(unit->unit.team, killer->unit.team) && actor->combat_status < 6)
             suppress_dialogue = true;
         if (killer->unit.actor_index != -1) {
             actor_datum *killer_actor = ai_death_actor_get(killer->unit.actor_index);
@@ -1920,7 +1920,7 @@ void ai_handle_death(long unit_index, long damage_object, short damage_type, flo
                 long close = clump->behavior_current_state < 3 ? 1 : 0;
                 incident = (unsigned char)close;
             }
-            switch (damage_type) {
+            switch (damage_category) {
             case 4: case 9:
                 if (!incident) report = false;
                 break;
@@ -1943,7 +1943,7 @@ void ai_handle_death(long unit_index, long damage_object, short damage_type, flo
     if (unit->unit.player_index != -1)
         ai_death_obsess(unit_index);
     if (!suppress_dialogue) {
-        c_dialogue_event event(1, unit_index, responsible, -1, damage_type, 0);
+        c_dialogue_event event(1, unit_index, responsible, -1, damage_category, 0);
         ai_dialogue_event(&event);
         if (unit->unit.actor_index != -1) {
             ai_information_data information = { 0 };
@@ -1952,10 +1952,10 @@ void ai_handle_death(long unit_index, long damage_object, short damage_type, flo
                 prop_ref_datum *reference = datum_get<prop_ref_datum>(prop_ref_data, prop);
                 if ((long)(reference->visibility_and_line_of_sight & 15) == 4)
                     prop = -1;
-                else if (damage_type >= 3) {
-                    if (damage_type <= 4)
+                else if (damage_category >= 3) {
+                    if (damage_category <= 4)
                         prop = -1;
-                    else if (damage_type == 9)
+                    else if (damage_category == 9)
                         prop = -1;
                 }
             }
@@ -1975,11 +1975,11 @@ static __forceinline unit_datum *ai_effect_unit_get(long index)
 }
 
 // @address 0x514078 ?ai_handle_unit_effect@@YAXJW4e_sound_type@@W4e_ai_sound_volume@@@Z
-void ai_handle_unit_effect(long unit_index, e_sound_type effect_type, e_ai_sound_volume volume)
+void ai_handle_unit_effect(long owner_unit_index, e_sound_type effect_type, e_ai_sound_volume volume)
 {
-    if (ai_globals->ai_initialized_for_map && unit_index != -1 && volume > 0) {
+    if (ai_globals->ai_initialized_for_map && owner_unit_index != -1 && volume > 0) {
         long time = game_time_globals->time;
-        unit_datum *unit = ai_effect_unit_get(unit_index);
+        unit_datum *unit = ai_effect_unit_get(owner_unit_index);
         if (unit->unit.last_unit_effect_type >= 1 && time <= unit->unit.game_time_at_last_unit_effect + (long)((float)game_time_globals->tick_rate + 0.5f))
             return;
         ai_sound_data sound;
@@ -1997,7 +1997,7 @@ void ai_handle_unit_effect(long unit_index, e_sound_type effect_type, e_ai_sound
                 child_index = child->object.next_object_index;
             }
         } else if (unit->object.object_type == 0) {
-            handle_sound(unit->unit.actor_index, unit_index, 2, true, &sound);
+            handle_sound(unit->unit.actor_index, owner_unit_index, 2, true, &sound);
         }
     }
 }
@@ -2026,17 +2026,17 @@ static __forceinline void ai_actor_handle_projectile_attach(long actor_index, lo
 }
 
 // @address 0x513f18 ?ai_handle_projectile_attach@@YAXJJ@Z
-void ai_handle_projectile_attach(long parent_index, long child_index)
+void ai_handle_projectile_attach(long unit_index, long projectile_index)
 {
     if (ai_globals->ai_initialized_for_map) {
-        projectile_definition *definition = ai_projectile_definition_get(child_index);
-        biped_datum *unit = ai_unit_get_and_verify_type(parent_index, 0x2003);
+        projectile_definition *definition = ai_projectile_definition_get(projectile_index);
+        biped_datum *unit = ai_unit_get_and_verify_type(unit_index, 0x2003);
         if (unit->unit.actor_index != -1)
-            ai_actor_handle_projectile_attach(unit->unit.actor_index, child_index);
+            ai_actor_handle_projectile_attach(unit->unit.actor_index, projectile_index);
         if (definition->danger_radius > 0.0f) {
-            s_damage_owner owner = ai_projectile_get(child_index)->damage_owner;
+            s_damage_owner owner = ai_projectile_get(projectile_index)->damage_owner;
             long owner_index = object_try_and_get_and_verify_type(owner.damage_owner_object_index, -1) ? owner.damage_owner_object_index : -1;
-            c_dialogue_event event(15, parent_index, owner_index, -1, -1, 0);
+            c_dialogue_event event(15, unit_index, owner_index, -1, -1, 0);
             ai_dialogue_event(&event);
         }
     }
@@ -2078,19 +2078,19 @@ static __forceinline bool ai_los_bsp_active(long index)
  return (unsigned long)index <= 15 && (g_active_structure_bsp_mask & (1UL << index)) != 0;
 }
 // @address 0xbffd0 ?ai_test_line_of_sight@@YAFPBTreal_point3d@@Us_cluster_reference@@01F_NJJ22PAJPA_N@Z
-short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference start_cluster, const real_point3d *end,
-    s_cluster_reference end_cluster, short mode, bool transparent, long ignore_a, long ignore_b, bool skip_objects, bool alternate,
-    long *hit_object, bool *transparent_hit)
+short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference p0_cluster_ref, const real_point3d *end,
+    s_cluster_reference p1_cluster_ref, short mode, bool test_line_of_fire, long ignore_object_index, long ignore_object_index2, bool ignore_vehicles, bool allow_early_out,
+    long *blocking_object_index_ref, bool *two_sided_obstruction_ref)
 {
  bool passed_transparent = false;
  bool extra_clear = false;
  long object_index = -1;
- if (hit_object) *hit_object = -1;
+ if (blocking_object_index_ref) *blocking_object_index_ref = -1;
  short result;
  bool clear;
  float fraction;
- if (start_cluster.bsp_index != -1 && end_cluster.bsp_index != -1) {
-  if (!ai_los_bsp_active(start_cluster.bsp_index) || !ai_los_bsp_active(end_cluster.bsp_index) || !scenario_test_pvs(start_cluster,end_cluster)) {
+ if (p0_cluster_ref.bsp_index != -1 && p1_cluster_ref.bsp_index != -1) {
+  if (!ai_los_bsp_active(p0_cluster_ref.bsp_index) || !ai_los_bsp_active(p1_cluster_ref.bsp_index) || !scenario_test_pvs(p0_cluster_ref,p1_cluster_ref)) {
    result = 4;
    extra_clear = true;
    clear = false;
@@ -2099,15 +2099,15 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference start
  }
  if (!extra_clear) {
   collision_result collision;
-  s_collision_test_flags flags = alternate ? k_perception_early_out_collision_flags : k_perception_collision_flags;
-  if (skip_objects) flags.object_flags &= ~4u;
-  if (!collision_test_line(flags, start, end, ignore_a, ignore_b, &collision)) clear = true;
+  s_collision_test_flags flags = allow_early_out ? k_perception_early_out_collision_flags : k_perception_collision_flags;
+  if (ignore_vehicles) flags.object_flags &= ~4u;
+  if (!collision_test_line(flags, start, end, ignore_object_index, ignore_object_index2, &collision)) clear = true;
   else { fraction = collision.fraction; object_index = collision.object_index; clear = false; }
-  if (transparent) passed_transparent = !clear && (collision.flags & 1);
+  if (test_line_of_fire) passed_transparent = !clear && (collision.flags & 1);
   else {
    flags.collision_flags |= 0x2000;
    if (!clear && (collision.flags & 1)) {
-    bool hit = collision_test_line(flags, start, end, ignore_a, ignore_b, &collision);
+    bool hit = collision_test_line(flags, start, end, ignore_object_index, ignore_object_index2, &collision);
     if (!hit) { clear=true; passed_transparent=true; }
     else { fraction=collision.fraction; object_index=collision.object_index; }
    }
@@ -2122,22 +2122,22 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference start
     u_ai_point_from_line(start, &side, 0.25f, &left);
     u_ai_point_from_line(start, &side, -0.25f, &right);
     if (clear) {
-     extra_clear = collision_test_line(flags,&left,end,ignore_a,ignore_b,&collision);
-     if (!extra_clear) extra_clear = collision_test_line(flags,&right,end,ignore_a,ignore_b,&collision);
+     extra_clear = collision_test_line(flags,&left,end,ignore_object_index,ignore_object_index2,&collision);
+     if (!extra_clear) extra_clear = collision_test_line(flags,&right,end,ignore_object_index,ignore_object_index2,&collision);
      if (extra_clear) { object_index=collision.object_index; fraction=collision.fraction; }
     } else {
-     extra_clear = !collision_test_line(flags,&left,end,ignore_a,ignore_b,&collision);
-     if (!extra_clear) extra_clear = !collision_test_line(flags,&right,end,ignore_a,ignore_b,&collision);
+     extra_clear = !collision_test_line(flags,&left,end,ignore_object_index,ignore_object_index2,&collision);
+     if (!extra_clear) extra_clear = !collision_test_line(flags,&right,end,ignore_object_index,ignore_object_index2,&collision);
     }
    } else if (mode==3 && clear) {
     real_point3d left, right, down;
     u_ai_point_from_line(end, &side, 0.1f, &left);
     u_ai_point_from_line(end, &side, -0.1f, &right);
     u_ai_point_from_line(end, global_down3d, 0.1f, &down);
-    extra_clear=collision_test_line(flags,&left,start,ignore_a,ignore_b,&collision);
+    extra_clear=collision_test_line(flags,&left,start,ignore_object_index,ignore_object_index2,&collision);
     if (!extra_clear) {
-     extra_clear=collision_test_line(flags,&right,start,ignore_a,ignore_b,&collision);
-     if (!extra_clear) extra_clear=collision_test_line(flags,&down,start,ignore_a,ignore_b,&collision);
+     extra_clear=collision_test_line(flags,&right,start,ignore_object_index,ignore_object_index2,&collision);
+     if (!extra_clear) extra_clear=collision_test_line(flags,&down,start,ignore_object_index,ignore_object_index2,&collision);
     }
     if (extra_clear) { object_index=collision.object_index; fraction=collision.fraction; }
    }
@@ -2147,24 +2147,24 @@ short ai_test_line_of_sight(const real_point3d *start, s_cluster_reference start
   else {
    float length=u_ai_distance(start,end);
    if (length>=1.0f && length*fraction<1.0f) result=2;
-   else if (length>=1.0f && !alternate && (1.0f-fraction)*length<4.0f) result=3;
+   else if (length>=1.0f && !allow_early_out && (1.0f-fraction)*length<4.0f) result=3;
    else result=4;
   }
  }
- if (hit_object && !alternate && result>=1) {
-  if (u_ai_distance(start,end)*(1.0f-fraction)<4.0f) *hit_object=object_index;
+ if (blocking_object_index_ref && !allow_early_out && result>=1) {
+  if (u_ai_distance(start,end)*(1.0f-fraction)<4.0f) *blocking_object_index_ref=object_index;
  }
- if (transparent_hit) *transparent_hit=passed_transparent;
+ if (two_sided_obstruction_ref) *two_sided_obstruction_ref=passed_transparent;
  return result;
 }
 // @address 0x512878 ai_test_line_of_fire_geometry
-extern "C" bool ai_test_line_of_fire_geometry(long actor_index, long ignore_object_index, const real_point3d *start, const real_point3d *end)
+extern "C" bool ai_test_line_of_fire_geometry(long actor_index, long ignore_object_index, const real_point3d *origin, const real_point3d *point)
 {
     bool result = false;
     real_vector3d direction;
-    direction.i = end->x - start->x;
-    direction.j = end->y - start->y;
-    direction.k = end->z - start->z;
+    direction.i = point->x - origin->x;
+    direction.j = point->y - origin->y;
+    direction.k = point->z - origin->z;
     float distance = normalize3d(&direction);
     if (distance > 0.25f) {
         float test_distance = distance - 0.25f;
@@ -2173,14 +2173,14 @@ extern "C" bool ai_test_line_of_fire_geometry(long actor_index, long ignore_obje
         if (test_distance > 3.0f)
             test_distance = 3.0f;
         real_point3d test_point;
-        test_point.x = test_distance * direction.i + start->x;
-        test_point.y = test_distance * direction.j + start->y;
-        test_point.z = test_distance * direction.k + start->z;
-        s_cluster_reference start_cluster = ai_scenario_find_cluster_index(start, global_up3d);
+        test_point.x = test_distance * direction.i + origin->x;
+        test_point.y = test_distance * direction.j + origin->y;
+        test_point.z = test_distance * direction.k + origin->z;
+        s_cluster_reference start_cluster = ai_scenario_find_cluster_index(origin, global_up3d);
         s_cluster_reference test_cluster = ai_scenario_find_cluster_index(&test_point, global_up3d);
         if (actor->unit_index != -1)
             parent_index = u_ai_root_object(actor->unit_index);
-        result = ai_test_line_of_sight(start, start_cluster, &test_point, test_cluster, 0, true, ignore_object_index,
+        result = ai_test_line_of_sight(origin, start_cluster, &test_point, test_cluster, 0, true, ignore_object_index,
             parent_index, false, false, 0, 0) == 0;
     }
     return result;
@@ -2447,19 +2447,19 @@ static __forceinline real_vector3d *ai_pill_cross_product3d(const real_vector3d 
 
 // @address 0xd88f8 ?vector_intersects_pill3d@@YA_NPBTreal_point3d@@PBTreal_vector3d@@01M@Z
 inline bool vector_intersects_pill3d(
-    const real_point3d *point0, const real_vector3d *vector0, const real_point3d *point1, const real_vector3d *vector1, float radius)
+    const real_point3d *point0, const real_vector3d *vector0, const real_point3d *point1, const real_vector3d *height, float width)
 {
     real_vector3d difference;
     real_vector3d cross;
     real_point3d closest0, closest1;
     vector_from_points3d(point0, point1, &difference);
-    ai_pill_cross_product3d(vector0, vector1, &cross);
+    ai_pill_cross_product3d(vector0, height, &cross);
     float cross_squared = magnitude_squared3d(&cross);
     float t0, t1;
     if (!(fabs(cross_squared) < 0.0001f))
     {
         scale_vector3d(&cross, 1.0f / cross_squared, &cross);
-        t0 = triple_product3d(&difference, vector1, &cross);
+        t0 = triple_product3d(&difference, height, &cross);
         t1 = triple_product3d(&difference, vector0, &cross);
         bool outside0 = t0 < 0.0f || t0 > 1.0f;
         bool outside1 = t1 < 0.0f || t1 > 1.0f;
@@ -2468,14 +2468,14 @@ inline bool vector_intersects_pill3d(
             if (outside0)
                 point_from_line3d(point0, vector0, t0 < 0.0f ? 0.0f : 1.0f, &closest0);
             if (outside1)
-                point_from_line3d(point1, vector1, t1 < 0.0f ? 0.0f : 1.0f, &closest1);
-            return (outside0 && fast_vector_intersects_sphere(point1, vector1, &closest0, radius))
-                || (outside1 && fast_vector_intersects_sphere(point0, vector0, &closest1, radius));
+                point_from_line3d(point1, height, t1 < 0.0f ? 0.0f : 1.0f, &closest1);
+            return (outside0 && fast_vector_intersects_sphere(point1, height, &closest0, width))
+                || (outside1 && fast_vector_intersects_sphere(point0, vector0, &closest1, width));
         }
     }
     else
     {
-        float dot = dot_product3d(vector0, vector1);
+        float dot = dot_product3d(vector0, height);
         float length_squared = magnitude_squared3d(vector0);
         if (length_squared > 0.0001f)
         {
@@ -2486,11 +2486,11 @@ inline bool vector_intersects_pill3d(
         }
         else
             t0 = 0.0f;
-        length_squared = magnitude_squared3d(vector1);
+        length_squared = magnitude_squared3d(height);
         if (length_squared > 0.0001f)
         {
             float inverse = 1.0f / length_squared;
-            float start = -(dot_product3d(&difference, vector1) * inverse);
+            float start = -(dot_product3d(&difference, height) * inverse);
             float end = inverse * dot + start;
             t1 = (PIN(start, 0.0f, 1.0f) + PIN(end, 0.0f, 1.0f)) * 0.5f;
         }
@@ -2498,8 +2498,8 @@ inline bool vector_intersects_pill3d(
             t1 = 0.0f;
     }
     point_from_line3d(point0, vector0, t0, &closest0);
-    point_from_line3d(point1, vector1, t1, &closest1);
-    return distance_squared3d(&closest0, &closest1) <= radius * radius;
+    point_from_line3d(point1, height, t1, &closest1);
+    return distance_squared3d(&closest0, &closest1) <= width * width;
 }
 
 
@@ -2512,27 +2512,27 @@ static __forceinline bool ai_ballistic_collision_test_line(s_collision_test_flag
 }
 
 // @address 0x512a18 ?ai_test_ballistic_line_of_fire@@YA_NJPBTreal_point3d@@MPBTreal_vector3d@@MJ_N@Z
-bool ai_test_ballistic_line_of_fire(long actor_index, const real_point3d *origin, float speed, const real_vector3d *velocity, float gravity,
-    long target_index, bool in_vehicle)
+bool ai_test_ballistic_line_of_fire(long actor_index, const real_point3d *origin, float arc_time, const real_vector3d *arc_initial_velocity, float arc_acceleration,
+    long ignore_object_index, bool ignore_vehicles)
 {
     bool clear = true;
     line_of_fire_pill pills[32];
     short pill_count = ai_find_line_of_fire_friend_pills(actor_index, 32, pills);
     s_collision_test_flags flags = k_perception_early_out_collision_flags;
-    if (in_vehicle)
+    if (ignore_vehicles)
         flags.object_flags &= ~4u;
-    speed *= 0.9f;
+    arc_time *= 0.9f;
     float start_time = 0.0f;
     real_point3d current_point = *origin;
     real_point3d next_point;
-    real_vector3d current_velocity = *velocity;
-    float end_time = (speed < 0.2f) ? speed : 0.2f;
+    real_vector3d current_velocity = *arc_initial_velocity;
+    float end_time = (arc_time < 0.2f) ? arc_time : 0.2f;
     do
     {
         point_from_line3d(&current_point, &current_velocity, end_time - start_time, &next_point);
-        next_point.z += ((end_time - start_time) * (end_time - start_time)) * gravity * 0.5f;
+        next_point.z += ((end_time - start_time) * (end_time - start_time)) * arc_acceleration * 0.5f;
         collision_result collision;
-        clear = !ai_ballistic_collision_test_line(flags, &current_point, &next_point, target_index, -1, &collision);
+        clear = !ai_ballistic_collision_test_line(flags, &current_point, &next_point, ignore_object_index, -1, &collision);
         if (clear)
         {
             real_vector3d segment;
@@ -2548,14 +2548,14 @@ bool ai_test_ballistic_line_of_fire(long actor_index, const real_point3d *origin
             }
             if (clear)
             {
-                current_velocity.k += gravity * (end_time - start_time);
+                current_velocity.k += arc_acceleration * (end_time - start_time);
                 start_time = end_time;
                 current_point = next_point;
                 end_time += 0.2f;
-                end_time = (end_time > speed) ? speed : end_time;
+                end_time = (end_time > arc_time) ? arc_time : end_time;
             }
         }
-    } while (clear && start_time < speed);
+    } while (clear && start_time < arc_time);
     return clear;
 }
 

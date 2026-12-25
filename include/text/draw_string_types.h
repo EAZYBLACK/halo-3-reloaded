@@ -54,7 +54,7 @@ public:
     virtual bool predict_character(c_font_cache_base *font_cache, e_font_id font, utf32 character) = 0;
     virtual bool precache_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, const s_font_character **out_character) = 0;
     virtual void draw_character(c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long color, unsigned long shadow_color,
-        float x, float y, float tx, float ty, float width, float height) {}
+        float screen_left, float screen_top, float bitmap_xoffset, float bitmap_yoffset, float bitmap_width, float bitmap_height) {}
 
     void set_bounds(const rectangle2d *bounds);
     void set_font(e_font_id font);
@@ -106,9 +106,9 @@ private:
         bool can_line_break_before_current_character;
     };
 
-    void adjust_bounds_for_vertical_alignment(c_font_cache_base *font_cache, const utf32 *string, real_rectangle2d *bounds, bool center, bool align_bottom);
-    bool parse_string_new(e_font_id font, const utf32 *string, s_parse_string_state *parse_state);
-    void parse_string(s_parse_string_state *parse_state);
+    void adjust_bounds_for_vertical_alignment(c_font_cache_base *font_cache, const utf32 *string, real_rectangle2d *out_use_bounds, bool center, bool align_bottom);
+    bool parse_string_new(e_font_id font_id, const utf32 *string, s_parse_string_state *parse_string_state);
+    void parse_string(s_parse_string_state *parse_string_state);
     bool recache_font_header();
 
     struct s_line_results
@@ -117,9 +117,9 @@ private:
         long length;
     };
 
-    s_line_results build_one_line_of_text_to_draw(c_font_cache_base *font_cache, s_parse_string_state *parse_state, const real_rectangle2d *bounds, float scale);
+    s_line_results build_one_line_of_text_to_draw(c_font_cache_base *font_cache, s_parse_string_state *parse_state, const real_rectangle2d *local_bounds, float scale);
     void draw_partial(c_font_cache_base *font_cache, s_parse_string_state *parse_state, long length);
-    void text_bounds_draw_character(float x, float y, float width, float height);
+    void text_bounds_draw_character(float screen_left, float screen_top, float bitmap_width, float bitmap_height);
     bool draw_internal(c_font_cache_base *font_cache, const utf32 *string);
 
 public:

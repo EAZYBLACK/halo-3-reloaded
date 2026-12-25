@@ -1,6 +1,7 @@
 #ifndef SOUND_SOUND_MIX_DEFINITION_H
 #define SOUND_SOUND_MIX_DEFINITION_H
 
+#include "tag_files/tag_types.h"
 #include <stddef.h>
 #include "sound/game_sound_definitions.h"
 
@@ -24,7 +25,7 @@ struct s_sound_global_mix_configuration {
     float game_fade_out_time;
     float game_fade_in_time;
     float game_music_fade_out_time;
-    float global_mix_values[4];
+    s_tag_reference play_on_bad_sound_sound;
     float left_right_bleed;
     float remote_voice_headset_boost;
 };

@@ -146,14 +146,14 @@ typedef char firing_influence_size[(sizeof(firing_position_influence_point) == 2
 // Functions defined in tu/ailibxbox/actor_firing_position.cpp.
 
 void actor_check_firing_position(long actor_index);
-bool firing_position_ref_hash_compare(const void *a, const void *b);
-void actor_clear_discarded_firing_positions(long actor_index, bool temporary_only);
-bool actor_get_dynamic_firing_positions(long actor_index, firing_position *positions, short *position_count, long max_positions,
-    firing_position_evaluation_context *context);
+bool firing_position_ref_hash_compare(const void *key1, const void *key2);
+void actor_clear_discarded_firing_positions(long actor_index, bool clear_temporary_only);
+bool actor_get_dynamic_firing_positions(long actor_index, firing_position *fp_array, short *total_count, long max_firing_positions,
+    firing_position_evaluation_context *evaluation_context);
 bool firing_position_setup_current_definition(long actor_index);
-bool squad_get_available_firing_positions(long actor_index, long squad_index, firing_position *positions, short *position_count, long
-    maximum_count, firing_position_evaluation_context *context);
-void actor_setup_evaluation_context(long actor_index, firing_position_evaluation_context *context);
+bool squad_get_available_firing_positions(long actor_index, long squad_index, firing_position *fp_array, short *total_count, long
+    max_firing_positions, firing_position_evaluation_context *evaluation_context);
+void actor_setup_evaluation_context(long actor_index, firing_position_evaluation_context *evaluation_context);
 
 struct s_hash_table;
 struct actor_datum;
@@ -164,20 +164,20 @@ extern "C" short actor_get_area_flags(long actor_index);
 extern "C" short actor_get_desired_area_type(long actor_index);
 extern "C" bool actor_bring_forward(long actor_index);
 
-extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, firing_position_ref reference, firing_position_evaluation_context *context);
-void pre_evaluator_panic(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
-void pre_evaluator_global(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
-void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
-void pre_evaluator_attack(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
-void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
-void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_context *context, short count, firing_position *positions);
-bool post_evaluator_pursuit(long actor_index, firing_position_evaluation_context *context, firing_position *position);
-bool firing_position_forced_evaluation(long actor_index, firing_position_evaluation_context *context, firing_position *position);
+extern "C" bool consider_firing_position(long actor_index, actor_datum *actor, firing_position_ref fp_ref, firing_position_evaluation_context *evaluation_context);
+void pre_evaluator_panic(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions);
+void pre_evaluator_global(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions);
+void pre_evaluator_obstacles(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions);
+void pre_evaluator_attack(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions);
+void pre_evaluator_combatmove(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions);
+void pre_evaluator_pursuit(long actor_index, firing_position_evaluation_context *evaluation_context, short firing_position_count, firing_position *firing_positions);
+bool post_evaluator_pursuit(long actor_index, firing_position_evaluation_context *evaluation_context, firing_position *position);
+bool firing_position_forced_evaluation(long actor_index, firing_position_evaluation_context *evaluation_context, firing_position *position);
 extern "C" bool actor_at_firing_position(long actor_index);
-short area_get_available_firing_positions(long actor_index, long zone_index, long area_index, firing_position *positions, short
-    *position_count, long max_positions, firing_position_evaluation_context *context, short type, short flags);
-void firing_position_compute_line_of_sight(long actor_index, firing_position_evaluation_context *context, firing_position *position);
-void runtime_firing_position_setup_cornering_info(long actor_index, firing_position *position, firing_position_evaluation_context *context);
+short area_get_available_firing_positions(long actor_index, long zone_index, long area_index, firing_position *fp_array, short
+    *total_count, long max_firing_positions, firing_position_evaluation_context *evaluation_context, short area_type, short area_flags);
+void firing_position_compute_line_of_sight(long actor_index, firing_position_evaluation_context *evaluation_context, firing_position *position);
+void runtime_firing_position_setup_cornering_info(long actor_index, firing_position *position, firing_position_evaluation_context *evaluation_context);
 
 // Data defined in tu/ailibxbox/actor_firing_position.cpp that other units use.
 extern firing_position_definition global_current_firing_position_definition;
@@ -185,19 +185,19 @@ extern "C" bool global_current_firing_position_definition_valid;
 
 struct path_state;
 
-void actor_discard_firing_position(long actor_index, firing_position_ref reference, bool temporary);
+void actor_discard_firing_position(long actor_index, firing_position_ref firing_position_index, bool temporary);
 struct firing_position_ref actor_select_firing_position(long p0, struct firing_position_evaluation_context *p1, struct firing_position *p2,
     long *p3, struct path_state *p4, bool * p5);
 firing_position_ref actor_select_firing_position_internal(long actor_index, firing_position_evaluation_context *context, firing_position
     *firing_positions, short firing_position_count, firing_position *current_position, long *owner_actor_index, path_state *area_path_state,
     bool *area_path_state_valid);
-bool new_firing_position(long actor_index, firing_position_ref reference, firing_position *position, firing_position_evaluation_context *context);
+bool new_firing_position(long actor_index, firing_position_ref fp_index, firing_position *new_fp, firing_position_evaluation_context *evaluation_context);
 
 
-extern "C" firing_position_definition *firing_position_ref_get_definition(firing_position_ref handle);
+extern "C" firing_position_definition *firing_position_ref_get_definition(firing_position_ref ref);
 
-bool actor_firing_position_discarded(long actor_index, firing_position_ref reference);
-bool actor_nearby_firing_positions(long actor_index, c_ai_point3d *point, c_sector_ref sector, float radius, float path_radius);
+bool actor_firing_position_discarded(long actor_index, firing_position_ref firing_position_index);
+bool actor_nearby_firing_positions(long actor_index, c_ai_point3d *test_point, c_sector_ref test_sector_ref, float desired_distance, float desired_path_distance);
 
 extern const firing_position *global_temporary_sort_firing_position_array;
 

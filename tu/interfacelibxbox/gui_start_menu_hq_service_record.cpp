@@ -137,20 +137,20 @@ void c_gui_start_menu_hq_service_record_pane::update_render_state(unsigned long 
         child = gui_widget_get_next_widget_of_type(child, _gui_bitmap_widget))
     {
         if (child->m_name == _start_menu_string_base_color)
-            tint_widget_to_change_color(child, m_service_record_identity.appearance.primary_color, false);
+            tint_widget_to_change_color(child, m_service_record_identity.appearance.change_color_index[0], false);
     }
 }
 
 // @address 0x4c7548 ?handle_list_item_chosen@c_gui_start_menu_hq_service_record_pane@@UAA_NPBVc_controller_input_message@@JPAVc_gui_list_item_widget@@PAVc_gui_data@@@Z
-bool c_gui_start_menu_hq_service_record_pane::handle_list_item_chosen(const c_controller_input_message *message, long list,
-    c_gui_list_item_widget *item, c_gui_data *data)
+bool c_gui_start_menu_hq_service_record_pane::handle_list_item_chosen(const c_controller_input_message *message, long list_name,
+    c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool result = false;
     bool service_record_list = false;
-    if (list == _start_menu_string_insignia_data)
+    if (list_name == _start_menu_string_insignia_data)
         service_record_list = true;
     if (service_record_list == 0)
-        result = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list, item, data);
+        result = c_start_menu_pane_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return result;
 }
 
@@ -169,40 +169,40 @@ bool c_gui_start_menu_hq_service_record_pane::handle_controller_input_message(co
 }
 
 // @address 0x4c75f8 gui_start_menu_hq_service_record_pane_parse_next_rank_experience
-extern "C" bool gui_start_menu_hq_service_record_pane_parse_next_rank_experience(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int size)
+extern "C" bool gui_start_menu_hq_service_record_pane_parse_next_rank_experience(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int buffer_length)
 {
     bool result = false;
     long value = multiplayer_game_hopper_compute_experience_to_rank_up(screen->m_service_record_identity.experience, 0,
         screen->m_service_record_identity.highest_skill);
     if (value != -1)
     {
-        usnzprintf(buffer, size, L"%d", value);
+        usnzprintf(buffer, buffer_length, L"%d", value);
         result = true;
     }
     return result;
 }
 
 // @address 0x4c7658 gui_start_menu_hq_service_record_pane_parse_next_rank_skill
-extern "C" bool gui_start_menu_hq_service_record_pane_parse_next_rank_skill(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int size)
+extern "C" bool gui_start_menu_hq_service_record_pane_parse_next_rank_skill(c_start_menu_pane_screen_widget *screen, wchar_t *buffer, int buffer_length)
 {
     bool result = false;
     long value = multiplayer_game_hopper_compute_skill_to_rank_up(screen->m_service_record_identity.experience, 0, screen->m_service_record_identity.highest_skill);
     if (value != -1)
     {
-        usnzprintf(buffer, size, L"%d", value);
+        usnzprintf(buffer, buffer_length, L"%d", value);
         result = true;
     }
     return result;
 }
 
 // @address 0x4c76b8 ?try_and_get_render_data_emblem_info@c_gui_start_menu_hq_service_record_pane@@UAA_NPAVc_gui_widget@@PAUs_emblem_info@@@Z
-bool c_gui_start_menu_hq_service_record_pane::try_and_get_render_data_emblem_info(c_gui_widget *widget, s_emblem_info *emblem_info)
+bool c_gui_start_menu_hq_service_record_pane::try_and_get_render_data_emblem_info(c_gui_widget *bitmap_widget, s_emblem_info *emblem_info)
 {
     bool result = false;
-    if (widget->m_name == _start_menu_string_player_emblem)
+    if (bitmap_widget->m_name == _start_menu_string_player_emblem)
     {
         result = true;
-        *emblem_info = m_service_record_identity.appearance.emblem;
+        *emblem_info = m_service_record_identity.appearance.emblem_info;
     }
     if ((unsigned char)result == 0)
         return false;

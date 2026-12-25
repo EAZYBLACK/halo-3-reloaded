@@ -28,7 +28,7 @@ enum
 typedef char difficulty_item_size[(sizeof(void *) != 4 || (sizeof(c_gui_difficulty_selected_item) == 0x198)) ? 1 : -1];
 typedef char difficulty_item_value_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_selected_item, m_difficulty) == 0x190)) ? 1 : -1];
 typedef char difficulty_items_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_selected_items) == 0x110)) ? 1 : -1];
-typedef char difficulty_item_count_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_selected_item_count) == 0x770)) ? 1 : -1];
+typedef char difficulty_item_count_offset[(sizeof(void *) != 4 || (offsetof(c_gui_difficulty_category_datasource, m_difficulty_count) == 0x770)) ? 1 : -1];
 
 struct s_gui_selected_item_file_info
 {
@@ -126,12 +126,12 @@ bool c_gui_difficulty_selected_item::find_title_and_description(
 // @address 0x5054c8 ??0c_gui_difficulty_category_datasource@@QAA@XZ
 c_gui_difficulty_category_datasource::c_gui_difficulty_category_datasource()
 {
-    m_selected_item_count = 0;
+    m_difficulty_count = 0;
 }
 
 long c_gui_difficulty_category_datasource::get_current_item_count_internal()
 {
-    return m_selected_item_count;
+    return m_difficulty_count;
 }
 
 // @address 0x505560 ?initialize@c_gui_difficulty_category_datasource@@UAA_NJ@Z
@@ -141,14 +141,14 @@ bool c_gui_difficulty_category_datasource::initialize(long name)
     c_static_wchar_string<1024> difficulty_description;
     long difficulty = 0;
     m_name = name;
-    m_selected_item_count = 0;
+    m_difficulty_count = 0;
     do
     {
         if ((unsigned char)c_gui_difficulty_selected_item::find_title_and_description((e_campaign_difficulty_level)difficulty,
                 &difficulty_title, &difficulty_description))
         {
-            long index = m_selected_item_count;
-            m_selected_item_count = index + 1;
+            long index = m_difficulty_count;
+            m_difficulty_count = index + 1;
             m_selected_items[index] = c_gui_difficulty_selected_item(difficulty_title.get_string(),
                 difficulty_description.get_string(), static_cast<e_campaign_difficulty_level>(difficulty),
                 c_gui_selected_item::_special_item_type_none);
@@ -175,7 +175,7 @@ bool c_gui_difficulty_category_datasource::get_integer_value(long element_handle
 {
     bool result = false;
     *value = NONE;
-    if (element_handle >= 0 && element_handle < m_selected_item_count)
+    if (element_handle >= 0 && element_handle < m_difficulty_count)
     {
         if (value_name != _string_id_category)
         {
@@ -194,19 +194,19 @@ bool c_gui_difficulty_category_datasource::get_integer_value(long element_handle
     return result;
 }
 
-bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
+bool c_gui_difficulty_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer)
 {
     bool found = false;
-    if (element_handle >= 0 && element_handle < m_selected_item_count)
+    if (element_handle >= 0 && element_handle < m_difficulty_count)
     {
         switch (value_name)
         {
         case _string_id_title:
-            value->set(m_selected_items[element_handle].get_title());
+            buffer->set(m_selected_items[element_handle].get_title());
             found = true;
             break;
         case _string_id_description:
-            value->set(m_selected_items[element_handle].get_description());
+            buffer->set(m_selected_items[element_handle].get_description());
             found = true;
             break;
         }

@@ -6,7 +6,7 @@
 enum e_entry_point;
 struct s_render_geometry;
 struct geometry_material;
-extern "C" void water_renderer_render_tessellation(bool enabled);
+extern "C" void water_renderer_render_tessellation(bool is_screenshot);
 
 class c_water_renderer
 {
@@ -18,8 +18,8 @@ public:
     static void dispose();
     static void initialize_for_new_map();
     static void dispose_from_old_map();
-    static void game_interation_event_add(long type, const real_point3d *position,
-        const real_vector3d *direction, const real_vector3d *velocity);
+    static void game_interation_event_add(long water_ripple_definition_index, const real_point3d *position,
+        const real_vector3d *object_velocity, const real_vector3d *water_velocity);
     static void ripple_update();
     static void ripple_apply();
     static void ripple_slope();

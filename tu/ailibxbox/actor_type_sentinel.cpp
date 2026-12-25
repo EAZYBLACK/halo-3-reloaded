@@ -62,7 +62,7 @@ static __forceinline character_weapon_properties *actor_weapon_properties_get(lo
     return character_weapon_properties_get(actor->character_index, weapon->definition_index);
 }
 
-short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_state *state)
+short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_state *new_data)
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->target_prop_index != NONE && actor->fire_state != 2)

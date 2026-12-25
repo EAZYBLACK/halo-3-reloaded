@@ -19,14 +19,14 @@ public:
     long m_last_warning_toast_time;
 public:
     virtual const char *get_state_string();
-    virtual void enter(c_life_cycle_state_handler *from, long size, void *data);
+    virtual void enter(c_life_cycle_state_handler *from, long entry_data_size, void *entry_data);
     virtual void update();
     virtual e_life_cycle_state_transition_type update_for_state_transition();
     void get_progress(s_life_cycle_matchmaking_progress *progress_out);
     void handle_missing_required_session_parameter(e_network_session_type session_type);
 private:
     void handle_session_event(const s_matchmaking_start_event *event);
-    bool squad_allowed_to_start_matchmaking(bool log);
+    bool squad_allowed_to_start_matchmaking(bool log_failure_reason);
     __forceinline void update_squad_ready();
     e_life_cycle_matchmaking_find_match_role determine_matchmaking_find_match_role(bool force_gather);
     void create_group_session();

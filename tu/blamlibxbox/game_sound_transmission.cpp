@@ -58,27 +58,27 @@ static __forceinline long game_sound_transmission_index_get(const c_game_audibil
 
 
 // @address 0x20c470 compute_sound_portal_propagation
-extern "C" void compute_sound_portal_propagation(const c_game_audibility *map, const float *values, const real_point3d *point,
-    s_cluster_reference cluster, const real_point3d *point2, s_cluster_reference cluster2, float *output)
+extern "C" void compute_sound_portal_propagation(const c_game_audibility *audibility, const float *global_transmission, const real_point3d *listener_position,
+    s_cluster_reference listener_cluster_reference, const real_point3d *source_position, s_cluster_reference source_cluster_reference, float *out_sound_propagation)
 {
     float closest_distance;
-    s_portal_reference closest_portal = game_sound_find_closest_portal(point, cluster, &closest_distance);
+    s_portal_reference closest_portal = game_sound_find_closest_portal(listener_position, listener_cluster_reference, &closest_distance);
     s_portal_reference portal = closest_portal;
     bool portal_valid = portal.bsp_index != -1;
     if (portal_valid) {
-        int transmission_index = game_sound_transmission_index_get(map, cluster2);
+        int transmission_index = game_sound_transmission_index_get(audibility, source_cluster_reference);
         int portal_index = portal.portal_index;
-        float value = values[transmission_index];
+        float value = global_transmission[transmission_index];
         const structure_bsp *bsp = global_structure_bsp_get(portal.bsp_index);
         const cluster_portal *cluster_portal_entry = &((const cluster_portal *)bsp->cluster_portals.address)[portal_index];
-        float distance = structure_distance_to_portal(bsp, cluster_portal_entry, point2);
+        float distance = structure_distance_to_portal(bsp, cluster_portal_entry, source_position);
         float radius = cluster_portal_entry->bounding_radius;
         float ratio = distance / radius;
-        output[1] = value;
-        output[0] = (float)(1.0 - 1.0f / (ratio + 1.0f));
+        out_sound_propagation[1] = value;
+        out_sound_propagation[0] = (float)(1.0 - 1.0f / (ratio + 1.0f));
     } else {
-        output[0] = 1.0f;
-        output[1] = 0.0f;
+        out_sound_propagation[0] = 1.0f;
+        out_sound_propagation[1] = 0.0f;
     }
 }
 
@@ -102,9 +102,9 @@ static __forceinline bool game_sound_transmission_location_valid(const s_locatio
 
 // @address 0x20bfb8 compute_structure_obstruction
 extern "C" void compute_structure_obstruction(
-    const c_game_audibility *map, const float *values, const s_sound_transmission_listener *listener, s_game_sound_transmission_source *source)
+    const c_game_audibility *map, const float *global_transmission, const s_sound_transmission_listener *listener, s_game_sound_transmission_source *transmission_source)
 {
-    if (!game_sound_transmission_locations_equal(&listener->location, &source->location))
+    if (!game_sound_transmission_locations_equal(&listener->location, &transmission_source->location))
     {
         float obstruction = 0.0f;
         s_collision_test_flags flags;
@@ -112,26 +112,26 @@ extern "C" void compute_structure_obstruction(
         flags.object_flags = 0;
         real_vector3d vector;
         collision_result collision;
-        vector_from_points3d(&listener->position, &source->position, &vector);
+        vector_from_points3d(&listener->position, &transmission_source->position, &vector);
         bool clear = !collision_test_vector(flags, false, &listener->position, &vector, -1, -1, -1, &collision);
-        if (!source->use_large_sound_calculation)
+        if (!transmission_source->use_large_sound_calculation)
         {
             if (!clear)
             {
                 real_vector3d reverse_vector;
                 negate_vector3d(&vector, &reverse_vector);
                 collision_result reverse_collision;
-                if (collision_test_vector(flags, false, &source->position, &reverse_vector, -1, -1, -1, &reverse_collision))
+                if (collision_test_vector(flags, false, &transmission_source->position, &reverse_vector, -1, -1, -1, &reverse_collision))
                 {
                     obstruction = 1.0f - reverse_collision.fraction - collision.fraction;
                     obstruction = PIN(obstruction, 0.0f, 1.0f);
                     if (obstruction > 0.0f)
                     {
-                        source->use_interior_end_points = true;
-                        point_from_line3d(&listener->position, &vector, collision.fraction, &source->obstruction_point);
-                        source->obstruction_fraction = collision.fraction;
-                        point_from_line3d(&source->position, &reverse_vector, reverse_collision.fraction, &source->reverse_obstruction_point);
-                        source->reverse_obstruction_fraction = reverse_collision.fraction;
+                        transmission_source->use_interior_end_points = true;
+                        point_from_line3d(&listener->position, &vector, collision.fraction, &transmission_source->obstruction_point);
+                        transmission_source->obstruction_fraction = collision.fraction;
+                        point_from_line3d(&transmission_source->position, &reverse_vector, reverse_collision.fraction, &transmission_source->reverse_obstruction_point);
+                        transmission_source->reverse_obstruction_fraction = reverse_collision.fraction;
                     }
                 }
                 else
@@ -142,13 +142,13 @@ extern "C" void compute_structure_obstruction(
         }
         else
         {
-            if (!source->ignore_position &&
+            if (!transmission_source->ignore_position &&
                 !game_sound_transmission_cluster_references_equal(
-                    &listener->location.cluster_reference, &source->location.cluster_reference) &&
+                    &listener->location.cluster_reference, &transmission_source->location.cluster_reference) &&
                 map)
             {
-                float audibility = structure_audibility_get_distance(map, listener->location.cluster_reference, source->location.cluster_reference);
-                float distance = sqrt(distance_squared3d(&listener->position, &source->position));
+                float audibility = structure_audibility_get_distance(map, listener->location.cluster_reference, transmission_source->location.cluster_reference);
+                float distance = sqrt(distance_squared3d(&listener->position, &transmission_source->position));
                 float total = MAX(distance + audibility, 0.001f);
                 float amount = 1.0f - distance / total;
                 if (collision.material_index != 0xffff)
@@ -159,56 +159,56 @@ extern "C" void compute_structure_obstruction(
                     obstruction = amount - 0.1f;
             }
         }
-        if (game_sound_transmission_location_valid(&listener->location) && game_sound_transmission_location_valid(&source->location))
+        if (game_sound_transmission_location_valid(&listener->location) && game_sound_transmission_location_valid(&transmission_source->location))
         {
-            long index = game_sound_transmission_index_get(map, source->location.cluster_reference);
+            long index = game_sound_transmission_index_get(map, transmission_source->location.cluster_reference);
             if (game_sound_transmission_index_get(map, listener->location.cluster_reference) !=
-                game_sound_transmission_index_get(map, source->location.cluster_reference))
+                game_sound_transmission_index_get(map, transmission_source->location.cluster_reference))
             {
-                if (source->ignore_position)
+                if (transmission_source->ignore_position)
                 {
-                    source->exclusion = 0.0f;
-                    source->water_depth = 0.0f;
-                    source->raw_material_type_index = -1;
-                    source->occlusion = values[index];
+                    transmission_source->exclusion = 0.0f;
+                    transmission_source->water_depth = 0.0f;
+                    transmission_source->raw_material_type_index = -1;
+                    transmission_source->occlusion = global_transmission[index];
                 }
                 else
                 {
                     float propagation[2];
-                    compute_sound_portal_propagation(map, values, &listener->position, listener->location.cluster_reference,
-                        &source->position, source->location.cluster_reference, propagation);
+                    compute_sound_portal_propagation(map, global_transmission, &listener->position, listener->location.cluster_reference,
+                        &transmission_source->position, transmission_source->location.cluster_reference, propagation);
                     const structure_bsp *listener_bsp =
                         (const structure_bsp *)global_structure_bsp_get(
                             listener->location.cluster_reference.bsp_index);
                     const structure_bsp *source_bsp =
                         (const structure_bsp *)global_structure_bsp_get(
-                            source->location.cluster_reference.bsp_index);
+                            transmission_source->location.cluster_reference.bsp_index);
                     long listener_cluster = ((const structure_cluster *)listener_bsp->clusters.address)[
                         listener->location.cluster_reference.cluster_index].acoustics_sound_cluster_index;
                     long source_cluster = ((const structure_cluster *)source_bsp->clusters.address)[
-                        source->location.cluster_reference.cluster_index].acoustics_sound_cluster_index;
-                    if (listener->location.cluster_reference.bsp_index != source->location.cluster_reference.bsp_index || listener_cluster != source_cluster)
+                        transmission_source->location.cluster_reference.cluster_index].acoustics_sound_cluster_index;
+                    if (listener->location.cluster_reference.bsp_index != transmission_source->location.cluster_reference.bsp_index || listener_cluster != source_cluster)
                     {
-                        source->exclusion = propagation[0];
-                        source->occlusion = propagation[1];
+                        transmission_source->exclusion = propagation[0];
+                        transmission_source->occlusion = propagation[1];
                     }
                     else
                     {
-                        source->exclusion = 0.0f;
-                        source->occlusion = propagation[1];
+                        transmission_source->exclusion = 0.0f;
+                        transmission_source->occlusion = propagation[1];
                     }
                 }
             }
         }
-        source->obstruction += obstruction;
+        transmission_source->obstruction += obstruction;
     }
-    if (game_sound_transmission_location_valid(&source->location))
+    if (game_sound_transmission_location_valid(&transmission_source->location))
     {
         s_water_physics_test_sphere_result water;
-        if (water_physics_test_sphere(true, &source->position, 0.0f, &water))
+        if (water_physics_test_sphere(true, &transmission_source->position, 0.0f, &water))
         {
-            source->raw_material_type_index = water.material_type.m_index;
-            source->water_depth = scenario_position_water_depth(&source->position);
+            transmission_source->raw_material_type_index = water.material_type.m_index;
+            transmission_source->water_depth = scenario_position_water_depth(&transmission_source->position);
         }
     }
 }

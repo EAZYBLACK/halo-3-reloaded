@@ -3,7 +3,7 @@
 
 // Functions defined in tu/interfacelibxbox/gui_screen_carnage_report.cpp.
 
-extern "C" int player_identifier_to_player_index(const unsigned char *identifier);
+extern "C" int player_identifier_to_player_index(const unsigned char *player_id);
 extern "C" int carnage_report_compare_teams_by_place(const void *a, const void *b);
 bool parse_xml_current_page_name(void *context, wchar_t *buffer, long buffer_length);
 bool parse_xml_rematch_timer(void *context, wchar_t *buffer, long buffer_length);
@@ -111,10 +111,10 @@ public:
     c_gui_game_results_data() : player_count(0), mvp_sorted(false) {}
     virtual void update();
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_integer_value(long element_index, long value_name, long *value);
-    virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
-    virtual bool get_player_appearance(long element_index, s_player_appearance *appearance);
-    virtual bool get_player_configuration_value(long element_index, s_player_configuration *configuration);
+    virtual bool get_integer_value(long element_handle, long value_name, long *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
+    virtual bool get_player_appearance(long element_handle, s_player_appearance *appearance);
+    virtual bool get_player_configuration_value(long element_handle, s_player_configuration *player_configuration);
 
     long m_element_handle_to_game_results_player_index_mapping[16];
     long player_count;
@@ -131,8 +131,8 @@ public:
     c_gui_game_results_team_data() : team_count(0) {}
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual void update();
-    virtual bool get_integer_value(long element_index, long value_name, long *value);
-    virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_integer_value(long element_handle, long value_name, long *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
 
     long element_handle_to_game_results_team_index_mapping[16];
     long team_count;
@@ -154,8 +154,8 @@ public:
     c_gui_top_medals_data() : medal_count(0) {}
     virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_integer_value(long element_index, long value_name, long *value);
-    virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_integer_value(long element_handle, long value_name, long *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
 
     s_medal_record m_medal_records[3];
     short medal_count;
@@ -169,21 +169,21 @@ public:
     c_gui_screen_carnage_report(long name);
 
     long m_current_page_element_handle;
-    long report_type;
+    long m_mode;
     long m_mvp_index;
 protected:
-    void setup_pages(const c_game_results *results);
+    void setup_pages(const c_game_results *game_results);
 public:
     virtual void initialize();
     virtual void initialize_datasource();
     virtual void dispose();
     virtual void update_render_state(unsigned long current_milliseconds);
 protected:
-    void update_render_state_for_list(c_gui_list_widget *list);
+    void update_render_state_for_list(c_gui_list_widget *list_widget);
 public:
     long get_current_page_name();
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
-        c_gui_list_item_widget *list_item, c_gui_data *data);
+        c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
     virtual void update(unsigned long current_milliseconds);
     virtual c_gui_bitmap_widget *create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition);

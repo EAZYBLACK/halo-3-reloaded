@@ -83,7 +83,7 @@ typedef char autosave_queue_enumerator_cancelled_offset[(sizeof(void *) != 4 || 
 typedef char autosave_queue_enumerator_size[(sizeof(void *) != 4 || ((sizeof(c_autosave_queue_enumerator) == 0x3a18))) ? 1 : -1];
 
 // match: 0x239548: write_map_autosave keeps count in r27 across the call; without it count spills to 80(r1), reloads into r11, frame saves r27.
-extern "C" { __declspec(noalias) bool enumerate_synchronously( long category,
-    s_saved_game_item_enumeration_data *items, long *file_sizes, long maximum_count, long *count, long *total_size); }
+extern "C" { __declspec(noalias) bool enumerate_synchronously( long autosave_queue_type,
+    s_saved_game_item_enumeration_data *autosave_items, long *autosave_items_size, long autosave_items_length, long *out_autosave_items_count, long *out_maximum_slot_size); }
 
 #endif // SAVED_GAMES_SAVED_GAME_COLLECT_FILES_H

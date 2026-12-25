@@ -45,10 +45,10 @@ static __forceinline long find_new_occlusion_query_hash_entry(c_occlusion_query_
 }
 
 
-void rasterizer_occlusions_retrieve(long pool_index)
+void rasterizer_occlusions_retrieve(long player_window_index)
 {
     long frame_index = c_render_globals::get_frame_index();
-    c_occlusion_query_hash_table *pool = &g_occlusion_query_globals.occlusion_queries[pool_index];
+    c_occlusion_query_hash_table *pool = &g_occlusion_query_globals.occlusion_queries[player_window_index];
     for (long index = pool->iterator_next(-1);
          index != -1;
          index = pool->iterator_next(index))
@@ -81,24 +81,24 @@ void rasterizer_occlusions_retrieve(long pool_index)
 }
 
 
-bool rasterizer_occlusions_get_result(e_occlusion_query_types type, long key, long player_window_index, long *result, long *context)
+bool rasterizer_occlusions_get_result(e_occlusion_query_types type, long user_index, long player_window_index, long *pixels_visible, long *conditional_rendering_index)
 {
     c_occlusion_query_hash_table *table = &g_occlusion_query_globals.occlusion_queries[player_window_index];
     bool has_result = false;
-    long index = table->find_entry(type, key, player_window_index);
-    *result = 0;
-    *context = -1;
+    long index = table->find_entry(type, user_index, player_window_index);
+    *pixels_visible = 0;
+    *conditional_rendering_index = -1;
     if (index != -1)
     {
         s_occlusion_query *query = table->get_element(index);
         if (query->valid_result)
         {
             has_result = true;
-            *result = query->pixels_visible;
+            *pixels_visible = query->pixels_visible;
         }
         if (query->conditional_rendering_index != -1)
         {
-            *context = query->conditional_rendering_index;
+            *conditional_rendering_index = query->conditional_rendering_index;
             has_result = true;
         }
     }
@@ -129,13 +129,13 @@ inline long c_occlusion_query_hash_table::find_entry(long key0, long key1, long 
     return result;
 }
 
-long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long key, long player_window_index, void (*callback)(long))
+long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long user_index, long player_window_index, void (*render_callback)(long))
 {
     c_occlusion_query_hash_table *table = &g_occlusion_query_globals.occlusion_queries[player_window_index];
-    long index = table->find_entry(type, key, player_window_index);
+    long index = table->find_entry(type, user_index, player_window_index);
     if (index == -1)
     {
-        index = table->add_entry(type, key, player_window_index);
+        index = table->add_entry(type, user_index, player_window_index);
         if (index != -1)
         {
             s_occlusion_query *query = table->get_element(index);
@@ -152,7 +152,7 @@ long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long 
         if (!query->occlusion_submitted_not_returned && (flags & 1))
         {
             query->d3d_occlusion_query->Issue(2);
-            callback(key);
+            render_callback(user_index);
             query->d3d_occlusion_query->Issue(1);
             query->occlusion_submitted_not_returned = true;
             query->frame_last_submitted = c_render_globals::get_frame_index();
@@ -166,7 +166,7 @@ long rasterizer_occlusion_submit(e_occlusion_query_types type, long flags, long 
                 g_occlusion_query_globals.conditional_rendering_count++;
                 d3d_device_issue_occlusion_query((D3D::CDevice *)c_rasterizer::get_device(), query->conditional_rendering_index, (~(unsigned long)flags >> 2) & 1);
             }
-            callback(key);
+            render_callback(user_index);
             if (query->conditional_rendering_index >= 0 && query->conditional_rendering_index <= 63)
                 D3DDevice_EndConditionalSurvey(c_rasterizer::get_device(), 0);
         }

@@ -25,9 +25,9 @@ public:
     virtual void initialize();
     virtual void update(unsigned long current_milliseconds); // slot 23
     virtual void initialize_datasource(); // slot 35
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data);
-    virtual bool handle_dialog_result(const c_dialog_result_message *message);
-    virtual void submenu_invoked(c_gui_list_widget *list);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
+    virtual bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
+    virtual void submenu_invoked(c_gui_list_widget *submenu_widget);
 protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return true; }
 
@@ -68,10 +68,10 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
 
 class c_map_variant;
 
-extern "C" void start_menu_game_editor_load_progress_ui(c_start_menu_game_editor *editor, e_controller_index controller);
+extern "C" void start_menu_game_editor_load_progress_ui(c_start_menu_game_editor *editor, e_controller_index controller_index);
 extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_game_editor *screen,
-    s_blffile_map_variant *file, const wchar_t *name, const wchar_t *description,
-    e_map_id map_id, const c_map_variant *variant);
+    s_blffile_map_variant *variant_on_disk, const wchar_t *map_name, const wchar_t *map_description,
+    e_map_id map_id, const c_map_variant *map_variant);
 
 
 class c_controller_input_message;

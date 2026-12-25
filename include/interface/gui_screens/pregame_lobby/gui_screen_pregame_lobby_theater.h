@@ -34,9 +34,9 @@ public:
 
     virtual void initialize();
     virtual void initialize_datasource();
-    virtual void update(unsigned long milliseconds);
+    virtual void update(unsigned long current_milliseconds);
     virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name,
-        c_gui_list_item_widget *list_item_widget, c_gui_data *data);
+        c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual bool advanced_options_enabled() { return false; }
     virtual long get_lobby_header();
     virtual long get_lobby_title();
@@ -53,9 +53,9 @@ private:
 
 typedef char pregame_lobby_theater_size[(sizeof(void *) != 4 || sizeof(c_gui_screen_pregame_lobby_theater) == 0x1a98) ? 1 : -1];
 
-extern "C" bool parse_xml_lobby_theater_film(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_lobby_theater_game(void *context, wchar_t *output, long capacity);
-extern "C" bool parse_xml_lobby_theater_film_length(void *context, wchar_t *output, long capacity);
+extern "C" bool parse_xml_lobby_theater_film(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_lobby_theater_game(void *context, wchar_t *buffer, long buffer_length);
+extern "C" bool parse_xml_lobby_theater_film_length(void *context, wchar_t *buffer, long buffer_length);
 
 extern "C" const wchar_t k_theater_film_name_tag[];
 extern "C" const wchar_t k_theater_map_name_tag[];

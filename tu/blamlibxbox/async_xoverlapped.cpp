@@ -199,7 +199,7 @@ void overlapped_task_wait_for_all_tasks_to_finish()
 // match: 0x21f210: pointer __restrict qualifier prevents alias reload
 bool task_is_complete(s_task_slot *task_slot, unsigned long *return_result, unsigned long *__restrict calling_result,
     // match: 0x21f210: pointer __restrict qualifier prevents alias reload
-    unsigned long *__restrict overlapped_error, unsigned long *__restrict overlapped_extended_error, bool debug)
+    unsigned long *__restrict overlapped_error, unsigned long *__restrict overlapped_extended_error, bool always_give_task_processing_time)
 {
     bool complete = false;
     *return_result = 0;
@@ -226,31 +226,31 @@ bool task_is_complete(s_task_slot *task_slot, unsigned long *return_result, unsi
 }
 
 // @address 0x21f2f0 task_now_finished
-extern "C" void task_now_finished(s_task_slot *slot,unsigned long return_result,unsigned long calling_result,unsigned long error,unsigned long extended_error) {
+extern "C" void task_now_finished(s_task_slot *task_slot,unsigned long return_result,unsigned long calling_result,unsigned long overlapped_error,unsigned long overlapped_extended_error) {
  bool successful;
- if(slot->task->get_task_state() == 1) successful=false;
- else successful=!slot->cancelled && slot->task->is_result_successful(calling_result,error,extended_error);
- slot->task->set_task_state_internal(_overlapped_task_state_completing);
+ if(task_slot->task->get_task_state() == 1) successful=false;
+ else successful=!task_slot->cancelled && task_slot->task->is_result_successful(calling_result,overlapped_error,overlapped_extended_error);
+ task_slot->task->set_task_state_internal(_overlapped_task_state_completing);
  e_overlapped_task_state final_state;
  if(successful) {
   final_state=_overlapped_task_state_success;
-  slot->task->success(return_result);
+  task_slot->task->success(return_result);
  } else {
   final_state=_overlapped_task_state_failure;
-  if(slot->cancelled) error=1223;
-  slot->task->failure(calling_result,error,extended_error);
+  if(task_slot->cancelled) overlapped_error=1223;
+  task_slot->task->failure(calling_result,overlapped_error,overlapped_extended_error);
  }
- slot->task->complete();
- if(slot->task) {
-  if(slot->task->task_was_recycled_during_completion()) slot->task->task_recycled_during_completion(false);
-  else if(slot->task->busy()) slot->task->set_task_state_internal(final_state);
+ task_slot->task->complete();
+ if(task_slot->task) {
+  if(task_slot->task->task_was_recycled_during_completion()) task_slot->task->task_recycled_during_completion(false);
+  else if(task_slot->task->busy()) task_slot->task->set_task_state_internal(final_state);
  }
 #if !defined(_XBOX) || defined(__clang__)
  async_xoverlapped_critical_section_enter(24);
- memset(slot,0,sizeof(*slot));
+ memset(task_slot,0,sizeof(*task_slot));
  internal_critical_section_leave(24);
 #else
- memset(slot,0,sizeof(*slot));
+ memset(task_slot,0,sizeof(*task_slot));
 #endif
 }
 

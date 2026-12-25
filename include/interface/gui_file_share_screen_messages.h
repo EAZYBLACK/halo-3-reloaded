@@ -10,16 +10,16 @@
 struct c_load_file_share_item_selected_screen_message : c_load_screen_message
 {
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
-    __forceinline c_load_file_share_item_selected_screen_message(e_controller_index controller, e_window_index window, long layered_position,
-        unsigned __int64 owner_xuid, unsigned __int64 player_xuid, long slot_index, const s_file_share_slot *slot,
-        const s_service_record_identity *identity)
-        : c_load_screen_message(0x1008c, controller, window, layered_position)
+    __forceinline c_load_file_share_item_selected_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
+        unsigned __int64 owner_xuid, unsigned __int64 share_xuid, long slot_index, const s_file_share_slot *file_share_slot,
+        const s_service_record_identity *service_record_identity)
+        : c_load_screen_message(0x1008c, controller_index, window, layered_position)
     {
         m_owner_xuid = owner_xuid;
-        m_share_xuid = player_xuid;
+        m_share_xuid = share_xuid;
         m_slot_index = slot_index;
-        memcpy(&m_file_share_slot, slot, sizeof(m_file_share_slot));
-        m_service_record_identity = *identity;
+        memcpy(&m_file_share_slot, file_share_slot, sizeof(m_file_share_slot));
+        m_service_record_identity = *service_record_identity;
     }
 
     unsigned __int64 m_owner_xuid;
@@ -32,12 +32,12 @@ struct c_load_file_share_item_selected_screen_message : c_load_screen_message
 struct c_load_file_share_choose_category_screen_message : c_load_screen_message
 {
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
-    __forceinline c_load_file_share_choose_category_screen_message(e_controller_index controller, e_window_index window, long layered_position,
-        unsigned __int64 owner_xuid, unsigned __int64 player_xuid, long slot_index, long quota_used, long quota_total)
-        : c_load_screen_message(0x1008a, controller, window, layered_position)
+    __forceinline c_load_file_share_choose_category_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
+        unsigned __int64 user_xuid, unsigned __int64 share_xuid, long slot_index, long quota_used, long quota_total)
+        : c_load_screen_message(0x1008a, controller_index, window, layered_position)
     {
-        m_user_xuid = owner_xuid;
-        m_share_xuid = player_xuid;
+        m_user_xuid = user_xuid;
+        m_share_xuid = share_xuid;
         m_slot_index = slot_index;
         m_quota_used = quota_used;
         m_quota_total = quota_total;
@@ -53,17 +53,17 @@ struct c_load_file_share_choose_category_screen_message : c_load_screen_message
 struct c_load_file_share_choose_item_screen_message : c_load_screen_message
 {
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
-    __forceinline c_load_file_share_choose_item_screen_message(e_controller_index controller, e_window_index window, long layered_position,
-        unsigned __int64 owner_xuid, unsigned __int64 player_xuid, long slot_index, long quota_used, long quota_total,
-        e_saved_game_file_type file_type)
-        : c_load_screen_message(0x1008b, controller, window, layered_position)
+    __forceinline c_load_file_share_choose_item_screen_message(e_controller_index controller_index, e_window_index window, long layered_position,
+        unsigned __int64 user_xuid, unsigned __int64 share_xuid, long slot_index, long quota_used, long quota_total,
+        e_saved_game_file_type item_type)
+        : c_load_screen_message(0x1008b, controller_index, window, layered_position)
     {
-        m_user_xuid = owner_xuid;
-        m_share_xuid = player_xuid;
+        m_user_xuid = user_xuid;
+        m_share_xuid = share_xuid;
         m_slot_index = slot_index;
         m_quota_used = quota_used;
         m_quota_total = quota_total;
-        m_item_type = file_type;
+        m_item_type = item_type;
     }
 
     unsigned __int64 m_user_xuid;

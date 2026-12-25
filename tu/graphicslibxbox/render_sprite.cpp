@@ -184,8 +184,8 @@ static void build_sprite_scale(short orientation, unsigned long flags, const rea
 }
 
 // @address 0x47e7d8
-void build_sprite(long bitmap_tag_index, short orientation, short sequence_index, short sprite_index, const real_point3d *point, const real_vector3d *vector,
-    float rotation, float width, unsigned long flags, real_argb_color *color)
+void build_sprite(long bitmap_group_index, short orientation, short sequence_index, short sprite_index, const real_point3d *untransformed_origin, const real_vector3d *untransformed_direction,
+    float rotation, float scale, unsigned long flags, real_argb_color *color)
 {
     // Antenna sprites use a parallel basis without rotation or mirroring.
     orientation = _sprite_orientation_parallel;
@@ -193,7 +193,7 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     rotation = 0.0f;
     flags = 0;
 
-    const bitmap_group *bitmap = TAG_GET('bitm', const bitmap_group, bitmap_tag_index);
+    const bitmap_group *bitmap = TAG_GET('bitm', const bitmap_group, bitmap_group_index);
     const bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, sequence_index, const bitmap_group_sequence);
     const bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, const bitmap_group_sprite);
     // match: 0x47e7d8: value range assumption guides branch lowering
@@ -213,9 +213,9 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     real_vector3d direction;
     real_vector3d world_direction;
     real_matrix4x3 basis;
-    build_sprite_transform_input(flags, point, vector, &origin, &direction, &world_direction);
+    build_sprite_transform_input(flags, untransformed_origin, untransformed_direction, &origin, &direction, &world_direction);
     build_sprite_basis(orientation, flags, &origin, &direction, &basis);
-    build_sprite_scale(orientation, flags, &origin, bitmap_entry, &width);
+    build_sprite_scale(orientation, flags, &origin, bitmap_entry, &scale);
 
     rasterizer_vertex_transparent vertices[4];
     for (short vertex_index = 0; vertex_index < 4; vertex_index++)
@@ -233,9 +233,9 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
             y = -y;
 
         real_point3d vertex_point;
-        vertex_point.x = origin.x + width * (basis.forward.i * x + basis.left.i * y);
-        vertex_point.y = origin.y + width * (basis.forward.j * x + basis.left.j * y);
-        vertex_point.z = origin.z + width * (basis.forward.k * x + basis.left.k * y);
+        vertex_point.x = origin.x + scale * (basis.forward.i * x + basis.left.i * y);
+        vertex_point.y = origin.y + scale * (basis.forward.j * x + basis.left.j * y);
+        vertex_point.z = origin.z + scale * (basis.forward.k * x + basis.left.k * y);
         render_sprite_matrix4x3_transform_point(&projection->view_to_world, &vertex_point, &vertices[vertex_index].position);
         vertices[vertex_index].u = u;
         vertices[vertex_index].v = v;
@@ -243,7 +243,7 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     }
 
     c_rasterizer_texture_ref texture;
-    bitmap_group_get_bitmap_hardware_format(bitmap_tag_index, sprite->bitmap_index, &texture);
+    bitmap_group_get_bitmap_hardware_format(bitmap_group_index, sprite->bitmap_index, &texture);
     c_rasterizer::set_sampler_texture(0, texture);
     c_rasterizer::set_sampler_address_mode(0, c_rasterizer::_sampler_address_clamp);
     render_sprite_set_sampler_filter_mode(0, c_rasterizer::_sampler_filter_mode_bilinear);

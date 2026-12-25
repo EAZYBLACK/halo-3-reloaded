@@ -68,11 +68,11 @@ typedef char vehicle_engine_ticks_above_shift_threshold_offset[(offsetof(s_vehic
 struct s_vehicle_engine;
 struct s_vehicle_engine_definition;
 
-float vehicle_engine_get_rpm_function_scale(const s_vehicle_engine *fade);
-short vehicle_engine_get_desired_gear(const s_vehicle_engine *engine,const s_vehicle_engine_definition *engine_definition,float throttle,bool braking,
-    bool airborne,bool locked);
+float vehicle_engine_get_rpm_function_scale(const s_vehicle_engine *engine);
+short vehicle_engine_get_desired_gear(const s_vehicle_engine *engine,const s_vehicle_engine_definition *engine_definition,float input_throttle,bool is_braking,
+    bool has_driver,bool only_consider_parking_brake);
 void vehicle_engine_update(long object_index, s_vehicle_engine *engine, const s_vehicle_engine_definition *engine_definition,
-    float throttle, short requested_gear, bool clutch_disengaged);
-float vehicle_get_torque_from_torque_curve_definition(const s_vehicle_engine_definition *engine, float rpm, const s_toruqe_curve_definition *curve);
+    float input_throttle, short desired_gear, bool is_braking);
+float vehicle_get_torque_from_torque_curve_definition(const s_vehicle_engine_definition *engine_definition, float angular_velocity, const s_toruqe_curve_definition *torque_definition);
 
 #endif // UNITS_VEHICLE_ENGINE_H

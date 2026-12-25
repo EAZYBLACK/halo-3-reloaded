@@ -26,7 +26,7 @@ static __forceinline long render_visibility_polygon2d_from_bounds(const real_rec
 }
 
 void render_visibility_build_projection(const render_camera *render_camera, const render_projection *render_projection,
-    s_cluster_reference cluster_reference, visibility_projection *visibility_projection)
+    s_cluster_reference camera_cluster_reference, visibility_projection *visibility_projection)
 {
     memset(visibility_projection, 0, sizeof(*visibility_projection));
     visibility_projection->parallel_projection_flag = false;

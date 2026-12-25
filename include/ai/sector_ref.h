@@ -32,24 +32,24 @@ public:
     }
 
     // March 0x82e7bdb8.
-    __forceinline bool operator==(const c_sector_ref &other) const {
-        return m_bsp_index == other.m_bsp_index && sector_index == other.sector_index;
+    __forceinline bool operator==(const c_sector_ref &other_ref) const {
+        return m_bsp_index == other_ref.m_bsp_index && sector_index == other_ref.sector_index;
     }
 
     // March 0x82eb63c8: its own expression, not !operator==.
-    __forceinline bool operator!=(const c_sector_ref &other) const {
-        return m_bsp_index != other.m_bsp_index || sector_index != other.sector_index;
+    __forceinline bool operator!=(const c_sector_ref &other_ref) const {
+        return m_bsp_index != other_ref.m_bsp_index || sector_index != other_ref.sector_index;
     }
 
     // March 0x827e4958: the long packs the BSP index in the high half (srawi 16) and the sector in the
     // low half (clrlwi 16); callers pass NONE.
-    __forceinline bool operator==(long value) const {
-        return m_bsp_index == (value >> 16) && sector_index == (value & 0xffff);
+    __forceinline bool operator==(long index) const {
+        return m_bsp_index == (index >> 16) && sector_index == (index & 0xffff);
     }
 
     // March 0x82e9a5a0.
-    __forceinline bool operator!=(long value) const {
-        return m_bsp_index != (value >> 16) || sector_index != (value & 0xffff);
+    __forceinline bool operator!=(long index) const {
+        return m_bsp_index != (index >> 16) || sector_index != (index & 0xffff);
     }
 
     // Returns the pathfinding data for this reference's BSP.

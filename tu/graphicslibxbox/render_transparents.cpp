@@ -61,11 +61,11 @@ extern "C" bool render_transparents_test_sort_order(unsigned short index_a, unsi
 }
 
 // @address 0x18f888 ?render@c_transparency_renderer@@SAX_N@Z
-void c_transparency_renderer::render(bool set_z_buffer)
+void c_transparency_renderer::render(bool depth_test)
 {
     if (use_command_buffers)
         render_objects_set_hiz_stencil_state(&g_command_buffer_cache);
-    if (set_z_buffer)
+    if (depth_test)
         ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
     D3DDevice_SetRenderState_ColorWriteEnable(c_rasterizer::get_device(), 7);
     D3DDevice_SetRenderState_CullMode(c_rasterizer::get_device(), D3DCULL_CW);
@@ -87,10 +87,10 @@ static __forceinline s_transparent_side_vote render_transparents_sign(float dist
 }
 
 // @address 0x47a370 ?plane_location_testing@c_transparency_renderer@@SAJGG@Z
-long c_transparency_renderer::plane_location_testing(unsigned short index_a, unsigned short index_b)
+long c_transparency_renderer::plane_location_testing(unsigned short test_plane_order_index, unsigned short reference_plane_order_index)
 {
-    const s_transparent_types *a = &c_transparency_renderer::transparents[index_a];
-    const s_transparent_types *b = &c_transparency_renderer::transparents[index_b];
+    const s_transparent_types *a = &c_transparency_renderer::transparents[test_plane_order_index];
+    const s_transparent_types *b = &c_transparency_renderer::transparents[reference_plane_order_index];
     float sum = 0.0f;
     for (long i = 0; i < 9; ++i)
         sum += render_transparents_sign(plane3d_distance_to_point(&b->plane, &a->anchor_points[i])).value;

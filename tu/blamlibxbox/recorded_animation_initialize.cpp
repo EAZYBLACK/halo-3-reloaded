@@ -43,14 +43,14 @@ const field_definition *unit_control_data_map[4] = {
 #include "units/unit_control.h"
 
 
-void recorded_animation_initialize_unit_control(unit_control_data *control,const char **stream,unsigned char version) {
+void recorded_animation_initialize_unit_control(unit_control_data *control,const char **playback_stream,unsigned char unit_version) {
  memset(control,0,sizeof(*control));
  control->zoom_level=-1;
- for(short i=0;i<MAX(version,1);i++) {
+ for(short i=0;i<MAX(unit_version,1);i++) {
   const field_definition *field=unit_control_data_map[i];
   while(field->size!=-1) {
-   if(field->offset!=-1) memcpy((char *)control+field->offset,*stream,field->size);
-   *stream+=field->size;
+   if(field->offset!=-1) memcpy((char *)control+field->offset,*playback_stream,field->size);
+   *playback_stream+=field->size;
    field++;
   }
  }

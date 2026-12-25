@@ -88,10 +88,10 @@ public:
     virtual bool get_enabled() const; // slot 7
     virtual void set_enabled(bool enabled); // slot 8
     virtual s_runtime_core_widget_definition *get_core_definition() = 0; // slot 9
-    virtual real_rectangle2d *get_current_bounds(real_rectangle2d *out); // slot 10
-    virtual real_rectangle2d *get_container_current_bounds(real_rectangle2d *out); // slot 11
+    virtual real_rectangle2d *get_current_bounds(real_rectangle2d *unanimated_bounds); // slot 10
+    virtual real_rectangle2d *get_container_current_bounds(real_rectangle2d *unanimated_bounds); // slot 11
     // match: 0x4a2f70: the inline definition in c_gui_widget.cpp also supplies the vtable entry.
-    virtual __forceinline bool should_render(bool *render_with_bounds);
+    virtual __forceinline bool should_render(bool *add_to_render_list);
     virtual real_argb_color *get_cumulative_color_tint(real_argb_color *tint); // slot 13
     virtual bool can_receive_focus() { return false; } // slot 14
     virtual bool within_focus_chain(); // slot 15
@@ -105,23 +105,23 @@ public:
     virtual void update(unsigned long current_milliseconds); // slot 23
     virtual void update_render_state(unsigned long current_milliseconds); // slot 24
     // match: 0x4a2208: shared inline baseline initialization also supplies the vtable entry.
-    virtual __forceinline void set_animated_state_baseline(s_animation_transform *baseline)
+    virtual __forceinline void set_animated_state_baseline(s_animation_transform *transform)
     {
-        c_gui_widget_set_real_argb_color(&baseline->color, 1.0f, 1.0f, 1.0f, 1.0f);
-        c_gui_widget_set_real_point3d(&baseline->position, 0.0f, 0.0f, 0.0f);
-        c_gui_widget_set_real_vector2d(&baseline->scale, 1.0f, 1.0f);
-        c_gui_widget_set_real_point2d(&baseline->local_scale_origin, 0.0f, 0.0f);
-        baseline->rotation_angle_radians = 0.0f;
-        baseline->sine_rotation_angle = 0.0f;
-        baseline->cosine_rotation_angle = 1.0f;
-        c_gui_widget_set_real_point2d(&baseline->local_rotation_origin, 0.0f, 0.0f);
-        c_gui_widget_set_real_point2d(&baseline->texture_uv, 0.0f, 0.0f);
-        baseline->bitmap_sprite_sequence = 0;
-        baseline->bitmap_sprite_frame = 0;
-        baseline->font = 0;
+        c_gui_widget_set_real_argb_color(&transform->color, 1.0f, 1.0f, 1.0f, 1.0f);
+        c_gui_widget_set_real_point3d(&transform->position, 0.0f, 0.0f, 0.0f);
+        c_gui_widget_set_real_vector2d(&transform->scale, 1.0f, 1.0f);
+        c_gui_widget_set_real_point2d(&transform->local_scale_origin, 0.0f, 0.0f);
+        transform->rotation_angle_radians = 0.0f;
+        transform->sine_rotation_angle = 0.0f;
+        transform->cosine_rotation_angle = 1.0f;
+        c_gui_widget_set_real_point2d(&transform->local_rotation_origin, 0.0f, 0.0f);
+        c_gui_widget_set_real_point2d(&transform->texture_uv, 0.0f, 0.0f);
+        transform->bitmap_sprite_sequence = 0;
+        transform->bitmap_sprite_frame = 0;
+        transform->font = 0;
     }
     virtual void assemble_render_data(s_gui_widget_render_data *render_data, const rectangle2d *window_bounds,
-        e_controller_index local_controller_index, bool a, bool b, bool c); // slot 26
+        e_controller_index local_controller_index, bool apply_translation, bool apply_scale, bool apply_rotation); // slot 26
     virtual bool handle_widget_back_out() { return false; } // slot 27
     virtual bool handle_widget_selected() { return false; } // slot 28
     virtual bool handle_tab(const c_controller_input_message *message); // slot 29
@@ -129,10 +129,10 @@ public:
     virtual bool get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer); // slot 31
 
     static void add_definition_fields(e_gui_widget_type widget_type, const s_core_widget_definition *source_definition,
-        s_runtime_core_widget_definition *dest_definition, const real_rectangle2d *parent_bounds, bool require_nonzero_bounds);
+        s_runtime_core_widget_definition *dest_definition, const real_rectangle2d *parent_bounds, bool was_templated);
     static void apply_relative_positioning(real_rectangle2d *bounds, const real_rectangle2d *parent_bounds);
     c_gui_text_widget *create_and_add_child_text_widget(const s_text_widget_block *text_widget_block);
-    void create_and_add_children_from_skin_definition(const s_gui_skin_definition *skin_definition, long animation_index, short font_index);
+    void create_and_add_children_from_skin_definition(const s_gui_skin_definition *skin_definition, long override_animation_collection_reference_index, short render_depth_bias);
     c_gui_bitmap_widget *create_and_add_child_bitmap_widget(const s_bitmap_widget_block *bitmap_widget_block);
     void create_and_add_child_list_item_widgets(const s_tag_block *list_items_block, long gui_skin_tag_index);
 
@@ -150,28 +150,28 @@ public:
         return (c_gui_list_item_widget *)get_child_widget(_gui_list_item_widget, name);
     }
     __forceinline c_gui_model_widget *get_child_model_widget(long name) { return (c_gui_model_widget *)get_child_widget(_gui_model_widget, name); }
-    real_rectangle2d *get_authored_bounds(real_rectangle2d *out);
-    gui_real_rectangle2d *get_unprojected_bounds(gui_real_rectangle2d *bounds, bool apply_translation, bool apply_scale, bool apply_rotation);
-    const s_widget_animation_definition *get_widget_animation_definition(e_animation_state state);
+    real_rectangle2d *get_authored_bounds(real_rectangle2d *unanimated_bounds);
+    gui_real_rectangle2d *get_unprojected_bounds(gui_real_rectangle2d *unprojected_bounds, bool apply_translation, bool apply_scale, bool apply_rotation);
+    const s_widget_animation_definition *get_widget_animation_definition(e_animation_state animation_state);
     c_gui_screen_widget *get_parent_screen();
     void set_visible(bool visible);
-    __forceinline void set_child_visible(e_gui_widget_type type, long name, bool visible)
+    __forceinline void set_child_visible(e_gui_widget_type widget_type, long widget_name, bool visible)
     {
-        c_gui_widget *child = get_child_widget(type, name);
+        c_gui_widget *child = get_child_widget(widget_type, widget_name);
         if (child)
             child->set_visible(visible);
     }
-    __forceinline void set_child_enabled(e_gui_widget_type type, long name, bool enabled)
+    __forceinline void set_child_enabled(e_gui_widget_type widget_type, long widget_name, bool enabled)
     {
-        c_gui_widget *child = get_child_widget(type, name);
+        c_gui_widget *child = get_child_widget(widget_type, widget_name);
         if (child)
             child->set_enabled(enabled);
     }
     void set_child_bitmap_sprite_frame(long name, long frame);
     void update_animation(unsigned long current_milliseconds);
-    void set_full_animation_state(const s_animation_transform *state, bool recursive);
+    void set_full_animation_state(const s_animation_transform *transform, bool recursive);
     void start_animation(e_animation_state animation_state, bool recursive);
-    void start_animation_at_time(e_animation_state animation_state, unsigned long milliseconds, bool recursive);
+    void start_animation_at_time(e_animation_state animation_state, unsigned long animation_start_time, bool recursive);
     __forceinline bool is_animation_active(e_animation_state animation_state)
     {
         return (m_animated_state.state_flags & (1i64 << animation_state)) != 0;
@@ -187,24 +187,24 @@ public:
     __forceinline c_gui_widget *get_next() { return m_next.get_value(); }
     __forceinline c_gui_widget *get_previous() { return m_previous.get_value(); }
     __forceinline void set_parent(c_gui_widget *widget) { m_parent.set_value(widget); }
-    __forceinline void set_children(c_gui_widget *widget) { m_children.set_value(widget); }
+    __forceinline void set_children(c_gui_widget *children) { m_children.set_value(children); }
     __forceinline void set_next(c_gui_widget *widget) { m_next.set_value(widget); }
-    __forceinline void set_previous(c_gui_widget *widget) { m_previous.set_value(widget); }
+    __forceinline void set_previous(c_gui_widget *previous) { m_previous.set_value(previous); }
     e_controller_index get_any_responding_controller() const;
     e_controller_index get_driving_controller() const;
     bool controller_can_drive(e_controller_index controller_index);
     __forceinline long get_name() const { return m_name; }
     __forceinline e_gui_widget_type get_type() const { return m_type; }
     __forceinline bool get_visible() const { return m_visible; }
-    __forceinline void modulate_tint_color(const real_argb_color *color) {
-        m_animated_state.color.alpha *= color->alpha;
-        m_animated_state.color.rgb.red *= color->red;
-        m_animated_state.color.rgb.green *= color->green;
-        m_animated_state.color.rgb.blue *= color->blue;
+    __forceinline void modulate_tint_color(const real_argb_color *modulation) {
+        m_animated_state.color.alpha *= modulation->alpha;
+        m_animated_state.color.rgb.red *= modulation->red;
+        m_animated_state.color.rgb.green *= modulation->green;
+        m_animated_state.color.rgb.blue *= modulation->blue;
     }
 
 private:
-    unsigned long get_animation_state_timer(e_animation_state state);
+    unsigned long get_animation_state_timer(e_animation_state animation_state);
     void animate(unsigned long current_milliseconds);
 
 protected:

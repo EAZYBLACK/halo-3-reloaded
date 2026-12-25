@@ -11,7 +11,7 @@ class c_dialog_result_message;
 #include "networking/session/network_session_class.h"
 class c_gui_selected_item;
 extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(
-    c_gui_pregame_setup_manager *manager, s_gui_single_game_setup_storage *setup);
+    c_gui_pregame_setup_manager *manager, s_gui_single_game_setup_storage *storage);
 
 class c_gui_pregame_setup_manager {
     friend void gui_pregame_setup_manager_restore_game_setup_internal(
@@ -24,9 +24,9 @@ public:
             m_selected_from_recent_list[i] = false;
     }
     __forceinline bool handle_dialog_result(const c_dialog_result_message *dialog_result_message);
-    static bool get_selected_item_title(wchar_t *title, long title_length, e_gui_selected_item_type type);
-    long get_selected_item_category_id(e_gui_selected_item_type type);
-    void set_selected_item(e_controller_index controller_index, const c_gui_selected_item *selected_item, bool locked, long parent_screen_index);
+    static bool get_selected_item_title(wchar_t *title, long buffer_count, e_gui_selected_item_type selection_type);
+    long get_selected_item_category_id(e_gui_selected_item_type selection_type);
+    void set_selected_item(e_controller_index controller_index, const c_gui_selected_item *selected_item, bool selected_from_recent_list, long source_screen_index_to_dispose);
 public:
     __forceinline s_gui_single_game_setup_storage *get_pending_setup() { return &m_storage_to_set_on_next_update; }
     __forceinline void restore_game_setup(const s_gui_single_game_setup_storage *storage)
@@ -35,9 +35,9 @@ public:
         m_start_countdown_when_ready = false;
     }
 private:
-    void change_advertisement_mode(e_gui_network_session_advertisement_mode advertisement_mode, e_network_session_class session_class,
-        e_network_session_class session_class2, long parent_screen_index);
-    static void set_default_privacy(e_gui_game_mode game_mode, bool is_new_session);
+    void change_advertisement_mode(e_gui_network_session_advertisement_mode advertisement_mode, e_network_session_class current_session_class,
+        e_network_session_class desired_session_class, long source_screen_index_to_dispose);
+    static void set_default_privacy(e_gui_game_mode game_mode, bool squad_is_new);
     unsigned char m_selected_from_recent_list[8];
     e_gui_network_session_advertisement_mode m_network_mode_change_request;
     s_gui_single_game_setup_storage m_storage_to_set_on_next_update;

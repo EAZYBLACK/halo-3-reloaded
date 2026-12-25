@@ -72,9 +72,9 @@ struct s_vehicle_chopper_definition {
 
 
 namespace {
-static __forceinline const s_vehicle_chopper_definition *vehicle_get_chopper_definition(long definition_index)
+static __forceinline const s_vehicle_chopper_definition *vehicle_get_chopper_definition(long vehicle_definition_index)
 {
-    const vehicle_definition *definition = TAG_GET('vehi', const vehicle_definition, definition_index);
+    const vehicle_definition *definition = TAG_GET('vehi', const vehicle_definition, vehicle_definition_index);
     return (const s_vehicle_chopper_definition *)definition->chopper.address;
 }
 static __forceinline float vehicle_type_chopper_safe_divide(float numerator, float denominator)
@@ -109,7 +109,7 @@ static __forceinline c_animation_manager *vehicle_type_chopper_get_animation_man
 }
 }
 
-bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long function_name, float *value, bool *active)
+bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long function_name, float *magnitude, bool *force_active)
 {
     // match: 0x38e5b0: __restrict hoists the throttle_scale load above the *value store; without it the lfs sinks one slot below the stfs.
     vehicle_datum *__restrict vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
@@ -117,12 +117,12 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
     bool result = true;
     switch (function_name) {
     case _string_id_engine_power:
-        *value = vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
+        *magnitude = vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         if (vehicle->unit.throttle_scale <= 0.0f) {
-            *value = 0.0f;
-            *active = false;
+            *magnitude = 0.0f;
+            *force_active = false;
         } else {
-            *active = true;
+            *force_active = true;
         }
         break;
     case _string_id_speed_absolute: {
@@ -130,26 +130,26 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
                                          &engine, &definition->engine, (short)(definition->engine.gears.count - 1)) *
             definition->engine.engine_max_angular_velocity;
         float ground_speed = vehicle_type_chopper_wheel_ground_speed(&engine, &definition->engine);
-        *value = vehicle_type_chopper_safe_divide(fabsf(ground_speed), fabsf(maximum_ground_speed));
+        *magnitude = vehicle_type_chopper_safe_divide(fabsf(ground_speed), fabsf(maximum_ground_speed));
         break;
     }
     case _string_id_engine_rpm:
-        *value = vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
+        *magnitude = vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         break;
     case _string_id_engine_cruising:
-        *value = CHOPPER_PIN(1.0f - engine.cruising_to_loaded_transition, 0.0f, 1.0f) *
+        *magnitude = CHOPPER_PIN(1.0f - engine.cruising_to_loaded_transition, 0.0f, 1.0f) *
             vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         break;
     case _string_id_jump:
-        *value = m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || m_control_e_brake ? 1.0f : 0.0f;
+        *magnitude = m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || m_control_e_brake ? 1.0f : 0.0f;
         break;
     case _string_id_front_left_tire_position: case _string_id_front_right_tire_position:
     case _string_id_back_left_tire_position: case _string_id_back_right_tire_position:
-        *value = vehicle_type_chopper_safe_divide(wheel, definition->wheel_circumference);
+        *magnitude = vehicle_type_chopper_safe_divide(wheel, definition->wheel_circumference);
         break;
     case _string_id_front_left_tire_velocity: case _string_id_front_right_tire_velocity:
     case _string_id_back_left_tire_velocity: case _string_id_back_right_tire_velocity:
-        *value = vehicle_type_chopper_safe_divide(fabsf(engine.engine_angular_velocity), fabsf(definition->engine.engine_max_angular_velocity));
+        *magnitude = vehicle_type_chopper_safe_divide(fabsf(engine.engine_angular_velocity), fabsf(definition->engine.engine_max_angular_velocity));
         break;
     default:
         result = false;
@@ -177,7 +177,7 @@ void c_vehicle_type_chopper::update_boost(long vehicle_index, s_havok_vehicle_ph
 // @address 0x38e3f0 ?process_animation_channels@c_vehicle_type_chopper@@QAAXJP6AXJPBUrender_model_definition@@PAVc_animation_channel@@MMMPAX@Z21_N@Z
 void c_vehicle_type_chopper::process_animation_channels(long vehicle_index,
     void (*callback)(long, const render_model_definition *, c_animation_channel *, float, float, float, void *),
-    void *user_data, c_animation_channel *channel, bool initialize)
+    void *user_data, c_animation_channel *channel, bool find_animations)
 {
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const vehicle_definition *definition = TAG_GET('vehi', const vehicle_definition, vehicle->object.definition_index);
@@ -185,7 +185,7 @@ void c_vehicle_type_chopper::process_animation_channels(long vehicle_index,
     const s_model_definition *model = (const s_model_definition *)tag_get('hlmt', definition->model.index);
     const render_model_definition *render_model = TAG_GET('mode', const render_model_definition, model->render_model_index);
     c_animation_manager *animation = vehicle_type_chopper_get_animation_manager(vehicle_index);
-    if (initialize) {
+    if (find_animations) {
         ground_speed_animation_id = animation->find_parallel_impulse_animation_id(226, 226, 129);
         turn_animation_id = animation->find_parallel_impulse_animation_id(226, 226, 124);
     }
@@ -241,19 +241,19 @@ static __forceinline long vehicle_type_chopper_sign(float value)
 
 // @address 0x38d538 ?chopper_calculate_acceleration_magnitude@@YAMMMMMMMPAM@Z
 float chopper_calculate_acceleration_magnitude(float velocity, float acceleration,
-    float deceleration, float maximum_velocity, float target_velocity,
-    float exponent, float *scale)
+    float velocity_towards_target, float maximum_velocity, float dead_radius,
+    float hookes_law_e, float *scale)
 {
-    float acceleration_magnitude = acceleration * vehicle_type_chopper_power(VEHICLE_TYPE_CHOPPER_ABS(velocity), exponent);
+    float acceleration_magnitude = acceleration * vehicle_type_chopper_power(VEHICLE_TYPE_CHOPPER_ABS(velocity), hookes_law_e);
     float acceleration_per_tick = acceleration_magnitude * game_tick_length();
     float maximum_acceleration = VEHICLE_TYPE_CHOPPER_ABS(acceleration_per_tick);
-    float deceleration_per_tick = deceleration * game_tick_length();
+    float deceleration_per_tick = velocity_towards_target * game_tick_length();
     float speed = (float)fabs(velocity);
     float result = 0.0f;
 
     if (acceleration_per_tick > 0.001f)
     {
-        float stopping_ticks = 1.0f + (float)fabs(deceleration) / maximum_acceleration;
+        float stopping_ticks = 1.0f + (float)fabs(velocity_towards_target) / maximum_acceleration;
         float stopping_distance = (float)fabs(0.5f * stopping_ticks * deceleration_per_tick);
         if (stopping_distance < speed)
             result = maximum_acceleration * (float)-vehicle_type_chopper_sign(velocity);
@@ -262,7 +262,7 @@ float chopper_calculate_acceleration_magnitude(float velocity, float acceleratio
     }
 
     *scale = VEHICLE_TYPE_CHOPPER_ABS(maximum_velocity) > 0.001f
-        ? VEHICLE_TYPE_CHOPPER_ABS(deceleration / maximum_velocity) : 0.0f;
+        ? VEHICLE_TYPE_CHOPPER_ABS(velocity_towards_target / maximum_velocity) : 0.0f;
     return (result > -maximum_acceleration ? result : -maximum_acceleration) < maximum_acceleration
         ? (result > -maximum_acceleration ? result : -maximum_acceleration) : maximum_acceleration;
 }

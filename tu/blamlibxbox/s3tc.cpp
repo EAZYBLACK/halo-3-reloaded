@@ -16,14 +16,14 @@ static __forceinline unsigned __int64 swap_bits_mask_shift(unsigned __int64 valu
     return value ^ (difference | (difference << shift));
 }
 
-long HaloS3TC::decode_xenon_dxt5a_block_single_pixel(unsigned char *const block, long x, long y)
+long HaloS3TC::decode_xenon_dxt5a_block_single_pixel(unsigned char *const dxt5a_block, long x, long y)
 {
     union
     {
         unsigned __int64 packed;
         unsigned long words[2];
     } bits;
-    bits.packed = *(unsigned __int64 *)block;
+    bits.packed = *(unsigned __int64 *)dxt5a_block;
     // match: 0x314960: preserve word-based byte swapping; natural shifts changed this tuned body in check 3.
     unsigned __int64 data = ((unsigned __int64)_byteswap_ulong(bits.words[1]) << 32) | _byteswap_ulong(bits.words[0]);
     data = swap_bits_mask_shift(data, 0x00FF00FF00FF00FFui64, 8);
@@ -63,14 +63,14 @@ static __forceinline void decode_color(const unsigned short *packed, S3TC_COLOR 
  *color = result;
 }
 // @address 0x171cc8 ?DecodeBlockRGB__single_pixel@HaloS3TC@@YAXPBUS3TCBlockRGB@1@PAUS3TC_COLOR@1@FF_N@Z
-void HaloS3TC::DecodeBlockRGB__single_pixel(const S3TCBlockRGB *block, S3TC_COLOR *color, short u, short v, bool allow_color_key) {
- if (block == 0) {
-  memset(color, 0, sizeof(S3TC_COLOR));
+void HaloS3TC::DecodeBlockRGB__single_pixel(const S3TCBlockRGB *pblockSrc, S3TC_COLOR *colorDst, short u, short v, bool block_dxt1) {
+ if (pblockSrc == 0) {
+  memset(colorDst, 0, sizeof(S3TC_COLOR));
  } else {
-  bool transparent = allow_color_key && block->rgb0 <= block->rgb1;
+  bool transparent = block_dxt1 && pblockSrc->rgb0 <= pblockSrc->rgb1;
   S3TC_COLOR colors[4];
-  decode_color(&block->rgb0, &colors[0]);
-  decode_color(&block->rgb1, &colors[1]);
+  decode_color(&pblockSrc->rgb0, &colors[0]);
+  decode_color(&pblockSrc->rgb1, &colors[1]);
   colors[2].rgba[3] = 255;
   colors[1].rgba[3] = 255;
   colors[0].rgba[3] = 255;
@@ -92,16 +92,16 @@ void HaloS3TC::DecodeBlockRGB__single_pixel(const S3TCBlockRGB *block, S3TC_COLO
    colors[3].rgba[3] = 0;
   }
   v ^= 2;
-  *color = colors[(block->pixbm >> (u * 2 + v * 8)) & 3];
+  *colorDst = colors[(pblockSrc->pixbm >> (u * 2 + v * 8)) & 3];
  }
 }
 // @address 0x171a30 ?DecodeBlockAlpha3__single_pixel@HaloS3TC@@YAXPBUS3TCBlockAlpha3@1@PAUS3TC_COLOR@1@FF@Z
-void HaloS3TC::DecodeBlockAlpha3__single_pixel(const S3TCBlockAlpha3 *source,S3TC_COLOR *color,short u,short v) {
+void HaloS3TC::DecodeBlockAlpha3__single_pixel(const S3TCBlockAlpha3 *pblockSrc_raw,S3TC_COLOR *colorDst,short u,short v) {
  S3TCBlockAlpha3 block;
- memcpy(&block,source,sizeof(block));
+ memcpy(&block,pblockSrc_raw,sizeof(block));
  byte_swap_memory(&block,4,-2);
  const S3TCBlockAlpha3 *b=&block;
- HaloS3TC::DecodeBlockRGB__single_pixel(&b->rgb,color,u,v,false);
+ HaloS3TC::DecodeBlockRGB__single_pixel(&b->rgb,colorDst,u,v,false);
  unsigned short alpha[8];
  alpha[0]=b->alpha0;
  alpha[1]=b->alpha1;
@@ -122,9 +122,9 @@ void HaloS3TC::DecodeBlockAlpha3__single_pixel(const S3TCBlockAlpha3 *source,S3T
  }
  if(v<2) {
   unsigned long indices=b->alphabm[0]|(b->alphabm[1]<<8)|(b->alphabm[2]<<16);
-  color->rgba[3]=(unsigned char)alpha[(indices>>((u+v*4)*3))&7];
+  colorDst->rgba[3]=(unsigned char)alpha[(indices>>((u+v*4)*3))&7];
  } else {
   unsigned long indices=b->alphabm[3]|(b->alphabm[4]<<8)|(b->alphabm[5]<<16);
-  color->rgba[3]=(unsigned char)alpha[(indices>>((u+(v-2)*4)*3))&7];
+  colorDst->rgba[3]=(unsigned char)alpha[(indices>>((u+(v-2)*4)*3))&7];
  }
 }

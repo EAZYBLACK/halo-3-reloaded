@@ -6,8 +6,8 @@
 class c_load_player_select_screen_message : public c_load_screen_message
 {
 public:
-    c_load_player_select_screen_message(long screen_name, e_controller_index controller, e_window_index window, long layered_position,
-        const s_player_identifier *target_player_identifier, const s_player_identifier *player_identifier, bool = false);
+    c_load_player_select_screen_message(long name, e_controller_index controller, e_window_index window, long layered_position,
+        const s_player_identifier *current_player_id, const s_player_identifier *target_player_identifier, bool = false);
     // The caller already holds the player's configuration (c_gui_game_details builds it from the squad
     // details), so nothing is looked up and the service record stays hidden.
     __forceinline c_load_player_select_screen_message(long screen_name, e_controller_index controller, e_window_index window, long layered_position,

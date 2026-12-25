@@ -45,7 +45,7 @@ public:
     virtual void initialize_datasource();
     void show_only_necessary_fields(const s_variant_object_datum *variant_object);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
+    virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
     virtual void update(unsigned long current_milliseconds);
     c_gui_data *datasource;
     long map_variant_index;
@@ -64,7 +64,7 @@ public:
         this->screen = screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
-    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
+    virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *buffer);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
     c_sandbox_object_properties_screen_widget *screen;
 };

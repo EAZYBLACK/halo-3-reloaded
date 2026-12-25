@@ -6,8 +6,8 @@
 struct s_network_http_request_hash;
 struct _XHASH_STATE;
 
-bool security_calculate_hash(const char *data, unsigned long size, bool salted, s_network_http_request_hash *hash);
-extern "C" void security_get_working_memory(long index, const void **address, unsigned long *size);
+bool security_calculate_hash(const char *buffer, unsigned long buffer_size, bool use_secret_hash_salt, s_network_http_request_hash *hash);
+extern "C" void security_get_working_memory(long region, const void **out_working_memory, unsigned long *out_working_memory_size);
 extern "C" void *security_get_module_handle(const char *module_name);
 extern "C" bool security_initialize_hash(_XHASH_STATE *state, int size, bool salted);
 

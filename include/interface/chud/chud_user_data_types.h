@@ -47,7 +47,7 @@ struct s_chud_shared_persistent_user_data
     real_argb_color player_colors[4];
     union
     {
-        emblem_info emblems[4];
+        s_emblem_info emblems[4];
         s_chud_color_labels player_emblem_info[4];
     };
     float invincible_theta;
@@ -76,14 +76,14 @@ class c_chud_persistent_user_data
 public:
     void reset();
     __forceinline void initialize_sounds(long user_index);
-    void update_widget_external_inputs(long user_index, s_chud_runtime_widget_datum *widget, c_chud_update_user_data *update_data);
+    void update_widget_external_inputs(long user_index, s_chud_runtime_widget_datum *widget, c_chud_update_user_data *update_user_data);
     void update(long user_index, float dt);
     void update_from_update_data(long user_index, c_chud_update_user_data *update_data);
 private:
-    __forceinline long get_active_chud_definition_index(long definition_index, long weapon_index);
-    __forceinline long add_active_chud_definition_index(long definition_index, long weapon_index, bool *reset_required);
-    __forceinline void active_chud_definition_notify_widget_created(long active_definition_index);
-    __forceinline void active_chud_definition_notify_widget_deleted(long active_definition_index);
+    __forceinline long get_active_chud_definition_index(long chud_definition_index, long weapon_index);
+    __forceinline long add_active_chud_definition_index(long chud_definition_index, long weapon_index, bool *full_delete_happened);
+    __forceinline void active_chud_definition_notify_widget_created(long active_definition_num);
+    __forceinline void active_chud_definition_notify_widget_deleted(long active_definition_num);
     __forceinline void update_sounds(long user_index, c_chud_update_user_data *update_data);
 
 public:

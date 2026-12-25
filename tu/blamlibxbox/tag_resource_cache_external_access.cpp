@@ -176,7 +176,7 @@ void c_tag_resource_cache_new::release_unlocked_resources(bool block) {
 
 
 // @address 0x98058 ?publish_necessary_resources@c_tag_resource_cache_new@@AAAX_N0@Z
-void c_tag_resource_cache_new::publish_necessary_resources(bool a, bool b) {
+void c_tag_resource_cache_new::publish_necessary_resources(bool do_not_publish_optional, bool must_succeed) {
     c_tag_resource_cache_file_access_cache *cache = m_access_cache_thread_lock.get_available_access_cache(false);
     if (cache) {
         m_cache_address_cache.populate_access_cache(cache, false);
@@ -231,11 +231,11 @@ static __forceinline int tag_resource_cache_prediction_table_get_atom(c_tag_reso
     return atom->first_prediction_index;
 }
 // @address 0x150d70 tag_resource_cache_prediction_table_predict_from_atom
-void tag_resource_cache_prediction_table_predict_from_atom(c_tag_resource_cache_prediction_table *table, int index, s_bit_vector storage) {
+void tag_resource_cache_prediction_table_predict_from_atom(c_tag_resource_cache_prediction_table *table, int prediction_atom, s_bit_vector out_predicted_resources) {
     int count;
-    int offset = tag_resource_cache_prediction_table_get_atom(table, index, &count);
+    int offset = tag_resource_cache_prediction_table_get_atom(table, prediction_atom, &count);
     if (count > 0) {
-        unsigned long *bits = storage.bits;
+        unsigned long *bits = out_predicted_resources.bits;
         do {
             --count;
             int bit = (unsigned short)table->m_prediction_quanta.begin()[offset++];
@@ -356,16 +356,16 @@ static __forceinline void tag_resource_external_access_set_bit(unsigned long *bi
     bits[bit >> 5] |= 1 << (bit & 31);
 }
 // @address 0x22d788 ?begin_resource_molecule@c_tag_resource_cache_controller_demand_collector@@UAAXJ@Z
-void c_tag_resource_cache_controller_demand_collector::begin_resource_molecule(long index) {
-    if (index == -1) {
+void c_tag_resource_cache_controller_demand_collector::begin_resource_molecule(long prediction_molecule) {
+    if (prediction_molecule == -1) {
         return;
     }
-    m_active_predicted_resource_molecule = index;
+    m_active_predicted_resource_molecule = prediction_molecule;
     c_tag_resource_cache_dynamic_predictor *table = m_actual_predictor->m_dynamic_predictor;
     if (table == 0) {
         return;
     }
-    s_tag_resource_prediction_molecule *slot = &table->m_prediction_molecules.elements[index];
+    s_tag_resource_prediction_molecule *slot = &table->m_prediction_molecules.elements[prediction_molecule];
     if ((unsigned short)slot->first_predicted_atom_index != 0xffff) {
         return;
     }
@@ -377,8 +377,8 @@ void c_tag_resource_cache_controller_demand_collector::begin_resource_molecule(l
 }
 
 // @address 0x22d988 ?predict_resource@c_tag_resource_cache_controller_demand_collector@@AAAXJJ@Z
-void c_tag_resource_cache_controller_demand_collector::predict_resource(long resource_handle, long lod) {
-    if (resource_handle == -1) {
+void c_tag_resource_cache_controller_demand_collector::predict_resource(long external_resource_handle, long resource_lod) {
+    if (external_resource_handle == -1) {
         return;
     }
     long active_index = m_active_predicted_resource_molecule;
@@ -392,10 +392,10 @@ void c_tag_resource_cache_controller_demand_collector::predict_resource(long res
         if (slot->first_predicted_resource_index == -1) {
             slot->first_predicted_resource_index = (short)table->m_prediction_quanta.count;
         }
-        tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(table, slot->first_predicted_resource_index, &slot->predicted_resource_count, resource_handle, lod);
+        tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(table, slot->first_predicted_resource_index, &slot->predicted_resource_count, external_resource_handle, resource_lod);
         return;
     }
-    long key = tag_resource_external_access_make_key(resource_handle, lod);
+    long key = tag_resource_external_access_make_key(external_resource_handle, resource_lod);
     if (!tag_resource_external_access_test_bit(m_demanded_resources, (unsigned short)key)) {
         m_unique_prediction_count++;
     }
@@ -640,44 +640,44 @@ unsigned char tag_resource_cache_find_next_mismatch(
     return result;
 }
 // @address 0x22d338 tag_resource_cache_new_initialize_for_new_map
-extern "C" long tag_resource_cache_new_initialize_for_new_map(c_tag_resource_cache_new *cache, unsigned long count, unsigned long maximum_page_count, long,
-    c_tag_resource_runtime_listener *runtime_listener, c_tag_resource_cache_file_reader *reader,
-    c_tag_resource_cache_file_datum_handler *datum_handler, c_tag_resource_cache_file_location_handler *page_allocator,
-    c_tag_resource_cache_new_loaded_query *loaded_query, c_tag_resource_cache_file_prefetch_set *page_filter,
-    c_allocation_base *allocator, c_tag_resource_page_range_allocator *range_allocator)
+extern "C" long tag_resource_cache_new_initialize_for_new_map(c_tag_resource_cache_new *cache, unsigned long maximum_tracked_resource_count, unsigned long maximum_resource_location_count, long,
+    c_tag_resource_runtime_listener *resource_listener, c_tag_resource_cache_file_reader *cache_file_reader,
+    c_tag_resource_cache_file_datum_handler *resource_datum_handler, c_tag_resource_cache_file_location_handler *resource_location_handler,
+    c_tag_resource_cache_new_loaded_query *zone_set_resource_set, c_tag_resource_cache_file_prefetch_set *optional_zone_set_prefetch_set,
+    c_allocation_base *tracking_data_allocator, c_tag_resource_page_range_allocator *storage_allocator)
 {
-    cache->m_tracking_data_allocator = allocator;
+    cache->m_tracking_data_allocator = tracking_data_allocator;
     cache->m_published_resource_interface = cache;
     cache->m_page_table_io_listener.m_resource_cache = cache;
-    cache->m_cache_page_table.initialize_for_new_map(maximum_page_count, reader, datum_handler, page_allocator,
-        (c_tag_resource_cache_published_location_interface *)cache, allocator, range_allocator);
+    cache->m_cache_page_table.initialize_for_new_map(maximum_resource_location_count, cache_file_reader, resource_datum_handler, resource_location_handler,
+        (c_tag_resource_cache_published_location_interface *)cache, tracking_data_allocator, storage_allocator);
     c_tag_resource_inverse_page_table *inverse_table = &cache->m_cache_inverse_page_table;
-    inverse_table->m_tracking_data_allocator = allocator;
+    inverse_table->m_tracking_data_allocator = tracking_data_allocator;
     s_allocation_description_holder descriptions[] = {
-        { c_wrapped_array_allocation_description<long>(inverse_table->m_resource_handle_storage, count * 2) },
-        { c_data_array_allocation_description(inverse_table->page_resource_references, "page reference ranges", maximum_page_count, 8, 1) }
+        { c_wrapped_array_allocation_description<long>(inverse_table->m_resource_handle_storage, maximum_tracked_resource_count * 2) },
+        { c_data_array_allocation_description(inverse_table->page_resource_references, "page reference ranges", maximum_resource_location_count, 8, 1) }
     };
     c_wrapped_array_no_init<s_allocation_description_holder> list_storage;
     c_wrapped_array<s_allocation_description_holder> *list =
         new (&list_storage) c_wrapped_array<s_allocation_description_holder>(descriptions);
-    allocate_list_contiguous(allocator, *list, "tag resource inverse page table", &inverse_table->m_allocation_base, 0);
+    allocate_list_contiguous(tracking_data_allocator, *list, "tag resource inverse page table", &inverse_table->m_allocation_base, 0);
     s_data_array *data = inverse_table->page_resource_references;
     inverse_table->m_next_resource_handle_index = 0;
     data->valid = 1;
     data_delete_all(data);
-    (&cache->m_cache_controller)->initialize_for_new_map(count, &cache->m_cache_page_table.m_page_table_control_interface, runtime_listener, datum_handler, allocator);
+    (&cache->m_cache_controller)->initialize_for_new_map(maximum_tracked_resource_count, &cache->m_cache_page_table.m_page_table_control_interface, resource_listener, resource_datum_handler, tracking_data_allocator);
     cache->m_load_optional_resources_in_idle = false;
     cache->m_flush_optional_pages_on_load = false;
     cache->m_local_resource_state_changed = false;
     cache->m_thread_access_state_locked = false;
     cache->m_last_resize_result = true;
     cache->m_can_load_all_optional_resources = true;
-    cache->m_resource_datum_handler = datum_handler;
-    cache->m_zone_set_resource_set = loaded_query;
-    cache->m_zone_set_prefetch_set = page_filter;
-    cache->m_access_cache_thread_lock.initialize_for_new_map(count, allocator);
+    cache->m_resource_datum_handler = resource_datum_handler;
+    cache->m_zone_set_resource_set = zone_set_resource_set;
+    cache->m_zone_set_prefetch_set = optional_zone_set_prefetch_set;
+    cache->m_access_cache_thread_lock.initialize_for_new_map(maximum_tracked_resource_count, tracking_data_allocator);
     (&cache->m_cache_address_cache)
-        ->initialize_for_new_map(count, maximum_page_count, 3, allocator);
+        ->initialize_for_new_map(maximum_tracked_resource_count, maximum_resource_location_count, 3, tracking_data_allocator);
     return 1;
 }
 // @address 0x22d4b8 ?dispose_from_old_map@c_tag_resource_cache_new@@QAAXXZ
@@ -749,13 +749,13 @@ static __forceinline long tag_resource_cache_external_access_find(c_prediction_m
     }
     return result;
 }
-long tag_resource_cache_dynamic_predictor_find_or_create_prediction_molecule(c_tag_resource_cache_dynamic_predictor *state, long first, long second, long third) {
+long tag_resource_cache_dynamic_predictor_find_or_create_prediction_molecule(c_tag_resource_cache_dynamic_predictor *state, long index_a, long index_b, long index_c) {
     c_prediction_molecule_hash_table *table = &state->m_molecule_index_table;
-    long result = tag_resource_cache_external_access_find(table, first, second, third);
+    long result = tag_resource_cache_external_access_find(table, index_a, index_b, index_c);
     long index;
     if (result == -1) {
         if (state->m_prediction_molecules.count != 0x2000) {
-            index = prediction_molecule_hash_table_add_entry(table, first, second, third);
+            index = prediction_molecule_hash_table_add_entry(table, index_a, index_b, index_c);
             if (index != -1) {
                 c_prediction_molecule_hash_table::s_data *entry = &table->data[index];
                 if (entry) {
@@ -800,9 +800,9 @@ long c_tag_resource_cache_controller_demand_collector::find_or_add_resource_mole
 
 // 0x21e510
 // @address 0x22f058 tag_index_hash_table_find_tag_entry
-bool tag_index_hash_table_find_tag_entry(c_tag_index_hash_table *table, int key, int *output)
+bool tag_index_hash_table_find_tag_entry(c_tag_index_hash_table *table, int tag_index, int *out_user_data)
 {
-    int product = abs(key * 3307);
+    int product = abs(tag_index * 3307);
     bool success = false;
     int found = -1;
     int iterations = 0;
@@ -813,7 +813,7 @@ bool tag_index_hash_table_find_tag_entry(c_tag_index_hash_table *table, int key,
         if (table->m_original_hash_entry[index] == original) {
             c_tag_index_hash_table::s_data *entry = &table->data[index];
             --count;
-            if (entry->key_a == key && entry->key_b == 0 && entry->key_c == 0)
+            if (entry->key_a == tag_index && entry->key_b == 0 && entry->key_c == 0)
                 found = index;
         }
         index = (index + 1) % 2048;
@@ -822,7 +822,7 @@ bool tag_index_hash_table_find_tag_entry(c_tag_index_hash_table *table, int key,
     }
     if (found != -1) {
         success = true;
-        *output = table->data[found].entry;
+        *out_user_data = table->data[found].entry;
     }
     return success;
 }
@@ -837,10 +837,10 @@ static __forceinline void tag_resource_external_access_list_add(t_tag_resource_p
     list->elements[slot] = key;
 }
 // @address 0x22f458 tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum
-extern "C" void tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(c_tag_resource_cache_dynamic_predictor *table, long index, unsigned short *counter, long value, long flag) {
-    long key = tag_resource_external_access_make_key(value, flag);
+extern "C" void tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(c_tag_resource_cache_dynamic_predictor *table, long first_quantum_index, unsigned short *in_out_quantum_count, long external_resource_handle, long lod) {
+    long key = tag_resource_external_access_make_key(external_resource_handle, lod);
     bool found = false;
-    long *first = &table->m_prediction_quanta.elements[index];
+    long *first = &table->m_prediction_quanta.elements[first_quantum_index];
     long count = tag_resource_external_access_list_end(&table->m_prediction_quanta) - first;
     long *it;
     for (it = first; it != first + count; it++) {
@@ -856,7 +856,7 @@ extern "C" void tag_resource_cache_dynamic_predictor_try_to_add_unique_predictio
     }
     if (table->m_prediction_quanta.count != 0x4000) {
         tag_resource_external_access_list_add(&table->m_prediction_quanta, key);
-        (*counter)++;
+        (*in_out_quantum_count)++;
         return;
     }
     table->m_ran_out_of_quanta = true;
@@ -867,24 +867,24 @@ extern "C" void tag_resource_cache_dynamic_predictor_try_to_add_unique_predictio
 
 // 0x21e498
 // @address 0x22efe0 tag_resource_cache_dynamic_predictor_add_resource
-extern "C" void tag_resource_cache_dynamic_predictor_add_resource(c_tag_resource_cache_dynamic_predictor *table, long slot_index, long pair_index, long value, long flag) {
-    if (value == -1) {
+extern "C" void tag_resource_cache_dynamic_predictor_add_resource(c_tag_resource_cache_dynamic_predictor *table, long prediction_molecule_handle, long prediction_atom, long external_resource_handle, long lod) {
+    if (external_resource_handle == -1) {
         return;
     }
-    if (pair_index != -1) {
+    if (prediction_atom != -1) {
         s_tag_resource_prediction_atom *pair =
-            &table->m_prediction_atoms.elements[(unsigned short)pair_index];
-        tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(table, pair->first_prediction_index, &pair->predicted_resource_count, value, flag);
+            &table->m_prediction_atoms.elements[(unsigned short)prediction_atom];
+        tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(table, pair->first_prediction_index, &pair->predicted_resource_count, external_resource_handle, lod);
         return;
     }
-    if (slot_index == -1) {
+    if (prediction_molecule_handle == -1) {
         return;
     }
-    s_tag_resource_prediction_molecule *slot = &table->m_prediction_molecules.elements[slot_index];
+    s_tag_resource_prediction_molecule *slot = &table->m_prediction_molecules.elements[prediction_molecule_handle];
     if (slot->first_predicted_resource_index == -1) {
         slot->first_predicted_resource_index = (short)table->m_prediction_quanta.count;
     }
-    tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(table, slot->first_predicted_resource_index, &slot->predicted_resource_count, value, flag);
+    tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_quantum(table, slot->first_predicted_resource_index, &slot->predicted_resource_count, external_resource_handle, lod);
 }
 
 // 0x21e608
@@ -962,23 +962,23 @@ inline long prediction_molecule_hash_table_add_entry(c_prediction_molecule_hash_
 // 0x21eb10
 // @address 0x22f658 tag_resource_cache_precompiled_predictor_setup
 void tag_resource_cache_precompiled_predictor_setup(c_tag_resource_cache_precompiled_predictor *predictor,
-    c_wrapped_array<const s_tag_resource_prediction_molecule_key> molecule_keys, c_wrapped_array<const long> prediction_quanta,
-    c_wrapped_array<const s_tag_resource_prediction_atom> prediction_atoms, c_wrapped_array<const long> prediction_molecule_atoms,
-    c_wrapped_array<const s_tag_resource_prediction_molecule> prediction_molecules)
+    c_wrapped_array<const s_tag_resource_prediction_molecule_key> molecule_keys_in_order, c_wrapped_array<const long> new_prediction_quanta,
+    c_wrapped_array<const s_tag_resource_prediction_atom> new_prediction_atoms, c_wrapped_array<const long> new_prediction_molecule_atoms,
+    c_wrapped_array<const s_tag_resource_prediction_molecule> new_prediction_molecules)
 {
     c_prediction_molecule_hash_table *table = &predictor->m_molecule_index_table;
     table->m_total_count = 0;
     memset(table->m_hash_entry_count, 0, sizeof(table->m_hash_entry_count));
     memset(table->m_original_hash_entry, 0xffff, sizeof(table->m_original_hash_entry));
     c_tag_resource_cache_prediction_table *prediction_table = &predictor->m_precomputed_prediction_table;
-    prediction_table->m_prediction_quanta = prediction_quanta;
-    prediction_table->m_prediction_atoms = prediction_atoms;
-    prediction_table->m_prediction_molecule_atoms = prediction_molecule_atoms;
-    prediction_table->m_prediction_molecules = prediction_molecules;
+    prediction_table->m_prediction_quanta = new_prediction_quanta;
+    prediction_table->m_prediction_atoms = new_prediction_atoms;
+    prediction_table->m_prediction_molecule_atoms = new_prediction_molecule_atoms;
+    prediction_table->m_prediction_molecules = new_prediction_molecules;
     long index = 0;
-    long count = molecule_keys.count();
+    long count = molecule_keys_in_order.count();
     if (count > 0) {
-        const s_tag_resource_prediction_molecule_key *keys = molecule_keys.begin();
+        const s_tag_resource_prediction_molecule_key *keys = molecule_keys_in_order.begin();
         do {
             long *slot = 0;
             long index_c = keys[index].index_c;
@@ -1019,19 +1019,19 @@ static __forceinline void tag_resource_cache_external_access_array_add(tag_resou
     array->elements[total] = value;
 }
 // @address 0x22f580 tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_atom
-long tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_atom(c_tag_resource_cache_dynamic_predictor *state, long index, unsigned short *count_ptr, long value) {
-    unsigned short n = *count_ptr;
-    long *begin = &state->m_prediction_molecule_atoms.elements[index];
+long tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_atom(c_tag_resource_cache_dynamic_predictor *state, long first_atom_index, unsigned short *in_out_atom_count, long prediction_atom) {
+    unsigned short n = *in_out_atom_count;
+    long *begin = &state->m_prediction_molecule_atoms.elements[first_atom_index];
     long *end = begin + n;
     long result = 0;
     bool found = false;
-    long *it = tag_resource_cache_external_access_find(begin, end, value);
+    long *it = tag_resource_cache_external_access_find(begin, end, prediction_atom);
     if (it != begin + n)
         found = true;
     if (!found) {
         if (state->m_prediction_molecule_atoms.count != 0x9000) {
-            tag_resource_cache_external_access_array_add(&state->m_prediction_molecule_atoms, value);
-            (*count_ptr)++;
+            tag_resource_cache_external_access_array_add(&state->m_prediction_molecule_atoms, prediction_atom);
+            (*in_out_atom_count)++;
             result = 1;
         } else {
             state->m_ran_out_of_molecule_atoms = 1;
@@ -1046,30 +1046,30 @@ long tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_atom(c_ta
 
 // 0x21d9b0
 // @address 0x22e4f8 tag_resource_cache_new_copy_resource_data
-extern "C" bool tag_resource_cache_new_copy_resource_data(c_tag_resource_cache_new *cache, long resource, long optional, long offset, long size,
-    c_basic_buffer<void> buffer)
+extern "C" bool tag_resource_cache_new_copy_resource_data(c_tag_resource_cache_new *cache, long external_resource_handle, long lod, long offset, long used_size,
+    c_basic_buffer<void> output_buffer)
 {
     bool result = false;
     long page_index;
     long page_offset;
-    if (optional == 1)
-        page_index = cache->m_resource_datum_handler->get_optional_location_handle(resource);
+    if (lod == 1)
+        page_index = cache->m_resource_datum_handler->get_optional_location_handle(external_resource_handle);
     else
-        page_index = cache->m_resource_datum_handler->get_pageable_location_handle(resource);
-    if (optional == 1)
-        page_offset = cache->m_resource_datum_handler->get_optional_location_offset(resource);
+        page_index = cache->m_resource_datum_handler->get_pageable_location_handle(external_resource_handle);
+    if (lod == 1)
+        page_offset = cache->m_resource_datum_handler->get_optional_location_offset(external_resource_handle);
     else
-        page_offset = cache->m_resource_datum_handler->get_pageable_location_offset(resource);
+        page_offset = cache->m_resource_datum_handler->get_pageable_location_offset(external_resource_handle);
     s_tag_resource_page_datum *page = &((s_tag_resource_page_datum *)cache->m_cache_page_table.m_resource_page_data->data)[(unsigned short)page_index];
     if (page->m_state == 4)
     {
 #ifdef HALO3_64BIT
         c_basic_buffer<void> page_buffer = page->buffer;
-        memcpy(buffer.m_address, (char *)page_buffer.m_address + page_offset + offset, size);
+        memcpy(output_buffer.m_address, (char *)page_buffer.m_address + page_offset + offset, used_size);
 #else
         u_tag_resource_cache_external_access_page_address page_address;
         page_address.value = page->address;
-        memcpy(buffer.m_address, (char *)page_address.data + page_offset + offset, size);
+        memcpy(output_buffer.m_address, (char *)page_address.data + page_offset + offset, used_size);
 #endif
         result = true;
     }
@@ -1085,8 +1085,8 @@ static __forceinline void tag_resource_cache_dynamic_predictor_publish_list(
     published->set_elements(list->elements, list->count);
 }
 // @address 0x22ed40 tag_resource_cache_dynamic_predictor_end_prediction_molecule
-void tag_resource_cache_dynamic_predictor_end_prediction_molecule(c_tag_resource_cache_dynamic_predictor *state, long index) {
-    s_tag_resource_prediction_molecule *slot_p1 = &state->m_prediction_molecules.elements[index];
+void tag_resource_cache_dynamic_predictor_end_prediction_molecule(c_tag_resource_cache_dynamic_predictor *state, long prediction_molecule_handle) {
+    s_tag_resource_prediction_molecule *slot_p1 = &state->m_prediction_molecules.elements[prediction_molecule_handle];
     for (long found_index = 0; found_index < state->m_prediction_molecules.count - 1; found_index++) {
         s_tag_resource_prediction_molecule *slot = &state->m_prediction_molecules.elements[found_index];
         unsigned short need = slot_p1->predicted_atom_count;
@@ -1124,10 +1124,10 @@ void tag_resource_cache_dynamic_predictor_end_prediction_molecule(c_tag_resource
 }
 
 // @address 0x22eec0 tag_resource_cache_dynamic_predictor_find_identical_atomic_prediction_group
-long tag_resource_cache_dynamic_predictor_find_identical_atomic_prediction_group(c_tag_resource_cache_dynamic_predictor *state, long index)
+long tag_resource_cache_dynamic_predictor_find_identical_atomic_prediction_group(c_tag_resource_cache_dynamic_predictor *state, long prediction_atom_handle)
 {
-    long result = index;
-    s_tag_resource_prediction_atom *target = &state->m_prediction_atoms.elements[(unsigned short)index];
+    long result = prediction_atom_handle;
+    s_tag_resource_prediction_atom *target = &state->m_prediction_atoms.elements[(unsigned short)prediction_atom_handle];
     unsigned short need = target->predicted_resource_count;
     if (need == 0) {
         result = -1;
@@ -1193,23 +1193,23 @@ static __forceinline void *tag_resource_cache_get_permanent_resource_root_addres
     long external_handle = (datum_header << 16) | index;
     return controller->m_resource_datum_handler->get_permanent_resource_root_address(external_handle, optional);
 }
-void c_tag_resource_cache_new::end_tracking_resource(long resource)
+void c_tag_resource_cache_new::end_tracking_resource(long resource_handle)
 {
-    if (m_resource_datum_handler->any_optional_data(resource)) {
-        long handle = tag_resource_cache_make_internal_handle(resource, true);
+    if (m_resource_datum_handler->any_optional_data(resource_handle)) {
+        long handle = tag_resource_cache_make_internal_handle(resource_handle, true);
         void *address = tag_resource_cache_get_permanent_resource_root_address(&m_cache_controller, handle);
         m_cache_address_cache.dispose_resource_address(handle, address);
-        long page_index = m_resource_datum_handler->get_optional_location_handle(resource);
+        long page_index = m_resource_datum_handler->get_optional_location_handle(resource_handle);
         long page_absolute_index = (unsigned short)page_index;
         ((s_tag_resource_page_datum *)m_cache_page_table.m_resource_page_data->data)[page_absolute_index].m_control_reference_count--;
         tag_resource_inverse_page_table_remove_page_resource_reference(&m_cache_inverse_page_table, page_index, handle);
         m_cache_controller.end_tracking_resource(handle);
     }
-    long handle = tag_resource_cache_make_internal_handle(resource, false);
+    long handle = tag_resource_cache_make_internal_handle(resource_handle, false);
     void *address = tag_resource_cache_get_permanent_resource_root_address(&m_cache_controller, handle);
     m_cache_address_cache.dispose_resource_address(handle, address);
-    if (m_resource_datum_handler->any_pageable_data(resource)) {
-        long page_index = m_resource_datum_handler->get_pageable_location_handle(resource);
+    if (m_resource_datum_handler->any_pageable_data(resource_handle)) {
+        long page_index = m_resource_datum_handler->get_pageable_location_handle(resource_handle);
         ((s_tag_resource_page_datum *)m_cache_page_table.m_resource_page_data->data)[(unsigned short)page_index].m_control_reference_count--;
         tag_resource_inverse_page_table_remove_page_resource_reference(&m_cache_inverse_page_table, page_index, handle);
     }
@@ -1218,19 +1218,19 @@ void c_tag_resource_cache_new::end_tracking_resource(long resource)
 
 
 // @address 0x22d8c8 ?demand_tag@c_tag_resource_cache_controller_demand_collector@@UAAXH@Z
-void c_tag_resource_cache_controller_demand_collector::demand_tag(int key)
+void c_tag_resource_cache_controller_demand_collector::demand_tag(int tag_index)
 {
     c_fixed_or_dynamic_resource_predictor *tables = m_actual_predictor;
-    if (tables != 0 && key != -1) {
+    if (tables != 0 && tag_index != -1) {
         s_bit_vector storage;
         storage.bits = m_demanded_resources;
         storage.count = 0xffff;
         if (tables->m_dynamic_predictor != 0) {
-            tag_resource_cache_dynamic_predictor_add_tag(tables->m_dynamic_predictor, m_active_predicted_resource_molecule, key);
+            tag_resource_cache_dynamic_predictor_add_tag(tables->m_dynamic_predictor, m_active_predicted_resource_molecule, tag_index);
             c_tag_resource_cache_dynamic_predictor *table = tables->m_dynamic_predictor;
             int found_index[2];
             found_index[0] = -1;
-            if (tag_index_hash_table_find_tag_entry(&table->m_tag_to_atom_table, key, found_index)) {
+            if (tag_index_hash_table_find_tag_entry(&table->m_tag_to_atom_table, tag_index, found_index)) {
                 int index = found_index[0];
                 if (index != -1)
                     tag_resource_cache_prediction_table_predict_from_atom(&table->m_precomputed_prediction_table, index, storage);
@@ -1372,18 +1372,18 @@ extern "C" void tag_resource_cache_new_gobble_up_memory(c_tag_resource_cache_new
     cache->verify_all_required_resources_available();
 }
 // @address 0x22e6a8 tag_resource_cache_new_allocate_necessary_space
-extern "C" void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool force)
+extern "C" void tag_resource_cache_new_allocate_necessary_space(c_tag_resource_cache_new *cache, bool try_to_load_optional_data)
 {
     cache->m_cache_controller.adopt_necessary_resources();
     cache->m_cache_controller.orphan_unnecessary_unlocked_resources(&cache->m_cache_address_cache.m_controller_interface);
-    if (cache->m_flush_optional_pages_on_load && (!force || cache->m_enable_incremental_publish))
+    if (cache->m_flush_optional_pages_on_load && (!try_to_load_optional_data || cache->m_enable_incremental_publish))
         tag_resource_page_table_flush_optional_pages(&cache->m_cache_page_table);
     tag_resource_page_table_defragment_pages(&cache->m_cache_page_table);
-    cache->attempt_to_resize(force);
+    cache->attempt_to_resize(try_to_load_optional_data);
 }
 // @address 0x22e720 tag_resource_cache_new_load_required_data_blocking_internal
-extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long unused, bool synchronous,
-    c_io_result *flag_receiver)
+extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_tag_resource_cache_new *cache, long try_to_load_optional_data, bool load_pending_data,
+    c_io_result *out_io_result)
 {
     if (!cache->m_zone_set_resource_set->is_loaded())
         return;
@@ -1395,10 +1395,10 @@ extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_ta
     cache->release_unlocked_resources(true);
     tag_resource_cache_new_allocate_necessary_space(cache, 0);
     bool success;
-    if (!synchronous)
-        success = tag_resource_page_table_load_required_pages_nonblocking_io(&cache->m_cache_page_table, listener, false, synchronous, flag_receiver);
+    if (!load_pending_data)
+        success = tag_resource_page_table_load_required_pages_nonblocking_io(&cache->m_cache_page_table, listener, false, load_pending_data, out_io_result);
     else
-        success = cache->m_cache_page_table.load_required_pages(listener, false, synchronous, flag_receiver);
+        success = cache->m_cache_page_table.load_required_pages(listener, false, load_pending_data, out_io_result);
     if (success)
     {
         cache->m_cache_controller.update_required_resources(&cache->m_cache_address_cache.m_controller_interface);
@@ -1412,19 +1412,19 @@ extern "C" void tag_resource_cache_new_load_required_data_blocking_internal(c_ta
 
 // match: noalias declaration preserves caller live registers
 // @address 0x22daa0 ?attempt_to_resize@c_tag_resource_cache_new@@AAAX_N@Z
-void c_tag_resource_cache_new::attempt_to_resize(bool force)
+void c_tag_resource_cache_new::attempt_to_resize(bool try_to_load_optional)
 {
     unsigned long necessary_size = 0;
     unsigned long reading_size = 0;
     tag_resource_page_table_get_necessary_resource_space(&m_cache_page_table, &necessary_size, &reading_size);
     unsigned long full_size;
     if (m_can_eat_up_memory) {
-        if (!m_enable_optional_resources || (!m_cache_controller.m_optional_caching_enabled && !force && !m_enable_incremental_publish))
+        if (!m_enable_optional_resources || (!m_cache_controller.m_optional_caching_enabled && !try_to_load_optional && !m_enable_incremental_publish))
             full_size = false;
         else
             full_size = true;
     } else {
-        full_size = force;
+        full_size = try_to_load_optional;
     }
     unsigned long extra_size = reading_size;
     if (!(unsigned char)full_size)
@@ -1440,7 +1440,7 @@ void c_tag_resource_cache_new::attempt_to_resize(bool force)
         m_cache_page_table.m_resource_page_lruv_cache.resize(necessary_size, 0, 0, m_cache_controller.m_optional_caching_enabled, 0);
     }
     bool allow_full;
-    if (!force && (m_cache_controller.m_optional_caching_enabled || !m_enable_incremental_publish))
+    if (!try_to_load_optional && (m_cache_controller.m_optional_caching_enabled || !m_enable_incremental_publish))
         allow_full = false;
     else
         allow_full = true;
@@ -1450,14 +1450,14 @@ void c_tag_resource_cache_new::attempt_to_resize(bool force)
 
 // match: noalias declaration preserves caller live registers
 static __forceinline void tag_resource_cache_external_access_controller_update_active_resources(
-    c_tag_resource_cache_controller *controller, bool *out_changed, c_tag_resource_address_cache_control_interface *address_cache_control)
+    c_tag_resource_cache_controller *controller, bool *out_state_change, c_tag_resource_address_cache_control_interface *address_cache_control)
 {
-    *out_changed = false;
-    tag_resource_cache_controller_fixup_available_and_necessary_resources(controller, out_changed, address_cache_control);
+    *out_state_change = false;
+    tag_resource_cache_controller_fixup_available_and_necessary_resources(controller, out_state_change, address_cache_control);
     if (controller->m_any_deferred_demands_pending)
         controller->m_any_deferred_demands_pending = false;
     ++controller->m_update_since_demand_frame_counter;
-    if (*out_changed)
+    if (*out_state_change)
         tag_resource_cache_controller_verify_published_state(controller, address_cache_control);
 }
 
@@ -1484,7 +1484,7 @@ static __forceinline unsigned long tag_resource_cache_external_access_lruv_get_u
 
 
 // @address 0x22e908 tag_resource_cache_new_try_to_buyback_memory_blocking
-extern "C" void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_resource_cache_new *cache, unsigned long size)
+extern "C" void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_resource_cache_new *cache, unsigned long buyback)
 {
     c_tag_resource_page_table *table = &cache->m_cache_page_table;
     c_tag_resource_page_table_io_listener *listener = (c_tag_resource_page_table_io_listener *)&cache->m_page_table_io_listener;
@@ -1493,7 +1493,7 @@ extern "C" void tag_resource_cache_new_try_to_buyback_memory_blocking(c_tag_reso
     cache->m_thread_access_state_locked = true;
     cache->revoke_active_access_cache();
     cache->release_unlocked_resources(true);
-    tag_resource_page_table_try_to_buyback_memory_from_optional_pages(table, size);
+    tag_resource_page_table_try_to_buyback_memory_from_optional_pages(table, buyback);
     tag_resource_page_table_defragment_pages(table);
     tag_resource_lruv_cache_shrink(&table->m_resource_page_lruv_cache, tag_resource_cache_external_access_lruv_get_used_size(table->m_resource_page_lruv_cache.m_lruv_cache));
     cache->m_cache_controller.update_required_resources(&cache->m_cache_address_cache.m_controller_interface);
@@ -1569,18 +1569,18 @@ static __forceinline long tag_resource_cache_external_access_group_new(c_tag_res
     return handle;
 }
 // @address 0x22f190 tag_resource_cache_dynamic_predictor_add_tag
-void tag_resource_cache_dynamic_predictor_add_tag(c_tag_resource_cache_dynamic_predictor *state, long slot_index, long key)
+void tag_resource_cache_dynamic_predictor_add_tag(c_tag_resource_cache_dynamic_predictor *state, long prediction_molecule, long tag_index)
 {
     c_tag_index_hash_table *table = &state->m_tag_to_atom_table;
     long result = -1;
-    if (!tag_index_hash_table_find_tag_entry(table, key, (int *)&result) && state->m_tag_atom_generator) {
+    if (!tag_index_hash_table_find_tag_entry(table, tag_index, (int *)&result) && state->m_tag_atom_generator) {
         long handle = tag_resource_cache_external_access_group_new(state);
         if (handle != -1) {
             s_tag_resource_prediction_atom *group = &state->m_prediction_atoms.elements[(unsigned short)handle];
             group->first_prediction_index = state->m_prediction_quanta.count;
             group->predicted_resource_count = 0;
-            c_tag_resource_cache_dynamic_predictor_atom_collector collector(state, slot_index);
-            bool success = state->m_tag_atom_generator->collect_tag_resources(key, handle, &collector);
+            c_tag_resource_cache_dynamic_predictor_atom_collector collector(state, prediction_molecule);
+            bool success = state->m_tag_atom_generator->collect_tag_resources(tag_index, handle, &collector);
             c_tag_resource_cache_prediction_table *prediction_table = &state->m_precomputed_prediction_table;
             tag_resource_cache_dynamic_predictor_publish_list(&prediction_table->m_prediction_quanta, &state->m_prediction_quanta);
             tag_resource_cache_dynamic_predictor_publish_list(&prediction_table->m_prediction_atoms, &state->m_prediction_atoms);
@@ -1596,7 +1596,7 @@ void tag_resource_cache_dynamic_predictor_add_tag(c_tag_resource_cache_dynamic_p
                 }
             }
             if (success) {
-                long entry = tag_index_hash_table_add_entry(table, key, 0, 0);
+                long entry = tag_index_hash_table_add_entry(table, tag_index, 0, 0);
                 if (entry != -1) {
                     table->data[entry].entry = handle;
                     result = handle;
@@ -1604,8 +1604,8 @@ void tag_resource_cache_dynamic_predictor_add_tag(c_tag_resource_cache_dynamic_p
             }
         }
     }
-    if (result != -1 && slot_index != -1) {
-        s_tag_resource_prediction_molecule *slot = &state->m_prediction_molecules.elements[slot_index];
+    if (result != -1 && prediction_molecule != -1) {
+        s_tag_resource_prediction_molecule *slot = &state->m_prediction_molecules.elements[prediction_molecule];
         tag_resource_cache_dynamic_predictor_try_to_add_unique_prediction_atom(state, slot->first_predicted_atom_index, &slot->predicted_atom_count, result);
     }
 }
@@ -1614,9 +1614,9 @@ static __forceinline bool tag_resource_external_access_test_bit_short(const unsi
     return ((1 << (bit & 31)) & bits[bit >> 5]) != 0;
 }
 // @address 0x150ca8 ?predict_molecule@c_tag_resource_cache_controller_demand_collector@@UAAEJ@Z
-unsigned char c_tag_resource_cache_controller_demand_collector::predict_molecule(long index)
+unsigned char c_tag_resource_cache_controller_demand_collector::predict_molecule(long prediction_molecule)
 {
-    unsigned short bit = (unsigned short)index;
+    unsigned short bit = (unsigned short)prediction_molecule;
     unsigned char result = tag_resource_external_access_test_bit(m_prediction_molecules, bit);
     if (result == 0) {
         c_tag_resource_cache_precompiled_predictor *table = m_actual_predictor->m_fixed_predictor;
@@ -1628,8 +1628,8 @@ unsigned char c_tag_resource_cache_controller_demand_collector::predict_molecule
         key2010.bits = m_prediction_atoms;
         key2010.count = 0xffff;
         result = 0;
-        if (index != -1) {
-            result = tag_resource_cache_prediction_table_predict_from_molecule(&table->m_precomputed_prediction_table, index, key2010, key16);
+        if (prediction_molecule != -1) {
+            result = tag_resource_cache_prediction_table_predict_from_molecule(&table->m_precomputed_prediction_table, prediction_molecule, key2010, key16);
         }
 #else
         u_resource_key64 key16;
@@ -1639,8 +1639,8 @@ unsigned char c_tag_resource_cache_controller_demand_collector::predict_molecule
         key2010.address = m_prediction_atoms;
         key2010.low_word = 0xffff;
         result = 0;
-        if (index != -1) {
-            result = tag_resource_cache_prediction_table_predict_from_molecule(&table->m_precomputed_prediction_table, index, key2010.qword, key16.qword);
+        if (prediction_molecule != -1) {
+            result = tag_resource_cache_prediction_table_predict_from_molecule(&table->m_precomputed_prediction_table, prediction_molecule, key2010.qword, key16.qword);
         }
 #endif
         if (result != 0) {
@@ -1652,21 +1652,21 @@ unsigned char c_tag_resource_cache_controller_demand_collector::predict_molecule
 
 // @address 0x22e9f8 tag_resource_cache_prediction_table_predict_from_molecule
 #ifdef HALO3_64BIT
-extern "C" unsigned char tag_resource_cache_prediction_table_predict_from_molecule(c_tag_resource_cache_prediction_table *table, long index, s_bit_vector first, s_bit_vector second)
+extern "C" unsigned char tag_resource_cache_prediction_table_predict_from_molecule(c_tag_resource_cache_prediction_table *table, long prediction_molecule_handle, s_bit_vector out_predicted_atoms, s_bit_vector out_predicted_resources)
 {
-    struct { s_bit_vector vector; } first_bits = { first };
-    struct { s_bit_vector vector; } second_bits = { second };
+    struct { s_bit_vector vector; } first_bits = { out_predicted_atoms };
+    struct { s_bit_vector vector; } second_bits = { out_predicted_resources };
 #else
-extern "C" unsigned char tag_resource_cache_prediction_table_predict_from_molecule(c_tag_resource_cache_prediction_table *table, long index, __int64 first, __int64 second)
+extern "C" unsigned char tag_resource_cache_prediction_table_predict_from_molecule(c_tag_resource_cache_prediction_table *table, long prediction_molecule_handle, __int64 out_predicted_atoms, __int64 out_predicted_resources)
 {
     u_bit_vector_argument first_bits;
     u_bit_vector_argument second_bits;
-    first_bits.qword = first;
-    second_bits.qword = second;
+    first_bits.qword = out_predicted_atoms;
+    second_bits.qword = out_predicted_resources;
 #endif
     unsigned char result = false;
-    if ((unsigned long)index < (unsigned long)table->m_prediction_molecules.count()) {
-        const s_tag_resource_prediction_molecule *molecule = &table->m_prediction_molecules.begin()[index & 0x1fffffff];
+    if ((unsigned long)prediction_molecule_handle < (unsigned long)table->m_prediction_molecules.count()) {
+        const s_tag_resource_prediction_molecule *molecule = &table->m_prediction_molecules.begin()[prediction_molecule_handle & 0x1fffffff];
         long first_atom = molecule->first_predicted_atom_index;
         if (first_atom != -1) {
             long atom_count = molecule->predicted_atom_count;

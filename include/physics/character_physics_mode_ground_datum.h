@@ -33,7 +33,7 @@ public:
     __forceinline c_global_material_type get_ground_material_type() const { return m_ground_material_type; }
     __forceinline bool ground_contact_offset_disabled() const { return (m_flags & 1) != 0; }
     float get_ground_plane_contact_offset() const;
-    __forceinline void set_ground_plane(const real_vector3d *plane) { m_ground_plane = *plane; }
+    __forceinline void set_ground_plane(const real_vector3d *ground_plane) { m_ground_plane = *ground_plane; }
     __forceinline long get_support_havok_component_index() const { return m_support_havok_component_index; }
     __forceinline long get_support_rigid_body_index() const { return m_support_havok_component_rigid_body_index; }
     __forceinline const real_matrix4x3 *get_support_havok_component_matrix() const { return &m_support_havok_component_matrix; }

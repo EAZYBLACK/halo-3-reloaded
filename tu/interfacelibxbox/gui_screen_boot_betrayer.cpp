@@ -47,8 +47,8 @@
 
 // @address 0x80974c game_grief_globals
 // @address 0x4a84c8 ?apply_initial_state@c_load_boot_betrayer_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-void c_load_boot_betrayer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const {
-    c_gui_screen_boot_betrayer *boot_screen = (c_gui_screen_boot_betrayer *)screen;
+void c_load_boot_betrayer_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const {
+    c_gui_screen_boot_betrayer *boot_screen = (c_gui_screen_boot_betrayer *)screen_widget;
     boot_screen->set_current_player_id(&m_current_player_id);
     boot_screen->set_target_player_id(&m_target_player_id);
 }

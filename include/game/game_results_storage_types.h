@@ -74,8 +74,8 @@ public:
     s_game_results_event events[1000];
     s_entry entries[16];
     long get_first_unreferenced_machine_index();
-    long add_machine(const s_machine_identifier *identifier);
-    long get_machine_index(const s_machine_identifier *identifier) const;
+    long add_machine(const s_machine_identifier *machine_identifier);
+    long get_machine_index(const s_machine_identifier *machine_identifier) const;
     long get_host_machine_index() const;
     void fixup_player_machine_references(void);
 };

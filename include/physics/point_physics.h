@@ -49,7 +49,7 @@ typedef char point_physics_definition_elasticity_offset[(offsetof(point_physics_
 #endif
 
 unsigned long point_physics_update(long, const point_physics_definition *definition, s_location *location, short,
-    real_point3d *out_point, real_vector3d *in_point, const real_vector3d *, real_vector3d *,
+    real_point3d *out_point, real_vector3d *translational_velocity, const real_vector3d *, real_vector3d *,
     c_global_material_type *, float, float scale);
 
 #endif // PHYSICS_POINT_PHYSICS_H

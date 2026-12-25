@@ -211,12 +211,12 @@ XVIDEO_MODE *rasterizer_get_is_widescreen(void)
 
 
 // @address 0x233de8 ?initialize_for_new_structure_bsp@c_rasterizer@@SAXK@Z
-void c_rasterizer::initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
+void c_rasterizer::initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
 {
 }
 
 
-void c_rasterizer::dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+void c_rasterizer::dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask)
 {
     cleanup_d3d_states(true);
 }
@@ -606,14 +606,14 @@ __asm__(
 #endif
 
 // @address 0x18bf90 ?rasterizer_setup_targets_static_lighting_alpha_blend@@YAX_N0@Z
-void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target, bool hdr_alpha_blend)
+void rasterizer_setup_targets_static_lighting_alpha_blend(bool render_to_HDR_target, bool hdr_alpha_blend)
 {
     c_rasterizer::g_HDR_alpha_blend = hdr_alpha_blend;
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
     int flags[2];
     flags[0] = c_rasterizer::g_LDR_render_mode == 2 && !c_rasterizer::g_HDR_alpha_blend;
     flags[1] = 0;
-    if (use_second_target) {
+    if (render_to_HDR_target) {
         c_rasterizer::g_HDR_alpha_blend = hdr_alpha_blend;
         c_rasterizer::set_render_target(1, c_rasterizer::_surface_accum_HDR);
         flags[1] = c_rasterizer::g_HDR_render_mode == 2 && !c_rasterizer::g_HDR_alpha_blend;
@@ -628,35 +628,35 @@ void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target
 
 
 // @address 0x1995b8 interface_get_current_display_settings
-void interface_get_current_display_settings(rectangle2d *display_bounds, rectangle2d *title_safe_bounds,
-    rectangle2d *render_bounds, rectangle2d *render_title_safe_bounds)
+void interface_get_current_display_settings(rectangle2d *out_render_bounds, rectangle2d *out_render_title_safe_bounds,
+    rectangle2d *out_display_bounds, rectangle2d *out_display_title_safe_bounds)
 {
-    if (display_bounds) {
+    if (out_render_bounds) {
         long width = c_rasterizer::render_globals.k_render_resolution_x;
         long height = c_rasterizer::render_globals.k_render_resolution_y;
-        display_bounds->y0 = 0;
-        display_bounds->x0 = 0;
-        display_bounds->x1 = (short)width;
-        display_bounds->y1 = (short)height;
+        out_render_bounds->y0 = 0;
+        out_render_bounds->x0 = 0;
+        out_render_bounds->x1 = (short)width;
+        out_render_bounds->y1 = (short)height;
     }
-    if (title_safe_bounds)
-        ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(title_safe_bounds);
-    if (render_bounds) {
+    if (out_render_title_safe_bounds)
+        ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(out_render_title_safe_bounds);
+    if (out_display_bounds) {
         int wide = rasterizer_get_is_widescreen()->fIsWideScreen;
-        render_bounds->y0 = 0;
+        out_display_bounds->y0 = 0;
         if (wide) {
-            render_bounds->x0 = 0;
-            render_bounds->x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
-            render_bounds->y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
+            out_display_bounds->x0 = 0;
+            out_display_bounds->x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            out_display_bounds->y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
         } else {
-            render_bounds->x0 = 0;
-            render_bounds->x1 = 640;
-            render_bounds->y1 = 480;
+            out_display_bounds->x0 = 0;
+            out_display_bounds->x1 = 640;
+            out_display_bounds->y1 = 480;
         }
     }
-    if (render_title_safe_bounds) {
+    if (out_display_title_safe_bounds) {
         if (rasterizer_get_is_widescreen()->fIsWideScreen) {
-            ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(render_title_safe_bounds);
+            ::c_rasterizer::get_fullscreen_render_title_safe_pixel_bounds(out_display_title_safe_bounds);
         } else {
             short x0, y0, x1, y1;
             if (rasterizer_get_is_widescreen()->fIsHiDef) {
@@ -670,10 +670,10 @@ void interface_get_current_display_settings(rectangle2d *display_bounds, rectang
                 x1 = 592;
                 y1 = 444;
             }
-            render_title_safe_bounds->y1 = y1;
-            render_title_safe_bounds->x1 = x1;
-            render_title_safe_bounds->y0 = y0;
-            render_title_safe_bounds->x0 = x0;
+            out_display_title_safe_bounds->y1 = y1;
+            out_display_title_safe_bounds->x1 = x1;
+            out_display_title_safe_bounds->y0 = y0;
+            out_display_title_safe_bounds->x0 = x0;
         }
     }
 }
@@ -2625,12 +2625,12 @@ void c_rasterizer::initialize()
 }
 
 // @address 0x161e08 ?begin@c_rasterizer@@SAXTrectangle2d@@0@Z
-void c_rasterizer::begin(rectangle2d rectangle, rectangle2d rectangle2)
+void c_rasterizer::begin(rectangle2d viewport_bounds, rectangle2d scissor_rect)
 {
-    c_rasterizer::set_viewport(rectangle, 0.0f, 1.0f);
-    g_rasterizer_last_rectangles.viewport = rectangle;
-    c_rasterizer::set_scissor_rect(&rectangle2);
-    g_rasterizer_last_rectangles.scissor = rectangle2;
+    c_rasterizer::set_viewport(viewport_bounds, 0.0f, 1.0f);
+    g_rasterizer_last_rectangles.viewport = viewport_bounds;
+    c_rasterizer::set_scissor_rect(&scissor_rect);
+    g_rasterizer_last_rectangles.scissor = scissor_rect;
 }
 static __forceinline long rasterizer_main_noise_random(unsigned long *seed)
 {

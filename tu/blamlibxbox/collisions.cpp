@@ -291,7 +291,7 @@ static __forceinline bool collisions_test_instanced_geometry(
 
 // 0x9e7e0
 bool collision_test_point(s_collision_test_flags flags, const real_point3d *point, long first_ignore_object_index,
-    long second_ignore_object_index, e_collision_result_type *result_type)
+    long second_ignore_object_index, e_collision_result_type *collision_result_type)
 {
     bool hit = false;
     e_collision_result_type type = _collision_result_none;
@@ -356,8 +356,8 @@ bool collision_test_point(s_collision_test_flags flags, const real_point3d *poin
             }
         }
     }
-    if (result_type)
-        *result_type = type;
+    if (collision_result_type)
+        *collision_result_type = type;
     return hit;
 }
 
@@ -428,19 +428,19 @@ static __forceinline bool collisions_object_is_boarding(long index)
     return result;
 }
 
-extern "C" bool test_object(long index, const s_object_header *header, const object_datum *object,
-    s_collision_test_flags flags, long ignore_a, long ignore_b, long ignore_c)
+extern "C" bool test_object(long object_index, const s_object_header *object_header, const object_datum *object,
+    s_collision_test_flags flags, long first_ignore_object_index, long second_ignore_object_index, long third_ignore_object_index)
 {
     bool result = false;
-    if (index != ignore_a && index != ignore_b && index != ignore_c && !object_excluded_by_visibility(header, object)) {
+    if (object_index != first_ignore_object_index && object_index != second_ignore_object_index && object_index != third_ignore_object_index && !object_excluded_by_visibility(object_header, object)) {
         bool parent_a = false, parent_b = false, parent_c = false;
-        for (long parent = index; parent != -1; parent = object_get(parent)->parent_object_index) {
-            parent_a |= parent == ignore_a;
-            parent_b |= parent == ignore_b;
-            parent_c |= parent == ignore_c;
+        for (long parent = object_index; parent != -1; parent = object_get(parent)->parent_object_index) {
+            parent_a |= parent == first_ignore_object_index;
+            parent_b |= parent == second_ignore_object_index;
+            parent_c |= parent == third_ignore_object_index;
         }
-        if ((!parent_a && !parent_b && !parent_c) || collisions_object_is_boarding(index)) {
-            long type = header->object_type;
+        if ((!parent_a && !parent_b && !parent_c) || collisions_object_is_boarding(object_index)) {
+            long type = object_header->object_type;
             if (flags.object_flags & (1UL << (type + 1))) {
                 if (!(collision_flag_test(flags.collision_flags, 8) && collision_flag_test(object->flags, 20)) &&
                     !(collision_flag_test(flags.collision_flags, 6) && !collision_flag_test(object->flags, 22)) &&
@@ -511,26 +511,26 @@ bool instanced_geometry_test_vector_internal(const structure_context *context, l
     return success;
 }
 
-inline void build_collision_result_from_bsp_result(collision_result *result, const collision_bsp_test_vector_result *bsp,
-    const real_matrix4x3 *matrix) {
-    result->fraction = bsp->t;
-    if (matrix) {
-        matrix4x3_transform_plane(matrix, bsp->plane, &result->plane);
-        if ((int)bsp->plane_designator & 0x8000)
-            plane3d_negate(&result->plane, &result->plane);
+inline void build_collision_result_from_bsp_result(collision_result *collision, const collision_bsp_test_vector_result *result,
+    const real_matrix4x3 *transform) {
+    collision->fraction = result->t;
+    if (transform) {
+        matrix4x3_transform_plane(transform, result->plane, &collision->plane);
+        if ((int)result->plane_designator & 0x8000)
+            plane3d_negate(&collision->plane, &collision->plane);
     } else {
-        if ((int)bsp->plane_designator & 0x8000)
-            plane3d_negate(bsp->plane, &result->plane);
+        if ((int)result->plane_designator & 0x8000)
+            plane3d_negate(result->plane, &collision->plane);
         else
-            result->plane = *bsp->plane;
+            collision->plane = *result->plane;
     }
-    result->leaf_index = bsp->leaf_index;
-    result->surface_index = bsp->surface_index;
-    result->plane_designator = bsp->plane_designator;
-    result->flags = bsp->flags;
-    result->breakable_surface_set_index = bsp->breakable_surface_set_index;
-    result->breakable_surface_index = bsp->breakable_surface_index;
-    result->material_index = bsp->material_index;
+    collision->leaf_index = result->leaf_index;
+    collision->surface_index = result->surface_index;
+    collision->plane_designator = result->plane_designator;
+    collision->flags = result->flags;
+    collision->breakable_surface_set_index = result->breakable_surface_set_index;
+    collision->breakable_surface_index = result->breakable_surface_index;
+    collision->material_index = result->material_index;
 }
 
 unsigned short collision_compute_object_cull_flags(long object_index)
@@ -599,12 +599,12 @@ static __forceinline float collisions_distance_vector_magnitude_squared(const s_
     return v->z * v->z + (v->x * v->x + v->y * v->y);
 }
 
-extern "C" bool object_test_point_internal(long object_index, bool pretested, s_collision_test_flags flags, const real_point3d *point,
+extern "C" bool object_test_point_internal(long object_index, bool early_rejection_success, s_collision_test_flags flags, const real_point3d *point,
     long first_ignore_object_index, long second_ignore_object_index)
 {
     long index = object_index;
     bool result = false;
-    bool already_pretested = pretested;
+    bool already_pretested = early_rejection_success;
     s_object_header *header;
     object_datum *object;
     collision_model_instance instance;
@@ -663,7 +663,7 @@ int collisions_compare_floats(const float *a, const float *b)
 // 0x28aed8
 bool collision_test_cluster(const structure_context *context, s_cluster_reference cluster_reference,
     s_collision_test_flags flags, unsigned long bsp_flags, const real_point3d *point, const real_vector3d *vector,
-    long ignore_object_index, long ignore_object_index2, long ignore_index, collision_result *result)
+    long first_ignore_object_index, long second_ignore_object_index, long third_ignore_object_index, collision_result *collision)
 {
     s_collision_test_flags test_flags = flags;
     bool hit = false;
@@ -673,7 +673,7 @@ bool collision_test_cluster(const structure_context *context, s_cluster_referenc
         if (context->structure_bsp->import_version >= 3)
         {
             if (collision_test_cluster_instanced_geometry(context, cluster_reference, flags.collision_flags, bsp_flags, point,
-                vector, result))
+                vector, collision))
                 return true;
         }
         else
@@ -693,7 +693,7 @@ bool collision_test_cluster(const structure_context *context, s_cluster_referenc
                     if (::structure_instanced_geometry_mark(cluster_reference.bsp_index, instance))
                     {
                         if (instanced_geometry_test_vector_internal(context, instance, flags.collision_flags, bsp_flags, point,
-                            vector, result))
+                            vector, collision))
                             hit = true;
                         if (hit && collision_flag_test(flags.collision_flags, 16))
                             break;
@@ -710,10 +710,10 @@ bool collision_test_cluster(const structure_context *context, s_cluster_referenc
 // 0x28cd58
 long collision_structure_ground_plane_process_surfaces(
     const collision_bsp_test_sphere_result *sphere_result,
-    const real_matrix4x3 *matrix,
+    const real_matrix4x3 *transform,
     const collision_bsp *bsp,
-    const real_point3d *point,
-    const real_vector3d *direction,
+    const real_point3d *world_position,
+    const real_vector3d *world_direction,
     long maximum_plane_count,
     long plane_count,
     real_plane3d *planes)
@@ -723,10 +723,10 @@ long collision_structure_ground_plane_process_surfaces(
         const collision_surface *surface = &((const collision_surface *)bsp->surfaces.address)[surface_index];
         real_plane3d plane;
         collisions_bsp3d_get_plane_from_designator(bsp, surface->plane_designator, &plane);
-        if (matrix)
-            transform_surface_plane(matrix, &plane, &plane);
-        float distance = plane3d_distance_to_point(&plane, point);
-        if (distance > 0.0f && dot_product3d(direction, &plane.normal) < 0.0f && plane_count < 256) {
+        if (transform)
+            transform_surface_plane(transform, &plane, &plane);
+        float distance = plane3d_distance_to_point(&plane, world_position);
+        if (distance > 0.0f && dot_product3d(world_direction, &plane.normal) < 0.0f && plane_count < 256) {
             planes[plane_count] = plane;
             plane_count++;
         }
@@ -775,7 +775,7 @@ static __forceinline void normalize_ground_plane_vector_with_default(real_vector
 
 // 0x28cf50
 // @address 0x29e400 ?collision_structure_ground_plane_calculate@@YAPBTreal_vector3d@@PBTreal_point3d@@PBT1@PAT1@JPBUreal_plane3d@@@Z
-const real_vector3d *collision_structure_ground_plane_calculate(const real_point3d *point, const real_vector3d *vector,
+const real_vector3d *collision_structure_ground_plane_calculate(const real_point3d *center, const real_vector3d *vector,
     real_vector3d *normal, long plane_count, const real_plane3d *planes)
 {
     const real_vector3d *result = 0;
@@ -850,17 +850,17 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
 
 
 // 0x28c500
-bool collision_find_good_projectile_point(const real_point3d *known_point, const real_point3d *desired_point,
-    real_point3d *good_point, long ignore_object_index, long unused)
+bool collision_find_good_projectile_point(const real_point3d *known_good_point, const real_point3d *desired_point,
+    real_point3d *good_point, long first_ignore_object_index, long second_ignore_object_index)
 {
     collision_result collision;
     bool success = false;
     s_collision_test_flags test_flags = _collision_test_for_projectiles_flags;
     test_flags.collision_flags |= 512;
-    if (collision_test_line(test_flags, known_point, desired_point, ignore_object_index, -1, &collision)) {
+    if (collision_test_line(test_flags, known_good_point, desired_point, first_ignore_object_index, -1, &collision)) {
         if ((unsigned char)collision.location.cluster_reference.bsp_index != 255) {
             real_vector3d direction;
-            vector_from_points3d(&collision.point, known_point, &direction);
+            vector_from_points3d(&collision.point, known_good_point, &direction);
             normalize3d(&direction);
             float distance = k_real_hundredth_storage;
             point_from_line3d(&collision.point, &direction, distance, good_point);
@@ -902,12 +902,12 @@ static __forceinline const collision_bsp *collisions_model_bsp_get(const collisi
 // 0xf3db0
 inline bool get_bsp_from_collision_result(
     // match: 0x103c78: without __restrict on bsp and matrix the case-1 *bsp store sinks below the instance matrix loads and the null-store branch collapses
-    struct collision_result *collision, struct collision_bsp const **__restrict bsp, struct real_matrix4x3 const **__restrict matrix)
+    struct collision_result *collision, struct collision_bsp const **__restrict bsp, struct real_matrix4x3 const **__restrict transform)
 {
     switch (collision->type) {
     case 1:
         *bsp = collisions_global_bsp_get(collision->structure_bsp_index);
-        *matrix = 0;
+        *transform = 0;
         break;
     case 3: {
         const structure_bsp *structure = global_structure_bsp_get(collision->structure_bsp_index);
@@ -916,23 +916,23 @@ inline bool get_bsp_from_collision_result(
         const structure_instanced_geometry_definition *definition =
             &collisions_cached_definitions_get(collision->structure_bsp_index)[instance->definition_block_index];
         *bsp = &definition->bsp;
-        *matrix = &instance->world_transform;
+        *transform = &instance->world_transform;
         break;
     }
     case 4: {
         collision_model_instance instance;
         if (::collision_model_instance_new(&instance, collision->object_index)) {
             *bsp = collisions_model_bsp_get(&instance, collision->bsp_reference);
-            *matrix = &instance.matrices[collision->node_index];
+            *transform = &instance.matrices[collision->node_index];
         } else {
             *bsp = 0;
-            *matrix = 0;
+            *transform = 0;
         }
         break;
     }
     default:
         *bsp = 0;
-        *matrix = 0;
+        *transform = 0;
         break;
     }
     return *bsp != 0;
@@ -949,7 +949,7 @@ static __forceinline const s_collision_material *collisions_structure_material_g
 // @address 0x116688 collision_calculate_structure_global_material_type
 extern "C" c_global_material_type collision_calculate_structure_global_material_type(long structure_bsp_index,
     const collision_bsp *structure_bsp_tag, const real_point3d *position, long surface_index,
-    long instance_index)
+    long instanced_geometry_index)
 {
     c_global_material_type material_type = k_global_material_type_invalid;
     const collision_surface *surface = &((const collision_surface *)structure_bsp_tag->surfaces.address)[surface_index];
@@ -967,7 +967,7 @@ extern "C" c_global_material_type collision_calculate_structure_global_material_
             bool on_surface;
             s_geometry_test_result test_result;
             memset(&test_result, 0, sizeof(test_result));
-            if (c_geometry_sampler::geometry_test_collision_result(structure_bsp_index, -1, instance_index,
+            if (c_geometry_sampler::geometry_test_collision_result(structure_bsp_index, -1, instanced_geometry_index,
                     surface_index, position, true, false, on_surface, test_result)) {
                 real_point2d texcoord;
                 texcoord.x = test_result.m_surface_uv.x;
@@ -1083,15 +1083,15 @@ static __forceinline real_vector3d *collisions_object_features_vector_from_point
     return v;
 }
 
-void object_get_features_in_sphere(long object_index, s_collision_test_flags flags, const real_point3d *point, float radius,
-    float feature_radius, float height, long first_ignore_object_index, long second_ignore_object_index, collision_feature_list *features)
+void object_get_features_in_sphere(long object_index, s_collision_test_flags flags, const real_point3d *center, float radius,
+    float height, float width, long first_ignore_object_index, long second_ignore_object_index, collision_feature_list *features)
 {
     do {
         const s_object_header *header = object_header_get(object_index);
         const object_datum *object = (const object_datum *)header->datum;
         if (test_object(object_index, header, object, flags, first_ignore_object_index, second_ignore_object_index, -1)) {
             real_vector3d vec;
-            collisions_object_features_vector_from_points3d(point, &object->attached_bounds_center, &vec);
+            collisions_object_features_vector_from_points3d(center, &object->attached_bounds_center, &vec);
             float combined_radius = object->attached_bounds_radius + radius;
             bool in_sphere = (magnitude_squared3d(&vec) <= combined_radius * combined_radius);
             if (in_sphere) {
@@ -1106,7 +1106,7 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
                 case _object_type_giant: {
                     collision_model_instance instance;
                     if (::collision_model_instance_new(&instance, object_index))
-                        collision_model_get_features_in_sphere(&instance, point, radius, feature_radius, height, features);
+                        collision_model_get_features_in_sphere(&instance, center, radius, height, width, features);
                     break;
                 }
                 case 2:
@@ -1120,7 +1120,7 @@ void object_get_features_in_sphere(long object_index, s_collision_test_flags fla
                 if (!collision_flag_test(flags.collision_flags, 5)) {
                     long child_object_index = object->first_child_object_index;
                     if (child_object_index != -1)
-                        object_get_features_in_sphere(child_object_index, flags, point, radius, feature_radius, height,
+                        object_get_features_in_sphere(child_object_index, flags, center, radius, height, width,
                             first_ignore_object_index, second_ignore_object_index, features);
                 }
             }
@@ -1668,7 +1668,7 @@ static __forceinline s_cluster_reference collisions_ground_plane_cluster_referen
 
 // 0x28d490
 // @address 0x29e940 ?collision_structure_ground_plane_calculate@@YAPBTreal_vector3d@@PBTreal_point3d@@PBT1@MPAT1@@Z
-const real_vector3d *collision_structure_ground_plane_calculate(const real_point3d *point, const real_vector3d *vector,
+const real_vector3d *collision_structure_ground_plane_calculate(const real_point3d *center, const real_vector3d *vector,
     float radius, real_vector3d *normal)
 {
     *normal = k_real_math_identity_matrix_storage.up;
@@ -1686,9 +1686,9 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
             const s_breakable_surface_set *sets = collisions_ground_plane_first_set(bsp_index);
             if (collision_bsp_test_sphere((const collision_bsp *)context.collision_bsp, c_collision_bsp_test_sphere_flags(6),
                 collisions_ground_plane_surface_set_count(bsp_index),
-                sets, point, radius, &sphere_result))
+                sets, center, radius, &sphere_result))
                 plane_count = collision_structure_ground_plane_process_surfaces(&sphere_result, 0,
-                    (const collision_bsp *)context.collision_bsp, point, vector,
+                    (const collision_bsp *)context.collision_bsp, center, vector,
                     256, plane_count, planes);
             if (sphere_result.leaf_count != 0) {
                 collisions_cluster_marker_begin();
@@ -1733,7 +1733,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
                                                 k_collision_test_none.collision_flags))
                                                 continue;
                                             float point_z;
-                                            if (!collisions_ground_plane_point_in_sphere(point, &point_z,
+                                            if (!collisions_ground_plane_point_in_sphere(center, &point_z,
                                                 &instance->world_bounding_sphere_center,
                                                 instance->world_bounding_sphere_radius + radius))
                                                 continue;
@@ -1741,7 +1741,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
                                             real_point3d local_point;
                                             collision_bsp_test_sphere_result instanced_sphere_result;
                                             matrix4x3_inverse(&instance->world_transform, &inverse);
-                                            transform_point_at_height(&inverse, point, point_z, &local_point);
+                                            transform_point_at_height(&inverse, center, point_z, &local_point);
                                             const s_breakable_surface_set *instance_sets =
                                                 ::breakable_surface_get_first_set(bsp_index, instance_index);
                                             long set_count = breakable_surface_get_surface_set_count(bsp_index, instance_index);
@@ -1750,7 +1750,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
                                                 set_count, instance_sets, &local_point, inverse.scale * radius,
                                                 &instanced_sphere_result))
                                                 plane_count = collision_structure_ground_plane_process_surfaces(
-                                                    &instanced_sphere_result, &instance->world_transform, instance_bsp, point, vector,
+                                                    &instanced_sphere_result, &instance->world_transform, instance_bsp, center, vector,
                                                     256, plane_count, planes);
                                         }
                                     }
@@ -1767,7 +1767,7 @@ const real_vector3d *collision_structure_ground_plane_calculate(const real_point
             bsp_index = collisions_lowest_bit_index(active_mask & ~((unsigned long)((1i64 << (bsp_index + 1)) - 1)));
         } while (bsp_index != -1);
     }
-    return collision_structure_ground_plane_calculate(point, vector, normal, plane_count, planes);
+    return collision_structure_ground_plane_calculate(center, vector, normal, plane_count, planes);
 }
 
 // @address 0x815390 g_object_marker_globals
@@ -1932,8 +1932,8 @@ static __forceinline void collisions_normalize_test_flags(s_collision_test_flags
 }
 
 // @address 0xad3e0 collision_test_vector
-extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_exit, const real_point3d *point,
-    const real_vector3d *vector, long first_ignore_object_index, long second_ignore_object_index, long ignore_index,
+extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_material, const real_point3d *point,
+    const real_vector3d *vector, long first_ignore_object_index, long second_ignore_object_index, long third_ignore_object_index,
     collision_result *collision)
 {
     bool hit = false;
@@ -2035,7 +2035,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
                     s_cluster_stack connected;
                     if (collisions_ground_plane_cluster_mark(cluster_reference)) {
                         if (collision_test_cluster(&context, cluster_reference, flags, bsp_flags, point, vector,
-                            first_ignore_object_index, second_ignore_object_index, ignore_index, collision)) {
+                            first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision)) {
                             hit = true;
                             if (collision_flag_test(flags.collision_flags, 16))
                                 break;
@@ -2048,7 +2048,7 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
                                 structure_context_build((long)connected_reference.bsp_index, &connected_context);
                                 if (collisions_cluster_mark(connected_reference) &&
                                     collision_test_cluster(&connected_context, *connected_cluster, flags, bsp_flags, point, vector,
-                                        first_ignore_object_index, second_ignore_object_index, ignore_index, collision)) {
+                                        first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision)) {
                                     hit = true;
                                     if (collision_flag_test(flags.collision_flags, 16))
                                         break;
@@ -2071,14 +2071,14 @@ extern "C" bool collision_test_vector(s_collision_test_flags flags, bool test_ex
     const unsigned long result_flags = flags.collision_flags;
     if (flags.object_flags & 1)
         hit |= object_broadphase_ray_cast(*(unsigned __int64 *)&flags, bsp_flags, point, vector,
-            first_ignore_object_index, second_ignore_object_index, ignore_index, collision);
+            first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision);
     point_from_line3d(point, vector, collision->fraction, &collision->point);
 
     bool compute_location;
     if (hit) {
         c_global_material_type material;
         compute_location = collision->type != 1 && !collision_flag_test(result_flags, 16);
-        if (test_exit && collision->structure_bsp_index != -1 && collision->object_index == -1) {
+        if (test_material && collision->structure_bsp_index != -1 && collision->object_index == -1) {
             if ((material = collision_calculate_structure_global_material_type(collision->structure_bsp_index,
                 (const collision_bsp *)collision->bsp, &collision->point, collision->surface_index,
                     collision->instanced_geometry_instance_index)) != k_global_material_type_invalid)
@@ -2175,9 +2175,9 @@ static bool projectile_model_query(const s_collision_test_flags &flags, const s_
 #endif
 
 // @address 0xaef50 ?object_test_vector_internal@@YA_NJ_NUs_collision_test_flags@@KPBTreal_point3d@@PBTreal_vector3d@@JJJPAUcollision_result@@@Z
-bool object_test_vector_internal(long object_index, bool test_children, s_collision_test_flags flags,
-    unsigned long collision_model_flags, const real_point3d *point, const real_vector3d *vector,
-    long first_ignore_object_index, long second_ignore_object_index, long ignore_index, collision_result *collision)
+bool object_test_vector_internal(long object_index, bool early_rejection_success, s_collision_test_flags flags,
+    unsigned long bsp_flags, const real_point3d *point, const real_vector3d *vector,
+    long first_ignore_object_index, long second_ignore_object_index, long third_ignore_object_index, collision_result *collision)
 {
     bool found = false;
     collision_model_instance instance;
@@ -2187,14 +2187,14 @@ bool object_test_vector_internal(long object_index, bool test_children, s_collis
         const s_object_header *header = object_header_get(object_index);
         const object_datum *object = (const object_datum *)header->datum;
         if (test_object(object_index, header, object, flags,
-                first_ignore_object_index, second_ignore_object_index, ignore_index)
+                first_ignore_object_index, second_ignore_object_index, third_ignore_object_index)
             && fast_vector_intersects_sphere(point, vector, &object->attached_bounds_center, object->attached_bounds_radius)
             && collision_model_instance_new(&instance, object_index)
 #if !defined(_XBOX) || defined(__clang__)
-            && projectile_model_query(flags, header, object, &instance, collision_model_flags, point, vector,
-                &model_result, ignore_index, collision->fraction)
+            && projectile_model_query(flags, header, object, &instance, bsp_flags, point, vector,
+                &model_result, third_ignore_object_index, collision->fraction)
 #else
-            && collision_model_test_vector(&instance, collision_model_flags, point, vector, &model_result)
+            && collision_model_test_vector(&instance, bsp_flags, point, vector, &model_result)
 #endif
             && !(collision->fraction <= model_result.bsp_result.t))
         {
@@ -2217,8 +2217,8 @@ bool object_test_vector_internal(long object_index, bool test_children, s_collis
         if (!collision_flag_test(flags.collision_flags, 5))
         {
             long child_index = object->first_child_object_index;
-            if (child_index != -1 && object_test_vector_internal(child_index, false, flags, collision_model_flags,
-                    point, vector, first_ignore_object_index, second_ignore_object_index, ignore_index, collision))
+            if (child_index != -1 && object_test_vector_internal(child_index, false, flags, bsp_flags,
+                    point, vector, first_ignore_object_index, second_ignore_object_index, third_ignore_object_index, collision))
             {
                 found = true;
                 if (collision_flag_test(flags.collision_flags, 16))

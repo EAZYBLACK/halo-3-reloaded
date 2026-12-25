@@ -160,15 +160,15 @@ static __forceinline bool ai_player_recent_change(const ai_player_state *state)
 
 // @address 0x5154c8 actor_player_is_attacking
 // match: 0x5154c8: pointer __restrict qualifier prevents alias reload
-unsigned char actor_player_is_attacking(long object_index, real_vector3d *__restrict position)
+unsigned char actor_player_is_attacking(long player_unit_index, real_vector3d *__restrict attack_vector)
 {
   bool result = false;
-  unit_datum *unit = (unit_datum *)object_get(object_index);
+  unit_datum *unit = (unit_datum *)object_get(player_unit_index);
   if (unit->unit.player_index != -1) {
     ai_player_state *state = ai_player_state_get(unit->unit.player_index);
     if (state != 0) {
       result = ai_player_recent_change(state);
-      *position = unit->unit.aiming_vector;
+      *attack_vector = unit->unit.aiming_vector;
     }
   }
   return result;

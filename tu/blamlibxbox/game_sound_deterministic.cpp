@@ -64,9 +64,9 @@ __declspec(thread) s_game_sound_deterministic_globals *g_game_sound_deterministi
 }
 
 
-void __tls_set_g_future_development_allocator(void *address)
+void __tls_set_g_future_development_allocator(void *new_address)
 {
-  g_game_sound_deterministic_multiplayer_globals = (s_game_sound_deterministic_globals *)address;
+  g_game_sound_deterministic_multiplayer_globals = (s_game_sound_deterministic_globals *)new_address;
 }
 
 
@@ -150,14 +150,14 @@ static __forceinline short game_sound_deterministic_ceiling_log2(unsigned long v
 
 // 0x23dcf8
 void game_sound_deterministic_pick_permutation(
-    long sound_index, s_game_sound_deterministic_permutation *permutation, bool *out_exhausted)
+    long sound_definition_index, s_game_sound_deterministic_permutation *out_deterministic_permutation, bool *exhausted_permutations)
 {
   bool picked = false;
-  if (out_exhausted)
-    *out_exhausted = false;
-  if (sound_index != -1)
+  if (exhausted_permutations)
+    *exhausted_permutations = false;
+  if (sound_definition_index != -1)
   {
-    const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_index);
+    const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_definition_index);
     if (definition->pitch_range_count == 1)
     {
       const s_cache_file_sound_pitch_range *pitch_range = game_sound_deterministic_pitch_range_get(definition, 0);
@@ -188,13 +188,13 @@ void game_sound_deterministic_pick_permutation(
               last &= ~(1 << i);
           }
           bool flavor = first_flag != -1 ? game_secondary_skull_is_active(4) : false;
-          permutation->permutation_index = (signed char)::sound_definition_next_permutation_deterministic(
+          out_deterministic_permutation->permutation_index = (signed char)::sound_definition_next_permutation_deterministic(
               (s_cache_file_sound_definition *)definition, 0, (short)last,
-              (unsigned long *)(&available), (unsigned long *)(tls_random_seed()), (bool *)(out_exhausted), flavor);
+              (unsigned long *)(&available), (unsigned long *)(tls_random_seed()), (bool *)(exhausted_permutations), flavor);
           for (long i = 0; i < last_bits; i++)
           {
             long flag_index = i + permutation_count + first_flag;
-            if ((permutation->permutation_index & (1 << i)) != 0)
+            if ((out_deterministic_permutation->permutation_index & (1 << i)) != 0)
               g_game_sound_deterministic_globals->deterministic_permutation_flags[flag_index >> 5] |= 1 << (flag_index & 31);
             else
               g_game_sound_deterministic_globals->deterministic_permutation_flags[flag_index >> 5] &= ~(1 << (flag_index & 31));
@@ -210,38 +210,38 @@ void game_sound_deterministic_pick_permutation(
         }
         else
         {
-          permutation->permutation_index = (signed char)random_range(tls_random_seed(), 0, (short)permutation_count);
+          out_deterministic_permutation->permutation_index = (signed char)random_range(tls_random_seed(), 0, (short)permutation_count);
         }
-        permutation->pitch_range_index = 0;
+        out_deterministic_permutation->pitch_range_index = 0;
       }
     }
   }
   if (!picked)
   {
-    permutation->pitch_range_index = -1;
-    permutation->permutation_index = -1;
+    out_deterministic_permutation->pitch_range_index = -1;
+    out_deterministic_permutation->permutation_index = -1;
   }
 }
 
 // 0x23dff8
 float game_sound_deterministic_get_permutation_playing_time(
-    long sound_index, const s_game_sound_deterministic_permutation *permutation)
+    long sound_definition_index, const s_game_sound_deterministic_permutation *deterministic_permutation)
 {
   float playing_time;
   float inner = 0.0f;
   do
   {
-    if (sound_index != -1)
+    if (sound_definition_index != -1)
     {
-      const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_index);
-      if (game_sound_deterministic_permutation_valid(sound_index, permutation))
+      const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_definition_index);
+      if (game_sound_deterministic_permutation_valid(sound_definition_index, deterministic_permutation))
       {
         const sound_class_definition *sound_class = sound_class_get(definition->class_index);
         if ((bool)((sound_class->internal_flags >> 7) & 1))
           inner = sound_definition_get_permutation_play_time_for_language(
-              sound_index, permutation->pitch_range_index, permutation->permutation_index, tls_game_globals()->options.language);
+              sound_definition_index, deterministic_permutation->pitch_range_index, deterministic_permutation->permutation_index, tls_game_globals()->options.language);
         else
-          inner = sound_definition_get_permutation_play_time(sound_index, permutation->pitch_range_index, permutation->permutation_index);
+          inner = sound_definition_get_permutation_play_time(sound_definition_index, deterministic_permutation->pitch_range_index, deterministic_permutation->permutation_index);
       }
       else
       {
@@ -255,12 +255,12 @@ float game_sound_deterministic_get_permutation_playing_time(
 }
 
 // 0x23e0f0
-bool game_sound_deterministic_permutation_valid(long sound_index, const s_game_sound_deterministic_permutation *permutation)
+bool game_sound_deterministic_permutation_valid(long sound_definition_index, const s_game_sound_deterministic_permutation *permutation)
 {
   bool valid = false;
-  if (sound_index != -1)
+  if (sound_definition_index != -1)
   {
-    const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_index);
+    const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_definition_index);
     long pitch_range_index = permutation->pitch_range_index;
     if (pitch_range_index >= 0 && pitch_range_index < definition->pitch_range_count)
     {

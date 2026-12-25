@@ -44,19 +44,19 @@ struct s_soft_ceiling_contact
     s_contact_point contact_points[256];
 };
 
-extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *results, unsigned long *__restrict hit_mask,
-    long flags, bool flag_a, float threshold, const real_point3d *origin, const real_point3d *point, bool flag_b, float max_distance);
-extern "C" bool soft_ceiling_contact_normal_calculate(const s_soft_ceiling_contact *contact, const real_point3d *point,
-    c_static_stack<long, 3> *contact_indices, real_vector3d *normal, float *height, float *__restrict magnitude_squared, bool try_invert);
+extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *soft_ceiling_contact, unsigned long *__restrict ceiling_penetrated,
+    long ultimate_parent_object_type, bool ultimate_parent_is_huge_vehicle, float ultimate_parent_bounding_sphere_radius, const real_point3d *origin, const real_point3d *center, bool biped_on_ground, float ceiling_search_radius);
+extern "C" bool soft_ceiling_contact_normal_calculate(const s_soft_ceiling_contact *soft_ceiling_contact, const real_point3d *position,
+    c_static_stack<long, 3> *result_point_indices, real_vector3d *input_normal, float *height, float *__restrict clipping_velocity_remainder_squared, bool reverse_direction);
 
 extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
     float tolerance, float *distance);
-extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *point, float height, float radius);
-extern "C" void scenario_soft_ceilings_get_features(collision_feature_list *list, const real_point3d *point, float radius, float height,
-    float feature_radius);
+extern "C" bool scenario_soft_ceilings_pin_camera_position(real_point3d *position, float camera_radius, float k_ceiling_search_radius);
+extern "C" void scenario_soft_ceilings_get_features(collision_feature_list *features, const real_point3d *position, float radius, float height,
+    float width);
 
 // The allocator of the per-thread soft ceiling state (restricted region 3), defined in scenario_soft_ceilings.cpp.
-void __tls_set_g_scenario_soft_ceilings_allocator(void *allocation);
+void __tls_set_g_scenario_soft_ceilings_allocator(void *new_address);
 template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

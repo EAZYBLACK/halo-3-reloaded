@@ -265,7 +265,7 @@ void async_work_function(void)
 }
 
 // @address 0x1aee50 ?async_task_change_priority@@YA_NJW4e_async_priority@@@Z
-bool async_task_change_priority(long task_id, e_async_priority priority)
+bool async_task_change_priority(long task_id, e_async_priority new_priority)
 {
     s_async_globals *pool = &async_globals;
     bool result = false;
@@ -275,7 +275,7 @@ bool async_task_change_priority(long task_id, e_async_priority priority)
         s_async_queue_element *async_queue_element = &pool->elements[task_index];
         if (async_queue_element->id == task_id) {
             async_work_list_remove(async_queue_element);
-            async_queue_element->priority = priority;
+            async_queue_element->priority = new_priority;
             work_list_add_internal_assumes_locked_does_not_set_id_does_not_resume(async_queue_element);
             result = true;
         }

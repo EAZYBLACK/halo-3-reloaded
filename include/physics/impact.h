@@ -10,7 +10,7 @@ class c_impact {                                 /* 180 bytes */
 public:
     enum e_type { _type_friction,_type_contact,_type_constraint,_type_water };
     struct s_contact_description;
-    bool includes_point(const s_contact_description *contact_description, bool test_space);
+    bool includes_point(const s_contact_description *contact_description, bool spatial_check);
     unsigned short identifier;
     unsigned char m_flags;
     signed char m_score_sorted_order;
@@ -76,15 +76,15 @@ public:
     __forceinline c_global_material_type get_global_material_index_b() const { return m_global_material_index_b; }
     __forceinline const real_point3d *get_world_space_position() const { return &m_world_space_position; }
     __forceinline bool is_between_pair_of_dynamic_rigid_bodies() const { return get_object_index_b() != -1; }
-    void queue_collision(float score);
-    void update_state(long impact_index, long rigid_body_a, long rigid_body_b);
-    void update_effects(long impact_index, long rigid_body_a, long rigid_body_b);
-    void remove_reference(long impact_index, bool deleting);
-    void update(long impact_index);
+    void queue_collision(float scale);
+    void update_state(long impact_datum_index, long rigid_body_index_a, long rigid_body_index_b);
+    void update_effects(long impact_datum_index, long rigid_body_index_a, long rigid_body_index_b);
+    void remove_reference(long impact_datum_index, bool lifecycle_event);
+    void update(long impact_datum_index);
     void update_vehicle_impact_sound_only(long impact_datum_index);
-    void update_vehicle_impact(long impact_index, const s_contact_description *contact_description,
-        const real_vector3d *effect_direction, float volume, bool vehicle);
-    void update_looping_sound(struct s_sound_location *location, float *volume);
+    void update_vehicle_impact(long impact_datum_index, const s_contact_description *contact_description,
+        const real_vector3d *effect_direction, float grinding_magnitude, bool breaking);
+    void update_looping_sound(struct s_sound_location *sound_source, float *scale);
     __forceinline e_type get_type() const { return type; }
     __forceinline long get_reference_count() const { return m_reference_count; }
     __forceinline void disconnect_from_physics()
@@ -98,19 +98,19 @@ public:
         const real_point3d *position, const real_vector3d *normal, long vehicle_friction_point_index,
         const s_physics_model_constraint_reference *constraint_reference);
     static float calculate_score(const real_point3d *point, e_states state);
-    __forceinline void add_reference(long impact_index)
+    __forceinline void add_reference(long impact_datum_index)
     {
         m_reference_count++;
     }
 private:
     static inline float get_impact_state_score_scale(e_states state);
     void calculate_rigid_body_indexes(long, long *, long *);
-    bool currently_playing_looping_sound(long impact_index, long looping_sound_index);
-    void halt_managed_effects(bool, bool stop_looping_sounds);
-    void update_rigid_body_space_positions(const real_point3d *world_space_position, long node_index_a, long node_index_b);
+    bool currently_playing_looping_sound(long impact_datum_index, long looping_sound_definition_index);
+    void halt_managed_effects(bool, bool halt_sound_effects);
+    void update_rigid_body_space_positions(const real_point3d *world_space_position, long rigid_body_index_a, long rigid_body_index_b);
     void calculate_impact_matrix(long object_index, real_matrix3x3 *matrix);
 public:
-    static bool passes_the_character_test(long first, long second, const real_point3d *point, const real_vector3d *normal);
+    static bool passes_the_character_test(long object_index_a, long object_index_b, const real_point3d *position, const real_vector3d *normal);
     static void calculate_water_surface_vector(real_point3d *point, real_vector3d *vector);
     void calculate_effect_parameters(long, long, long, real_point3d *, real_vector3d *, real_vector3d *, real_vector3d *, float *, float *, bool);
 };

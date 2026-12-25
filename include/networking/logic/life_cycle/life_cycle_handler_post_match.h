@@ -8,7 +8,7 @@
 class c_network_session_membership;
 class c_life_cycle_state_handler_post_match;
 
-extern "C" long get_leader_player_index_from_session_membership(const c_network_session_membership *membership, long peer_index);
+extern "C" long get_leader_player_index_from_session_membership(const c_network_session_membership *session_membership, long leader_peer_index);
 extern "C" bool life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start(c_life_cycle_state_handler_post_match *handler);
 
 struct s_replicated_life_cycle_progress_post_match;
@@ -22,7 +22,7 @@ public:
     virtual void exit(c_life_cycle_state_handler *previous_handler);
     virtual void enter(c_life_cycle_state_handler *previous, long entry_data_size, void *entry_data);
     virtual void update();
-    void get_progress(s_life_cycle_matchmaking_progress *progress);
+    void get_progress(s_life_cycle_matchmaking_progress *progress_out);
     __forceinline unsigned short get_flags() const { return m_flags; }
 private:
     void update_squad_host();

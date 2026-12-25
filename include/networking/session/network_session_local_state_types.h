@@ -27,7 +27,7 @@ struct s_local_state_data_peer_joining                 // state 2
     long observer_channel_index;                            // March: observer_channel_secure_connection_established(owner, this)
     s_transport_secure_address join_remote_address;                // (March: change_local_state_peer_joining's parameter names)
     transport_address join_usable_address;                  // March assert
-    bool use_join_nonce;                                    // peer-connect (join_nonce) instead of a join request
+    bool connect_not_join;                                    // peer-connect (join_nonce) instead of a join request
     unsigned __int64 join_nonce;                            // March assert
     s_network_session_join_request join_request;            // March assert ".join_request.join_nonce"
     unsigned long join_initiated_timestamp;                     // network_time_get() in change_local_state_peer_joining

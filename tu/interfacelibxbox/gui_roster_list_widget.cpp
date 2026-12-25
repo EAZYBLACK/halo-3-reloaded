@@ -24,7 +24,7 @@
 // @address 0x4a1760 ?update_render_state@c_gui_widget@@UAAXK@Z
 // @address 0x49b570 ?tint_widget_to_change_color@@YAXPAVc_gui_widget@@J_N@Z
 
-c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_party, bool is_team_game)
+c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_party, bool remote_team_game)
 {
     m_game_roster_is_local_party_internal = game_roster_is_local_party;
     m_is_team_game_internal = false;

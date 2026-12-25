@@ -202,7 +202,7 @@ template const wchar_t *c_static_wchar_string<256>::print(const wchar_t *format,
 // match: 0x1445a8: /Ot keeps r30 color, split clrlwi/cmplwi-cr6+lhzx/extsh and duplicated epilogues; /O1 recolors r28, fuses, tail-merges.
 #pragma optimize("t", on)
 // @address 0x1445a8 ?game_engine_hud_get_state_message@@YA_NJPA_WJ_N@Z
-bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long buffer_size, bool flag)
+bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long buffer_length, bool for_hud_rendering)
 {
     bool result = false;
     long engine_index = tls_game_engine_globals()->game_engine_index;
@@ -222,7 +222,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                 game_engine_get_universal_string(231, &state_message);
                 usnzprintf(buffer, 256, state_message.m_string);
                 result = true;
-            } else if (state == 1 && (unsigned char)flag == 0) {
+            } else if (state == 1 && (unsigned char)for_hud_rendering == 0) {
                 if (game_engine_display_current_variant() != 0) {
                     {
                         game_options *options = &tls_game_globals()->options;
@@ -275,7 +275,7 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                                 message_string_id = entry->with_teams_value;
                             else
                                 message_string_id = entry->without_teams_value;
-                            if ((unsigned char)flag != 0 &&
+                            if ((unsigned char)for_hud_rendering != 0 &&
                                 (g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 26 ||
                                     g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 5 ||
                                     g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 27 ||

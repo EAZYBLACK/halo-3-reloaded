@@ -29,12 +29,12 @@ public:
         memset(m_simulation_clients, 0, sizeof(m_simulation_clients));
         m_established = false;
     }
-    __forceinline void initialize(bool authority, void *closure_data, void (*closure_callback)(void *),
+    __forceinline void initialize(bool simulation_is_authority, void *simulation_context, void (*closure_callback)(void *),
         long client_count, const unsigned long *client_flags, c_network_channel_client *const *clients)
     {
         m_initialized = true;
-        m_simulation_is_authority = authority;
-        m_simulation_context = closure_data;
+        m_simulation_is_authority = simulation_is_authority;
+        m_simulation_context = simulation_context;
         m_simulation_closure_callback = closure_callback;
         m_simulation_client_count = client_count;
         for (long client_index = 0; client_index < client_count; ++client_index)
@@ -87,7 +87,7 @@ public:
     virtual bool has_data_to_transmit(bool *urgent) const;
     virtual long space_required_bits(long maximum_bits, long available_bits);
     virtual bool write_to_packet(long, c_bitstream *bitstream, long, long);
-    virtual e_network_read_result read_from_packet(long *sequence_number, c_bitstream *packet);
+    virtual e_network_read_result read_from_packet(long *packet_sequence_number, c_bitstream *packet);
     virtual void notify_packet_acknowledged(long sequence_number);
     virtual void notify_packet_retired(long sequence_number, bool delivered);
     bool m_write_simulation_data_available, m_read_simulation_data_expected;
@@ -101,12 +101,12 @@ public:
     virtual const char *get_client_name() const;
     virtual long space_required_bits(long maximum_bits, long available_bits);
     virtual void notify_packet_acknowledged(long sequence_number);
-    virtual bool connection_lost(e_network_channel_closure_reason *reason) const;
-    virtual bool has_data_to_transmit(bool *urgent) const;
+    virtual bool connection_lost(e_network_channel_closure_reason *channel_closure_reason) const;
+    virtual bool has_data_to_transmit(bool *data_requires_acknowledgement) const;
     virtual bool write_to_packet(long packet_sequence_number, c_bitstream *packet, long reserved_space_bits, long must_leave_space_bits);
     virtual e_network_read_result read_from_packet(long *packet_sequence_number, c_bitstream *packet);
-    virtual void notify_packet_retired(long identifier, bool acknowledged);
-    void send_message(e_network_message_type message_type, long message_size, const void *message);
+    virtual void notify_packet_retired(long outgoing_packet_sequence_number, bool delivered);
+    void send_message(e_network_message_type message_type, long raw_message_size, const void *raw_message_payload);
     long get_space_available() const { return (512 - m_outgoing_window.current_size()) * 32; }
     struct s_outgoing_fragment_record
     {
@@ -129,7 +129,7 @@ public:
     void reset_for_channel_connection();
     bool retrieve_message(e_network_message_type *message_type, long *raw_message_size, long raw_message_buffer_size, void *raw_message_buffer);
 private:
-    bool handle_fragment(long fragment_sequence_number, bool last_fragment, long fragment_size_bits, long fragment_size_bytes, const void *fragment_data);
+    bool handle_fragment(long fragment_sequence_number, bool fragment_completes_message, long fragment_size_bits, long fragment_size_bytes, const void *fragment_payload);
 public:
     __forceinline const s_outgoing_fragment_record *get_first_outgoing_fragment() const
     {
@@ -198,11 +198,11 @@ public:
         unsigned long client_flags;
         c_network_channel_client *client;
     };
-    e_network_channel_state get_state() const { return m_state; }
+    e_network_channel_state get_state() const { return m_channel_state; }
     __forceinline bool closed() const { return get_state() <= _network_channel_state_closed; }
     bool connected() const { return get_state() == _network_channel_state_connected; }
     __forceinline bool network_channel_established() const { return get_state() >= _network_channel_state_established; }
-    bool allocated() const { return m_state != _network_channel_state_none; }
+    bool allocated() const { return m_channel_state != _network_channel_state_none; }
     bool simulation_attached() const { return m_simulation_interface != 0; }
     bool simulation_is_authority() const { return m_simulation_interface && m_simulation_interface->m_simulation_is_authority; }
     c_network_channel_simulation_interface *const *simulation_interface_storage() const { return &m_simulation_interface; }
@@ -211,19 +211,19 @@ public:
         if (!closed())
             m_destination_unreachable = true;
     }
-    void set_connection_packet_timeout(long timeout) { m_connection.m_current_timeout_msec = timeout; }
+    void set_connection_packet_timeout(long timeout_msec) { m_connection.m_current_timeout_msec = timeout_msec; }
     e_network_channel_closure_reason closure_reason() const
     {
         e_network_channel_closure_reason reason = _network_channel_closure_reason_none;
         if (closed())
-            reason = m_closure_reason;
+            reason = m_channel_closure_reason;
         return reason;
     }
-    unsigned long last_activity_time(e_network_channel_activity activity) const
+    unsigned long last_activity_time(e_network_channel_activity activity_type) const
     {
         unsigned long time = 0;
         if (!closed())
-            time = m_activity_times[activity];
+            time = m_activity_timers[activity_type];
         return time;
     }
     long get_connection_safe_sequence_range() const
@@ -249,21 +249,21 @@ public:
     }
     long get_message_space_maximum_size_bytes() const { return 0x4000; }
     bool idle();
-    unsigned long get_identifier() const { return m_identifier; }
-    unsigned long get_remote_identifier() const { return m_remote_identifier; }
-    void allocate(unsigned long flags, const char *name, c_network_link *link, c_network_observer *observer,
-        c_network_message_gateway *gateway, c_network_message_handler *handler, c_network_message_type_collection *types,
+    unsigned long get_identifier() const { return m_channel_identifier; }
+    unsigned long get_remote_identifier() const { return m_remote_channel_identifier; }
+    void allocate(unsigned long flags, const char *remote_address_string, c_network_link *link, c_network_observer *observer,
+        c_network_message_gateway *gateway, c_network_message_handler *message_handler, c_network_message_type_collection *message_types,
         const s_channel_configuration *configuration);
-    void open(const transport_address *remote_address, bool should_connect, unsigned long channel_identifier);
+    void open(const transport_address *remote_address, bool initiate_connection, unsigned long channel_identifier);
     void establish(unsigned long remote_channel_identifier);
     void close(e_network_channel_closure_reason closure_reason);
     void deallocate();
-    void update_activity(e_network_channel_activity activity);
+    void update_activity(e_network_channel_activity activity_type);
     bool established() const;
-    bool receive_packet(c_bitstream *packet, long size_on_wire, bool consistency_check);
+    bool receive_packet(c_bitstream *packet, long packet_size_on_wire, bool consistency_check_only);
 private:
-    void send_packet(c_bitstream *packet, bool sequenced, bool force_fill, long voice_bytes, void *voice_data, long *size_on_wire,
-        long *game_bytes, long *voice_bytes_sent);
+    void send_packet(c_bitstream *packet, bool sequenced_packet, bool force_fill_packet, long voice_data_size, void *voice_data, long *out_bytes_on_wire,
+        long *out_bytes_game_data, long *out_bytes_voice_data);
     void complete_establishment();
     void update_packet_delivery();
     void check_to_send_connect_packet();
@@ -276,9 +276,9 @@ private:
         info->client = client;
         ++m_client_count;
     }
-    __forceinline void iterator_begin(s_client_iterator *iterator, unsigned long flags) const
+    __forceinline void iterator_begin(s_client_iterator *iterator, unsigned long client_flags) const
     {
-        iterator->required_client_flags = flags;
+        iterator->required_client_flags = client_flags;
         iterator->client_designator = -1;
         iterator->client_index = -1;
         iterator->client_flags = 0;
@@ -297,27 +297,27 @@ public:
     long m_client_count;
     s_network_channel_client_info m_clients[3];
     c_network_channel_simulation_interface *m_simulation_interface;
-    unsigned long m_connect_flags;
-    unsigned long m_identifier;
-    unsigned long m_remote_identifier;
-    e_network_channel_state m_state;
-    e_network_channel_closure_reason m_closure_reason;
-    transport_address m_closed_remote_address;
+    unsigned long m_channel_flags;
+    unsigned long m_channel_identifier;
+    unsigned long m_remote_channel_identifier;
+    e_network_channel_state m_channel_state;
+    e_network_channel_closure_reason m_channel_closure_reason;
+    transport_address m_channel_closure_address;
     transport_address m_remote_address;
     bool m_send_connect_packets;
     unsigned long m_first_connect_packet_timestamp;
-    unsigned long m_next_connect_packet_time;
-    long m_connect_packet_count;
-    unsigned long m_established_time;
-    unsigned long m_connected_time;
-    unsigned long m_activity_times[6];
+    unsigned long m_next_connect_packet_timestamp;
+    long m_sent_connect_packet_count;
+    unsigned long m_established_timestamp;
+    unsigned long m_connected_timestamp;
+    unsigned long m_activity_timers[6];
     bool m_destination_unreachable;
     char m_alignment_a6d[3];
 };
 
 typedef char network_channel_size[(sizeof(void *) != 4 || sizeof(c_network_channel) == 0xa70) ? 1 : -1];
 typedef char network_channel_queue_offset[(sizeof(void *) != 4 || offsetof(c_network_channel, m_message_queue) == 0x974) ? 1 : -1];
-typedef char network_channel_state_offset[(sizeof(void *) != 4 || offsetof(c_network_channel, m_state) == 0xa0c) ? 1 : -1];
-typedef char network_channel_activity_offset[(sizeof(void *) != 4 || offsetof(c_network_channel, m_activity_times) == 0xa54) ? 1 : -1];
+typedef char network_channel_state_offset[(sizeof(void *) != 4 || offsetof(c_network_channel, m_channel_state) == 0xa0c) ? 1 : -1];
+typedef char network_channel_activity_offset[(sizeof(void *) != 4 || offsetof(c_network_channel, m_activity_timers) == 0xa54) ? 1 : -1];
 
 #endif

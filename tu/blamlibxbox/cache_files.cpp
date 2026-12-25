@@ -130,14 +130,14 @@ const char *c_static_string<k_maximum_count>::print(const char *format, ...)
     return m_string;
 }
 template const char *c_static_string<256>::print(const char *format, ...);
-void *tag_try_and_get_unsafe(unsigned long group_tag, long tag_index)
+void *tag_try_and_get_unsafe(unsigned long expected_group_tag, long tag_index)
 {
     const cache_file_tag_instance *instance = tag_instance_try_and_get(tag_index);
     void *result = 0;
     if (instance)
     {
         const s_cache_file_tag_group *group = tag_instance_get_group(instance);
-        if (group->group_tags[0] == group_tag || group->group_tags[1] == group_tag || group->group_tags[2] == group_tag)
+        if (group->group_tags[0] == expected_group_tag || group->group_tags[1] == expected_group_tag || group->group_tags[2] == expected_group_tag)
             result = instance->definition;
     }
     return result;
@@ -291,15 +291,15 @@ extern "C" inline s_cache_file_security_globals *cache_file_get_security_globals
     return 0;
 }
 // @address 0x1b1880 cache_file_get_content_signature
-extern "C" unsigned char cache_file_get_content_signature(unsigned long *digest_size, const void **digest_data)
+extern "C" unsigned char cache_file_get_content_signature(unsigned long *out_signature_size, const void **out_signature)
 {
     s_cache_file_security_globals *security_globals = cache_file_get_security_globals();
     bool has_map_digest = false;
     if (security_globals && security_globals->hashes_valid)
     {
         has_map_digest = true;
-        *digest_size = sizeof(security_globals->hashes);
-        *digest_data = security_globals->hashes;
+        *out_signature_size = sizeof(security_globals->hashes);
+        *out_signature = security_globals->hashes;
     }
     return has_map_digest;
 }
@@ -401,25 +401,25 @@ static __forceinline bool cache_files_paths_equal(const char *a, const char *b)
     return strncmp(first.m_string, second.m_string, 256) == 0;
 }
 // @address 0x1b1ca0 ?cache_file_map_progress_helper@@YAMW4e_scenario_type@@PBDW4e_cache_file_progress_type@@@Z
-float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_cache_file_progress_type progress_type)
+float cache_file_map_progress_helper(e_scenario_type scenario_type, const char *map_name, e_cache_file_progress_type progress_type)
 {
     float map_weight = 100.0f;
     float completed = 0.0f;
     float total = 0.0f;
-    long status = cache_files_get_file_status(path);
-    float map_progress = cache_files_individual_map_progress(path);
+    long status = cache_files_get_file_status(map_name);
+    float map_progress = cache_files_individual_map_progress(map_name);
     float menu_progress = cache_files_individual_map_progress("levels\\ui\\mainmenu\\mainmenu");
     float multiplayer_progress = cache_files_individual_map_progress("levels\\shared\\shared\\shared");
     float campaign_progress = cache_files_individual_map_progress("levels\\shared\\shared\\campaign");
-    bool introduction = cache_files_paths_equal(path, "levels\\solo\\005_intro\\005_intro");
+    bool introduction = cache_files_paths_equal(map_name, "levels\\solo\\005_intro\\005_intro");
     if (introduction)
     {
-        type = _scenario_type_multiplayer;
+        scenario_type = _scenario_type_multiplayer;
         map_weight = 100.0f;
     }
-    else if (type == _scenario_type_campaign)
+    else if (scenario_type == _scenario_type_campaign)
         map_weight = 280.0f;
-    else if (type == _scenario_type_multiplayer)
+    else if (scenario_type == _scenario_type_multiplayer)
         map_weight = 100.0f;
     long menu_status = cache_files_get_file_status("levels\\ui\\mainmenu\\mainmenu");
     long multiplayer_status = cache_files_get_file_status("levels\\shared\\shared\\shared");
@@ -429,7 +429,7 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
     if (campaign_status == 4) campaign_progress = 1.0f;
     if (introduction) campaign_progress = 1.0f;
     total = 0.0f;
-    switch (type)
+    switch (scenario_type)
     {
     case _scenario_type_campaign:
         total = global_invalid_dead_point.z;
@@ -474,11 +474,11 @@ float cache_file_map_progress_helper(e_scenario_type type, const char *path, e_c
 class c_tag_resource_page_table;
 // @address 0x8c3f07 g_cache_files_globals
 // @address 0x2009a0 main_load_map_loading_progress
-extern "C" float main_load_map_loading_progress(int scenario_type, short map_index, const char *path)
+extern "C" float main_load_map_loading_progress(int scenario_type, short campaign_insertion_point_index, const char *map_name)
 {
-    float map_progress = cache_file_map_progress_helper((e_scenario_type)scenario_type, path, _cache_file_progress_completed);
+    float map_progress = cache_file_map_progress_helper((e_scenario_type)scenario_type, map_name, _cache_file_progress_completed);
     float result = 0.0f;
-    long status = main_load_map_status_with_insertion_point(-1, path);
+    long status = main_load_map_status_with_insertion_point(-1, map_name);
     if ((unsigned long)status >= 2)
     {
         if ((unsigned long)status >= 4)
@@ -491,10 +491,10 @@ extern "C" float main_load_map_loading_progress(int scenario_type, short map_ind
             if (manager != 0 && manager->m_cache_file_resource_gestalt_index != -1)
             {
                 c_static_string<256> name;
-                canonicalize_map_path(path, &name);
+                canonicalize_map_path(map_name, &name);
                 if (!manager->m_dirty_prefetch_map_state && strncmp(manager->m_prefetching_state.active_prefetch.map_name.m_string, name.m_string, 256) == 0)
                 {
-                    if (map_index == -1 || manager->m_prefetching_state.active_prefetch.insertion_point_index == map_index)
+                    if (campaign_insertion_point_index == -1 || manager->m_prefetching_state.active_prefetch.insertion_point_index == campaign_insertion_point_index)
                         result = tag_resource_page_table_prefetch_paging_progress(&manager->m_threaded_tag_resource_cache.m_cache_page_table);
                 }
             }
@@ -507,20 +507,20 @@ extern "C" float main_load_map_loading_progress(int scenario_type, short map_ind
 }
 
 // @address 0x206440 cache_file_builder_security_clean_header
-extern "C" void cache_file_builder_security_clean_header(s_cache_file_header *header)
+extern "C" void cache_file_builder_security_clean_header(s_cache_file_header *out_header)
 {
-    header->content_hash_mask = 0;
-    header->signature_marker = 0;
-    memset(&header->digest, 0, sizeof(header->digest));
-    memset(header->signature, 0, sizeof(header->signature));
-    memset(header->source_path, 0, sizeof(header->source_path));
-    memset(&header->slot_modification_date, 0, sizeof(header->slot_modification_date));
-    memset(header->creation_date, 0, sizeof(header->creation_date));
-    memset(header->shared_creation_date, 0, sizeof(header->shared_creation_date));
-    header->trailing_fields[0] = 0;
-    header->trailing_fields[1] = 0;
-    header->trailing_fields[2] = 0;
-    header->trailing_fields[3] = 0;
+    out_header->content_hash_mask = 0;
+    out_header->signature_marker = 0;
+    memset(&out_header->digest, 0, sizeof(out_header->digest));
+    memset(out_header->signature, 0, sizeof(out_header->signature));
+    memset(out_header->source_path, 0, sizeof(out_header->source_path));
+    memset(&out_header->slot_modification_date, 0, sizeof(out_header->slot_modification_date));
+    memset(out_header->creation_date, 0, sizeof(out_header->creation_date));
+    memset(out_header->shared_creation_date, 0, sizeof(out_header->shared_creation_date));
+    out_header->trailing_fields[0] = 0;
+    out_header->trailing_fields[1] = 0;
+    out_header->trailing_fields[2] = 0;
+    out_header->trailing_fields[3] = 0;
 }
 // @address 0x1b1020 cache_files_verify_header_rsa_signature
 extern "C" unsigned char cache_files_verify_header_rsa_signature(const s_cache_file_header *header)
@@ -553,17 +553,17 @@ static __forceinline void cache_files_async_yield_until_done(c_synchronized_long
 }
 
 // @address 0x1b1c10 ?cache_file_blocking_read@@YA_NJJJPAX@Z
-bool cache_file_blocking_read(long file, long offset, long size, void *destination)
+bool cache_file_blocking_read(long section, long offset, long size, void *buffer)
 {
     c_synchronized_long done(0);
     c_synchronized_long size_read(0);
     bool success = false;
 #if !defined(_XBOX) || defined(__clang__)
     // A missing section or rejected submission has no worker to signal done.
-    if (cache_file_read_ex(file, offset, size, destination, &size_read, &done, 2, 9) == -1)
+    if (cache_file_read_ex(section, offset, size, buffer, &size_read, &done, 2, 9) == -1)
         return false;
 #else
-    cache_file_read_ex(file, offset, size, destination, &size_read, &done, 2, 9);
+    cache_file_read_ex(section, offset, size, buffer, &size_read, &done, 2, 9);
 #endif
     cache_files_async_yield_until_done(&done, false, true, 1, 0);
     if (size_read.peek() == size)
@@ -722,11 +722,11 @@ static __forceinline bool loading_basic_progress_enabled()
 {
     return loading_globals.visible;
 }
-static __forceinline void loading_basic_progress_phase_begin(long stage, unsigned int units)
+static __forceinline void loading_basic_progress_phase_begin(long phase, unsigned int bytes_remaining)
 {
     if (loading_basic_progress_enabled()) {
-        loading_globals.stage = stage;
-        loading_basic_progress_update_size(units);
+        loading_globals.stage = phase;
+        loading_basic_progress_update_size(bytes_remaining);
     }
 }
 static __forceinline void loading_basic_progress_phase_end()
@@ -736,29 +736,29 @@ static __forceinline void loading_basic_progress_phase_end()
         loading_globals.stage = -1;
     }
 }
-static __forceinline bool cache_file_header_verify_and_version(const s_cache_file_header *header, const char *path, bool fail_fatally)
+static __forceinline bool cache_file_header_verify_and_version(const s_cache_file_header *header, const char *name, bool fatal)
 {
     bool valid = false;
 #if !defined(_XBOX) || defined(__clang__)
     if (port_config_modded_maps())
     {
-        if (!cache_file_header_verify(header, path, fail_fatally))
+        if (!cache_file_header_verify(header, name, fatal))
             return false;
         if (!header->tracked || !shell_build_string_is_compatible(header->build))
         {
-            cache_file_mod_log(path, "untracked or incompatible cache build");
+            cache_file_mod_log(name, "untracked or incompatible cache build");
             return false;
         }
         const unsigned int table = address_from_pointer((s_cache_file_tags_header *)header->tags_header);
         if (!cache_file_mod_table_in_range(*header, table))
         {
-            cache_file_mod_log(path, "tag table outside the allocated section");
+            cache_file_mod_log(name, "tag table outside the allocated section");
             return false;
         }
         return true;
     }
 #endif
-    if (cache_file_header_verify(header, path, fail_fatally)
+    if (cache_file_header_verify(header, name, fatal)
         && header->tracked
         && shell_build_string_is_compatible(header->build) != 0)
         valid = true;

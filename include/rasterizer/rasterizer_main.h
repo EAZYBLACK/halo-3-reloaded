@@ -10,7 +10,7 @@ struct XVIDEO_MODE;
 
 // Holds g_rasterizer_game_states ("rasterizer game states") in restricted region 3; its allocate and deallocate
 // and its region setter live in tu/graphicslibxbox/render_objects.cpp.
-void __tls_set_g_rasterizer_game_states_allocator(void *value);
+void __tls_set_g_rasterizer_game_states_allocator(void *new_address);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_game_states_allocator> g_rasterizer_game_states_allocator;
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
@@ -20,7 +20,7 @@ extern "C" bool g_rasterizer_video_mode_needs_init;
 extern "C" XVIDEO_MODE g_rasterizer_video_mode;
 
 XVIDEO_MODE *rasterizer_get_is_widescreen(void);
-void rasterizer_setup_targets_static_lighting_alpha_blend(bool use_second_target, bool hdr_alpha_blend);
+void rasterizer_setup_targets_static_lighting_alpha_blend(bool render_to_HDR_target, bool hdr_alpha_blend);
 
 struct rasterizer_main_line_vertex {
     unsigned long position;
@@ -35,8 +35,8 @@ struct s_rasterizer_main_noise_vertex;
 #include "gpu_particle/target_table_types.h"
 
 extern "C" float rasterizer_get_aspect_ratio(void);
-extern "C" void interface_get_current_display_settings(rectangle2d *display_bounds, rectangle2d *title_safe_bounds,
-    rectangle2d *render_bounds, rectangle2d *render_title_safe_bounds);
+extern "C" void interface_get_current_display_settings(rectangle2d *out_render_bounds, rectangle2d *out_render_title_safe_bounds,
+    rectangle2d *out_display_bounds, rectangle2d *out_display_title_safe_bounds);
 extern "C" void rasterizer_main_compute_surface_overlaps(void);
 extern "C" void rasterizer_main_decompress_texture(unsigned char *output, const rasterizer_main_texture_definition *definition);
 extern "C" void rasterizer_main_build_glyph_vertices(void *context, rasterizer_main_line_vertex *vertices);

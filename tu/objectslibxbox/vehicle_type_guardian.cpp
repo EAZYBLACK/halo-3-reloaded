@@ -95,8 +95,8 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
         left = true;
     else
         left = false;
-    float forward_speed = forward ? definition->maximum_forward_speed : definition->maximum_reverse_speed;
-    float lateral_speed = left ? definition->maximum_left_slide : definition->maximum_right_slide;
+    float forward_speed = forward ? definition->speed.maximum_forward_speed : definition->speed.maximum_reverse_speed;
+    float lateral_speed = left ? definition->slide.maximum_forward_speed : definition->slide.maximum_reverse_speed;
     float speed = (forward_speed * forward_weight + lateral_speed * lateral_weight) * boost;
     real_vector3d desired_velocity, acceleration;
     scale_vector3d(&throttle, speed, &desired_velocity);
@@ -109,8 +109,8 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
     forward_weight = (float)fabs(forward_fraction);
     lateral_fraction = (1.0f - forward_weight) * (angle > 0.0f ? 1.0f : -1.0f);
     lateral_weight = (float)fabs(lateral_fraction);
-    float forward_acceleration = accelerating ? definition->speed_acceleration : definition->speed_deceleration;
-    float lateral_acceleration = accelerating ? definition->slide_acceleration : definition->slide_deceleration;
+    float forward_acceleration = accelerating ? definition->speed.acceleration : definition->speed.deceleration;
+    float lateral_acceleration = accelerating ? definition->slide.acceleration : definition->slide.deceleration;
     float maximum_acceleration = (forward_acceleration * forward_weight + lateral_acceleration * lateral_weight) * boost;
     float magnitude_squared = magnitude_squared3d(&acceleration);
     if (magnitude_squared > maximum_acceleration * maximum_acceleration)

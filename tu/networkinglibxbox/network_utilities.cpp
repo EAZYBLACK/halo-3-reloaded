@@ -61,7 +61,7 @@ extern "C" bool network_is_random_player_name(const wchar_t *name)
   return found;
 }
 
-extern "C" bool network_get_random_player_name(wchar_t *name, long size)
+extern "C" bool network_get_random_player_name(wchar_t *name, long name_length)
 {
   bool result = false;
   s_game_globals *game = (s_game_globals *)global_game_globals;
@@ -110,15 +110,15 @@ static __forceinline real_rgb_color network_utilities_player_color(long index)
 }
 
 extern "C" void network_get_player_colors(
-    // match: 0x3b3840: without __restrict on colors the color_indices[1]/[2] lbz+extsb loads sink below the colors[0]/[1] stores
-    e_game_team team_index, bool unused, const c_enum<e_player_color_index, char, -1, 32> *color_indices, real_rgb_color *__restrict colors)
+    // match: 0x3b3840: without __restrict on colors the change_color_index[1]/[2] lbz+extsb loads sink below the colors[0]/[1] stores
+    e_game_team team_index, bool observer, const c_enum<e_player_color_index, char, -1, 32> *change_color_index, real_rgb_color *__restrict change_colors)
 {
-  colors[0] = network_utilities_player_color(color_indices[0]);
-  colors[1] = network_utilities_player_color(color_indices[1]);
-  colors[2] = network_utilities_player_color(color_indices[2]);
-  colors[3] = network_utilities_player_color(0);
+  change_colors[0] = network_utilities_player_color(change_color_index[0]);
+  change_colors[1] = network_utilities_player_color(change_color_index[1]);
+  change_colors[2] = network_utilities_player_color(change_color_index[2]);
+  change_colors[3] = network_utilities_player_color(0);
   if (team_index != _game_team_none) {
-    colors[0] = network_get_team_color(team_index);
-    colors[1] = network_get_team_color(team_index);
+    change_colors[0] = network_get_team_color(team_index);
+    change_colors[1] = network_get_team_color(team_index);
   }
 }

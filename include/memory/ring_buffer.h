@@ -8,7 +8,7 @@
 class c_ring_buffer
 {
 public:
-    c_ring_buffer(long size) { m_ring_size = size; clear(); }
+    c_ring_buffer(long maximum_size) { m_ring_size = maximum_size; clear(); }
     ~c_ring_buffer() {}
 
     long size() const { return m_ring_size; }
@@ -60,20 +60,20 @@ public:
         }
         return result;
     }
-    long add_elements(long amount)
+    long add_elements(long add_element_count)
     {
         long result = (m_head_index + m_element_count) % m_ring_size;
-        m_element_count += amount;
+        m_element_count += add_element_count;
         return result;
     }
-    long remove_elements(long amount)
+    long remove_elements(long remove_element_count)
     {
         long result = -1;
-        if (m_element_count >= amount)
+        if (m_element_count >= remove_element_count)
         {
             result = m_head_index;
-            m_head_index = (m_head_index + amount) % m_ring_size;
-            m_element_count -= amount;
+            m_head_index = (m_head_index + remove_element_count) % m_ring_size;
+            m_element_count -= remove_element_count;
         }
         return result;
     }

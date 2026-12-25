@@ -165,11 +165,11 @@ void internal_mutex_take(long mutex_id)
 }
 
 // @address 0x946a8 ?internal_critical_section_enter@@YAXJ@Z
-void internal_critical_section_enter(long index)
+void internal_critical_section_enter(long critical_section_id)
 {
     volatile long *owner_thread;
-    RtlEnterCriticalSection(&g_synch_globals.critical_sections[index].critical_section);
-    owner_thread = &g_synch_globals.critical_sections[index].locking_thread.value;
+    RtlEnterCriticalSection(&g_synch_globals.critical_sections[critical_section_id].critical_section);
+    owner_thread = &g_synch_globals.critical_sections[critical_section_id].locking_thread.value;
     _InterlockedExchange(owner_thread, get_current_thread_index());
     _InterlockedIncrement(owner_thread + 1);
 }
@@ -203,10 +203,10 @@ s_synchronization_globals::s_synchronization_globals() : initialized((__assume(t
 {
 }
 
-static __forceinline void synchronization_set_lock_count(c_synchronization_object *object, long thread_index, long count)
+static __forceinline void synchronization_set_lock_count(c_synchronization_object *object, long thread_index, long state)
 {
     _InterlockedExchange(&object->locking_thread.value, thread_index);
-    _InterlockedExchange(&object->lock_count.value, count);
+    _InterlockedExchange(&object->lock_count.value, state);
 }
 
 // @address 0x1d1c08 ?internal_semaphore_take@@YAXJ@Z
@@ -300,15 +300,15 @@ static __forceinline bool switch_to_thread() {
     return result;
 }
 // @address 0x1d1f88 ??0c_critical_section_scope@@QAA@JJPA_N@Z
-c_critical_section_scope::c_critical_section_scope(long critical_section, long timeout_in_milliseconds, bool *out_lock_acquired)
+c_critical_section_scope::c_critical_section_scope(long critical_section, long try_acquire_milliseconds, bool *out_lock_acquired)
 {
     // match: 0x1d1f88: caller constant specialization for critical_section
     __assume(critical_section == 29);
-    // match: 0x1d1f88: caller constant specialization for timeout_in_milliseconds
-    __assume(timeout_in_milliseconds == 1000);
+    // match: 0x1d1f88: caller constant specialization for try_acquire_milliseconds
+    __assume(try_acquire_milliseconds == 1000);
     m_critical_section_index = critical_section;
     m_lock_entered = false;
-    unsigned long timeout = GetTickCount() + timeout_in_milliseconds;
+    unsigned long timeout = GetTickCount() + try_acquire_milliseconds;
     *out_lock_acquired = false;
     do {
         m_lock_entered = internal_critical_section_try_and_enter(m_critical_section_index);

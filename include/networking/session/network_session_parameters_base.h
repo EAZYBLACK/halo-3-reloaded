@@ -95,7 +95,7 @@ class c_network_session_parameter_saved_film_game_options;
 // Existing C bridge used by the session interface.
 extern "C" bool network_session_parameter_saved_film_game_options_request_change(
     c_network_session_parameter_saved_film_game_options *parameter,
-    long length_in_ticks, long start_ticks, const void *options);
+    long length_in_ticks, long start_tick, const void *options);
 
 template<typename t_type> class c_generic_network_session_parameter;
 struct s_network_session_parameter_matchmaking_messaging;
@@ -112,7 +112,7 @@ class c_network_session_parameter_base
         c_generic_network_session_parameter<s_network_session_parameter_matchmaking_messaging> *parameter, long message_type);
     friend struct c_network_session_parameters;
 public:
-    void initialize(e_network_session_parameter_type type, const char *name, e_parameter_update_priority update_priority,
+    void initialize(e_network_session_parameter_type parameter_type, const char *parameter_type_description, e_parameter_update_priority update_priority,
         e_parameter_change_request_access change_request_access, c_network_session *session);
     void clear();
     void reset_peer_state(long peer_index);
@@ -139,7 +139,7 @@ public:
 
     bool desires_change_request() const { return ((m_flags >> 1) & 1) != 0; }
     long get_change_request_size() const;
-    void build_change_request(long peer_index, void *change_request, long change_request_size) const;
+    void build_change_request(long peer_index, void *payload, long payload_size) const;
     bool handle_change_request(const void *change_request, long change_request_size);
     void notify_change_request_sent();
 

@@ -30,7 +30,7 @@ public:
     static s_layout x_layout;
 
     static void frame_advance_all(float delta_time);
-    void render(const c_light_volume_states *states) const;
+    void render(const c_light_volume_states *light_volume_states) const;
 
     short identifier;
     long m_light_volume_index;

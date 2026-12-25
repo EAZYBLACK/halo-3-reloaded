@@ -143,7 +143,7 @@ static __forceinline long teleporter_seconds_to_ticks_round(float seconds)
 }
 
 // @address 0x280610 sandbox_engine_reassign_cameras_to_players
-extern "C" unsigned short sandbox_engine_reassign_cameras_to_players(unsigned short player_mask)
+extern "C" unsigned short sandbox_engine_reassign_cameras_to_players(unsigned short new_player_role_bit_array)
 {
     unsigned short result = 0;
     c_player_with_unit_iterator it;
@@ -153,7 +153,7 @@ extern "C" unsigned short sandbox_engine_reassign_cameras_to_players(unsigned sh
     while (it.next()) {
         long index = it.iterator.index;
         long bit = 1 << (short)index;
-        bool desired = (player_mask & bit) != 0;
+        bool desired = (new_player_role_bit_array & bit) != 0;
         if (desired && !player_in_edit_mode(index)) {
             bool success = detach_biped_from_player(index);
             if (success) result |= bit;
@@ -656,10 +656,10 @@ extern "C" bool teleporter_has_receiver_on_channel(c_teleporter_area *area)
     return result;
 }
 
-bool teleporter_can_pass_object(c_teleporter_area *area, long object_index)
+bool teleporter_can_pass_object(c_teleporter_area *teleporter, long teleported_object_index)
 {
-    unit_datum *object = teleporter_get_object_datum(object_index);
-    s_multiplayer_object_properties *multiplayer = teleporter_try_and_get_multiplayer(object_index);
+    unit_datum *object = teleporter_get_object_datum(teleported_object_index);
+    s_multiplayer_object_properties *multiplayer = teleporter_try_and_get_multiplayer(teleported_object_index);
     bool result = false;
     if ((1 << object->object.identifier.m_type) & 4099)
     {
@@ -669,23 +669,23 @@ bool teleporter_can_pass_object(c_teleporter_area *area, long object_index)
             {
                 switch (multiplayer->type.get())
                 {
-                case 6: result = area->can_teleport_light_land_vehicles(); break;
-                case 7: result = area->can_teleport_heavy_land_vehicles(); break;
-                case 8: result = area->can_teleport_flying_vehicles(); break;
+                case 6: result = teleporter->can_teleport_light_land_vehicles(); break;
+                case 7: result = teleporter->can_teleport_heavy_land_vehicles(); break;
+                case 8: result = teleporter->can_teleport_flying_vehicles(); break;
                 }
             }
         }
         else
         {
-            unit_datum *unit = teleporter_get_object_datum(object_index);
+            unit_datum *unit = teleporter_get_object_datum(teleported_object_index);
             if (unit->unit.player_index != -1)
-                result = area->can_teleport_players();
+                result = teleporter->can_teleport_players();
         }
     }
     else if (multiplayer)
     {
         if (multiplayer->type.get() == 2 || multiplayer->type.get() == 3)
-            result = area->can_teleport_projectiles();
+            result = teleporter->can_teleport_projectiles();
     }
     return result;
 }
@@ -696,7 +696,7 @@ static __forceinline float teleporters_real_abs(float value)
 }
 
 // @address 0x2aee60 teleporter_get_teleport_destination_position
-extern "C" void teleporter_get_teleport_destination_position(c_teleporter_area *sender, c_teleporter_area *receiver, long object_index, real_point3d *destination)
+extern "C" void teleporter_get_teleport_destination_position(c_teleporter_area *sender, c_teleporter_area *receiver, long teleported_object_index, real_point3d *result)
 {
     real_point3d sender_origin;
     real_point3d object_origin;
@@ -705,7 +705,7 @@ extern "C" void teleporter_get_teleport_destination_position(c_teleporter_area *
     real_vector3d forward;
     real_vector3d up;
     object_get_origin(sender->m_object_index, &sender_origin);
-    object_get_origin(object_index, &object_origin);
+    object_get_origin(teleported_object_index, &object_origin);
     float object_height = object_origin.z - sender_origin.z;
     long receiver_object_index = receiver->m_object_index;
     object_get_origin(receiver_object_index, &receiver_origin);
@@ -716,18 +716,18 @@ extern "C" void teleporter_get_teleport_destination_position(c_teleporter_area *
     offset.k = position.z - receiver_origin.z;
     normalize3d(&forward);
     normalize3d(&up);
-    destination->x = offset.i + position.x;
-    destination->y = offset.j + position.y;
-    destination->z = teleporters_real_abs(offset.k) + teleporters_real_abs(object_height) + position.z;
+    result->x = offset.i + position.x;
+    result->y = offset.j + position.y;
+    result->z = teleporters_real_abs(offset.k) + teleporters_real_abs(object_height) + position.z;
 }
 
 // @address 0x2aef88 teleporter_is_blocked_for_object
-extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_teleporter_area *area, long object_index)
+extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_teleporter_area *receiver, long teleported_object_index)
 {
     bool ok;
-    if (object_index == -1)
+    if (teleported_object_index == -1)
     {
-        ok = teleporter_has_object_inside_boundary_area(area, 0) == 0;
+        ok = teleporter_has_object_inside_boundary_area(receiver, 0) == 0;
     }
     else
     {
@@ -735,9 +735,9 @@ extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_te
         real_point3d center;
         real_point3d destination;
         real_point3d origin;
-        long doffset = (object_index << 4) & 0xffff0;
+        long doffset = (teleported_object_index << 4) & 0xffff0;
         long object_type = ((s_object_header *)((char *)object_header_data->data + doffset))->object_type;
-        teleporter_get_teleport_destination_position(sender, area, object_index, &destination);
+        teleporter_get_teleport_destination_position(sender, receiver, teleported_object_index, &destination);
         long type_bit = 1 << object_type;
         if ((type_bit & 1) != 0)
         {
@@ -761,8 +761,8 @@ extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_te
         }
         if (ok)
         {
-            object_get_center_of_mass(object_index, &center);
-            object_get_origin(object_index, &origin);
+            object_get_center_of_mass(teleported_object_index, &center);
+            object_get_origin(teleported_object_index, &origin);
             center.x += destination.x - origin.x;
             center.y += destination.y - origin.y;
             center.z += destination.z - origin.z;
@@ -773,10 +773,10 @@ extern "C" bool teleporter_is_blocked_for_object(c_teleporter_area *sender, c_te
     return ok == 0;
 }
 
-void teleporter_flag_object_as_having_teleported_recursive(long object_index)
+void teleporter_flag_object_as_having_teleported_recursive(long parent_object_index)
 {
-    s_multiplayer_object_properties *multiplayer = teleporter_try_and_get_multiplayer(object_index);
-    unit_datum *object = teleporter_get_object_datum(object_index);
+    s_multiplayer_object_properties *multiplayer = teleporter_try_and_get_multiplayer(parent_object_index);
+    unit_datum *object = teleporter_get_object_datum(parent_object_index);
     if (multiplayer)
     {
         multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
@@ -784,7 +784,7 @@ void teleporter_flag_object_as_having_teleported_recursive(long object_index)
     }
     if ((1 << object->object.identifier.m_type) & 4099)
     {
-        unit_datum *unit = teleporter_get_object_datum(object_index);
+        unit_datum *unit = teleporter_get_object_datum(parent_object_index);
         if (unit->unit.player_index != -1)
         {
             player_datum *player = teleporter_get_player_datum(unit->unit.player_index);
@@ -994,7 +994,7 @@ void c_area_set<t_area, k_area_count>::update_areas()
 template void c_area_set<c_teleporter_area, 32>::update_areas();
 
 // @address 0x2adbe0 game_engine_teleporters_check_teleport_feasibility
-extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_point3d *sender_point, const real_point3d *receiver_point)
+extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_point3d *origin, const real_point3d *receiver_point)
 {
     float rz = 0.0f;
     bool result = false;
@@ -1004,9 +1004,9 @@ extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_po
         bool is_sender = sender_properties->type.get() == 9 || sender_properties->type.get() == 10;
         if (is_sender)
         {
-            float dx = sender_point->x - sender->m_boundary_data.boundary_transform.position.x;
-            float dy = sender_point->y - sender->m_boundary_data.boundary_transform.position.y;
-            float dz = sender_point->z - sender->m_boundary_data.boundary_transform.position.z;
+            float dx = origin->x - sender->m_boundary_data.boundary_transform.position.x;
+            float dy = origin->y - sender->m_boundary_data.boundary_transform.position.y;
+            float dz = origin->z - sender->m_boundary_data.boundary_transform.position.z;
             if (dy * dy + (dz * dz + dx * dx) < 1.0f)
             {
                 for (c_teleporter_area *receiver = teleporter_get_area_set()->begin(); receiver != teleporter_get_area_set()->end(); ++receiver)
@@ -1036,9 +1036,9 @@ extern "C" bool game_engine_teleporters_check_teleport_feasibility(const real_po
 }
 
 // @address 0x2adda8 game_engine_teleporter_active
-extern "C" float game_engine_teleporter_active(long object_index)
+extern "C" float game_engine_teleporter_active(long teleporter_object_index)
 {
-    c_teleporter_area *area = teleporter_try_and_get_from_object_index(object_index);
+    c_teleporter_area *area = teleporter_try_and_get_from_object_index(teleporter_object_index);
     bool channel_linked = false;
     if (area != 0)
     {
@@ -1064,10 +1064,10 @@ extern "C" float game_engine_teleporter_active(long object_index)
 
 
 // @address 0x2af128 teleporter_teleport_object
-extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *area, c_teleporter_area *receiver, long object_index)
+extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *sender, c_teleporter_area *receiver, long teleported_object_index)
 {
     bool result = false;
-    if (receiver && object_index != -1 && !teleporter_is_blocked_for_object(area, receiver, object_index))
+    if (receiver && teleported_object_index != -1 && !teleporter_is_blocked_for_object(sender, receiver, teleported_object_index))
     {
         real_point3d position;
         real_vector3d forward;
@@ -1077,24 +1077,24 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *area, c_t
 
         // TU2: from determinism version 4 on, a teleported object jumps on clients instead of sliding across.
         if (tls_game_globals()->options.determinism_version >= 4)
-            simulation_disable_object_interpolation(object_index);
+            simulation_disable_object_interpolation(teleported_object_index);
         multiplayer_get_spawn_object_position_and_facing_vectors(receiver->m_object_index, &position, &forward, &up);
-        teleporter_get_teleport_destination_position(area, receiver, object_index, &position);
+        teleporter_get_teleport_destination_position(sender, receiver, teleported_object_index, &position);
 
-        unit_datum *object = teleporter_get_object_datum(object_index);
-        object_get_velocities(object_index, &linear_velocity, &angular_velocity);
+        unit_datum *object = teleporter_get_object_datum(teleported_object_index);
+        object_get_velocities(teleported_object_index, &linear_velocity, &angular_velocity);
 
         float speed = sqrtf((linear_velocity.i * linear_velocity.i + linear_velocity.j * linear_velocity.j) + linear_velocity.k * linear_velocity.k);
         linear_velocity.i = forward.i * speed;
         linear_velocity.j = forward.j * speed;
         linear_velocity.k = forward.k * speed;
 
-        object_set_position_direct(object_index, &position, &forward, &up, 0, false);
-        object_set_velocities(object_index, &linear_velocity, &angular_velocity);
+        object_set_position_direct(teleported_object_index, &position, &forward, &up, 0, false);
+        object_set_velocities(teleported_object_index, &linear_velocity, &angular_velocity);
 
         if ((1 << object->object.identifier.m_type) & 0x1003)
         {
-            unit_datum *player_object = teleporter_get_object_datum(object_index);
+            unit_datum *player_object = teleporter_get_object_datum(teleported_object_index);
             long player_index = player_object->unit.player_index;
             if (player_index != -1)
             {
@@ -1120,8 +1120,8 @@ extern "C" unsigned char teleporter_teleport_object(c_teleporter_area *area, c_t
             }
         }
 
-        teleporter_flag_object_as_having_teleported_recursive(object_index);
-        area->recharge_timer = get_teleporter_recharge_time_ticks();
+        teleporter_flag_object_as_having_teleported_recursive(teleported_object_index);
+        sender->recharge_timer = get_teleporter_recharge_time_ticks();
         result = true;
     }
     return result;

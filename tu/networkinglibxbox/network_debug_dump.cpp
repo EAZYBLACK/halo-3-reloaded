@@ -127,7 +127,7 @@ template<> const char *c_static_string<65>::append(const char *source)
 }
 
 // @address 0x3bed90 upload_synchronous
-extern "C" int upload_synchronous(c_http_client *client, c_http_stream *stream, long unused, s_netdebug_upload_task *task)
+extern "C" int upload_synchronous(c_http_client *client, c_http_stream *stream, long max_file_upload_time_seconds, s_netdebug_upload_task *task)
 {
     int acquire_result;
     unsigned short server_port;

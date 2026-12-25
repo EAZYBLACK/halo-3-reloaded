@@ -98,7 +98,7 @@ static __forceinline void prepare_map_ustrnzcpy(wchar *dest, const wchar *source
     dest[size - 1] = 0;
 }
 
-void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cycle_matchmaking_progress *progress)
+void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cycle_matchmaking_progress *progress_out)
 {
     c_network_session *group_session = (c_network_session *)m_manager->m_group_session;
     c_network_session *squad_session = (c_network_session *)m_manager->m_active_squad_session;
@@ -110,15 +110,15 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
         const s_replicated_life_cycle_matchmaking_progress *status = parameters->m_parameters.matchmaking_progress.get();
         if (status->progress_type == _life_cycle_matchmaking_progress_configuring_match)
         {
-            progress->progress_type = _life_cycle_matchmaking_progress_configuring_match;
-            progress->configuring_match = status->configuring_match;
+            progress_out->progress_type = _life_cycle_matchmaking_progress_configuring_match;
+            progress_out->configuring_match = status->configuring_match;
             long local_peer_index = membership->local_peer_index();
-            progress->ready_player_mask = 0;
+            progress_out->ready_player_mask = 0;
             for (long player_index = membership->get_first_player(); player_index != NONE; player_index = membership->get_next_player(player_index))
             {
                 s_network_session_player *player = membership->get_player(player_index);
                 if (player->peer_index == local_peer_index)
-                    SET_BIT(progress->ready_player_mask, player_index, player->player_data.client.desires_veto);
+                    SET_BIT(progress_out->ready_player_mask, player_index, player->player_data.client.desires_veto);
             }
 
             if (parameters->m_parameters.game_variant.get_allowed() && parameters->m_parameters.map_variant.get_allowed() &&
@@ -127,17 +127,17 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
                 const c_game_variant *game_variant = parameters->m_parameters.game_variant.get();
                 const c_map_variant *map_variant = parameters->m_parameters.map_variant.get();
                 const s_network_session_parameter_map *lobby = parameters->m_parameters.map.get();
-                progress->lobby_type = lobby->map_id;
-                progress->game_engine_index = game_variant->game_engine_index;
-                prepare_map_ustrnzcpy((wchar *)progress->game_variant_name, (const wchar *)game_variant->get_name(), 32);
-                prepare_map_ustrnzcpy((wchar *)progress->map_variant_name, (const wchar *)map_variant->m_metadata.display_name, 32);
+                progress_out->lobby_type = lobby->map_id;
+                progress_out->game_engine_index = game_variant->game_engine_index;
+                prepare_map_ustrnzcpy((wchar *)progress_out->game_variant_name, (const wchar *)game_variant->get_name(), 32);
+                prepare_map_ustrnzcpy((wchar *)progress_out->map_variant_name, (const wchar *)map_variant->m_metadata.display_name, 32);
             }
             else
             {
-                progress->game_engine_index = 0;
-                progress->lobby_type = NONE;
-                memset(progress->game_variant_name, 0, sizeof(progress->game_variant_name));
-                memset(progress->map_variant_name, 0, sizeof(progress->map_variant_name));
+                progress_out->game_engine_index = 0;
+                progress_out->lobby_type = NONE;
+                memset(progress_out->game_variant_name, 0, sizeof(progress_out->game_variant_name));
+                memset(progress_out->map_variant_name, 0, sizeof(progress_out->map_variant_name));
             }
 
             const s_network_session_matchmaking_hopper_list *hopper = parameters->m_parameters.matchmaking_hopper_list.get();
@@ -147,14 +147,14 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::get_progress(s_life_cyc
                 if (hopper->hoppers[map_index].hopper_identifier == hopper_map->hopper_identifier)
                 {
                     ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)hopper->hoppers[map_index].name,
-                        (wchar_t *)(progress->hopper_name), 32, (long *)(NULL));
+                        (wchar_t *)(progress_out->hopper_name), 32, (long *)(NULL));
                     break;
                 }
             }
-            progress->hopper_is_ranked_value = hopper_map->is_ranked;
-            progress->hopper_is_team_value = hopper_map->team_game;
-            progress->squad_player_count = squad_session->get_session_membership()->get_player_count();
-            progress->current_group_player_count = membership->get_player_count();
+            progress_out->hopper_is_ranked_value = hopper_map->is_ranked;
+            progress_out->hopper_is_team_value = hopper_map->team_game;
+            progress_out->squad_player_count = squad_session->get_session_membership()->get_player_count();
+            progress_out->current_group_player_count = membership->get_player_count();
         }
     }
 }
@@ -387,7 +387,7 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_var
 }
 
 // @address 0x4030f0 life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download
-extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long game_index)
+extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long current_map_game_index)
 {
     long status = prepare_map_map_variant_download_status();
     bool result = false;
@@ -399,7 +399,7 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_map_vari
         c_network_session_parameters *parameters = group_session->get_session_parameters();
         const s_game_hopper_picked_game_collection *picked_games = parameters->m_parameters.matchmaking_game_list.get();
         if (parameters->m_parameters.map_variant.set(&multiplayer_game_hopper_globals.map_variant) &&
-            picked_games->games[game_index].map_id == multiplayer_game_hopper_globals.map_variant.map_id)
+            picked_games->games[current_map_game_index].map_id == multiplayer_game_hopper_globals.map_variant.map_id)
         {
             handler->m_flags.m_storage |= 16;
             result = true;
@@ -581,11 +581,11 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
                         flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
                     }
                     progress->encountered_load_failure = true;
-                    manager->m_game_exhausted = true;
+                    manager->m_primary_map_load_failure = true;
                 }
                 else
                 {
-                    manager->m_game_exhausted_handled = true;
+                    manager->m_secondary_map_load_failure = true;
                     if (failed_peers & (1 << membership->local_peer_index()))
                     {
                         group->host_boot_machine(membership->local_peer_index(), _network_session_boot_failed_to_load_map);
@@ -632,14 +632,14 @@ static __forceinline void prepare_map_close_download_session(c_network_session *
 }
 
 // @address 0x402dc0 request_next_game_and_map
-extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long game_index)
+extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking_prepare_map *handler, long collection_index)
 {
     c_network_session_parameters *parameters = ((c_network_session *)handler->get_manager()->m_group_session)->get_session_parameters();
     const s_network_session_matchmaking_hopper *hopper_map = parameters->m_parameters.matchmaking_hopper.get();
     const s_game_hopper_picked_game_collection *picked_games = parameters->m_parameters.matchmaking_game_list.get();
-    if (game_index >= 0 && (unsigned long)game_index < 4)
+    if (collection_index >= 0 && (unsigned long)collection_index < 4)
     {
-        const s_game_hopper_picked_game *game = &picked_games->games[game_index];
+        const s_game_hopper_picked_game *game = &picked_games->games[collection_index];
         c_url_string game_url;
         online_url_make_matchmaking_game_variant(&game_url, hopper_map->hopper_identifier, game->game_variant_name);
         multiplayer_game_hopper_globals.game_variant_downloader.set_url(&game_url);
@@ -667,7 +667,7 @@ extern "C" void request_next_game_and_map(c_life_cycle_state_handler_matchmaking
 }
 
 static __forceinline void prepare_map_get_state_from_progress(
-    c_life_cycle_state_handler_matchmaking_prepare_map *handler, s_replicated_life_cycle_matchmaking_progress_configuring_match *progress)
+    c_life_cycle_state_handler_matchmaking_prepare_map *handler, s_replicated_life_cycle_matchmaking_progress_configuring_match *progress_out)
 {
     c_network_session *group = (c_network_session *)handler->get_manager()->m_group_session;
     c_network_session_parameters *parameters = group->get_session_parameters();
@@ -675,17 +675,17 @@ static __forceinline void prepare_map_get_state_from_progress(
     {
         const s_replicated_life_cycle_matchmaking_progress *status = parameters->m_parameters.matchmaking_progress.get();
         if (status->progress_type == _life_cycle_matchmaking_progress_configuring_match)
-            *progress = status->configuring_match;
+            *progress_out = status->configuring_match;
     }
 }
 
 static __forceinline void prepare_map_update_progress(c_life_cycle_state_handler_matchmaking_prepare_map *handler,
-    const s_replicated_life_cycle_matchmaking_progress_configuring_match *progress)
+    const s_replicated_life_cycle_matchmaking_progress_configuring_match *progress_in)
 {
     s_replicated_life_cycle_matchmaking_progress status;
     memset(&status, 0, sizeof(status));
     status.progress_type = _life_cycle_matchmaking_progress_configuring_match;
-    status.configuring_match = *progress;
+    status.configuring_match = *progress_in;
     c_network_session *group = (c_network_session *)handler->get_manager()->m_group_session;
     group->get_session_parameters()->m_parameters.matchmaking_progress.set(&status);
 }

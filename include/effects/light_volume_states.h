@@ -26,7 +26,7 @@ public:
         k_input_count
     };
 
-    float get_state_value(long state) const { return m_state_values[state]; }
+    float get_state_value(long state_index) const { return m_state_values[state_index]; }
 
     c_light_volume_system *m_light_volume_system;
     c_light_volume_location *m_light_volume_location;

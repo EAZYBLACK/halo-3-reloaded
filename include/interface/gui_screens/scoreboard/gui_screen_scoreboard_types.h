@@ -75,7 +75,7 @@ public:
  virtual void update(unsigned long current_milliseconds);
  virtual void initialize_datasource();
  virtual void post_initialize();
- virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *item, c_gui_data *data);
+ virtual bool handle_list_item_chosen(const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource);
  virtual bool handle_controller_input_message(const c_controller_input_message *message);
  virtual void update_render_state(unsigned long current_milliseconds);
  enum e_scoreboard_mode {
@@ -85,10 +85,10 @@ public:
   _scoreboard_mode_session,
   _scoreboard_mode_session_film,
  };
- static c_gui_screen_scoreboard *get_scoreboard_screen(e_controller_index index);
- static void hide_scoreboard(e_controller_index index);
+ static c_gui_screen_scoreboard *get_scoreboard_screen(e_controller_index controller_index);
+ static void hide_scoreboard(e_controller_index controller_index);
  static bool is_scoreboard_displayed(e_controller_index controller_index);
- static void show_scoreboard(e_controller_index controller_index, bool interactive);
+ static void show_scoreboard(e_controller_index controller_index, bool is_interactive);
  static float get_scoreboard_alpha(e_controller_index controller_index)
  {
   float alpha = m_scoreboard_alpha[controller_index];
@@ -104,7 +104,7 @@ private:
  void update_player_list();
  void update_button_key();
  void translate_widget_recursive(c_gui_widget *gui_widget, long x, long y);
- bool select_player_in_scoreboard(e_controller_index controller_index, const s_player_identifier *player_identifier);
+ bool select_player_in_scoreboard(e_controller_index controller_index, const s_player_identifier *target_player_identifier);
 public:
  long m_scoreboard_mode;
  bool m_interactive;
@@ -152,8 +152,8 @@ public:
   _voice_private_chat,
   _voice_muted
  };
- c_gui_scoreboard_data(e_controller_index controller) : m_current_scoreboard_mode(0), m_player_count(0), m_driving_controller(controller) {}
- void update_for_scoreboard_mode(bool teams, bool round);
+ c_gui_scoreboard_data(e_controller_index driving_controller) : m_current_scoreboard_mode(0), m_player_count(0), m_driving_controller(driving_controller) {}
+ void update_for_scoreboard_mode(bool use_session, bool include_score);
  e_voice_talking_state get_voice_for_player(long session_player_index);
  bool add_player_internal(long player_row_type, long game_player_index, long session_player_index, const s_player_appearance *appearance,
   const wchar_t *name, const wchar_t *service_tag, long base_color_index, long team_index, bool show_team,
@@ -161,9 +161,9 @@ public:
   const wchar_t *round_score, bool is_dead, bool left_game);
  virtual void update();
  virtual long get_current_item_count_internal();
- virtual void get_column_names(long *const columns, long *count);
- virtual bool get_integer_value(long index, long column, long *value);
- virtual bool get_text_value(long index, long column, c_static_wchar_string<1024> *string);
+ virtual void get_column_names(long *const column_names, long *column_count);
+ virtual bool get_integer_value(long element_handle, long value_name, long *value);
+ virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
  virtual bool get_player_appearance(long element_handle, s_player_appearance *appearance);
  long m_current_scoreboard_mode;
  s_player_row m_players[25];

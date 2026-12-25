@@ -98,7 +98,7 @@ static __forceinline void network_life_cycle_notify_qos_reply_block_set_for_grou
 // @address 0x1c84 ??_7c_group_session_qos_reply_manager@@6B@
 
 // @address 0xa4458 ?get_session_id@c_squad_session_qos_reply_manager@@MAA_NPAUs_transport_secure_identifier@@@Z
-bool c_squad_session_qos_reply_manager::get_session_id(s_transport_secure_identifier *session_id)
+bool c_squad_session_qos_reply_manager::get_session_id(s_transport_secure_identifier *session_id_out)
 {
     c_network_session *session = 0;
     bool result = false;
@@ -108,12 +108,12 @@ bool c_squad_session_qos_reply_manager::get_session_id(s_transport_secure_identi
         result = ::managed_session_get_security_information(
             session->managed_session_index(), true, &description, 0);
         if (result)
-            memcpy(session_id, &description, sizeof(*session_id));
+            memcpy(session_id_out, &description, sizeof(*session_id_out));
     }
     return result;
 }
 // @address 0xa4508 ?get_session_id@c_group_session_qos_reply_manager@@MAA_NPAUs_transport_secure_identifier@@@Z
-bool c_group_session_qos_reply_manager::get_session_id(s_transport_secure_identifier *session_id)
+bool c_group_session_qos_reply_manager::get_session_id(s_transport_secure_identifier *session_id_out)
 {
     c_network_session *session = 0;
     bool result = false;
@@ -123,7 +123,7 @@ bool c_group_session_qos_reply_manager::get_session_id(s_transport_secure_identi
         result = ::managed_session_get_security_information(
             session->managed_session_index(), true, &description, 0);
         if (result)
-            memcpy(session_id, &description, sizeof(*session_id));
+            memcpy(session_id_out, &description, sizeof(*session_id_out));
     }
     return result;
 }
@@ -165,14 +165,14 @@ void c_group_session_qos_reply_manager::notify_qos_reply_block_set()
 }
 
 // @address 0x405958 session_qos_reply_manager_get_qos_reply_block
-extern "C" long session_qos_reply_manager_get_qos_reply_block(const s_network_squad_status_data *status_data, long buffer_size, unsigned char *buffer)
+extern "C" long session_qos_reply_manager_get_qos_reply_block(const s_network_squad_status_data *qos_status, long max_block_size, unsigned char *block_data)
 {
     long result = 0;
     c_bitstream packet;
     packet.m_data_size_alignment = 1;
-    packet.set_data(buffer, 1020);
+    packet.set_data(block_data, 1020);
     packet.begin_writing();
-    squad_status_encode(&packet, status_data);
+    squad_status_encode(&packet, qos_status);
     packet.finish_writing(0);
     long current_bit_position = packet.m_bitstream_data.current_memory_bit_position;
     bool overflowed;
@@ -243,10 +243,10 @@ static __forceinline void logic_qos_reply_manager_status_initialize(s_network_sq
     status->session_mode = 0;
 }
 // @tu0-address 0x3ece18 ?get_qos_status@c_squad_session_qos_reply_manager@@MAA_NPAUs_network_squad_status_data@@@Z
-bool c_squad_session_qos_reply_manager::get_qos_status(s_network_squad_status_data *status)
+bool c_squad_session_qos_reply_manager::get_qos_status(s_network_squad_status_data *qos_status_out)
 {
-    logic_qos_reply_manager_status_initialize(status);
-    return network_squad_session_build_status(status);
+    logic_qos_reply_manager_status_initialize(qos_status_out);
+    return network_squad_session_build_status(qos_status_out);
 }
 static __forceinline bool logic_qos_reply_manager_gather_properties(s_matchmaking_gather_party_properties *properties)
 {
@@ -264,15 +264,15 @@ static __forceinline bool logic_qos_reply_manager_gather_properties(s_matchmakin
     return result;
 }
 // @address 0x405c98 ?get_qos_status@c_group_session_qos_reply_manager@@MAA_NPAUs_network_squad_status_data@@@Z
-bool c_group_session_qos_reply_manager::get_qos_status(s_network_squad_status_data *status)
+bool c_group_session_qos_reply_manager::get_qos_status(s_network_squad_status_data *qos_status_out)
 {
     bool success = false;
     c_network_session *session = 0;
-    logic_qos_reply_manager_status_initialize(status);
-    status->session_mode = 2;
+    logic_qos_reply_manager_status_initialize(qos_status_out);
+    qos_status_out->session_mode = 2;
     if (logic_qos_reply_manager_in_group_session(online_presence_life_cycle_globals().initialized, &session))
     {
-        if (logic_qos_reply_manager_gather_properties(&status->matchmaking.gather_party_properties))
+        if (logic_qos_reply_manager_gather_properties(&qos_status_out->matchmaking.gather_party_properties))
             success = true;
     }
     return success;

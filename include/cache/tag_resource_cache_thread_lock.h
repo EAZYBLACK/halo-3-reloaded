@@ -72,7 +72,7 @@ class c_tag_resource_cache_file_access_cache
 {
 public:
     __forceinline c_tag_resource_cache_file_access_cache() {}
-    void initialize(unsigned long count, c_allocation_base *allocator);
+    void initialize(unsigned long maximum_resource_count, c_allocation_base *allocator);
 
     __forceinline void clear()
     {
@@ -95,7 +95,7 @@ public:
         m_cached_resource_handles.begin()[index] = handle;
         m_cached_resource_snapshots.begin()[index] = page;
     }
-    __forceinline void set_resource_flag(long handle, long flag) { m_resource_access_flags.begin()[(unsigned short)handle] |= 1 << flag; }
+    __forceinline void set_resource_flag(long external_resource_handle, long access_state) { m_resource_access_flags.begin()[(unsigned short)external_resource_handle] |= 1 << access_state; }
     c_wrapped_array<__int64> m_cached_resource_snapshots;
     c_wrapped_array<void *> m_cached_resources;
     c_wrapped_array<long> m_cached_resource_handles;
@@ -180,9 +180,9 @@ public:
         long m_reference_count;
         t_event_queue<s_access_cache_available_event,3>::s_entry *m_fire_me_on_release_event;
         __forceinline c_synchronized_access_cache() : m_reference_count(0) {}
-        __forceinline void acquire_for_publishing(t_event_queue<s_access_cache_available_event,3>::s_entry *event)
+        __forceinline void acquire_for_publishing(t_event_queue<s_access_cache_available_event,3>::s_entry *on_release_event)
         {
-            m_fire_me_on_release_event = event;
+            m_fire_me_on_release_event = on_release_event;
             _InterlockedIncrement(&m_reference_count);
         }
         bool wait_on_dpc_event(bool block);
@@ -213,17 +213,17 @@ public:
         return (c_tag_resource_cache_file_access_cache *)dequeue_access_cache(&m_available_caches, block);
     }
     __forceinline void flush_all_access_caches() { c_synchronized_access_cache *cache = publish_cache(0); release_access_cache_internal(cache); }
-    __forceinline void release_access_cache_access(c_tag_resource_cache_file_access_cache *cache, bool allocate_event) {
-        if (cache && allocate_event) { c_synchronized_access_cache *owned = get_owned_access_cache(cache); owned->m_dpc_event.allocate_dpc_event(); }
+    __forceinline void release_access_cache_access(c_tag_resource_cache_file_access_cache *access_cache, bool allocate_dpc_event) {
+        if (access_cache && allocate_dpc_event) { c_synchronized_access_cache *owned = get_owned_access_cache(access_cache); owned->m_dpc_event.allocate_dpc_event(); }
     }
     typedef t_event_queue<s_access_cache_available_event, 3> t_access_cache_event_queue;
-    void release_access_cache(c_tag_resource_cache_file_access_cache *cache);
+    void release_access_cache(c_tag_resource_cache_file_access_cache *access_cache);
     static c_synchronized_access_cache *dequeue_access_cache(t_access_cache_event_queue *queue, bool block);
-    void publish_access_cache(c_tag_resource_cache_file_access_cache *cache);
-    __forceinline t_event_queue<s_access_cache_available_event,3>::s_entry *allocate_on_release_event(c_synchronized_access_cache *cache)
+    void publish_access_cache(c_tag_resource_cache_file_access_cache *access_cache);
+    __forceinline t_event_queue<s_access_cache_available_event,3>::s_entry *allocate_on_release_event(c_synchronized_access_cache *access_cache)
     {
         t_event_queue<s_access_cache_available_event,3>::s_entry *event = m_on_release_events.try_to_allocate_event();
-        event->event.cache = cache;
+        event->event.cache = access_cache;
         return event;
     }
     __forceinline c_synchronized_access_cache *publish_cache(c_synchronized_access_cache *cache)
@@ -235,27 +235,27 @@ public:
         return (c_synchronized_access_cache *)_InterlockedExchange((long *)&m_active_access_cache, (long)cache);
 #endif
     }
-    __forceinline void release_access_cache_internal(c_synchronized_access_cache *cache)
+    __forceinline void release_access_cache_internal(c_synchronized_access_cache *synchronized_access_cache)
     {
-        if (cache) {
-            if (_InterlockedDecrement(&cache->m_reference_count) == 0) {
-                t_event_queue<s_access_cache_available_event,3>::s_entry *event = cache->m_fire_me_on_release_event;
+        if (synchronized_access_cache) {
+            if (_InterlockedDecrement(&synchronized_access_cache->m_reference_count) == 0) {
+                t_event_queue<s_access_cache_available_event,3>::s_entry *event = synchronized_access_cache->m_fire_me_on_release_event;
                 if (event)
                     m_on_release_events.queue_event(event);
             }
         }
     }
-    void release_unlocked_access_cache(c_tag_resource_cache_file_access_cache *cache);
-    void initialize_for_new_map(unsigned long count, c_allocation_base *allocator);
-    __forceinline c_synchronized_access_cache *get_owned_access_cache(c_tag_resource_cache_file_access_cache *cache)
+    void release_unlocked_access_cache(c_tag_resource_cache_file_access_cache *access_cache);
+    void initialize_for_new_map(unsigned long maximum_resource_count, c_allocation_base *allocator);
+    __forceinline c_synchronized_access_cache *get_owned_access_cache(c_tag_resource_cache_file_access_cache *access_cache)
     {
         c_synchronized_access_cache *result = 0;
-        if (cache)
+        if (access_cache)
         {
             for (long index = 0; index < 3; ++index)
             {
                 c_tag_resource_cache_file_access_cache *owned = &m_access_cache_storage[index];
-                if (owned == cache)
+                if (owned == access_cache)
                 {
                     result = (c_synchronized_access_cache *)owned;
                     break;
@@ -264,10 +264,10 @@ public:
         }
         return result;
     }
-    static __forceinline void queue_access_cache(c_synchronized_access_cache *cache, t_event_queue<s_access_cache_available_event,3> *queue)
+    static __forceinline void queue_access_cache(c_synchronized_access_cache *access_cache, t_event_queue<s_access_cache_available_event,3> *queue)
     {
         t_event_queue<s_access_cache_available_event,3>::s_entry *event = queue->try_to_allocate_event();
-        event->event.cache = cache;
+        event->event.cache = access_cache;
         queue->queue_event(event);
     }
 };

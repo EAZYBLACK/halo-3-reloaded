@@ -358,7 +358,7 @@ public:
         if (thumb) {
             // A map image that took over has already reset the widget.
             if (thumb->data) {
-                if (!widget->m_loaded_map_image[0]) widget->acquire_from_custom_bitmap(widget);
+                if (!widget->m_current_async_file_to_display[0]) widget->acquire_from_custom_bitmap(widget);
                 port_blam_thumb_release(thumb->data);
             }
             *thumb = {};
@@ -372,7 +372,7 @@ public:
             data = nullptr;
         }
         // Keep the widget's own map-image loader from resetting the picture.
-        widget->m_map_image[0] = widget->m_loaded_map_image[0] = 0;
+        widget->m_desired_async_file_to_display[0] = widget->m_current_async_file_to_display[0] = 0;
         *spare = {widget, want, data};
     }
 

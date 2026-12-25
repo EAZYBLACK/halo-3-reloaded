@@ -38,7 +38,7 @@ public:
     void initialize_for_new_map();
     void dispose_from_old_map();
     void prepare_for_tag_reload();
-    void update(unsigned long current_milliseconds);
+    void update(unsigned long current_ui_milliseconds);
     void handle_global_controller_event(s_event_record *event);
     void render(e_window_index window_index, long user_index, const rectangle2d *bounds, bool is_screenshot);
     bool controller_input_should_be_suppressed(e_controller_index controller_index);
@@ -58,10 +58,10 @@ public:
                 }
         return result;
     }
-    c_gui_screen_widget *get_screen_by_name(e_window_index window_index, long name);
+    c_gui_screen_widget *get_screen_by_name(e_window_index window_index, long screen_name);
     c_gui_screen_widget *get_screen_by_screen_index(long screen_index);
     c_gui_screen_widget *get_responding_screen_in_window(e_controller_index controller_index, e_window_index window_index);
-    c_gui_screen_widget *get_responding_screen(e_controller_index controller_index, e_window_index *window_index);
+    c_gui_screen_widget *get_responding_screen(e_controller_index controller_index, e_window_index *out_render_window);
     // Tests whether a named screen is already queued to load in a window.
     static bool is_screen_queued_to_be_loaded(long name, e_window_index window_index);
     void begin_transition_out(c_gui_screen_widget *screen, e_screen_transition_type transition_type);
@@ -73,7 +73,7 @@ public:
     void debug_widget_state_for_widget(c_gui_widget *widget, e_widget_debug_state state, bool enabled, bool recursive);
     void reset_screens();
     // Closes every screen except the listed exclusions.
-    void close_all_screens(c_gui_screen_widget *const *excluded_screens, long excluded_screen_count);
+    void close_all_screens(c_gui_screen_widget *const *except_these, long except_these_count);
     c_gui_screen_widget *get_topmost_screen(e_window_index window_index)
     {
         c_gui_screen_widget *result = 0;
@@ -81,7 +81,7 @@ public:
             result = m_channels[window_index][m_current_channel_count[window_index] - 1];
         return result;
     }
-    c_gui_screen_widget *get_screen_below(e_window_index window_index, c_gui_screen_widget *screen);
+    c_gui_screen_widget *get_screen_below(e_window_index window_index, c_gui_screen_widget *screen_widget);
     c_gui_screen_widget *get_bottommost_screen(e_window_index window_index)
     {
         c_gui_screen_widget *result = 0;
@@ -89,15 +89,15 @@ public:
             result = m_channels[window_index][0];
         return result;
     }
-    c_gui_screen_widget *get_screen_above(e_window_index window_index, c_gui_screen_widget *screen);
+    c_gui_screen_widget *get_screen_above(e_window_index window_index, c_gui_screen_widget *screen_widget);
 
 private:
-    void process_unhandled_events(unsigned long current_milliseconds);
-    c_gui_screen_widget *load_screen(e_controller_index controller_index, bool unused, const c_load_screen_message *message, e_window_index window_index);
+    void process_unhandled_events(unsigned long current_ui_milliseconds);
+    c_gui_screen_widget *load_screen(e_controller_index controller_index, bool load_as_error, const c_load_screen_message *message, e_window_index window_index);
     c_gui_screen_widget *allocate_named_screen(long name);
-    static bool named_screen_defined_in_code(long name);
+    static bool named_screen_defined_in_code(long screen_name);
     c_gui_screen_widget *allocate_codeless_screen(long name);
-    void insert_screen_after_named_screen(e_window_index window_index, c_gui_screen_widget *screen, long name);
+    void insert_screen_after_named_screen(e_window_index window_index, c_gui_screen_widget *screen, long screen_name);
 
 public:
     s_data_array *m_active_screens; // March initialize asserts this name

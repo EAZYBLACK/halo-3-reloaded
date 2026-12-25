@@ -11,11 +11,11 @@
 void director_update(float dt);
 void director_fix_vtables_for_saved_game(void);
 extern "C" void director_initialize_for_saved_game(void);
-void __tls_set_g_hue_saturation_control_allocator(void *allocator);
+void __tls_set_g_hue_saturation_control_allocator(void *new_address);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_hue_saturation_control_allocator> g_hue_saturation_control_allocator;
 void director_script_camera(bool scripted);
-void cinematic_object_create_cinematic_anchor(const char *name, long flag_index);
+void cinematic_object_create_cinematic_anchor(const char *object_name, long cutscene_flag_index);
 
 class c_director;
 
@@ -42,10 +42,10 @@ template<long, void (*)(void *), void (*)(void *), void (*)(void *)>
 class t_restricted_allocation_manager;
 enum e_director_perspective;
 enum e_director_mode;
-long player_mapping_get_next_output_user(long player_index, long previous_output_user);
+long player_mapping_get_next_output_user(long player_index, long user_index);
 void director_set_mode(long user_index, e_director_mode mode);
-void __tls_set_g_director_globals_allocator(void *address);
-void __tls_set_g_director_camera_scripted_allocator(void *allocator);
+void __tls_set_g_director_globals_allocator(void *new_address);
+void __tls_set_g_director_camera_scripted_allocator(void *new_address);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_director_globals_allocator> g_director_globals_allocator;
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

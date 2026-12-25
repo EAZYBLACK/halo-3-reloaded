@@ -78,16 +78,16 @@ const float k_first_person_zoom_distance_max = 3.1101768f;
 }
 
 // @address 0x13b940 ?unit_get_field_of_view@@YAMJMF@Z
-float unit_get_field_of_view(long unit_index, float distance, short zoom_level)
+float unit_get_field_of_view(long unit_index, float default_field_of_view, short zoom_level)
 {
     float zoom = ::unit_get_zoom_magnification(unit_index, zoom_level);
     if (zoom != 1.0f)
     {
-        float scaled = distance / zoom;
+        float scaled = default_field_of_view / zoom;
         if (scaled > k_first_person_zoom_distance_min && scaled < k_first_person_zoom_distance_max)
             return scaled;
     }
-    return distance;
+    return default_field_of_view;
 }
 
 // @address 0x212e30 ?first_person_camera_for_unit_and_vector@@YAXJPBTreal_vector3d@@PAUs_observer_command@@@Z

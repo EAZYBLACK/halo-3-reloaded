@@ -58,7 +58,7 @@ public:
 
     c_gui_list_widget();
     virtual ~c_gui_list_widget() {}
-    virtual void initialize(const s_list_widget_block *list_widget_block);
+    virtual void initialize(const s_list_widget_block *template_and_override_block);
     virtual void post_initialize();
     // Returns the embedded runtime definition.
     virtual s_runtime_core_widget_definition *get_core_definition() { return &m_definition; }
@@ -67,33 +67,33 @@ public:
     virtual bool handle_tab(const c_controller_input_message *message);
     virtual long get_datasource_index();
 
-    void add_definition_fields(const s_list_widget_definition *definition, bool require_nonzero_bounds);
+    void add_definition_fields(const s_list_widget_definition *definition, bool was_templated);
     void create_and_add_additional_items_indicators_bitmaps();
     long get_scroll_position() { return m_scroll_position; } // March: out of line in c_gui_list_widget.cpp
     void set_scroll_position(long scroll_position);
-    long get_item_count(bool include_unindexed);
+    long get_item_count(bool include_empty_items);
     long get_selectable_item_count();
     bool list_has_more_elements_preceeding();
     bool list_has_more_elements_following();
     c_gui_data *get_data();
     long get_focused_item_index() { return m_focused_item_index; } // March: out of line in c_gui_list_widget.cpp
-    bool set_focused_item_index(long focused_item_index, bool transfer_focus);
+    bool set_focused_item_index(long item_index, bool play_animations_on_focus_change);
     long get_focused_element_handle();
-    bool set_focused_element_handle(long element_handle, bool transfer_focus);
-    bool set_focused_datasource_element_from_value(long value_name, long value, bool transfer_focus);
+    bool set_focused_element_handle(long element_handle, bool play_animations_on_focus_change);
+    bool set_focused_datasource_element_from_value(long value_name, long value, bool play_animations_on_focus_change);
     long get_element_handle_from_list_item_index(long list_item_index);
-    bool invoke_submenu(long submenu_name, long datasource_name, bool transfer_focus);
-    bool invoke_submenu(const s_list_widget_block *submenu_definition, long datasource_name, bool transfer_focus);
+    bool invoke_submenu(long submenu_name, long custom_datasource_name, bool reset_datasource);
+    bool invoke_submenu(const s_list_widget_block *submenu_definition, long custom_datasource_name, bool reset_datasource);
     void close_active_submenu(c_gui_list_widget *submenu);
-    void dispose_submenu(c_gui_list_widget *submenu);
-    void get_child_list_item_widget_bounds(real_rectangle2d *bounds);
+    void dispose_submenu(c_gui_list_widget *submenu_widget);
+    void get_child_list_item_widget_bounds(real_rectangle2d *max_bounds);
     c_gui_list_item_widget *try_and_get_child_list_item_widget_by_element_handle(long element_handle);
     void get_child_list_item_text_bounds(c_font_cache_base *font_cache, rectangle2d *bounds, bool *all_text_precached);
 
     long get_datasource_name() { return m_datasource_name; }
     c_gui_bitmap_widget *get_more_items_preceeding_indicator() { return m_more_items_preceeding_bitmap; }
     c_gui_bitmap_widget *get_more_items_following_indicator() { return m_more_items_following_bitmap; }
-    void set_selectable_item_cap_count(long count) { m_selectable_item_cap = count; }
+    void set_selectable_item_cap_count(long value) { m_selectable_item_cap = value; }
     bool list_selection_visible_without_focus() const { return (m_definition.flags & 0x40) != 0; }
     bool list_wraps() const { return (m_definition.flags & 0x20) != 0; }
     bool scrolls_horizontally() { return (m_definition.flags & 0x10) != 0; }
@@ -102,13 +102,13 @@ public:
     bool is_submenu() const { return m_is_submenu; }
     void mark_as_submenu(bool is_submenu) { m_is_submenu = is_submenu; }
     bool is_submenu_that_needs_disposal() const { return m_is_submenu_needs_disposal; }
-    void mark_as_submenu_that_needs_disposal(bool needs_disposal) { m_is_submenu_needs_disposal = needs_disposal; }
+    void mark_as_submenu_that_needs_disposal(bool dispose) { m_is_submenu_needs_disposal = dispose; }
     bool has_active_submenu() const { return m_submenu_item != 0; }
     c_gui_list_item_widget *get_submenu_owner_list_item() const { return m_submenu_item; }
 
     friend class c_gui_roster_list_widget;
 private:
-    bool handle_grid_tab(c_gui_list_item_widget *list_item_widget, e_event_type event_type);
+    bool handle_grid_tab(c_gui_list_item_widget *current_item, e_event_type event_type);
     bool handle_tab_to_list_item(c_gui_list_item_widget *from_list_item, c_gui_list_item_widget *to_list_item);
     bool handle_tab_direction(c_gui_list_item_widget *list_item_widget, e_list_scroll_direction direction);
     void update_indicator_bitmap_widget_animation_states();

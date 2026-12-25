@@ -80,7 +80,7 @@ struct s_transparency_marker
 class c_transparency_renderer
 {
 public:
-    static void render(bool set_z_buffer);
+    static void render(bool depth_test);
 
     static __forceinline void reset()
     {
@@ -116,9 +116,9 @@ private:
     friend void ::texture_camera_view_render_texture_camera(c_texture_camera_view *view, long view_index);
     friend void render_dispose_from_old_map();
 public:
-    static long plane_location_testing(unsigned short index_a, unsigned short index_b);
-    static void sort_plane_and_point(void *buffer, unsigned short first, unsigned short last, unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth);
-    static __declspec(noalias) bool add_element(const real_point3d *point, const real_plane3d *plane, float bias, e_transparent_sort_layer sort_layer, void (*callback)(const void *, long), const void *context, long user, float radius);
+    static long plane_location_testing(unsigned short test_plane_order_index, unsigned short reference_plane_order_index);
+    static void sort_plane_and_point(void *transparent_order, unsigned short starting_index, unsigned short ending_index, unsigned short plane_marker, void *splitter, unsigned short max_recursive_level, unsigned short current_recursive_level);
+    static __declspec(noalias) bool add_element(const real_point3d *centroid, const real_plane3d *plane, float bias, e_transparent_sort_layer sort_layer, void (*render_callback)(const void *, long), const void *user_data, long user, float radius);
 private:
     friend class c_texture_camera_view;
 

@@ -42,7 +42,7 @@ bool c_channel_base::setup_channel_base(const c_base_channel_settings *settings)
 
 // match: 0x311c20: without it internal_apply_weighted_node_orientations inlines this mask lookup instead of bl 0x2fbba0
 #pragma auto_inline(off)
-const c_static_flags<255> *c_channel_base::prepare_node_mask_flags(const render_model_definition *render_model, long node_count) const
+const c_static_flags<255> *c_channel_base::prepare_node_mask_flags(const render_model_definition *render_model, long node_orientations_count) const
 {
     const c_static_flags<255> *result = 0;
     unsigned short flags = m_playback_flags.get_unsafe();
@@ -87,37 +87,37 @@ float c_channel_base::get_authored_duration() const {
 }
 
 // @address 0x311b40 ?get_keyframe_translation@c_channel_base@@QBAXMGFPATreal_point3d@@@Z
-void c_channel_base::get_keyframe_translation(float p1, unsigned short p2, short p3, real_point3d *p4) const {
+void c_channel_base::get_keyframe_translation(float real_frame_index, unsigned short adjusted_node_index, short node_index, real_point3d *result) const {
     c_animation_data animation_data;
     if (animation_definitions_try_and_get_data(this, &animation_data)) {
         const s_animation_codec_header *codec_header =
             (const s_animation_codec_header *)(animation_data.m_data + animation_data.m_data_sizes->m_default_data);
         real_orientation orientation;
         g_codec_descriptions[codec_header->compression_type].decompress_translation(
-            codec_header, (short)p2, 0, 0, 0.0f, 0.0f, &orientation);
-        *p4 = orientation.translation;
+            codec_header, (short)adjusted_node_index, 0, 0, 0.0f, 0.0f, &orientation);
+        *result = orientation.translation;
     } else {
-        p4->x = 0.0f;
-        p4->y = 0.0f;
-        p4->z = 0.0f;
+        result->x = 0.0f;
+        result->y = 0.0f;
+        result->z = 0.0f;
     }
 }
 
 // @address 0x311c20 ?internal_apply_weighted_node_orientations@c_channel_base@@IAAXVc_animation_id@@MPBUrender_model_definition@@MPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@P6AXJPBVc_model_animation_graph@@0PBKM@ZJ_N@Z
-void c_channel_base::internal_apply_weighted_node_orientations(c_animation_id animation_id, float frame,
-    const render_model_definition *render_model, float weight, const c_static_flags<255> *static_flags, long node_count,
-    real_orientation *orientations, void (*callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float),
-    long callback_arg, bool force)
+void c_channel_base::internal_apply_weighted_node_orientations(c_animation_id animation_id, float frame_index,
+    const render_model_definition *render_model, float weight, const c_static_flags<255> *node_mask, long node_orientations_count,
+    real_orientation *out_node_orientations, void (*profile_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float),
+    long profile_user_data, bool force_subframe_interpolation)
 {
     c_static_flags_no_init<255> node_flags;
-    bool computation_default = force || (bool)((m_playback_flags.get_unsafe() >> 6) & 1);
+    bool computation_default = force_subframe_interpolation || (bool)((m_playback_flags.get_unsafe() >> 6) & 1);
     bool computation_forced = !computation_default;
     bool computation_flags = !computation_forced;
     // match: 0x311c20: pointer __restrict qualifier prevents alias reload
-    const c_static_flags<255> *__restrict masks = prepare_node_mask_flags(render_model, node_count);
+    const c_static_flags<255> *__restrict masks = prepare_node_mask_flags(render_model, node_orientations_count);
     const c_static_flags_no_init<255> *use = combine_node_flag_masks(
-        (const c_static_flags_no_init<255> *)masks, (const c_static_flags_no_init<255> *)static_flags, &node_flags) ? &node_flags : 0;
-    if (node_count != 0)
-        internal_compute_node_orientations_new(m_graph_index, animation_id, node_count, frame, weight, use, orientations, computation_flags,
+        (const c_static_flags_no_init<255> *)masks, (const c_static_flags_no_init<255> *)node_mask, &node_flags) ? &node_flags : 0;
+    if (node_orientations_count != 0)
+        internal_compute_node_orientations_new(m_graph_index, animation_id, node_orientations_count, frame_index, weight, use, out_node_orientations, computation_flags,
             false, 0.0f, 0.0f);
 }

@@ -20,7 +20,7 @@ extern "C" bool parse_xml_subtotal(void *context, wchar_t *buffer, long buffer_l
 extern "C" bool parse_xml_time_bonus(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_xml_total_multipliers(void *context, wchar_t *buffer, long buffer_length);
 extern "C" bool parse_xml_total_score(void *context, wchar_t *buffer, long buffer_length);
-extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string<1024> *string);
+extern "C" void string_list_get_interface_string(long tag_index, long string, c_static_wchar_string<1024> *buffer);
 extern "C" c_gui_widget *gui_widget_get_first_child_widget_by_type(c_gui_widget *widget, long type);
 extern "C" c_gui_widget *gui_widget_get_next_widget_of_type(c_gui_widget *widget, long type);
 extern "C" short point_distance(const cs_point *);

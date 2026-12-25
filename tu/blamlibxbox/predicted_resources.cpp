@@ -171,14 +171,14 @@ long render_method_get_materials(long render_method_index, c_wrapped_array<c_glo
 }
 
 void predicted_resources_add_resources_from_render_geometry_parts(c_tag_resource_collector *resource_collector,
-    const s_render_geometry *definition, s_tag_block *instance, long group_index)
+    const s_render_geometry *render_geometry, s_tag_block *material_block, long mesh_index)
 {
-    if (group_index != -1) {
-        s_mesh *group = &((s_mesh *)definition->meshes.address)[group_index];
+    if (mesh_index != -1) {
+        s_mesh *group = &((s_mesh *)render_geometry->meshes.address)[mesh_index];
         for (int i = 0; i < group->parts.count; i++) {
             short element = ((s_part *)group->parts.address)[i].render_method_index;
             if (element != -1) {
-                int value = ((geometry_material *)instance->address)[element].render_method.index;
+                int value = ((geometry_material *)material_block->address)[element].render_method.index;
                 if (value != -1) {
                     resource_collector->add_tag(value);
                 }
@@ -227,7 +227,7 @@ extern "C" void predicted_resources_add_materials_from_cluster(c_predicted_resou
 }
 
 // @address 0x2300c8 predicted_resources_add_resources_from_surface_material_type
-void predicted_resources_add_resources_from_surface_material_type(c_tag_resource_collector *resource_collector, long unused, c_global_material_type material_type)
+void predicted_resources_add_resources_from_surface_material_type(c_tag_resource_collector *resource_collector, long game_globals_index, c_global_material_type material_type)
 {
     if (material_type.m_index != -1)
     {
@@ -265,15 +265,15 @@ void predicted_resources_add_resources_from_surface_material_type(c_tag_resource
     }
 }
 // @address 0x230260 ?predicted_resources_add_resources_from_cluster_surface_materials@@YAXPAVc_tag_resource_collector@@JJUs_cluster_reference@@@Z
-void predicted_resources_add_resources_from_cluster_surface_materials(c_tag_resource_collector *resource_collector, long tag_index, long tag_datum, s_cluster_reference key)
+void predicted_resources_add_resources_from_cluster_surface_materials(c_tag_resource_collector *resource_collector, long scenario_definition_index, long game_globals_index, s_cluster_reference cluster_reference)
 {
-    if (key.bsp_index != -1) {
-        long handle = resource_collector->find_or_add_resource_molecule(tag_index, 0, (key.bsp_index << 8) | key.cluster_index);
+    if (cluster_reference.bsp_index != -1) {
+        long handle = resource_collector->find_or_add_resource_molecule(scenario_definition_index, 0, (cluster_reference.bsp_index << 8) | cluster_reference.cluster_index);
         if (!resource_collector->predict_molecule(handle)) {
             resource_collector->begin_prediction_molecule(handle);
             c_simple_material_collector material_collector;
-            predicted_resources_add_materials_from_cluster(&material_collector, tag_index, key);
-            s_game_globals *definition = TAG_GET('matg', s_game_globals, tag_datum);
+            predicted_resources_add_materials_from_cluster(&material_collector, scenario_definition_index, cluster_reference);
+            s_game_globals *definition = TAG_GET('matg', s_game_globals, game_globals_index);
             for (long i = 0; i < 256; i++) {
                 if ((material_collector.m_visited_surface_materials[i >> 5] & (1 << (i & 31))) != 0) {
                     short material = (short)i;
@@ -286,7 +286,7 @@ void predicted_resources_add_resources_from_cluster_surface_materials(c_tag_reso
                         clamped = -1;
                     c_global_material_type material_type;
                     material_type.m_index = clamped;
-                    predicted_resources_add_resources_from_surface_material_type(resource_collector, tag_datum, material_type);
+                    predicted_resources_add_resources_from_surface_material_type(resource_collector, game_globals_index, material_type);
                 }
             }
             resource_collector->end_prediction_molecule();
@@ -294,17 +294,17 @@ void predicted_resources_add_resources_from_cluster_surface_materials(c_tag_reso
     }
 }
 // @address 0x2303d0 predicted_resources_add_resources_from_object_defintion_render_model_permutation
-void predicted_resources_add_resources_from_object_defintion_render_model_permutation(c_tag_resource_collector *resource_collector, long tag_index, long region_index, long permutation_index)
+void predicted_resources_add_resources_from_object_defintion_render_model_permutation(c_tag_resource_collector *resource_collector, long object_definition_index, long region_index, long permutation_index)
 {
     if (permutation_index != -1)
     {
-        long handle = resource_collector->find_or_add_resource_molecule(tag_index, region_index, permutation_index);
+        long handle = resource_collector->find_or_add_resource_molecule(object_definition_index, region_index, permutation_index);
         if (!resource_collector->predict_molecule(handle))
         {
             resource_collector->begin_prediction_molecule(handle);
-            if (tag_index != -1)
+            if (object_definition_index != -1)
             {
-                const s_object_material_definition *object_definition = TAG_GET('obje', const s_object_material_definition, tag_index);
+                const s_object_material_definition *object_definition = TAG_GET('obje', const s_object_material_definition, object_definition_index);
                 if (object_definition->model.index != -1)
                 {
                     const s_model_definition *model_definition = TAG_GET('hlmt', const s_model_definition, object_definition->model.index);
@@ -353,13 +353,13 @@ extern "C" void predicted_resources_add_materials_from_render_geometry_mesh(c_pr
 }
 
 // @address 0x230508 predicted_resources_add_resources_from_model_instances
-extern "C" void predicted_resources_add_resources_from_model_instances(c_tag_resource_collector *resource_collector, long tag_index, long variant_index)
+extern "C" void predicted_resources_add_resources_from_model_instances(c_tag_resource_collector *resource_collector, long object_definition_index, long variant_index)
 {
-    long handle = resource_collector->find_or_add_resource_molecule(tag_index, 16, variant_index);
+    long handle = resource_collector->find_or_add_resource_molecule(object_definition_index, 16, variant_index);
     if (!resource_collector->predict_molecule(handle))
     {
         resource_collector->begin_prediction_molecule(handle);
-        s_object_material_definition *object = TAG_GET('obje', s_object_material_definition, tag_index);
+        s_object_material_definition *object = TAG_GET('obje', s_object_material_definition, object_definition_index);
         if (object->model.index != -1)
         {
             s_model_definition *model = TAG_GET('hlmt', s_model_definition, object->model.index);
@@ -434,10 +434,10 @@ extern "C" void predicted_resources_add_resources_from_object_index(c_tag_resour
 }
 
 // @address 0x230808 predicted_resources_add_all_resources_from_object_definition
-extern "C" void predicted_resources_add_all_resources_from_object_definition(c_tag_resource_collector *resource_collector, long object_index)
+extern "C" void predicted_resources_add_all_resources_from_object_definition(c_tag_resource_collector *resource_collector, long object_definition_index)
 {
-    if (object_index == -1) return;
-    s_object_material_definition *object = TAG_GET('obje', s_object_material_definition, object_index);
+    if (object_definition_index == -1) return;
+    s_object_material_definition *object = TAG_GET('obje', s_object_material_definition, object_definition_index);
     if (object->model.index != -1)
     {
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, object->model.index);
@@ -445,12 +445,12 @@ extern "C" void predicted_resources_add_all_resources_from_object_definition(c_t
         {
             const s_model_region *region = &((s_model_region *)model->runtime_regions.address)[region_index];
             for (long permutation_index = 0; permutation_index < region->permutations.count; permutation_index++)
-                predicted_resources_add_resources_from_object_defintion_render_model_permutation(resource_collector, object_index, region_index, permutation_index);
+                predicted_resources_add_resources_from_object_defintion_render_model_permutation(resource_collector, object_definition_index, region_index, permutation_index);
         }
         for (long variant_index = 0; variant_index < model->variants.count; variant_index++)
-            predicted_resources_add_resources_from_model_instances(resource_collector, object_index, variant_index);
+            predicted_resources_add_resources_from_model_instances(resource_collector, object_definition_index, variant_index);
     }
-    predicted_resources_add_attachment_resources_from_object_definition(resource_collector, object_index);
+    predicted_resources_add_attachment_resources_from_object_definition(resource_collector, object_definition_index);
 }
 // @address 0x7f0684 ?global_game_globals@@3PAUs_game_globals@@A
 // @address 0x967fb0 ?g_cache_file_globals@@3Us_cache_file_globals@@A

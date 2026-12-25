@@ -141,19 +141,19 @@ public:
         if (search_in_progress()) count = m_total_session_searches;
         return count;
     }
-    __forceinline void get_current_skill_range(long *minimum_skill, long *maximum_skill) const
+    __forceinline void get_current_skill_range(long *skill_min_out, long *skill_max_out) const
     {
-        *minimum_skill = 1;
-        *maximum_skill = 1;
+        *skill_min_out = 1;
+        *skill_max_out = 1;
         if (m_current_session_search_index >= 0)
         {
-            *minimum_skill = m_session_searches[m_current_session_search_index].query.min_skill_level;
-            *maximum_skill = m_session_searches[m_current_session_search_index].query.max_skill_level;
+            *skill_min_out = m_session_searches[m_current_session_search_index].query.min_skill_level;
+            *skill_max_out = m_session_searches[m_current_session_search_index].query.max_skill_level;
         }
     }
     void search_begin(const s_matchmaking_seeker_search_start_parameters *search_start_parameters,
         const s_matchmaking_session_properties *session_properties, c_matchmaking_quality *matchmaking_quality);
-    bool get_session_to_join(s_suitable_matchmaking_session *suitable_matchmaking_session);
+    bool get_session_to_join(s_suitable_matchmaking_session *session_out);
     void add_session_searches_to_matchmaking_quality(c_matchmaking_quality *matchmaking_quality);
     unsigned long get_current_search_start_time() const;
     void set_session_properties(const s_matchmaking_session_properties *session_properties);
@@ -162,13 +162,13 @@ private:
     void set_search_properties(const s_matchmaking_session_properties *session_properties, e_matchmaking_search_preference search_preference);
     void mark_current_session_search_query_failed();
     void update_tracked_sessions();
-    void build_query_strict_skill(long step, s_matchmaking_session_search_query *query);
-    void build_online_query_from_query(const s_matchmaking_session_search_query *query, s_online_session_search_parameters *parameters);
+    void build_query_strict_skill(long search_stage_round, s_matchmaking_session_search_query *query_out);
+    void build_online_query_from_query(const s_matchmaking_session_search_query *query, s_online_session_search_parameters *online_query_out);
     void update_online_session_search();
     void update_tracked_session_statistics();
     void update_online_session_search_initiate();
-    void build_query_skill(long step, s_matchmaking_session_search_query *query);
-    void build_query_any(long step, s_matchmaking_session_search_query *query);
+    void build_query_skill(long search_stage_round, s_matchmaking_session_search_query *query_out);
+    void build_query_any(long search_stage_round, s_matchmaking_session_search_query *query_out);
 };
 
 typedef char matchmaking_online_property_size[(sizeof(s_online_property) == 24) ? 1 : -1];

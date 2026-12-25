@@ -481,28 +481,28 @@ s_lsp_local_game_chunk::~s_lsp_local_game_chunk()
 {
 }
 
-extern "C" void store_local_players(s_lsp_local_game_chunk *stats)
+extern "C" void store_local_players(s_lsp_local_game_chunk *local_players)
 {
     for (long controller_index = 0; controller_index < k_number_of_controllers; controller_index++) {
         const c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
         bool active = controller->is_signed_in_to_machine() || TEST_BIT16(controller->m_state_flags, 2);
         if (active) {
-            stats->controllers[controller_index].combined = controller->is_signed_in_to_machine()
+            local_players->controllers[controller_index].combined = controller->is_signed_in_to_machine()
                 || TEST_BIT16(controller->m_state_flags, 2);
-            stats->controllers[controller_index].flag_bit2 = TEST_BIT16(controller->m_state_flags, 2);
-            stats->controllers[controller_index].flag_bit1 = TEST_BIT16(controller->m_state_flags, 1);
-            stats->controllers[controller_index].machine = controller->is_signed_in_to_machine();
-            stats->controllers[controller_index].live = controller->is_signed_in_to_live();
-            stats->controllers[controller_index].silver_gold = controller->is_silver_or_gold_live();
+            local_players->controllers[controller_index].flag_bit2 = TEST_BIT16(controller->m_state_flags, 2);
+            local_players->controllers[controller_index].flag_bit1 = TEST_BIT16(controller->m_state_flags, 1);
+            local_players->controllers[controller_index].machine = controller->is_signed_in_to_machine();
+            local_players->controllers[controller_index].live = controller->is_signed_in_to_live();
+            local_players->controllers[controller_index].silver_gold = controller->is_silver_or_gold_live();
             // match: 0x25ca10: the profile copy reads its source from &user_index + 6 (r29 = controller + 2);
             // addressing it from controller keeps controller + 8 live in r29 instead.
             const short *user_index = &controller->m_user_index;
-            stats->controllers[controller_index].guest = game_lsp_statistics_controller_is_guest(controller);
-            controller->get_player_identifier(&stats->controllers[controller_index].identifier);
-            stats->controllers[controller_index].profile = *static_cast<const c_player_profile_interface *>(offset_pointer(
+            local_players->controllers[controller_index].guest = game_lsp_statistics_controller_is_guest(controller);
+            controller->get_player_identifier(&local_players->controllers[controller_index].identifier);
+            local_players->controllers[controller_index].profile = *static_cast<const c_player_profile_interface *>(offset_pointer(
                 const_cast<short *>(user_index), offsetof(c_controller_interface, m_player_profile) - offsetof(c_controller_interface, m_user_index)));
         } else {
-            memset(&stats->controllers[controller_index], 0, sizeof(stats->controllers[controller_index]));
+            memset(&local_players->controllers[controller_index], 0, sizeof(local_players->controllers[controller_index]));
         }
     }
 }
@@ -510,7 +510,7 @@ extern "C" void store_local_players(s_lsp_local_game_chunk *stats)
 // The BLF writers copy wire fields at byte alignment, as the packed chunk layouts above.
 #pragma pack(push, 1)
 
-extern "C" bool game_lsp_submit_matchmaking_quality(const void *data) {
+extern "C" bool game_lsp_submit_matchmaking_quality(const void *matchmaking_quality_data) {
  bool success=false;
  s_blffile_webstats_matchmaking_quality file;
  csstrnzcpy(file.start_of_file.file_type,"halo3 match qual",32);
@@ -518,7 +518,7 @@ extern "C" bool game_lsp_submit_matchmaking_quality(const void *data) {
  file.author.program_build_number=0x100002e4fui64;
  csstrnzcpy(file.author.program_build_string,"12070.08.09.05.2031.halo3_ship", 28);
  csstrnzcpy(file.author.user,"",16);
- memcpy(&file.matchmaking_quality.quality.m_aborted,data,c_matchmaking_quality::k_serialized_data_size);
+ memcpy(&file.matchmaking_quality.quality.m_aborted,matchmaking_quality_data,c_matchmaking_quality::k_serialized_data_size);
  file.end_of_file.total_file_size=offsetof(s_blffile_webstats_matchmaking_quality, end_of_file);
  success=network_webstats_submit_buffer(online_lsp_service_webstats,&file,sizeof(file),"application/x-halo3-qos",-1);
  return success;
@@ -529,15 +529,15 @@ s_blffile_webstats_matchmaking_quality::s_blffile_webstats_matchmaking_quality()
 }
 
 // @address 0x25c998 store_local_info
-void store_local_info(display_statistics *out)
+void store_local_info(display_statistics *local_info)
 {
     rectangle2d bounds;
     c_rasterizer::get_display_pixel_bounds(&bounds);
     int wide = rasterizer_get_is_widescreen()->fIsWideScreen != 0;
     int height = bounds.y1 - bounds.y0;
-    out->width = bounds.x1 - bounds.x0;
-    out->height = height;
-    out->widescreen = wide;
+    local_info->width = bounds.x1 - bounds.x0;
+    local_info->height = height;
+    local_info->widescreen = wide;
 }
 
 // @address 0x25c4f0 ??0s_blffile_webstats_campaign_result@@QAA@XZ
@@ -550,8 +550,8 @@ s_blffile_webstats_multiplayer_game_result::s_blffile_webstats_multiplayer_game_
 {
 }
 
-bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_runtime_globals *metagame_globals,
-    s_campaign_metagame_runtime_globals_secondary *player_globals)
+bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_runtime_globals *metagame_primary,
+    s_campaign_metagame_runtime_globals_secondary *metagame_secondary)
 {
     bool submitted;
     s_blffile_webstats_campaign_result campaign_file;
@@ -563,16 +563,16 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_
     campaign_file.campaign.state = *options;
     store_local_players(&campaign_file.local_game_lsp);
     s_campaign_metagame_runtime_globals *metagame_destination = &campaign_file.metagame_globals.globals;
-    if (metagame_globals) {
+    if (metagame_primary) {
         campaign_file.metagame_globals.valid = 1;
-        *metagame_destination = *metagame_globals;
+        *metagame_destination = *metagame_primary;
     } else {
         campaign_file.metagame_globals.valid = 0;
         memset(metagame_destination, 0, sizeof(*metagame_destination));
     }
-    if (player_globals) {
+    if (metagame_secondary) {
         campaign_file.metagame_player_globals.valid = 1;
-        memcpy(&campaign_file.metagame_player_globals.globals, player_globals, sizeof(*player_globals));
+        memcpy(&campaign_file.metagame_player_globals.globals, metagame_secondary, sizeof(*metagame_secondary));
     } else {
         campaign_file.metagame_player_globals.valid = 0;
         memset(&campaign_file.metagame_player_globals.globals, 0, sizeof(campaign_file.metagame_player_globals.globals));
@@ -677,8 +677,8 @@ static __forceinline void game_lsp_statistics_fill_machines(s_blffile_webstats_m
         memcpy(&out->machines.machines[i].peer, &g_game_results_network_statistics.peers[i], sizeof(out->machines.machines[i].peer));
     }
 }
-bool game_lsp_submit_multiplayer_result(const s_game_results *source) {
- const c_game_results *results = (const c_game_results *)source;
+bool game_lsp_submit_multiplayer_result(const s_game_results *input) {
+ const c_game_results *results = (const c_game_results *)input;
  s_blffile_webstats_multiplayer_game_result file;
  csstrnzcpy(file.start_of_file.file_type,"halo3 multiplayer",32);
  csstrnzcpy(file.author.program_name,"",16);

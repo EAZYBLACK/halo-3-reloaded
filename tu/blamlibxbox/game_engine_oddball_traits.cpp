@@ -20,9 +20,9 @@
 #include "game/game_engine_player_traits.h"
 
 // @address 0x2799b0 ?custom_team_score_stats@c_game_engine_oddball_variant@@UBAXJJJ@Z
-void c_game_engine_oddball_variant::custom_team_score_stats(long team_index, long first_value, long last_value) const
+void c_game_engine_oddball_variant::custom_team_score_stats(long team_index, long old_score, long new_score) const
 {
-    game_results_statistic_increment(-1, (e_game_team)team_index, _game_results_statistic_oddball_time_with_ball, last_value - first_value);
+    game_results_statistic_increment(-1, (e_game_team)team_index, _game_results_statistic_oddball_time_with_ball, new_score - old_score);
 }
 
 static __forceinline void game_engine_oddball_traits_clear_shield(c_player_trait_shield_vitality *traits)
@@ -183,11 +183,11 @@ void c_game_engine_slayer_variant::set(const s_game_engine_slayer_variant_defini
     set_betrayal_points(definition->betrayal);
     set_leader_killed_points(definition->leader_killed);
     set_elimination_points(definition->elimination);
-    set_assassination_points(definition->assassination);
-    set_headshot_points(definition->headshot);
-    set_melee_points(definition->melee);
-    set_sticky_points(definition->sticky);
-    set_splatter_points(definition->splatter);
-    set_killing_spree_points(definition->killing_spree);
+    set_assassination_points(definition->assassination_bonus_points);
+    set_headshot_points(definition->headshot_bonus_points);
+    set_melee_points(definition->melee_bonus_points);
+    set_sticky_points(definition->sticky_bonus_points);
+    set_splatter_points(definition->splatter_bonus_points);
+    set_killing_spree_points(definition->killing_spree_bonus_points);
     m_leader_traits.set(game_engine_settings_player_traits_get_by_name(definition->leader_traits), true);
 }

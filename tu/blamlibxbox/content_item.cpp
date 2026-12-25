@@ -110,28 +110,28 @@ static __forceinline unsigned long content_item_storage_device_id(long controlle
 }
 
 // @address 0x30bdd8 content_item_create
-extern "C" bool content_item_create(s_content_item *item, e_game_content_type game_content_type, c_content_catalogue *catalogue,
-    const wchar_t *name, const wchar_t *display_name, long flags, long maximum_size, bool synchronous)
+extern "C" bool content_item_create(s_content_item *item, e_game_content_type game_content_type, c_content_catalogue *content_catalogue,
+    const wchar_t *display_name, const wchar_t *extra_display_metadata_text, long content_creation_flags, long maximum_size_bytes, bool immediate)
 {
     bool result = false;
-    if (content_catalogue_get_free_slots_for_content(catalogue, game_content_type, 1) > 0) {
+    if (content_catalogue_get_free_slots_for_content(content_catalogue, game_content_type, 1) > 0) {
         _XCONTENT_DATA content_data;
-        content_data.DeviceID = content_item_storage_device_id(catalogue->get_controller_index());
+        content_data.DeviceID = content_item_storage_device_id(content_catalogue->get_controller_index());
         content_data.dwContentType = 1;
-        ustrnzcpy_inline(content_data.szDisplayName, name, 128);
-        if (display_name)
-            ustrnzcat(content_data.szDisplayName, display_name, 128);
+        ustrnzcpy_inline(content_data.szDisplayName, display_name, 128);
+        if (extra_display_metadata_text)
+            ustrnzcat(content_data.szDisplayName, extra_display_metadata_text, 128);
         content_catalogue_build_new_saved_game_file_type_container_name(game_content_type, content_data.szFileName, 42);
         item->flags.set(0);
-        item->set_content_catalogue(catalogue);
+        item->set_content_catalogue(content_catalogue);
         item->set_game_content_type(game_content_type);
         item->set_content_data(&content_data);
-        if (synchronous) {
-            unsigned long content_flags = (flags & 1 ? 2 : 0) | (flags & 2 ? 3 : 0) | (flags & 4 ? 16 : 0) | (flags & 8 ? 32 : 0) | (flags & 16 ? 64 : 0);
+        if (immediate) {
+            unsigned long content_flags = (content_creation_flags & 1 ? 2 : 0) | (content_creation_flags & 2 ? 3 : 0) | (content_creation_flags & 4 ? 16 : 0) | (content_creation_flags & 8 ? 32 : 0) | (content_creation_flags & 16 ? 64 : 0);
             ULARGE_INTEGER content_size;
             content_size.LowPart = 0;
-            if (maximum_size >= 0)
-                content_size.LowPart = maximum_size;
+            if (maximum_size_bytes >= 0)
+                content_size.LowPart = maximum_size_bytes;
             content_size.HighPart = 0;
             char full_path[256];
             item->get_container_full_path(full_path, sizeof(full_path), false);
@@ -144,11 +144,11 @@ extern "C" bool content_item_create(s_content_item *item, e_game_content_type ga
         } else {
             item->block_until_finished();
             c_saved_game_scope_lock lock;
-            c_content_item_overlapped_task *task = catalogue->get_content_item_task();
+            c_content_item_overlapped_task *task = content_catalogue->get_content_item_task();
             task->reset();
             task->set_content_item(item);
-            task->set_content_creation_flags(flags);
-            task->set_maximum_content_size_bytes(maximum_size);
+            task->set_content_creation_flags(content_creation_flags);
+            task->set_maximum_content_size_bytes(maximum_size_bytes);
             task->set_task_type(_content_item_task_type_create);
             result = overlapped_task_start_internal(task, "..\\saved_games\\content_item.cpp", 159);
             if (result) {
@@ -162,16 +162,16 @@ extern "C" bool content_item_create(s_content_item *item, e_game_content_type ga
 }
 
 
-void s_content_item::create_from_enumeration(e_game_content_type content_type, c_content_catalogue *catalogue, const _XCONTENT_DATA *data)
+void s_content_item::create_from_enumeration(e_game_content_type game_content_type, c_content_catalogue *content_catalogue, const _XCONTENT_DATA *content_data)
 {
-    set_content_data(data);
+    set_content_data(content_data);
     flags.set(0);
-    set_content_catalogue(catalogue);
-    set_game_content_type(content_type);
+    set_content_catalogue(content_catalogue);
+    set_game_content_type(game_content_type);
     set_valid(true);
 }
 
-bool s_content_item::flush(bool synchronous)
+bool s_content_item::flush(bool immediate)
 {
     bool success = false;
     if (is_valid()) {
@@ -249,7 +249,7 @@ void s_content_item::set_content_catalogue(c_content_catalogue *catalogue)
     content_catalogue = catalogue;
 }
 
-wchar_t *s_content_item::get_display_name(wchar_t *display_name, long display_name_size) const
+wchar_t *s_content_item::get_display_name(wchar_t *display_name, long maximum_characters) const
 {
     *display_name = 0;
     if (is_valid()) {
@@ -259,18 +259,18 @@ wchar_t *s_content_item::get_display_name(wchar_t *display_name, long display_na
     return display_name;
 }
 
-bool s_content_item::get_directory_reference(s_file_reference *reference)
+bool s_content_item::get_directory_reference(s_file_reference *file)
 {
     bool success = false;
     if (is_valid()) {
         char full_path[256];
-        file_reference_create_from_path(reference, get_container_full_path(full_path, sizeof(full_path), true), true);
+        file_reference_create_from_path(file, get_container_full_path(full_path, sizeof(full_path), true), true);
         success = true;
     }
     return success;
 }
 
-bool s_content_item::get_file_reference(s_file_reference *reference) const
+bool s_content_item::get_file_reference(s_file_reference *file) const
 {
     bool success = false;
     e_saved_game_file_type file_type = game_content_type_to_saved_game_file_type(get_game_content_type());
@@ -278,15 +278,15 @@ bool s_content_item::get_file_reference(s_file_reference *reference) const
         char full_path[256];
         get_container_full_path(full_path, sizeof(full_path), true);
         csstrnzcat(full_path, saved_game_files_get_saved_game_file_name(file_type));
-        file_reference_create_from_path(reference, full_path, false);
+        file_reference_create_from_path(file, full_path, false);
         success = true;
     }
     return success;
 }
 
-const char *s_content_item::get_container_full_path(char *buffer, long buffer_size, bool drive_only) const
+const char *s_content_item::get_container_full_path(char *buffer, long maximum_buffer_length, bool include_directory_specifier) const
 {
-    if (drive_only && strstr(content_data.szFileName, ":\\") <= content_data.szFileName) {
+    if (include_directory_specifier && strstr(content_data.szFileName, ":\\") <= content_data.szFileName) {
         csnzprintf(buffer, 256, "%s:\\", content_data.szFileName);
         return buffer;
     }
@@ -325,11 +325,11 @@ extern "C" void content_item_delete_container(s_content_item *content_item, bool
     }
 }
 
-extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata *metadata)
+extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata *out_metadata)
 {
     bool metadata_valid = content_item->is_valid() && content_item->flags.test_bit(4) && saved_game_metadata_is_valid(&content_item->metadata);
     if (metadata_valid) {
-        *metadata = content_item->metadata;
+        *out_metadata = content_item->metadata;
         return true;
     }
     return false;
@@ -347,14 +347,14 @@ extern "C" unsigned int content_item_get_string_length(const unsigned short *str
 }
 
 // @address 0x295a70 content_catalogue_content_item_mount
-extern "C" bool content_catalogue_content_item_mount(c_content_catalogue *catalogue, long content_item_index, bool synchronous)
+extern "C" bool content_catalogue_content_item_mount(c_content_catalogue *catalogue, long content_item_index, bool immediate)
 {
     bool success = false;
     if (content_catalogue_has_storage_device(catalogue)) {
         c_saved_game_scope_lock lock;
         s_content_item *content_item = content_catalogue_content_item_try_and_get_absolute(catalogue, content_item_index);
         if (content_item != 0)
-            success = content_item->open(false, false, 0, synchronous);
+            success = content_item->open(false, false, 0, immediate);
     }
     return success;
 }
@@ -362,21 +362,21 @@ extern "C" bool content_catalogue_content_item_mount(c_content_catalogue *catalo
  
 
 // @address 0x295b10 content_catalogue_content_item_overwrite
-extern "C" long content_catalogue_content_item_overwrite(c_content_catalogue *catalogue, const wchar_t *display_name, const wchar_t *name,
-    e_game_content_type content_type, bool no_profile_transfer, long maximum_content_size, long unused)
+extern "C" long content_catalogue_content_item_overwrite(c_content_catalogue *catalogue, const wchar_t *display_name, const wchar_t *extra_display_metadata_text,
+    e_game_content_type game_content_type, bool bind_to_profile, long maximum_size_bytes, long immediate)
 {
     int item_index = -1;
     if (content_catalogue_has_storage_device(catalogue)) {
         c_saved_game_scope_lock lock;
-        item_index = catalogue->find_content_item_index_from_name_and_type(display_name, content_type);
+        item_index = catalogue->find_content_item_index_from_name_and_type(display_name, game_content_type);
         if (item_index != -1) {
             unsigned short index = (unsigned short)item_index;
             s_data_array *storage = catalogue->get_personal_storage_link();
             s_content_item *item = &((s_content_item *)storage->data)[index];
-            if (!item->open(true, no_profile_transfer, maximum_content_size, false))
+            if (!item->open(true, bind_to_profile, maximum_size_bytes, false))
                 item_index = -1;
         } else {
-            item_index = (int)content_catalogue_content_item_create(catalogue, display_name, name, content_type, no_profile_transfer, maximum_content_size, false);
+            item_index = (int)content_catalogue_content_item_create(catalogue, display_name, extra_display_metadata_text, game_content_type, bind_to_profile, maximum_size_bytes, false);
         }
     }
     return item_index;
@@ -384,7 +384,7 @@ extern "C" long content_catalogue_content_item_overwrite(c_content_catalogue *ca
 
 
 // @address 0x295c10 content_catalogue_content_item_unmount
-extern "C" void content_catalogue_content_item_unmount(c_content_catalogue *catalogue, long content_item_index, bool synchronous)
+extern "C" void content_catalogue_content_item_unmount(c_content_catalogue *catalogue, long content_item_index, bool immediate)
 {
     if (content_catalogue_has_storage_device(catalogue)) {
         c_saved_game_scope_lock lock;

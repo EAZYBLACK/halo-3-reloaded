@@ -6,12 +6,12 @@
 class c_load_campaign_select_difficulty_screen_message : public c_load_screen_message
 {
 public:
-    virtual void apply_initial_state(c_gui_screen_widget *screen) const;
+    virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
     __forceinline c_load_campaign_select_difficulty_screen_message(e_controller_index controller, e_window_index window, long layered_position,
-        long setup_mode, long campaign_id, long map_id, long difficulty)
+        long campaign_setup_mode, long campaign_id, long map_id, long difficulty)
         : c_load_screen_message(0x100a4, controller, window, layered_position)
     {
-        m_campaign_setup_mode = setup_mode;
+        m_campaign_setup_mode = campaign_setup_mode;
         m_campaign_id = campaign_id;
         m_map_id = map_id;
         m_difficulty = difficulty;

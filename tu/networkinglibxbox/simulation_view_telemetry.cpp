@@ -46,8 +46,8 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   m_telemetry_data.number_of_players = 0;
   if ((1u << view->m_view_type) & 20u)
   {
-    m_telemetry_data.joining = !view->m_active;
-    m_telemetry_data.player_acknowledged_mask = view->m_acknowledged_player_mask;
+    m_telemetry_data.joining = !view->m_simulation_active;
+    m_telemetry_data.player_acknowledged_mask = view->m_simulation_player_acknowledged_mask;
     if (game_in_progress())
     {
       for (long user_index = 0; user_index < 4; user_index++)
@@ -110,7 +110,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   return &m_telemetry_data;
 }
 
-void c_simulation_view_telemetry_provider::calculate_control_relevance(long control_index, const void *telemetry, float *relevance, long *transmission_period)
+void c_simulation_view_telemetry_provider::calculate_control_relevance(long control_index, const void *telemetry_data, float *relevance, long *transmission_period)
 {
   const c_simulation_view *owner = m_view;
   char *data = (char *)owner->m_world;
@@ -149,7 +149,7 @@ void c_simulation_view_telemetry_provider::calculate_control_relevance(long cont
     object_get_origin(object_index, &origin);
     const s_network_configuration *config = &g_network_configuration;
     float position_relevance = simulation_calculate_position_relevance(
-        &origin, config->control_zero_relevance_distance, (const s_simulation_view_telemetry_data *)telemetry);
+        &origin, config->control_zero_relevance_distance, (const s_simulation_view_telemetry_data *)telemetry_data);
     long recover_time = config->control_max_period;
     float maximum_growth_shift = config->control_min_relevance;
     long probe_time = config->control_min_period;
@@ -159,15 +159,15 @@ void c_simulation_view_telemetry_provider::calculate_control_relevance(long cont
   }
 }
 
-bool c_simulation_view_telemetry_provider::entity_is_active(long handle) const
+bool c_simulation_view_telemetry_provider::entity_is_active(long entity_index) const
 {
-  long index = handle & 0x3ff;
+  long index = entity_index & 0x3ff;
   bool result = false;
   const c_simulation_view *owner = m_view;
   c_replication_entity_manager_view *table = &((c_simulation_distributed_view *)owner->m_distributed_view)->m_entity_view;
   if (index >= 0 && (unsigned long)index < 1024) {
     s_replication_entity_view_data *entry = &table->m_entity_data[index];
-    if (entry->entity_index == handle) {
+    if (entry->entity_index == entity_index) {
       unsigned char flags = table->m_entity_manager->m_entity_data[index].flags;
       if (flags & 4)
         result = (unsigned short)entry->state.m_storage == 3 && !(flags & 2);

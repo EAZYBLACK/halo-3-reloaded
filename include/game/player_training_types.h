@@ -33,7 +33,7 @@ struct s_recent_action                 // 8 bytes
 class c_recent_actions
 {
 public:
-    bool did_player_recently_perform_action(long action, long ticks);
+    bool did_player_recently_perform_action(long action_index, long max_time_ago);
     __forceinline s_recent_action *entries() { return m_recent_actions; }
 private:
     s_recent_action m_recent_actions[4];

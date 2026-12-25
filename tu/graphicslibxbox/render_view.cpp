@@ -79,7 +79,7 @@ __forceinline c_world_view::c_world_view()
 
 // @address 0x163e70 ?get_starting_cluster@c_world_view@@QAAXPAUs_cluster_reference@@@Z
 // match: 0x163e70: pointer __restrict qualifier prevents alias reload
-void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting_cluster)
+void c_world_view::get_starting_cluster(s_cluster_reference *__restrict cluster_reference)
 {
     long bsp_index;
     long leaf_index = scenario_leaf_index_from_point(&this->m_render_camera.position, &bsp_index);
@@ -88,10 +88,10 @@ void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting
         value = scenario_cluster_reference_from_leaf_index(bsp_index, leaf_index);
     else
         *(unsigned short *)&value = (unsigned short)-1;
-    *starting_cluster = value;
-    if (starting_cluster->bsp_index != -1)
+    *cluster_reference = value;
+    if (cluster_reference->bsp_index != -1)
     {
-        this->stored_cluster = *starting_cluster;
+        this->stored_cluster = *cluster_reference;
         this->using_stored_cluster = 0;
     }
     else
@@ -104,7 +104,7 @@ void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting
         else
             selected_index = global_structure_bsp_first_active_index_get();
         signed char selected_bsp = (signed char)selected_index;
-        starting_cluster->bsp_index = selected_bsp;
+        cluster_reference->bsp_index = selected_bsp;
 
         scenario *scenario = global_scenario;
         long zero = 0;
@@ -113,7 +113,7 @@ void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting
         bsp_index = this->stored_cluster.cluster_index;
         const structure_bsp *bsp = (const structure_bsp *)global_tag_instances[(unsigned short)entry->structure_bsp.index].definition;
         long upper = bsp->clusters.count - 1;
-        starting_cluster->cluster_index = (unsigned char)render_view_min(render_view_max(bsp_index, zero), upper);
+        cluster_reference->cluster_index = (unsigned char)render_view_min(render_view_max(bsp_index, zero), upper);
     }
 }
 
@@ -139,16 +139,16 @@ void c_fullscreen_view::setup_camera(const s_observer_result *observer)
 }
 
 // @address 0x460288 ?render_blank_frame@c_fullscreen_view@@SAXPBTreal_rgb_color@@@Z
-void c_fullscreen_view::render_blank_frame(const real_rgb_color *color)
+void c_fullscreen_view::render_blank_frame(const real_rgb_color *background_color)
 {
     float clear_color[4];
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)1);
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)0);
     float alpha_multiplier = c_rasterizer::get_render_target_alpha_multiplier(0);
     float scale = 1.0f / alpha_multiplier;
-    clear_color[0] = color->red * scale;
-    clear_color[1] = color->green * scale;
-    clear_color[2] = color->blue * scale;
+    clear_color[0] = background_color->red * scale;
+    clear_color[1] = background_color->green * scale;
+    clear_color[2] = background_color->blue * scale;
     clear_color[3] = 1.0f;
     c_rasterizer::clearf(15, (const real_vector4d *)clear_color, 1.0f, 1);
 }
@@ -181,10 +181,10 @@ void c_camera_fx_values::set(const c_camera_fx_settings *settings)
 
 
 // @address 0x18e788 ?setup_camera@c_lightmap_shadows_view@@QAAXJJ@Z
-void c_lightmap_shadows_view::setup_camera(long width, long height)
+void c_lightmap_shadows_view::setup_camera(long shadow_resolution_x, long shadow_resolution_y)
 {
-    short pixel_width = (short)width;
-    short pixel_height = (short)height;
+    short pixel_width = (short)shadow_resolution_x;
+    short pixel_height = (short)shadow_resolution_y;
     render_camera *camera = &rasterizer_camera;
     rectangle2d &title_bounds = camera->render_title_safe_pixel_bounds;
     title_bounds.x1 = pixel_width;
@@ -224,12 +224,12 @@ static __forceinline real_vector3d *render_view_cross_product3d(const real_vecto
 
 // @address 0x18e8c0 ?render_camera_build_orthogonal_projection@@YAXPBUs_oriented_bounding_box@@PBTrectangle2d@@PAUrender_projection@@@Z
 void render_camera_build_orthogonal_projection(
-    const s_oriented_bounding_box *bounds, const rectangle2d *window_bounds, render_projection *projection)
+    const s_oriented_bounding_box *camera, const rectangle2d *render_pixel_bounds, render_projection *projection)
 {
-    real_vector3d forward = bounds->m_transform.forward;
+    real_vector3d forward = camera->m_transform.forward;
     real_vector3d left;
     real_vector3d up;
-    render_view_cross_product3d(&forward, &bounds->m_transform.up, &left);
+    render_view_cross_product3d(&forward, &camera->m_transform.up, &left);
     render_view_cross_product3d(&left, &forward, &up);
     normalize3d(&left);
     normalize3d(&up);
@@ -238,25 +238,25 @@ void render_camera_build_orthogonal_projection(
     projection->view_to_world.forward = left;
     projection->view_to_world.left = up;
     projection->view_to_world.up = forward;
-    point_from_line3d(&bounds->m_transform.position, &bounds->m_transform.forward, -bounds->m_extents.i, &projection->view_to_world.position);
+    point_from_line3d(&camera->m_transform.position, &camera->m_transform.forward, -camera->m_extents.i, &projection->view_to_world.position);
     projection->view_to_world.scale = 1.0f;
     matrix4x3_inverse(&projection->view_to_world, &projection->world_to_view);
 
-    float window_width = window_bounds->x1 - window_bounds->x0;
-    projection->world_to_screen_size.i = window_width / (2.0f * bounds->m_extents.j);
-    projection->world_to_screen_size.j = (float)(window_bounds->y1 - window_bounds->y0) / (2.0f * bounds->m_extents.k);
+    float window_width = render_pixel_bounds->x1 - render_pixel_bounds->x0;
+    projection->world_to_screen_size.i = window_width / (2.0f * camera->m_extents.j);
+    projection->world_to_screen_size.j = (float)(render_pixel_bounds->y1 - render_pixel_bounds->y0) / (2.0f * camera->m_extents.k);
     projection->projection_bounds.y0 = -1.0f;
     projection->projection_bounds.x0 = -1.0f;
     projection->projection_bounds.y1 = 1.0f;
     projection->projection_bounds.x1 = 1.0f;
 
     float z_near = 0.0f;
-    float z_far = bounds->m_extents.i * 2.0f;
+    float z_far = camera->m_extents.i * 2.0f;
     memset(projection->projection_matrix, 0, sizeof(projection->projection_matrix));
-    projection->projection_matrix[0][0] = 1.0f / bounds->m_extents.j;
-    projection->projection_matrix[3][0] = (float)(-1.0 / (window_bounds->x1 - window_bounds->x0));
-    projection->projection_matrix[1][1] = 1.0f / bounds->m_extents.k;
-    projection->projection_matrix[3][1] = (float)(1.0 / (window_bounds->y1 - window_bounds->y0));
+    projection->projection_matrix[0][0] = 1.0f / camera->m_extents.j;
+    projection->projection_matrix[3][0] = (float)(-1.0 / (render_pixel_bounds->x1 - render_pixel_bounds->x0));
+    projection->projection_matrix[1][1] = 1.0f / camera->m_extents.k;
+    projection->projection_matrix[3][1] = (float)(1.0 / (render_pixel_bounds->y1 - render_pixel_bounds->y0));
     float z_range = z_far - z_near;
     projection->projection_matrix[2][2] = 1.0f / z_range;
     projection->projection_matrix[3][2] = -z_near / (z_far - z_near);

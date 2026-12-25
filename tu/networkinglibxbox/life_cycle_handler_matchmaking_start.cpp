@@ -175,7 +175,7 @@ void c_life_cycle_state_handler_matchmaking_start::handle_session_event(const s_
     }
 }
 
-bool c_life_cycle_state_handler_matchmaking_start::squad_allowed_to_start_matchmaking(bool log)
+bool c_life_cycle_state_handler_matchmaking_start::squad_allowed_to_start_matchmaking(bool log_failure_reason)
 {
     bool success = true;
     c_network_session *squad_session = m_manager->m_active_squad_session;
@@ -398,14 +398,14 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
     return result;
 }
 // @address 0x3fccb0 ?enter@c_life_cycle_state_handler_matchmaking_start@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
-void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_handler *from, long size, void *data)
+void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_handler *from, long entry_data_size, void *entry_data)
 {
     c_life_cycle_state_manager *manager = m_manager;
     c_network_session *squad = manager->m_active_squad_session;
     c_life_cycle_state_handler::enter(from, 0, 0);
     m_flags = 0;
     m_waiting_to_start_timer = 0;
-    m_entry_data = *(const s_matchmaking_start_data *)data;
+    m_entry_data = *(const s_matchmaking_start_data *)entry_data;
     m_matchmaking_find_match_role = 0;
     if (squad->is_host()) {
         c_network_session_parameters *parameters = squad->get_session_parameters();
@@ -435,8 +435,8 @@ void c_life_cycle_state_handler_matchmaking_start::enter(c_life_cycle_state_hand
     quality->initialize();
     s_transport_qos_result hopper_data;
     if (matchmaking_start_get_hopper_data(&hopper_data)) {
-        quality->hopper_data_valid = true;
-        quality->hopper_data = hopper_data;
+        quality->live_service_qos_result_valid = true;
+        quality->live_service_qos_result = hopper_data;
     }
     long nat_type = online_get_nat_type();
     quality->nat_type_valid = true;

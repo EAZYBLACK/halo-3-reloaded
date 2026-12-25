@@ -196,7 +196,7 @@ private:
 class c_track_sound_iterator
 {
 public:
-    c_track_sound_iterator(long first_index) { m_start_sound_index = first_index; m_iter_sound_index = first_index; m_iteration_count = 0; }
+    c_track_sound_iterator(long primary_sound_index) { m_start_sound_index = primary_sound_index; m_iter_sound_index = primary_sound_index; m_iteration_count = 0; }
     bool next();
     long get_index() const { return m_iter_sound_index; }
 private:
@@ -305,22 +305,22 @@ inline bool c_track_sound_iterator::next()
 
 // 0x1f7f60 (no record)
 // match: 0x2086b0: __restrict on state keeps the definition_index store below the volume and alternate loads; without it c2 hoists it above them.
-extern "C" bool looping_sound_music_iterator_next(game_sound_restore_iterator *iterator, s_looping_sound_music_state *__restrict state)
+extern "C" bool looping_sound_music_iterator_next(game_sound_restore_iterator *music_iterator_state, s_looping_sound_music_state *__restrict out_music_state)
 {
     bool result = false;
     while (true)
     {
-        iterator->index = looping_sound_data_next_index(g_looping_sound_data, iterator->index);
-        if (iterator->index == -1)
+        music_iterator_state->index = looping_sound_data_next_index(g_looping_sound_data, music_iterator_state->index);
+        if (music_iterator_state->index == -1)
             break;
-        looping_sound_datum *loop = looping_sound_get_loop_unchecked(iterator->index);
+        looping_sound_datum *loop = looping_sound_get_loop_unchecked(music_iterator_state->index);
         if (loop->loop_flags.test(5))
         {
-            state->definition_index = loop->definition_index;
-            state->refresh_state = (signed char)loop->last_refresh_state;
-            state->scale = loop->scale;
-            state->music_identifier = loop->loop_identifier;
-            state->alternate = loop->loop_flags.test(0);
+            out_music_state->definition_index = loop->definition_index;
+            out_music_state->refresh_state = (signed char)loop->last_refresh_state;
+            out_music_state->scale = loop->scale;
+            out_music_state->music_identifier = loop->loop_identifier;
+            out_music_state->alternate = loop->loop_flags.test(0);
             result = true;
             break;
         }
@@ -335,14 +335,14 @@ static __forceinline bool looping_sound_is_fading_out(const sound_datum *sound)
 }
 
 // 0x1f8030 (no record)
-extern "C" void looping_sound_in_channel(long loop_index, long unused, long sound_index, s_looping_sound_component_track_data *context)
+extern "C" void looping_sound_in_channel(long looping_sound_index, long sound_definition_index, long sound_datum_index, s_looping_sound_component_track_data *update_data)
 {
-    sound_datum *sound = looping_sound_get_sound(sound_index);
+    sound_datum *sound = looping_sound_get_sound(sound_datum_index);
     if (!looping_sound_is_fading_out(sound))
     {
-        looping_sound_datum *loop = (looping_sound_datum *)datum_try_and_get(g_looping_sound_data, loop_index);
+        looping_sound_datum *loop = (looping_sound_datum *)datum_try_and_get(g_looping_sound_data, looping_sound_index);
         if (loop)
-            loop->tracks[context->track].playing_sound_count++;
+            loop->tracks[update_data->track].playing_sound_count++;
     }
 }
 
@@ -418,7 +418,7 @@ static const looping_sound_reference_offset_table k_looping_sound_reference_offs
 
 static __forceinline const s_sound_gestalt_pitch_parameters *looping_sound_pitch_range_get_parameters(const s_cache_file_sound_pitch_range *pitch_range)
 {
-    return TAG_BLOCK_GET_ELEMENT(&g_sound_cache_file_gestalt.data->pitch_parameters, pitch_range->pitch_range_parameter_index, s_sound_gestalt_pitch_parameters);
+    return TAG_BLOCK_GET_ELEMENT(&g_sound_cache_file_gestalt.data->pitch_range_parameters, pitch_range->pitch_range_parameter_index, s_sound_gestalt_pitch_parameters);
 }
 static __forceinline const s_sound_pitch_bounds *sound_pitch_range_get_bend_bounds(const s_cache_file_sound_pitch_range *pitch_range)
 {
@@ -452,10 +452,10 @@ static __forceinline real_decibel looping_sound_real_decibel_interpolate(
     }
     return real_gain_to_decibels((upper_gain - lower_gain) * curve + lower_gain);
 }
-static __forceinline real_decibel scale_real_decibel(e_sound_gain_scale_type scale_type, real_decibel decibel, float scale)
+static __forceinline real_decibel scale_real_decibel(e_sound_gain_scale_type scale_type, real_decibel gain_db, float scale)
 {
     scale = PIN(scale, 0.0f, 1.0f);
-    return looping_sound_real_decibel_interpolate(scale_type, k_looping_sound_minimum_gain_db.gain_db, decibel, scale);
+    return looping_sound_real_decibel_interpolate(scale_type, k_looping_sound_minimum_gain_db.gain_db, gain_db, scale);
 }
 
 // @address 0x208370 ?sound_pitch_range_map_gain_db@@YA?AUreal_decibel@@PBUs_cache_file_sound_definition@@PBUs_cache_file_sound_pitch_range@@M@Z
@@ -489,14 +489,14 @@ static __forceinline real_decibel looping_sound_add_decibels(real_decibel a, rea
 }
 
 // @address 0x208830 ?looping_sound_update_output_properties@@YA_NJJPBXPAUs_sound_output_parameters@@@Z
-bool looping_sound_update_output_properties(long loop_index, long definition_index, const void *source, s_sound_output_parameters *parameters)
+bool looping_sound_update_output_properties(long source_identifier, long definition_index, const void *update_data, s_sound_output_parameters *output_parameters)
 {
     bool result = false;
-    looping_sound_datum *loop = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, loop_index);
+    looping_sound_datum *loop = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, source_identifier);
     if (loop && loop->loop_identifier == (loop->definition_index | 0x6000))
     {
-        s_sound_output_parameters *output = (s_sound_output_parameters *)parameters;
-        const s_looping_sound_component_track_data *gain_source = (const s_looping_sound_component_track_data *)source;
+        s_sound_output_parameters *output = (s_sound_output_parameters *)output_parameters;
+        const s_looping_sound_component_track_data *gain_source = (const s_looping_sound_component_track_data *)update_data;
         const looping_sound_track *track = &loop->tracks[gain_source->track];
         const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get(0, definition_index);
         for (long i = 0; i < 4; i++)
@@ -512,14 +512,14 @@ bool looping_sound_update_output_properties(long loop_index, long definition_ind
     return result;
 }
 
-void looping_sound_stop(long loop_index, long sound_index, e_sound_event_stop_reason stop_reason)
+void looping_sound_stop(long looping_sound_identifier, long sound_datum_index, e_sound_event_stop_reason unused_stop_reason)
 {
-    looping_sound_datum *looping = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, loop_index);
-    sound_datum *playing = looping_sound_stop_sound_get(sound_index);
+    looping_sound_datum *looping = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, looping_sound_identifier);
+    sound_datum *playing = looping_sound_stop_sound_get(sound_datum_index);
     s_looping_sound_component_track_data *track = (s_looping_sound_component_track_data *)playing->track_data;
     long track_index = track->track;
     long next_sound = -1;
-    if (track->next_track_sound_index != sound_index)
+    if (track->next_track_sound_index != sound_datum_index)
     {
         sound_datum *previous = looping_sound_stop_sound_get(track->prev_track_sound_index);
         s_looping_sound_component_track_data *prev = (s_looping_sound_component_track_data *)previous->track_data;
@@ -532,7 +532,7 @@ void looping_sound_stop(long loop_index, long sound_index, e_sound_event_stop_re
     if (looping)
     {
         looping->component_sound_count--;
-        if (looping->tracks[track_index].primary_sound_index == sound_index)
+        if (looping->tracks[track_index].primary_sound_index == sound_datum_index)
             looping->tracks[track_index].primary_sound_index = next_sound;
     }
     if (track->playback_controller_index != -1)
@@ -561,7 +561,7 @@ static __forceinline float looping_sound_new_random_delay(unsigned long *seed, f
 }
 
 // @address 0x208ac8 ?looping_sound_new@@YAJJKJJJPBUs_sound_source@@@Z
-long looping_sound_new(long definition_index, unsigned long salt, long sound_identifier, long owner_identifier, long flags, const s_sound_source *source)
+long looping_sound_new(long definition_index, unsigned long playback_flags, long sound_identifier, long controller_identifier, long playback_designator, const s_sound_source *source)
 {
     long index = -1;
     if (looping_sound_manager_is_active())
@@ -571,10 +571,10 @@ long looping_sound_new(long definition_index, unsigned long salt, long sound_ide
         {
             looping_sound_datum *loop = looping_sound_get_loop_unchecked(index);
             loop->definition_index = definition_index;
-            loop->playback_flags = (unsigned short)salt;
+            loop->playback_flags = (unsigned short)playback_flags;
             loop->loop_identifier = sound_identifier;
-            loop->playback_designator = flags;
-            loop->playback_controller_index = sound_playback_controller_find_or_create(owner_identifier);
+            loop->playback_designator = playback_designator;
+            loop->playback_controller_index = sound_playback_controller_find_or_create(controller_identifier);
             loop->component_sound_count = 0;
             loop->loop_flags.value = 0;
             looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, definition_index);
@@ -604,18 +604,18 @@ long looping_sound_new(long definition_index, unsigned long salt, long sound_ide
     return index;
 }
 
-void looping_sound_delete(long index)
+void looping_sound_delete(long loop_index)
 {
-    sound_playback_controller_release_reference(looping_sound_get_loop_unchecked(index)->playback_controller_index);
-    ::datum_delete(g_looping_sound_data, index);
+    sound_playback_controller_release_reference(looping_sound_get_loop_unchecked(loop_index)->playback_controller_index);
+    ::datum_delete(g_looping_sound_data, loop_index);
 }
 
 // The first entry in the owner's circular list for the slot whose key matches (and whose type does,
 // unless type is -1), or -1. Advance after the first pass and stop on
 // wrapping back to the first entry.
-long looping_sound_find_sound(long owner_index, long key, long type, short slot)
+long looping_sound_find_sound(long looping_sound_index, long definition_index, long override_pitch_range_index, short track_index)
 {
-    long first = looping_sound_get_loop_unchecked(owner_index)->tracks[slot].primary_sound_index;
+    long first = looping_sound_get_loop_unchecked(looping_sound_index)->tracks[track_index].primary_sound_index;
     long result = -1;
     long current = first;
     long count = 0;
@@ -632,7 +632,7 @@ long looping_sound_find_sound(long owner_index, long key, long type, short slot)
         if (current == -1)
             break;
         sound_datum *entry = looping_sound_get_sound(current);
-        if (entry->definition_index == key && (type == -1 || entry->pitch_range_index == type))
+        if (entry->definition_index == definition_index && (override_pitch_range_index == -1 || entry->pitch_range_index == override_pitch_range_index))
         {
             result = current;
             break;
@@ -658,7 +658,7 @@ static __forceinline void looping_sound_manager_start_fade(
             inaudible_db.bits = -0x3d800000;
             sound->fade_db_reference = inaudible_db.decibels;
         }
-        sound->fade_type = (signed char)fade_type;
+        sound->fade_mode = (signed char)fade_type;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(fade_time * 1000.0f);
         sound->flags.set(7, true);
@@ -667,33 +667,33 @@ static __forceinline void looping_sound_manager_start_fade(
     {
         sound_datum *sound = looping_sound_get_sound(secondary_sound_index);
         sound->fade_db_reference = sound_calculate_fade_db(secondary_sound_index);
-        sound->fade_type = (signed char)fade_type;
+        sound->fade_mode = (signed char)fade_type;
         sound->fade_lower_time = (long)(fade_time * 1000.0f);
         sound->fade_upper_time = -1;
         sound->flags.set(7, true);
     }
 }
 
-void loop_track_fade_in(short fade_type, sound_event_fade_reason reason, float fade_time, long sound_index)
+void loop_track_fade_in(short fade_type, sound_event_fade_reason reason, float seconds, long fade_in_sound_index)
 {
-    if (sound_index != -1)
+    if (fade_in_sound_index != -1)
     {
-        c_track_sound_iterator iterator(sound_index);
+        c_track_sound_iterator iterator(fade_in_sound_index);
         while (iterator.next())
         {
             long index = iterator.get_index();
             sound_datum *sound = looping_sound_get_sound(index);
             if (sound->type == 2)
-                looping_sound_manager_start_fade(1, reason, fade_time, index, -1);
+                looping_sound_manager_start_fade(1, reason, seconds, index, -1);
         }
     }
 }
 
-bool track_loop_detail_impulse_sound(long loop_index, long sound_index, const loop_impulse_sound_tracking_data *tracking, s_sound_source *source)
+bool track_loop_detail_impulse_sound(long looping_sound_index, long definition_index, const loop_impulse_sound_tracking_data *track_data, s_sound_source *source)
 {
-    looping_sound_datum *loop = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, loop_index);
+    looping_sound_datum *loop = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, looping_sound_index);
     bool result = false;
-    if ((!loop || loop->last_refresh_state == 2) && (tracking->detail_flags & 16))
+    if ((!loop || loop->last_refresh_state == 2) && (track_data->detail_flags & 16))
     {
         source->source_flags.set(14, true);
         source->source_flags.set(15, true);
@@ -720,68 +720,68 @@ bool track_loop_detail_impulse_sound(long loop_index, long sound_index, const lo
         {
             detail_sound_initialize_orientation(source);
         }
-        source->position = tracking->offset;
+        source->position = track_data->offset;
         if (looping_sound_location_get(source->spatialization) == 1 && looping_sound_location_get(loop->spatialization_mode) == 1)
         {
             source->position.x += loop->position.x;
             source->position.y += loop->position.y;
             source->position.z += loop->position.z;
         }
-        if (tracking->detail_flags & 8)
+        if (track_data->detail_flags & 8)
             source->scale = loop->scale;
         result = true;
     }
     return result;
 }
 
-bool are_detail_sounds_equivalent(const loop_impulse_sound_tracking_data *a, const loop_impulse_sound_tracking_data *b)
+bool are_detail_sounds_equivalent(const loop_impulse_sound_tracking_data *lhs_track_data, const loop_impulse_sound_tracking_data *rhs_track_data)
 {
-    return fabs(a->offset.x - b->offset.x) < 0.0001f
-        && fabs(a->offset.y - b->offset.y) < 0.0001f
-        && fabs(a->offset.z - b->offset.z) < 0.0001f;
+    return fabs(lhs_track_data->offset.x - rhs_track_data->offset.x) < 0.0001f
+        && fabs(lhs_track_data->offset.y - rhs_track_data->offset.y) < 0.0001f
+        && fabs(lhs_track_data->offset.z - rhs_track_data->offset.z) < 0.0001f;
 }
 
-unsigned long looping_sound_track_get_range_permutation_flags(s_cache_file_sound_definition *sound_definition,
-    looping_sound_definition *definition, looping_sound_datum *loop, long track_index, short pitch_range_index, bool reset)
+unsigned long looping_sound_track_get_range_permutation_flags(s_cache_file_sound_definition *definition,
+    looping_sound_definition *loop_definition, looping_sound_datum *looping_sound, long track_index, short range_index, bool reset_flags)
 {
     unsigned long result;
-    if (((definition->flags & 32) != 0 || (definition->flags & 16) != 0) && loop->playback_controller_index != -1)
+    if (((loop_definition->flags & 32) != 0 || (loop_definition->flags & 16) != 0) && looping_sound->playback_controller_index != -1)
     {
-        result = loop->tracks[track_index].deterministic_range_permutation_flags;
-        if (reset)
-            loop->tracks[track_index].deterministic_range_permutation_flags = 0;
+        result = looping_sound->tracks[track_index].deterministic_range_permutation_flags;
+        if (reset_flags)
+            looping_sound->tracks[track_index].deterministic_range_permutation_flags = 0;
     }
     else
     {
-        const s_cache_file_sound_pitch_range *range = looping_sound_definition_get_pitch_range(sound_definition, pitch_range_index);
-        result = sound_pitch_range_get_runtime_permutation_flags(sound_definition, range);
+        const s_cache_file_sound_pitch_range *range = looping_sound_definition_get_pitch_range(definition, range_index);
+        result = sound_pitch_range_get_runtime_permutation_flags(definition, range);
     }
     return result;
 }
 
-void looping_sound_track_set_range_permutation_flags(s_cache_file_sound_definition *sound_definition, looping_sound_definition *definition,
-    looping_sound_datum *loop, long track_index, short pitch_range_index, short last_permutation_index, unsigned long flags)
+void looping_sound_track_set_range_permutation_flags(s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition,
+    looping_sound_datum *looping_sound, long track_index, short range_index, short new_permutation_index, unsigned long new_range_permutation_flags)
 {
-    if (((definition->flags & 32) != 0 || (definition->flags & 16) != 0) && loop->playback_controller_index != -1)
+    if (((loop_definition->flags & 32) != 0 || (loop_definition->flags & 16) != 0) && looping_sound->playback_controller_index != -1)
     {
-        loop->tracks[track_index].deterministic_range_permutation_flags = flags;
+        looping_sound->tracks[track_index].deterministic_range_permutation_flags = new_range_permutation_flags;
     }
     else
     {
-        s_cache_file_sound_pitch_range *range = (s_cache_file_sound_pitch_range *)looping_sound_definition_get_pitch_range(sound_definition, pitch_range_index);
-        sound_pitch_range_set_runtime_permutation_flags(sound_definition, range, flags);
-        range->set_last_permutation_index(sound_definition, last_permutation_index);
+        s_cache_file_sound_pitch_range *range = (s_cache_file_sound_pitch_range *)looping_sound_definition_get_pitch_range(definition, range_index);
+        sound_pitch_range_set_runtime_permutation_flags(definition, range, new_range_permutation_flags);
+        range->set_last_permutation_index(definition, new_permutation_index);
     }
 }
 
 long looping_sound_track_get_last_playing_permutation_index(
-    s_cache_file_sound_definition *sound_definition, looping_sound_definition *definition, long pitch_range_index)
+    s_cache_file_sound_definition *definition, looping_sound_definition *loop_definition, long pitch_range_index)
 {
     long result;
-    if ((definition->flags & 32) == 0 && (definition->flags & 16) == 0)
+    if ((loop_definition->flags & 32) == 0 && (loop_definition->flags & 16) == 0)
     {
-        const s_cache_file_sound_pitch_range *range = looping_sound_definition_get_pitch_range(sound_definition, pitch_range_index);
-        result = range->get_last_permutation_index(sound_definition);
+        const s_cache_file_sound_pitch_range *range = looping_sound_definition_get_pitch_range(definition, pitch_range_index);
+        result = range->get_last_permutation_index(definition);
     }
     else
     {
@@ -875,15 +875,15 @@ struct sound_channel_datum;
 static __forceinline long looping_sound_create_identifier(long index, long type) { return index | (type << 13); }
 static __forceinline long looping_sound_seconds_to_ticks(float seconds) { return (long)(seconds * 30.0f + 0.5f); }
 
-float looping_sound_try_to_get_mouth_apeture(long tag_index, long identifier, long unused, const s_sound_source *source)
+float looping_sound_try_to_get_mouth_apeture(long definition_index, long identifier, long controller_identifier, const s_sound_source *in_source)
 {
     float result = 0.0f;
     if (looping_sound_manager_is_active())
     {
-        looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, tag_index);
-        bool global = (source->spatialization & 0xf0) != 0 && (definition->flags & 128) != 0;
-        long sound_identifier = global ? looping_sound_create_identifier(tag_index, 3) : identifier;
-        long index = looping_sound_find(tag_index, sound_identifier);
+        looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, definition_index);
+        bool global = (in_source->spatialization & 0xf0) != 0 && (definition->flags & 128) != 0;
+        long sound_identifier = global ? looping_sound_create_identifier(definition_index, 3) : identifier;
+        long index = looping_sound_find(definition_index, sound_identifier);
         if (index != -1)
         {
             looping_sound_datum *loop = datum_get<looping_sound_datum>(g_looping_sound_data, index);
@@ -917,10 +917,10 @@ static __forceinline long looping_sound_manager_track_sound_index(const looping_
     const s_tag_reference *reference = &(track->*k_looping_sound_reference_offsets.references[kind]);
     return reference->index;
 }
-extern "C" long get_first_track_definition_index_from_looping_sound(long looping_sound_index)
+extern "C" long get_first_track_definition_index_from_looping_sound(long loop_index)
 {
     long result = -1;
-    looping_sound_datum *loop = looping_sound_get_loop_unchecked(looping_sound_index);
+    looping_sound_datum *loop = looping_sound_get_loop_unchecked(loop_index);
     looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, loop->definition_index);
     for (long track_index = 0; track_index < definition->tracks.count; track_index++)
     {
@@ -941,9 +941,9 @@ extern "C" long get_first_track_definition_index_from_looping_sound(long looping
 
 
 // @address 0x1396e0 cull_looping_sounds_by_priority
-extern "C" void cull_looping_sounds_by_priority(long index, long definition_index, float minimum_distance)
+extern "C" void cull_looping_sounds_by_priority(long first_index, long definition_index, float priority_cutoff)
 {
-    long current_index = index;
+    long current_index = first_index;
     if (current_index != -1)
     {
         float minimum = 0.0f;
@@ -956,7 +956,7 @@ extern "C" void cull_looping_sounds_by_priority(long index, long definition_inde
             {
                 float distance;
                 source_audible_internal((const s_sound_source *)&loop->flags, minimum, maximum, &distance);
-                if (distance >= minimum_distance)
+                if (distance >= priority_cutoff)
                 {
                     loop->loop_flags.value |= 16;
                     data = g_looping_sound_data;
@@ -989,11 +989,11 @@ static __forceinline void sound_commit_flag_set(unsigned short *flags, long bit,
 }
 
 // @address 0x209a40 ?sound_commit_looping_definition@@YA_NPAUlooping_sound_datum@@PAUlooping_sound_track_datum@@JPAK@Z
-bool sound_commit_looping_definition(struct looping_sound_datum * loop, struct looping_sound_track_datum * track, long index, unsigned long * random)
+bool sound_commit_looping_definition(struct looping_sound_datum * looping_sound, struct looping_sound_track_datum * track, long sound_index, unsigned long * in_out_random_seed)
 {
     bool result = false;
-    sound_datum *sound = sound_commit_get_sound(index);
-    looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, loop->definition_index);
+    sound_datum *sound = sound_commit_get_sound(sound_index);
+    looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, looping_sound->definition_index);
     s_looping_sound_component_track_data *state = (s_looping_sound_component_track_data *)sound->track_data;
     looping_sound_track_definition *track_definition_ptr = &((looping_sound_track_definition *)definition->tracks.address)[state->track_index];
     long queued = sound_commit_track_definition(track_definition_ptr, track->queued_playback_state.m_storage);
@@ -1007,18 +1007,18 @@ bool sound_commit_looping_definition(struct looping_sound_datum * loop, struct l
             long reason = 0;
             sound_commit_flag_set(&sound->flags.m_flags, 3, true);
             short range = ::sound_definition_find_pitch_range_by_pitch(queued_definition, sound->pitch, sound->pitch_range_index);
-            unsigned long flags = looping_sound_track_get_range_permutation_flags(queued_definition, loop_definition, loop, state->track_index, range, true);
+            unsigned long flags = looping_sound_track_get_range_permutation_flags(queued_definition, loop_definition, looping_sound, state->track_index, range, true);
             long last = looping_sound_track_get_last_playing_permutation_index(queued_definition, loop_definition, range);
             short permutation = ::sound_definition_next_permutation_deterministic(queued_definition,
-                range, (short)last, (unsigned long *)((int *)&flags), (unsigned long *)(random), (bool *)(0), false);
-            looping_sound_track_set_range_permutation_flags(queued_definition, loop_definition, loop, state->track_index, range, permutation, flags);
-            sound_set_playing_permutation(index, queued, range, permutation, 0);
+                range, (short)last, (unsigned long *)((int *)&flags), (unsigned long *)(in_out_random_seed), (bool *)(0), false);
+            looping_sound_track_set_range_permutation_flags(queued_definition, loop_definition, looping_sound, state->track_index, range, permutation, flags);
+            sound_set_playing_permutation(sound_index, queued, range, permutation, 0);
             if ((unsigned short)sound->playing_channel_index != 65535)
             {
                 short count = 0;
                 short *channels = 0;
                 sound_channel_summary summary;
-                sound_channel_summary_build(&summary, index);
+                sound_channel_summary_build(&summary, sound_index);
                 if (summary.like_source_count >= summary.maximum_source_instance_count)
                 {
                     reason = 5;
@@ -1033,27 +1033,27 @@ bool sound_commit_looping_definition(struct looping_sound_datum * loop, struct l
                 }
                 if (count > 0)
                 {
-                    short chosen = sound_find_like_channel(index, channels, count);
-                    if (chosen == -1) stop_index = index;
+                    short chosen = sound_find_like_channel(sound_index, channels, count);
+                    if (chosen == -1) stop_index = sound_index;
                     else stop_index = g_sound_channels[chosen].sound_index;
                 }
             }
             if (stop_index != -1)
             {
                 sound_stop_and_unlock(stop_index, reason);
-                result = stop_index == index;
+                result = stop_index == sound_index;
             }
             track->current_playback_state.m_storage = track->queued_playback_state.m_storage;
         }
         else
         {
-            sound_stop_and_unlock(index, 16);
+            sound_stop_and_unlock(sound_index, 16);
             result = true;
         }
     }
     else
     {
-        sound_stop_and_unlock(index, 16);
+        sound_stop_and_unlock(sound_index, 16);
         result = true;
     }
     return result;
@@ -1071,27 +1071,27 @@ static __forceinline sound_class_definition *looping_sound_get_sound_class(short
 }
 
 extern "C" float get_priority_cutoff_for_looping_sound_definition_index(
-    long first_looping_sound_index, c_static_flags<128> &visited, long definition_index, long matching_sound_definition_index)
+    long loop_index, c_static_flags<128> &index_flags, long looping_definition_index, long track_definition_index)
 {
     float distances[16];
     for (long i = 0; i < 16; i++)
         distances[i] = FLT_MAX;
     long entry_index =
-        ((looping_sound_definition *)tag_get(0, definition_index))
+        ((looping_sound_definition *)tag_get(0, looping_definition_index))
             ->runtime_sound_class;
     long maximum_count = looping_sound_get_sound_class(entry_index)->maximum_number_per_definition;
     float threshold = FLT_MAX;
     long replace_index = NONE;
-    for (long looping_sound_index = first_looping_sound_index; looping_sound_index != NONE;
+    for (long looping_sound_index = loop_index; looping_sound_index != NONE;
         looping_sound_index = looping_sound_data_next_index(g_looping_sound_data, looping_sound_index))
     {
         looping_sound_datum *looping_sound = looping_sound_get_loop_unchecked(looping_sound_index);
-        if (matching_sound_definition_index == get_first_track_definition_index_from_looping_sound(looping_sound_index))
+        if (track_definition_index == get_first_track_definition_index_from_looping_sound(looping_sound_index))
         {
             long absolute_index = looping_sound_index & 0xffff;
-            if (!visited.test(absolute_index))
+            if (!index_flags.test(absolute_index))
             {
-                visited.set(absolute_index, true);
+                index_flags.set(absolute_index, true);
                 float distance;
                 source_audible_internal((const s_sound_source *)&looping_sound->flags, 0.0f, FLT_MAX, &distance);
                 if (distance <= threshold)
@@ -1132,7 +1132,7 @@ extern "C" float get_priority_cutoff_for_looping_sound_definition_index(
     return threshold;
 }
 
-bool track_loop_track_sound(long looping_sound_index, long definition_index, const void *unknown, s_sound_source *out_source)
+bool track_loop_track_sound(long looping_sound_index, long sound_definition_index, const void *context, s_sound_source *out_source)
 {
     bool result = false;
     if (looping_sound_index != -1)
@@ -1149,8 +1149,8 @@ bool track_loop_track_sound(long looping_sound_index, long definition_index, con
                 {
                     s_sound_source *source = (s_sound_source *)&looping_sound->flags;
                     float maximum_distance = looping_sound_source_test(source,
-                        3) ? source->override_maximum_distance : sound_definition_get_maximum_distance(definition_index);
-                    float minimum_distance = sound_definition_get_silence_distance(definition_index);
+                        3) ? source->override_maximum_distance : sound_definition_get_maximum_distance(sound_definition_index);
+                    float minimum_distance = sound_definition_get_silence_distance(sound_definition_index);
                     if (source_audible_internal(source, minimum_distance, maximum_distance, 0) != -1)
                     {
                         memcpy(out_source, source, sizeof(s_sound_source));
@@ -1192,7 +1192,7 @@ static __forceinline void looping_sound_fadeout_start_fade(
             sound->fade_db_reference = sound_calculate_fade_db(fade_in_sound_index);
         else
             *(long *)&sound->fade_db_reference = (long)0xc2800000;
-        sound->fade_type = (signed char)mode;
+        sound->fade_mode = (signed char)mode;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(seconds * 1000.0f);
         sound->flags.set(7, true);
@@ -1201,7 +1201,7 @@ static __forceinline void looping_sound_fadeout_start_fade(
     {
         sound_datum *sound = looping_sound_get_sound(fade_out_sound_index);
         sound->fade_db_reference = sound_calculate_fade_db(fade_out_sound_index);
-        sound->fade_type = (signed char)mode;
+        sound->fade_mode = (signed char)mode;
         sound->fade_upper_time = -1;
         sound->fade_lower_time = (long)(seconds * 1000.0f);
         sound->flags.set(7, true);
@@ -1210,11 +1210,11 @@ static __forceinline void looping_sound_fadeout_start_fade(
 
 // match: noalias declaration preserves caller live registers
 
-void loop_track_fade_out(sound_event_fade_reason reason, float fade_seconds, long looping_sound_index)
+void loop_track_fade_out(sound_event_fade_reason reason, float fade_seconds, long fade_out_sound_index)
 {
-    if (looping_sound_index != -1)
+    if (fade_out_sound_index != -1)
     {
-        c_track_sound_iterator iterator(looping_sound_index);
+        c_track_sound_iterator iterator(fade_out_sound_index);
         while (iterator.next())
         {
             long sound_index = iterator.get_index();
@@ -1231,14 +1231,14 @@ void loop_track_fade_out(sound_event_fade_reason reason, float fade_seconds, lon
 
 
 // 0x1f9aa0 detail_sound_random_offset
-void detail_sound_random_offset(looping_sound_detail *detail, real_vector3d *offset)
+void detail_sound_random_offset(looping_sound_detail *detail_definition, real_vector3d *offset)
 {
-    float distance = looping_sound_real_random_range(get_local_random_seed_address(), detail->distance_lower_bound, detail->distance_upper_bound);
+    float distance = looping_sound_real_random_range(get_local_random_seed_address(), detail_definition->distance_lower_bound, detail_definition->distance_upper_bound);
     if (distance != 0.0f)
     {
         real_euler_angles2d angles;
-        angles.pitch = looping_sound_real_random_range(get_local_random_seed_address(), detail->phi_lower_bound, detail->phi_upper_bound);
-        angles.yaw = looping_sound_real_random_range(get_local_random_seed_address(), detail->theta_lower_bound, detail->theta_upper_bound);
+        angles.pitch = looping_sound_real_random_range(get_local_random_seed_address(), detail_definition->phi_lower_bound, detail_definition->phi_upper_bound);
+        angles.yaw = looping_sound_real_random_range(get_local_random_seed_address(), detail_definition->theta_lower_bound, detail_definition->theta_upper_bound);
         vector3d_from_euler_angles2d(offset, &angles);
         offset->i = offset->i * distance;
         offset->j = offset->j * distance;
@@ -1278,10 +1278,10 @@ static __forceinline void looping_sound_new_link(long loop_index, short track_in
 }
 
 // @address 0x208e48 ?looping_sound_new_sound@@YAJJJJFFPAK@Z
-long looping_sound_new_sound(long loop_index, long sound_definition_index, long pitch_range_index, short track_index, short type, unsigned long *random_seed)
+long looping_sound_new_sound(long looping_sound_index, long sound_definition_index, long override_pitch_range_index, short track_index, short type, unsigned long *in_out_random_seed)
 {
     long result = -1;
-    looping_sound_datum *loop = looping_sound_new_loop_get(loop_index);
+    looping_sound_datum *loop = looping_sound_new_loop_get(looping_sound_index);
     looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, loop->definition_index);
     looping_sound_track_definition *track_definition = &((looping_sound_track_definition *)definition->tracks.address)[track_index];
     if (sound_definition_is_valid(sound_definition_index))
@@ -1306,10 +1306,10 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                 sound->playing_channel_index = -1;
                 sound->listener_index = (signed char)listener;
                 sound->flags.m_flags = 0;
-                sound->pitch = looping_sound_new_random_delay(random_seed, (float)playback->pitch_lower, (float)playback->pitch_lower);
+                sound->pitch = looping_sound_new_random_delay(in_out_random_seed, (float)playback->pitch_lower, (float)playback->pitch_lower);
                 sound->gain = track_definition->gain;
-                sound->random_seed = *random_seed;
-                sound->source_identifier = loop_index;
+                sound->random_seed = *in_out_random_seed;
+                sound->source_identifier = looping_sound_index;
                 memcpy(&sound->source, source, sizeof(s_sound_source));
                 sound->type = (signed char)type;
                 sound->playback_flags = loop->playback_flags;
@@ -1340,7 +1340,7 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                 }
                 else
                     context->playback_controller_index = -1;
-                long selected_range = pitch_range_index;
+                long selected_range = override_pitch_range_index;
                 if (selected_range == -1)
                 {
                     s_sound_scale_modifiers *scale =
@@ -1355,12 +1355,12 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                     sound_definition, (looping_sound_definition *)definition, loop, track_index, range, type == 2);
                 long last = looping_sound_track_get_last_playing_permutation_index(sound_definition, (looping_sound_definition *)definition, range);
                 short permutation = ::sound_definition_next_permutation_deterministic(sound_definition,
-                    range, (short)last, (unsigned long *)((int *)&flags), (unsigned long *)(random_seed), (bool *)(0), false);
+                    range, (short)last, (unsigned long *)((int *)&flags), (unsigned long *)(in_out_random_seed), (bool *)(0), false);
                 looping_sound_track_set_range_permutation_flags(
                     sound_definition, (looping_sound_definition *)definition, loop, track_index, range, permutation, flags);
                 sound_set_playing_permutation(result, sound_definition_index, range, permutation, 0);
                 sound_make_permutation_ready((sound_datum *)sound, 0);
-                looping_sound_new_link(loop_index, track_index, result);
+                looping_sound_new_link(looping_sound_index, track_index, result);
                 loop->component_sound_count++;
             }
         }
@@ -1382,7 +1382,7 @@ static __forceinline void looping_sound_refresh_start_fade(
             sound->fade_db_reference = sound_calculate_fade_db(fade_in_sound_index);
         else
             *(long *)&sound->fade_db_reference = (long)0xc2800000;
-        sound->fade_type = (signed char)mode;
+        sound->fade_mode = (signed char)mode;
         sound->fade_lower_time = -1;
         sound->fade_upper_time = (long)(seconds * 1000.0f);
         sound->flags.set(7, true);
@@ -1391,7 +1391,7 @@ static __forceinline void looping_sound_refresh_start_fade(
     {
         sound_datum *sound = looping_sound_get_sound(fade_out_sound_index);
         sound->fade_db_reference = sound_calculate_fade_db(fade_out_sound_index);
-        sound->fade_type = (signed char)mode;
+        sound->fade_mode = (signed char)mode;
         sound->fade_upper_time = -1;
         sound->fade_lower_time = (long)(seconds * 1000.0f);
         sound->flags.set(7, true);
@@ -1451,13 +1451,13 @@ static __forceinline unsigned long *looping_sound_refresh_get_random_seed(const 
     return seed;
 }
 // @address 0x138958 ?sound_refresh_looping@@YA_NJKJJJPBUs_sound_source@@W4e_looping_sound_refresh_state@@KM@Z
-bool sound_refresh_looping(long definition_index, unsigned long playback_flags, long identifier, long controller, long owner,
-    const s_sound_source *in_source, e_looping_sound_refresh_state refresh_state, unsigned long flags, float fade_seconds)
+bool sound_refresh_looping(long definition_index, unsigned long playback_flags, long identifier, long controller_identifier, long playback_designator,
+    const s_sound_source *in_source, e_looping_sound_refresh_state refresh_state, unsigned long loop_flags, float force_stop_time)
 {
     bool result = refresh_state == _looping_sound_refresh_stop;
     if (definition_index != -1)
     {
-        bool alternate_requested = (flags & 1) != 0;
+        bool alternate_requested = (loop_flags & 1) != 0;
         if (looping_sound_manager_is_active())
         {
             looping_sound_definition *definition = (looping_sound_definition *)tag_get(0, definition_index);
@@ -1469,7 +1469,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
             result = true;
             if (index != -1)
             {
-                if ((flags & 16) && refresh_state == _looping_sound_refresh_start)
+                if ((loop_flags & 16) && refresh_state == _looping_sound_refresh_start)
                     refresh_state = _looping_sound_refresh_loop;
                 if (looping_sound_get_loop_unchecked(index)->last_refresh_state == 2 && refresh_state != _looping_sound_refresh_stop)
                 {
@@ -1479,7 +1479,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
             }
             if (index == -1 && ((1L << refresh_state) & 3) && !looping_sound_source_test(in_source, 1))
             {
-                index = looping_sound_new(definition_index, playback_flags, sound_identifier, controller, owner, in_source);
+                index = looping_sound_new(definition_index, playback_flags, sound_identifier, controller_identifier, playback_designator, in_source);
                 created = true;
             }
             if (index != -1)
@@ -1536,12 +1536,12 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                             {
                                 if (loop->last_refresh_state != 2)
                                 {
-                                    if (fade_seconds != 0.0f)
+                                    if (force_stop_time != 0.0f)
                                     {
                                         if (track->primary_sound_index != -1)
                                         {
                                             track->applying_fixed_fade = true;
-                                            loop_track_fade_out((sound_event_fade_reason)5, fade_seconds, track->primary_sound_index);
+                                            loop_track_fade_out((sound_event_fade_reason)5, force_stop_time, track->primary_sound_index);
                                         }
                                     }
                                     else
@@ -1580,7 +1580,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                                 }
                                 else
                                 {
-                                    if (fade_seconds != 0.0f)
+                                    if (force_stop_time != 0.0f)
                                     {
                                         c_track_sound_iterator iterator(track->primary_sound_index);
                                         while (iterator.next())
@@ -1588,7 +1588,7 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                                             if (iterator.get_index() != -1 && !track->applying_fixed_fade && track->primary_sound_index != -1)
                                             {
                                                 track->applying_fixed_fade = true;
-                                                loop_track_fade_out((sound_event_fade_reason)5, fade_seconds, track->primary_sound_index);
+                                                loop_track_fade_out((sound_event_fade_reason)5, force_stop_time, track->primary_sound_index);
                                             }
                                         }
                                     }
@@ -1729,9 +1729,9 @@ bool sound_refresh_looping(long definition_index, unsigned long playback_flags, 
                     else
                     {
                         looping_sound_refresh_set_flag(&loop->loop_flags, 0, alternate_requested);
-                        looping_sound_refresh_set_flag(&loop->loop_flags, 1, (flags & 2) != 0);
-                        looping_sound_refresh_set_flag(&loop->loop_flags, 2, (flags & 4) != 0);
-                        looping_sound_refresh_set_flag(&loop->loop_flags, 5, (flags & 16) != 0);
+                        looping_sound_refresh_set_flag(&loop->loop_flags, 1, (loop_flags & 2) != 0);
+                        looping_sound_refresh_set_flag(&loop->loop_flags, 2, (loop_flags & 4) != 0);
+                        looping_sound_refresh_set_flag(&loop->loop_flags, 5, (loop_flags & 16) != 0);
                         loop->last_refresh_state = (unsigned char)refresh_state;
                         loop->flip_flop = ((s_sound_manager_globals *)g_sound_manager_globals)->flip_flop;
                     }
@@ -1782,30 +1782,30 @@ static __forceinline void detail_sound_add_gain(real_decibel *destination, const
 {
     destination->value = amount.value + destination->value;
 }
-bool detail_sound_build_impulse_definition(looping_sound_detail *detail, long loop_index, s_sound_impulse_definition *impulse)
+bool detail_sound_build_impulse_definition(looping_sound_detail *detail_definition, long loop_index, s_sound_impulse_definition *out_impulse_definition)
 {
     bool result = false;
-    s_sound_source *source = &impulse->source;
+    s_sound_source *source = &out_impulse_definition->source;
     looping_sound_datum *loop = datum_get<looping_sound_datum>(g_looping_sound_data, loop_index);
-    const looping_sound_tag *tag = (const looping_sound_tag *)tag_get(0, detail->sound.index);
+    const looping_sound_tag *tag = (const looping_sound_tag *)tag_get(0, detail_definition->sound.index);
     memcpy(source, &loop->flags, sizeof(s_sound_source));
     source->volume_type_value = 0;
-    detail_sound_add_gain(&source->gain, detail->gain_db);
+    detail_sound_add_gain(&source->gain, detail_definition->gain_db);
     signed char encoding = ((s_cache_file_sound_codec *)g_sound_cache_file_gestalt.data->codecs.address)[tag->kind_index].encoding;
-    impulse->sound_internal_flags = 16;
-    impulse->sound_playback_flags = encoding == 0 ? 2 : 0;
+    out_impulse_definition->sound_internal_flags = 16;
+    out_impulse_definition->sound_playback_flags = encoding == 0 ? 2 : 0;
     if ((loop->spatialization_mode & 0xf0) == 0x10) {
         result = true;
         source->current_spatialization = 1;
         loop_impulse_sound_tracking_data tracking;
-        detail_sound_random_offset(detail, &tracking.position_offset);
-        tracking.detail_flags = detail->flags;
-        track_loop_detail_impulse_sound(loop_index, detail->sound.index, &tracking, source);
-        impulse->source_identifier = loop_index;
-        impulse->valid_flags = 47;
-        impulse->sound_tracker = detail_sound_tracking_callbacks();
-        detail_sound_copy_tracking((loop_impulse_sound_tracking_data *)impulse->track_data, &tracking);
-        impulse->track_data_size = 16;
+        detail_sound_random_offset(detail_definition, &tracking.position_offset);
+        tracking.detail_flags = detail_definition->flags;
+        track_loop_detail_impulse_sound(loop_index, detail_definition->sound.index, &tracking, source);
+        out_impulse_definition->source_identifier = loop_index;
+        out_impulse_definition->valid_flags = 47;
+        out_impulse_definition->sound_tracker = detail_sound_tracking_callbacks();
+        detail_sound_copy_tracking((loop_impulse_sound_tracking_data *)out_impulse_definition->track_data, &tracking);
+        out_impulse_definition->track_data_size = 16;
     } else {
 #if !defined(_XBOX) || defined(__clang__)
         // PC: around the humans, not the Campaign bots (game/campaign_bots_hooks.h).
@@ -1823,18 +1823,18 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail, long lo
             result = true;
             source->current_spatialization = 1;
             loop_impulse_sound_tracking_data tracking;
-            detail_sound_random_offset(detail, &tracking.position_offset);
+            detail_sound_random_offset(detail_definition, &tracking.position_offset);
             detail_sound_point_from_offset(&listener->matrix.position, 1.0f, &tracking.offset, &source->position);
             tracking.offset = source->position;
-            tracking.detail_flags = detail->flags;
-            track_loop_detail_impulse_sound(loop_index, detail->sound.index, &tracking, source);
+            tracking.detail_flags = detail_definition->flags;
+            track_loop_detail_impulse_sound(loop_index, detail_definition->sound.index, &tracking, source);
             source->location = listener->location;
             detail_sound_initialize_orientation(source);
-            impulse->valid_flags = 0x82f;
-            impulse->source_identifier = loop_index;
-            impulse->sound_tracker = detail_sound_tracking_callbacks();
-            detail_sound_copy_tracking((loop_impulse_sound_tracking_data *)impulse->track_data, &tracking);
-        impulse->track_data_size = 16;
+            out_impulse_definition->valid_flags = 0x82f;
+            out_impulse_definition->source_identifier = loop_index;
+            out_impulse_definition->sound_tracker = detail_sound_tracking_callbacks();
+            detail_sound_copy_tracking((loop_impulse_sound_tracking_data *)out_impulse_definition->track_data, &tracking);
+        out_impulse_definition->track_data_size = 16;
             }
     }
     }
@@ -1848,9 +1848,9 @@ static __forceinline unsigned char looping_sound_manager_get_flip_flop()
     return ((s_sound_manager_globals *)g_sound_manager_globals)->flip_flop;
 }
 enum e_sound_impulse_new_failure_reason;
-static __forceinline long sound_definition_get_pitch_range_count(const s_cache_file_sound_definition *definition)
+static __forceinline long sound_definition_get_pitch_range_count(const s_cache_file_sound_definition *sound)
 {
-    return definition->pitch_range_count;
+    return sound->pitch_range_count;
 }
 static __forceinline float looping_sound_process_map_pitch(const s_cache_file_sound_definition *definition, float pitch, float scale)
 {
@@ -1901,14 +1901,14 @@ static __forceinline float looping_sound_process_random_range(unsigned long *see
     return looping_sound_process_interpolate_random(lower, upper, fraction);
 }
 // @address 0x14a0a8 ?process_looping_sounds@@YAX_N@Z
-void process_looping_sounds(bool p0)
+void process_looping_sounds(bool game_sound_updated_this_frame)
 {
     long index;
     for (index = data_next_index((s_data_array *)g_looping_sound_data, -1); index != -1;
         index = looping_sound_data_next_index((s_data_array *)g_looping_sound_data, index))
     {
         looping_sound_datum *loop = looping_sound_get_loop_unchecked(index);
-        if (p0 && loop->flip_flop != looping_sound_manager_get_flip_flop())
+        if (game_sound_updated_this_frame && loop->flip_flop != looping_sound_manager_get_flip_flop())
         {
             if (!loop->wait_until_components_finish() || loop->component_sound_count == 0)
             {
@@ -1936,7 +1936,7 @@ void process_looping_sounds(bool p0)
                 else
                     track->pitch_scale = loop->scale;
             }
-            if (!p0)
+            if (!game_sound_updated_this_frame)
                 continue;
             if (track->primary_sound_index == -1)
                 continue;
@@ -2265,7 +2265,7 @@ static __forceinline void looping_sound_channel_update_properties(short channel_
 }
 
 // @address 0x14d770
-void update_channel_for_looping_sound(short channel_index, real_decibel decibel, const s_sound_output_parameters *output)
+void update_channel_for_looping_sound(short channel_index, real_decibel fade_db, const s_sound_output_parameters *channel_output_parameters)
 {
     sound_channel_datum *channel = looping_sound_channel_get(channel_index);
     // match: 0x14d770: const reference binding preserves temporary lifetime
@@ -2292,7 +2292,7 @@ void update_channel_for_looping_sound(short channel_index, real_decibel decibel,
         real_decibel gain = sound->gain;
         bool main_sound = track->primary_sound_index == sound_index;
         s_sound_channel_properties properties = {0};
-        properties.source.gain_db = sound_definition_map_gain_db(definition, decibel + gain + sound->source.gain, scale);
+        properties.source.gain_db = sound_definition_map_gain_db(definition, fade_db + gain + sound->source.gain, scale);
         properties.source.effect_type = track_definition->effect;
         if (properties.source.effect_type)
             properties.source.flags.set(_platform_sound_source_bit_first, true);
@@ -2307,9 +2307,9 @@ void update_channel_for_looping_sound(short channel_index, real_decibel decibel,
             float doppler = loop->playback_controller_index != -1
                 ? looping_sound_channel_doppler_get(looping_sound_channel_controller_get(loop->playback_controller_index), sound->listener_index)
                 : calculate_doppler_shift_cents(sound->listener_index, (const s_sound_location *)&sound->source.position);
-            properties.source.pitch_in_cents += sound_class->doppler_factor * output->doppler_factor * doppler;
+            properties.source.pitch_in_cents += sound_class->doppler_factor * channel_output_parameters->doppler_factor * doppler;
         }
-        channel_properties_initialize_from_sound(channel_index, (const sound_datum *)sound, output, &properties);
+        channel_properties_initialize_from_sound(channel_index, (const sound_datum *)sound, channel_output_parameters, &properties);
         if (loop->flags.test_bool(8))
             properties.playback.use_3d_radio = true;
         if (!sound->flags.test(9))

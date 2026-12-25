@@ -34,7 +34,7 @@ static __forceinline bool bitstream_state_is_reading(long state)
 }
 
 // @address 0xb2568 ?begin_writing@c_bitstream@@QAAXJJ_N@Z
-void c_bitstream::begin_writing(long data_size_alignment, long debug_mode, bool debug_structures)
+void c_bitstream::begin_writing(long data_size_alignment, long bitstream_debug_mode, bool enable_structure_capture)
 {
     switch (data_size_alignment)
     {
@@ -62,7 +62,7 @@ void c_bitstream::begin_writing(long data_size_alignment, long debug_mode, bool 
 }
 
 // @address 0xb2ba0 ?finish_writing@c_bitstream@@QAAXPAJ@Z
-void c_bitstream::finish_writing(long *space_used)
+void c_bitstream::finish_writing(long *bits_wasted)
 {
     unsigned long bits_used = m_bitstream_data.accumulator_bit_count;
     if (bits_used != 64)
@@ -106,12 +106,12 @@ static __forceinline unsigned int bitstream_ustrnlen(const unsigned short *strin
 // g_alphanumeric_packed_ranges, else the whole string is written as one zero; otherwise each character is written as
 // 7 bits of the ranges' compact alphabet (its offset from the range start plus all earlier ranges).
 // @address 0x230e78 ?write_string_alphanumeric@c_bitstream@@QAAXPBDPBGJ@Z
-void c_bitstream::write_string_alphanumeric(const char *name, const unsigned short *string, long max_string_length)
+void c_bitstream::write_string_alphanumeric(const char *debug_string, const unsigned short *string, long max_string_size)
 {
-    unsigned long length = bitstream_ustrnlen(string, max_string_length);
-    m_potential_bit_position += (length ? max_string_length : 1) * 7;
+    unsigned long length = bitstream_ustrnlen(string, max_string_size);
+    m_potential_bit_position += (length ? max_string_size : 1) * 7;
     bool valid = true;
-    for (long index = 0; index < max_string_length; index++) {
+    for (long index = 0; index < max_string_size; index++) {
         unsigned short character = string[index];
         bool found = false;
         for (unsigned long range_index = 0; range_index < k_bitstream_remapped_char_range_count; range_index++) {
@@ -126,7 +126,7 @@ void c_bitstream::write_string_alphanumeric(const char *name, const unsigned sho
             break;
     }
     if (valid) {
-        for (long index = 0; index < max_string_length; index++) {
+        for (long index = 0; index < max_string_size; index++) {
             unsigned short character = string[index];
             long base = 0;
             long range_index = 0;
@@ -138,12 +138,12 @@ void c_bitstream::write_string_alphanumeric(const char *name, const unsigned sho
                 }
                 base = base + (range[1] - range[0]) + 1;
             }
-            write_integer(name, character, 7);
+            write_integer(debug_string, character, 7);
             if (character == 0)
                 break;
         }
     } else {
-        write_integer(name, 0, 7);
+        write_integer(debug_string, 0, 7);
     }
 }
 
@@ -208,17 +208,17 @@ void c_bitstream::angle_to_axes_internal(const real_vector3d *up, float angle, r
 }
 
 
-__forceinline void c_bitstream::write_logarithmic_quantized_real(const char *name, float value, float min_value, float max_value, long size_in_bits)
+__forceinline void c_bitstream::write_logarithmic_quantized_real(const char *debug_string, float value, float min_value, float max_value, long size_in_bits)
 {
     long quantized_value = quantize_real((float)log((double)value), (float)log((double)min_value), (float)log((double)max_value), size_in_bits, false, false);
-    write_integer(name, quantized_value, size_in_bits);
+    write_integer(debug_string, quantized_value, size_in_bits);
     m_potential_bit_position += size_in_bits;
 }
 
 // @address 0x2312d8 ?write_vector@c_bitstream@@QAAXPBDPBTreal_vector3d@@MMJ@Z
-void c_bitstream::write_vector(const char *name, const real_vector3d *vector, float min_magnitude, float max_magnitude, long magnitude_size_in_bits)
+void c_bitstream::write_vector(const char *debug_string, const real_vector3d *value, float min_magnitude, float max_magnitude, long magnitude_size_in_bits)
 {
-    real_vector3d direction = *vector;
+    real_vector3d direction = *value;
     float magnitude = ::normalize3d(&direction);
     magnitude = magnitude > max_magnitude ? max_magnitude : magnitude;
     if (magnitude >= min_magnitude)
@@ -235,7 +235,7 @@ void c_bitstream::write_vector(const char *name, const real_vector3d *vector, fl
 
 
 // @address 0x2313f8 ?write_axes@c_bitstream@@QAAXPBDPBTreal_vector3d@@1@Z
-void c_bitstream::write_axes(const char *name, const real_vector3d *forward, const real_vector3d *up)
+void c_bitstream::write_axes(const char *debug_string, const real_vector3d *forward, const real_vector3d *up)
 {
     real_vector3d quantized_up;
     if (!(fabsf(up->i) >= k_bitstream_epsilon) && !(fabsf(up->j) >= k_bitstream_epsilon) && !(fabsf(up->k - 1.0f) >= k_bitstream_epsilon)) {
@@ -253,26 +253,26 @@ void c_bitstream::write_axes(const char *name, const real_vector3d *forward, con
 }
 
 // @address 0x231518 ?read_string_wchar@c_bitstream@@QAAXPBDPAGJ@Z
-void c_bitstream::read_string_wchar(const char *name, unsigned short *string, long max_string_length)
+void c_bitstream::read_string_wchar(const char *debug_string, unsigned short *string, long max_string_size)
 {
   long index;
-  for (index = 0; index < max_string_length; index++) {
+  for (index = 0; index < max_string_size; index++) {
     unsigned short character = (unsigned short)read_value_internal(16);
     string[index] = character;
     if (character == 0)
       break;
   }
-  if (index >= max_string_length) {
-    string[max_string_length - 1] = 0;
+  if (index >= max_string_size) {
+    string[max_string_size - 1] = 0;
     m_data_error_detected = true;
   }
 }
 
 // @address 0x231598 ?read_string_alphanumeric@c_bitstream@@QAAXPBDPAGJ@Z
-void c_bitstream::read_string_alphanumeric(const char *name, unsigned short *string, long max_string_length)
+void c_bitstream::read_string_alphanumeric(const char *debug_string, unsigned short *string, long max_string_size)
 {
   long index;
-  for (index = 0; index < max_string_length; index++) {
+  for (index = 0; index < max_string_size; index++) {
     unsigned short character = (unsigned short)read_value_internal(7);
     long base = 0;
     long range_index = 0;
@@ -289,16 +289,16 @@ void c_bitstream::read_string_alphanumeric(const char *name, unsigned short *str
     if (character == 0)
       break;
   }
-  if (index >= max_string_length) {
-    string[max_string_length - 1] = 0;
+  if (index >= max_string_size) {
+    string[max_string_size - 1] = 0;
     m_data_error_detected = true;
   }
 }
 
-__forceinline float c_bitstream::read_logarithmic_quantized_real(const char *name, float min_value, float max_value, long size_in_bits)
+__forceinline float c_bitstream::read_logarithmic_quantized_real(const char *debug_string, float min_value, float max_value, long size_in_bits)
 {
     long maximum_value = (1 << size_in_bits) - 1;
-    long quantized_value = read_integer(name, size_in_bits);
+    long quantized_value = read_integer(debug_string, size_in_bits);
     float value;
     if (quantized_value == 0)
     {
@@ -318,27 +318,27 @@ __forceinline float c_bitstream::read_logarithmic_quantized_real(const char *nam
 }
 
 // @address 0x231690 ?read_vector@c_bitstream@@QAAXPBDPATreal_vector3d@@MMJ@Z
-void c_bitstream::read_vector(const char *name, real_vector3d *vector, float min_magnitude, float max_magnitude, long magnitude_size_in_bits)
+void c_bitstream::read_vector(const char *debug_string, real_vector3d *value, float min_magnitude, float max_magnitude, long magnitude_size_in_bits)
 {
     if (!read_bool("is-zero"))
     {
         real_vector3d direction;
         read_unit_vector("direction", &direction);
         float magnitude = read_logarithmic_quantized_real("magnitude", min_magnitude, max_magnitude, magnitude_size_in_bits);
-        vector->i = direction.i * magnitude;
-        vector->j = direction.j * magnitude;
-        vector->k = direction.k * magnitude;
+        value->i = direction.i * magnitude;
+        value->j = direction.j * magnitude;
+        value->k = direction.k * magnitude;
     }
     else
     {
-        *vector = *global_zero_vector3d;
+        *value = *global_zero_vector3d;
     }
 }
 
 // the reader of the axes pair: up is the default up or a 19-bit quantized unit
 // vector, forward is an 8-bit angle about up
 // @address 0x2317b8 ?read_axes@c_bitstream@@QAAXPBDPATreal_vector3d@@1@Z
-void c_bitstream::read_axes(const char *name, real_vector3d *forward, real_vector3d *up)
+void c_bitstream::read_axes(const char *debug_string, real_vector3d *forward, real_vector3d *up)
 {
     if (read_bool("is-default-up"))
     {
@@ -354,18 +354,18 @@ void c_bitstream::read_axes(const char *name, real_vector3d *forward, real_vecto
 }
 
 // @address 0x231858 ?compare_quantized_reals@c_bitstream@@SA_NMMMMJ_N0@Z
-bool c_bitstream::compare_quantized_reals(float first, float second, float minimum, float maximum, long size_in_bits, bool exact_midpoint, bool wrap)
+bool c_bitstream::compare_quantized_reals(float value1, float value2, float min_value, float max_value, long size_in_bits, bool exact_midpoint, bool circular_comparison)
 {
   bool result = false;
   long steps = (1 << size_in_bits) - 1;
   if (exact_midpoint)
     steps -= steps % 2;
-  float range = maximum - minimum;
-  float delta = fabsf(second - first);
+  float range = max_value - min_value;
+  float delta = fabsf(value2 - value1);
   float step = range / (float)steps;
   if (delta < step)
     result = true;
-  else if (wrap)
+  else if (circular_comparison)
     result = fabsf(delta - range) < step;
   return result;
 }
@@ -373,11 +373,11 @@ bool c_bitstream::compare_quantized_reals(float first, float second, float minim
 
 // @address 0x2319b0 ?compare_vectors@c_bitstream@@SA_NPBTreal_vector3d@@0MMJ@Z
 bool c_bitstream::compare_vectors(
-    const real_vector3d *first, const real_vector3d *second, float min_magnitude, float max_magnitude, long magnitude_size_in_bits)
+    const real_vector3d *vector1, const real_vector3d *vector2, float min_magnitude, float max_magnitude, long magnitude_size_in_bits)
 {
     bool result = false;
-    real_vector3d direction1 = *first;
-    real_vector3d direction2 = *second;
+    real_vector3d direction1 = *vector1;
+    real_vector3d direction2 = *vector2;
     float magnitude1 = normalize3d(&direction1);
     float magnitude2 = normalize3d(&direction2);
     bool zero1 = magnitude1 < min_magnitude;
@@ -653,14 +653,14 @@ unsigned long c_bitstream::read_value_internal(long size_in_bits)
 }
 
 // @address 0x2318e8 ?compare_logarithmic_quantized_reals@c_bitstream@@SA_NMMMMJ@Z
-bool c_bitstream::compare_logarithmic_quantized_reals(float first, float second, float minimum, float maximum, long size_in_bits)
+bool c_bitstream::compare_logarithmic_quantized_reals(float value1, float value2, float min_value, float max_value, long size_in_bits)
 {
     bool result = false;
-    if (first >= 0.0f && second >= 0.0f) {
-        float c = (float)log((double)maximum);
-        float b = (float)log((double)minimum);
-        float a = (float)log((double)first);
-        result = c_bitstream::compare_quantized_reals(a, (float)log((double)second), b, c, size_in_bits, false, false);
+    if (value1 >= 0.0f && value2 >= 0.0f) {
+        float c = (float)log((double)max_value);
+        float b = (float)log((double)min_value);
+        float a = (float)log((double)value1);
+        result = c_bitstream::compare_quantized_reals(a, (float)log((double)value2), b, c, size_in_bits, false, false);
     }
     return result;
 }
@@ -710,13 +710,13 @@ extern "C" bool bitstream_has_data(c_bitstream *stream)
 // 0x2afb18: the encoding bitstream_read_unit_vector decodes: the face of the cube the vector points through, then its two other
 // components on that face, 8 bits each
 // @address 0x2c53f0 quantize_unit_vector3d
-long quantize_unit_vector3d(const real_vector3d *vector)
+long quantize_unit_vector3d(const real_vector3d *unit_vector)
 {
-    float i = vector->i;
-    float j = vector->j;
+    float i = unit_vector->i;
+    float j = unit_vector->j;
     float abs_i = fabsf(i);
     float abs_j = fabsf(j);
-    float k = vector->k;
+    float k = unit_vector->k;
     float abs_k = fabsf(k);
     long face;
     float u;
@@ -779,20 +779,20 @@ void bitstream_read_unit_vector(long quantization, real_vector3d *vector)
 }
 
 // @address 0x2c5618 ?compare_unit_vectors@c_bitstream@@SA_NPBTreal_vector3d@@0@Z
-bool c_bitstream::compare_unit_vectors(const real_vector3d *first, const real_vector3d *second)
+bool c_bitstream::compare_unit_vectors(const real_vector3d *value1, const real_vector3d *value2)
 {
-    float first_i = fabsf(first->i);
-    float first_j = fabsf(first->j);
-    float first_k = fabsf(first->k);
-    float second_i = fabsf(second->i);
-    float second_j = fabsf(second->j);
-    float second_k = fabsf(second->k);
+    float first_i = fabsf(value1->i);
+    float first_j = fabsf(value1->j);
+    float first_k = fabsf(value1->k);
+    float second_i = fabsf(value2->i);
+    float second_j = fabsf(value2->j);
+    float second_k = fabsf(value2->k);
     float first_max = first_i > first_j ? first_i : first_j;
     float second_max = second_i > second_j ? second_i : second_j;
     first_max = first_max > first_k ? first_max : first_k;
     second_max = second_max > second_k ? second_max : second_k;
-    bool result = compare_quantized_reals(first->i / first_max, second->i / second_max, -1.0f, 1.0f, 8, true, false);
-    result = result && compare_quantized_reals(first->j / first_max, second->j / second_max, -1.0f, 1.0f, 8, true, false);
-    result = result && compare_quantized_reals(first->k / first_max, second->k / second_max, -1.0f, 1.0f, 8, true, false);
+    bool result = compare_quantized_reals(value1->i / first_max, value2->i / second_max, -1.0f, 1.0f, 8, true, false);
+    result = result && compare_quantized_reals(value1->j / first_max, value2->j / second_max, -1.0f, 1.0f, 8, true, false);
+    result = result && compare_quantized_reals(value1->k / first_max, value2->k / second_max, -1.0f, 1.0f, 8, true, false);
     return result;
 }

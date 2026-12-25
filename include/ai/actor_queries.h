@@ -8,7 +8,7 @@ struct actor_datum;
 
 extern "C" bool giant_waiting_to_buckle_or_buckling(long giant_index);
 extern "C" bool actor_is_evading(long actor_index);
-extern "C" bool actor_is_blind(long unit_index);
+extern "C" bool actor_is_blind(long actor_index);
 extern "C" unsigned char actor_is_deaf(long actor_index);
 extern "C" short actor_get_area_flags(long actor_index);
 extern "C" short actor_get_desired_area_type(long actor_index);

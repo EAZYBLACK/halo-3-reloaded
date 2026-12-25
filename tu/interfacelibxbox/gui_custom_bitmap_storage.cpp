@@ -205,13 +205,13 @@ static __forceinline s_async_queue_element *gui_custom_bitmap_storage_free_list_
 
 // @address 0x1aebb8 ?async_task_add_ex@@YAJW4e_async_priority@@PAUs_async_task@@W4e_async_category@@P6A?AW4e_async_completion@@1@ZPAVc_synchronized_long@@_N@Z
 long async_task_add_ex(e_async_priority priority, s_async_task *task, e_async_category category,
-    e_async_completion (*work_callback)(s_async_task *), c_synchronized_long *done, bool block)
+    e_async_completion (*work_callback)(s_async_task *), c_synchronized_long *done, bool block_if_task_list_is_full)
 {
     async_globals.cached_tasks_in_queue++;
     done->set(0);
 
     long task_id = NONE;
-    s_async_queue_element *element = gui_custom_bitmap_storage_free_list_get_and_remove(block);
+    s_async_queue_element *element = gui_custom_bitmap_storage_free_list_get_and_remove(block_if_task_list_is_full);
     if (element)
     {
         memcpy(&element->work, task, sizeof(s_async_task));
@@ -248,10 +248,10 @@ extern "C" long async_decompress_file_section(e_async_priority priority, void *f
 
 // @address 0x233820 screenshots_handler_build_image
 extern "C" bool screenshots_handler_build_image(
-    c_screenshots_handler *manager, c_gui_custom_bitmap_widget *widget, bool use_compressed_format, long aspect_index)
+    c_screenshots_handler *manager, c_gui_custom_bitmap_widget *image, bool use_compressed_destination, long desired_aspect_ratio)
 {
     bool success = false;
-    if (widget && manager->m_loaded_screenshot_valid)
+    if (image && manager->m_loaded_screenshot_valid)
     {
         if (manager->m_loaded_screenshot_index >= 0 && manager->m_loaded_screenshot_index < NUMBEROF(manager->m_saved_screenshots))
         {
@@ -264,10 +264,10 @@ extern "C" bool screenshots_handler_build_image(
             if (chunk_size > 4 && chunk_size - 4 != chunk_data_size)
                 chunk_data_size = (long)byte_swap_long((unsigned long)chunk_data_size);
             if (chunk && chunk_size > 4 && chunk_size - 4 == chunk_data_size &&
-                gui_custom_bitmap_widget_load_from_buffer(widget, use_compressed_format, chunk->data, chunk_data_size, aspect_index))
+                gui_custom_bitmap_widget_load_from_buffer(image, use_compressed_destination, chunk->data, chunk_data_size, desired_aspect_ratio))
 #else
             if (chunk && chunk_size - 4 == chunk->size &&
-                gui_custom_bitmap_widget_load_from_buffer(widget, use_compressed_format, chunk->data, chunk->size, aspect_index))
+                gui_custom_bitmap_widget_load_from_buffer(image, use_compressed_destination, chunk->data, chunk->size, desired_aspect_ratio))
 #endif
                 success = true;
             if (!success)

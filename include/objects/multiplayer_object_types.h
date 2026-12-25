@@ -103,8 +103,8 @@ struct s_multiplayer_object_properties
     long boundary_opaque_shader_index;
 
     void initialize_from_object_definition_and_scenario_placement(long definition_index,
-        const s_multiplayer_object_properties_definition *definition,
-        const s_scenario_multiplayer_object_properties *placement);
+        const s_multiplayer_object_properties_definition *object_definition,
+        const s_scenario_multiplayer_object_properties *placement_data);
     void validate_and_report(long definition_index);
 };
 

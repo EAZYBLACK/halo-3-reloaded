@@ -44,8 +44,8 @@ static __forceinline const s_machine_identifier *simulation_game_events_machine_
 
 // 0x40a4d8: queue a simulation event with its entity reference indices and, when the
 // player's machine is a simulation participant, a machine mask excluding the sender.
-void simulation_event_generate(e_simulation_event_type event_type, long reference_count, const long *reference_indices, long player_index,
-    long payload_size, const void *payload, long time)
+void simulation_event_generate(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices, long exclude_player_index,
+    long event_payload_size, const void *event_payload, long cancel_timer_milliseconds)
 {
     c_simulation_world *world = simulation_game_events_get_world();
     long world_type = world->m_world_type;
@@ -54,14 +54,14 @@ void simulation_event_generate(e_simulation_event_type event_type, long referenc
     {
         c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
         long indices[2];
-        simulation_event_build_entity_reference_indices(reference_count, reference_indices, indices, 2);
-        if (reference_count > 0 && indices[0] == -1)
+        simulation_event_build_entity_reference_indices(object_reference_count, object_reference_indices, indices, 2);
+        if (object_reference_count > 0 && indices[0] == -1)
             return;
         unsigned long machine_mask = 0xffffffff;
         bool authority = world_type != 4 && world_type != 6 && world_type != 8;
-        if (authority && player_index != -1)
+        if (authority && exclude_player_index != -1)
         {
-            short machine_index = player_get(player_index)->machine_index;
+            short machine_index = player_get(exclude_player_index)->machine_index;
             if (machine_index != -1)
             {
                 long sender_index = world->m_watcher->get_machine_index_by_identifier(simulation_game_events_machine_identifier(machine_index));
@@ -69,26 +69,26 @@ void simulation_event_generate(e_simulation_event_type event_type, long referenc
                     machine_mask = ~(1 << sender_index);
             }
         }
-        long *references = reference_count > 0 ? indices : 0;
-        handler->send_event(event_type, reference_count, references, machine_mask, payload_size, payload, time);
+        long *references = object_reference_count > 0 ? indices : 0;
+        handler->send_event(event_type, object_reference_count, references, machine_mask, event_payload_size, event_payload, cancel_timer_milliseconds);
     }
 }
 
-void simulation_event_generate_for_simulation_queue(e_simulation_event_type type, long count, const long *references, long size, void *payload)
+void simulation_event_generate_for_simulation_queue(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices, long event_payload_size, void *event_payload)
 {
     c_simulation_world *world = simulation_game_events_get_world();
     if (world->is_distributed())
     {
         long indices[2];
-        simulation_event_build_entity_reference_indices(count, references, indices, 2);
+        simulation_event_build_entity_reference_indices(object_reference_count, object_reference_indices, indices, 2);
         if (indices[0] != -1)
-            simulation_queue_event_insert(type, count, indices, size, payload);
+            simulation_queue_event_insert(event_type, object_reference_count, indices, event_payload_size, event_payload);
     }
 }
 
 // 0x40a6c8: queue an exclusive event to the given player's machine only.
-void simulation_event_generate_exclusive(e_simulation_event_type event_type, long reference_count, const long *reference_indices,
-    long player_index, long payload_size, const void *payload, long time)
+void simulation_event_generate_exclusive(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices,
+    long exclusive_player_index, long event_payload_size, const void *event_payload, long cancel_timer_milliseconds)
 {
     c_simulation_world *world = simulation_game_events_get_world();
     long world_type = world->m_world_type;
@@ -97,26 +97,26 @@ void simulation_event_generate_exclusive(e_simulation_event_type event_type, lon
     {
         c_simulation_event_handler *handler = &world->m_distributed_world->m_event_handler;
         long indices[2];
-        simulation_event_build_entity_reference_indices(1, reference_indices, indices, 2);
+        simulation_event_build_entity_reference_indices(1, object_reference_indices, indices, 2);
         if (indices[0] == -1)
             return;
         bool authority = world_type != 4 && world_type != 6 && world_type != 8;
-        if (authority && player_index != -1)
+        if (authority && exclusive_player_index != -1)
         {
-            short machine_index = player_get(player_index)->machine_index;
+            short machine_index = player_get(exclusive_player_index)->machine_index;
             if (machine_index != -1)
             {
                 long sender_index = world->m_watcher->get_machine_index_by_identifier(simulation_game_events_machine_identifier(machine_index));
                 if (sender_index != -1)
-                    handler->send_event(_simulation_event_type_unit_pickup, 1, indices, 1 << sender_index, 12, payload, time);
+                    handler->send_event(_simulation_event_type_unit_pickup, 1, indices, 1 << sender_index, 12, event_payload, cancel_timer_milliseconds);
             }
         }
     }
 }
 
 // 0x40a800: queue an exclusive event to every machine in a player list.
-void simulation_event_generate_exclusive_list(e_simulation_event_type event_type, long reference_count, const long *reference_indices,
-    long *player_list, long player_count, long payload_size, const void *payload, long time)
+void simulation_event_generate_exclusive_list(e_simulation_event_type event_type, long object_reference_count, const long *object_reference_indices,
+    long *exclusive_player_index_list, long exclusive_player_count, long event_payload_size, const void *event_payload, long cancel_timer_milliseconds)
 {
     c_simulation_world *world = simulation_game_events_get_world();
     long world_type = world->m_world_type;
@@ -127,12 +127,12 @@ void simulation_event_generate_exclusive_list(e_simulation_event_type event_type
         long indices[2];
         simulation_event_build_entity_reference_indices(0, 0, indices, 2);
         bool authority = world_type != 4 && world_type != 6 && world_type != 8;
-        if (authority && player_list != 0 && player_count >= 1 && player_count <= 16)
+        if (authority && exclusive_player_index_list != 0 && exclusive_player_count >= 1 && exclusive_player_count <= 16)
         {
             unsigned long machine_mask = 0;
-            for (long player_entry_index = 0; player_entry_index < player_count; player_entry_index++)
+            for (long player_entry_index = 0; player_entry_index < exclusive_player_count; player_entry_index++)
             {
-                long player_index = player_list[player_entry_index];
+                long player_index = exclusive_player_index_list[player_entry_index];
                 if (player_index != -1)
                 {
                     short machine_index = player_get(player_index)->machine_index;
@@ -145,25 +145,25 @@ void simulation_event_generate_exclusive_list(e_simulation_event_type event_type
                 }
             }
             if (machine_mask != 0)
-                handler->send_event(_simulation_event_type_game_engine, 0, 0, machine_mask, 40, payload, time);
+                handler->send_event(_simulation_event_type_game_engine, 0, 0, machine_mask, 40, event_payload, cancel_timer_milliseconds);
         }
     }
 }
 
 // 0x40a970: resolve each reference to an entity index, the authoritative entity on the authority and the predictive one elsewhere.
 // @address 0x421460 ?simulation_event_build_entity_reference_indices@@YAXJPBJPAJJ@Z
-void simulation_event_build_entity_reference_indices(long count, const long *references, long *indices, long index_count)
+void simulation_event_build_entity_reference_indices(long object_reference_count, const long *object_reference_indices, long *reference_entity_indices_out, long reference_entity_indices_count)
 {
-    if (count > 0)
+    if (object_reference_count > 0)
     {
-        long *index = indices;
+        long *index = reference_entity_indices_out;
 #ifdef HALO3_64BIT
-        ptrdiff_t reference_offset = (const char *)references - (const char *)indices;
+        ptrdiff_t reference_offset = (const char *)object_reference_indices - (const char *)reference_entity_indices_out;
 #else
-        long reference_offset = (char *)references - (char *)indices;
+        long reference_offset = (char *)object_reference_indices - (char *)reference_entity_indices_out;
 #endif
         c_simulation_world *world = simulation_game_events_get_world();
-        unsigned long reference_count = count;
+        unsigned long reference_count = object_reference_count;
         do
         {
             if (world->is_authority())

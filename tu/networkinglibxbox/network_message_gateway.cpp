@@ -22,7 +22,7 @@ void c_network_message_gateway::send_all_pending_messages()
 }
 
 // @address 0x407490 ?receive_out_of_band_packet@c_network_message_gateway@@UAA_NPBUtransport_address@@PAVc_bitstream@@@Z
-bool c_network_message_gateway::receive_out_of_band_packet(const transport_address *address, c_bitstream *packet)
+bool c_network_message_gateway::receive_out_of_band_packet(const transport_address *incoming_address, c_bitstream *packet)
 {
     bool success = true;
     packet->begin_reading();
@@ -39,7 +39,7 @@ bool c_network_message_gateway::receive_out_of_band_packet(const transport_addre
             if (!success)
                 break;
             if (m_message_handler)
-                m_message_handler->handle_out_of_band_message(address, message_type, message_size, message_data);
+                m_message_handler->handle_out_of_band_message(incoming_address, message_type, message_size, message_data);
         }
         if (success)
             packet->finish_reading();
@@ -53,10 +53,10 @@ bool c_network_message_gateway::receive_out_of_band_packet(const transport_addre
 
 // @address 0x4075b0 ?send_message_directed@c_network_message_gateway@@QAA_NPBUtransport_address@@W4e_network_message_type@@JPBX@Z
 bool c_network_message_gateway::send_message_directed(
-    const transport_address *outgoing, e_network_message_type message_type, long message_size, const void *message)
+    const transport_address *outgoing_address, e_network_message_type message_type, long message_size, const void *message_data)
 {
     bool success = false;
-    if (m_outgoing_packet_pending && !transport_address_equivalent(&m_outgoing_packet_address, outgoing, false))
+    if (m_outgoing_packet_pending && !transport_address_equivalent(&m_outgoing_packet_address, outgoing_address, false))
     {
         send_all_pending_messages();
     }
@@ -72,7 +72,7 @@ bool c_network_message_gateway::send_message_directed(
             }
             m_outgoing_packet.set_data(m_outgoing_packet_storage, packet_size);
             m_outgoing_packet.begin_writing();
-            m_outgoing_packet_address = *outgoing;
+            m_outgoing_packet_address = *outgoing_address;
             m_outgoing_packet_pending = true;
             new_packet = true;
         }
@@ -83,7 +83,7 @@ bool c_network_message_gateway::send_message_directed(
         m_outgoing_packet.write_integer("size", message_size, 16);
         if (!(definition->flags & 2))
         {
-            definition->encode_function(&m_outgoing_packet, message_size, message);
+            definition->encode_function(&m_outgoing_packet, message_size, message_data);
         }
         if (m_outgoing_packet.would_overflow(1))
         {

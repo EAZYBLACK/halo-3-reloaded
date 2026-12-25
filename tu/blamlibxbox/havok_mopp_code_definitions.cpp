@@ -15,16 +15,16 @@ phys_bvh_bytecode::~phys_bvh_bytecode()
 }
 
 // @address 0x106850 ?havok_mopp_code_definitions_fixup@@YAXPAUs_tag_block@@@Z
-void havok_mopp_code_definitions_fixup(s_tag_block *mopp_codes)
+void havok_mopp_code_definitions_fixup(s_tag_block *havok_mopp_code_definitions_block)
 {
 #ifdef HALO3_64BIT
-    if (mopp_codes->count <= 0 || tag_block_is_unpacked_64(mopp_codes))
+    if (havok_mopp_code_definitions_block->count <= 0 || tag_block_is_unpacked_64(havok_mopp_code_definitions_block))
         return;
 
     s_havok_mopp_code_definition *dst = (s_havok_mopp_code_definition *)havok_unpack_alloc_64(
-        (size_t)mopp_codes->count * sizeof(s_havok_mopp_code_definition));
-    const char *src_base = (const char *)mopp_codes->address;
-    for (long mopp_code_index = 0; mopp_code_index < mopp_codes->count; mopp_code_index++)
+        (size_t)havok_mopp_code_definitions_block->count * sizeof(s_havok_mopp_code_definition));
+    const char *src_base = (const char *)havok_mopp_code_definitions_block->address;
+    for (long mopp_code_index = 0; mopp_code_index < havok_mopp_code_definitions_block->count; mopp_code_index++)
     {
         const char *src = src_base + (size_t)mopp_code_index * 0x40;
         phys_bvh_bytecode::bytecode_info code_info;
@@ -38,13 +38,13 @@ void havok_mopp_code_definitions_fixup(s_tag_block *mopp_codes)
         mopp_code->m_build_type = static_cast<phys_bvh_bytecode::bvh_build_kind>(build_type);
         mopp_code->m_object_ref_count = 128;
     }
-    mopp_codes->address = dst;
-    tag_block_mark_unpacked_64(mopp_codes);
+    havok_mopp_code_definitions_block->address = dst;
+    tag_block_mark_unpacked_64(havok_mopp_code_definitions_block);
 #else
-    for (long mopp_code_index = 0; mopp_code_index < mopp_codes->count; mopp_code_index++)
+    for (long mopp_code_index = 0; mopp_code_index < havok_mopp_code_definitions_block->count; mopp_code_index++)
     {
         s_havok_mopp_code_definition *definition =
-            TAG_BLOCK_GET_ELEMENT(mopp_codes, mopp_code_index, s_havok_mopp_code_definition);
+            TAG_BLOCK_GET_ELEMENT(havok_mopp_code_definitions_block, mopp_code_index, s_havok_mopp_code_definition);
         phys_bvh_bytecode *mopp_code = &definition->runtime_mopp_code;
         phys_bvh_bytecode::bytecode_info code_info = mopp_code->m_bvh_info;
         new (mopp_code) phys_bvh_bytecode(code_info, static_cast<const unsigned char *>(definition->mopp_code.address),

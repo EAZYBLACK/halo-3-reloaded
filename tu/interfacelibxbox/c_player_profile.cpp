@@ -156,138 +156,138 @@ static __forceinline bool char_in_range(wchar_t c, wchar_t low, wchar_t high)
 
 
 // 0x47c8a0
-void c_player_profile_interface::set_controller_look_inverted(bool enabled, bool dirty)
+void c_player_profile_interface::set_controller_look_inverted(bool invert, bool set_by_user)
 {
-    dirty_or(dirty && enabled != get_controller_look_inverted());
-    if (enabled)
+    dirty_or(set_by_user && invert != get_controller_look_inverted());
+    if (invert)
         m_flags |= 1;
     else
         m_flags &= ~1;
 }
 
 // 0x47c928
-void c_player_profile_interface::set_controller_crouch_lock_enabled(bool enabled, bool dirty)
+void c_player_profile_interface::set_controller_crouch_lock_enabled(bool crouch_lock, bool set_by_user)
 {
-    dirty_or(dirty && enabled != get_controller_crouch_lock_enabled());
-    if (enabled)
+    dirty_or(set_by_user && crouch_lock != get_controller_crouch_lock_enabled());
+    if (crouch_lock)
         m_flags |= 8;
     else
         m_flags &= ~8;
 }
 
 // 0x47c9b0
-void c_player_profile_interface::set_controller_auto_center_look(bool enabled, bool dirty)
+void c_player_profile_interface::set_controller_auto_center_look(bool auto_center, bool set_by_user)
 {
-    dirty_or(dirty && enabled != get_controller_auto_center_look());
-    if (enabled)
+    dirty_or(set_by_user && auto_center != get_controller_auto_center_look());
+    if (auto_center)
         m_flags |= 4;
     else
         m_flags &= ~4;
 }
 
 // 0x47ca38
-void c_player_profile_interface::set_button_preset(e_button_presets value, bool dirty)
+void c_player_profile_interface::set_button_preset(e_button_presets preset, bool set_by_user)
 {
-    if (value < 6) {
-        dirty_or(dirty && value != get_button_preset());
-        m_controls.button_preset = value;
+    if (preset < 6) {
+        dirty_or(set_by_user && preset != get_button_preset());
+        m_controls.button_preset = preset;
     }
 }
 
 // 0x47caa0
-void c_player_profile_interface::set_joystick_preset(e_joystick_presets value, bool dirty)
+void c_player_profile_interface::set_joystick_preset(e_joystick_presets preset, bool set_by_user)
 {
-    if (value < 4) {
-        dirty_or(dirty && value != get_joystick_preset());
-        m_controls.joystick_preset = value;
+    if (preset < 4) {
+        dirty_or(set_by_user && preset != get_joystick_preset());
+        m_controls.joystick_preset = preset;
     }
 }
 
-void c_player_profile_interface::set_look_sensitivity(e_look_sensitivity value, bool dirty)
+void c_player_profile_interface::set_look_sensitivity(e_look_sensitivity sensitivity, bool set_by_user)
 {
-    if (value < 10) {
-        dirty_or(dirty && value != m_controls.look_sensitivity);
-        m_controls.look_sensitivity = value;
+    if (sensitivity < 10) {
+        dirty_or(set_by_user && sensitivity != m_controls.look_sensitivity);
+        m_controls.look_sensitivity = sensitivity;
     }
 }
 
-void c_player_profile_interface::set_camera_attached_horizontal(int value, bool dirty)
+void c_player_profile_interface::set_camera_attached_horizontal(int value, bool set_by_user)
 {
     if (value < 2) {
-        dirty_or(dirty && value != m_camera.attached_horizontal);
+        dirty_or(set_by_user && value != m_camera.attached_horizontal);
         m_camera.attached_horizontal = value;
     }
 }
 
-void c_player_profile_interface::set_camera_panning(int value, bool dirty)
+void c_player_profile_interface::set_camera_panning(int value, bool set_by_user)
 {
     if (value < 2) {
-        dirty_or(dirty && value != m_camera.panning);
+        dirty_or(set_by_user && value != m_camera.panning);
         m_camera.panning = value;
     }
 }
 
-void c_player_profile_interface::set_camera_look_sensitivity(int value, bool dirty)
+void c_player_profile_interface::set_camera_look_sensitivity(int value, bool set_by_user)
 {
     if (value < 4) {
-        dirty_or(dirty && value != m_camera.look_sensitivity);
+        dirty_or(set_by_user && value != m_camera.look_sensitivity);
         m_camera.look_sensitivity = value;
     }
 }
 
-void c_player_profile_interface::set_camera_flying_movement(int value, bool dirty)
+void c_player_profile_interface::set_camera_flying_movement(int value, bool set_by_user)
 {
     if (value < 4) {
-        dirty_or(dirty && value != m_camera.flying_movement);
+        dirty_or(set_by_user && value != m_camera.flying_movement);
         m_camera.flying_movement = value;
     }
 }
 
 // 0x47cd10
-void c_player_profile_interface::set_camera_flying_thrust(int value, bool dirty)
+void c_player_profile_interface::set_camera_flying_thrust(int value, bool set_by_user)
 {
     if (value < 3) {
-        dirty_or(dirty && value != m_camera.flying_thrust);
+        dirty_or(set_by_user && value != m_camera.flying_thrust);
         m_camera.flying_thrust = value;
     }
 }
 
 // 0x47cd78
-void c_player_profile_interface::set_campaign_difficulty(e_campaign_difficulty_level value, bool dirty)
+void c_player_profile_interface::set_campaign_difficulty(e_campaign_difficulty_level difficulty, bool set_by_user)
 {
-    if (value < 4) {
-        dirty_or(dirty && value != get_campaign_difficulty());
-        m_campaign.current_difficulty = value;
+    if (difficulty < 4) {
+        dirty_or(set_by_user && difficulty != get_campaign_difficulty());
+        m_campaign.current_difficulty = difficulty;
     }
 }
 
-void c_player_profile_interface::set_last_campaign_map_played_absolute_index(short index, bool notify)
+void c_player_profile_interface::set_last_campaign_map_played_absolute_index(short absolute_map_index, bool set_by_user)
 {
-    if ((index < 0 || index >= 32) && index != -1)
+    if ((absolute_map_index < 0 || absolute_map_index >= 32) && absolute_map_index != -1)
         return;
-    dirty_or(notify && index != m_campaign.last_campaign_map_played_absolute_index);
-    m_campaign.last_campaign_map_played_absolute_index = index;
+    dirty_or(set_by_user && absolute_map_index != m_campaign.last_campaign_map_played_absolute_index);
+    m_campaign.last_campaign_map_played_absolute_index = absolute_map_index;
 }
 
 // 0x47ce60
-bool c_player_profile_interface::get_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty) const
+bool c_player_profile_interface::get_map_completed_at_difficulty_level(long campaign_game_mode, long absolute_map_index, e_campaign_difficulty_level difficulty) const
 {
     bool result = false;
-    if ((level == -1 || level >= 0 && level < sizeof(m_campaign.map_difficulties_completed[table])) && difficulty >= 0 && difficulty < 4)
-        result = level != -1 ? (m_campaign.map_difficulties_completed[table][level] & (1 << difficulty)) != 0 : false;
+    if ((absolute_map_index == -1 || absolute_map_index >= 0 && absolute_map_index < sizeof(m_campaign.map_difficulties_completed[campaign_game_mode])) && difficulty >= 0 && difficulty < 4)
+        result = absolute_map_index != -1 ? (m_campaign.map_difficulties_completed[campaign_game_mode][absolute_map_index] & (1 << difficulty)) != 0 : false;
     return result;
 }
 
 // 0x47ced0
-void c_player_profile_interface::set_map_completed_at_difficulty_level(long table, long level, e_campaign_difficulty_level difficulty, bool value, bool notify)
+void c_player_profile_interface::set_map_completed_at_difficulty_level(long campaign_game_mode, long absolute_map_index, e_campaign_difficulty_level difficulty, bool complete, bool set_by_user)
 {
-    if (level >= 0 && (unsigned int)level < 32 && difficulty >= 0 && difficulty < 4)
+    if (absolute_map_index >= 0 && (unsigned int)absolute_map_index < 32 && difficulty >= 0 && difficulty < 4)
     {
-        dirty_or(notify && value != get_map_completed_at_difficulty_level(table, level, difficulty));
-        if (value)
-            m_campaign.map_difficulties_completed[table][level] |= 1 << difficulty;
+        dirty_or(set_by_user && complete != get_map_completed_at_difficulty_level(campaign_game_mode, absolute_map_index, difficulty));
+        if (complete)
+            m_campaign.map_difficulties_completed[campaign_game_mode][absolute_map_index] |= 1 << difficulty;
         else
-            m_campaign.map_difficulties_completed[table][level] &= ~(1 << difficulty);
+            m_campaign.map_difficulties_completed[campaign_game_mode][absolute_map_index] &= ~(1 << difficulty);
     }
 }
 
@@ -296,220 +296,220 @@ void c_player_profile_interface::set_map_completed_at_difficulty_level(long tabl
 #define BIT_VECTOR_SET_FLAG(vector, bit, enable) { if (enable) BIT_VECTOR_OR_FLAG(vector, bit); else BIT_VECTOR_AND_FLAG(vector, bit); }
 
 // 0x47cf80
-void c_player_profile_interface::player_campaign_progress_set_insertion_point(short map, short insertion_point, bool reached, bool dirty)
+void c_player_profile_interface::player_campaign_progress_set_insertion_point(short map_index, short insertion_point_index, bool reached, bool set_by_user)
 {
     unsigned long old_campaign_map_completion[4];
     memcpy(old_campaign_map_completion, m_campaign.insertion_point_flags, sizeof(m_campaign.insertion_point_flags));
-    if (map >= 0 && map < 32 && insertion_point >= 0 && insertion_point < 4)
-        BIT_VECTOR_SET_FLAG(m_campaign.insertion_point_flags, map * 4 + insertion_point, reached);
-    dirty_or(dirty && memcmp(old_campaign_map_completion, m_campaign.insertion_point_flags, sizeof(m_campaign.insertion_point_flags)) != 0);
+    if (map_index >= 0 && map_index < 32 && insertion_point_index >= 0 && insertion_point_index < 4)
+        BIT_VECTOR_SET_FLAG(m_campaign.insertion_point_flags, map_index * 4 + insertion_point_index, reached);
+    dirty_or(set_by_user && memcmp(old_campaign_map_completion, m_campaign.insertion_point_flags, sizeof(m_campaign.insertion_point_flags)) != 0);
 }
 
 // 0x47d080
-bool c_player_profile_interface::player_campaign_progress_test_insertion_point(short map, short insertion_point) const
+bool c_player_profile_interface::player_campaign_progress_test_insertion_point(short map_index, short insertion_point_index) const
 {
     bool reached = false;
-    if (map >= 0 && map < 32 && insertion_point >= 0 && insertion_point < 4) {
-        long bit = map * 4 + insertion_point;
+    if (map_index >= 0 && map_index < 32 && insertion_point_index >= 0 && insertion_point_index < 4) {
+        long bit = map_index * 4 + insertion_point_index;
         reached = (m_campaign.insertion_point_flags[bit >> 5] & (1 << (bit & 31))) != 0;
     }
     return reached;
 }
 
 // 0x47d0e8
-void c_player_profile_interface::player_campaign_progress_set_map(short index, bool enabled, bool dirty)
+void c_player_profile_interface::player_campaign_progress_set_map(short map_index, bool enabled, bool set_by_user)
 {
     unsigned long old_campaign_map_unlocked[1];
     memcpy(old_campaign_map_unlocked, m_campaign.map_flags, sizeof(m_campaign.map_flags));
-    if (index >= 0 && index < 32) {
+    if (map_index >= 0 && map_index < 32) {
         if (enabled)
-            m_campaign.map_flags[index >> 5] |= 1 << (index & 31);
+            m_campaign.map_flags[map_index >> 5] |= 1 << (map_index & 31);
         else
-            m_campaign.map_flags[index >> 5] &= ~(1 << (index & 31));
+            m_campaign.map_flags[map_index >> 5] &= ~(1 << (map_index & 31));
     }
-    dirty_or(dirty && memcmp(old_campaign_map_unlocked, m_campaign.map_flags, sizeof(m_campaign.map_flags)) != 0);
+    dirty_or(set_by_user && memcmp(old_campaign_map_unlocked, m_campaign.map_flags, sizeof(m_campaign.map_flags)) != 0);
 }
 
 // 0x47d1a0
-void c_player_profile_interface::set_campaign_terminal_read_level1_bitvector(short value, bool dirty)
+void c_player_profile_interface::set_campaign_terminal_read_level1_bitvector(short level1_bitvector, bool set_by_user)
 {
-    dirty_or(dirty && value != m_campaign.terminals_read_level1_bitvector);
-    m_campaign.terminals_read_level1_bitvector = value;
+    dirty_or(set_by_user && level1_bitvector != m_campaign.terminals_read_level1_bitvector);
+    m_campaign.terminals_read_level1_bitvector = level1_bitvector;
 }
 
 // 0x47d208
-void c_player_profile_interface::set_campaign_terminal_read_level2_bitvector(short value, bool dirty)
+void c_player_profile_interface::set_campaign_terminal_read_level2_bitvector(short level2_bitvector, bool set_by_user)
 {
-    dirty_or(dirty && value != m_campaign.terminals_read_level2_bitvector);
-    m_campaign.terminals_read_level2_bitvector = value;
+    dirty_or(set_by_user && level2_bitvector != m_campaign.terminals_read_level2_bitvector);
+    m_campaign.terminals_read_level2_bitvector = level2_bitvector;
 }
 
 // 0x47d270
-void c_player_profile_interface::set_female_voice_enabled(bool enabled, bool dirty)
+void c_player_profile_interface::set_female_voice_enabled(bool female, bool set_by_user)
 {
-    dirty_or(dirty && enabled != get_female_voice_enabled());
-    if (enabled)
+    dirty_or(set_by_user && female != get_female_voice_enabled());
+    if (female)
         m_flags |= 16;
     else
         m_flags &= ~16;
 }
 
 // 0x47d2f8
-void c_player_profile_interface::set_spartan_program_best_milestone(e_experience_milestone value, bool dirty)
+void c_player_profile_interface::set_spartan_program_best_milestone(e_experience_milestone setting, bool set_by_user)
 {
-    if (value < 5) {
-        dirty_or(dirty && value != get_spartan_program_best_milestone());
-        m_multiplayer.spartan_program_best_milestone = value;
+    if (setting < 5) {
+        dirty_or(set_by_user && setting != get_spartan_program_best_milestone());
+        m_multiplayer.spartan_program_best_milestone = setting;
     }
 }
 
 // TU2 (12070): replaces TU0's set_unknown_setting_c4 at the same address.
-void c_player_profile_interface::set_spartan_program_best_rank(long index, short hopper_identifier, long rank_grade, bool dirty)
+void c_player_profile_interface::set_spartan_program_best_rank(long hopper_index, short hopper_id, long best_rank, bool set_by_user)
 {
-    s_hopper_best_rank *entry = &m_multiplayer.spartan_program_best_rank[index];
-    dirty_or(dirty && ((unsigned short)entry->hopper_id != (unsigned short)hopper_identifier || entry->best_rank_index != rank_grade));
-    entry->hopper_id = hopper_identifier;
-    entry->best_rank_index = rank_grade;
+    s_hopper_best_rank *entry = &m_multiplayer.spartan_program_best_rank[hopper_index];
+    dirty_or(set_by_user && ((unsigned short)entry->hopper_id != (unsigned short)hopper_id || entry->best_rank_index != best_rank));
+    entry->hopper_id = hopper_id;
+    entry->best_rank_index = best_rank;
 }
 
 // 0x47d3c0
-void c_player_profile_interface::get_player_appearance(s_player_appearance *appearance)
+void c_player_profile_interface::get_player_appearance(s_player_appearance *player_appearance)
 {
-    appearance->flags = 0;
-    appearance->flags = (unsigned char)((m_flags >> 4) & 1);
-    appearance->primary_color = (signed char)m_appearance.primary_change_color;
-    appearance->secondary_color = (signed char)m_appearance.secondary_change_color;
-    appearance->tertiary_color = (signed char)m_appearance.tertiary_change_color;
+    player_appearance->flags = 0;
+    player_appearance->flags = (unsigned char)((m_flags >> 4) & 1);
+    player_appearance->change_color_index[0] = (signed char)m_appearance.primary_change_color;
+    player_appearance->change_color_index[1] = (signed char)m_appearance.secondary_change_color;
+    player_appearance->change_color_index[2] = (signed char)m_appearance.tertiary_change_color;
     unsigned int model = m_appearance.player_model_choice;
     if (model >= 2)
         model = 0;
-    appearance->model_choice = (signed char)model;
-    appearance->emblem = get_emblem_info();
+    player_appearance->player_model_choice = (signed char)model;
+    player_appearance->emblem_info = get_emblem_info();
     int choice = 0;
     do {
         int index = 0;
         do {
-            appearance->selections[choice][index] = get_model_customization_selection((e_player_model_choice)choice, index);
+            player_appearance->model_permutations[choice][index] = get_model_customization_selection((e_player_model_choice)choice, index);
             index++;
         } while (index < 4);
         choice++;
     } while (choice < 2);
     if (network_squad_session_get_session_class() == 2)
-        ustrnzcpy_inline(appearance->service_tag, m_appearance.service_tag, 4);
+        ustrnzcpy_inline(player_appearance->service_tag, m_appearance.service_tag, 4);
     else
-        ustrnzcpy_inline(appearance->service_tag, m_appearance.desired_service_tag, 4);
+        ustrnzcpy_inline(player_appearance->service_tag, m_appearance.desired_service_tag, 4);
 }
 
 // 0x47d4e0
-void c_player_profile_interface::set_primary_change_color(e_player_color_index value, bool dirty)
+void c_player_profile_interface::set_primary_change_color(e_player_color_index color, bool set_by_user)
 {
-    if (value < k_profile_color_limit) {
-        dirty_or(dirty && value != get_primary_change_color());
-        m_appearance.primary_change_color = value;
+    if (color < k_profile_color_limit) {
+        dirty_or(set_by_user && color != get_primary_change_color());
+        m_appearance.primary_change_color = color;
     }
 }
 
 // 0x47d548
-void c_player_profile_interface::set_secondary_change_color(e_player_color_index value, bool dirty)
+void c_player_profile_interface::set_secondary_change_color(e_player_color_index color, bool set_by_user)
 {
-    if (value < k_profile_color_limit) {
-        dirty_or(dirty && value != get_secondary_change_color());
-        m_appearance.secondary_change_color = value;
+    if (color < k_profile_color_limit) {
+        dirty_or(set_by_user && color != get_secondary_change_color());
+        m_appearance.secondary_change_color = color;
     }
 }
 
 // 0x47d5b0
-void c_player_profile_interface::set_tertiary_change_color(e_player_color_index value, bool dirty)
+void c_player_profile_interface::set_tertiary_change_color(e_player_color_index color, bool set_by_user)
 {
-    if (value < k_profile_color_limit) {
-        dirty_or(dirty && value != get_tertiary_change_color());
-        m_appearance.tertiary_change_color = value;
+    if (color < k_profile_color_limit) {
+        dirty_or(set_by_user && color != get_tertiary_change_color());
+        m_appearance.tertiary_change_color = color;
     }
 }
 
-void c_player_profile_interface::set_player_model_choice(e_player_model_choice choice, bool dirty)
+void c_player_profile_interface::set_player_model_choice(e_player_model_choice player_model_choice, bool set_by_user)
 {
-    if (choice != spartan && choice != elite) {
+    if (player_model_choice != spartan && player_model_choice != elite) {
         return;
     }
-    dirty_or(dirty && choice != current_player_model_choice(this));
-    m_appearance.player_model_choice = choice;
+    dirty_or(set_by_user && player_model_choice != current_player_model_choice(this));
+    m_appearance.player_model_choice = player_model_choice;
 }
 
-void c_player_profile_interface::set_emblem_info(const s_emblem_info *info, bool dirty)
+void c_player_profile_interface::set_emblem_info(const s_emblem_info *emblem_info, bool set_by_user)
 {
-    if (info->foreground_emblem_index >= 0 && info->foreground_emblem_index < 80 &&
-        info->background_emblem_index >= 0 && info->background_emblem_index < 48 &&
-        info->primary_color_index >= 0 && info->primary_color_index < k_profile_color_limit &&
-        info->secondary_color_index >= 0 && info->secondary_color_index < k_profile_color_limit &&
-        info->background_color_index >= 0 && info->background_color_index < k_profile_color_limit)
+    if (emblem_info->foreground_emblem_index >= 0 && emblem_info->foreground_emblem_index < 80 &&
+        emblem_info->background_emblem_index >= 0 && emblem_info->background_emblem_index < 48 &&
+        emblem_info->primary_color_index >= 0 && emblem_info->primary_color_index < k_profile_color_limit &&
+        emblem_info->secondary_color_index >= 0 && emblem_info->secondary_color_index < k_profile_color_limit &&
+        emblem_info->background_color_index >= 0 && emblem_info->background_color_index < k_profile_color_limit)
     {
-        dirty_or(dirty && memcmp(info, &m_appearance.emblem_info, sizeof(s_emblem_info)) != 0);
-        m_appearance.emblem_info = *info;
+        dirty_or(set_by_user && memcmp(emblem_info, &m_appearance.emblem_info, sizeof(s_emblem_info)) != 0);
+        m_appearance.emblem_info = *emblem_info;
     }
 }
 
 
 // 0x47d7a0
-char c_player_profile_interface::get_model_customization_selection(e_player_model_choice model, long part) const
+char c_player_profile_interface::get_model_customization_selection(e_player_model_choice player_model_choice, long area_index) const
 {
     char result = 0;
-    s_multiplayer_customized_model_character *model_character = get_multiplayer_customized_model_character(model);
-    if (model_character && model >= 0 && (unsigned long)model < 2 && part >= 0 && part < model_character->customized_areas.count()) {
-        s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->customized_areas.address)[part];
-        if (m_appearance.model_area_selections[model][part] >= 0 &&
-            m_appearance.model_area_selections[model][part] < selection->permutations.count()) {
+    s_multiplayer_customized_model_character *model_character = get_multiplayer_customized_model_character(player_model_choice);
+    if (model_character && player_model_choice >= 0 && (unsigned long)player_model_choice < 2 && area_index >= 0 && area_index < model_character->customized_areas.count()) {
+        s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->customized_areas.address)[area_index];
+        if (m_appearance.model_area_selections[player_model_choice][area_index] >= 0 &&
+            m_appearance.model_area_selections[player_model_choice][area_index] < selection->permutations.count()) {
             s_multiplayer_customized_model_selection *entry = &(
-                (s_multiplayer_customized_model_selection *)selection->permutations.address)[m_appearance.model_area_selections[model][part]];
+                (s_multiplayer_customized_model_selection *)selection->permutations.address)[m_appearance.model_area_selections[player_model_choice][area_index]];
             bool allowed = true;
             if (entry->flags & 1) {
-                if (!get_unlockable_unlocked(entry->unlocked_by_achievement, model, part, m_appearance.model_area_selections[model][part]))
+                if (!get_unlockable_unlocked(entry->unlocked_by_achievement, player_model_choice, area_index, m_appearance.model_area_selections[player_model_choice][area_index]))
                     allowed = false;
             }
             if (entry->flags & 2) {
-                if (!get_unlockable_unlocked(entry->unlocked_by_achievement, model, part, m_appearance.model_area_selections[model][part]))
+                if (!get_unlockable_unlocked(entry->unlocked_by_achievement, player_model_choice, area_index, m_appearance.model_area_selections[player_model_choice][area_index]))
                     allowed = false;
             }
             if (allowed)
-                result = m_appearance.model_area_selections[model][part];
+                result = m_appearance.model_area_selections[player_model_choice][area_index];
         }
     }
     return result;
 }
 
-void c_player_profile_interface::set_model_customization_selection(e_player_model_choice model, long part, char choice, bool dirty)
+void c_player_profile_interface::set_model_customization_selection(e_player_model_choice player_model_choice, long area_index, char selection_index, bool set_by_user)
 {
-    s_multiplayer_customized_model_character *model_character = get_multiplayer_customized_model_character(model);
-    if (model_character && model >= 0 && (unsigned long)model < 2 && part >= 0 && part < model_character->customized_areas.count()) {
-        s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->customized_areas.address)[part];
-        if (choice >= 0 && choice < selection->permutations.count()) {
-            dirty_or(dirty && m_appearance.model_area_selections[model][part] != choice);
-            m_appearance.model_area_selections[model][part] = choice;
+    s_multiplayer_customized_model_character *model_character = get_multiplayer_customized_model_character(player_model_choice);
+    if (model_character && player_model_choice >= 0 && (unsigned long)player_model_choice < 2 && area_index >= 0 && area_index < model_character->customized_areas.count()) {
+        s_multiplayer_customized_model_region *selection = &((s_multiplayer_customized_model_region *)model_character->customized_areas.address)[area_index];
+        if (selection_index >= 0 && selection_index < selection->permutations.count()) {
+            dirty_or(set_by_user && m_appearance.model_area_selections[player_model_choice][area_index] != selection_index);
+            m_appearance.model_area_selections[player_model_choice][area_index] = selection_index;
         } else {
-            m_appearance.model_area_selections[model][part] = 0;
+            m_appearance.model_area_selections[player_model_choice][area_index] = 0;
         }
     }
 }
 
-void c_player_profile_interface::generate_random_service_tag(wchar_t *const text)
+void c_player_profile_interface::generate_random_service_tag(wchar_t *const service_tag_buffer)
 {
-    text[0] = 'A' + rand() % 26;
-    text[1] = '0' + rand() % 10;
+    service_tag_buffer[0] = 'A' + rand() % 26;
+    service_tag_buffer[1] = '0' + rand() % 10;
     int r = rand();
-    text[3] = 0;
-    text[2] = '0' + r % 10;
+    service_tag_buffer[3] = 0;
+    service_tag_buffer[2] = '0' + r % 10;
 }
 
-bool c_player_profile_interface::is_service_tag_validly_formatted(const wchar_t *text)
+bool c_player_profile_interface::is_service_tag_validly_formatted(const wchar_t *value)
 {
     wchar_t buffer[4];
     int i = 0;
     wchar_t *destination = buffer;
     for (; i <= 3; i++) {
-        *destination = *text;
-        if (!*text)
+        *destination = *value;
+        if (!*value)
             break;
-        text++;
+        value++;
         destination++;
     }
     buffer[3] = 0;
@@ -535,28 +535,28 @@ static __forceinline void copy_code(wchar_t *destination, const wchar_t *source,
 }
 
 
-void c_player_profile_interface::set_desired_service_tag(const wchar_t *text, bool compare)
+void c_player_profile_interface::set_desired_service_tag(const wchar_t *value, bool set_by_user)
 {
-    if (is_service_tag_validly_formatted(text)) {
+    if (is_service_tag_validly_formatted(value)) {
         s_code code;
         memset(&code, 0, sizeof(code));
-        ustrnzcpy_inline(code.text, text, 4);
+        ustrnzcpy_inline(code.text, value, 4);
         ustrnupr(code.text, 4);
-        dirty_or(compare && memcmp(&code, &m_appearance.desired_service_tag, sizeof(s_code)) != 0);
+        dirty_or(set_by_user && memcmp(&code, &m_appearance.desired_service_tag, sizeof(s_code)) != 0);
         memcpy(&m_appearance.desired_service_tag, &code, sizeof(code));
         m_appearance.service_tag_was_randomly_generated = 0;
         m_appearance.service_tag_failed_verification = 0;
     }
 }
 
-void c_player_profile_interface::set_service_tag_validated(const wchar_t *text, bool compare)
+void c_player_profile_interface::set_service_tag_validated(const wchar_t *value, bool set_by_user)
 {
-    if (is_service_tag_validly_formatted(text)) {
+    if (is_service_tag_validly_formatted(value)) {
         s_code code;
         memset(&code, 0, sizeof(code));
-        copy_code(code.text, text, 4);
+        copy_code(code.text, value, 4);
         ustrnupr(code.text, 4);
-        dirty_or(compare && memcmp(&code, m_appearance.service_tag, sizeof(code)) != 0);
+        dirty_or(set_by_user && memcmp(&code, m_appearance.service_tag, sizeof(code)) != 0);
         memcpy(m_appearance.service_tag, &code, sizeof(code));
         m_appearance.service_tag_failed_verification = 0;
         m_appearance.service_tag_was_randomly_generated = 0;
@@ -565,36 +565,36 @@ void c_player_profile_interface::set_service_tag_validated(const wchar_t *text, 
 
 
 // 0x47dd08
-void c_player_profile_interface::set_service_tag_failed_verification(bool failed, bool dirty)
+void c_player_profile_interface::set_service_tag_failed_verification(bool failed, bool set_by_user)
 {
-    dirty_or(dirty && failed != get_service_tag_failed_verification());
+    dirty_or(set_by_user && failed != get_service_tag_failed_verification());
     m_appearance.service_tag_failed_verification = failed;
 }
 
 // 0x47dd70
-void c_player_profile_interface::set_voice_mute_setting(e_voice_mute_setting value, bool dirty)
+void c_player_profile_interface::set_voice_mute_setting(e_voice_mute_setting setting, bool set_by_user)
 {
-    if (value < 2) {
-        dirty_or(dirty && value != voice.mute_setting);
-        voice.mute_setting = value;
+    if (setting < 2) {
+        dirty_or(set_by_user && setting != voice.mute_setting);
+        voice.mute_setting = setting;
     }
 }
 
 // 0x47ddd8
-void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting value, bool dirty)
+void c_player_profile_interface::set_voice_output_setting(e_voice_output_setting setting, bool set_by_user)
 {
-    if (value < 2) {
-        dirty_or(dirty && value != voice.output_setting);
-        voice.output_setting = value;
+    if (setting < 2) {
+        dirty_or(set_by_user && setting != voice.output_setting);
+        voice.output_setting = setting;
     }
 }
 
 // 0x47de40
-void c_player_profile_interface::set_voice_matchmaking_setting(int value, bool dirty)
+void c_player_profile_interface::set_voice_matchmaking_setting(int setting, bool set_by_user)
 {
-    if (value < 2) {
-        dirty_or(dirty && value != voice.matchmaking_setting);
-        voice.matchmaking_setting = value;
+    if (setting < 2) {
+        dirty_or(set_by_user && setting != voice.matchmaking_setting);
+        voice.matchmaking_setting = setting;
     }
 }
 
@@ -612,10 +612,10 @@ extern "C" void player_profile_set_global_value(long value)
 }
 
 // 0x47df40
-void c_player_profile_interface::set_training_data(const s_player_training_profile_data *data, bool dirty)
+void c_player_profile_interface::set_training_data(const s_player_training_profile_data *training_data, bool set_by_user)
 {
-    dirty_or(dirty && memcmp(data, &m_training_data, sizeof(m_training_data)) != 0);
-    memcpy(&m_training_data, data, sizeof(m_training_data));
+    dirty_or(set_by_user && memcmp(training_data, &m_training_data, sizeof(m_training_data)) != 0);
+    memcpy(&m_training_data, training_data, sizeof(m_training_data));
 }
 
 extern "C" {
@@ -672,10 +672,10 @@ static __forceinline bool c_player_profile_gamer_has_achievement_by_name(e_contr
 }
 
 // 0x47e070
-bool c_player_profile_interface::get_unlockable_unlocked(long unlockable, long character, long region, char selection) const
+bool c_player_profile_interface::get_unlockable_unlocked(long unlockable_name, long model_choice, long area_index, char model_area_selection) const
 {
     bool unlocked;
-    switch (unlockable) {
+    switch (unlockable_name) {
     case _player_profile_string_community:
         unlocked = c_player_profile_ui_controller_test_flag(m_controller_index, 3) || c_player_profile_unlock_all_hidden_unlockables();
         break;
@@ -742,11 +742,11 @@ bool c_player_profile_interface::get_unlockable_unlocked(long unlockable, long c
         break;
     }
     default:
-        unlocked = (unlockable != -1 && unlockable != 0
-                && c_player_profile_gamer_has_achievement_by_name((e_controller_index)m_controller_index, unlockable))
+        unlocked = (unlockable_name != -1 && unlockable_name != 0
+                && c_player_profile_gamer_has_achievement_by_name((e_controller_index)m_controller_index, unlockable_name))
             || c_player_profile_unlock_all_hidden_unlockables();
         // TU2 (12070): permutation 4 of the elite's regions 1 and 2 is always unlocked.
-        if (!unlocked && character == 1 && (region == 1 || region == 2) && selection == 4)
+        if (!unlocked && model_choice == 1 && (area_index == 1 || area_index == 2) && model_area_selection == 4)
             unlocked = true;
         break;
     }

@@ -61,9 +61,9 @@ static __forceinline s_object_header *object_headers_get()
 }
 
 // @address 0x2a7d58 ?set_target@c_orbiting_camera@@UAAXJ@Z
-void c_orbiting_camera::set_target(long target)
+void c_orbiting_camera::set_target(long object_index)
 {
-    m_target_object_index = target;
+    m_target_object_index = object_index;
     if (m_target_object_index != -1)
     {
         real_vector3d forward;

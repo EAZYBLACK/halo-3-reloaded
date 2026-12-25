@@ -5,13 +5,13 @@ class c_animation_channel;
 class c_animation_data;
 union real_vector3d;
 
-extern "C" bool animation_channel_get_blended_animation_data(const c_animation_channel *channel, long index, c_animation_data *out_data);
+extern "C" bool animation_channel_get_blended_animation_data(const c_animation_channel *channel, long index, c_animation_data *animation_data);
 extern "C" void animation_channel_compute_base_weight(short *output, const c_animation_channel *input);
 extern "C" bool animation_channel_update_analog_blend_from_velocity(
     c_animation_channel *channel,
     const real_vector3d *velocity,
-    float blend_ratio,
-    bool limited);
+    float force_blend_damping_scale,
+    bool force_walking);
 extern "C" void animation_channel_initialize_and_disable(c_animation_channel *channel);
 
 #include "animations/mixing_board/channels/channel_base.h"
@@ -66,7 +66,7 @@ typedef char animation_channel_settings_size[(sizeof(c_animation_channel_setting
 // Plays one animation on the mixing board, with up to two blended animations.
 class c_animation_channel : public c_channel_base {
 public:
-    bool update_analog_blend_from_throttle(const real_vector3d *throttle, float blend_ratio, bool limited);
+    bool update_analog_blend_from_throttle(const real_vector3d *throttle, float force_blend_damping_scale, bool force_walking);
     c_animation_channel();
     void initialize();
     void reset();
@@ -106,68 +106,68 @@ public:
     float get_authored_primary_key_time() const;
 
     void get_channel_settings(c_animation_channel_settings *settings) const;
-    c_animation_id get_blended_animation_id(long index, float *weight) const;
+    c_animation_id get_blended_animation_id(long index, float *current_weight) const;
     c_animation_id get_dominant_animation_id() const;
     const c_model_animation *get_dominant_animation() const;
     bool contains_motion_data() const;
     void get_motion_data(real_vector3d *velocity, float *yaw_rate) const;
     void get_motion_offsets(real_vector3d *velocity, float *yaw_rate) const;
-    bool get_pill_offset_data_for_frame(float frame, real_point3d *position, real_vector3d *delta) const;
-    bool get_pill_offset_data(real_point3d *position, real_vector3d *delta) const;
+    bool get_pill_offset_data_for_frame(float frame_position, real_point3d *position, real_vector3d *position_delta) const;
+    bool get_pill_offset_data(real_point3d *position, real_vector3d *velocity) const;
 
     void set_frame_position(float frame_position);
     void set_frame_position_from_playback_ratio(float playback_ratio);
-    void enable_looping(bool enable);
+    void enable_looping(bool setting);
     void jump_to_last_frame_and_stop();
 
-    bool update(const c_animation_manager *manager, animation_event_callback event_callback, long event_data);
-    bool update_to_frame_position(float frame_position, const c_animation_manager *manager, animation_event_callback event_callback, long event_data);
-    bool update_to_playback_ratio(float playback_ratio, const c_animation_manager *manager, animation_event_callback event_callback, long event_data);
+    bool update(const c_animation_manager *manager, animation_event_callback event_callback, long user_param);
+    bool update_to_frame_position(float desired_frame_position, const c_animation_manager *manager, animation_event_callback event_callback, long user_param);
+    bool update_to_playback_ratio(float playback_ratio, const c_animation_manager *manager, animation_event_callback event_callback, long user_param);
 
     void apply_weighted_node_orientations(
         const render_model_definition *render_model,
         float blend_ratio,
         const c_static_flags<255> *node_mask,
         long node_orientations_count,
-        real_orientation *node_orientations,
-        animation_node_orientations_callback animation_function,
-        long user_data);
+        real_orientation *out_node_orientations,
+        animation_node_orientations_callback profile_callback,
+        long profile_user_data);
     void apply_weighted_node_orientations_at_playback_ratio(
         const render_model_definition *render_model,
         float playback_ratio,
-        float blend_ratio,
+        float weight_override,
         const c_static_flags<255> *node_mask,
         long node_orientations_count,
-        real_orientation *node_orientations,
-        animation_node_orientations_callback animation_function,
-        long user_data) const;
+        real_orientation *orientation_list,
+        animation_node_orientations_callback profile_callback,
+        long profile_user_data) const;
     void apply_weighted_blend_screen_node_orientations(
         float yaw,
         float pitch,
         float weight,
         const c_static_flags<255> *node_mask,
         long node_orientations_count,
-        real_orientation *node_orientations,
-        animation_node_orientations_callback animation_function,
-        long user_data);
+        real_orientation *orientation_list,
+        animation_node_orientations_callback profile_callback,
+        long profile_user_data);
 
 private:
     bool setup_channel(const c_animation_channel_settings *settings);
     void prepare_animation_weights();
-    void internal_note_all_events(long direction);
+    void internal_note_all_events(long past_or_future);
     bool get_motion_data_for_frame(long frame_index, real_point3d *position, float *position_delta) const;
     t_short_fixed<13> compute_base_animation_weight() const;
     __forceinline float get_playback_rate() const { float playback_rate = m_playback_speed * get_authored_rate(); return playback_rate; }
     void internal_apply_weighted_node_orientations(
         c_animation_id animation_id,
-        float frame,
+        float frame_index,
         const render_model_definition *render_model,
-        float blend_ratio,
+        float weight,
         const c_static_flags<255> *node_mask,
         long node_orientations_count,
-        real_orientation *node_orientations,
-        animation_node_orientations_callback animation_function,
-        long user_data);
+        real_orientation *out_node_orientations,
+        animation_node_orientations_callback profile_callback,
+        long profile_user_data);
     void internal_apply_weighted_node_orientations_at_playback_ratio(
         c_animation_id animation_id,
         const render_model_definition *render_model,

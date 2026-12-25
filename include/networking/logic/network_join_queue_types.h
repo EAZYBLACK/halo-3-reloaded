@@ -58,10 +58,10 @@ typedef char network_join_data_size[(sizeof(s_networking_join_data) == 0x115e8) 
 extern s_networking_join_data g_network_join_data;
 
 // Remove an entry by replacing it with the last queued entry.
-static __forceinline void network_join_remove_join_from_queue_internal(s_networking_join_queue_entry *entry)
+static __forceinline void network_join_remove_join_from_queue_internal(s_networking_join_queue_entry *maximum_queue_entry)
 {
   s_networking_join_data *join_data = &g_network_join_data;
-  memcpy(entry, &join_data->join_queue[join_data->join_queue_entry_count - 1], sizeof(s_networking_join_queue_entry));
+  memcpy(maximum_queue_entry, &join_data->join_queue[join_data->join_queue_entry_count - 1], sizeof(s_networking_join_queue_entry));
   join_data->join_queue_entry_count--;
 }
 

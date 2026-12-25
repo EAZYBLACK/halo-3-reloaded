@@ -10,7 +10,7 @@
 struct s_data_array;
 struct s_muffin_type;
 
-void __tls_set_g_muffin_data_allocator(void *object);
+void __tls_set_g_muffin_data_allocator(void *new_address);
 
 // The muffin data allocator (restricted region 3), defined in muffins.cpp.
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
@@ -48,7 +48,7 @@ struct s_muffin_datum
     long object_index;
     float time_accumulator;
 
-    static s_muffin_datum *get(long muffin_index);
+    static s_muffin_datum *get(long muffin_datum_index);
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
@@ -59,22 +59,22 @@ typedef char muffin_datum_object_offset[(offsetof(s_muffin_datum, object_index) 
 #endif
 
 void muffins_dispose();
-void __tls_set_g_havok_proxy_data_allocator(void *object);
+void __tls_set_g_havok_proxy_data_allocator(void *new_address);
 void muffins_transfer_to_new_object(long old_object_index, long new_object_index);
 bool object_has_muffins(long object_index);
 void muffins_initialize(void);
-void muffins_delete(long muffin_index);
-long muffins_new(long object_index, long widget_index, real_matrix4x3 *matrix);
+void muffins_delete(long muffin_datum_index);
+long muffins_new(long muffin_definition_index, long object_index, real_matrix4x3 *unattached_matrix);
 void muffins_render_debug(long object_index, long muffin_index);
 void muffins_render_opaque(long muffin_index, long entry_point);
 bool muffins_get_is_transparent(long muffin_index);
 void muffins_update(float dt);
-void muffins_transfer(long widget_index, long old_object_index, long new_object_index);
+void muffins_transfer(long object_widget_index, long old_object_index, long new_object_index);
 
 extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
     const s_muffin_type *piece_definition);
 extern "C" void muffins_initialize_for_new_map();
 extern "C" void muffins_dispose_from_old_map();
-bool muffin_create(long muffin_index, long widget_index);
+bool muffin_create(long muffin_datum_index, long object_index);
 
 #endif // OBJECTS_WIDGETS_MUFFINS_H

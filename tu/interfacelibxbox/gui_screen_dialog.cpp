@@ -51,8 +51,8 @@ long local_last_selected_category;
 // @address 0x233de8 ?update@c_message@@UAAXXZ
 
 __forceinline c_dialog_result_message::c_dialog_result_message(long screen_name,
-    e_controller_index controller, e_window_index window, long dialog_name, e_gui_dialog_choice choice)
-    : c_message(_message_type_dialog_result, screen_name, controller, window), m_dialog_result(choice), m_dialog_name(dialog_name)
+    e_controller_index controller, e_window_index window, long dialog_name, e_gui_dialog_choice dialog_result)
+    : c_message(_message_type_dialog_result, screen_name, controller, window), m_dialog_result(dialog_result), m_dialog_name(dialog_name)
 {
 }
 
@@ -82,21 +82,21 @@ long c_dialog_screen_widget_dialog_items_datasource::get_current_item_count_inte
 }
 
 // @address 0x4d8d50 ?get_string_id_value@c_dialog_screen_widget_dialog_items_datasource@@UAA_NJJPAJ@Z
-bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long index, long name, long *value)
+bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool found = false;
-    if (index >= 0 && index < m_item_name_count && name == _string_id_name)
+    if (element_handle >= 0 && element_handle < m_item_name_count && value_name == _string_id_name)
     {
-        *value = m_item_names[index];
+        *value = m_item_names[element_handle];
         found = true;
     }
     return found;
 }
 
 // @address 0x4bf630 ?update@c_sandbox_object_menu_screen_widget@@UAAXK@Z
-void c_sandbox_object_menu_screen_widget::update(unsigned long time)
+void c_sandbox_object_menu_screen_widget::update(unsigned long current_milliseconds)
 {
-    gui_screen_widget_update(this, time);
+    gui_screen_widget_update(this, current_milliseconds);
     gui_screen_widget_load_display_group_by_name(this, 0, m_category);
     c_gui_list_widget *list = get_child_list_widget(m_category);
     if (list)
@@ -125,14 +125,14 @@ void c_sandbox_object_menu_screen_widget::dispose()
 }
 
 // @address 0x4d8fb0 ?update@c_gui_dialog_screen_widget@@UAAXK@Z
-void c_gui_dialog_screen_widget::update(unsigned long time)
+void c_gui_dialog_screen_widget::update(unsigned long current_milliseconds)
 {
     c_gui_group_widget *button_key_group = m_current_display_group_widgets[c_gui_screen_widget::_display_group_type_button_key];
     set_text_widget_string_id(_string_id_title, m_title);
     set_text_widget_string_id(_start_menu_string_message, m_message);
     if (button_key_group && button_key_group->m_name != m_button_key)
         gui_screen_widget_load_display_group_by_name(this, 1, m_button_key);
-    gui_screen_widget_update(this, time);
+    gui_screen_widget_update(this, current_milliseconds);
 }
 
 // @address 0x4d87f0 ?post_initialize@c_gui_dialog_screen_widget@@UAAXXZ
@@ -157,7 +157,7 @@ bool c_gui_dialog_screen_widget::handle_controller_input_message(const c_control
 }
 
 bool c_gui_dialog_screen_widget::handle_list_item_chosen(
-    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool result = false;
     if (list_name == _gui_dialog_string_dialog_items)
@@ -167,7 +167,7 @@ bool c_gui_dialog_screen_widget::handle_list_item_chosen(
         result = true;
     }
     if (!result)
-        result = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, data);
+        result = c_gui_screen_widget::handle_list_item_chosen(message, list_name, list_item_widget, datasource);
     return result;
 }
 
@@ -211,12 +211,12 @@ void c_gui_dialog_screen_widget::set_dialog_name(long dialog_name)
     }
 }
 
-void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controller, e_gui_dialog_choice choice)
+void c_gui_dialog_screen_widget::send_dialog_result(e_controller_index controller_index, e_gui_dialog_choice dialog_result)
 {
     if (!m_test_mode)
     {
         c_dialog_result_message *message = new (0, 0, _ui_allocation_marker_dummy)
-            c_dialog_result_message(m_dialog_invoker, controller, get_render_window(), m_dialog_name, choice);
+            c_dialog_result_message(m_dialog_invoker, controller_index, get_render_window(), m_dialog_name, dialog_result);
         if (message)
         {
             message->set_dispose_on_success_screen_index(m_dispose_on_success_screen_index);

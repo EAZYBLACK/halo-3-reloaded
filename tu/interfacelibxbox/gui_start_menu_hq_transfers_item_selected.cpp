@@ -33,9 +33,9 @@ long c_gui_transfers_selected_item_datasource::get_current_item_count_internal()
     return item_count;
 }
 
-bool c_gui_transfers_selected_item_datasource::initialize(long parameter)
+bool c_gui_transfers_selected_item_datasource::initialize(long name)
 {
-    m_name = parameter;
+    m_name = name;
     item_count = 0;
     m_items[0] = _transfer_menu_cancel;
     long count = item_count;
@@ -97,12 +97,12 @@ void c_gui_start_menu_hq_transfers_item_selected::update(unsigned long current_m
 }
 
 bool c_gui_start_menu_hq_transfers_item_selected::handle_list_item_chosen(
-    const c_controller_input_message *message, long list, c_gui_list_item_widget *item, c_gui_data *data)
+    const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled=false;
-    if(list==_transfer_menu_actions) {
+    if(list_name==_transfer_menu_actions) {
         long chosen;
-        if(data->get_string_id_value(item->get_element_handle(),_transfer_menu_name,&chosen)) {
+        if(datasource->get_string_id_value(list_item_widget->get_element_handle(),_transfer_menu_name,&chosen)) {
             switch(chosen) {
             case _transfer_menu_cancel:
                 online_file_manager_cancel_transfer(&g_online_file_manager, filename);

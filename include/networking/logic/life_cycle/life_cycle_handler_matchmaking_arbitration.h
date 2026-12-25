@@ -11,7 +11,7 @@ public:
     virtual e_life_cycle_state_transition_type update_for_state_transition();
     virtual void enter(c_life_cycle_state_handler *from_handler, long entry_data_size, void *entry_data);
     virtual void exit(c_life_cycle_state_handler *next_handler);
-    __forceinline void get_progress(s_life_cycle_matchmaking_progress *progress) { get_matchmaking_progress_for_setting_up_match(progress); }
+    __forceinline void get_progress(s_life_cycle_matchmaking_progress *progress_out) { get_matchmaking_progress_for_setting_up_match(progress_out); }
     virtual const char *get_state_string();
 private:
     void mark_arbitration_complete();

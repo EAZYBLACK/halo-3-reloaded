@@ -43,10 +43,10 @@ typedef char s3tc_alpha3_size[(sizeof(S3TCBlockAlpha3) == 16) ? 1 : -1];
 typedef char s3tc_alpha3_rgb_offset[(offsetof(S3TCBlockAlpha3, rgb) == 8) ? 1 : -1];
 #endif
 
-void DecodeBlockRGB__single_pixel(const S3TCBlockRGB *block, S3TC_COLOR *color,
-    short u, short v, bool allow_color_key);
-void DecodeBlockAlpha3__single_pixel(const S3TCBlockAlpha3 *source, S3TC_COLOR *color, short u, short v);
-long decode_xenon_dxt5a_block_single_pixel(unsigned char *const block, long x, long y);
+void DecodeBlockRGB__single_pixel(const S3TCBlockRGB *pblockSrc, S3TC_COLOR *colorDst,
+    short u, short v, bool block_dxt1);
+void DecodeBlockAlpha3__single_pixel(const S3TCBlockAlpha3 *pblockSrc_raw, S3TC_COLOR *colorDst, short u, short v);
+long decode_xenon_dxt5a_block_single_pixel(unsigned char *const dxt5a_block, long x, long y);
 }
 
 #endif // BITMAPS_S3TC_S3TC_H

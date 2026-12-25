@@ -40,23 +40,23 @@ public:
     void notify_entered_ragdoll(bool entered);
     float get_ragdoll_transition_fraction();
     float get_ragdoll_z_offset_fraction();
-    void update(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input);
+    void update(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input);
     bool can_relax() const;
     bool on_relaxable_surface() const;
-    void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input);
+    void snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *physics_input);
     // March 82c24670.
-    __forceinline void update_animation(s_character_physics_update_output_datum *output, const s_character_physics_update_input_datum *input) {}
-    __forceinline void set_death_node_acceleration(long node_index, const real_vector3d *acceleration)
+    __forceinline void update_animation(s_character_physics_update_output_datum *physics_output, const s_character_physics_update_input_datum *physics_input) {}
+    __forceinline void set_death_node_acceleration(long death_node_index, const real_vector3d *death_node_acceleration)
     {
-        m_death_node_index = node_index;
+        m_death_node_index = death_node_index;
         m_time_of_death_node_acceleration = game_time_globals->time;
-        m_death_node_acceleration = *acceleration;
+        m_death_node_acceleration = *death_node_acceleration;
     }
     bool get_death_node_acceleration(long *node_index, real_vector3d *acceleration);
     // March 82c247d0 / 82c24820.
-    __forceinline void set_object_relative_safe_position(real_point3d *position) { m_object_relative_safe_position = *position; }
+    __forceinline void set_object_relative_safe_position(real_point3d *safe_position) { m_object_relative_safe_position = *safe_position; }
     __forceinline const real_point3d *get_object_relative_safe_position() const { return &m_object_relative_safe_position; }
-    void move(s_character_physics_move_output_datum *output, const s_character_physics_move_input_datum *input);
+    void move(s_character_physics_move_output_datum *physics_output, const s_character_physics_move_input_datum *physics_input);
     // March 82c24cd8: clear the two contact counters, not boolean aliases of them.
     __forceinline void notify_off_ground() { m_contact_with_ground_ticks = 0; m_on_restable_slope_ticks = 0; }
     __forceinline long get_dead_size() const { return m_dead_size; }

@@ -16,8 +16,8 @@ public:
     virtual void dispose();
     virtual void update(unsigned long current_milliseconds);
     virtual bool handle_controller_input_message(const c_controller_input_message *message);
-    virtual wchar_t *get_screenshot_title(wchar_t *output, long capacity);
-    virtual wchar_t *get_screenshot_description(wchar_t *output, long capacity);
+    virtual wchar_t *get_screenshot_title(wchar_t *buffer, long buffer_length);
+    virtual wchar_t *get_screenshot_description(wchar_t *buffer, long buffer_length);
 
     c_screenshots_handler *m_screenshots_handler;
     long m_desired_screenshot_index;

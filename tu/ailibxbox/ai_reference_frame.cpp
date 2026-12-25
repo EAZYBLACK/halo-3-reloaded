@@ -49,18 +49,18 @@ extern "C" bool object_can_have_reference_frames(long object_index)
     return result;
 }
 
-bool object_refresh_reference_frames(long object_index)
+bool object_refresh_reference_frames(long runtime_object_index)
 {
     bool result = false;
-    if (object_can_have_reference_frames(object_index)) {
+    if (object_can_have_reference_frames(runtime_object_index)) {
         scenario *globals = global_scenario;
-        object_datum *object = object_get(object_index);
+        object_datum *object = object_get(runtime_object_index);
         bool set_flag = object->identifier.m_type == 12;
         for (short index = 0; index < globals->ai_reference_frames.count; index++) {
             s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
             if (attachment->identifier.is_equal(&object->identifier)) {
                 ai_reference_frame *state = &g_ai_reference_frame_data[index];
-                state->object_index = object_index;
+                state->object_index = runtime_object_index;
                 if (set_flag)
                     state->runtime_flags |= 1;
                 else
@@ -112,20 +112,20 @@ static __forceinline short ai_reference_frame_find_by_node_index(const c_object_
     return result;
 }
 
-short ai_reference_frame_get_by_node_index(long object_index, short node_index)
+short ai_reference_frame_get_by_node_index(long runtime_object_index, short node_index)
 {
-    object_datum *object = object_get(object_index);
+    object_datum *object = object_get(runtime_object_index);
     return ai_reference_frame_find_by_node_index(&object->identifier, node_index);
 }
 
-bool ai_reference_frame_transform_point(short index, const real_point3d *point, real_point3d *result)
+bool ai_reference_frame_transform_point(short ai_reference_frame_index, const real_point3d *point_in, real_point3d *point_out)
 {
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->ai_reference_frames.count) {
-        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
+    if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
@@ -134,15 +134,15 @@ bool ai_reference_frame_transform_point(short index, const real_point3d *point, 
                 bool flip = (attachment->flags & 1) != 0;
                 real_point3d permuted;
                 for (int i = 0; i < 3; i++)
-                    permuted.n[i] = point->n[global_projection3d_inverse_mappings[axis][flip][i]];
+                    permuted.n[i] = point_in->n[global_projection3d_inverse_mappings[axis][flip][i]];
                 const real_matrix4x3 *nodes = (const real_matrix4x3 *)((char *)object + object->node_matrices.offset);
-                matrix4x3_transform_point(&nodes[node_index], &permuted, result);
+                matrix4x3_transform_point(&nodes[node_index], &permuted, point_out);
                 return true;
             }
         }
-        *result = *point;
+        *point_out = *point_in;
     } else {
-        *result = *point;
+        *point_out = *point_in;
         transformed = true;
     }
     return transformed;
@@ -179,52 +179,52 @@ float ai_distance_squared3d(const c_ai_point3d *point, const real_point3d *other
     return ai_reference_frame_distance_squared(&position, other);
 }
 
-void ai_vector_from_points3d(const real_point3d *a, const c_ai_point3d *b, real_vector3d *result)
+void ai_vector_from_points3d(const real_point3d *p0, const c_ai_point3d *p1, real_vector3d *result)
 {
-    if (b->location[0] == -1) {
-        ai_reference_frame_vector_from_points(a, &b->m_point, result);
+    if (p1->location[0] == -1) {
+        ai_reference_frame_vector_from_points(p0, &p1->m_point, result);
         return;
     }
     real_point3d position;
-    ai_point_get_position(b, &position);
-    ai_reference_frame_vector_from_points(a, &position, result);
+    ai_point_get_position(p1, &position);
+    ai_reference_frame_vector_from_points(p0, &position, result);
 }
 
-void ai_vector_from_points3d(const c_ai_point3d *a, const c_ai_point3d *b, real_vector3d *result)
+void ai_vector_from_points3d(const c_ai_point3d *p0, const c_ai_point3d *p1, real_vector3d *result)
 {
-    if (a->location[0] == b->location[0]) {
-        ai_reference_frame_vector_from_points(&a->m_point, &b->m_point, result);
-        if (a->location[0] != -1)
-            ai_reference_frame_transform_vector(a->location[0], result, result);
+    if (p0->location[0] == p1->location[0]) {
+        ai_reference_frame_vector_from_points(&p0->m_point, &p1->m_point, result);
+        if (p0->location[0] != -1)
+            ai_reference_frame_transform_vector(p0->location[0], result, result);
         return;
     }
     real_point3d a_position, b_position;
-    ai_point_get_position(a, &a_position);
-    ai_point_get_position(b, &b_position);
+    ai_point_get_position(p0, &a_position);
+    ai_point_get_position(p1, &b_position);
     ai_reference_frame_vector_from_points(&a_position, &b_position, result);
 }
 
 // @address 0xd4ff0 ?ai_point_get_position@@YAPATreal_point3d@@PBVc_ai_point3d@@PAT1@@Z
-real_point3d *ai_point_get_position(const c_ai_point3d *point, real_point3d *result)
+real_point3d *ai_point_get_position(const c_ai_point3d *position, real_point3d *result)
 {
-    if (point->reference_frame() != -1) {
-        if (!ai_reference_frame_transform_point(point->location[0], &point->m_point, result))
-            *result = point->m_point;
+    if (position->reference_frame() != -1) {
+        if (!ai_reference_frame_transform_point(position->location[0], &position->m_point, result))
+            *result = position->m_point;
     } else {
-        *result = point->m_point;
+        *result = position->m_point;
     }
     return result;
 }
 
 // @address 0xdd648 ?ai_distance_squared3d@@YAMPBVc_ai_point3d@@0@Z
-float ai_distance_squared3d(const c_ai_point3d *a, const c_ai_point3d *b)
+float ai_distance_squared3d(const c_ai_point3d *p0, const c_ai_point3d *p1)
 {
-    if (a->location[0] == b->location[0])
-        return ai_reference_frame_distance_squared(&a->m_point, &b->m_point);
+    if (p0->location[0] == p1->location[0])
+        return ai_reference_frame_distance_squared(&p0->m_point, &p1->m_point);
     real_point3d pa;
     real_point3d pb;
-    ai_point_get_position(a, &pa);
-    ai_point_get_position(b, &pb);
+    ai_point_get_position(p0, &pa);
+    ai_point_get_position(p1, &pb);
     return ai_reference_frame_distance_squared(&pa, &pb);
 }
 
@@ -244,14 +244,14 @@ bool ai_reference_frames_are_incompatible(short a, short b)
 }
 
 // @address 0xde9f8 ?ai_reference_frame_transform_vector@@YA_NFPBTreal_vector3d@@PAT1@@Z
-bool ai_reference_frame_transform_vector(short index, const real_vector3d *vector, real_vector3d *result_vec)
+bool ai_reference_frame_transform_vector(short ai_reference_frame_index, const real_vector3d *vector_in, real_vector3d *vector_out)
 {
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->ai_reference_frames.count) {
-        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
+    if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
@@ -260,15 +260,15 @@ bool ai_reference_frame_transform_vector(short index, const real_vector3d *vecto
                 bool flip = (attachment->flags & 1) != 0;
                 real_vector3d permuted;
                 for (int i = 0; i < 3; i++)
-                    permuted.n[i] = vector->n[global_projection3d_inverse_mappings[axis][flip][i]];
+                    permuted.n[i] = vector_in->n[global_projection3d_inverse_mappings[axis][flip][i]];
                 const real_matrix4x3 *nodes = (const real_matrix4x3 *)((char *)object + object->node_matrices.offset);
-                matrix4x3_transform_vector(&nodes[node_index], &permuted, result_vec);
+                matrix4x3_transform_vector(&nodes[node_index], &permuted, vector_out);
                 return true;
             }
         }
-        *result_vec = *vector;
+        *vector_out = *vector_in;
     } else {
-        *result_vec = *vector;
+        *vector_out = *vector_in;
         transformed = true;
     }
     return transformed;
@@ -276,85 +276,85 @@ bool ai_reference_frame_transform_vector(short index, const real_vector3d *vecto
 
 
 // @address 0x526c98 ?ai_reference_frame_inverse_transform_vector@@YA_NFPBTreal_vector3d@@PAT1@@Z
-bool ai_reference_frame_inverse_transform_vector(short index, const real_vector3d *vector, real_vector3d *result_vec)
+bool ai_reference_frame_inverse_transform_vector(short ai_reference_frame_index, const real_vector3d *vector_in, real_vector3d *vector_out)
 {
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->ai_reference_frames.count) {
-        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
+    if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
             if (node_index >= 0 && node_index < (int)(object->node_matrices.size / sizeof(real_matrix4x3))) {
                 const real_matrix4x3 *nodes = (const real_matrix4x3 *)((char *)object + object->node_matrices.offset);
                 real_vector3d temp;
-                matrix4x3_inverse_transform_vector(&nodes[node_index], vector, &temp);
+                matrix4x3_inverse_transform_vector(&nodes[node_index], vector_in, &temp);
                 bool flip = (attachment->flags & 1) != 0;
                 short axis = attachment->axis;
-                set_real_vector3d(result_vec, temp.n[global_projection3d_mappings[axis][flip][0]],
+                set_real_vector3d(vector_out, temp.n[global_projection3d_mappings[axis][flip][0]],
                     temp.n[global_projection3d_mappings[axis][flip][1]], temp.n[global_projection3d_mappings[axis][flip][2]]);
                 return true;
             }
         }
-        *result_vec = *vector;
+        *vector_out = *vector_in;
     } else {
-        *result_vec = *vector;
+        *vector_out = *vector_in;
         transformed = true;
     }
     return transformed;
 }
 
 // 0xb24b8
-extern "C" bool ai_point3d_new(const real_point3d *point, long object_index, long node_index, c_ai_point3d *result)
+extern "C" bool ai_point3d_new(const real_point3d *world_position, long object_index, long bsp_reference, c_ai_point3d *out)
 {
     if (object_index == -1) {
-        result->m_point = *point;
-        result->location[0] = -1;
+        out->m_point = *world_position;
+        out->location[0] = -1;
     } else {
         short frame_index = -1;
         collision_model_instance instance;
-        if (object_can_have_reference_frames(object_index) && node_index != -1 &&
+        if (object_can_have_reference_frames(object_index) && bsp_reference != -1 &&
             ::collision_model_instance_new(&instance, object_index))
-            frame_index = ai_reference_frame_get_by_node_index(object_index, node_index & 255);
+            frame_index = ai_reference_frame_get_by_node_index(object_index, bsp_reference & 255);
         if (frame_index == -1) {
-            result->m_point = *point;
-            result->location[0] = -1;
-        } else if (ai_reference_frame_inverse_transform_point(frame_index, point, &result->m_point)) {
-            result->location[0] = frame_index;
+            out->m_point = *world_position;
+            out->location[0] = -1;
+        } else if (ai_reference_frame_inverse_transform_point(frame_index, world_position, &out->m_point)) {
+            out->location[0] = frame_index;
         } else {
-            result->m_point = *point;
-            result->location[0] = -1;
+            out->m_point = *world_position;
+            out->location[0] = -1;
         }
     }
-    result->location[1] = -1;
+    out->location[1] = -1;
     return true;
 }
 
 // @address 0xd1128 ?ai_reference_frame_inverse_transform_point@@YA_NFPBTreal_point3d@@PAT1@@Z
-bool ai_reference_frame_inverse_transform_point(short index, const real_point3d *point, real_point3d *result)
+bool ai_reference_frame_inverse_transform_point(short ai_reference_frame_index, const real_point3d *point_in, real_point3d *point_out)
 {
     bool transformed = false;
     scenario *globals = global_scenario;
 
-    if (index >= 0 && index < globals->ai_reference_frames.count) {
-        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[index];
-        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[index];
+    if (ai_reference_frame_index >= 0 && ai_reference_frame_index < globals->ai_reference_frames.count) {
+        ai_reference_frame *reference_frame = &g_ai_reference_frame_data[ai_reference_frame_index];
+        s_scenario_object_reference_frame *attachment = &((s_scenario_object_reference_frame *)globals->ai_reference_frames.address)[ai_reference_frame_index];
         if (reference_frame->object_index != -1) {
             int node_index = attachment->node_index;
             object_datum *object = object_get(reference_frame->object_index);
             if (node_index >= 0 && node_index < (int)(object->node_matrices.size / sizeof(real_matrix4x3))) {
                 const real_matrix4x3 *nodes = (const real_matrix4x3 *)((char *)object + object->node_matrices.offset);
                 real_point3d temp;
-                matrix4x3_inverse_transform_point(&nodes[node_index], point, &temp);
-                project_point3d(&temp, attachment->axis, (attachment->flags & 1) != 0, result);
+                matrix4x3_inverse_transform_point(&nodes[node_index], point_in, &temp);
+                project_point3d(&temp, attachment->axis, (attachment->flags & 1) != 0, point_out);
                 return true;
             }
         }
-        *result = *point;
+        *point_out = *point_in;
     } else {
-        *result = *point;
+        *point_out = *point_in;
         transformed = true;
     }
     return transformed;

@@ -3,7 +3,7 @@
 
 #include "cache/restricted_memory.h"
 
-void __tls_set_g_render_texture_camera_globals_allocator(void *allocator);
+void __tls_set_g_render_texture_camera_globals_allocator(void *new_address);
 template <>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0), &__tls_set_g_render_texture_camera_globals_allocator>::reserve_memory(

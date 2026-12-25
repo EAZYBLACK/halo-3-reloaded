@@ -79,13 +79,13 @@ public:
     // The buffer constructor supplies the download destination.
     // March initializes the URL/post source, request/cache tokens, buffer, status and retry fields.
     c_http_buffer_downloader();
-    c_http_buffer_downloader(char *buffer, long buffer_size);
+    c_http_buffer_downloader(char *buffer, long buffer_length);
     __forceinline virtual ~c_http_buffer_downloader() { reset(); }
     void reset();
     // Moves the download on: from the cache, over the network, into the cache, or on to the next retry.
     void update();
-    long get_data(const char **buffer, long *buffer_size);
-    __forceinline long get_data_no_update(const char **buffer, long *buffer_size) const;
+    long get_data(const char **out_data, long *out_data_length);
+    __forceinline long get_data_no_update(const char **out_data, long *out_data_length) const;
     // Fetches another address: starts again if it differs from the current one.
     void set_url(const c_url_string *url);
     void set_hash(const s_network_http_request_hash *hash);
@@ -104,7 +104,7 @@ public:
     //        else m_http_post_source_set = false. No staged caller instantiates this setter.
     void set_http_post_source(const c_http_post_source *source);
     // March: headers ? m_extra_headers.set(headers) : m_extra_headers.clear().
-    void set_extra_headers(const char *headers);
+    void set_extra_headers(const char *extra_headers);
     __forceinline long get_download_status() const { return get_download_status_from_internal_status(m_internal_status); }
     __forceinline bool is_submitting_to_cache() const { return m_internal_status == _internal_status_cache_submitting; }
     // Retry policy and progress are available to GUI consumers.
@@ -118,7 +118,7 @@ private:
     void start_cache_retrieve(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash);
     void stop_cache_retrieve();
     void update_cache_retrieve();
-    __forceinline void start_cache_submit(const s_network_storage_cache_key *key, const s_network_http_request_hash *hash);
+    __forceinline void start_cache_submit(const s_network_storage_cache_key *cache_key, const s_network_http_request_hash *hash);
     void stop_cache_submit();
     void update_cache_submit();
     bool does_cache_entry_need_to_be_updated(const s_network_storage_cache_key *cache_key);
@@ -143,12 +143,12 @@ public:
     long m_attempt_index;
 };
 
-__forceinline long c_http_buffer_downloader::get_data_no_update(const char **buffer, long *buffer_size) const
+__forceinline long c_http_buffer_downloader::get_data_no_update(const char **out_data, long *out_data_length) const
 {
     if (m_internal_status == _internal_status_succeeded || m_internal_status == _internal_status_cache_submitting)
     {
-        *buffer = m_download_buffer;
-        *buffer_size = m_download_buffer_count;
+        *out_data = m_download_buffer;
+        *out_data_length = m_download_buffer_count;
     }
     return get_download_status_from_internal_status(m_internal_status);
 }

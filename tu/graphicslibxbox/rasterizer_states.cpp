@@ -83,9 +83,9 @@ void c_rasterizer::set_alpha_blend_mode(e_alpha_blend_mode mode)
     }
 }
 
-void c_rasterizer::set_sampler_texture_direct(long sampler, D3DTexture *texture)
+void c_rasterizer::set_sampler_texture_direct(long sampler_index, D3DTexture *texture)
 {
-    g_device->SetTexture(sampler, texture);
+    g_device->SetTexture(sampler_index, texture);
 }
 
 // @address 0x15d188 ?set_vertex_shader@c_rasterizer@@SA_NPBVc_rasterizer_vertex_shader@@W4e_vertex_type@@W4e_transfer_vector_vertex_types@@W4e_entry_point@@@Z
@@ -102,11 +102,11 @@ bool c_rasterizer::set_vertex_shader(
 }
 
 // @address 0x15d528 ?set_pixel_shader@c_rasterizer@@SA_NPBVc_rasterizer_pixel_shader@@W4e_entry_point@@@Z
-bool c_rasterizer::set_pixel_shader(const c_rasterizer_pixel_shader *shader, e_entry_point entry)
+bool c_rasterizer::set_pixel_shader(const c_rasterizer_pixel_shader *pixel_shader, e_entry_point entry_point)
 {
     g_render_method_submit_cache = k_default_render_method_submit_cache;
-    if (shader) {
-        D3DPixelShader *d3d_shader = shader->get_d3d_shader(entry, 0);
+    if (pixel_shader) {
+        D3DPixelShader *d3d_shader = pixel_shader->get_d3d_shader(entry_point, 0);
         return d3d_shader && g_device->SetPixelShader(d3d_shader) >= 0;
     } else {
         return g_device->SetPixelShader(0) == 0;
@@ -114,14 +114,14 @@ bool c_rasterizer::set_pixel_shader(const c_rasterizer_pixel_shader *shader, e_e
 }
 
 // @address 0x1621e8 ?set_scissor_rect@c_rasterizer@@SAXPBTrectangle2d@@@Z
-void c_rasterizer::set_scissor_rect(const rectangle2d *rectangle)
+void c_rasterizer::set_scissor_rect(const rectangle2d *region)
 {
-    if (rectangle) {
+    if (region) {
         RECT d3d_rectangle;
-        d3d_rectangle.left = rectangle->x0;
-        d3d_rectangle.top = rectangle->y0;
-        d3d_rectangle.right = rectangle->x1;
-        d3d_rectangle.bottom = rectangle->y1;
+        d3d_rectangle.left = region->x0;
+        d3d_rectangle.top = region->y0;
+        d3d_rectangle.right = region->x1;
+        d3d_rectangle.bottom = region->y1;
         g_device->SetRenderState(D3DRS_SCISSORTESTENABLE, TRUE);
         g_device->SetScissorRect(&d3d_rectangle);
     } else {
@@ -643,7 +643,7 @@ void c_rasterizer::setup_targets_shadow_apply()
 }
 
 // @address 0x18f190 ?clear_sampler_textures@c_rasterizer@@SAXK@Z
-void c_rasterizer::clear_sampler_textures(unsigned long unused)
+void c_rasterizer::clear_sampler_textures(unsigned long samplers_flag)
 {
     for (long sampler = 0; sampler < 26; ++sampler) {
         c_rasterizer::get_device()->SetTexture(sampler, 0);
@@ -871,9 +871,9 @@ extern "C" void rasterizer_set_alpha_blend_mode(D3DDevice *device, long alpha_bl
 }
 
 // @address 0x21f4e0 ?set_pixel_shader_constant@c_rasterizer@@SAXJJPBTreal_vector4d@@@Z
-void c_rasterizer::set_pixel_shader_constant(long _sym_p0, long _sym_p1, union real_vector4d const * _sym_p2)
+void c_rasterizer::set_pixel_shader_constant(long constant_index, long _sym_p1, union real_vector4d const * _sym_p2)
 {
-  c_rasterizer::get_device()->SetPixelShaderConstantF(((UINT)_sym_p0), ((const float *)_sym_p2), ((DWORD)_sym_p1));
+  c_rasterizer::get_device()->SetPixelShaderConstantF(((UINT)constant_index), ((const float *)_sym_p2), ((DWORD)_sym_p1));
 }
 
 // @address 0x45f4e8 rasterizer_rebuild_hierarchical_z_buffer
@@ -894,11 +894,11 @@ void rasterizer_rebuild_hierarchical_z_buffer(void)
 
 
 // @address 0x45fa10 rasterizer_set_stencil_mode_with_value
-void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, unsigned char reference)
+void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, unsigned char value)
 {
     if (mode != c_rasterizer::g_current_stencil_mode) {
         c_rasterizer::g_current_stencil_mode = mode;
-        c_rasterizer::g_current_stencil_value = reference;
+        c_rasterizer::g_current_stencil_value = value;
         if (mode != c_rasterizer::_stencil_mode_decal_write) {
             if (mode != c_rasterizer::_stencil_mode_decal_read) {
                 if (mode == c_rasterizer::_stencil_mode_object_rendering) {
@@ -915,7 +915,7 @@ void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, u
             } else {
                 D3DDevice_SetRenderState_StencilEnable(c_rasterizer::get_device(), 1);
                 D3DDevice_SetRenderState_StencilFunc(c_rasterizer::get_device(), 2);
-                D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
+                D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), value);
                 D3DDevice_SetRenderState_StencilZFail(c_rasterizer::get_device(), 0);
                 D3DDevice_SetRenderState_StencilPass(c_rasterizer::get_device(), 0);
                 D3DDevice_SetRenderState_StencilFail(c_rasterizer::get_device(), 0);
@@ -927,7 +927,7 @@ void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, u
         } else {
             D3DDevice_SetRenderState_StencilEnable(c_rasterizer::get_device(), 1);
             D3DDevice_SetRenderState_StencilFunc(c_rasterizer::get_device(), 7);
-            D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
+            D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), value);
             D3DDevice_SetRenderState_StencilZFail(c_rasterizer::get_device(), 0);
             D3DDevice_SetRenderState_StencilPass(c_rasterizer::get_device(), 2);
             D3DDevice_SetRenderState_StencilFail(c_rasterizer::get_device(), 2);
@@ -936,19 +936,19 @@ void rasterizer_set_stencil_mode_with_value(c_rasterizer::e_stencil_mode mode, u
             D3DDevice_SetRenderState_HiStencilEnable(c_rasterizer::get_device(), 0);
             D3DDevice_SetRenderState_HiStencilWriteEnable(c_rasterizer::get_device(), 0);
         }
-        D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
-    } else if (reference != c_rasterizer::g_current_stencil_value) {
-        c_rasterizer::g_current_stencil_value = reference;
-        D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), reference);
+        D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), value);
+    } else if (value != c_rasterizer::g_current_stencil_value) {
+        c_rasterizer::g_current_stencil_value = value;
+        D3DDevice_SetRenderState_StencilRef(c_rasterizer::get_device(), value);
     }
 }
 
 
 // @address 0x45fe18 rasterizer_setup_targets_distortion
-void rasterizer_setup_targets_distortion(const rectangle2d *bounds, unsigned char special)
+void rasterizer_setup_targets_distortion(const rectangle2d *pixel_bounds, unsigned char depth_test)
 {
     float one = 1.0f;
-    if (special) {
+    if (depth_test) {
         c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_depth_stencil_multisample);
     } else {
         c_rasterizer::set_depth_stencil_surface(c_rasterizer::_surface_none);
@@ -964,8 +964,8 @@ void rasterizer_setup_targets_distortion(const rectangle2d *bounds, unsigned cha
     viewport.k = 0.0f;
     viewport.l = 0.0f;
     c_rasterizer::clearf(1, &viewport, 0.0f, 0);
-    c_rasterizer::set_viewport(*bounds, 0.0f, one);
-    c_rasterizer::set_scissor_rect(bounds);
+    c_rasterizer::set_viewport(*pixel_bounds, 0.0f, one);
+    c_rasterizer::set_scissor_rect(pixel_bounds);
 }
 
 // @address 0x2b5818 ?render_single_tile@c_screenshot_render_engine@@AAAXXZ

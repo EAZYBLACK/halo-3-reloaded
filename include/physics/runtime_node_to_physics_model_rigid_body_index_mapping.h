@@ -4,9 +4,9 @@
 class c_runtime_node_to_physics_model_rigid_body_index_mapping
 {
 public:
-    c_runtime_node_to_physics_model_rigid_body_index_mapping(long object_index, bool include_all);
+    c_runtime_node_to_physics_model_rigid_body_index_mapping(long object_index, bool include_all_permutations);
     long get_rigid_body_count(long node_index) const;
-    long get_rigid_body_index(long node_index, long rigid_body_index) const;
+    long get_rigid_body_index(long node_index, long node_rigid_body_index) const;
     int m_node_count;
     union
     {

@@ -31,7 +31,7 @@ public:
 class c_game_state_compressor_callback : public c_optional_cache_user_callback
 {
 public:
-    virtual void get_memory_configuration(e_map_memory_configuration configuration, s_optional_cache_user_memory_configuration *memory_configuration);
+    virtual void get_memory_configuration(e_map_memory_configuration map_configuration, s_optional_cache_user_memory_configuration *out_memory_configuration);
     virtual void idle(const void *);
     virtual void terminate(const void *);
 };
@@ -39,28 +39,26 @@ public:
 class c_game_state_compressor
 {
 };
-bool runtime_data_decompress(const void *buffer, unsigned long buffer_size, void *destination, unsigned long *destination_size,
-    long capacity, long scratch_size, void *scratch_buffer);
-struct s_game_state_header;
+bool runtime_data_decompress(const void *compressed_buffer, unsigned long compressed_size, void *decompressed_buffer, unsigned long *decompressed_size,
+    long maximum_decompressed_size, long scratch_size, void *scratch_buffer);
+struct game_state_header;
 
 void game_state_save();
 void game_state_prepare_for_revert();
 void game_state_set_revert_time(long revert_time);
-bool game_state_header_matches(const s_game_state_header *current_header, s_game_state_header *file_header);
+bool game_state_header_matches(const game_state_header *current_header, game_state_header *file_header);
 void game_state_shell_dispose(void);
 void game_state_revert(unsigned long flags);
 void game_state_shell_initialize(void);
 extern "C" void game_state_save_core(const char *name);
-extern "C" bool game_state_security_verify_signature_internal(s_game_state_header *external_header, bool allow_sentinel);
-extern "C" void game_state_call_before_load_procs(int arg);
-extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *header, bool keep_session, bool change_game, bool *game_changed);
-
-struct game_state_header;
+extern "C" bool game_state_security_verify_signature_internal(game_state_header *optional_base_address, bool allow_insecure_signature);
+extern "C" void game_state_call_before_load_procs(int game_state_proc_flags);
+extern "C" unsigned char game_state_header_prepare_to_load(game_state_header *header, bool allow_networking, bool allow_change_maps, bool *out_changed_maps);
 
 extern "C" void game_state_shell_gobble_first_physical_allocation(void);
 extern "C" bool game_state_header_valid_for_saving(const game_state_header *header);
-bool game_state_header_valid(s_game_state_header *header);
-extern "C" void game_state_security_write_signature(unsigned char clear_header, void *address);
+bool game_state_header_valid(game_state_header *header);
+extern "C" void game_state_security_write_signature(unsigned char insecure, void *optional_base_address);
 extern "C" bool game_state_header_matches_current_network_session_settings(const game_state_header *header);
 extern "C" int game_state_compute_hash_async(void);
 extern "C" void game_state_reset_async_state(void);
@@ -97,8 +95,8 @@ void game_state_initialize();
 void game_state_dispose();
 void game_state_initialize_for_new_map();
 void game_state_dispose_from_old_map();
-void game_state_initialize_for_new_structure_bsp(unsigned long bsp_index);
-void game_state_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
+void game_state_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask);
+void game_state_dispose_from_old_structure_bsp(unsigned long deactivating_structure_bsp_mask);
 struct s_game_non_bsp_zone_set;
 void game_state_initialize_for_new_designer_zone_set(const s_game_non_bsp_zone_set *new_zone_set);
 void game_state_dispose_from_old_designer_zone_set(const s_game_non_bsp_zone_set *old_zone_set);

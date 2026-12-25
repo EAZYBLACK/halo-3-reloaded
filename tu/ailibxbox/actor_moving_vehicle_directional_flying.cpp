@@ -20,19 +20,19 @@ extern "C" {
 }
 
 // @address 0x586830 ?actor_move_calculate_directional_flying_movement@@YA?AW4e_movement_result@@JJPATreal_vector3d@@00F@Z
-e_movement_result actor_move_calculate_directional_flying_movement(long actor_index, long object_index, real_vector3d *movement,
-    real_vector3d *desired_facing, real_vector3d *desired_throttle, short iteration)
+e_movement_result actor_move_calculate_directional_flying_movement(long actor_index, long unit_index, real_vector3d *desired_movement_vector,
+    real_vector3d *desired_facing_vector, real_vector3d *desired_throttle, short iteration_index)
 {
     actor_datum *actor = &((actor_datum *)tls_actor_data()->data)[(unsigned short)actor_index];
     actor_datum *vehicle = (actor_datum *)actor;
-    object_datum *object = (object_datum *)object_get_and_verify_type(object_index, 8195);
+    object_datum *object = (object_datum *)object_get_and_verify_type(unit_index, 8195);
     character_vehicle_properties *properties = character_vehicle_properties_get(actor_index, object->definition_index);
     short turn_index = NONE;
     bool last_step = false;
     e_movement_result result = _movement_result_none;
 
     actor->flags &= ~FLAG(9);
-    if (iteration == 0)
+    if (iteration_index == 0)
     {
         vehicle->flying_turn_last_yaw_angle = vehicle->flying_turn_current_yaw_angle;
         vehicle->flying_turn_last_pitch_angle = vehicle->flying_turn_current_pitch_angle;
@@ -45,27 +45,27 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
     real_vector3d throttle = *global_zero_vector3d;
     real_vector3d avoidance = *global_zero_vector3d;
     real_point3d origin;
-    object_get_origin(object_index, &origin);
-    real_vector3d direction = *movement;
+    object_get_origin(unit_index, &origin);
+    real_vector3d direction = *desired_movement_vector;
     float distance = normalize3d(&direction);
 
     if (properties)
     {
         if (!TEST_BIT(actor->flags, 0))
-            scale_vector3d(&actor->facing_vector, 2.0f, movement);
+            scale_vector3d(&actor->facing_vector, 2.0f, desired_movement_vector);
 
         bool next_step_valid;
         real_vector3d next_step_direction;
-        if (actor_moving_vehicle_test_destination(actor_index, object_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
+        if (actor_moving_vehicle_test_destination(actor_index, unit_index, &origin, distance, true, &last_step, &next_step_valid, &next_step_direction))
         {
             result = _movement_complete;
-            scale_vector3d(&actor->facing_vector, 2.0f, movement);
+            scale_vector3d(&actor->facing_vector, 2.0f, desired_movement_vector);
         }
         actor_find_pathfinding_location(actor_index);
 
         real_point3d target;
-        point_from_line3d(&origin, movement, 1.0f, &target);
-        real_vector2d movement2d = movement->xy;
+        point_from_line3d(&origin, desired_movement_vector, 1.0f, &target);
+        real_vector2d movement2d = desired_movement_vector->xy;
         float movement_length = normalize2d(&movement2d);
         real_vector2d facing2d = actor->facing_vector.xy;
         normalize2d(&facing2d);
@@ -75,8 +75,8 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
 
         float throttle_scale = 1.0f;
         float avoidance_urgency;
-        desired = *movement;
-        actor_moving_nondirectional_flying_vector_avoidance(actor_index, object_index, &desired, movement, &avoidance, &throttle_scale, &avoidance_urgency, true);
+        desired = *desired_movement_vector;
+        actor_moving_nondirectional_flying_vector_avoidance(actor_index, unit_index, &desired, desired_movement_vector, &avoidance, &throttle_scale, &avoidance_urgency, true);
         if (normalize3d(&desired) == 0.0f)
             desired = actor->facing_vector;
 
@@ -100,14 +100,14 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
         urgency = MAX(urgency, avoidance_urgency);
 
         real_vector3d steering_direction = desired;
-        steering_control(actor_index, object_index, &desired, urgency, &actor->facing_vector, &desired);
+        steering_control(actor_index, unit_index, &desired, urgency, &actor->facing_vector, &desired);
         vehicle->flying_turn_urgency = urgency;
 
         float speed = properties->ai_max_throttle;
         real_vector2d steering_direction2d = steering_direction.xy;
         normalize2d(&steering_direction2d);
         speed *= actor_moving_vehicle_desired_speed(
-            actor_index, object_index, &origin.xy, &movement2d, &steering_direction2d, &facing2d, NULL, distance, false);
+            actor_index, unit_index, &origin.xy, &movement2d, &steering_direction2d, &facing2d, NULL, distance, false);
         set_real_vector3d(&throttle, 1.0f, 0.0f, 0.0f);
         speed = speed > throttle_scale ? throttle_scale : speed;
         scale_vector3d(&throttle, speed, &throttle);
@@ -132,7 +132,7 @@ e_movement_result actor_move_calculate_directional_flying_movement(long actor_in
     }
 
     vehicle->flying_turn_current_throttle = throttle;
-    *desired_facing = desired;
+    *desired_facing_vector = desired;
     *desired_throttle = throttle;
     return result;
 }

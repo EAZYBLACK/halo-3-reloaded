@@ -46,11 +46,11 @@ __forceinline long c_replication_entity_manager::preallocate_entity() {
     return entity_index;
 }
 
-__forceinline long c_replication_entity_manager::create_local_entity_internal(long entity_index) {
-    s_replication_entity_data *entity = &m_entity_data[entity_index];
+__forceinline long c_replication_entity_manager::create_local_entity_internal(long absolute_index) {
+    s_replication_entity_data *entity = &m_entity_data[absolute_index];
     entity->flags |= 4;
     entity->seed = (entity->seed + 1) % 16;
-    long entity_id = entity_index | (entity->seed << 28);
+    long entity_id = absolute_index | (entity->seed << 28);
     long view_index;
     for (view_index = 0; view_index < 15; view_index++) {
         if (m_views[view_index] != 0) {

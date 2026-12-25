@@ -34,16 +34,16 @@ typedef char scenery_layout_35[(offsetof(_scenery_datum, animation_relative_obje
 
 #include "models/model_types.h"
 
-void scenery_preprocess_root_node_matrix(long scenery_index, real_matrix4x3 *matrix)
+void scenery_preprocess_root_node_matrix(long object_index, real_matrix4x3 *node_matrix)
 {
   s_object_header *headers = (s_object_header *)object_header_data->data;
-  _scenery_datum *scenery = (_scenery_datum *)headers[datum_index_to_absolute_index(scenery_index)].datum;
+  _scenery_datum *scenery = (_scenery_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
   unsigned int linked_object_index = scenery->animation_relative_object_index;
   if (linked_object_index != 0xffffffff && object_try_and_get_and_verify_type(linked_object_index, 0xffffffff) != 0)
   {
     _scenery_datum *linked_object = (_scenery_datum *)headers[datum_index_to_absolute_index(linked_object_index)].datum;
     const real_matrix4x3 *root_node_matrix = (const real_matrix4x3 *)((char *)linked_object + linked_object->object.node_matrices.offset);
-    matrix4x3_compute_product(root_node_matrix, matrix, matrix);
+    matrix4x3_compute_product(root_node_matrix, node_matrix, node_matrix);
   }
 }
 
@@ -175,16 +175,16 @@ static __forceinline c_animation_manager *scenery_manager(long scenery_index, co
   return (c_animation_manager *)((char *)scenery + (short)offset);
 }
 // @address 0xebfd0 ?scenery_new@@YA_NJPAUobject_placement_data@@PA_N@Z
-bool scenery_new(long scenery_index, object_placement_data *placement_data, bool *)
+bool scenery_new(long object_index, object_placement_data *placement_data, bool *)
 {
-  _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
+  _scenery_datum *scenery = (_scenery_datum *)object_get(object_index);
   s_scenery_definition *definition =
       (s_scenery_definition *)tag_get(0, scenery->object.definition_index);
   scenery->lightmap_object_index = -1;
   scenery->animation_relative_object_index = -1;
   scenery->pathfinding_policy = 3;
-  ::object_set_at_rest(scenery_index, true);
-  scenery_animation_start_idle(scenery_index);
+  ::object_set_at_rest(object_index, true);
+  scenery_animation_start_idle(object_index);
   scenery->flags = 0;
   if ((placement_data->flags & 64) != 0)
     scenery->flags = scenery->flags | 4;
@@ -263,10 +263,10 @@ static __forceinline void scenery_set_state_position(c_animation_manager *manage
 
 // @address 0x377158 ?scenery_animation_start_private@@YA_NJJJFJ_N0@Z
 bool scenery_animation_start_private(
-    long scenery_index, long graph_index, long animation_name, short frame_index, long linked_object_index, bool repeat, bool interpolate)
+    long scenery_index, long animation_graph_index, long animation_name_id, short frame_index, long relative_object_index, bool custom_animation, bool enable_looping)
 {
   bool success = false;
-  if (scenery_index != -1 && graph_index != -1 && animation_name != 0)
+  if (scenery_index != -1 && animation_graph_index != -1 && animation_name_id != 0)
   {
     _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
     unsigned long animation_manager_offset = (unsigned short)scenery->object.animation.offset;
@@ -276,13 +276,13 @@ bool scenery_animation_start_private(
           (c_animation_manager *)((char *)scenery + (short)(unsigned short)scenery_get(scenery_index)->object.animation.offset);
       const s_scenery_definition *definition =
           (const s_scenery_definition *)tag_get(0, scenery->object.definition_index);
-      if (scenery_get_graph_tag_index(manager) == graph_index || ((c_animation_manager *)manager)->reset_graph(graph_index, definition->model.index, true))
+      if (scenery_get_graph_tag_index(manager) == animation_graph_index || ((c_animation_manager *)manager)->reset_graph(animation_graph_index, definition->model.index, true))
       {
-        c_animation_id animation = scenery_get_graph(manager)->find_animation(animation_name);
+        c_animation_id animation = scenery_get_graph(manager)->find_animation(animation_name_id);
         if (scenery_animation_id_valid(&animation))
         {
-          long goal_flags = repeat ? 0x4001 : 31;
-          if (interpolate)
+          long goal_flags = custom_animation ? 0x4001 : 31;
+          if (enable_looping)
             goal_flags |= 2;
           else
             goal_flags &= ~2;
@@ -292,8 +292,8 @@ bool scenery_animation_start_private(
             scenery_set_state_position(manager, frame_index);
             scenery->flags &= ~1;
             object_wake(scenery_index);
-            scenery->animation_relative_object_index = linked_object_index;
-            if (linked_object_index != -1)
+            scenery->animation_relative_object_index = relative_object_index;
+            if (relative_object_index != -1)
             {
               if (scenery->object.parent_object_index != -1)
                 object_detach(scenery_index);

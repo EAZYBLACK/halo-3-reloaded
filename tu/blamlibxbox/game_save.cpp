@@ -110,7 +110,7 @@ void t_restricted_allocation_manager<1,static_cast<void (*)(void *)>(0),static_c
 
 
 // @address 0x253f38 ?game_safe_to_save_internal@@YA_N_N@Z
-bool game_safe_to_save_internal(bool unused)
+bool game_safe_to_save_internal(bool force_quiet)
 {
     bool result = true;
     long *dangerous_object_index = &g_game_save_globals->unsafe_object_index;

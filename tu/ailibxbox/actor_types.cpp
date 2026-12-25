@@ -30,17 +30,17 @@ const short g_actor_type_leader_type[] = {
 };
 // @rdata-end
 // @address 0x51f9c0 ?actor_is_leader@@YA_NJJ@Z
-bool actor_is_leader(long actor_index, long leader_index)
+bool actor_is_leader(long follower_actor_index, long leader_actor_index)
 {
-    actor_datum *leader = datum_get<actor_datum>(tls_actor_data(), leader_index);
-    actor_datum *member = datum_get<actor_datum>(tls_actor_data(), actor_index);
+    actor_datum *leader = datum_get<actor_datum>(tls_actor_data(), leader_actor_index);
+    actor_datum *member = datum_get<actor_datum>(tls_actor_data(), follower_actor_index);
     bool result = false;
     if (leader->squad_index != -1 && member->squad_index != -1) {
         squad_datum *leader_squad = datum_get<squad_datum>(tls_squad_data(), leader->squad_index);
         squad_datum *member_squad = datum_get<squad_datum>(tls_squad_data(), leader->squad_index);
         if (::squad_valid_task(leader_squad) &&
             ::squad_get_task(leader_squad) == ::squad_get_task(member_squad) &&
-            objective_get_task_record(leader_squad->objective_index, leader_squad->task_index)->leader == leader_index)
+            objective_get_task_record(leader_squad->objective_index, leader_squad->task_index)->leader == leader_actor_index)
             result = true;
     }
     return result;

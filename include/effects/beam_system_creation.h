@@ -3,6 +3,6 @@
 
 #include "tag_files/tag_index.h"
 extern "C" long beam_system_create(
-    unsigned char type, c_tag_index effect_index, long handle, unsigned char pad8, long pad_a, long unused, unsigned char pad_1a);
+    unsigned char priority, c_tag_index definition_index, long effect_index, unsigned char event_block_index, long event_counter, long effect_definition_index, unsigned char camera_mode);
 
 #endif // EFFECTS_BEAM_SYSTEM_CREATION_H

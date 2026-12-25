@@ -16,7 +16,7 @@ public:
     {
     }
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     virtual void success(unsigned long return_result);
     virtual void failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error);
     virtual void complete();
@@ -27,10 +27,10 @@ public:
     __forceinline void set_maximum_content_size_bytes(long bytes) { m_maximum_content_size_bytes = bytes; }
     __forceinline s_content_item *get_content_item() const { return m_content_item; }
 private:
-    unsigned long start_content_create(void *overlapped);
-    long start_content_delete(void *overlapped);
-    long start_content_flush(void *overlapped);
-    long start_content_close(void *overlapped);
+    unsigned long start_content_create(void *platform_handle);
+    long start_content_delete(void *platform_handle);
+    long start_content_flush(void *platform_handle);
+    long start_content_close(void *platform_handle);
     e_content_item_task_type m_task_type;
     s_content_item *m_content_item;
     unsigned long m_content_creation_flags;
@@ -43,9 +43,9 @@ public:
         m_device_id(0xcacacaca), m_xcontent_data_array(0), m_user_content_data_count(0), m_dlc_content_data_count(0)
     {
     }
-    __forceinline void initialize(c_content_catalogue *catalogue, long controller_index, unsigned long device_id)
+    __forceinline void initialize(c_content_catalogue *content_catalogue, long controller_index, unsigned long device_id)
     {
-        m_content_catalogue = catalogue;
+        m_content_catalogue = content_catalogue;
         m_controller_index = controller_index;
         m_content_origin = 0;
         m_device_id = device_id;
@@ -53,7 +53,7 @@ public:
         m_dlc_content_data_count = 0;
     }
     virtual const char *get_context_string() const;
-    virtual unsigned long start(void *overlapped);
+    virtual unsigned long start(void *platform_handle);
     virtual void success(unsigned long return_result);
     virtual void failure(unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error);
     virtual void complete();

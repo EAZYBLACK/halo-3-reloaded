@@ -11,7 +11,7 @@ extern "C" void rasterizer_rebuild_hierarchical_z_buffer(void);
 
 union rectangle2d;
 
-extern "C" void rasterizer_setup_targets_distortion(const rectangle2d *bounds, unsigned char special);
+extern "C" void rasterizer_setup_targets_distortion(const rectangle2d *pixel_bounds, unsigned char depth_test);
 
 struct D3DDevice;
 

@@ -4,7 +4,7 @@
 #include "cache/restricted_memory_regions.h"
 #include "scenario/scenario_interpolators.h"
 
-float scenario_interpolator_get_current_value(long index);
+float scenario_interpolator_get_current_value(long interpolator_index);
 
 typedef t_restricted_allocation_manager<1,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

@@ -189,15 +189,15 @@ static __forceinline void cl_engine_actor_path_clear(long actor_index)
 }
 
 // @address 0x515e38 ?actor_allow_vignette@@YA_NJJFPA_N@Z
-bool actor_allow_vignette(long actor_index,long script_index,short priority,bool *blocked)
+bool actor_allow_vignette(long actor_index,long thread_index,short priority,bool *already_running_something)
 {
     bool result=true;
     long index=datum_get<actor_datum>(tls_actor_data(), actor_index)->command_index;
     while(index!=-1) {
         command_script_datum *s=datum_get<command_script_datum>(tls_command_script_data(), index);
-        if(s->thread_index!=script_index && s->priority<priority) {
-            if(blocked)
-                *blocked=true;
+        if(s->thread_index!=thread_index && s->priority<priority) {
+            if(already_running_something)
+                *already_running_something=true;
             index=s->next_cs;
             continue;
         }
@@ -250,7 +250,7 @@ short cs_helper(long actor_index,short mask,cl_engine_command_function function,
 
 struct s_atom_info;
 // @address 0x516dc0 ?cs_control_clear@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
-short cs_control_clear(long actor_index,long script_index,cs_command *command,s_atom_control *control,long argument)
+short cs_control_clear(long actor_index,long object_index,cs_command *command,s_atom_control *control,long cs_index)
 {
     long *words=(long *)control;
     for(long i=0;i<9;i++)
@@ -261,13 +261,13 @@ short cs_control_clear(long actor_index,long script_index,cs_command *command,s_
 }
 
 // @address 0x516df0 ?cs_command_start@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
-short cs_command_start(long actor_index,long script_index,cs_command *command,s_atom_control *control,long argument)
+short cs_command_start(long actor_index,long object_index,cs_command *command,s_atom_control *control,long cs_index)
 {
     s_atom_definition *definition = g_atom_definitions[command->atom_type];
     short result=1;
     if(!datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm || g_atom_info[command->atom_type].swarms_allowed) {
         if(control->status==2)
-            cs_command_end(actor_index,script_index,0,control,argument);
+            cs_command_end(actor_index,object_index,0,control,cs_index);
         long *words=(long *)control;
         for(long i=0;i<9;i++)
             words[i]=0;
@@ -275,7 +275,7 @@ short cs_command_start(long actor_index,long script_index,cs_command *command,s_
         control->status=-1;
         control->atom_type=command->atom_type;
         if(definition->start)
-            result=definition->start(actor_index,script_index,command,control,argument)?2:1;
+            result=definition->start(actor_index,object_index,command,control,cs_index)?2:1;
         else
             result=2;
         control->status=result;
@@ -284,11 +284,11 @@ short cs_command_start(long actor_index,long script_index,cs_command *command,s_
 }
 
 // @address 0x516ff0 ?cs_command_end@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
-short cs_command_end(long actor_index, long script_index, cs_command *command, s_atom_control *control, long argument)
+short cs_command_end(long actor_index, long object_index, cs_command *dont_use_me_command, s_atom_control *control, long cs_index)
 {
     short type = control->atom_type;
     if (type >= 0 && type < 29 && g_atom_definitions[type]->end != 0) {
-        g_atom_definitions[type]->end(actor_index, script_index, control, argument);
+        g_atom_definitions[type]->end(actor_index, object_index, control, cs_index);
     }
     control->status = 0;
     return 0;
@@ -340,9 +340,9 @@ bool valid_point_set(long point_set_reference)
     return result;
 }
 
-void __tls_set_g_prop_data_allocator(void *object)
+void __tls_set_g_prop_data_allocator(void *new_address)
 {
-    data_set_new_base_address(&prop_data, (s_data_array *)object);
+    data_set_new_base_address(&prop_data, (s_data_array *)new_address);
 }
 
 
@@ -385,12 +385,12 @@ __forceinline long command_script_control_clear(long actor_index, long script_in
 }
 
 // @address 0x5156a0 ?command_script_new@@YAJJJJ@Z
-long command_script_new(long owner_index, long script_index, long thread_index)
+long command_script_new(long actor_index, long script_index, long thread_index)
 {
     long command_script_index = datum_new(tls_command_script_data());
     if (command_script_index != -1) {
         command_script_datum *script = command_script_get(command_script_index);
-        script->actor_index = owner_index;
+        script->actor_index = actor_index;
         script->script_index = script_index;
         if (thread_index != -1) {
             script->thread_index = thread_index;
@@ -398,7 +398,7 @@ long command_script_new(long owner_index, long script_index, long thread_index)
             script->thread_index = command_script_thread_begin((short)script_index);
             if (script->thread_index != -1) {
                 hs_thread *thread = command_script_thread_get(script->thread_index);
-                thread->ai_index = (owner_index & 0x1fffffff) | (3UL << 29);
+                thread->ai_index = (actor_index & 0x1fffffff) | (3UL << 29);
             }
         }
         if (script->thread_index != -1) {
@@ -455,16 +455,16 @@ long command_script_new(long owner_index, long script_index, long thread_index)
 }
 
 // @address 0x515898 cs_initialize_command
-cs_command *cs_initialize_command(long owner_index, short type, bool active)
+cs_command *cs_initialize_command(long cs_index, short atom_type, bool blocking)
 {
   cs_command *result = 0;
-  if (type >= 0 && type < 29) {
-    result = &datum_get<command_script_datum>(tls_command_script_data(), owner_index)->command[g_atom_info[type].atom_channel];
+  if (atom_type >= 0 && atom_type < 29) {
+    result = &datum_get<command_script_datum>(tls_command_script_data(), cs_index)->command[g_atom_info[atom_type].atom_channel];
     memset(result, 0, sizeof(*result));
     result->atom_modifier = -1;
-    result->atom_type = (char)type;
+    result->atom_type = (char)atom_type;
     result->flags |= 1;
-    if (active)
+    if (blocking)
       result->flags |= 2;
     else
       result->flags &= ~2;
@@ -483,14 +483,14 @@ static __forceinline int cl_engine_object_variant_int(object_datum *object)
 }
 }
 // @address 0x515c80 cs_remove_command_script
-extern "C" void cs_remove_command_script(long owner_index, long member_index)
+extern "C" void cs_remove_command_script(long actor_index, long cs_index)
 {
-    actor_datum *owner = datum_get<actor_datum>(tls_actor_data(), owner_index);
-    command_script_datum *member = command_script_get(member_index);
+    actor_datum *owner = datum_get<actor_datum>(tls_actor_data(), actor_index);
+    command_script_datum *member = command_script_get(cs_index);
     if (member->thread_index != -1)
     {
         hs_thread *thread = hs_thread_get(member->thread_index);
-        if (ai_index_get_actor(thread->ai_index) == owner_index)
+        if (ai_index_get_actor(thread->ai_index) == actor_index)
             thread->ai_index = 0;
         if (thread->type == 4 || member->reserve_mandatory)
             cs_abort_thread(member->thread_index);
@@ -499,7 +499,7 @@ extern "C" void cs_remove_command_script(long owner_index, long member_index)
     if (member->script_initiated_posture != 0 && owner->unit_index != -1 &&
         cl_engine_object_variant_int(object_get(owner->unit_index)) == 9)
     {
-        actor_exit_posture(owner_index);
+        actor_exit_posture(actor_index);
     }
     else if (member->script_initiated_custom_animation != 0)
     {
@@ -510,16 +510,16 @@ extern "C" void cs_remove_command_script(long owner_index, long member_index)
 
     for (long *link = &owner->command_index; *link != -1; link = &command_script_get(*link)->next_cs)
     {
-        if (*link == member_index)
+        if (*link == cs_index)
         {
             *link = member->next_cs;
             break;
         }
     }
 
-    if (owner->command_list_active == member_index)
+    if (owner->command_list_active == cs_index)
         owner->command_list_active = -1;
-    ::datum_delete(tls_command_script_data(), member_index);
+    ::datum_delete(tls_command_script_data(), cs_index);
 }
 
 // @address 0x515970 ?cs_attach_command_script@@YAJJFJ@Z
@@ -632,14 +632,14 @@ long cs_reserve(long actor_index, long thread_index, bool mandatory, short prior
 }
 
 // @address 0x516f28 ?cs_command_update@@YAFJJPAUcs_command@@PAUs_atom_control@@J@Z
-short cs_command_update(long actor_index,long script_index,cs_command *command,s_atom_control *control,long argument)
+short cs_command_update(long actor_index,long object_index,cs_command *command,s_atom_control *control,long cs_index)
 {
     short result=control->status;
     if(control->status==2) {
         if(command->atom_type>=0 && command->atom_type<29 && g_atom_definitions[command->atom_type]->update) {
-            result=g_atom_definitions[command->atom_type]->update(actor_index,script_index,command,control,argument);
+            result=g_atom_definitions[command->atom_type]->update(actor_index,object_index,command,control,cs_index);
             if(result!=2) {
-                cs_command_end(actor_index,script_index,command,control,argument);
+                cs_command_end(actor_index,object_index,command,control,cs_index);
                 control->status=result;
             }
         }
@@ -650,19 +650,19 @@ short cs_command_update(long actor_index,long script_index,cs_command *command,s
 }
 
 // @address 0x517068 ?cs_handle_deleted_object@@YAXJJ@Z
-void cs_handle_deleted_object(long actor_index, long thread_index)
+void cs_handle_deleted_object(long actor_index, long deleted_object_index)
 {
     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
     long index = actor->command_index;
     while (index != -1)
     {
         command_script_datum *script = command_script_get(index);
-        if (script->look_at_target && script->look_target.type == 1 && script->look_target.index == thread_index)
+        if (script->look_at_target && script->look_target.type == 1 && script->look_target.index == deleted_object_index)
         {
             script->look_at_target = false;
             script->look_target.index = -1;
         }
-        if (script->aim_at_target && script->aim_target.type == 1 && script->aim_target.index == thread_index)
+        if (script->aim_at_target && script->aim_target.type == 1 && script->aim_target.index == deleted_object_index)
         {
             script->aim_at_target = false;
             script->aim_target.index = -1;
@@ -675,7 +675,7 @@ void cs_handle_deleted_object(long actor_index, long thread_index)
             {
                 s_atom_definition *definition = g_atom_definitions[type];
                 if (definition->handle_deleted_object != 0)
-                    definition->handle_deleted_object(actor_index, index, thread_index);
+                    definition->handle_deleted_object(actor_index, index, deleted_object_index);
             }
         }
         index = script->next_cs;
@@ -685,13 +685,13 @@ void cs_handle_deleted_object(long actor_index, long thread_index)
 
 
 // @address 0x5172d0 point_ref_get_position_and_orientation
-extern "C" bool point_ref_get_position_and_orientation(long point_reference, real_point3d *position, real_vector3d *forward, real_vector3d *up)
+extern "C" bool point_ref_get_position_and_orientation(long point_ref, real_point3d *position, real_vector3d *forward, real_vector3d *up)
 {
     bool result = false;
-    if (valid_point_ref(point_reference))
+    if (valid_point_ref(point_ref))
     {
         cs_point *point =
-            TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((point_reference >> 16) & 0xffff)->point_data, point_reference & 0xffff, cs_point);
+            TAG_BLOCK_GET_ELEMENT(&cs_get_point_set((point_ref >> 16) & 0xffff)->point_data, point_ref & 0xffff, cs_point);
         ::ai_point_get_position(&point->position, position);
         vector3d_from_euler_angles2d(forward, &point->facing);
         ai_reference_frame_transform_vector(point->position.location[0], forward, forward);
@@ -837,39 +837,39 @@ void cs_actor_update(long actor_index)
 
 
 // @address 0xc6ed8 ?cs_actor_execute_command_script@@YAXJJPAFPAVc_behavior_state@@@Z
-void cs_actor_execute_command_script(long actor_index, long script_index, short *result, c_behavior_state *behavior_state)
+void cs_actor_execute_command_script(long actor_index, long cs_index, short *new_behavior, c_behavior_state *new_state_data)
 {
-    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), script_index);
+    command_script_datum *script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
     short command_count = datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm_index == -1 ? 3 : 1;
-    global_new_behavior = result;
-    *result = 2;
-    global_new_state_data = behavior_state;
+    global_new_behavior = new_behavior;
+    *new_behavior = 2;
+    global_new_state_data = new_state_data;
     for (short command_index = 0; command_index < command_count; command_index = (short)(command_index + 1))
     {
         cs_command *command = &script->command[command_index];
         if ((command->flags & 1) != 0)
         {
-            cs_helper(actor_index, (short)(1 << command_index), cs_command_start, script_index);
+            cs_helper(actor_index, (short)(1 << command_index), cs_command_start, cs_index);
             command->flags = command->flags & ~1;
         }
-        cs_helper(actor_index, (short)(1 << command_index), cs_command_update, script_index);
+        cs_helper(actor_index, (short)(1 << command_index), cs_command_update, cs_index);
     }
 }
 
 // @address 0xc7980 ?cs_atom_executing@@YA_NJJF@Z
-bool cs_atom_executing(long actor_handle, long command_script_handle, short atom_mask)
+bool cs_atom_executing(long actor_index, long cs_index, short channel_flags)
 {
     bool result = false;
-    if (cs_helper(actor_handle, atom_mask, cs_command_get_status, command_script_handle) == 2) {
+    if (cs_helper(actor_index, channel_flags, cs_command_get_status, cs_index) == 2) {
         result = true;
     } else {
-        actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_handle);
-        command_script_datum *command_script = datum_get<command_script_datum>(tls_command_script_data(), command_script_handle);
+        actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
+        command_script_datum *command_script = datum_get<command_script_datum>(tls_command_script_data(), cs_index);
         short atom_count = actor->swarm ? 1 : 3;
         if (atom_count > 0) {
             short atom_index = 0;
             do {
-                if (((1 << atom_index) & atom_mask) != 0 && (command_script->command[atom_index].flags & 1) != 0) {
+                if (((1 << atom_index) & channel_flags) != 0 && (command_script->command[atom_index].flags & 1) != 0) {
                     result = true;
                     break;
                 }
@@ -918,7 +918,7 @@ bool cs_blocked(long thread_index)
 }
 
 // @address 0xe4f90 ?cs_index_from_thread@@YAJJJ_N@Z
-long cs_index_from_thread(long actor_index, long thread_index, bool create)
+long cs_index_from_thread(long actor_index, long thread_index, bool allow_creation)
 {
     long script_index = -1;
     long index = datum_get<actor_datum>(tls_actor_data(), actor_index)->command_index;
@@ -932,7 +932,7 @@ long cs_index_from_thread(long actor_index, long thread_index, bool create)
         }
         index = script->next_cs;
     }
-    if (script_index == -1 && create)
+    if (script_index == -1 && allow_creation)
     {
         script_index = cs_stack_command_script(actor_index, -1, thread_index);
         if (script_index != -1)
@@ -975,50 +975,50 @@ static __forceinline character_general_properties *cl_engine_character_general_p
 }
 
 // @address 0x515fc8 ?actor_can_fill_role@@YAMJJFPBUmission_dialogue_line@@PAUs_role_set@@FPAJPAFPA_N@Z
-float actor_can_fill_role(long actor_index, long script_index, short priority, const mission_dialogue_line *line, s_role_set *role_set,
-    short role_count, long *out_id, short *out_index, bool *out_allowed)
+float actor_can_fill_role(long actor_index, long thread_index, short priority, const mission_dialogue_line *role_line, s_role_set *current_set,
+    short role_count, long *variant_out, short *voice_index_out, bool *was_available_ref)
 {
   bool can_fill = true;
   bool found = false;
   bool designated = false;
   float result = 0.0f;
   bool vignette_blocked = false;
-  if (out_id)
-    *out_id = 0;
-  if (out_index)
-    *out_index = -1;
-  if (out_allowed)
-    *out_allowed = false;
+  if (variant_out)
+    *variant_out = 0;
+  if (voice_index_out)
+    *voice_index_out = -1;
+  if (was_available_ref)
+    *was_available_ref = false;
   for (short index = 0; index < role_count; index++) {
-    if (role_set->roles[index] == actor_index) {
+    if (current_set->roles[index] == actor_index) {
       can_fill = false;
       break;
     }
   }
   if (can_fill)
-    can_fill = actor_allow_vignette(actor_index, script_index, priority, &vignette_blocked);
+    can_fill = actor_allow_vignette(actor_index, thread_index, priority, &vignette_blocked);
   if (!can_fill)
     return result;
   actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
-  if (out_allowed)
-    *out_allowed = true;
+  if (was_available_ref)
+    *was_available_ref = true;
   if (actor->unit_index == -1)
     return result;
-  if (line && line->variants.count() > 0) {
+  if (role_line && role_line->variants.count() > 0) {
     unit_datum *object = (unit_datum *)object_get(actor->unit_index);
     s_unit_speech *dialogue = (s_unit_speech *)((char *)object + object->unit.speech_storage_offset);
     if (dialogue->dialogue_index != -1) {
       bool role_found = false;
       for (short index = 0; index < role_count; index++) {
-        if (role_set->variants[index] == dialogue->designator) {
+        if (current_set->variants[index] == dialogue->designator) {
           role_found = true;
           break;
         }
       }
       if (!role_found) {
-        for (short index = 0; index < line->variants.count(); index++) {
-          if (line->variants.begin()[index].variant_name == dialogue->designator) {
-            *out_id = dialogue->designator;
+        for (short index = 0; index < role_line->variants.count(); index++) {
+          if (role_line->variants.begin()[index].variant_name == dialogue->designator) {
+            *variant_out = dialogue->designator;
             found = true;
             designated = true;
             break;
@@ -1028,11 +1028,11 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
       if (!found) {
         character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_index);
         if (voice && voice->voices.count() > 0) {
-          for (short line_index = 0; line_index < line->variants.count(); line_index++) {
-            const mission_dialogue_variant *entry = &line->variants.begin()[line_index];
+          for (short line_index = 0; line_index < role_line->variants.count(); line_index++) {
+            const mission_dialogue_variant *entry = &role_line->variants.begin()[line_index];
             bool covered = false;
             for (short role_index = 0; role_index < role_count; role_index++) {
-              if (role_set->variants[role_index] == entry->variant_name) {
+              if (current_set->variants[role_index] == entry->variant_name) {
                 covered = true;
                 break;
               }
@@ -1041,8 +1041,8 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
               for (short variant_index = 0; variant_index < voice->voices.count(); variant_index++) {
                 s_character_voice *variant = &voice->voices.begin()[variant_index];
                 if (variant->designator == entry->variant_name) {
-                  *out_id = variant->designator;
-                  *out_index = variant_index;
+                  *variant_out = variant->designator;
+                  *voice_index_out = variant_index;
                   found = true;
                   designated = false;
                   break;
@@ -1078,19 +1078,19 @@ float actor_can_fill_role(long actor_index, long script_index, short priority, c
 }
 
 // @address 0x5163c8 ?cs_cast_internal@@YA_NJ_NFPAPBUmission_dialogue_line@@FFPAUs_role_set@@PAFFJPAJ3@Z
-bool cs_cast_internal(long script_index, bool partial, short priority, const mission_dialogue_line **lines, short role_count,
-    short role_index, s_role_set *sets, short *set_count, short max_sets, long ai_index, long *filled_roles, short *actor_count)
+bool cs_cast_internal(long thread_index, bool allow_partial, short priority, const mission_dialogue_line **role_lines, short role_count,
+    short role_index, s_role_set *role_sets, short *num_sets, short max_num_sets, long ai_index, long *filled_roles, short *num_available_ref)
 {
-    s_role_set *set = &sets[*set_count];
+    s_role_set *set = &role_sets[*num_sets];
     bool last_role = role_index + 1 >= role_count;
     bool result = false;
     short available_count = 0;
-    if (actor_count && ai_index != -1) {
+    if (num_available_ref && ai_index != -1) {
         ai_index_actor_iterator iterator;
         ai_index_actor_iterator_new(ai_index, &iterator);
         while (ai_index_actor_iterator_next(&iterator)) {
             bool allowed = false;
-            actor_can_fill_role(iterator.actor_index, script_index, priority, 0, 0, -1, 0, 0, &allowed);
+            actor_can_fill_role(iterator.actor_index, thread_index, priority, 0, 0, -1, 0, 0, &allowed);
             if (allowed)
                 available_count++;
         }
@@ -1099,11 +1099,11 @@ bool cs_cast_internal(long script_index, bool partial, short priority, const mis
         ai_index_actor_iterator iterator;
         ai_index_actor_iterator_new(ai_index, &iterator);
         while (ai_index_actor_iterator_next(&iterator)) {
-            if (*set_count >= max_sets)
+            if (*num_sets >= max_num_sets)
                 break;
             long designator;
             short variant;
-            float weight = actor_can_fill_role(iterator.actor_index, script_index, priority, lines[role_index], set, role_index,
+            float weight = actor_can_fill_role(iterator.actor_index, thread_index, priority, role_lines[role_index], set, role_index,
                 &designator, &variant, 0);
             if (weight > 0.0f) {
                 bool keep = false;
@@ -1116,36 +1116,36 @@ bool cs_cast_internal(long script_index, bool partial, short priority, const mis
                 if (last_role) {
                     keep = true;
                 } else {
-                    bool success = cs_cast_internal(script_index, partial, priority, lines, role_count, (short)(role_index + 1), sets,
-                        set_count, max_sets, ai_index, filled_roles, 0);
+                    bool success = cs_cast_internal(thread_index, allow_partial, priority, role_lines, role_count, (short)(role_index + 1), role_sets,
+                        num_sets, max_num_sets, ai_index, filled_roles, 0);
                     if (success)
-                        set = &sets[*set_count];
+                        set = &role_sets[*num_sets];
                     else
-                        keep = partial;
+                        keep = allow_partial;
                 }
                 if (keep) {
                     set->count = (short)(role_index + 1);
-                    *set_count = (short)(*set_count + 1);
-                    if (*set_count >= max_sets)
+                    *num_sets = (short)(*num_sets + 1);
+                    if (*num_sets >= max_num_sets)
                         break;
-                    set = &sets[*set_count];
-                    memcpy(set, &sets[*set_count - 1], sizeof(*set));
+                    set = &role_sets[*num_sets];
+                    memcpy(set, &role_sets[*num_sets - 1], sizeof(*set));
                 }
             }
         }
     }
-    if (actor_count)
-        *actor_count = available_count;
+    if (num_available_ref)
+        *num_available_ref = available_count;
     return result;
 }
 
 
 
-static __forceinline const mission_dialogue_line *mission_dialogue_get_line_by_name(ai_mission_dialogue *dialogue, long name)
+static __forceinline const mission_dialogue_line *mission_dialogue_get_line_by_name(ai_mission_dialogue *mission_dialogue, long name)
 {
     const mission_dialogue_line *result = 0;
-    for (short index = 0; index < dialogue->lines.count(); index++) {
-        const mission_dialogue_line *line = &dialogue->lines.begin()[index];
+    for (short index = 0; index < mission_dialogue->lines.count(); index++) {
+        const mission_dialogue_line *line = &mission_dialogue->lines.begin()[index];
         if (line->name == name) {
             result = line;
             break;
@@ -1176,7 +1176,7 @@ static __forceinline void cl_engine_unit_dialogue_set(long unit_index, long dial
 }
 
 // @address 0x5166b8 ?cs_cast@@YA_NJJ_NFPAJF@Z
-bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, long *role_names, short role_count)
+bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, long *role_line_string, short role_count)
 {
     bool success = false;
     struct scenario *scenario = global_scenario;
@@ -1188,8 +1188,8 @@ bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, l
             const mission_dialogue_line *lines[10];
             bool valid = true;
             for (short role_index = 0; role_index < role_count; role_index++) {
-                if (role_names[role_index]) {
-                    const mission_dialogue_line *line = mission_dialogue_get_line_by_name(dialogue, role_names[role_index]);
+                if (role_line_string[role_index]) {
+                    const mission_dialogue_line *line = mission_dialogue_get_line_by_name(dialogue, role_line_string[role_index]);
                     if (line) {
                         lines[role_index] = line;
                     } else {
@@ -1264,9 +1264,9 @@ bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, l
 
 
 
-static __forceinline void ai_globals_dialogue_suppress(float seconds)
+static __forceinline void ai_globals_dialogue_suppress(float time)
 {
-    short ticks = (short)game_seconds_to_ticks_round(seconds);
+    short ticks = (short)game_seconds_to_ticks_round(time);
     if (ticks > tls_actor_globals()->dialogue_suppression_ticks)
         tls_actor_globals()->dialogue_suppression_ticks = ticks;
 }
@@ -1416,9 +1416,9 @@ void cs_apply_persistent_state(long actor_index)
         else
             actor->scripted_turn_urgency = 0.0f;
         if (script->vehicle_speed_valid)
-            actor->destination_orders.scripted_speed = script->vehicle_speed;
+            actor->destination_orders.m_scripted_speed = script->vehicle_speed;
         else
-            actor->destination_orders.scripted_speed = 0.0f;
+            actor->destination_orders.m_scripted_speed = 0.0f;
         if (script->animation_mode != -1)
             actor->override_movement_type = script->animation_mode;
         actor->stationary_crouch = script->crouch;

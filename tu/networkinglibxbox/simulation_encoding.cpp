@@ -163,26 +163,26 @@ static __forceinline void simulation_encoding_read_unit_vector(c_bitstream *stre
 
 // @address 0xb55f0 simulation_queue_encode
 
-bool aim_assist_targeting_decode(c_bitstream *packet, s_aim_assist_targeting_result *result)
+bool aim_assist_targeting_decode(c_bitstream *bitstream, s_aim_assist_targeting_result *aim_assist)
 {
     bool success = true;
-    aim_assist_targeting_clear(result);
-    if (packet->read_bool("autoaim-exists"))
+    aim_assist_targeting_clear(aim_assist);
+    if (bitstream->read_bool("autoaim-exists"))
     {
-        result->primary_autoaim_level = packet->read_quantized_real("primary-autoaim-level", 0.0f, 1.0f, 4, false);
-        result->secondary_autoaim_level = packet->read_quantized_real("secondary-autoaim-level", 0.0f, 1.0f, 4, false);
-        result->flags = packet->read_integer("flags", 3);
-        if (result->flags & 4)
-            packet->read_vector("lead-vector", &result->target_lead_vector, k_simulation_encoding_lead_vector_minimum_magnitude,
+        aim_assist->primary_autoaim_level = bitstream->read_quantized_real("primary-autoaim-level", 0.0f, 1.0f, 4, false);
+        aim_assist->secondary_autoaim_level = bitstream->read_quantized_real("secondary-autoaim-level", 0.0f, 1.0f, 4, false);
+        aim_assist->flags = bitstream->read_integer("flags", 3);
+        if (aim_assist->flags & 4)
+            bitstream->read_vector("lead-vector", &aim_assist->target_lead_vector, k_simulation_encoding_lead_vector_minimum_magnitude,
                 k_simulation_encoding_lead_vector_maximum_magnitude, 8);
-        result->object_index = packet->read_integer("target-object", 32);
-        if (result->object_index != NONE && packet->read_bool("model-target-exists"))
-            result->model_target_index = packet->read_integer("model-target", 5);
+        aim_assist->object_index = bitstream->read_integer("target-object", 32);
+        if (aim_assist->object_index != NONE && bitstream->read_bool("model-target-exists"))
+            aim_assist->model_target_index = bitstream->read_integer("model-target", 5);
     }
-    if (packet->read_bool("target-player-exists"))
+    if (bitstream->read_bool("target-player-exists"))
     {
-        long absolute_player_index = packet->read_integer("target-player", 4);
-        result->player_index = player_index_from_absolute_player_index(absolute_player_index);
+        long absolute_player_index = bitstream->read_integer("target-player", 4);
+        aim_assist->player_index = player_index_from_absolute_player_index(absolute_player_index);
     }
     return success;
 }
@@ -203,34 +203,34 @@ static __forceinline s_simulation_queue_element *simulation_encoding_queue_get_n
     return result;
 }
 
-extern "C" void simulation_queue_encode(const c_simulation_queue *queue, c_bitstream *stream)
+extern "C" void simulation_queue_encode(const c_simulation_queue *queue, c_bitstream *bitstream)
 {
-    stream->write_integer("count", queue->m_queued_count, 12);
-    stream->write_integer("size", queue->size, 17);
+    bitstream->write_integer("count", queue->m_queued_count, 12);
+    bitstream->write_integer("size", queue->size, 17);
     for (s_simulation_queue_element *element = simulation_encoding_queue_get_first_element(queue); element;
         element = simulation_encoding_queue_get_next_element(queue, element))
     {
-        stream->write_integer("type", element->type, 4);
-        stream->write_integer("size", element->data_size, 10);
-        stream->write_raw_data("data", element->data, element->data_size * 8);
+        bitstream->write_integer("type", element->type, 4);
+        bitstream->write_integer("size", element->data_size, 10);
+        bitstream->write_raw_data("data", element->data, element->data_size * 8);
     }
 }
 
-void simulation_write_quantized_position(c_bitstream *stream, const real_point3d *point, long bits, bool within_world,
-    const real_rectangle3d *source)
+void simulation_write_quantized_position(c_bitstream *packet, const real_point3d *position, long axis_encoding_bit_count, bool fixup_quantized_position_inside_bsp,
+    const real_rectangle3d *override_bounds)
 {
     long_point3d quantized;
     real_rectangle3d bounds;
-    if (source)
-        bounds = *source;
+    if (override_bounds)
+        bounds = *override_bounds;
     else
         simulation_encoding_get_world_bounds(&bounds);
-    quantize_real_point3d(point, &bounds, bits, &quantized);
-    if (within_world && simulation_encoding_thread_has_resource_access())
+    quantize_real_point3d(position, &bounds, axis_encoding_bit_count, &quantized);
+    if (fixup_quantized_position_inside_bsp && simulation_encoding_thread_has_resource_access())
     {
         real_point3d dequantized;
-        dequantize_real_point3d(&quantized, &bounds, bits, &dequantized);
-        if (!simulation_encoding_point_within_world(&dequantized) && simulation_encoding_point_within_world(point))
+        dequantize_real_point3d(&quantized, &bounds, axis_encoding_bit_count, &dequantized);
+        if (!simulation_encoding_point_within_world(&dequantized) && simulation_encoding_point_within_world(position))
         {
             for (unsigned long index = 0; index < 14; index++)
             {
@@ -239,7 +239,7 @@ void simulation_write_quantized_position(c_bitstream *stream, const real_point3d
                 for (long axis = 0; axis < 3; axis++)
                 {
                     candidate.n[axis] = quantized.n[axis] + wiggle_table[index].n[axis];
-                    if (candidate.n[axis] >= 0 && candidate.n[axis] < (1 << bits))
+                    if (candidate.n[axis] >= 0 && candidate.n[axis] < (1 << axis_encoding_bit_count))
                         continue;
                     else
                     {
@@ -249,7 +249,7 @@ void simulation_write_quantized_position(c_bitstream *stream, const real_point3d
                 }
                 if (valid)
                 {
-                    dequantize_real_point3d(&candidate, &bounds, bits, &dequantized);
+                    dequantize_real_point3d(&candidate, &bounds, axis_encoding_bit_count, &dequantized);
                     if (simulation_encoding_point_within_world(&dequantized))
                     {
                         quantized = candidate;
@@ -259,48 +259,48 @@ void simulation_write_quantized_position(c_bitstream *stream, const real_point3d
             }
         }
     }
-    stream->write_point3d("point-quantization", &quantized, bits);
+    packet->write_point3d("point-quantization", &quantized, axis_encoding_bit_count);
 }
 
-void simulation_read_quantized_position(class c_bitstream * stream, union real_point3d * out, long bit_count,
-    union real_rectangle3d const * source)
+void simulation_read_quantized_position(class c_bitstream * packet, union real_point3d * position, long axis_encoding_bit_count,
+    union real_rectangle3d const * override_bounds)
 {
     long_point3d values;
     real_rectangle3d block;
-    if (source)
-        block = *source;
+    if (override_bounds)
+        block = *override_bounds;
     else
         simulation_encoding_get_world_bounds(&block);
     for (int i = 0; i < 3; i++)
-        values.n[i] = stream->read_integer("point-quantization", bit_count);
-    dequantize_real_point3d(&values, &block, bit_count, out);
+        values.n[i] = packet->read_integer("point-quantization", axis_encoding_bit_count);
+    dequantize_real_point3d(&values, &block, axis_encoding_bit_count, position);
 }
 
-bool simulation_compare_quantized_positions(const real_point3d *first, const real_point3d *second, long bits, const real_rectangle3d *source)
+bool simulation_compare_quantized_positions(const real_point3d *position_a, const real_point3d *position_b, long axis_encoding_bit_count, const real_rectangle3d *override_bounds)
 {
     // match: 0x3c4258: pins bits to li r5,16 at both quantize calls so bits needs no saved register (0xa0 frame)
-    __assume(bits == 16);
+    __assume(axis_encoding_bit_count == 16);
     bool result = true;
     long_point3d first_quantized;
     real_rectangle3d bounds;
     long_point3d second_quantized;
-    if (!source)
+    if (!override_bounds)
         simulation_encoding_get_world_bounds(&bounds);
     else
-        bounds = *source;
-    quantize_real_point3d(first, &bounds, bits, &first_quantized);
-    quantize_real_point3d(second, &bounds, bits, &second_quantized);
+        bounds = *override_bounds;
+    quantize_real_point3d(position_a, &bounds, axis_encoding_bit_count, &first_quantized);
+    quantize_real_point3d(position_b, &bounds, axis_encoding_bit_count, &second_quantized);
     for (long axis = 0; axis < 3; ++axis)
         result = result && abs(first_quantized.n[axis] - second_quantized.n[axis]) <= 1;
     return result;
 }
 
 void simulation_write_quantized_node_space_position(
-    c_bitstream *packet, const real_point3d *position, e_simulation_node_space_encoding_type encoding_type, long bits)
+    c_bitstream *packet, const real_point3d *position, e_simulation_node_space_encoding_type encoding_type, long axis_encoding_bit_count)
 {
     long_point3d quantized_position;
-    quantize_real_point3d(position, (const real_rectangle3d *)k_node_space_bounds[encoding_type], bits, &quantized_position);
-    packet->write_point3d("node-point-quantization", &quantized_position, bits);
+    quantize_real_point3d(position, (const real_rectangle3d *)k_node_space_bounds[encoding_type], axis_encoding_bit_count, &quantized_position);
+    packet->write_point3d("node-point-quantization", &quantized_position, axis_encoding_bit_count);
 }
 
 struct s_player_configuration_from_client;
@@ -574,103 +574,103 @@ bool simulation_machine_update_decode(c_bitstream *packet, simulation_machine_up
     return success;
 }
 
-extern "C" void simulation_camera_update_encode(c_bitstream *stream, const s_simulation_camera_update *update)
+extern "C" void simulation_camera_update_encode(c_bitstream *packet, const s_simulation_camera_update *camera_update)
 {
-    stream->write_integer("type", update->camera_type, 2);
-    if (update->camera_type != 0)
+    packet->write_integer("type", camera_update->camera_type, 2);
+    if (camera_update->camera_type != 0)
     {
-        stream->write_integer("target-absolute-player-index", update->target_absolute_player_index + 1, 5);
-        if (update->camera_type == 2)
+        packet->write_integer("target-absolute-player-index", camera_update->target_absolute_player_index + 1, 5);
+        if (camera_update->camera_type == 2)
         {
-            simulation_write_quantized_position(stream, &update->position, 16, true, 0);
-            stream->write_raw_data("identifier", &update->forward, 96);
-            stream->write_bool("zoomed", update->zoomed);
+            simulation_write_quantized_position(packet, &camera_update->position, 16, true, 0);
+            packet->write_raw_data("identifier", &camera_update->forward, 96);
+            packet->write_bool("zoomed", camera_update->zoomed);
         }
     }
 }
 
 // @address 0x3c4c08 ?simulation_camera_update_decode@@YA_NPAVc_bitstream@@PAUs_simulation_camera_update@@@Z
-bool simulation_camera_update_decode(c_bitstream *stream, s_simulation_camera_update *update)
+bool simulation_camera_update_decode(c_bitstream *packet, s_simulation_camera_update *camera_update)
 {
     bool success = true;
-    update->camera_type = stream->read_integer("type", 2);
-    if (update->camera_type != 0) {
-        update->target_absolute_player_index = stream->read_integer("target-absolute-player-index", 5) - 1;
-        if (update->camera_type == 2) {
+    camera_update->camera_type = packet->read_integer("type", 2);
+    if (camera_update->camera_type != 0) {
+        camera_update->target_absolute_player_index = packet->read_integer("target-absolute-player-index", 5) - 1;
+        if (camera_update->camera_type == 2) {
             ::simulation_read_quantized_position(
-                stream, &update->position, 16, 0);
-            stream->read_raw_data("data", &update->forward, 96);
-            update->zoomed = stream->read_bool("zoomed");
+                packet, &camera_update->position, 16, 0);
+            packet->read_raw_data("data", &camera_update->forward, 96);
+            camera_update->zoomed = packet->read_bool("zoomed");
         }
-        success = success && (update->target_absolute_player_index == NONE || VALID_INDEX(update->target_absolute_player_index, 16));
+        success = success && (camera_update->target_absolute_player_index == NONE || VALID_INDEX(camera_update->target_absolute_player_index, 16));
     }
-    success = success && !error_occurred(stream);
-    success = success && VALID_INDEX(update->camera_type, 3);
+    success = success && !error_occurred(packet);
+    success = success && VALID_INDEX(camera_update->camera_type, 3);
     return success;
 }
 
-bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *control)
+bool unit_control_encode(c_bitstream *bitstream, const unit_control_data *unit_control)
 {
-    bitstream->write_integer("animation-seat", control->animation_seat, 32);
-    bitstream->write_integer("animation-speed", control->aiming_speed, 32);
-    bitstream->write_integer("weapon-set-id", control->set_identifier, 32);
-    bitstream->write_raw_data("weapon-set-indices", control->weapon_set_indices, 16);
-    bitstream->write_integer("grenade-index", control->grenade_index, 32);
-    bitstream->write_integer("zoom-level", control->zoom_level, 32);
-    bitstream->write_integer("control-flags", control->control_flags, 32);
-    bitstream->write_quantized_real("primary-trigger", control->primary_trigger, 0.0f, 1.0f, 20, true, false);
-    bitstream->write_quantized_real("secondary-trigger", control->secondary_trigger, 0.0f, 1.0f, 20, true, false);
-    bitstream->write_quantized_real("throttle-i", control->throttle.i, -1.0f, 1.0f, 20, true, false);
-    bitstream->write_quantized_real("throttle-j", control->throttle.j, -1.0f, 1.0f, 20, true, false);
-    bitstream->write_quantized_real("throttle-k", control->throttle.k, -1.0f, 1.0f, 20, true, false);
-    simulation_encoding_write_unit_vector(bitstream, &control->facing_vector);
-    simulation_encoding_write_unit_vector(bitstream, &control->aiming_vector);
-    simulation_encoding_write_unit_vector(bitstream, &control->looking_vector);
-    simulation_write_quantized_position(bitstream, &control->gaze_position, 16, false, 0);
-    bitstream->write_raw_data("aim-assist-data", control->aim_assist_data_bytes, 288);
+    bitstream->write_integer("animation-seat", unit_control->animation_seat, 32);
+    bitstream->write_integer("animation-speed", unit_control->aiming_speed, 32);
+    bitstream->write_integer("weapon-set-id", unit_control->set_identifier, 32);
+    bitstream->write_raw_data("weapon-set-indices", unit_control->weapon_set_indices, 16);
+    bitstream->write_integer("grenade-index", unit_control->grenade_index, 32);
+    bitstream->write_integer("zoom-level", unit_control->zoom_level, 32);
+    bitstream->write_integer("control-flags", unit_control->control_flags, 32);
+    bitstream->write_quantized_real("primary-trigger", unit_control->primary_trigger, 0.0f, 1.0f, 20, true, false);
+    bitstream->write_quantized_real("secondary-trigger", unit_control->secondary_trigger, 0.0f, 1.0f, 20, true, false);
+    bitstream->write_quantized_real("throttle-i", unit_control->throttle.i, -1.0f, 1.0f, 20, true, false);
+    bitstream->write_quantized_real("throttle-j", unit_control->throttle.j, -1.0f, 1.0f, 20, true, false);
+    bitstream->write_quantized_real("throttle-k", unit_control->throttle.k, -1.0f, 1.0f, 20, true, false);
+    simulation_encoding_write_unit_vector(bitstream, &unit_control->facing_vector);
+    simulation_encoding_write_unit_vector(bitstream, &unit_control->aiming_vector);
+    simulation_encoding_write_unit_vector(bitstream, &unit_control->looking_vector);
+    simulation_write_quantized_position(bitstream, &unit_control->gaze_position, 16, false, 0);
+    bitstream->write_raw_data("aim-assist-data", unit_control->aim_assist_data_bytes, 288);
     return !bitstream->error_occurred();
 }
 
-bool unit_control_decode(c_bitstream *bitstream, unit_control_data *control)
+bool unit_control_decode(c_bitstream *bitstream, unit_control_data *unit_control)
 {
-    control->animation_seat = bitstream->read_integer("animation-seat", 32);
-    control->aiming_speed = (short)bitstream->read_integer("animation-speed", 32);
-    control->set_identifier = (short)bitstream->read_integer("weapon-set-id", 32);
-    simulation_encoding_read_bits(bitstream, control->weapon_set_indices, 16);
-    control->grenade_index = (short)bitstream->read_integer("grenade-index", 32);
-    control->zoom_level = (short)bitstream->read_integer("zoom-level", 32);
-    control->control_flags = bitstream->read_integer("control-flags", 32);
-    control->primary_trigger = bitstream->read_quantized_real("primary-trigger", 0.0f, 1.0f, 20, true);
-    control->secondary_trigger = bitstream->read_quantized_real("secondary-trigger", 0.0f, 1.0f, 20, true);
-    control->throttle.i = bitstream->read_quantized_real("throttle-i", -1.0f, 1.0f, 20, true);
-    control->throttle.j = bitstream->read_quantized_real("throttle-j", -1.0f, 1.0f, 20, true);
-    control->throttle.k = bitstream->read_quantized_real("throttle-k", -1.0f, 1.0f, 20, true);
-    simulation_encoding_read_unit_vector(bitstream, &control->facing_vector);
-    simulation_encoding_read_unit_vector(bitstream, &control->aiming_vector);
-    simulation_encoding_read_unit_vector(bitstream, &control->looking_vector);
-    ::simulation_read_quantized_position(bitstream, &control->gaze_position, 16, 0);
-    bitstream->read_raw_data("aim-assist-data", control->aim_assist_data_bytes, 288);
+    unit_control->animation_seat = bitstream->read_integer("animation-seat", 32);
+    unit_control->aiming_speed = (short)bitstream->read_integer("animation-speed", 32);
+    unit_control->set_identifier = (short)bitstream->read_integer("weapon-set-id", 32);
+    simulation_encoding_read_bits(bitstream, unit_control->weapon_set_indices, 16);
+    unit_control->grenade_index = (short)bitstream->read_integer("grenade-index", 32);
+    unit_control->zoom_level = (short)bitstream->read_integer("zoom-level", 32);
+    unit_control->control_flags = bitstream->read_integer("control-flags", 32);
+    unit_control->primary_trigger = bitstream->read_quantized_real("primary-trigger", 0.0f, 1.0f, 20, true);
+    unit_control->secondary_trigger = bitstream->read_quantized_real("secondary-trigger", 0.0f, 1.0f, 20, true);
+    unit_control->throttle.i = bitstream->read_quantized_real("throttle-i", -1.0f, 1.0f, 20, true);
+    unit_control->throttle.j = bitstream->read_quantized_real("throttle-j", -1.0f, 1.0f, 20, true);
+    unit_control->throttle.k = bitstream->read_quantized_real("throttle-k", -1.0f, 1.0f, 20, true);
+    simulation_encoding_read_unit_vector(bitstream, &unit_control->facing_vector);
+    simulation_encoding_read_unit_vector(bitstream, &unit_control->aiming_vector);
+    simulation_encoding_read_unit_vector(bitstream, &unit_control->looking_vector);
+    ::simulation_read_quantized_position(bitstream, &unit_control->gaze_position, 16, 0);
+    bitstream->read_raw_data("aim-assist-data", unit_control->aim_assist_data_bytes, 288);
     return !bitstream->error_occurred();
 }
 
-void simulation_encoding_get_world_bounds(real_rectangle3d *bounds)
+void simulation_encoding_get_world_bounds(real_rectangle3d *world_bounds)
 {
     unsigned long active_mask = g_active_structure_bsp_mask;
-    *bounds = k_null_rectangle3d_storage;
+    *world_bounds = k_null_rectangle3d_storage;
     for (long bsp_index = 0; bsp_index < 16; bsp_index++) {
         if (active_mask & (1 << bsp_index)) {
             structure_bsp *bsp = global_structure_bsp_get(bsp_index);
-            real_rectangle3d_enclose_rectangle(bounds, &bsp->world_bounds);
+            real_rectangle3d_enclose_rectangle(world_bounds, &bsp->world_bounds);
         }
     }
 }
 
-bool simulation_encoding_point_within_world(const real_point3d *point)
+bool simulation_encoding_point_within_world(const real_point3d *position)
 {
     unsigned long active_mask = global_structure_bsp_active_mask_get();
     bool result = false;
     for (long bsp_index = 0; bsp_index < 16; bsp_index++) {
-        if ((active_mask & (1 << bsp_index)) && bsp3d_test_point(::global_bsp3d_get(bsp_index), 0, point) != NONE) {
+        if ((active_mask & (1 << bsp_index)) && bsp3d_test_point(::global_bsp3d_get(bsp_index), 0, position) != NONE) {
             result = true;
             break;
         }
@@ -678,29 +678,29 @@ bool simulation_encoding_point_within_world(const real_point3d *point)
     return result;
 }
 
-extern "C" bool determinism_debug_manager_decode_game_state_checksum(c_bitstream *stream, long *values)
+extern "C" bool determinism_debug_manager_decode_game_state_checksum(c_bitstream *bitstream, long *determinism_verification)
 {
-    unsigned long flags = stream->read_integer("checksum-zero-mask", 32);
-    values[0] = flags;
+    unsigned long flags = bitstream->read_integer("checksum-zero-mask", 32);
+    determinism_verification[0] = flags;
     if (!(flags & 1))
-        values[1] = stream->read_integer("checksum", 32);
+        determinism_verification[1] = bitstream->read_integer("checksum", 32);
     else
-        values[1] = 0;
+        determinism_verification[1] = 0;
     flags >>= 1;
     if (!(flags & 1))
-        values[2] = stream->read_integer("checksum", 32);
+        determinism_verification[2] = bitstream->read_integer("checksum", 32);
     else
-        values[2] = 0;
+        determinism_verification[2] = 0;
     flags >>= 1;
     for (long index = 3; index <= 32; ++index)
     {
         if (!(flags & 1))
-            values[index] = stream->read_integer("checksum", 32);
+            determinism_verification[index] = bitstream->read_integer("checksum", 32);
         else
-            values[index] = 0;
+            determinism_verification[index] = 0;
         flags >>= 1;
     }
-    return !stream->error_occurred();
+    return !bitstream->error_occurred();
 }
 
 // @address 0x3c4d38 ?simulation_update_compare@@YA_NPBUsimulation_update@@PAU1@@Z
@@ -870,7 +870,7 @@ bool simulation_update_decode(c_bitstream *packet, simulation_update *update)
 }
 
 // @address 0xb5c38 ?decode@c_simulation_queue@@QAA_NPAVc_bitstream@@@Z
-bool c_simulation_queue::decode(c_bitstream *stream)
+bool c_simulation_queue::decode(c_bitstream *bitstream)
 {
     bool success = true;
     m_allocated_count = 0;
@@ -880,14 +880,14 @@ bool c_simulation_queue::decode(c_bitstream *stream)
     head = 0;
     tail = 0;
     initialized = true;
-    long queued_count = stream->read_integer("queued-count", 12);
-    long queued_size = stream->read_integer("queued-size", 17);
+    long queued_count = bitstream->read_integer("queued-count", 12);
+    long queued_size = bitstream->read_integer("queued-size", 17);
     if (queued_count >= 0 && queued_count <= 4096 && queued_size >= 0 && queued_size <= 0x20000)
     {
         for (long index = 0; index < queued_count; index++)
         {
-            long type = stream->read_integer("element-type", 4);
-            long size = stream->read_integer("element-size", 10);
+            long type = bitstream->read_integer("element-type", 4);
+            long size = bitstream->read_integer("element-size", 10);
             s_simulation_queue_element *element = 0;
             if (type >= 0 && type <= 11 && type != 0)
             {
@@ -897,7 +897,7 @@ bool c_simulation_queue::decode(c_bitstream *stream)
                     if (element)
                     {
                         element->type = type;
-                        stream->read_raw_data("element-data", element->data, element->data_size * 8);
+                        bitstream->read_raw_data("element-data", element->data, element->data_size * 8);
                         enqueue(element);
                     }
                     else

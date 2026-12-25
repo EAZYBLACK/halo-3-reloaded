@@ -4,7 +4,7 @@
 // Functions defined in tu/blamlibxbox/physics_constants.cpp.
 
 float global_slip_surface_maximum_k_get(void);
-void __tls_set_g_physics_constants_allocator(void *allocator);
+void __tls_set_g_physics_constants_allocator(void *new_address);
 void physics_constants_reset(void);
 void physics_constants_dispose(void);
 

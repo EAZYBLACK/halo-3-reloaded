@@ -195,9 +195,9 @@ void record_runtime()
                 int loss = (int)(ch->packet_loss_statistics.average_values_in_window() * 1000.0f + 0.5f);
                 if (loss > r.loss_permille) r.loss_permille = loss;
             }
-            r.saturated += ch->stream_saturated ? 1 : 0;
-            if (ch->backoff_level > r.backoff) r.backoff = ch->backoff_level;
-            r.throttles += ch->throttle_count;
+            r.saturated += ch->stream.period_bandwidth_restricted ? 1 : 0;
+            if (ch->stream.maximum_bandwidth_find_duplicate_count > r.backoff) r.backoff = ch->stream.maximum_bandwidth_find_duplicate_count;
+            r.throttles += ch->stream.consecutive_congested_bandwidth_throttles;
         }
     }
     if (r.peers) {
@@ -326,8 +326,8 @@ void sample_peers(const c_simulation_world *world)
         float loss = channel->packet_loss_statistics.window_size() ? channel->packet_loss_statistics.average_values_in_window() * 100.0f : 0.0f;
         if (!peer->counted) {
             peer->counted = true;
-            peer->in_bytes = channel->packet_round_trip_statistics.total_values();
-            peer->in_packets = channel->packet_round_trip_statistics.total_events();
+            peer->in_bytes = channel->received_bytes_statistics.total_values();
+            peer->in_packets = channel->received_bytes_statistics.total_events();
             peer->out_bytes = channel->acknowledged_bytes_statistics.total_values();
         }
         peer->ping_last = ping;
@@ -345,9 +345,9 @@ void sample_peers(const c_simulation_world *world)
         peer->ping_total += ping;
         peer->loss_total += loss;
         peer->ping_samples++;
-        peer->saturated = peer->saturated || channel->stream_saturated;
-        peer->backoff = channel->backoff_level;
-        peer->throttles = channel->throttle_count;
+        peer->saturated = peer->saturated || channel->stream.period_bandwidth_restricted;
+        peer->backoff = channel->stream.maximum_bandwidth_find_duplicate_count;
+        peer->throttles = channel->stream.consecutive_congested_bandwidth_throttles;
     }
 }
 
@@ -455,8 +455,8 @@ void report(unsigned long now)
         c_network_observer::s_channel_observer *channel =
             g_network_observer ? g_network_observer->get_observer((e_network_observer_owner)0, peer.observer_index) : 0;
         if (channel && channel->is_established() && peer.counted && elapsed_msec > 0) {
-            unsigned __int64 in_bytes = channel->packet_round_trip_statistics.total_values();
-            unsigned __int64 packets = channel->packet_round_trip_statistics.total_events();
+            unsigned __int64 in_bytes = channel->received_bytes_statistics.total_values();
+            unsigned __int64 packets = channel->received_bytes_statistics.total_events();
             unsigned __int64 out_bytes = channel->acknowledged_bytes_statistics.total_values();
             if (in_bytes >= peer.in_bytes && out_bytes >= peer.out_bytes && packets >= peer.in_packets) {
                 in_kbps = (long)((in_bytes - peer.in_bytes) * 8 / (unsigned __int64)elapsed_msec);

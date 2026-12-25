@@ -232,52 +232,52 @@ static __forceinline s_projectile_object_datum *projectile_object_get_datum(long
     return (s_projectile_object_datum *)((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)].datum;
 }
 // @address 0x35a1f0 ?projectile_count_attached_to_object_for_supercombine_recursive@@YAJJJPAJ@Z
-long projectile_count_attached_to_object_for_supercombine_recursive(long object_index, long definition_index, long *first_object_index)
+long projectile_count_attached_to_object_for_supercombine_recursive(long object_index, long projectile_definition_index, long *first_attached_projectile_index_out)
 {
     int count = 0;
     int child_index = projectile_object_get_datum(object_index)->first_child_object_index;
 
     while (child_index != -1) {
         s_projectile_object_datum *child = projectile_object_get_datum(child_index);
-        if (child->definition_index == definition_index && child->damage_owner.damage_owner_player_index != -1) {
+        if (child->definition_index == projectile_definition_index && child->damage_owner.damage_owner_player_index != -1) {
             bool hidden = (child->flags >> 6) & 1;
             if (!hidden) {
                 count++;
-                if (first_object_index && *first_object_index == -1)
-                    *first_object_index = child_index;
+                if (first_attached_projectile_index_out && *first_attached_projectile_index_out == -1)
+                    *first_attached_projectile_index_out = child_index;
             }
         }
         if (child->first_child_object_index != -1 && !((1 << child->object_type) & _object_mask_biped))
-            count += projectile_count_attached_to_object_for_supercombine_recursive(child_index, definition_index, first_object_index);
+            count += projectile_count_attached_to_object_for_supercombine_recursive(child_index, projectile_definition_index, first_attached_projectile_index_out);
         child_index = child->next_object_index;
     }
     return count;
 }
 
 // @address 0x10b9e0 projectile_count_attached_to_object_for_supercombine
-extern "C" long projectile_count_attached_to_object_for_supercombine(long index, long definition, long *projectile, long *object)
+extern "C" long projectile_count_attached_to_object_for_supercombine(long object_index, long projectile_definition_index, long *first_attached_projectile_index_out, long *detonatable_object_index)
 {
     long result = 0;
-    s_projectile_object_datum *datum = projectile_object_get_datum(index);
+    s_projectile_object_datum *datum = projectile_object_get_datum(object_index);
     long projectile_index = -1;
     while (datum->parent != -1 && !((1 << datum->object_type) & 1)) {
-        index = datum->parent;
-        datum = projectile_object_get_datum(index);
+        object_index = datum->parent;
+        datum = projectile_object_get_datum(object_index);
     }
-    result = projectile_count_attached_to_object_for_supercombine_recursive(index, definition, &projectile_index);
-    if (projectile) *projectile = projectile_index;
-    if (object) *object = index;
+    result = projectile_count_attached_to_object_for_supercombine_recursive(object_index, projectile_definition_index, &projectile_index);
+    if (first_attached_projectile_index_out) *first_attached_projectile_index_out = projectile_index;
+    if (detonatable_object_index) *detonatable_object_index = object_index;
     return result;
 }
 
 // @address 0x35a2d8 ?projectile_handle_parent_destroyed@@YA_NJ@Z
-bool projectile_handle_parent_destroyed(long object_index)
+bool projectile_handle_parent_destroyed(long projectile_index)
 {
-    s_projectile_object_datum *object = projectile_object_get_datum(object_index);
+    s_projectile_object_datum *object = projectile_object_get_datum(projectile_index);
     object->arming_time = 1.0f;
     object->detonation_timer = 1.0f;
     object->flags.set(_projectile_attached_bit, false);
-    object_detach(object_index);
+    object_detach(projectile_index);
     return true;
 }
 
@@ -294,11 +294,11 @@ static __forceinline s_global_material_definition *projectile_global_get_materia
 }
 // @address 0x35a338 ?projectile_definition_find_material_response@@YAPBUs_projectile_material_response_definition@@PAUprojectile_definition@@Vc_global_material_type@@@Z
 struct s_projectile_material_response_definition const *projectile_definition_find_material_response(
-    struct projectile_definition *definition, class c_global_material_type material_type)
+    struct projectile_definition *definition, class c_global_material_type root_global_material_type)
 {
     const s_projectile_material_response_definition *result=0;
     long count=definition->responses.count;
-    c_global_material_type current=material_type;
+    c_global_material_type current=root_global_material_type;
     while(!result && projectile_global_get_material(current)) {
         s_global_material_definition *global_material=projectile_global_get_material(current);
         for(long i=0;i<count;i++) {
@@ -314,33 +314,33 @@ struct s_projectile_material_response_definition const *projectile_definition_fi
 
 
 // @address 0x354ae0 projectile_targeting_data_get_ideal_point
-extern "C" void projectile_targeting_data_get_ideal_point(const s_projectile_targeting_data *target, real_point3d *position)
+extern "C" void projectile_targeting_data_get_ideal_point(const s_projectile_targeting_data *targeting_data, real_point3d *ideal_point)
 {
-    long object_index = target->object_index;
+    long object_index = targeting_data->object_index;
     s_projectile_object_datum *object = projectile_object_get_datum(object_index);
-    unit_get_body_position(object_index, position);
-    if (target->model_target_index != -1) {
+    unit_get_body_position(object_index, ideal_point);
+    if (targeting_data->model_target_index != -1) {
         long model_index =
             ((const _object_definition *)tag_get(0, object->definition_index))
                 ->model.index;
         if (model_index != -1) {
             const s_model_definition *model = (const s_model_definition *)tag_get(0, model_index);
-            if (model->targets.count > target->model_target_index) {
+            if (model->targets.count > targeting_data->model_target_index) {
                 object_marker markers[2];
                 short marker_count = internal_object_get_markers_by_string_id(
                     object_index,
-                    ((const s_model_target *)model->targets.address)[target->model_target_index].marker_name,
+                    ((const s_model_target *)model->targets.address)[targeting_data->model_target_index].marker_name,
                     markers,
                     2,
                     false);
                 if (marker_count > 1) {
-                    position->x = (markers[0].matrix.position.x + markers[1].matrix.position.x) * 0.5f;
-                    position->y = (markers[0].matrix.position.y + markers[1].matrix.position.y) * 0.5f;
-                    position->z = (markers[0].matrix.position.z + markers[1].matrix.position.z) * 0.5f;
+                    ideal_point->x = (markers[0].matrix.position.x + markers[1].matrix.position.x) * 0.5f;
+                    ideal_point->y = (markers[0].matrix.position.y + markers[1].matrix.position.y) * 0.5f;
+                    ideal_point->z = (markers[0].matrix.position.z + markers[1].matrix.position.z) * 0.5f;
                     return;
                 }
                 if (marker_count > 0) {
-                    *position = markers[0].matrix.position;
+                    *ideal_point = markers[0].matrix.position;
                 }
             }
         }
@@ -348,48 +348,48 @@ extern "C" void projectile_targeting_data_get_ideal_point(const s_projectile_tar
 }
 
 // @address 0x356988 projectile_estimate_time_to_target
-extern "C" float projectile_estimate_time_to_target(long tag_index, float value)
+extern "C" float projectile_estimate_time_to_target(long projectile_definition_index, float target_distance)
 {
-    float scale = projectile_definition_get_velocity_multiplier(tag_index) *
-        ((const projectile_definition *)tag_get(0, tag_index))->initial_velocity;
+    float scale = projectile_definition_get_velocity_multiplier(projectile_definition_index) *
+        ((const projectile_definition *)tag_get(0, projectile_definition_index))->initial_velocity;
     float result = 0.0f;
     if (scale > 0.0f)
-        result = value / scale;
+        result = target_distance / scale;
     return result;
 }
 
 // @address 0x356cc0 projectile_handle_deleted_object
-void projectile_handle_deleted_object(long projectile_index, long object_index)
+void projectile_handle_deleted_object(long projectile_index, long deleted_object_index)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
-    if (projectile->object_index == object_index)
+    if (projectile->object_index == deleted_object_index)
     {
         projectile->object_index = -1;
         projectile->model_target_index = -1;
     }
-    if (projectile->weapon_index == object_index)
+    if (projectile->weapon_index == deleted_object_index)
         projectile->weapon_index = -1;
 }
 
 // @address 0xd09a0 ?projectile_aim_linear@@YA_NMPBTreal_point3d@@0PATreal_vector3d@@PAM22@Z
-bool projectile_aim_linear(float speed, const real_point3d *origin, const real_point3d *target, real_vector3d *result_aim_vector,
-    float *result_speed, float *result_time, float *result_distance)
+bool projectile_aim_linear(float base_velocity, const real_point3d *origin, const real_point3d *target_point, real_vector3d *result_aim_vector,
+    float *result_velocity, float *result_time, float *result_distance)
 {
     real_vector3d aim_vector;
-    vector_from_points3d(origin, target, &aim_vector);
+    vector_from_points3d(origin, target_point, &aim_vector);
     float distance = normalize3d(&aim_vector);
     if (distance == 0.0f)
         aim_vector = k_real_math_identity_matrix_storage.up;
     float time;
-    if (speed > 0.0001f)
-        time = distance / speed;
+    if (base_velocity > 0.0001f)
+        time = distance / base_velocity;
     else
         time = 0.0f;
     *result_aim_vector = aim_vector;
     if (result_distance)
         *result_distance = distance;
-    if (result_speed)
-        *result_speed = speed;
+    if (result_velocity)
+        *result_velocity = base_velocity;
     if (result_time)
         *result_time = time;
     return true;
@@ -404,9 +404,9 @@ static __forceinline bool projectile_flag_test(unsigned long flags, long bit)
 }
 
 // @address 0x103b28 ?projectile_compute_function_value@@YA_NJJJPAMPA_N1@Z
-bool projectile_compute_function_value(long object_index, long function, long unused, float *result, bool *active, bool *unused_out)
+bool projectile_compute_function_value(long projectile_index, long function, long function_owner_definition_index, float *result, bool *active, bool *deterministic)
 {
-    s_projectile_object_datum *projectile = projectile_object_get_datum(object_index);
+    s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
         (const projectile_definition *)tag_get(0, projectile->definition_index);
     float value = 1.0f;
@@ -511,9 +511,9 @@ const real_vector3d *projectile_hit_normal_get(long projectile_index, real_vecto
 // 0x342640
 
 // @address 0x358510 ?projectile_adjust_for_angular_velocity_change@@YAXJ@Z
-void projectile_adjust_for_angular_velocity_change(long projectile_index)
+void projectile_adjust_for_angular_velocity_change(long object_index)
 {
-    s_projectile_object_datum * projectile = projectile_object_get_datum(projectile_index);
+    s_projectile_object_datum * projectile = projectile_object_get_datum(object_index);
     real_vector3d axis = projectile->angular_velocity;
     float angular_speed = normalize3d(&axis);
     if (angular_speed > 0.0001f) {
@@ -571,9 +571,9 @@ static __forceinline void projectile_supercombine_request(long index)
   }
 }
 // @address 0x358d70 ?projectile_check_for_supercombine@@YAXJ@Z
-void projectile_check_for_supercombine(long index)
+void projectile_check_for_supercombine(long projectile_index)
 {
-  s_projectile_object_datum *projectile = projectile_object_get_datum(index);
+  s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
   const projectile_definition *definition = (const projectile_definition *)tag_get(0, projectile->definition_index);
   if (projectile_supercombine_flags_test(definition->targeting_flags, 3) &&
       !projectile_supercombine_flags_test((unsigned long)projectile->flags, _projectile_super_combine_check_complete_bit)) {
@@ -586,15 +586,15 @@ void projectile_check_for_supercombine(long index)
         if (!(biped->unit.player_index != -1 && projectile_supercombine_game_is_campaign())) {
           if (projectile_supercombine_game_is_predicted()) {
             s_damage_owner owner;
-            projectile_supercombine_damage_owner_get(index, &owner);
+            projectile_supercombine_damage_owner_get(projectile_index, &owner);
             if (owner.damage_owner_player_index != -1) {
               void *player = datum_try_and_get(player_data, owner.damage_owner_player_index);
               if (player && player_mapping_globals->player_input_user_mapping[datum_index_to_absolute_index(owner.damage_owner_player_index)] != -1)
-                projectile_supercombine_request(index);
+                projectile_supercombine_request(projectile_index);
             }
           } else {
             projectile->flags.set(_projectile_super_combine_on_detonation_bit, true);
-            projectile_supercombine_set_action(index, 1);
+            projectile_supercombine_set_action(projectile_index, 1);
             }
       }
       }
@@ -609,60 +609,60 @@ static __forceinline void projectile_effect_damage_owner_get(long object_index, 
   *owner = projectile_object_get_datum(object_index)->damage_owner;
 }
 // @address 0x358458 ?projectile_effect_new@@YAXJJJJPAUs_effect_creation_data@@W4e_effect_deterministic@@@Z
-void projectile_effect_new(long projectile_index, long definition_index, long structure_bsp_index, long node_index,
-    s_effect_creation_data *data, e_effect_deterministic deterministic)
+void projectile_effect_new(long projectile_index, long definition_index, long collision_object_index, long collision_node_index,
+    s_effect_creation_data *creation_data, e_effect_deterministic deterministic)
 {
-  data->definition_index = definition_index;
-  projectile_effect_damage_owner_get(projectile_index, &data->damage_owner);
+  creation_data->definition_index = definition_index;
+  projectile_effect_damage_owner_get(projectile_index, &creation_data->damage_owner);
   bool is_deterministic = false;
   if (deterministic == _effect_deterministic)
     is_deterministic = true;
-  data->m_flags.set(_effect_creation_deterministic_bit, is_deterministic);
-  if (structure_bsp_index != -1) {
-    data->m_flags.set(_effect_creation_create_attached_bit, true);
-    data->object_index = structure_bsp_index;
-    data->node_index = (short)node_index;
+  creation_data->m_flags.set(_effect_creation_deterministic_bit, is_deterministic);
+  if (collision_object_index != -1) {
+    creation_data->m_flags.set(_effect_creation_create_attached_bit, true);
+    creation_data->object_index = collision_object_index;
+    creation_data->node_index = (short)collision_node_index;
   }
-  effect_new_from_creation_data(data);
+  effect_new_from_creation_data(creation_data);
 }
 // @address 0xd07e0 ?projectile_aim@@YA_NJPBTreal_point3d@@0PAM111_NPATreal_vector3d@@111PA_N@Z
-bool projectile_aim(long definition_index, const real_point3d *origin, const real_point3d *target, float *speed, float *minimum_speed,
-    float *maximum_time_scale, float *desired_speed, bool high_arc, real_vector3d *aim_vector, float *result_speed, float *result_time,
-    float *result_distance, bool *linear)
+bool projectile_aim(long projectile_definition_index, const real_point3d *origin, const real_point3d *target_point, float *override_velocity_max, float *target_velocity_min,
+    float *target_ballistic_fraction_min, float *forced_velocity, bool lob, real_vector3d *result_aim_vector, float *result_velocity, float *result_time,
+    float *result_distance, bool *result_linear)
 {
     const projectile_definition *definition =
-        (const projectile_definition *)tag_get(0, definition_index);
+        (const projectile_definition *)tag_get(0, projectile_definition_index);
     float calculated_speed;
     bool result;
-    if (!speed)
-        calculated_speed = projectile_definition_get_velocity_multiplier(definition_index) * definition->initial_velocity;
+    if (!override_velocity_max)
+        calculated_speed = projectile_definition_get_velocity_multiplier(projectile_definition_index) * definition->initial_velocity;
     else
-        calculated_speed = *speed;
+        calculated_speed = *override_velocity_max;
     if ((bool)((definition->targeting_flags >> 1) & 1)) {
         float gravity_scale = definition->air_gravity_scale;
         if (!(gravity_scale <= 0.0f)) {
-            result = projectile_aim_ballistic(calculated_speed, gravity_scale, origin, target, minimum_speed, maximum_time_scale, desired_speed,
-                high_arc, aim_vector, result_speed, result_time, result_distance, 0, 0);
-            if (linear)
-                *linear = false;
+            result = projectile_aim_ballistic(calculated_speed, gravity_scale, origin, target_point, target_velocity_min, target_ballistic_fraction_min, forced_velocity,
+                lob, result_aim_vector, result_velocity, result_time, result_distance, 0, 0);
+            if (result_linear)
+                *result_linear = false;
             return result;
         }
     }
-    result = projectile_aim_linear(calculated_speed, origin, target, aim_vector, result_speed, result_time, result_distance);
-    if (linear)
-        *linear = true;
+    result = projectile_aim_linear(calculated_speed, origin, target_point, result_aim_vector, result_velocity, result_time, result_distance);
+    if (result_linear)
+        *result_linear = true;
     return result;
 }
 
 
 // @address 0x370250 equipment_definition_handle_pickup
-extern "C" void equipment_definition_handle_pickup(long player_index, long definition_index)
+extern "C" void equipment_definition_handle_pickup(long player_index, long equipment_definition_index)
 {
     player_datum *player = datum_get<player_datum>(player_data, player_index);
     long unit_index = player->unit_index;
     if (unit_index != -1) {
         const s_equipment_definition *definition =
-            (const s_equipment_definition *)tag_get(0, (unsigned long)definition_index);
+            (const s_equipment_definition *)tag_get(0, (unsigned long)equipment_definition_index);
         if (definition->pickup_sound.index != -1) {
             s_projectile_sound_data data;
             unit_get_body_position(unit_index, &data.sound.position);
@@ -678,12 +678,12 @@ extern "C" void equipment_definition_handle_pickup(long player_index, long defin
 
 // @address 0x358678 ?projectile_collision_build_fat_test_points@@YAXPBTreal_point3d@@0MJPAT1@1@Z
 void projectile_collision_build_fat_test_points(
-    const real_point3d *point0, const real_point3d *point1, float radius, long point_count, real_point3d *points0, real_point3d *points1)
+    const real_point3d *relative_position, const real_point3d *new_position, float radius, long test_point_count, real_point3d *points0, real_point3d *points1)
 {
     real_vector3d up = { 0.0f, 0.0f, 1.0f };
     real_vector3d direction;
-    float x0 = point0->x;
-    vector_from_points3d(point0, point1, &direction);
+    float x0 = relative_position->x;
+    vector_from_points3d(relative_position, new_position, &direction);
     real_vector3d perpendicular0;
     if (normalize3d(cross_product3d(&up, &direction, &perpendicular0)) == 0.0f)
         perpendicular0 = global_identity4x3->left;
@@ -691,17 +691,17 @@ void projectile_collision_build_fat_test_points(
     normalize3d(cross_product3d(&perpendicular0, &direction, &perpendicular1));
     real_vector3d *rotation = &perpendicular0;
     points0[0].x = x0 + rotation->i * radius;
-    points0[0].y = point0->y + rotation->j * radius;
-    points0[0].z = point0->z + rotation->k * radius;
-    point_from_line3d(point1, &perpendicular0, radius, &points1[0]);
-    point_from_line3d(point0, &perpendicular0, -radius, &points0[1]);
-    point_from_line3d(point1, &perpendicular0, -radius, &points1[1]);
-    if (point_count == 4)
+    points0[0].y = relative_position->y + rotation->j * radius;
+    points0[0].z = relative_position->z + rotation->k * radius;
+    point_from_line3d(new_position, &perpendicular0, radius, &points1[0]);
+    point_from_line3d(relative_position, &perpendicular0, -radius, &points0[1]);
+    point_from_line3d(new_position, &perpendicular0, -radius, &points1[1]);
+    if (test_point_count == 4)
     {
-        point_from_line3d(point0, &perpendicular1, radius, &points0[2]);
-        point_from_line3d(point1, &perpendicular1, radius, &points1[2]);
-        point_from_line3d(point0, &perpendicular1, -radius, &points0[3]);
-        point_from_line3d(point1, &perpendicular1, -radius, &points1[3]);
+        point_from_line3d(relative_position, &perpendicular1, radius, &points0[2]);
+        point_from_line3d(new_position, &perpendicular1, radius, &points1[2]);
+        point_from_line3d(relative_position, &perpendicular1, -radius, &points0[3]);
+        point_from_line3d(new_position, &perpendicular1, -radius, &points1[3]);
     }
 }
 
@@ -752,7 +752,7 @@ static __forceinline real_vector3d *projectiles_grenade_scale_vector(const real_
     return result;
 }
 // @address 0x3569f0 ?projectile_accelerate@@YAXJPBTreal_vector3d@@0@Z
-void projectile_accelerate(long projectile_index, const real_vector3d *acceleration, const real_vector3d *normal)
+void projectile_accelerate(long projectile_index, const real_vector3d *acceleration, const real_vector3d *unit_left_vector)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
@@ -765,21 +765,21 @@ void projectile_accelerate(long projectile_index, const real_vector3d *accelerat
         float angular_speed = magnitude3d(acceleration) * random * k_projectiles_angular_velocity_scale;
         vector_times_scale_3d(&random_direction, angular_speed, &random_direction);
         add_vectors3d(&projectile->angular_velocity, &random_direction, &projectile->angular_velocity);
-        if (normal && definition->brute_grenade.count != 0) {
+        if (unit_left_vector && definition->brute_grenade.count != 0) {
             const s_projectile_brute_grenade_definition *brute = (const s_projectile_brute_grenade_definition *)definition->brute_grenade.address;
             real_matrix4x3 matrix;
             object_get_world_matrix(projectile_index, &matrix);
             real_vector3d normal_component;
-            vector_times_scale_3d(normal, dot_product3d(normal, &matrix.forward), &normal_component);
+            vector_times_scale_3d(unit_left_vector, dot_product3d(unit_left_vector, &matrix.forward), &normal_component);
             projectiles_accelerate_subtract_vectors3d(&matrix.forward, &normal_component, &matrix.forward);
-            cross_product3d(&matrix.forward, normal, &matrix.up);
+            cross_product3d(&matrix.forward, unit_left_vector, &matrix.up);
             if (matrix3x3_normalize((real_matrix3x3 *)&matrix.forward)) {
                 object_set_position_direct(
                     projectile_index, &matrix.position, &matrix.forward, &matrix.up, (const s_location *)&projectile->location, false);
                 float minimum = brute->minimum_initial_angular_velocity;
                 float maximum = brute->maximum_initial_angular_velocity;
                 float _unused_scale = 0.0f;
-                vector_times_scale_3d(normal, (projectiles_random_real()) * (maximum - minimum) + minimum, &projectile->angular_velocity);
+                vector_times_scale_3d(unit_left_vector, (projectiles_random_real()) * (maximum - minimum) + minimum, &projectile->angular_velocity);
             }
         }
         projectile_adjust_for_angular_velocity_change(projectile_index);
@@ -825,7 +825,7 @@ static __forceinline real_vector3d *matrix4x3_transpose_transform_normal(
 }
 // @address 0x35a3e0 ?projectile_attach@@YAXJJFPBTreal_point3d@@PBUs_location@@_N@Z
 void projectile_attach(long projectile_index, long parent_index, short parent_node_index, const real_point3d *position, const s_location *location,
-    bool p5)
+    bool attach_for_distributed_networking)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
@@ -974,8 +974,8 @@ static __forceinline real_point3d *projectiles_project_point_onto_plane3d(const 
 }
 
 // @address 0x35ad78 ?projectile_orient_brute_grenade@@YAXJPBTreal_point3d@@PBUreal_plane3d@@JJJK@Z
-void projectile_orient_brute_grenade(long projectile_index, const real_point3d *point, const real_plane3d *plane,
-    long structure_bsp_index, long surface_index, long object_index, unsigned long flags)
+void projectile_orient_brute_grenade(long projectile_index, const real_point3d *origin, const real_plane3d *plane,
+    long structure_bsp_index, long instanced_geometry_instance_index, long object_index, unsigned long bsp_reference)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     if (!projectile_flag_test((unsigned long)projectile->flags, _projectile_oriented_bit) && projectile->parent == -1) {
@@ -988,7 +988,7 @@ void projectile_orient_brute_grenade(long projectile_index, const real_point3d *
             real_vector3d direction = *velocity;
             normalize3d(&direction);
             real_point3d ground_point;
-            projectiles_project_point_onto_plane3d(point, plane, &ground_point);
+            projectiles_project_point_onto_plane3d(origin, plane, &ground_point);
             point_from_line3d(&ground_point, &plane->normal, 0.00024414062f, &ground_point);
             real_vector3d ground_normal;
             if (collision_structure_ground_plane_calculate(&ground_point, &direction, brute->attach_sample_radius, &ground_normal))
@@ -1011,13 +1011,13 @@ static __forceinline float projectiles_ballistic_get_minimum_time()
 }
 
 // @address 0x356620 ?projectile_aim_ballistic@@YA_NMMPBTreal_point3d@@0PAM11_NPATreal_vector3d@@11111@Z
-bool projectile_aim_ballistic(float speed, float gravity_scale, const real_point3d *origin, const real_point3d *target,
-    float *result_minimum_speed, float *maximum_time_scale, float *desired_speed, bool high_arc, real_vector3d *result_aim_vector,
-    float *result_speed, float *result_time, float *result_distance, float *result_vertical_speed, float *result_horizontal_speed)
+bool projectile_aim_ballistic(float base_velocity, float gravity_scale, const real_point3d *origin, const real_point3d *target_point,
+    float *result_velocity_min, float *target_ballistic_fraction_min, float *forced_velocity, bool lob, real_vector3d *result_aim_vector,
+    float *result_velocity, float *result_time, float *result_distance, float *result_vertical_velocity, float *result_horizontal_velocity)
 {
     bool result = true;
     real_vector3d displacement;
-    vector_from_points3d(origin, target, &displacement);
+    vector_from_points3d(origin, target_point, &displacement);
     float vertical_displacement = displacement.k;
     float horizontal_distance_squared = magnitude_squared2d_from_3d(&displacement);
     float horizontal_distance = square_root(horizontal_distance_squared);
@@ -1034,25 +1034,25 @@ bool projectile_aim_ballistic(float speed, float gravity_scale, const real_point
         float t_squared_maximum = -b_minimum / (2.0f * a);
         float t_maximum = square_root(t_squared_maximum);
         float v_minimum = v_squared_minimum < 0.0f ? 0.0f : square_root(v_squared_minimum);
-        if (result_minimum_speed)
-            *result_minimum_speed = v_minimum;
+        if (result_velocity_min)
+            *result_velocity_min = v_minimum;
 
         float v_desired;
-        if (desired_speed)
+        if (forced_velocity)
         {
-            v_desired = *desired_speed;
+            v_desired = *forced_velocity;
         }
         else
         {
-            v_desired = speed;
-            if (maximum_time_scale && *maximum_time_scale > 0.0f)
+            v_desired = base_velocity;
+            if (target_ballistic_fraction_min && *target_ballistic_fraction_min > 0.0f)
             {
-                float t_desired = projectiles_pin(*maximum_time_scale * t_maximum, projectiles_ballistic_get_minimum_time(), t_maximum);
+                float t_desired = projectiles_pin(*target_ballistic_fraction_min * t_maximum, projectiles_ballistic_get_minimum_time(), t_maximum);
                 float t_desired_squared = t_desired * t_desired;
                 float b_desired = -(a * t_desired_squared + c / t_desired_squared);
                 float v_desired_sq = (gravity * vertical_displacement) - b_desired;
                 float v = square_root(v_desired_sq);
-                if (speed > v)
+                if (base_velocity > v)
                     v_desired = v;
             }
         }
@@ -1064,7 +1064,7 @@ bool projectile_aim_ballistic(float speed, float gravity_scale, const real_point
             float discriminant = b * b - four_ac;
             if (b < 0.0f && discriminant >= 0.0f)
             {
-                float t_squared = (square_root(discriminant) * (float)(high_arc ? 1 : -1) - b) / (2.0f * a);
+                float t_squared = (square_root(discriminant) * (float)(lob ? 1 : -1) - b) / (2.0f * a);
                 if (t_squared > 0.0f)
                 {
                     solved = true;
@@ -1096,52 +1096,52 @@ bool projectile_aim_ballistic(float speed, float gravity_scale, const real_point
         *result_aim_vector = aim_vector;
         if (result_distance)
             *result_distance = distance;
-        if (result_speed)
-            *result_speed = v_desired;
-        if (result_vertical_speed)
-            *result_vertical_speed = vertical_speed;
-        if (result_horizontal_speed)
-            *result_horizontal_speed = horizontal_speed;
+        if (result_velocity)
+            *result_velocity = v_desired;
+        if (result_vertical_velocity)
+            *result_vertical_velocity = vertical_speed;
+        if (result_horizontal_velocity)
+            *result_horizontal_velocity = horizontal_speed;
         if (result_time)
             *result_time = time;
     }
     else
     {
-        result = projectile_aim_linear(speed, origin, target, result_aim_vector, result_speed, result_time, result_distance);
+        result = projectile_aim_linear(base_velocity, origin, target_point, result_aim_vector, result_velocity, result_time, result_distance);
     }
     return result;
 }
 
 // @address 0x359ad8 projectile_detonation_effect
-extern "C" void projectile_detonation_effect(long tag_index, const real_point3d *origin, const real_vector3d *forward,
-    const real_vector3d *up, const s_damage_owner *damage_owner, unsigned char flags, bool first_effect, bool second_effect,
-    const s_location *location, const s_effect_vector *override_vector)
+extern "C" void projectile_detonation_effect(long projectile_definition_index, const real_point3d *projectile_origin, const real_vector3d *projectile_forward,
+    const real_vector3d *non_airborne_normal, const s_damage_owner *damage_owner, unsigned char damage_reporting_info, bool super_detonation, bool airborne,
+    const s_location *location, const s_effect_vector *override_forward_vector)
 {
-  projectile_definition *definition = (projectile_definition *)tag_get(0, tag_index);
+  projectile_definition *definition = (projectile_definition *)tag_get(0, projectile_definition_index);
   s_effect_vector vectors[5];
-  vectors[0].position = vectors[1].position = vectors[2].position = vectors[3].position = vectors[4].position = *origin;
-  vectors[0].forward = *forward;
+  vectors[0].position = vectors[1].position = vectors[2].position = vectors[3].position = vectors[4].position = *projectile_origin;
+  vectors[0].forward = *projectile_forward;
   vectors[1].forward = *global_down3d;
   vectors[2].forward = *global_up3d;
-  vectors[3].forward.i = -forward->i;
-  vectors[3].forward.j = -forward->j;
-  vectors[3].forward.k = -forward->k;
-  vectors[4].forward = *(up ? up : global_up3d);
+  vectors[3].forward.i = -projectile_forward->i;
+  vectors[3].forward.j = -projectile_forward->j;
+  vectors[3].forward.k = -projectile_forward->k;
+  vectors[4].forward = *(non_airborne_normal ? non_airborne_normal : global_up3d);
   vectors[0].name = _string_id_forward;
   vectors[1].name = _string_id_gravity;
   vectors[2].name = _string_id_up;
   vectors[3].name = _string_id_backward;
   vectors[4].name = _string_id_normal;
-  if (override_vector != 0)
-    vectors[0] = *override_vector;
+  if (override_forward_vector != 0)
+    vectors[0] = *override_forward_vector;
   long effect_tag_index;
-  if (first_effect)
+  if (super_detonation)
     effect_tag_index = definition->super_detonation.index;
-  else if (second_effect)
+  else if (airborne)
     effect_tag_index = definition->detonation_effect_airborne.index;
   else
     effect_tag_index = definition->detonation_effect_ground.index;
-  effect_new_unattached_from_markers_lite(effect_tag_index, damage_owner, flags, 5, vectors, 0, location, _effect_deterministic);
+  effect_new_unattached_from_markers_lite(effect_tag_index, damage_owner, damage_reporting_info, 5, vectors, 0, location, _effect_deterministic);
 }
 
 
@@ -1154,20 +1154,20 @@ static __forceinline bool projectile_game_is_playback()
 }
 
 // @address 0x35a710 ?projectile_get_effects_by_projectile@@YAXJPBTreal_point3d@@PBUprojectile_definition@@W4e_effect_type@@Vc_global_material_type@@_NPAJ@Z
-void projectile_get_effects_by_projectile(long object_index, const real_point3d *point, const projectile_definition *definition,
-    e_effect_type effect_type, c_global_material_type material_type, bool underwater, long *effect_indices)
+void projectile_get_effects_by_projectile(long projectile_index, const real_point3d *origin, const projectile_definition *definition,
+    e_effect_type effect_type, c_global_material_type material_type, bool calculate_underwater_material_proxy, long *out_result)
 {
     long material_effects_index = definition->object.material_effects.index;
     for (long index = 0; index < 7; index++)
-        effect_indices[index] = -1;
+        out_result[index] = -1;
     if (material_effects_index != -1)
     {
         bool skip_proximity_check = false;
-        s_projectile_object_datum *object = projectile_object_get_datum(object_index);
+        s_projectile_object_datum *object = projectile_object_get_datum(projectile_index);
         if (game_globals->options.game_mode == 2 && !projectile_game_is_playback() && object->gamestate_index != -1)
             skip_proximity_check = true;
-        material_effect_find_effects(skip_proximity_check, point, material_effects_index, k_global_material_type_invalid, material_type,
-            underwater, effect_type, _sweetener_size_small, effect_indices);
+        material_effect_find_effects(skip_proximity_check, origin, material_effects_index, k_global_material_type_invalid, material_type,
+            calculate_underwater_material_proxy, effect_type, _sweetener_size_small, out_result);
     }
 }
 
@@ -1194,7 +1194,7 @@ static __forceinline void projectiles_sound_rotation_from_forward(real_quaternio
     quaternion_from_unit_vectors(rotation, global_forward3d, &forward);
 }
 // @address 0x3562d0 ?projectile_create_water_effects@@YA_NJPBTreal_point3d@@@Z
-bool projectile_create_water_effects(long projectile_index, const real_point3d *point)
+bool projectile_create_water_effects(long projectile_index, const real_point3d *new_position)
 {
     bool result = false;
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
@@ -1202,7 +1202,7 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
     bool crossed_water;
     {
         real_vector3d vector;
-        vector_from_points3d(&projectile->relative_position, point, &vector);
+        vector_from_points3d(&projectile->relative_position, new_position, &vector);
         crossed_water = water_physics_test_vector(&projectile->relative_position, &vector, &water_result);
     }
     if (crossed_water) {
@@ -1294,37 +1294,37 @@ static __forceinline void projectiles_impact_sound_rotation(real_quaternion *rot
 }
 
 // @address 0x359f18 projectile_impact_detonation_effect
-extern "C" void projectile_impact_detonation_effect(long definition_index, float scale, float error, const real_vector3d *direction,
-    const real_point3d *position, const real_vector3d *normal, c_global_material_type material, bool object_impact, long object_index,
-    long node_index, bool effect, bool extra)
+extern "C" void projectile_impact_detonation_effect(long projectile_definition_index, float material_effect_scale, float material_effect_error, const real_vector3d *impact_direction_normal,
+    const real_point3d *collision_point, const real_vector3d *collision_plane_normal, c_global_material_type material_type, bool collision_type_is_object, long collision_object_index,
+    long collision_node_index, bool detonation_timer_started, bool generated_from_impact)
 {
     s_effect_creation_data creation_data;
     creation_data.m_flags.clear();
     const projectile_definition *definition =
-        (const projectile_definition *)tag_get(0, definition_index);
+        (const projectile_definition *)tag_get(0, projectile_definition_index);
     s_location location;
-    scenario_location_from_point(&location, position);
+    scenario_location_from_point(&location, collision_point);
     s_effect_vector effect_vectors[7];
-    build_common_effect_vectors(position, direction, normal, effect_vectors);
+    build_common_effect_vectors(collision_point, impact_direction_normal, collision_plane_normal, effect_vectors);
     effect_creation_data_initialize(&creation_data);
     creation_data.m_flags.clear();
-    if (object_impact) {
-        creation_data.object_index = object_index;
+    if (collision_type_is_object) {
+        creation_data.object_index = collision_object_index;
         creation_data.m_flags.set(_effect_creation_create_attached_bit, true);
-        creation_data.node_index = node_index;
+        creation_data.node_index = collision_node_index;
     }
-    creation_data.scale_a = scale;
-    creation_data.scale_b = error;
+    creation_data.scale_a = material_effect_scale;
+    creation_data.scale_b = material_effect_error;
     creation_data.effect_vector_count = 7;
     creation_data.effect_vectors = effect_vectors;
     long effect_indices[7];
     memset(effect_indices, NONE, sizeof(effect_indices));
     long material_effects_index = definition->object.material_effects.index;
     if (material_effects_index != -1) {
-        material_effect_find_effects(false, position, material_effects_index, k_global_material_type_invalid, material, true,
-            extra ? _effect_type_impact : _effect_type_attach, _sweetener_size_small, effect_indices);
+        material_effect_find_effects(false, collision_point, material_effects_index, k_global_material_type_invalid, material_type, true,
+            generated_from_impact ? _effect_type_impact : _effect_type_attach, _sweetener_size_small, effect_indices);
     }
-    if (effect) {
+    if (detonation_timer_started) {
         long effect_definition_index = definition->detonation_started.index;
         if (effect_definition_index != -1) {
             creation_data.m_flags.set(_effect_creation_deterministic_bit, true);
@@ -1342,7 +1342,7 @@ extern "C" void projectile_impact_detonation_effect(long definition_index, float
     }
     creation_data.m_flags.set(_effect_creation_deterministic_bit, true);
     long effect_definition_index = NONE;
-    if (object_impact)
+    if (collision_type_is_object)
         effect_definition_index = definition->object_impact_effect.index;
     if (effect_definition_index == NONE)
         effect_definition_index = definition->impact_effect.index;
@@ -1353,8 +1353,8 @@ extern "C" void projectile_impact_detonation_effect(long definition_index, float
         long sound_definition_index = effect_indices[sound_index];
         if (sound_definition_index != -1) {
             s_projectile_sound_data sound_data;
-            sound_data.sound.position = *position;
-            projectiles_impact_sound_rotation(&sound_data.sound.orientation, direction);
+            sound_data.sound.position = *collision_point;
+            projectiles_impact_sound_rotation(&sound_data.sound.orientation, impact_direction_normal);
             sound_data.location = location;
             sound_data.sound.translational_velocity = *global_zero_vector3d;
             unattached_impulse_sound_new(sound_definition_index, &sound_data.sound, 1.0f);
@@ -1370,7 +1370,7 @@ static __forceinline real_vector3d *projectiles_target_scale(real_vector3d *vect
     return vector;
 }
 // @address 0x354c08 ?projectile_get_target_point@@YAXJPATreal_point3d@@@Z
-void projectile_get_target_point(long projectile_index, real_point3d *point)
+void projectile_get_target_point(long projectile_index, real_point3d *target_point)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
@@ -1405,9 +1405,9 @@ void projectile_get_target_point(long projectile_index, real_point3d *point)
         float cosine = projectiles_target_cosine(time);
         rotate_vector_about_axis(&perpendicular, &direction, sine, cosine);
         projectiles_target_scale(&perpendicular, radius);
-        point->x = target.x + perpendicular.i;
-        point->y = target.y + perpendicular.j;
-        point->z = target.z + perpendicular.k;
+        target_point->x = target.x + perpendicular.i;
+        target_point->y = target.y + perpendicular.j;
+        target_point->z = target.z + perpendicular.k;
     } else if (!projectile_flag_test(definition->targeting_flags, 7)) {
         float error = definition->guided_projectile_outer_range_error_radius;
         float target_distance = projectiles_target_distance(&target, &projectile->bounding_center);
@@ -1428,9 +1428,9 @@ void projectile_get_target_point(long projectile_index, real_point3d *point)
         angles.yaw = yaw * 6.2831855f;
         real_vector3d offset;
         vector3d_from_euler_angles2d(&offset, &angles);
-        point_from_line3d(&target, &offset, radius, point);
+        point_from_line3d(&target, &offset, radius, target_point);
     } else {
-        *point = target;
+        *target_point = target;
     }
 }
 
@@ -1479,10 +1479,10 @@ static __forceinline void projectiles_arc_output_distance(float *distance, const
 }
 
 // @address 0x10cc38 ?projectile_estimate_collision_along_arc@@YA_NJMJUs_collision_test_flags@@_NPATreal_point3d@@PAM@Z
-bool projectile_estimate_collision_along_arc(long object_index, float p1, long p2, s_collision_test_flags flags, bool p4, real_point3d *point,
-    float *out_distance)
+bool projectile_estimate_collision_along_arc(long object_index, float prediction_time, long prediction_tests, s_collision_test_flags collision_flags, bool render_debug, real_point3d *collision_point_out,
+    float *time_estimate_out)
 {
-    point = 0;
+    collision_point_out = 0;
     real_point3d origin;
     real_vector3d velocity;
     real_point3d position;
@@ -1501,16 +1501,16 @@ bool projectile_estimate_collision_along_arc(long object_index, float p1, long p
         if ((fabs(length) < k_projectiles_arc_epsilon) == false) {
             collision_result collision;
             collision.global_material_type.m_index = -1;
-            if (collision_test_vector(flags, false, &position, &direction, object_index, -1, -1, &collision)) {
+            if (collision_test_vector(collision_flags, false, &position, &direction, object_index, -1, -1, &collision)) {
                 real_point3d *hit = &collision.point;
                 float dy = hit->y - position.y;
                 float dx = hit->x - position.x;
                 float dz = hit->z - position.z;
                 traveled = sqrtf(dx * dx + dz * dz + dy * dy) / length * 0.25f + traveled;
                 result = true;
-                if (point)
-                    *point = *hit;
-                projectiles_arc_output_distance(out_distance, traveled);
+                if (collision_point_out)
+                    *collision_point_out = *hit;
+                projectiles_arc_output_distance(time_estimate_out, traveled);
                 break;
             }
             point_from_line3d(&position, &direction, 0.99f, &position);
@@ -1529,11 +1529,11 @@ static __forceinline real_vector3d *projectile_new_advance_velocity(const real_v
     return result;
 }
 // @address 0x354758 ?projectile_new@@YA_NJPAUobject_placement_data@@PA_N@Z
-bool projectile_new(long object_index, object_placement_data *placement_data, bool *)
+bool projectile_new(long projectile_index, object_placement_data *placement_data, bool *)
 {
     long owner_object_index = -1;
     projectile_definition *definition = 0;
-    s_projectile_object_datum *datum = projectile_object_get_datum(object_index);
+    s_projectile_object_datum *datum = projectile_object_get_datum(projectile_index);
     s_projectile_object_datum *tail = (s_projectile_object_datum *)datum;
     definition = (projectile_definition *)tag_get(0, datum->definition_index);
     unsigned long *flags = &tail->flags.m_storage;
@@ -1592,8 +1592,8 @@ bool projectile_new(long object_index, object_placement_data *placement_data, bo
         datum->object_flags |= 8;
     else
         datum->object_flags &= ~8;
-    projectile_adjust_for_angular_velocity_change(object_index);
-    projectile_calculate_maximum_damage_distance(object_index);
+    projectile_adjust_for_angular_velocity_change(projectile_index);
+    projectile_calculate_maximum_damage_distance(projectile_index);
     datum->flag_bits.set(_object_deleted_when_deactivated_bit, true);
     tail->start_point = placement_data->position;
     datum->weapon_index = -1;
@@ -1673,7 +1673,7 @@ static __forceinline bool find_dangerous_projectile(const c_static_stack<real_po
 }
 
 // @address 0x103e08 ?dangerous_projectiles_near_player@@YA_NPAJ@Z
-bool dangerous_projectiles_near_player(long *projectile_index)
+bool dangerous_projectiles_near_player(long *dangerous_object_index)
 {
     c_static_stack<real_point2d, 16> points;
     c_static_stack<float, 16> radii;
@@ -1696,7 +1696,7 @@ bool dangerous_projectiles_near_player(long *projectile_index)
         }
     }
 
-    return find_dangerous_projectile(points, radii, unit_indices, projectile_index);
+    return find_dangerous_projectile(points, radii, unit_indices, dangerous_object_index);
 }
 
 
@@ -1709,30 +1709,30 @@ static inline bool collision_test_vector_from_points(s_collision_test_flags flag
         flags, test_exit, point0, &vector, first_ignore_object_index, second_ignore_object_index, ignore_index, collision);
 }
 // @address 0x3588b8 projectile_collision_test_line
-extern "C" unsigned char projectile_collision_test_line(long object_index, const real_point3d *point, collision_result *collision)
+extern "C" unsigned char projectile_collision_test_line(long projectile_index, const real_point3d *new_position, collision_result *collision)
 {
-    s_projectile_object_datum *projectile = projectile_object_get_datum(object_index);
+    s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
         (const projectile_definition *)tag_get(0, projectile->definition_index);
     bool result = false;
 #if !defined(_XBOX) || defined(__clang__)
-    const bool evidence_step = hit_evidence::port_hit_active(object_index);
+    const bool evidence_step = hit_evidence::port_hit_active(projectile_index);
     s_collision_test_flags shot_flags = _collision_test_for_projectiles_flags;
     if (game_globals->options.game_mode == 2 && projectile->parent == NONE &&
         hit_registration::can_check_entry(definition->reporting_type, projectile->odometer,
             projectile->flags.test(_projectile_collided_once_anywhere_bit), projectile->damage_owner.damage_owner_player_index != NONE,
             definition->collision_radius, definition->air_gravity_scale))
         shot_flags.object_flags |= hit_registration::continuing_round;
-    bool collided = collision_test_vector_from_points(shot_flags, true, &projectile->relative_position, point,
+    bool collided = collision_test_vector_from_points(shot_flags, true, &projectile->relative_position, new_position,
 #else
-    bool collided = collision_test_vector_from_points(_collision_test_for_projectiles_flags, true, &projectile->relative_position, point,
+    bool collided = collision_test_vector_from_points(_collision_test_for_projectiles_flags, true, &projectile->relative_position, new_position,
 #endif
-        projectile->ignore_object_index, projectile->secondary_ignore_object_index, object_index, collision);
+        projectile->ignore_object_index, projectile->secondary_ignore_object_index, projectile_index, collision);
     if (projectile_flag_test(definition->targeting_flags, 11))
     {
         real_point3d points0[4];
         real_point3d points1[4];
-        projectile_collision_build_fat_test_points(&projectile->relative_position, point, definition->collision_radius, 4, points0, points1);
+        projectile_collision_build_fat_test_points(&projectile->relative_position, new_position, definition->collision_radius, 4, points0, points1);
         float closest_fraction = collided ? collision->fraction : k_projectiles_fat_test_maximum_fraction;
         bool found = false;
         collision_result closest;
@@ -1742,7 +1742,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
             collision_result test;
             test.global_material_type.m_index = -1;
                 if (collision_test_vector_from_points(_collision_test_for_projectiles_fat_flags, true, &points0[index], &points1[index],
-                    projectile->ignore_object_index, projectile->secondary_ignore_object_index, object_index, &test)
+                    projectile->ignore_object_index, projectile->secondary_ignore_object_index, projectile_index, &test)
                 && test.fraction < closest_fraction)
             {
                 collision_result &(collision_result::*copy)(const collision_result &) = &collision_result::operator=;
@@ -1755,7 +1755,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
         {
             *collision = closest;
             real_vector3d direction;
-            vector_from_points3d(&projectile->relative_position, point, &direction);
+            vector_from_points3d(&projectile->relative_position, new_position, &direction);
             point_from_line3d(&projectile->relative_position, &direction, collision->fraction, &collision->point);
             result = true;
         }
@@ -1776,7 +1776,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
     {
         real_point3d points0[2];
         real_point3d points1[2];
-        projectile_collision_build_fat_test_points(&projectile->relative_position, point, definition->collision_radius, 2, points0, points1);
+        projectile_collision_build_fat_test_points(&projectile->relative_position, new_position, definition->collision_radius, 2, points0, points1);
         collision_result test;
         test.global_material_type.m_index = -1;
         if (collision_test_vector_from_points(_collision_test_for_projectiles_fat_flags, true, &points0[0], &points1[0], projectile->ignore_object_index,
@@ -1806,17 +1806,17 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
         const bool biped = object_hit && collision->object_index != NONE &&
             object_try_and_get_and_verify_type(collision->object_index, 1) != 0;
         if (evidence_step)
-            hit_evidence::record(3, game_time_globals->time, projectile->shot_id, object_index, hit_evidence::step{
+            hit_evidence::record(3, game_time_globals->time, projectile->shot_id, projectile_index, hit_evidence::step{
                 definition->reporting_type, (shot_flags.object_flags & hit_registration::continuing_round) != 0,
                 result ? (int)collision->type : 0, object_hit ? (int)collision->object_index : -1,
                 object_hit ? (int)collision->node_index : -1, biped, object_hit ? (int)collision->region_index : -1,
                 result ? collision->fraction : 1.0f, {projectile->relative_position.x, projectile->relative_position.y, projectile->relative_position.z},
-                {point->x, point->y, point->z}});
+                {new_position->x, new_position->y, new_position->z}});
         if (trace_step)
             HITREG_TRACE("step tick=%ld projectile=%ld shot=%d kind=%d start=%.7f,%.7f,%.7f end=%.7f,%.7f,%.7f "
             "continuing=%d type=%ld fraction=%.8f target=%ld node=%d biped=%d\n",
-            game_time_globals->time, object_index, (int)projectile->shot_id, (int)definition->reporting_type,
-            projectile->relative_position.x, projectile->relative_position.y, projectile->relative_position.z, point->x, point->y, point->z,
+            game_time_globals->time, projectile_index, (int)projectile->shot_id, (int)definition->reporting_type,
+            projectile->relative_position.x, projectile->relative_position.y, projectile->relative_position.z, new_position->x, new_position->y, new_position->z,
             (int)((shot_flags.object_flags & hit_registration::continuing_round) != 0),
             result ? collision->type : 0L, result ? collision->fraction : 1.0f,
             object_hit ? collision->object_index : -1L, object_hit ? (int)collision->node_index : -1, (int)biped);
@@ -1845,11 +1845,11 @@ static __forceinline void projectiles_material_sound_rotation(s_sound_location *
 }
 
 // @address 0x359cd0 projectile_material_detonation_effect
-extern "C" void projectile_material_detonation_effect(long definition_index, const real_point3d *projectile_origin, const real_vector3d *projectile_forward,
-    const s_damage_owner *damage_owner, c_global_material_type material_type, const real_vector3d *hit_normal, const s_location *hint)
+extern "C" void projectile_material_detonation_effect(long projectile_definition_index, const real_point3d *projectile_origin, const real_vector3d *projectile_forward,
+    const s_damage_owner *damage_owner, c_global_material_type hit_global_material, const real_vector3d *hit_normal, const s_location *hint)
 {
     const projectile_definition *definition =
-        (const projectile_definition *)tag_get(0, definition_index);
+        (const projectile_definition *)tag_get(0, projectile_definition_index);
     unsigned char damage_reporting_type = (unsigned char)_rotl(definition->damage_reporting_type, 2);
     s_location location;
     if (hint)
@@ -1864,7 +1864,7 @@ extern "C" void projectile_material_detonation_effect(long definition_index, con
     long material_effects_index = definition->object.material_effects.index;
     if (material_effects_index != -1)
         material_effect_find_effects(true, projectile_origin, material_effects_index, k_global_material_type_invalid,
-            material_type, true, _effect_type_impact, _sweetener_size_small, effect_indices);
+            hit_global_material, true, _effect_type_impact, _sweetener_size_small, effect_indices);
 
     for (unsigned long index = 0; index < 3; index++)
     {
@@ -1914,7 +1914,7 @@ static __forceinline void projectile_damage_data_new(void (*const &data_new)(s_d
 
 // @address 0x358f80 ?projectile_apply_detonation_damage@@YAXJPBTreal_point3d@@_NMPBTreal_vector3d@@JPBUs_location@@@Z
 void projectile_apply_detonation_damage(long projectile_index, const real_point3d *point, bool super_detonation, float damage_scale,
-    const real_vector3d *direction, long object_index, const s_location *location)
+    const real_vector3d *forward, long collision_object_index, const s_location *optional_location)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
@@ -1935,14 +1935,14 @@ void projectile_apply_detonation_damage(long projectile_index, const real_point3
             damage.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
             projectile_effect_damage_owner_get(projectile_index, &damage.damage_owner);
             damage.scales[0] = damage_scale;
-            if (location)
-                damage.location = *location;
+            if (optional_location)
+                damage.location = *optional_location;
             else
                 object_get_location(projectile_index, &damage.location);
-            damage.direction = *direction;
+            damage.direction = *forward;
             damage.shot_id = projectile->shot_id;
-            if (object_index != -1)
-                damage.area_of_effect_spike_object = projectile_object_get_ultimate_parent(object_index);
+            if (collision_object_index != -1)
+                damage.area_of_effect_spike_object = projectile_object_get_ultimate_parent(collision_object_index);
             if (projectile->parent != -1) {
                 real_vector3d hit_normal;
                 const real_vector3d *normal = projectile_hit_normal_get(projectile_index, &hit_normal);
@@ -1952,7 +1952,7 @@ void projectile_apply_detonation_damage(long projectile_index, const real_point3
             }
             damage.epicenter = origin;
             damage.origin = origin;
-            area_of_effect_cause_damage(&damage, object_index, -1);
+            area_of_effect_cause_damage(&damage, collision_object_index, -1);
         }
     }
 }
@@ -2070,26 +2070,26 @@ static inline void projectile_record_timer_start_condition(s_projectile_object_d
 }
 
 // @address 0x356d08 ?projectile_collision@@YA_NJPAUcollision_result@@PATreal_point3d@@PATreal_vector3d@@2MJPA_N@Z
-bool projectile_collision(long projectile_index, collision_result *collision, real_point3d *position,
-    // match: 0x356d08: without __restrict the j/k lfs loads of the relative_velocity dot product swap order
-    real_vector3d *velocity, real_vector3d *__restrict relative_velocity, float time, long collision_count, bool *detonate)
+bool projectile_collision(long projectile_index, collision_result *collision, real_point3d *new_position,
+    // match: 0x356d08: without __restrict the j/k lfs loads of the unswept_velocity dot product swap order
+    real_vector3d *new_velocity, real_vector3d *__restrict unswept_velocity, float time_left, long collision_count, bool *moving_too_slow)
 {
-    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the relative_velocity dot product
-    __assume(velocity != 0);
-    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the relative_velocity dot product
-    __assume(position != 0);
-    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the relative_velocity dot product
+    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the unswept_velocity dot product
+    __assume(new_velocity != 0);
+    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the unswept_velocity dot product
+    __assume(new_position != 0);
+    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the unswept_velocity dot product
     __assume(collision != 0);
     s_projectile_object_datum *projectile = (s_projectile_object_datum *)object_get_and_verify_type(projectile_index, _object_mask_projectile);
-    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the relative_velocity dot product
+    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the unswept_velocity dot product
     __assume(projectile != 0);
     projectile_definition *definition =
         (projectile_definition *)tag_get(0, projectile->definition_index);
-    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the relative_velocity dot product
+    // match: 0x356d08: removing this __assume swaps the j/k lfs load order of the unswept_velocity dot product
     __assume(definition != 0);
     const s_projectile_material_response_definition *response = 0;
     c_global_material_type material;
-    real_vector3d direction = *velocity;
+    real_vector3d direction = *new_velocity;
     float effect_scale = 1.0f;
     float shield_vitality = 0.0f;
     float speed = normalize3d(&direction);
@@ -2158,7 +2158,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                     projectile_effect_damage_owner_get(projectile_index, &damage.damage_owner);
                     damage.epicenter = *point;
                     damage.origin = *point;
-                    damage.direction = *velocity;
+                    damage.direction = *new_velocity;
                     normalize3d(&damage.direction);
 #if !defined(_XBOX) || defined(__clang__)
                     const long trace_target = collision->object_index;
@@ -2228,7 +2228,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     projectiles_old_flags_set(&projectile->flags, _projectile_collided_with_invalid_material_bit, material_index == -1);
     projectile->hit_normal = collision->plane.n;
     response = projectile_definition_find_material_response(definition, material);
-    float response_velocity = -dot_product3d(&collision->plane.n, velocity);
+    float response_velocity = -dot_product3d(&collision->plane.n, new_velocity);
     if (response->velocity_noise > 0.0f)
         response_velocity -= _real_random_range(TLS_RANDOM_SEED, 0.0f, response->velocity_noise);
     float response_angle = angle_between_vectors3d(&direction, &collision->plane.n) - 1.5707964f;
@@ -2300,7 +2300,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
             damage.epicenter = *point;
             damage.flags |= 8;
             damage.origin = *point;
-            damage.direction = *velocity;
+            damage.direction = *new_velocity;
             normalize3d(&damage.direction);
             damage.damage_reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
             damage.global_material_type = collision->global_material_type;
@@ -2313,7 +2313,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         }
     }
 
-    *position = *point;
+    *new_position = *point;
     if (response_type == 2) {
         if (collision->type == 2) {
             if (!projectile->m_object_flags.test(_object_wholly_under_media_bit))
@@ -2321,9 +2321,9 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
             else
                 projectiles_old_flags_set(&projectile->m_object_flags, _object_wholly_under_media_bit, false);
             projectile_calculate_maximum_damage_distance(projectile_index);
-            point_from_line3d(position, &collision->plane.n, -projectiles_ballistic_minimum_time, position);
+            point_from_line3d(new_position, &collision->plane.n, -projectiles_ballistic_minimum_time, new_position);
         } else if (collision->type == 4) {
-            scale_vector3d(velocity, 1.0f - response->penetration_initial_friction, velocity);
+            scale_vector3d(new_velocity, 1.0f - response->penetration_initial_friction, new_velocity);
             projectile->secondary_ignore_object_index = collision->object_index;
         } else if (definition->detonation_maximum_time != 0.0f) {
             response_type = 3;
@@ -2339,33 +2339,33 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     if (response_type == 4 || response_type == 5) {
         real_vector3d normal_component;
         real_vector3d perpendicular_component;
-        projectiles_collision_components(relative_velocity, &collision->plane, &normal_component, &perpendicular_component);
+        projectiles_collision_components(unswept_velocity, &collision->plane, &normal_component, &perpendicular_component);
         projectiles_collision_reflect(normal_component.i, normal_component.j, normal_component.k,
             perpendicular_component.i, perpendicular_component.j, perpendicular_component.k,
             1.0f - response->reflection_perpendicular_friction, 1.0f - response->reflection_parallel_friction, &perpendicular_component);
         real_vector3d difference;
-        subtract_vectors3d(&perpendicular_component, relative_velocity, &difference);
-        add_vectors3d(velocity, &difference, velocity);
-        *relative_velocity = perpendicular_component;
+        subtract_vectors3d(&perpendicular_component, unswept_velocity, &difference);
+        add_vectors3d(new_velocity, &difference, new_velocity);
+        *unswept_velocity = perpendicular_component;
         projectile->bounce_odometer = 0.0f;
         projectile->ignore_object_index = -1;
         projectile->consecutive_collision_counter++;
     } else if (response_type != 2 && response_type != 0) {
-        *velocity = *global_zero_vector3d;
+        *new_velocity = *global_zero_vector3d;
     }
     if (response->angle_noise > 0.0f)
         _random_vector_in_cone3d(
-            TLS_RANDOM_SEED, "response-new-angle-noise", "..\\items\\projectiles.cpp", 0x93c, velocity, 0.0f, response->angle_noise, velocity);
-    projectiles_collision_apply_velocity_noise(response, velocity);
-    float velocity_squared = magnitude_squared3d(velocity);
-    if (response_type != 3 && magnitude_squared3d(velocity) < definition->detonation_minimum_velocity * definition->detonation_minimum_velocity) {
+            TLS_RANDOM_SEED, "response-new-angle-noise", "..\\items\\projectiles.cpp", 0x93c, new_velocity, 0.0f, response->angle_noise, new_velocity);
+    projectiles_collision_apply_velocity_noise(response, new_velocity);
+    float velocity_squared = magnitude_squared3d(new_velocity);
+    if (response_type != 3 && magnitude_squared3d(new_velocity) < definition->detonation_minimum_velocity * definition->detonation_minimum_velocity) {
         projectiles_collision_set_action(projectile_index, 1);
-        *detonate = true;
+        *moving_too_slow = true;
     }
     if (velocity_squared < 0.09f && (collision->plane.n.k > k_projectiles_collision_resting_normal || projectile->consecutive_collision_counter == 3)) {
         long physics_object_index = projectiles_collision_local_physics_object(projectile_index);
         projectiles_old_flags_set(&projectile->flags, _projectile_stopped_after_collision_bit, true);
-        projectiles_collision_set_vector(velocity, 0.0f, 0.0f, 0.0f);
+        projectiles_collision_set_vector(new_velocity, 0.0f, 0.0f, 0.0f);
         if (collision->object_index != -1 && collision->object_index != projectile_index) {
             if (definition->brute_grenade.count != 0)
                 projectile_orient_brute_grenade(projectile_index, point, &collision->plane, collision->structure_bsp_index, collision->instanced_geometry_instance_index,
@@ -2473,7 +2473,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
             if (definition->brute_grenade.count != 0)
                 projectile_orient_brute_grenade(projectile_index, point, &collision->plane, collision->structure_bsp_index, collision->instanced_geometry_instance_index,
                     collision->object_index, collision->bsp_reference);
-            projectile_attach(projectile_index, collision->type == 4 ? collision->object_index : -1, collision->node_index, position,
+            projectile_attach(projectile_index, collision->type == 4 ? collision->object_index : -1, collision->node_index, new_position,
                 &collision->location, false);
         }
         break;
@@ -2520,7 +2520,7 @@ static __forceinline void projectiles_detonate_owner_get(long object_index, s_da
 }
 
 // @address 0x3591b0 ?projectile_detonate@@YAXJJ_NM@Z
-void projectile_detonate(long projectile_index, long object_index, bool force, float scale)
+void projectile_detonate(long projectile_index, long collision_object_index, bool first_collision, float time_left)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     if (!projectile->flags.test(_projectile_detonated_bit)) {
@@ -2712,7 +2712,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
             simulation_action_projectile_detonate(projectile_index, event_flags, &material,
                 projectile_hit_normal_get(projectile_index, &hit_normal), (const s_projectile_hit *)&location, TEST_BIT(event_flags, 1));
         }
-        projectile_apply_detonation_damage(projectile_index, &origin, super_detonation, damage_scale, &forward, object_index, 0);
+        projectile_apply_detonation_damage(projectile_index, &origin, super_detonation, damage_scale, &forward, collision_object_index, 0);
         widgets_new(projectile_index);
         if (definition->danger_radius > 0.0f && ai_globals->ai_initialized_for_map)
             ai_handle_spatial_effect(projectile_index, &origin, 3, definition->detonation_noise);
@@ -3111,14 +3111,14 @@ static __forceinline float projectiles_initial_normalize3d(real_vector3d *vector
 }
 
 // @address 0x355fa8
-void projectile_initial_update(long projectile_index, bool use_seed, unsigned short supplied_seed,
+void projectile_initial_update(long projectile_index, bool initial_conical_projectile_random_seed_valid, unsigned short initial_conical_projectile_random_seed,
     // match: 0x355fa8: without __restrict the li/stb that clears *distributed moves below the seed table lwzx loads
-    bool *__restrict distributed, unsigned short *__restrict result_seed)
+    bool *__restrict conical_projectile_random_seed_valid_out, unsigned short *__restrict conical_projectile_random_seed_out)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     const projectile_definition *definition =
         (const projectile_definition *)tag_get(0, projectile->definition_index);
-    *distributed = false;
+    *conical_projectile_random_seed_valid_out = false;
     if (projectile_flag_test(definition->targeting_flags, 5)) {
         if (definition->conical_projection.count) {
             const s_projectile_conical_projection_definition *distribution = (const s_projectile_conical_projection_definition *)definition->conical_projection.address;
@@ -3128,10 +3128,10 @@ void projectile_initial_update(long projectile_index, bool use_seed, unsigned sh
             float speed = normalize3d(&direction);
             if (speed > 0.0001f) {
                 unsigned short seed = (unsigned short)(random_seed_next(TLS_RANDOM_SEED) >> 16);
-                if (use_seed)
-                    seed = supplied_seed;
-                *result_seed = seed;
-                *distributed = true;
+                if (initial_conical_projectile_random_seed_valid)
+                    seed = initial_conical_projectile_random_seed;
+                *conical_projectile_random_seed_out = seed;
+                *conical_projectile_random_seed_valid_out = true;
                 unsigned long local_seed = seed;
                 long projectile_number = 0;
                 long projectile_count = distribution->yaw_count * distribution->pitch_count;
