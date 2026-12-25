@@ -436,7 +436,7 @@ extern "C" bool parse_xml_map_name(void *context, wchar_t *buffer, long buffer_l
     const c_game_results *results = carnage_final_game_results();
     bool result = false;
     if (results) {
-        s_datum level;
+        s_level_datum level;
         if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, results->map_id, &level)) {
             ustrnzcpy(buffer, level.name, buffer_length);
             result = true;

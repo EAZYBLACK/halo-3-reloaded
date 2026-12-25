@@ -70,7 +70,7 @@ public:
     unsigned char retreating;
     unsigned char finished;
 };
-class c_scarab_search_data : public c_behavior_state {
+class c_search_state_data : public c_behavior_state {
 public:
     short search_desired_time;
     long start_time;
@@ -325,7 +325,7 @@ short behavior_scarab_search_next(long actor_index, c_behavior_state *state, c_b
 {
     short result = -1;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    c_scarab_search_data *search = (c_scarab_search_data *)state;
+    c_search_state_data *search = (c_search_state_data *)state;
     prop_ref_datum *prop_ref = datum_get<prop_ref_datum>(prop_ref_data, actor->target_prop_index);
     if (prop_ref->status >= 3) {
         prop_view *view = prop_view_get(prop_ref);
@@ -346,7 +346,7 @@ bool behavior_scarab_search_activate(long actor_index, c_behavior_state *state)
 {
     bool result = true;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    c_scarab_search_data *search = (c_scarab_search_data *)state;
+    c_search_state_data *search = (c_search_state_data *)state;
     character_search_properties *properties = character_definition_search_multi_properties_get(actor_index);
     float search_time = 40.0f;
     if (properties)

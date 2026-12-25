@@ -45,6 +45,7 @@ public: // Shared with the file-share screen.
     s_file_share_slot m_online_files[25];
 };
 
+// The same memory as c_online_files_enumerator, seen the way the code here uses it.
 struct s_file_share_enumerator_state : c_online_files_enumerator
 {
     __forceinline s_file_share_enumerator_state() : started(false), m_active_transfer_token(0) {}

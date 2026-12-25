@@ -31,7 +31,7 @@ struct s_chud_definition_weapon_state
     unsigned short misc_state;
     unsigned short flash_flags;
     float heat;
-    unsigned int : 32;
+    float age;
     float battery;
     float barrel_spin;
     float overheating;
@@ -53,7 +53,7 @@ typedef char chud_weapon_state_heat_offset[(offsetof(s_chud_definition_weapon_st
 typedef char chud_weapon_state_battery_offset[(offsetof(s_chud_definition_weapon_state, battery) == 0x14) ? 1 : -1];
 typedef char chud_weapon_state_locked_offset[(offsetof(s_chud_definition_weapon_state, locked) == 0x38) ? 1 : -1];
 typedef char chud_weapon_state_target_offset[(offsetof(s_chud_definition_weapon_state, lock_point) == 0x40) ? 1 : -1];
-struct definition_info { long weapon_index; long chud_definition_index; s_chud_definition_weapon_state weapon; };
+struct s_chud_definition_info { long weapon_index; long chud_definition_index; s_chud_definition_weapon_state weapon_state; };
 
 struct s_campaign_metagame_interface_state
 {
@@ -92,7 +92,7 @@ public:
  unsigned int : 32;
  bool initializing;
 
- definition_info m_incoming_definition_infos[12];
+ s_chud_definition_info m_incoming_definition_infos[12];
  unsigned short active_flags[12];
  long flash_flags;
  unsigned short hidden_state_flags;
@@ -128,7 +128,7 @@ public:
  static bool widget_definition_should_be_impulse(long user_index, s_chud_widget_base *, s_chud_widget_collection *, long object_index, long *count);
  __forceinline s_chud_definition_weapon_state *find_weapon_state(long index) {
   s_chud_definition_weapon_state *result=0;
-  if(index != -1) for(long i=0;i<=4;i++) if(m_incoming_definition_infos[i].weapon_index == index) { result=&m_incoming_definition_infos[i].weapon; break; }
+  if(index != -1) for(long i=0;i<=4;i++) if(m_incoming_definition_infos[i].weapon_index == index) { result=&m_incoming_definition_infos[i].weapon_state; break; }
   return result;
  }
  bool widget_definition_should_be_active(s_chud_widget_base*,s_chud_widget_collection*,long);
@@ -191,7 +191,7 @@ public:
    index = -1;
   return index;
  }
- __forceinline definition_info *get_definition_info(long index) { return &m_incoming_definition_infos[index]; }
+ __forceinline s_chud_definition_info *get_definition_info(long index) { return &m_incoming_definition_infos[index]; }
 };
 typedef char chud_update_user_data_size[(sizeof(c_chud_update_user_data) == 0x6ec) ? 1 : -1];
 typedef char chud_update_user_data_initializing_offset[(offsetof(c_chud_update_user_data, initializing) == 0x10) ? 1 : -1];

@@ -4,6 +4,7 @@
 #include "memory/data_types.h"
 #include <stddef.h>
 
+// The same memory as s_scenario_zone_state (cache/geometry_storage.h), seen the way the code here uses it.
 struct scenario_bsp_state_out {
     bool using_designer_zones;
     unsigned long active_bsp_mask;

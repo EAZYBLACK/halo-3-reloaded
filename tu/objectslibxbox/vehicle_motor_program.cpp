@@ -65,6 +65,7 @@
 #include "physics/havok_component_class.h"
 
 
+// The same memory as c_unit_phase_state (tu/objectslibxbox/unit_phase_motor_program.cpp), seen the way the code here uses it.
 struct s_vehicle_phase_motor_state : c_motor_program_state {
     bool initialized;
     short phase_ticks;

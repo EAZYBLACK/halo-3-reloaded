@@ -21,6 +21,7 @@ struct s_range {
     unsigned short count;
     int offset;
 };
+// The same memory as s_tag_resource_prediction_molecule, seen the way the code here uses it.
 struct s_range_set {
     unsigned short predicted_atom_count;
     short first_predicted_atom_index;
@@ -70,6 +71,7 @@ struct c_tag_resource_cache_dynamic_predictor : c_tag_resource_cache_precompiled
     s_tag_resource_prediction_atom prediction_atoms[0x9000];
     long group_count;
     t_tag_resource_cache_external_access_list<long, 0x9000> prediction_molecule_atoms;
+    // The same memory as s_tag_resource_prediction_molecule, seen the way the code here uses it.
     struct s_slot_list {
         s_tag_resource_prediction_molecule slots[0x2000];
         long count;

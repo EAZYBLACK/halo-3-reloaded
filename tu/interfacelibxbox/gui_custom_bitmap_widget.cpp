@@ -251,7 +251,7 @@ extern "C" bool gui_custom_bitmap_widget_get_map_filename(
     bool result = false;
     if (map_id != -1)
     {
-        s_datum definition;
+        s_level_datum definition;
         c_static_string<256> name;
         name.m_string[0] = '\0';
         if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &definition) ||

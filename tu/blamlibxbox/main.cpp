@@ -281,6 +281,7 @@ extern "C" {
 
 #include "main/main_crash_support.h"
 
+// The same memory as c_aligned_buffered_file_writer (saved_games/buffered_file_writer_types.h), seen the way the code here uses it.
 struct s_main_crash_report_writer
 {
     s_file_reference *m_file;
@@ -311,6 +312,7 @@ struct s_main_writer_context
     unsigned long thread_id;
 };
 
+// The original calls this c_minidump_writer.
 struct s_main_block_writer
 {
     c_minidump_file_output_interface *device;

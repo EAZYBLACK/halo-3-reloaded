@@ -128,7 +128,7 @@ class c_bitstream;
 
 
 
-struct s_datum;
+struct s_level_datum;
 
 // the multiplayer properties of a scenario placement (only the quota counts are read here)
 
@@ -288,8 +288,8 @@ void c_map_variant::create_default(e_map_id map_id)
   this->m_game_engine_subtype = 10;
   this->m_maximum_budget = 0.0f;
   this->m_showing_helpers = 0;
-  s_datum level;
-  if (map_id != _map_id_none && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level)) {
+  s_level_datum level;
+  if (map_id != _map_id_none && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level)) {
     saved_game_item_metadata_initialize(&m_metadata, -1, 10, level.name, level.description, 0, 0xe1f0);
     m_metadata.map_id = map_id;
   }

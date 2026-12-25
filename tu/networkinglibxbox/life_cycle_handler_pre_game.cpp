@@ -115,7 +115,7 @@ void c_life_cycle_state_handler_pre_game::clean_disallowed_parameters()
     if (request_slot->m_flags & 1)
         request_data = &request_slot->m_data;
     long map_id = request_data->map_id;
-    s_datum level;
+    s_level_datum level;
     if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level) == 0)
         return;
     if (life_cycle_handler_pre_game_level_hidden(&level))
@@ -912,7 +912,7 @@ void c_life_cycle_state_handler_pre_game::squad_game_start_status_update()
                                 unsigned long team_mask = 0;
                                 long team_count = 0;
                                 long maximum_teams = 8;
-                                s_datum level;
+                                s_level_datum level;
                                 if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
                                 {
                                     long game_engine_index = game_variant->m_game_engine_index;

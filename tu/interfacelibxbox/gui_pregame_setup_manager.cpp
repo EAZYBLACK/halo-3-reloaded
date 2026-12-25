@@ -120,6 +120,7 @@ struct s_pregame_stored_campaign_setup
     long pad18;
 };
 
+// The same memory as s_gui_game_setup_storage (interface/gui_screen_pregame_lobby_mapeditor_types.h), seen the way the code here uses it.
 struct s_pregame_stored_setup_layout
 {
     s_pregame_stored_campaign_setup campaign;
@@ -185,6 +186,7 @@ struct s_pregame_setup_theater
     long game_variant_index;
 };
 
+// The same memory as s_gui_game_setup_storage (interface/gui_screen_pregame_lobby_mapeditor_types.h), seen the way the code here uses it.
 struct s_pregame_setup_storage
 {
     s_pregame_stored_campaign_setup campaign;
@@ -281,13 +283,13 @@ bool c_gui_pregame_setup_manager::get_selected_item_title(wchar_t *title, long t
         if (map_variant != 0 && wcslen(map_variant->m_metadata.display_name) != 0)
             string.set(map_variant->m_metadata.display_name);
         else if (network_life_cycle_session_get_map(&campaign_id, &map_id)
-                 && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
+                 && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
             string.set(level.name);
         break;
     }
     case _gui_selection_type_level: {
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
-            && levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
+            && levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
             string.set(level.name);
         break;
     }
@@ -584,7 +586,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                 campaign_id = 1;
                 map_id = 0xbbd;
             }
-            else if (levels_try_and_get_by_map_id(g_level_globals.map_levels, campaign->map_id, (s_datum *)&level)
+            else if (levels_try_and_get_by_map_id(g_level_globals.map_levels, campaign->map_id, &level)
                 && (bool)((level.flags >> 2) & 1)) {
                 for (long controller_index = 0; controller_index < 4; controller_index++) {
                     c_controller_interface *controller = controller_get((e_controller_index)controller_index);
@@ -942,7 +944,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
     case _gui_selection_type_level:
     {
         s_level_datum level;
-        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, ((const c_gui_level_selected_item *)selected_item)->m_map_id, (s_datum *)&level)
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, ((const c_gui_level_selected_item *)selected_item)->m_map_id, &level)
             && test_bit(level.flags, 2)
            
                 && user_interface_squad_set_map(

@@ -3,6 +3,7 @@
 
 #include "math/real_math_types.h"
 
+// The same memory as s_soft_ceiling_contact_point (tu/blamlibxbox/scenario_soft_ceilings.cpp), seen the way the code here uses it.
 struct objects_soft_ceiling_hit {
     long structure_bsp_index;
     unsigned short triangle_index;
@@ -13,6 +14,7 @@ struct objects_soft_ceiling_hit {
     real_point3d position;
 };
 
+// The same memory as s_soft_ceiling_contact (tu/blamlibxbox/scenario_soft_ceilings.cpp), seen the way the code here uses it.
 struct objects_soft_ceiling_results {
     long best_point_index;
     float best_point_distance;

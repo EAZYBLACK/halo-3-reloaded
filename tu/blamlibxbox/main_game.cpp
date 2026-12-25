@@ -140,7 +140,7 @@ static __forceinline void main_game_physical_memory_stage_push(void)
 
 // @address 0x1f41b0 ?main_game_configure_map_memory@@YAXPBUgame_options@@@Z
 
-struct s_datum;
+struct s_level_datum;
 struct s_map_variant_validation;
 // generate_random_seed stays an out-of-line call here.
 // @address 0x2073a8 ?generate_random_seed@@YAKXZ
@@ -212,8 +212,8 @@ bool main_game_goto_next_level(void)
     if (options.campaign_id != _campaign_id_none) {
         next_map_id = levels_get_campaign_next_map_id(options.campaign_id, options.map_id);
         if (next_map_id != _map_id_none) {
-            s_datum next_level;
-            if (levels_try_and_get_by_map_id(g_level_globals.map_levels, next_map_id, (s_datum *)&next_level))
+            s_level_datum next_level;
+            if (levels_try_and_get_by_map_id(g_level_globals.map_levels, next_map_id, &next_level))
                 csstrnzcpy(next_scenario_path, next_level.scenario_file, sizeof(next_scenario_path));
         }
     }

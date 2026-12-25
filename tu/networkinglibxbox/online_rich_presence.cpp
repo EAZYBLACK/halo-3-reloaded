@@ -32,7 +32,7 @@ unsigned long k_rich_presence_context_ids[6] = { 0x17, 0x1b, 0x1a, 0x1c, 0x1d, 0
 c_online_rich_presence_manager g_rich_presence_manager;
 
 
-static __forceinline bool online_rich_presence_get_multiplayer_level(long map_id, s_datum *level)
+static __forceinline bool online_rich_presence_get_multiplayer_level(long map_id, s_level_datum *level)
 {
     return levels_try_and_get_by_map_id(online_presence_multiplayer_levels(), map_id, level);
 }
@@ -217,7 +217,7 @@ void c_online_rich_presence_manager::set_presence_state_to_game()
         case _gui_game_mode_mapeditor: {
             long campaign = -1, map = -1;
             char name[128];
-            s_datum level;
+            s_level_datum level;
             ::network_squad_session_get_map((e_campaign_id *)&campaign, (e_map_id *)&map, (char *)(name));
             if (campaign == -1 && global_scenario &&
                 online_rich_presence_get_multiplayer_level(global_scenario->map_id, &level)) {

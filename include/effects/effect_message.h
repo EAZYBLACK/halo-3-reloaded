@@ -6,63 +6,81 @@
 #include "tag_files/tag_index.h"
 #include "effects/effect_location_types.h"
 
-struct s_effect_message_system
+// One request to the render thread to create, place or finish part of an effect.
+struct s_effect_message
 {
-    s_location location;
-    long random_seed;
-    float lifespan;
-    float lightprobe_slot_index;
-    float effect_scale_a;
-    float effect_scale_b;
-    long object_index;
-    long first_person_user_mask;
-    long particle_system_block_index;
-};
-struct s_effect_message_particle
-{
-    s_location location;
-    unsigned long random_seed;
-    long lifespan_bits;
-    float lightprobe_index;
-    float effect_scale_a;
-    float effect_scale_b;
-    long object_index;
-    long first_person_user_mask;
-    long particle_system_block_index;
-    long breakable_surface_event_index;
-};
-struct s_effects_message_location { real_matrix4x3 matrix; real_vector3d velocity; unsigned long random_seed; };
-struct s_effects_message_decal {
-    real_point3d position;
-    real_vector3d velocity;
-    long part_reference_index;
-    long object_index;
-    unsigned char part_priority;
-};
-enum e_effect_message_type
-{
-    _effect_message_create_particle_system = 0,
-    _effect_message_add_particle_location = 1,
-    _effect_message_finalize_particle_system = 2,
-    _effect_message_create_contrail_system = 3,
-    _effect_message_add_contrail_location = 4,
-    _effect_message_finalize_contrail_system = 5,
-    _effect_message_create_light_volume_system = 6,
-    _effect_message_add_light_volume_location = 7,
-    _effect_message_finalize_light_volume_system = 8,
-    _effect_message_create_beam_system = 9,
-    _effect_message_add_beam_location = 10,
-    _effect_message_finalize_beam_system = 11,
-    _effect_message_create_decal_system = 12,
-    _effect_message_effect_xsynced_bit = 13,
-    _effect_message_global_xsynced_bit = 14,
-    _effect_message_add_render_location = 15,
-    _effect_message_refresh_particles = 16,
-    _effect_message_refresh_event_particles = 17,
-    _effect_message_sample_lightmap = 18
-};
-struct s_effect_message {
-    long type;
+    enum e_effect_message_queue_entry_type
+    {
+        k_create_particle_system,
+        k_add_particle_system_location,
+        k_initialize_particle_system,
+        k_create_contrail_system,
+        k_add_contrail_system_location,
+        k_initialize_contrail_system,
+        k_create_light_volume_system,
+        k_add_light_volume_system_location,
+        k_initialize_light_volume_system,
+        k_create_beam_system,
+        k_add_beam_system_location,
+        k_initialize_beam_system,
+        k_create_decal_system,
+        k_effect_xsynced_bit,
+        k_global_xsynced_bit,
+        k_location_relocated,
+        k_effect_restarted,
+        k_event_restarted,
+        k_effect_sample_lightmap,
+    };
+
+    struct s_create_generic
+    {
+        s_location m_location;
+        unsigned long m_random_seed;
+        float m_lifespan;
+        float m_lightprobe_index;
+        float m_effect_scale_a;
+        float m_effect_scale_b;
+        long m_object_index;
+        long m_first_person_user_mask;
+    };
+    struct s_create_particle_system : s_create_generic
+    {
+        long m_particle_system_block_index;
+        long m_breakable_surface_event_index;
+    };
+    struct s_create_part_generic : s_create_generic
+    {
+        long m_part_block_index;
+    };
+    struct s_create_contrail_system : s_create_part_generic {};
+    struct s_create_light_volume_system : s_create_part_generic {};
+    struct s_create_beam_system : s_create_part_generic {};
+
+    struct s_add_location
+    {
+        real_matrix4x3 m_matrix;
+        real_vector3d m_velocity;
+    };
+    struct s_add_particle_system_location : s_add_location {};
+    struct s_add_contrail_system_location : s_add_location { unsigned long m_random_seed; };
+    struct s_add_light_volume_system_location : s_add_location { unsigned long m_random_seed; };
+    struct s_add_beam_system_location : s_add_location { unsigned long m_random_seed; };
+
+    struct s_create_decal_system
+    {
+        real_point3d m_origin;
+        real_vector3d m_velocity;
+        long m_part_reference_index;
+        long m_object_index;
+        unsigned char m_part_priority;
+    };
+    struct s_location_relocated
+    {
+        long m_location_datum_index;
+        real_matrix4x3 m_matrix;
+    };
+
+    long m_type; // e_effect_message_queue_entry_type
     long m_effect_datum_index;
     c_tag_index m_effect_definition_index;
     long m_event_datum_index;
@@ -70,14 +88,20 @@ struct s_effect_message {
     unsigned char m_priority;
     unsigned short m_event_counter;
     long m_flags;
-    union {
-        struct { long location_index; real_matrix4x3 matrix; } lens_flare;
-        s_effects_message_decal decal;
-        s_effects_message_location light_volume;
-        s_effect_message_system system;
-        s_effect_message_particle particle;
+    union
+    {
+        s_create_particle_system m_create_particle_system;
+        s_add_particle_system_location m_add_particle_system_location;
+        s_create_contrail_system m_create_contrail_system;
+        s_add_contrail_system_location m_add_contrail_system_location;
+        s_create_light_volume_system m_create_light_volume_system;
+        s_add_light_volume_system_location m_add_light_volume_system_location;
+        s_create_beam_system m_create_beam_system;
+        s_add_beam_system_location m_add_beam_system_location;
+        s_create_decal_system m_create_decal_system;
         s_location_relocated m_location_relocated;
     };
+
     s_effect_message() {}
     s_effect_message(long effect_index, long event_index);
     s_effect_message(long effect_index);

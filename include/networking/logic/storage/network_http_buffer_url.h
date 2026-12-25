@@ -5,6 +5,7 @@ class c_http_buffer_downloader;
 
 // The URL a buffer downloader fetches: the same layout as c_url_string (the text, service type, cache mode, lifetime
 // and queue type), held by c_http_buffer_downloader::m_url.
+// The same memory as c_url_string (networking/logic/storage/network_http_buffer_downloader.h), seen the way the code here uses it.
 struct s_network_http_buffer_url
 {
     char url_string[256];

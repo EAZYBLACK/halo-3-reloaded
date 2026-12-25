@@ -41,6 +41,7 @@ struct s_mapeditor_setup_data {
     char map_name[256];
 };
 
+// The same memory as s_theater_settings (interface/gui_screen_pregame_lobby_mapeditor_types.h), seen the way the code here uses it.
 struct s_theater_setup_data {
     unsigned char valid;
     long location;
@@ -51,6 +52,7 @@ struct s_theater_setup_data {
     long start_tick;
 };
 
+// The same memory as s_gui_game_setup_storage (interface/gui_screen_pregame_lobby_mapeditor_types.h), seen the way the code here uses it.
 union u_pregame_setup_data {
     s_campaign_setup_data campaign;
     s_matchmaking_setup_data matchmaking;

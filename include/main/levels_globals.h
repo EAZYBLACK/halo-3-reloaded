@@ -6,8 +6,6 @@
 #include "main/levels_map_datum_types.h"
 #include "tag_files/file_enumeration_types.h"
 
-struct s_datum : s_level_datum {};
-
 struct s_levels_globals
 {
     s_levels_globals()

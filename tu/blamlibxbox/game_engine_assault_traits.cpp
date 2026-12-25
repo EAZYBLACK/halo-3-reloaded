@@ -38,6 +38,7 @@ struct s_game_engine_juggernaut_variant_definition
     long juggernaut_traits;
 };
 
+// The same memory as c_game_engine_juggernaut_variant (game/game_engine_juggernaut_variant.h), seen the way the code here uses it.
 struct s_juggernaut_variant_storage : c_game_engine_base_variant
 {
     char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];

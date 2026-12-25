@@ -191,7 +191,7 @@ bool parse_xml_lobby_campaign_level(void *context, wchar_t *output, long capacit
     s_level_datum level;
 
     if (network_life_cycle_session_get_map(&campaign_id, &map_id) &&
-        levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
+        levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
     {
         string.set(level.name);
     }

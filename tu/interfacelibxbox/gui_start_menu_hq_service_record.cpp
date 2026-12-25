@@ -66,6 +66,7 @@
 // @address 0x55a910 ?controller_event_should_go_to_parent@c_gui_start_menu_hq_service_record@@MAA_NPBVc_controller_input_message@@@Z
 // @address 0x1c3400 ?controller_event_should_go_to_parent@c_gui_start_menu_hq_service_record_pane@@MAA_NPBVc_controller_input_message@@@Z
 
+// The same memory as c_url_string (networking/logic/storage/network_http_buffer_downloader.h), seen the way the code here uses it.
 struct s_service_record_url
 {
     c_static_string<256> m_url_string;

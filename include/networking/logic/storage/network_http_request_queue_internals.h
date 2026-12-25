@@ -39,6 +39,7 @@ struct s_start_request_description
 #endif
 };
 
+// The same memory as c_network_http_request_item (networking/logic/storage/network_http_request_queue.h), seen the way the code here uses it.
 struct s_start_request_item
 {
     s_start_request_item(long request_id, s_start_request_queue *queue, long service_type, const s_start_request_description *description) :
@@ -91,6 +92,7 @@ struct s_http_client_request_queue
 };
 #endif
 
+// The same memory as c_network_http_request_item (networking/logic/storage/network_http_request_queue.h), seen the way the code here uses it.
 struct s_queue_item
 {
     long m_request_cookie;

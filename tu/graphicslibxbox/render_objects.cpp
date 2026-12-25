@@ -172,21 +172,31 @@
 // s_rasterizer_tiling_state derives from s_rasterizer_tiling_state_header, its first and only base (offset 0).
 #define g_render_tiling_state (*(volatile s_rasterizer_tiling_state_header *)rasterizer_tiling_get_state())
 
-struct s_shield_impact_color
-{
-    real_rgb_color color;
-    float intensity;
-};
-
 struct s_shield_impact_parameters
 {
     s_tag_reference m_shield_impact_noise_texture1;
     s_tag_reference m_shield_impact_noise_texture2;
-    float vertex_scale;
-    real_vector2d noise_scale;
-    real_vector3d noise_offset1;
-    real_vector3d noise_offset2;
-    s_shield_impact_color colors[6];
+    float extrusion_distance;
+    float texture_scale;
+    float scroll_speed;
+    float plasma_sharpness1;
+    float plasma_scale1;
+    float plasma_threshold1;
+    float plasma_sharpness2;
+    float plasma_scale2;
+    float plasma_threshold2;
+    real_rgb_color overshield_color1;
+    float overshield_intensity1;
+    real_rgb_color overshield_color2;
+    float overshield_intensity2;
+    real_rgb_color overshield_ambient_color;
+    float overshield_ambient_intensity;
+    real_rgb_color shield_impact_color1;
+    float shield_impact_intensity1;
+    real_rgb_color shield_impact_color2;
+    float shield_impact_intensity2;
+    real_rgb_color shield_impact_ambient_color;
+    float shield_impact_ambient_intensity;
 };
 
 
@@ -1918,12 +1928,12 @@ extern "C" void object_renderer_submit_object_hierarchy(long first_object, long 
     }
 }
 
-static __forceinline void render_objects_shield_color_constant(const s_shield_impact_parameters *source, long color_index,
+static __forceinline void render_objects_shield_color_constant(const real_rgb_color &color, const float &intensity,
     real_vector4d *constant)
 {
-    constant->i = source->colors[color_index].color.red * source->colors[color_index].intensity;
-    constant->j = source->colors[color_index].color.green * source->colors[color_index].intensity;
-    constant->k = source->colors[color_index].color.blue * source->colors[color_index].intensity;
+    constant->i = color.red * intensity;
+    constant->j = color.green * intensity;
+    constant->k = color.blue * intensity;
     constant->l = 0.0f;
 }
 struct s_decals_render_container;
@@ -1994,35 +2004,35 @@ extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_
         c_rasterizer::set_pixel_shader_constant(101, 1, &time_constants);
         c_rasterizer::set_pixel_shader_constant(100, 1, &context->shader_extern_info->bounding_sphere);
         real_vector4d noise_constants;
-        noise_constants.i = shield->noise_scale.i;
-        noise_constants.j = shield->noise_scale.j;
+        noise_constants.i = shield->texture_scale;
+        noise_constants.j = shield->scroll_speed;
         noise_constants.k = 0.0f;
         noise_constants.l = 0.0f;
         c_rasterizer::set_pixel_shader_constant(102, 1, &noise_constants);
         real_vector4d offset_constants;
-        offset_constants.i = shield->noise_offset1.i;
-        offset_constants.j = shield->noise_offset1.j;
-        offset_constants.k = shield->noise_offset1.k;
+        offset_constants.i = shield->plasma_sharpness1;
+        offset_constants.j = shield->plasma_scale1;
+        offset_constants.k = shield->plasma_threshold1;
         c_rasterizer::set_pixel_shader_constant(103, 1, &offset_constants);
-        offset_constants.i = shield->noise_offset2.i;
-        offset_constants.j = shield->noise_offset2.j;
-        offset_constants.k = shield->noise_offset2.k;
+        offset_constants.i = shield->plasma_sharpness2;
+        offset_constants.j = shield->plasma_scale2;
+        offset_constants.k = shield->plasma_threshold2;
         c_rasterizer::set_pixel_shader_constant(104, 1, &offset_constants);
         real_vector4d color_constants;
-        render_objects_shield_color_constant(shield, 0, &color_constants);
+        render_objects_shield_color_constant(shield->overshield_color1, shield->overshield_intensity1, &color_constants);
         c_rasterizer::set_pixel_shader_constant(105, 1, &color_constants);
-        render_objects_shield_color_constant(shield, 1, &color_constants);
+        render_objects_shield_color_constant(shield->overshield_color2, shield->overshield_intensity2, &color_constants);
         c_rasterizer::set_pixel_shader_constant(106, 1, &color_constants);
-        render_objects_shield_color_constant(shield, 2, &color_constants);
+        render_objects_shield_color_constant(shield->overshield_ambient_color, shield->overshield_ambient_intensity, &color_constants);
         c_rasterizer::set_pixel_shader_constant(107, 1, &color_constants);
-        render_objects_shield_color_constant(shield, 3, &color_constants);
+        render_objects_shield_color_constant(shield->shield_impact_color1, shield->shield_impact_intensity1, &color_constants);
         c_rasterizer::set_pixel_shader_constant(108, 1, &color_constants);
-        render_objects_shield_color_constant(shield, 4, &color_constants);
+        render_objects_shield_color_constant(shield->shield_impact_color2, shield->shield_impact_intensity2, &color_constants);
         c_rasterizer::set_pixel_shader_constant(109, 1, &color_constants);
-        render_objects_shield_color_constant(shield, 5, &color_constants);
+        render_objects_shield_color_constant(shield->shield_impact_ambient_color, shield->shield_impact_ambient_intensity, &color_constants);
         c_rasterizer::set_pixel_shader_constant(110, 1, &color_constants);
         real_vector4d vertex_constants;
-        vertex_constants.i = shield->vertex_scale;
+        vertex_constants.i = shield->extrusion_distance;
         c_rasterizer::set_vertex_shader_constant(228, 1, &vertex_constants);
         render_mesh_part_no_material(geometry, part->mesh_index, part->part_index, part->subpart_bitvector);
     }

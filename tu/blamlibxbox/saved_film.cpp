@@ -568,7 +568,7 @@ bool saved_film_manager_should_record_film(const s_game_options *options)
     bool result = false;
     switch (options->game_mode) {
     case 1: {
-        s_datum level;
+        s_level_datum level;
         if (levels_try_and_get_by_map_id(g_level_globals.map_levels, options->map_id, &level))
             result = (level.flags >> 3) & 1;
         break;
@@ -1005,9 +1005,9 @@ extern "C" wchar_t *levels_get_active_session_map_name(wchar_t *destination, lon
             iterator.iterator.index = -1;
             while ((iterator.datum = (s_datum *)::data_iterator_next(&iterator.iterator)) != 0)
             {
-                if (iterator.datum->map_id == selected_map)
+                if (((const s_level_datum *)iterator.datum)->map_id == selected_map)
                 {
-                    ustrnzcpy(destination, iterator.datum->name, size);
+                    ustrnzcpy(destination, ((const s_level_datum *)iterator.datum)->name, size);
                     break;
                 }
             }

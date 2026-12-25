@@ -210,7 +210,7 @@ extern "C" long levels_get_campaign_id_from_path(const char *name)
             s_campaign_datum *campaign = iterator.get_datum();
             for (unsigned long index = 0; index < 64 && campaign->map_ids[index] != -1; index++) {
                 s_level_datum map_datum;
-                if (levels_try_and_get_by_map_id(g_level_globals.map_levels, campaign->map_ids[index], (s_datum *)&map_datum)
+                if (levels_try_and_get_by_map_id(g_level_globals.map_levels, campaign->map_ids[index], &map_datum)
                     && strstr(static_cast<const char *>(map_datum.scenario_file), name) != 0) {
                     campaign_id = campaign->campaign_id;
                     break;
@@ -235,7 +235,7 @@ extern "C" short levels_get_campaign_level_index(long campaign_id, long map_id)
             if (campaign->campaign_id == campaign_id) {
                 for (long index = 0; (unsigned long)index < 64 && campaign->map_ids[index] != -1; index++) {
                     s_level_datum map_datum;
-                    if (levels_try_and_get_by_map_id(g_level_globals.map_levels, campaign->map_ids[index], (s_datum *)&map_datum)
+                    if (levels_try_and_get_by_map_id(g_level_globals.map_levels, campaign->map_ids[index], &map_datum)
                         && map_datum.map_id == map_id) {
                         result = (short)index;
                         break;
@@ -280,7 +280,7 @@ extern "C" long levels_get_default_multiplayer_map_id(void)
     if (g_level_globals.enabled)
     {
         internal_critical_section_enter(22);
-        c_data_iterator<s_datum> level_iterator;
+        c_data_iterator<s_level_datum> level_iterator;
         level_iterator.begin(g_level_globals.multiplayer_levels);
         while (level_iterator.next())
         {
@@ -314,7 +314,7 @@ extern "C" void levels_get_multiplayer_map_ids(long *unique_ids, long *count)
         internal_critical_section_enter(22);
         long capacity = *count;
         memset(unique_ids, -1, capacity * sizeof(long));
-        c_data_iterator<s_datum> iterator;
+        c_data_iterator<s_level_datum> iterator;
         iterator.begin(g_level_globals.multiplayer_levels);
         while (iterator.next() && written < capacity) {
             long unique_id = iterator.get_datum()->map_id;
@@ -364,7 +364,7 @@ extern "C" char *levels_get_path(long campaign_id, long map_id, char *name, long
         strncpy(name, g_level_globals.default_map.scenario_file, name_size);
         name[name_size - 1] = 0;
     } else {
-        c_data_iterator<s_datum> iterator;
+        c_data_iterator<s_level_datum> iterator;
         iterator.begin(campaign_id == -1 ? g_level_globals.multiplayer_levels : g_level_globals.map_levels);
         while (iterator.next()) {
             if (iterator.get_datum()->map_id == map_id) {
@@ -415,7 +415,7 @@ extern "C" char *levels_get_real_physical_path(long campaign_id, long map_id, ch
         strncpy(name, g_level_globals.default_map.scenario_file, name_size);
         name[name_size - 1] = 0;
     } else {
-        c_data_iterator<s_datum> iterator;
+        c_data_iterator<s_level_datum> iterator;
         iterator.begin(campaign_id == -1 ? g_level_globals.multiplayer_levels : g_level_globals.map_levels);
         while (iterator.next()) {
             if (iterator.get_datum()->map_id == map_id) {
@@ -432,16 +432,16 @@ extern "C" char *levels_get_real_physical_path(long campaign_id, long map_id, ch
 
 // @address 0x1f5d98 levels_path_find_dlc_map_id
 // guessed name (TU2): the last map in the array whose (possibly redirected) scenario path is the given path
-static bool levels_path_find_dlc_map_id(const char *path, long campaign_id, s_data_array *data, s_datum *result)
+static bool levels_path_find_dlc_map_id(const char *path, long campaign_id, s_data_array *data, s_level_datum *result)
 {
     bool found = false;
-    c_data_iterator<s_datum> iterator;
+    c_data_iterator<s_level_datum> iterator;
     iterator.begin(data);
     while (iterator.next()) {
         char scenario_path[128];
         levels_get_path(campaign_id, iterator.get_datum()->map_id, scenario_path, sizeof(scenario_path));
         if (csstricmp(scenario_path, path) == 0) {
-            memcpy(result, iterator.get_datum(), sizeof(s_datum));
+            memcpy(result, iterator.get_datum(), sizeof(s_level_datum));
             found = true;
         }
     }
@@ -456,7 +456,7 @@ extern "C" char *levels_path_find_dlc_level_datum(const char *path, char *result
     bool found = false;
     if (cache_files_windows_is_external_map_path(path)) {
         internal_critical_section_enter(22);
-        s_datum map;
+        s_level_datum map;
         bool map_found = false;
         if (levels_path_find_dlc_map_id(path, -1, g_level_globals.multiplayer_levels, &map) ||
             levels_path_find_dlc_map_id(path, 1, g_level_globals.map_levels, &map))
@@ -476,16 +476,16 @@ extern "C" char *levels_path_find_dlc_level_datum(const char *path, char *result
 }
 
 // @address 0x1f7700 levels_try_and_get_by_map_id
-extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_datum *result)
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_level_datum *result)
 {
     bool found = false;
     if (g_level_globals.enabled && unique_id != -1) {
         internal_critical_section_enter(22);
-        c_data_iterator<s_datum> iterator;
+        c_data_iterator<s_level_datum> iterator;
         iterator.begin(data);
         while (iterator.next()) {
             if (iterator.get_datum()->map_id == unique_id) {
-                memcpy(result, iterator.get_datum(), sizeof(s_datum));
+                memcpy(result, iterator.get_datum(), sizeof(s_level_datum));
                 found = true;
                 break;
             }
@@ -560,7 +560,7 @@ extern "C" bool parse_xml_level(long unused, wchar_t *name, long name_size)
     if (globals->options.game_mode == 1) {
         s_level_datum datum;
         long map_id = globals->options.map_id;
-        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&datum)) {
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &datum)) {
             ustrnzcpy(name, datum.name, name_size);
         }
         result = true;
@@ -743,7 +743,7 @@ extern "C" void levels_add_level_from_configuration_file(const s_blf_chunk_scena
         if (downloadable)
         {
             long map_id = byte_swap ? byte_swap_long(source->map_id) : source->map_id;
-            s_datum existing_map;
+            s_level_datum existing_map;
             add_map = !(g_level_globals.enabled &&
                 (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &existing_map) ||
                  levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &existing_map)));
@@ -915,7 +915,7 @@ static void __cdecl levels_read_local_mod(const char *name, const unsigned char 
         return cache_file_mod_log(name, "invalid map or image filename stem");
     if (!port_mod_map_exists(source->scenario_file))
         return cache_file_mod_log(name, "matching file missing from mods/maps");
-    s_datum existing;
+    s_level_datum existing;
     internal_critical_section_enter(22);
     const bool duplicate = levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, id, &existing) ||
         levels_try_and_get_by_map_id(g_level_globals.map_levels, id, &existing);

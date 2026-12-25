@@ -19,7 +19,7 @@ struct s_level_datum
     unsigned char minimum_desired_players;
     unsigned char maximum_desired_players;
     signed char maximum_teams[11];
-    // TU2 (guessed name; was padding): set by levels_add_level_from_configuration_file for maps on the disc (not downloadable); such maps
+    // TU2 (was padding): set by levels_add_level_from_configuration_file for maps on the disc (not downloadable); such maps
     // can be redirected to a map pack package by the network configuration's map table
     bool try_to_use_fake_o_dlc_path;
 };

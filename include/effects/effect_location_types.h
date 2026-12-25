@@ -23,13 +23,8 @@ typedef char effect_location_vector_offset[(offsetof(effect_location_datum, vect
 struct s_effect_intermediate_location {
     short m_next;
     c_flags_no_init<long, short, 1> m_flags;
-    char m_matrix[52];
+    real_matrix4x3 m_matrix;
 };
-struct s_location_relocated {
-    long m_location_datum_index;
-    char data[52];
-};
-
 typedef char effect_render_location_size[(sizeof(s_effect_intermediate_location) == 0x38) ? 1 : -1];
 
 #endif

@@ -25,6 +25,7 @@ struct unit_speech_item
     long sound_definition_index;
     short ai_notification_delay;
     short pause_time;
+    // The same memory as ai_information_packet (ai/ai_information_packet.h), seen the way the code here uses it.
     struct s_information
     {
         short dialogue_index;

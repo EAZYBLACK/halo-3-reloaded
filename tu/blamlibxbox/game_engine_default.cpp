@@ -88,6 +88,7 @@ enum e_director_perspective;
 
 
 
+// The same memory as s_simulation_game_engine_player_state_data (simulation/game_interface/simulation_game_engine_player_definitions.h), seen the way the code here uses it.
 struct s_game_engine_player_state_data
 {
     unsigned char waypoint_action;
@@ -754,7 +755,7 @@ void c_game_engine::get_score_string(long score, c_static_wchar_string<256> *str
 // @address 0x2f6a70 ?validate_team_designator_for_new_map@c_game_engine@@UBA_NW4e_multiplayer_team_designator@@@Z
 bool c_game_engine::validate_team_designator_for_new_map(e_multiplayer_team_designator designator) const
 {
-    s_datum datum;
+    s_level_datum datum;
     return !levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, global_scenario->map_id, &datum)
         || designator < datum.maximum_teams[get_type()];
 }

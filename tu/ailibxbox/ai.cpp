@@ -1638,10 +1638,10 @@ extern "C" void event_request_contrail_system_location(long effect_index, long e
             part->velocity_lower_bound, part->velocity_upper_bound, part->velocity_cone_angle, part->a_scales, part->b_scales);
         s_effect_message message;
         ai_effect_message_initialize(&message, effect_index, event_index, part->priority);
-        message.type = 4;
-        memcpy(&message.light_volume.matrix, matrix, sizeof(real_matrix4x3));
-        message.light_volume.velocity = velocity;
-        message.light_volume.random_seed = (unsigned long)(effect_real_random_range("event-request-contrail-system", false,
+        message.m_type = s_effect_message::k_add_contrail_system_location;
+        memcpy(&message.m_add_contrail_system_location.m_matrix, matrix, sizeof(real_matrix4x3));
+        message.m_add_contrail_system_location.m_velocity = velocity;
+        message.m_add_contrail_system_location.m_random_seed = (unsigned long)(effect_real_random_range("event-request-contrail-system", false,
             effect, 0.0f, 1.0f) * 4294967296.0f);
         message.m_flags = 0;
         effect_send_render_message(&message);

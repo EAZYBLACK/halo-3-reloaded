@@ -4,6 +4,7 @@
 #include "scenario/scenario_objects.h"
 #include "objects/multiplayer_object_types.h"
 
+// The same memory as s_scenario_multiplayer_object_properties (objects/multiplayer_object_types.h), seen the way the code here uses it.
 struct s_scenario_object_placement {
     long game_engine_symmetric_placement;
     unsigned short game_engine_placement_flags;

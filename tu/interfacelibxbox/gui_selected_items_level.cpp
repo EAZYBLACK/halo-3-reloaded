@@ -319,7 +319,7 @@ bool c_gui_level_subitem_selectable_item_datasource::initialize_levels(long cont
         levels_get_campaign_map_ids(campaign, maps, &count);
         m_item_count = 0;
         for (long index = count - 1; index >= 0; --index) {
-            s_datum level;
+            s_level_datum level;
             if (levels_try_and_get_by_map_id((s_data_array *)g_level_globals.map_levels, maps[index], &level) &&
                 gui_selected_items_level_is_campaign_level(level.flags))
             {

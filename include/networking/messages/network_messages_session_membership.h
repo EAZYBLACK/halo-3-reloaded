@@ -17,6 +17,7 @@ class c_bitstream;
 class c_network_message_type_collection;
 
 // The peer properties a peer sends its host (peer-properties) and the host replicates (membership-update).
+// The same memory as s_network_session_peer_properties (networking/session/network_session_peer_types.h), seen the way the code here uses it.
 struct s_network_message_peer_properties_data
 {
     wchar_t peer_name[16];

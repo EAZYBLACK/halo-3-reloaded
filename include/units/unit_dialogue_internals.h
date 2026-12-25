@@ -23,6 +23,7 @@ struct s_unit_dialogue_definition
     s_tag_block vocalizations;
 };
 
+// The same memory as ai_information_packet (ai/ai_information_packet.h), seen the way the code here uses it.
 struct unit_dialogue_information_packet
 {
     short dialogue_index;
@@ -101,6 +102,7 @@ struct s_vocalization_record
 typedef char dialogue_vocalization_record_size[(sizeof(s_vocalization_record) == 0x5c) ? 1 : -1];
 typedef char dialogue_vocalization_record_deletion_offset[(offsetof(s_vocalization_record, remove) == 0x50) ? 1 : -1];
 
+// The same memory as s_unit_speech (ai/unit_dialogue_types.h), seen the way the code here uses it.
 struct unit_dialogue_update_state
 {
     long dialogue_index;

@@ -81,6 +81,7 @@ class c_network_message_type_collection;
 #include "simulation/simulation_distributed_world_types.h"
 #include "cseries/placement_new.h"
 
+// The same memory as c_simulation_distributed_view (simulation/simulation_distributed_view.h), seen the way the code here uses it.
 struct s_network_distributed_view {
     s_network_distributed_view();
     // Element header of the distributed_views data array, written by datum_new_at_index.

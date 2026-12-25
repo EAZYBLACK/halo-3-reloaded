@@ -659,7 +659,7 @@ __forceinline void c_chud_impulse_manager::picked_up_grenade(long grenade_index)
     for (long index = 0; index < globals->grenades.count(); ++index) {
         s_game_globals_grenade *element = globals->grenades.count() ? &globals->grenades[index] : 0;
         if (element && element->item.index == grenade_index) {
-            ++grenade_pickups[index];
+            ++m_grenade_pickups[index];
             break;
         }
     }
@@ -667,18 +667,18 @@ __forceinline void c_chud_impulse_manager::picked_up_grenade(long grenade_index)
 
 __forceinline long c_chud_impulse_manager::get_grenade_pickup_count(long grenade_index)
 {
-    return grenade_pickups[grenade_index];
+    return m_grenade_pickups[grenade_index];
 }
 
 __forceinline long c_chud_impulse_manager::get_ammo_pickup_count(long object_index)
 {
     long count = 0;
-    if (object_index != -1 && ammo.ammo_pickup_count > 0) {
+    if (object_index != -1 && m_ammo_pickup_count > 0) {
         unit_datum *object = (unit_datum *)object_try_and_get_and_verify_type(object_index, 4);
         if (object) {
-            for (long index = 0; index < ammo.ammo_pickup_count; ++index) {
-                if (ammo.ammo_pickups[index].definition_index == object->object.definition_index) {
-                    count = ammo.ammo_pickups[index].count;
+            for (long index = 0; index < m_ammo_pickup_count; ++index) {
+                if (m_ammo_pickups[index].definition_index == object->object.definition_index) {
+                    count = m_ammo_pickups[index].count;
                     break;
                 }
             }
@@ -2014,9 +2014,9 @@ static __forceinline void chud_directional_damage_reset(c_chud_directional_damag
 
 static __forceinline void chud_impulse_manager_reset(c_chud_impulse_manager *manager)
 {
-    manager->ammo.ammo_pickup_count = 0;
+    manager->m_ammo_pickup_count = 0;
     for (long i = 0; i < 4; i++)
-        manager->grenade_pickups[i] = 0;
+        manager->m_grenade_pickups[i] = 0;
 }
 
 
@@ -2163,16 +2163,16 @@ extern "C" void chud_set_campaign_objective(const wchar_t *text, float seconds)
 extern "C" void chud_picked_up_ammunition(long user_index, long definition_index, short count)
 {
     if (user_index >= 0 && user_index < 4 && !game_is_playback()) {
-        chud_ammo_impulses *ammo = &c_chud_manager::x_persistent_user_data[user_index].m_impulse_manager.ammo;
+        c_chud_impulse_manager *manager = &c_chud_manager::x_persistent_user_data[user_index].m_impulse_manager;
         for (long i = 0; i < 3; ++i) {
-            if (i >= ammo->ammo_pickup_count) {
-                ammo->ammo_pickups[i].definition_index = definition_index;
-                ammo->ammo_pickups[i].count = count;
-                ++ammo->ammo_pickup_count;
+            if (i >= manager->m_ammo_pickup_count) {
+                manager->m_ammo_pickups[i].definition_index = definition_index;
+                manager->m_ammo_pickups[i].count = count;
+                ++manager->m_ammo_pickup_count;
                 return;
             }
-            if (ammo->ammo_pickups[i].definition_index == definition_index) {
-                ammo->ammo_pickups[i].count += count;
+            if (manager->m_ammo_pickups[i].definition_index == definition_index) {
+                manager->m_ammo_pickups[i].count += count;
                 return;
             }
         }
@@ -2387,7 +2387,7 @@ void c_chud_persistent_user_data::update(long user_index, float dt)
         info_index != -1;
         info_index = update_data.get_next_definition_info_index(info_index))
     {
-        definition_info *info = update_data.get_definition_info(info_index);
+        s_chud_definition_info *info = update_data.get_definition_info(info_index);
         const s_chud_definition_weapon_state *weapon = update_data.find_weapon_state(info->weapon_index);
         if (!weapon && info->weapon_index != -1)
             continue;
@@ -2813,10 +2813,10 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     long weapon_slots[4] = { 0, 1, 3, 4 };
     for (long slot_index = 0; slot_index < 4; slot_index++)
     {
-        definition_info *definition = &update_data->m_incoming_definition_infos[weapon_slots[slot_index]];
+        s_chud_definition_info *definition = &update_data->m_incoming_definition_infos[weapon_slots[slot_index]];
         if (definition->weapon_index != -1)
         {
-            s_chud_definition_weapon_state *weapon = &definition->weapon;
+            s_chud_definition_weapon_state *weapon = &definition->weapon_state;
             if (weapon->locked || weapon->locking)
             {
                 weapon_zoomed = true;
@@ -2895,7 +2895,7 @@ unsigned long c_chud_update_user_data::get_sound_flags()
             8195))->unit.current_weapon_index);
         if (weapon_index != -1)
         {
-            s_chud_definition_weapon_state *weapon = &m_incoming_definition_infos[weapon_is_support_weapon(weapon_index) ? 3 : 0].weapon;
+            s_chud_definition_weapon_state *weapon = &m_incoming_definition_infos[weapon_is_support_weapon(weapon_index) ? 3 : 0].weapon_state;
             if (weapon->locking)
                 flags |= 0x100;
             else
@@ -3714,7 +3714,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
 void c_chud_update_user_data::compute_weapon_update(long weapon_index, long slot, const s_aim_assist_targeting_result *targeting)
 {
     unit_datum *weapon = (unit_datum *)object_get_and_verify_type(weapon_index, 8195);
-    s_chud_definition_weapon_state *update = &m_incoming_definition_infos[slot].weapon;
+    s_chud_definition_weapon_state *update = &m_incoming_definition_infos[slot].weapon_state;
     weapon_interface_state interface_state;
     weapon_build_weapon_interface_state(weapon_index, &interface_state);
     m_incoming_definition_infos[slot].chud_definition_index =
@@ -4022,7 +4022,7 @@ static __forceinline int chud_game_engine_index_out_of_range(long index)
         return 1;
     return 0;
 }
-static __forceinline void chud_definition_set(definition_info *definition, long tag_index)
+static __forceinline void chud_definition_set(s_chud_definition_info *definition, long tag_index)
 {
     definition->weapon_index = -1;
     definition->chud_definition_index = tag_index;

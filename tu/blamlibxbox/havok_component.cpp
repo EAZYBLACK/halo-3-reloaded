@@ -249,6 +249,7 @@ public:
 
 // Same 12-byte prefix as s_body_in_phantom: update_phantom consumes these
 // bodies through that type (see the call below).
+// The same memory as s_body_in_phantom (physics/havok_component_class.h), seen the way the code here uses it.
 struct s_phantom_body {
     signed char physics_model_material_index;
     signed char rigid_body_index;

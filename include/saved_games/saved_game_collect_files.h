@@ -8,6 +8,7 @@
 #include "tag_files/file_last_modification_date.h"
 #include "saved_games/saved_game_item_metadata_packed.h"
 
+// The same memory as s_saved_game_item_enumeration_data (interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share_choose_item.h), seen the way the code here uses it.
 struct s_saved_game_queue_item
 {
     s_file_reference file;
@@ -20,6 +21,7 @@ typedef char saved_game_queue_metadata_offset[(sizeof(void *) != 4 || ((offsetof
 
 typedef char saved_game_queue_item_size[(sizeof(void *) != 4 || ((sizeof(s_saved_game_queue_item) == 0x218))) ? 1 : -1];
 
+// The original calls this c_autosave_queue_enumerator.
 struct s_saved_game_queue
 {
     s_saved_game_queue() : m_state(0), m_enumerated_file_count(0), m_dequeued_item_count(0), done(1), m_async_cancelled(0) {}

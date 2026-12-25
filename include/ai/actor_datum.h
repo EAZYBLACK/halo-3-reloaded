@@ -79,6 +79,7 @@ struct actor_danger_zone {
 
 
 // The path the actor is following (actor_datum + 0x72c).
+// The same memory as path_result (ai/path_result.h), seen the way the code here uses it.
 struct actor_path {
     bool valid;
     bool steps_finish_path;                             // (path_result: reaches the requested destination)

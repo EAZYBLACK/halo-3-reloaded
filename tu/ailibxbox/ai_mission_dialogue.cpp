@@ -34,6 +34,7 @@ struct s_equipment_spawn_influence;
 #include "objects/object_header_access.h"
 #include "tag_files/tag_groups.h"
 
+// The same memory as s_dialogue_definition (units/dialogue_definitions.h), seen the way the code here uses it.
 struct s_unit_dialogue_tag_definition
 {
     s_tag_reference global_dialogue_reference;

@@ -275,7 +275,7 @@ extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(u
 }
 
 
-static __forceinline bool multiplayer_game_hopper_level_exists(long map_id, s_datum *level)
+static __forceinline bool multiplayer_game_hopper_level_exists(long map_id, s_level_datum *level)
 {
   return levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, level);
 }
@@ -330,7 +330,7 @@ extern "C" s_game_set_entry *multiplayer_game_hoppers_pick_one_entry(s_game_hopp
   long total_weight = 0;
   for (long index = 0; index < count; ++index) {
     s_game_set_entry *entry = &game_set->entries[index];
-    s_datum level;
+    s_level_datum level;
     bool excluded = multiplayer_game_hopper_game_entry_excluded(
         entry, collection, picked_count, map_mask, allow_duplicate_map, allow_duplicate_variant, allow_duplicate_both);
     if ((!picked || !entry->skip_after_veto) && player_count >= entry->minimum_player_count && !excluded &&
@@ -341,7 +341,7 @@ extern "C" s_game_set_entry *multiplayer_game_hoppers_pick_one_entry(s_game_hopp
     long roll = random_range(0, (short)total_weight);
     for (long index = 0; index < count; ++index) {
       s_game_set_entry *entry = &game_set->entries[index];
-      s_datum level;
+      s_level_datum level;
       bool excluded = multiplayer_game_hopper_game_entry_excluded(
           entry, collection, picked_count, map_mask, allow_duplicate_map, allow_duplicate_variant, allow_duplicate_both);
       if ((!picked || !entry->skip_after_veto) && player_count >= entry->minimum_player_count && !excluded &&
@@ -391,8 +391,8 @@ bool multiplayer_game_hoppers_pick_random_game_collection(long player_count, lon
     result = false;
   } else {
     for (long i = 0; i < game_set->game_entry_count; ++i) {
-      s_datum datum;
-      levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, game_set->entries[i].map_id, (s_datum *)&datum);
+      s_level_datum datum;
+      levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, game_set->entries[i].map_id, &datum);
     }
     long pick_index = 0;
     s_hopper_pick_filters filters[4];
@@ -441,7 +441,7 @@ extern "C" unsigned long port_multiplayer_game_hopper_playable_content_mask(void
   const s_game_set *game_set = &hopper_update_globals().game_set.decoded;
   for (long index = 0; index < game_set->game_entry_count; ++index) {
     const s_game_set_entry *entry = &game_set->entries[index];
-    s_datum level;
+    s_level_datum level;
     if (entry->skip_after_veto || !multiplayer_game_hopper_level_exists(entry->map_id, &level))
       continue;
     for (long map_index = 0; map_index < 32; ++map_index) {

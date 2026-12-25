@@ -28,7 +28,7 @@
 #include "networking/tools/blf_authentication_types.h"
 
 #pragma pack(push, 1)
-struct n_network_blf_end_of_file_chunk
+struct s_blf_chunk_end_of_file_with_rsa
 {
     s_blf_header header;
     long total_file_size;
@@ -198,7 +198,7 @@ bool network_blf_verify_end_of_file(
     const char *buffer, long buffer_count, bool byte_swap, const char *chunk, e_blf_file_authentication_type authentication_type)
 {
     bool result = false;
-    const n_network_blf_end_of_file_chunk *end_of_file = (const n_network_blf_end_of_file_chunk *)chunk;
+    const s_blf_chunk_end_of_file_with_rsa *end_of_file = (const s_blf_chunk_end_of_file_with_rsa *)chunk;
     long total_file_size;
     if (byte_swap)
         total_file_size = byte_swap_long(end_of_file->total_file_size);

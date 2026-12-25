@@ -216,6 +216,7 @@ static __forceinline void unit_dialogue_set_permutation(unit_dialogue_speech_ite
 }
 // @address 0x368e70 ?unit_scream@@YA_NJFFFPAUunit_dialogue_information_packet@@PAUai_information_packet@@@Z
 bool unit_scream(long unit_index, short scream_type, short vocalization, short speech_type,
+    // The same memory as ai_information_packet (ai/ai_information_packet.h), seen the way the code here uses it.
     struct unit_dialogue_information_packet *information, struct ai_information_packet *sound_permutation)
 {
     bool result = false;

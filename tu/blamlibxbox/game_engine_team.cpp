@@ -136,7 +136,7 @@ long game_engine_variant_get_maximum_team_count(const c_game_variant *variant, e
 {
     long maximum_team_count = 0;
     if (game_engine_variant_has_teams(variant)) {
-        s_datum level;
+        s_level_datum level;
         long game_engine_index = variant->m_game_engine_index;
         if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, multiplayer_map_id, &level))
             maximum_team_count = level.maximum_teams[game_engine_index];

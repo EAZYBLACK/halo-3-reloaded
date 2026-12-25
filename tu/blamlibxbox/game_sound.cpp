@@ -163,6 +163,7 @@ enum e_game_looping_sound_type
     _game_looping_sound_type_effect,
     _game_looping_sound_type_music,
 };
+// The same memory as game_looping_sound_datum (sound/game_sound_types.h), seen the way the code here uses it.
 struct s_looping_sound_attachment_record {
     unsigned short identifier;
     c_enum<e_game_looping_sound_state, char, 0, 4> state;

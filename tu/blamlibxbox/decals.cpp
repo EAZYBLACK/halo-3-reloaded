@@ -181,6 +181,7 @@ c_decal::c_vertex_allocator g_decal_runtime_vertex_allocator(2048);
 c_decal::c_index_allocator g_decal_runtime_index_allocator(8192);
 
 
+// The same memory as s_instance_bucket (geometry/render_geometry_mesh_types.h), seen the way the code here uses it.
 struct s_decals_instance_bucket_element { long mesh_index; s_tag_block instances; };
 
 struct s_decal_cylinder {

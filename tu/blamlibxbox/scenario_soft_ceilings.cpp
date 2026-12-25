@@ -64,6 +64,7 @@ struct s_soft_ceiling_contact {
 #endif
 };
 
+// The same memory as s_soft_ceiling_contact_point, seen the way the code here uses it.
 struct s_soft_ceiling_query_hit {
   long structure_bsp_index;
   unsigned short triangle_index;
@@ -74,6 +75,7 @@ struct s_soft_ceiling_query_hit {
   real_point3d position;
 };
 
+// The same memory as s_soft_ceiling_contact, seen the way the code here uses it.
 struct s_soft_ceiling_query_results {
   long best_point_index;
   float best_point_distance;

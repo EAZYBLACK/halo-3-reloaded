@@ -48,6 +48,7 @@ struct unit_speech_item;
 struct team_dialogue_state;
 struct s_data_array;
 
+// The same memory as s_vocalization_record (units/unit_dialogue_internals.h), seen the way the code here uses it.
 struct s_ai_dialogue_queue_entry {
     short identifier;
     short vocalization_index;

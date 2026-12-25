@@ -196,6 +196,7 @@ struct sound_chunk_flags_and_size
 };
 
 // One chunk of sample data (gestalt chunks element, 20 bytes). runtime_offset is -1 until the chunk is loaded.
+// The same memory as s_sound_permutation_chunk (sound/sound_permutation_chunk.h), seen the way the code here uses it.
 struct sound_chunk
 {
     long file_offset_internal;

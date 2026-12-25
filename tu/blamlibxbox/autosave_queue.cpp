@@ -195,7 +195,7 @@ typedef char saved_game_queue_owner_queue_offset[(sizeof(void *) != 4 || ((offse
 // @address 0x1f65e0 levels_remove_dlc
 extern "C" void levels_remove_dlc(void)
 {
-    c_data_iterator<s_datum> iterator;
+    c_data_iterator<s_level_datum> iterator;
 
     iterator.begin(g_level_globals.campaign_levels);
     while (iterator.next()) {

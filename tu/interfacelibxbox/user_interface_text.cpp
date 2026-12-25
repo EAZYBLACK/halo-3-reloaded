@@ -424,9 +424,9 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
     if (!level.name[0] && network_life_cycle_session_get_map(&campaign_id, &map_id))
     {
         if (campaign_id != -1)
-            levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level);
+            levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level);
         else
-            levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level);
+            levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level);
     }
     if (!level.name[0])
     {
@@ -434,7 +434,7 @@ void parse_mapname_string(long, e_utf32, c_static_wchar_string<1024> *string)
         long campaign = session->m_selected_campaign_id.peek();
         long map = session->m_selected_campaign_map_id.peek();
         if (campaign != -1 && map != -1)
-            levels_try_and_get_by_map_id(g_level_globals.map_levels, map, (s_datum *)&level);
+            levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level);
     }
     if (level.name[0])
         g_last_known_session_state.map_name.set(level.name);
@@ -447,7 +447,7 @@ void parse_map_load_percent(long, e_utf32, c_static_wchar_string<1024> *string)
     float progress = 0.0f;
     s_level_datum map;
     if (levels_try_and_get_by_map_id(g_level_globals.map_levels,
-            map_id, (s_datum *)&map))
+            map_id, &map))
         progress = ::cache_file_map_progress_helper(_scenario_type_campaign, (char const *)(map.scenario_file), _cache_file_progress_completed);
     string->print(L"%d", (long)(progress * 100.0f));
 }
@@ -601,7 +601,7 @@ void parse_coop_level_name(long user_index, e_utf32 character, c_static_wchar_st
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
     {
-        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
             string->set(level.name);
     }
 }
@@ -616,7 +616,7 @@ void parse_coop_level_description(long user_index, e_utf32 character, c_static_w
     network_life_cycle_session_get_map(&campaign_id, &map_id);
     if (campaign_id != _campaign_id_none && map_id != _map_id_none)
     {
-        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, (s_datum *)&level))
+        if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
             string->set(level.description);
     }
 }
@@ -913,7 +913,7 @@ extern "C" bool parse_xml_lobby_multiplayer_map(long user_index, wchar_t *output
         e_map_id map_id;
         s_level_datum level;
         if (network_life_cycle_session_get_map(&campaign_id, &map_id)
-            && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, (s_datum *)&level))
+            && levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
             text.set(level.name);
     }
     unsigned long count = capacity;

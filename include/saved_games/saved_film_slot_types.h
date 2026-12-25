@@ -1,6 +1,7 @@
 #ifndef SAVED_GAMES_SAVED_FILM_SLOT_TYPES_H
 #define SAVED_GAMES_SAVED_FILM_SLOT_TYPES_H
 #include "cseries/async_double_buffer.h"
+// The original calls this s_system_data.
 struct s_saved_film_async_state
 {
     s_saved_film_async_state();

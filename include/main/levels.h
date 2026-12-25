@@ -17,7 +17,7 @@ struct s_level_insertion_datum
 };
 struct c_cache_file_resource_uber_location_table;
 struct s_data_array;
-struct s_datum;
+struct s_level_datum;
 struct s_blf_chunk_campaign;
 
 
@@ -32,7 +32,7 @@ extern "C" char *levels_get_path(long campaign_id, long map_id, char *name, long
 extern "C" char *levels_get_real_physical_path(long campaign_id, long map_id, char *name, long name_size);
 extern "C" char *levels_path_find_dlc_level_datum(const char *path, char *result);
 extern "C" bool levels_legendary_dlc_maps_available();
-extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_datum *result);
+extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, s_level_datum *result);
 extern "C" unsigned char levels_is_index_in_range(const c_cache_file_resource_uber_location_table *set, long index);
 extern "C" void levels_get_campaign_map_ids(long campaign_id, long *map_ids, long *count);
 extern "C" void levels_update(void);

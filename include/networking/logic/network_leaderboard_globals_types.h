@@ -26,6 +26,7 @@ struct s_network_leaderboard_query_user_statistics
     long highest_skill;
 };
 
+// The same memory as s_network_leaderboard_query_user_statistics, seen the way the code here uses it.
 struct s_leaderboard_user {
   bool valid;
   long controller_index;

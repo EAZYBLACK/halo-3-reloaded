@@ -32,6 +32,7 @@ struct s_thread_information;
 
 #include "cseries/minidump_directory_types.h"
 
+// The original calls this c_minidump_writer.
 struct s_minidump_writer
 {
     c_minidump_file_output_interface *device;

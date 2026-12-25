@@ -38,6 +38,7 @@ struct s_observer_result_fields
     real_vector2d view_offset;
     float magic_crosshair_offset, vertical_field_of_view, field_of_view_scale;
 };
+// The same memory as s_observer_result, seen the way the code here uses it.
 struct s_observer_camera_result
 {
     real_point3d position;

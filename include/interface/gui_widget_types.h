@@ -21,6 +21,7 @@ public:
 };
 
 #pragma pack(push, 2)
+// The same memory as rectangle2d (math/real_math_types.h), seen the way the code here uses it.
 struct s_gui_rectangle {
     union {
         short values[4];
@@ -40,6 +41,7 @@ struct s_gui_rectangle {
 };
 #pragma pack(pop)
 
+// The same memory as s_tag_reference (tag_files/tag_types.h), seen the way the code here uses it.
 struct s_gui_tag_reference {
     unsigned long group_tag;
     TAG_POINTER(const char) name;

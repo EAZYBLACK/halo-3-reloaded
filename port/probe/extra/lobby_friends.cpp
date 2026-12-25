@@ -134,7 +134,7 @@ void append(char *out, unsigned long capacity, const char *text)
 void level_name(bool campaign, long map_id, char *out, unsigned long capacity)
 {
     out[0] = 0;
-    s_datum level;
+    s_level_datum level;
     if (map_id != -1 &&
         levels_try_and_get_by_map_id(campaign ? g_level_globals.map_levels : g_level_globals.multiplayer_levels, map_id,
                                  &level))

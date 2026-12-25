@@ -96,7 +96,7 @@ struct s_damage_section_response_data
 
 struct s_projectile_hit { signed char type; unsigned char index; };
 
-struct s_simulation_pickup_ammo_event_data
+struct s_simulation_unit_pickup_event_data
 {
     short pickup_type;
     long definition_index;
@@ -422,10 +422,10 @@ void simulation_action_pickup_ammo(long unit_index, long item_definition_index, 
                 (const s_simulation_pickup_item_definition *)global_tag_instances[datum_index_to_absolute_index(item_definition_index)].definition;
             long references[1];
             references[0] = unit_index;
-            s_simulation_pickup_ammo_event_data event_data;
+            s_simulation_unit_pickup_event_data event_data;
             event_data.pickup_type = 0;
             memset(&event_data.definition_index, 0,
-                sizeof(event_data) - offsetof(s_simulation_pickup_ammo_event_data, definition_index));
+                sizeof(event_data) - offsetof(s_simulation_unit_pickup_event_data, definition_index));
             if (((1 << item_definition->type) & 4) != 0)
                 event_data.definition_index = item_definition_index;
             else

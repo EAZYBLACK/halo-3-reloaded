@@ -7,6 +7,7 @@
 #include "interface/gui_custom_bitmap_storage_manager.h"
 #include "memory/data_types.h"
 
+// The same memory as c_gui_custom_bitmap_storage_manager (interface/gui_custom_bitmap_storage_manager.h), seen the way the code here uses it.
 struct s_gui_custom_bitmap_storage_globals
 {
     // The array pointer doubles as the storage manager: the manager's only

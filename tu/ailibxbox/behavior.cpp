@@ -437,8 +437,13 @@ struct stalk_state_data : public c_behavior_state {
     bool fast;
 };
 namespace { struct flank_state_data : public c_behavior_state {  bool find_new_flank_position; short perceived_ticks; }; }
-namespace { struct cure_isolation_state_data : public c_behavior_state {  long leader_index; float facing_yaw; short attempts; signed char finished; }; }
-namespace { struct isolation_control_data : public c_behavior_state {  unsigned long flags; float angle; }; }
+class c_cure_isolation_data : public c_behavior_state {
+public:
+    unsigned long flags;
+    float facing_yaw;
+    short attempts;
+    bool finished;
+};
 #include "ai/ai_globals_definition.h"
 struct c_perimeter_data : public c_behavior_state {
     short timeout_ticks;
@@ -546,13 +551,6 @@ struct behavior_equipment_projectile_datum : object_datum
     unsigned long projectile_flags;
 };
 #include "items/equipment_activation_markers.h"
-class c_cure_isolation_data : public c_behavior_state {
-public:
-    unsigned long flags;
-    float facing_yaw;
-    short attempts;
-    bool finished;
-};
 #include "physics/collision_test_vector.h"
 #include "ai/ai_atoms.h"
 struct cure_isolation_sector { short flags; short hint_data; long first_link; };
@@ -6917,7 +6915,7 @@ short behavior_cure_isolation_get_desire(long actor_index, const s_behavior_inpu
 short behavior_cure_isolation_next(long actor_index, c_behavior_state *state, c_behavior_state *next_state)
 {
     short result = -2;
-    cure_isolation_state_data *data = (cure_isolation_state_data *)state;
+    c_cure_isolation_data *data = (c_cure_isolation_data *)state;
     if (data->finished != 0) {
         actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
         actor_set_bring_forward(actor->unit_index, false, 0.0f, 0.0f);
@@ -6930,9 +6928,9 @@ short behavior_cure_isolation_next(long actor_index, c_behavior_state *state, c_
 // @address 0x561288 ?behavior_cure_isolation_activate@@YA_NJPAVc_behavior_state@@@Z
 bool behavior_cure_isolation_activate(long actor_index, c_behavior_state *state)
 {
-    cure_isolation_state_data *data = (cure_isolation_state_data *)state;
+    c_cure_isolation_data *data = (c_cure_isolation_data *)state;
     data->facing_yaw = 0.0f;
-    data->leader_index = 0;
+    data->flags = 0;
     data->attempts = 0;
     return true;
 }
@@ -6940,12 +6938,12 @@ bool behavior_cure_isolation_activate(long actor_index, c_behavior_state *state)
 // @address 0x561808 ?behavior_cure_isolation_control@@YAXJPAVc_behavior_state@@@Z
 void behavior_cure_isolation_control(long actor_index, c_behavior_state *state)
 {
-    isolation_control_data *data = (isolation_control_data *)state;
+    c_cure_isolation_data *data = (c_cure_isolation_data *)state;
     actor_datum * actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
     if (data->flags & 32) {
         real_vector3d direction;
-        direction.i = (float)cos(data->angle);
-        direction.j = (float)sin(data->angle);
+        direction.i = (float)cos(data->facing_yaw);
+        direction.j = (float)sin(data->facing_yaw);
         direction.k = 0.0f;
         if (normalize3d(&direction) > 0.0f) {
             actor->aim_type = 4;

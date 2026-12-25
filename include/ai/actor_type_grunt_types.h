@@ -9,6 +9,7 @@
 #include "math/real_math_types.h"
 #include "objects/cluster_reference.h"
 
+// The same memory as pursuit_location (ai/prop_view.h), seen the way the code here uses it.
 struct s_pursuit_position
 {
     unsigned short type;

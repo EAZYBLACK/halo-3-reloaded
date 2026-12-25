@@ -1,13 +1,13 @@
 #ifndef INTERFACE_CHUD_CHUD_IMPULSE_MANAGER_H
 #define INTERFACE_CHUD_CHUD_IMPULSE_MANAGER_H
 
-struct s_ammo_pickup { long definition_index; long count; };
-struct chud_ammo_impulses { s_ammo_pickup ammo_pickups[3]; long ammo_pickup_count; };
-
 struct c_chud_impulse_manager
 {
-    chud_ammo_impulses ammo;
-    long grenade_pickups[4];
+    struct s_ammo_pickup { long definition_index; long count; };
+
+    s_ammo_pickup m_ammo_pickups[3];
+    long m_ammo_pickup_count;
+    long m_grenade_pickups[4];
 
     static c_chud_impulse_manager *get(long user_index);
     void picked_up_grenade(long grenade_index);
