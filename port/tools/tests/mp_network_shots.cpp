@@ -230,6 +230,8 @@ void stale_ammo(int hz) {
     assert(fire::launch.updates==3 && !events::PM_QUEUE_REJECTIONS);
     events::deliver(r[2]);
     assert(fire::launch.updates==3 && fire::mag.rounds_loaded==33 && events::PM_QUEUE_REJECTIONS==1);
+    assert(events::shot_delivery::reason && !std::strcmp(events::shot_delivery::reason,"timing"));
+    assert(events::shot_delivery::recovery_ticks>=0 || events::shot_delivery::firing_ticks>=0);
     std::printf("%d Hz full burst plus duplicate: %d launches, %d loaded, last rejection %d\n",
         hz,fire::launch.updates,int(fire::mag.rounds_loaded),events::PM_QUEUE_REJECTIONS);
     tick(hz/2);
@@ -251,6 +253,12 @@ void transitions(int hz,Report r) {
             events::deliver(r,changed ? change : clean);
             bool accepted=!changed || change==replacement || change==gunner_changed;
             assert(!events::PM_QUEUE_REJECTIONS && events::seen.queue_reports==accepted);
+            const char *reason=events::shot_delivery::reason;
+            if (accepted || change==lost_queue) assert(!reason);
+            else {
+                const char *expected[]={nullptr,nullptr,"reference","inactive","empty","definition","unit","barrel"};
+                assert(reason && !std::strcmp(reason,expected[change]));
+            }
             assert(events::seen.interrupts==accepted && fire::launch.updates==accepted);
             assert(fire::mag.rounds_loaded==(changed && change==replacement ? 17 : 36)-accepted);
             if (changed && change==gunner_changed) assert(events::seen.unit==4);
@@ -270,9 +278,15 @@ void transitions(int hz,Report r) {
         assert(fire::weapon_magazine_start_or_continue_reload(fire::gun,0));
         fire::mag.reload_timer=hz/10+offset;
         if (recovering) { fire::b.state=2; fire::b.state_timer=hz/5; }
+        fire::shot_delivery::unfired_loaded=-1;
         events::deliver(r);
         assert(events::seen.interrupts==1 && events::seen.checks==1);
         assert(events::PM_QUEUE_REJECTIONS==recovering && events::seen.dispatches==!recovering);
+        assert(fire::shot_delivery::unfired_loaded==(!recovering && offset ? 0 : -1));
+        if (recovering) {
+            assert(events::shot_delivery::reason && !std::strcmp(events::shot_delivery::reason,"timing"));
+            assert(events::shot_delivery::recovery_ticks>=0);
+        } else assert(!events::shot_delivery::reason);
         int shots=!recovering && !offset;
         assert(fire::launch.updates==shots && fire::mag.rounds_loaded==(offset ? 0 : 36)-shots);
         assert(fire::mag.rounds_inventory==(offset ? 72 : 36));

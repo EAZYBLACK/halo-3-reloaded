@@ -17,6 +17,9 @@
 #include "networking/network_configuration.h"
 #include "networking/replication/replication_event_manager.h"
 #include "networking/replication/replication_event_manager_view.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "items/shot_delivery_trace.h"
+#endif
 // @address 0x430870 ?reset@c_replication_event_manager_view@@QAAXXZ
 // @address 0x430a18 ?has_data_to_transmit@c_replication_event_manager_view@@EAA_NXZ
 // @address 0x55a910 ?terminator_required_bits@c_replication_event_manager_view@@EBAJXZ
@@ -153,6 +156,9 @@ long c_replication_event_manager_view::build_outgoing_requests(const void *telem
                         out_request->minimum_bits_required = total_bits;
                         out_request->client_index = m_client_index;
                         out_request->priority = (long)(priority * 65536.0f);
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+                        shot_delivery::attempt(event);
+#endif
                     }
                     else
                     {
@@ -227,10 +233,16 @@ void c_replication_event_manager_view::write_to_packet(
                 --m_events_pending;
                 ++m_events_in_transit;
                 event->m_pending_acknowledgement_mask |= 1UL << m_view_index;
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+                shot_delivery::write(event, event->get_entity_reference(0), true);
+#endif
             }
             else
             {
                 packet->pop_position(true);
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+                shot_delivery::write(event, event->get_entity_reference(0), false);
+#endif
                 ::network_heap_free_block((void *)(event_record));
             }
         }
@@ -324,6 +336,9 @@ __forceinline void c_replication_event_manager::process_incoming_event(long even
 void c_replication_event_manager_view::process_incoming_request(s_replication_incoming_request *request)
 {
     const long *entity_references = request->entity_references;
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+    shot_delivery::receive_scope delivery(request->request_type, entity_references[0]);
+#endif
     m_event_manager->process_incoming_event(request->request_type, entity_references, request->block_count, request->blocks);
 }
 

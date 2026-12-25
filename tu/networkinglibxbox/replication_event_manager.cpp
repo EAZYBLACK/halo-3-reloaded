@@ -11,6 +11,9 @@
 #include "networking/replication/replication_event_manager.h"
 #include "networking/replication/replication_event_manager_view.h"
 #include "simulation/simulation_event_handler_types.h"
+#if !defined(_XBOX) || defined(__clang__)
+#include "items/shot_delivery_trace.h"
+#endif
 void c_replication_event_manager::delete_outgoing_event(c_replication_outgoing_event *outgoing_event)
 {
     c_replication_outgoing_event **event_ptr = &m_outgoing_event_list;
@@ -31,6 +34,9 @@ void c_replication_event_manager::send_event(unsigned long outgoing_mask, c_repl
 {
     bool sent = false;
     outgoing_event->make_ready();
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+    shot_delivery::bind(outgoing_event, outgoing_event->get_type());
+#endif
     for (long view_index = 0; view_index < 15; view_index++)
     {
         if ((outgoing_mask & (1 << view_index)) != 0 && m_views[view_index] != 0)

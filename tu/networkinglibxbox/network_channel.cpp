@@ -1,5 +1,7 @@
 #if !defined(_XBOX) || defined(__clang__)
 #include "main/port_diagnostics.h"
+#include "items/shot_delivery_trace.h"
+__declspec(thread) shot_delivery::state shot_delivery::trace;
 #endif
 // networkinglibxbox/network_channel.obj: from the records 0x417e48 0x417fc0 0x418148 0x418210 0x418588 0x418658 0x4186d8 0x4189c8 0x418e00 0x418e60 0x419068 0x419160 0x4191c8 0x419330 0x419360
 // @flags /TP /O2 /Oc
@@ -407,6 +409,9 @@ void c_network_channel::send_packet(c_bitstream *packet, bool sequenced_packet, 
     long voice_bytes_sent = 0;
     long game_bits = 0;
     long filler_bits = 0;
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+    shot_delivery::packet delivery(m_channel_identifier, m_remote_channel_identifier, &sequence_number);
+#endif
     if (sequenced_packet)
     {
         sequence_number = m_connection.generate_sequence_number(network_channel_time_get());
@@ -492,6 +497,9 @@ void c_network_channel::send_packet(c_bitstream *packet, bool sequenced_packet, 
                 }
                 m_observer->notify_channel_packet_sent(this, size_on_wire, game_bits, filler_bits, voice_data_size);
     }
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+    delivery.sent(size_on_wire);
+#endif
     if (out_bytes_on_wire) *out_bytes_on_wire = size_on_wire;
     if (out_bytes_game_data) *out_bytes_game_data = game_bytes;
     if (out_bytes_voice_data) *out_bytes_voice_data = voice_bytes_sent;
@@ -506,6 +514,9 @@ bool c_network_channel::receive_packet(c_bitstream *packet, long packet_size_on_
 {
     long problem = _network_read_result_success;
     long sequence_number = -1;
+#ifdef ITEMS_SHOT_DELIVERY_TRACE_H
+    shot_delivery::packet delivery(m_remote_channel_identifier, m_channel_identifier, &sequence_number, !consistency_check_only);
+#endif
     bool success = false;
     if (!consistency_check_only)
         packet->begin_reading();
