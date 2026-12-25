@@ -53,9 +53,9 @@ void c_xenon_audio_reverb_manager::update_reverb(long index, const s_platform_so
     if (changed) {
         const sound_environment *environment = reverb->reverb_settings;
         XAUDIOREVERBI3DL2SETTINGS params;
-        params.lRoom = (long)(environment->room * 100.0f);
+        params.lRoom = (long)(environment->room_intensity_db * 100.0f);
         params.lRoomHF = (long)(environment->room_intensity_hf_db * 100.0f);
-        params.flRoomRolloffFactor = environment->room_rolloff;
+        params.flRoomRolloffFactor = environment->room_rolloff_factor;
         params.flDecayTime = environment->decay_time;
         params.flDecayHFRatio = environment->decay_hf_ratio;
         params.lReflections = (long)(environment->reflections_intensity_db * 100.0f);
@@ -72,21 +72,21 @@ void c_xenon_audio_reverb_manager::update_reverb(long index, const s_platform_so
     {
         XAUDIOCHANNELVOLUMEENTRY channels[5];
         channels[0].EntryIndex = 0;
-        channels[0].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_front_left, &reverb->azimuth_image);
+        channels[0].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_front_left, &reverb->azimuth_image);
         channels[1].EntryIndex = 1;
-        channels[1].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_front_right, &reverb->azimuth_image);
+        channels[1].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_front_right, &reverb->azimuth_image);
         channels[2].EntryIndex = 4;
-        channels[2].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_left, &reverb->azimuth_image);
+        channels[2].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_left, &reverb->azimuth_image);
         channels[3].EntryIndex = 5;
-        channels[3].Volume = reverb->wet_gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_right, &reverb->azimuth_image);
+        channels[3].Volume = reverb->gain * reverb_calculate_speaker_volume(_reverb_speaker_rear_right, &reverb->azimuth_image);
         channels[4].EntryIndex = 3;
-        channels[4].Volume = reverb->wet_gain;
+        channels[4].Volume = reverb->gain;
         XAUDIOCHANNELVOLUME destination = { 5, channels };
         XAUDIOVOICEOUTPUTVOLUMEENTRY output = { 0, &destination };
         XAUDIOVOICEOUTPUTVOLUME output_volume = { 1, &output };
         XAudioVoice_SetVoiceOutputVolume((IXAudioVoice *)manager->voices[index], &output_volume);
     }
-    manager->wet[index] = reverb->wet_gain;
+    manager->wet[index] = reverb->gain;
 }
 
 float reverb_calculate_speaker_volume(e_reverb_speaker speaker, const s_sound_azimuth_image *image)

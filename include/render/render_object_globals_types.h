@@ -29,13 +29,13 @@ struct s_object_render_context {              // 0x10 bytes
 
 struct s_context_mesh_part {
   long flags;
-  s_render_object_info *object_info;
+  s_render_object_info *info;
   unsigned long *subpart_bitvector;
   unsigned short part_index;
   unsigned short mesh_index;
   unsigned short region_index;
-  long render_method_index;
-  const s_shield_impact_parameters *shield_impact;
+  long render_method_template_index;
+  const s_shield_impact_parameters *shield_impact_parameters;
 };
 
 struct s_render_object_globals {
@@ -57,7 +57,7 @@ struct s_render_object_globals {
 
 typedef char render_object_context_size[(sizeof(void *) != 4 || ((sizeof(s_object_render_context) == 0x10))) ? 1 : -1];
 typedef char render_context_mesh_part_size[(sizeof(void *) != 4 || ((sizeof(s_context_mesh_part) == 0x1c))) ? 1 : -1];
-typedef char render_context_mesh_part_method_offset[(sizeof(void *) != 4 || ((offsetof(s_context_mesh_part, render_method_index) == 0x14))) ? 1 : -1];
+typedef char render_context_mesh_part_method_offset[(sizeof(void *) != 4 || ((offsetof(s_context_mesh_part, render_method_template_index) == 0x14))) ? 1 : -1];
 typedef char render_object_globals_size[(sizeof(void *) != 4 || ((sizeof(s_render_object_globals) == 0x3c040))) ? 1 : -1];
 typedef char render_object_globals_parts_offset[(sizeof(void *) != 4 || ((offsetof(s_render_object_globals, context_mesh_parts) == 0x4004))) ? 1 : -1];
 typedef char render_object_globals_marker_offset[(sizeof(void *) != 4 || ((offsetof(s_render_object_globals, marker_index) == 0x3c00c))) ? 1 : -1];

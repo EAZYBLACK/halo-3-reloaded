@@ -24,7 +24,7 @@ public:
 
     // Public so the static initializer can be spelled (layout and mangling unchanged).
     bool m_running;
-    long m_squad_type;
+    long m_location_mode;
     bool m_show_postgame_stats; // Existing gui_location_manager.cpp spelling.
     unsigned long m_location_change_throttle_time;
     long m_location_change_throttle_count;

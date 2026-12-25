@@ -127,9 +127,9 @@ struct loop_impulse_sound_tracking_data
     union
     {
         real_point3d offset;
-        real_vector3d offset_vector;
+        real_vector3d position_offset;
     };
-    unsigned long flags;
+    unsigned long detail_flags;
 };
 
 enum e_sound_gain_scale_type
@@ -163,11 +163,11 @@ struct looping_sound_detail
     long name;
     s_tag_reference sound;
     float period_lower_bound, period_upper_bound;
-    real_decibel gain;
+    real_decibel gain_db;
     unsigned long flags;
     float theta_lower_bound, theta_upper_bound;
     float phi_lower_bound, phi_upper_bound;
-    float distance_lower, distance_upper;
+    float distance_lower_bound, distance_upper_bound;
 };
 
 
@@ -196,13 +196,13 @@ private:
 class c_track_sound_iterator
 {
 public:
-    c_track_sound_iterator(long first_index) { m_first_index = first_index; m_current_index = first_index; m_count = 0; }
+    c_track_sound_iterator(long first_index) { m_start_sound_index = first_index; m_iter_sound_index = first_index; m_iteration_count = 0; }
     bool next();
-    long get_index() const { return m_current_index; }
+    long get_index() const { return m_iter_sound_index; }
 private:
-    long m_first_index;
-    long m_current_index;
-    long m_count;
+    long m_start_sound_index;
+    long m_iter_sound_index;
+    long m_iteration_count;
 };
 
 template<class t_datum> class c_looping_sound_data_iterator
@@ -276,7 +276,7 @@ static __forceinline unsigned char looping_sound_location_get(unsigned char loca
 
 static __forceinline const s_cache_file_sound_pitch_range *looping_sound_definition_get_pitch_range(const s_cache_file_sound_definition *definition, long index)
 {
-    return &g_sound_cache_file_gestalt.data->pitch_ranges[(short)definition->pitch_range_index + index];
+    return &g_sound_cache_file_gestalt.data->pitch_ranges[(short)definition->first_pitch_range_index + index];
 }
 
 
@@ -292,15 +292,15 @@ static __forceinline long looping_sound_data_next_index(s_data_array *array, lon
 
 inline bool c_track_sound_iterator::next()
 {
-    if (m_count > 0 && m_current_index != -1)
+    if (m_iteration_count > 0 && m_iter_sound_index != -1)
     {
-        c_track_sound track_sound(m_current_index);
-        m_current_index = track_sound.get_next_index();
-        if (m_current_index == m_first_index)
-            m_current_index = -1;
+        c_track_sound track_sound(m_iter_sound_index);
+        m_iter_sound_index = track_sound.get_next_index();
+        if (m_iter_sound_index == m_start_sound_index)
+            m_iter_sound_index = -1;
     }
-    m_count++;
-    return m_current_index != -1;
+    m_iteration_count++;
+    return m_iter_sound_index != -1;
 }
 
 // 0x1f7f60 (no record)
@@ -348,7 +348,7 @@ extern "C" void looping_sound_in_channel(long loop_index, long unused, long soun
 
 static __forceinline void looping_sound_controller_synchronized_sound_ready(c_sound_playback_controller *controller)
 {
-    if (controller->controler_identifier != -1)
+    if (controller->m_controller_identifier != -1)
     {
         controller->synchronized_sound_count--;
         controller->synchronized_sounds_ready = false;
@@ -418,7 +418,7 @@ static const looping_sound_reference_offset_table k_looping_sound_reference_offs
 
 static __forceinline const s_sound_gestalt_pitch_parameters *looping_sound_pitch_range_get_parameters(const s_cache_file_sound_pitch_range *pitch_range)
 {
-    return TAG_BLOCK_GET_ELEMENT(&g_sound_cache_file_gestalt.data->pitch_parameters, pitch_range->parameter_index, s_sound_gestalt_pitch_parameters);
+    return TAG_BLOCK_GET_ELEMENT(&g_sound_cache_file_gestalt.data->pitch_parameters, pitch_range->pitch_range_parameter_index, s_sound_gestalt_pitch_parameters);
 }
 static __forceinline const s_sound_pitch_bounds *sound_pitch_range_get_bend_bounds(const s_cache_file_sound_pitch_range *pitch_range)
 {
@@ -506,7 +506,7 @@ bool looping_sound_update_output_properties(long loop_index, long definition_ind
             real_decibel offset = loop->gain_db;
             output->output_gains.v[i] = looping_sound_add_decibels(offset, mapped);
         }
-        output->flags |= 16;
+        output->output_flags |= 16;
         result = true;
     }
     return result;
@@ -594,7 +594,7 @@ long looping_sound_new(long definition_index, unsigned long salt, long sound_ide
                 c_sound_playback_controller *controller = looping_sound_get_playback_controller(loop->playback_controller_index);
                 for (long i = 0; i < definition->tracks.count; i++)
                 {
-                    if (controller->controler_identifier == -1)
+                    if (controller->m_controller_identifier == -1)
                         random_seed_next(&controller->random_seed);
                     loop->tracks[i].deterministic_random_seed = controller->random_seed;
                 }
@@ -693,7 +693,7 @@ bool track_loop_detail_impulse_sound(long loop_index, long sound_index, const lo
 {
     looping_sound_datum *loop = (looping_sound_datum *)looping_sound_datum_try_and_get(g_looping_sound_data, loop_index);
     bool result = false;
-    if ((!loop || loop->last_refresh_state == 2) && (tracking->flags & 16))
+    if ((!loop || loop->last_refresh_state == 2) && (tracking->detail_flags & 16))
     {
         source->source_flags.set(14, true);
         source->source_flags.set(15, true);
@@ -727,7 +727,7 @@ bool track_loop_detail_impulse_sound(long loop_index, long sound_index, const lo
             source->position.y += loop->position.y;
             source->position.z += loop->position.z;
         }
-        if (tracking->flags & 8)
+        if (tracking->detail_flags & 8)
             source->scale = loop->scale;
         result = true;
     }
@@ -835,7 +835,7 @@ void stop_looping_sounds_by_sound_class(long sound_class)
                 {
                     sound_datum *sound = looping_sound_get_sound(sound_index);
                     if (((s_cache_file_sound_definition *)tag_instances[datum_index_to_absolute_index(sound->definition_index)].definition)
-                            ->sound_class == sound_class)
+                            ->class_index == sound_class)
                     {
                         found = true;
                         break;
@@ -1029,7 +1029,7 @@ bool sound_commit_looping_definition(struct looping_sound_datum * loop, struct l
                 {
                     reason = 6;
                     count = summary.like_definition_count;
-                    channels = summary.like_channels;
+                    channels = summary.like_definition_channels;
                 }
                 if (count > 0)
                 {
@@ -1079,7 +1079,7 @@ extern "C" float get_priority_cutoff_for_looping_sound_definition_index(
     long entry_index =
         ((looping_sound_definition *)tag_get(0, definition_index))
             ->runtime_sound_class;
-    long maximum_count = looping_sound_get_sound_class(entry_index)->maximum_sounds_per_tag;
+    long maximum_count = looping_sound_get_sound_class(entry_index)->maximum_number_per_definition;
     float threshold = FLT_MAX;
     long replace_index = NONE;
     for (long looping_sound_index = first_looping_sound_index; looping_sound_index != NONE;
@@ -1220,7 +1220,7 @@ void loop_track_fade_out(sound_event_fade_reason reason, float fade_seconds, lon
             long sound_index = iterator.get_index();
             sound_datum *sound = looping_sound_get_sound(sound_index);
             s_cache_file_sound_definition *definition = (s_cache_file_sound_definition *)tag_get(0, sound->definition_index);
-            long sound_class = definition->sound_class;
+            long sound_class = definition->class_index;
             short mode = !looping_sound_fadeout_class_get(sound_class)->loop_fade_out_linear();
             if (reason == 5 || reason == 6)
                 mode = 2;
@@ -1233,7 +1233,7 @@ void loop_track_fade_out(sound_event_fade_reason reason, float fade_seconds, lon
 // 0x1f9aa0 detail_sound_random_offset
 void detail_sound_random_offset(looping_sound_detail *detail, real_vector3d *offset)
 {
-    float distance = looping_sound_real_random_range(get_local_random_seed_address(), detail->distance_lower, detail->distance_upper);
+    float distance = looping_sound_real_random_range(get_local_random_seed_address(), detail->distance_lower_bound, detail->distance_upper_bound);
     if (distance != 0.0f)
     {
         real_euler_angles2d angles;
@@ -1333,7 +1333,7 @@ long looping_sound_new_sound(long loop_index, long sound_definition_index, long 
                 if (((1 << (signed char)sound->type) & 30) && (definition->flags & 32))
                 {
                     c_sound_playback_controller *controller = looping_sound_get_playback_controller(loop->playback_controller_index);
-                    if (controller->controler_identifier != -1)
+                    if (controller->m_controller_identifier != -1)
                         controller->synchronized_sound_count++;
                     context->playback_controller_index = loop->playback_controller_index;
                     context->controller_synch_id = -1;
@@ -1441,7 +1441,7 @@ static __forceinline float looping_sound_refresh_source_maximum_distance(const s
     
     return looping_sound_source_test(source, 3)
         ? source->override_maximum_distance
-        : ((looping_sound_definition *)tag_get(0, definition_index))->maximum_distance;
+        : ((looping_sound_definition *)tag_get(0, definition_index))->runtime_maximum_distance;
 }
 static __forceinline unsigned long *looping_sound_refresh_get_random_seed(const looping_sound_definition *definition, looping_sound_track *track)
 {
@@ -1790,7 +1790,7 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail, long lo
     const looping_sound_tag *tag = (const looping_sound_tag *)tag_get(0, detail->sound.index);
     memcpy(source, &loop->flags, sizeof(s_sound_source));
     source->volume_type_value = 0;
-    detail_sound_add_gain(&source->gain, detail->gain);
+    detail_sound_add_gain(&source->gain, detail->gain_db);
     signed char encoding = ((s_cache_file_sound_codec *)g_sound_cache_file_gestalt.data->codecs.address)[tag->kind_index].encoding;
     impulse->sound_internal_flags = 16;
     impulse->sound_playback_flags = encoding == 0 ? 2 : 0;
@@ -1798,8 +1798,8 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail, long lo
         result = true;
         source->current_spatialization = 1;
         loop_impulse_sound_tracking_data tracking;
-        detail_sound_random_offset(detail, &tracking.offset_vector);
-        tracking.flags = detail->flags;
+        detail_sound_random_offset(detail, &tracking.position_offset);
+        tracking.detail_flags = detail->flags;
         track_loop_detail_impulse_sound(loop_index, detail->sound.index, &tracking, source);
         impulse->source_identifier = loop_index;
         impulse->valid_flags = 47;
@@ -1823,10 +1823,10 @@ bool detail_sound_build_impulse_definition(looping_sound_detail *detail, long lo
             result = true;
             source->current_spatialization = 1;
             loop_impulse_sound_tracking_data tracking;
-            detail_sound_random_offset(detail, &tracking.offset_vector);
+            detail_sound_random_offset(detail, &tracking.position_offset);
             detail_sound_point_from_offset(&listener->matrix.position, 1.0f, &tracking.offset, &source->position);
             tracking.offset = source->position;
-            tracking.flags = detail->flags;
+            tracking.detail_flags = detail->flags;
             track_loop_detail_impulse_sound(loop_index, detail->sound.index, &tracking, source);
             source->location = listener->location;
             detail_sound_initialize_orientation(source);
@@ -1945,7 +1945,7 @@ void process_looping_sounds(bool p0)
             s_cache_file_sound_definition *sound_definition = (s_cache_file_sound_definition *)tag_get(0, sound_definition_index);
             float pitch = looping_sound_process_map_pitch(sound_definition, sound->pitch, track->pitch_scale);
             c_sound_playback_controller *controller = looping_sound_get_playback_controller(loop->playback_controller_index);
-            if (controller->controler_identifier == -1)
+            if (controller->m_controller_identifier == -1)
                 random_seed_next(&controller->random_seed);
             unsigned long random_seed = controller->random_seed;
             signed char type = sound->pitch_range_index;
@@ -2131,7 +2131,7 @@ static __forceinline looping_sound_track_definition *looping_sound_channel_track
 static __forceinline s_cache_file_sound_pitch_range *looping_sound_channel_pitch_range_get(const s_cache_file_sound_definition *definition, long index)
 {
     return (s_cache_file_sound_pitch_range *)tag_block_get_element_with_size((const s_tag_block *)&g_sound_cache_file_gestalt.data->pitch_ranges,
-        definition->pitch_range_index + index, sizeof(s_cache_file_sound_pitch_range));
+        definition->first_pitch_range_index + index, sizeof(s_cache_file_sound_pitch_range));
 }
 static __forceinline s_cache_file_sound_permutation *looping_sound_channel_permutation_get(const s_cache_file_sound_pitch_range *range, long index)
 {
@@ -2156,7 +2156,7 @@ static __forceinline short looping_sound_channel_next_chunk_get(const s_cache_fi
 }
 static __forceinline real_decibel looping_sound_channel_permutation_gain_get(const s_cache_file_sound_permutation *permutation)
 {
-    real_decibel gain = { (float)permutation->gain };
+    real_decibel gain = { (float)permutation->encoded_gain_db };
     return gain;
 }
 static __forceinline const s_sound_pitch_bounds *looping_sound_channel_playback_bend_bounds_get(const s_cache_file_sound_pitch_range *range)
@@ -2194,14 +2194,14 @@ static __forceinline c_sound_playback_controller *looping_sound_channel_controll
 }
 static __forceinline float looping_sound_channel_doppler_get(const c_sound_playback_controller *controller, long listener)
 {
-    if (controller->controler_identifier != -1)
-        return controller->doppler_shifts[listener];
+    if (controller->m_controller_identifier != -1)
+        return controller->m_doppler_shift[listener];
     return 0.0f;
 }
 static __forceinline signed char looping_sound_channel_synchronized_ready(c_sound_playback_controller *controller)
 {
     signed char marker = -1;
-    if (controller->controler_identifier != -1)
+    if (controller->m_controller_identifier != -1)
     {
         marker = controller->synchronized_sound_count;
         controller->synchronized_sound_count--;
@@ -2250,7 +2250,7 @@ static __forceinline short looping_sound_channel_platform_state_get(long source_
 static __forceinline short looping_sound_channel_state_get(short channel_index)
 {
     sound_channel_datum *channel = looping_sound_channel_get(channel_index);
-    return looping_sound_channel_platform_state_get(channel->source_index);
+    return looping_sound_channel_platform_state_get(channel->hardware_source_index);
 }
 static __forceinline void looping_sound_channel_platform_update_properties(long source_index,
     const s_platform_sound_source_properties *properties, const s_platform_sound_playback_submit_parameters *submit, bool force)
@@ -2261,7 +2261,7 @@ static __forceinline void looping_sound_channel_update_properties(short channel_
 {
     sound_channel_datum *channel = looping_sound_channel_get(channel_index);
     looping_sound_channel_platform_update_properties(
-        channel->source_index, &properties->source, &properties->playback, force);
+        channel->hardware_source_index, &properties->source, &properties->playback, force);
 }
 
 // @address 0x14d770
@@ -2293,21 +2293,21 @@ void update_channel_for_looping_sound(short channel_index, real_decibel decibel,
         bool main_sound = track->primary_sound_index == sound_index;
         s_sound_channel_properties properties = {0};
         properties.source.gain_db = sound_definition_map_gain_db(definition, decibel + gain + sound->source.gain, scale);
-        properties.source.effect = track_definition->effect;
-        if (properties.source.effect)
+        properties.source.effect_type = track_definition->effect;
+        if (properties.source.effect_type)
             properties.source.flags.set(_platform_sound_source_bit_first, true);
         if (loop_definition->flags & (1 << 5))
             properties.source.hardware_synch_id = loop->playback_controller_index;
         else
             properties.source.hardware_synch_id = -1;
-        properties.source.pitch = looping_sound_channel_relative_pitch_get(pitch_range, pitch);
+        properties.source.pitch_in_cents = looping_sound_channel_relative_pitch_get(pitch_range, pitch);
         if (sound->playback_flags & 2)
         {
-            const sound_class_definition *sound_class = sound_class_get(definition->sound_class);
+            const sound_class_definition *sound_class = sound_class_get(definition->class_index);
             float doppler = loop->playback_controller_index != -1
                 ? looping_sound_channel_doppler_get(looping_sound_channel_controller_get(loop->playback_controller_index), sound->listener_index)
                 : calculate_doppler_shift_cents(sound->listener_index, (const s_sound_location *)&sound->source.position);
-            properties.source.pitch += sound_class->doppler * output->doppler * doppler;
+            properties.source.pitch_in_cents += sound_class->doppler_factor * output->doppler_factor * doppler;
         }
         channel_properties_initialize_from_sound(channel_index, (const sound_datum *)sound, output, &properties);
         if (loop->flags.test_bool(8))

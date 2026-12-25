@@ -571,7 +571,7 @@ s_cinematic_scene *scripted_camera_get_scene(long cinematic_index, long scene_in
         if (scene_index >= 0 && scene_index < cinematic->scenes.count) {
             s_cinematic_scene_reference *scene_reference =
                 (s_cinematic_scene_reference *)tag_block_get_element_with_size(&cinematic->scenes, scene_index, sizeof(s_cinematic_scene_reference));
-            scene_tag_index = scene_reference->scene.index;
+            scene_tag_index = scene_reference->scene_reference.index;
         }
     } else if (cinematic_index != -1 && (cinematic_index < 0 || cinematic_index > 1000)
         && tag_get_group_tag(cinematic_index) == 'crte') {
@@ -761,7 +761,7 @@ float scripted_camera_get_field_of_view(void)
     float field_of_view = observer_suggested_field_of_view();
     bool in_progress = false;
     if (cinematic_globals)
-        in_progress = cinematic_globals->in_progress;
+        in_progress = cinematic_globals->cinematic_in_progress;
     if (in_progress && g_camera_script_globals->field_of_view_target != 0.0f) {
         if (g_camera_script_globals->field_of_view_time >= g_camera_script_globals->field_of_view_duration) {
             field_of_view = g_camera_script_globals->field_of_view_target;

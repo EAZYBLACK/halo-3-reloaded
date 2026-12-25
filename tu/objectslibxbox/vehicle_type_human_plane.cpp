@@ -47,8 +47,8 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
         break;
     }
     case _string_id_thrust:
-        if (definition->forward_speed.maximum_forward_speed > 0.0001f)
-            *value = m_forward_speed / definition->forward_speed.maximum_forward_speed;
+        if (definition->speed.maximum_forward_speed > 0.0001f)
+            *value = m_speed / definition->speed.maximum_forward_speed;
         break;
     case _string_id_engine_rpm: {
         float max_high;
@@ -62,10 +62,10 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
         else
             max_mid = fabsf(definition->slide.maximum_reverse_speed);
         float max_low;
-        if (fabsf(definition->forward_speed.maximum_forward_speed) > fabsf(definition->forward_speed.maximum_reverse_speed))
-            max_low = fabsf(definition->forward_speed.maximum_forward_speed);
+        if (fabsf(definition->speed.maximum_forward_speed) > fabsf(definition->speed.maximum_reverse_speed))
+            max_low = fabsf(definition->speed.maximum_forward_speed);
         else
-            max_low = fabsf(definition->forward_speed.maximum_reverse_speed);
+            max_low = fabsf(definition->speed.maximum_reverse_speed);
         float max_paired;
         if (max_mid > max_low) {
             if (fabsf(definition->slide.maximum_forward_speed) > fabsf(definition->slide.maximum_reverse_speed))
@@ -73,10 +73,10 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
             else
                 max_paired = fabsf(definition->slide.maximum_reverse_speed);
         } else {
-            if (fabsf(definition->forward_speed.maximum_forward_speed) > fabsf(definition->forward_speed.maximum_reverse_speed))
-                max_paired = fabsf(definition->forward_speed.maximum_forward_speed);
+            if (fabsf(definition->speed.maximum_forward_speed) > fabsf(definition->speed.maximum_reverse_speed))
+                max_paired = fabsf(definition->speed.maximum_forward_speed);
             else
-                max_paired = fabsf(definition->forward_speed.maximum_reverse_speed);
+                max_paired = fabsf(definition->speed.maximum_reverse_speed);
         }
         float max_limit;
         if (max_high > max_paired) {
@@ -91,20 +91,20 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
             else
                 max_first = fabsf(definition->slide.maximum_reverse_speed);
             float max_second;
-            if (fabsf(definition->forward_speed.maximum_forward_speed) > fabsf(definition->forward_speed.maximum_reverse_speed))
-                max_second = fabsf(definition->forward_speed.maximum_forward_speed);
+            if (fabsf(definition->speed.maximum_forward_speed) > fabsf(definition->speed.maximum_reverse_speed))
+                max_second = fabsf(definition->speed.maximum_forward_speed);
             else
-                max_second = fabsf(definition->forward_speed.maximum_reverse_speed);
+                max_second = fabsf(definition->speed.maximum_reverse_speed);
             if (max_first > max_second) {
                 if (fabsf(definition->slide.maximum_forward_speed) > fabsf(definition->slide.maximum_reverse_speed))
                     max_limit = fabsf(definition->slide.maximum_forward_speed);
                 else
                     max_limit = fabsf(definition->slide.maximum_reverse_speed);
             } else {
-                if (fabsf(definition->forward_speed.maximum_forward_speed) > fabsf(definition->forward_speed.maximum_reverse_speed))
-                    max_limit = fabsf(definition->forward_speed.maximum_forward_speed);
+                if (fabsf(definition->speed.maximum_forward_speed) > fabsf(definition->speed.maximum_reverse_speed))
+                    max_limit = fabsf(definition->speed.maximum_forward_speed);
                 else
-                    max_limit = fabsf(definition->forward_speed.maximum_reverse_speed);
+                    max_limit = fabsf(definition->speed.maximum_reverse_speed);
             }
         }
         if (max_limit > 0.001f) {
@@ -114,8 +114,8 @@ bool c_vehicle_type_human_plane::compute_function_value(long vehicle_index, long
             else
                 max_ab = fabsf(m_rise);
             float max_abc;
-            if (fabsf(m_forward_speed) > max_ab) {
-                max_abc = fabsf(m_forward_speed);
+            if (fabsf(m_speed) > max_ab) {
+                max_abc = fabsf(m_speed);
             } else {
                 if (fabsf(m_slide) > fabsf(m_rise))
                     max_abc = fabsf(m_slide);
@@ -178,7 +178,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     float boost_scale = vehicle_type_human_plane_boosting(vehicle)
         ? 1.0f + unit_compute_boost_fraction(vehicle_index) * (tag_definition->boost_peak_power - 1.0f)
         : 1.0f;
-    float maximum_speed = definition->forward_speed.maximum_forward_speed * boost_scale;
+    float maximum_speed = definition->speed.maximum_forward_speed * boost_scale;
     const real_vector3d *forward = &vehicle->unit.facing_vector;
     real_vector3d linear_velocity, angular_velocity;
     object_get_velocities(vehicle_index, &linear_velocity, &angular_velocity);
@@ -191,7 +191,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     physics_variable_speed_update_seek(&m_rise, vertical_speed,
         vehicle_type_human_plane_speed_from_fraction(vertical_speed, vehicle->unit.throttle.k), 1.0f, delta_time);
     real_vector3d acceleration_scale;
-    acceleration_scale.i = PIN(m_forward_speed * boost_scale, -maximum_speed, maximum_speed) / maximum_speed;
+    acceleration_scale.i = PIN(m_speed * boost_scale, -maximum_speed, maximum_speed) / maximum_speed;
     acceleration_scale.j = PIN(m_slide, -maximum_speed, maximum_speed) / maximum_speed;
     acceleration_scale.k = PIN(m_rise, -maximum_speed, maximum_speed) / maximum_speed;
     multiply_vectors3d(&acceleration_scale, &acceleration_scale, &acceleration_scale);
@@ -209,7 +209,7 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     float forward_velocity = dot_product3d(&linear_velocity, forward);
     float vertical_velocity = dot_product3d(&linear_velocity, &up);
     float left_velocity = dot_product3d(&linear_velocity, &left);
-    float forward_force = acceleration_scale.i * velocity_scale * instance->mass * (m_forward_speed * boost_scale - forward_velocity);
+    float forward_force = acceleration_scale.i * velocity_scale * instance->mass * (m_speed * boost_scale - forward_velocity);
     float left_force = acceleration_scale.j * velocity_scale * instance->mass * (m_slide - left_velocity);
     float vertical_force = acceleration_scale.k * velocity_scale * instance->mass * (m_rise - vertical_velocity);
     real_vector3d force;
@@ -221,11 +221,11 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
         g_human_plane_init_flags |= 1;
         g_human_plane_drag_scale = (float)tls_game_time_globals()->ticks_per_second * 0.1f;
     }
-    if (m_forward_speed == 0.0f)
+    if (m_speed == 0.0f)
     {
         float sign = forward_velocity > 0.0f ? 1.0f : -1.0f;
         float speed = vehicle_type_human_plane_abs(forward_velocity);
-        float drag = -sign * definition->air_friction_deceleration_scale * velocity_scale * vehicle_type_human_plane_abs(definition->forward_speed.deceleration);
+        float drag = -sign * definition->air_friction_deceleration_scale * velocity_scale * vehicle_type_human_plane_abs(definition->speed.deceleration);
         drag = PIN(drag, -speed * g_human_plane_drag_scale, speed * g_human_plane_drag_scale);
         real_vector3d drag_force;
         scale_vector3d(forward, drag * instance->mass, &drag_force);
@@ -257,11 +257,11 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     float maximum_bank = definition->maximum_roll;
     float maximum_turn = 2.0943952f;
     if (TEST_BIT(vehicle->unit.control_flags, 12))
-        maximum_turn *= definition->boosted_turn_scale;
+        maximum_turn *= definition->turn_rate_scale_when_boosting;
     real_vector2d forward2d = forward->xy;
     real_vector2d velocity2d = linear_velocity.xy;
     float lateral_fraction = definition->slide.maximum_forward_speed < 0.001f ? 0.0f : m_slide / fabs(definition->slide.maximum_forward_speed);
-    float forward_fraction = maximum_speed < 0.001f ? 0.0f : m_forward_speed * boost_scale / maximum_speed;
+    float forward_fraction = maximum_speed < 0.001f ? 0.0f : m_speed * boost_scale / maximum_speed;
     float velocity_bank = MAX(vehicle_type_human_plane_abs(forward_fraction) - vehicle_type_human_plane_abs(lateral_fraction), 0.0f)
         * maximum_bank * cross_product2d(&forward2d, &velocity2d) / fabs(maximum_speed);
     float control_bank = bank_scale * lateral_fraction * maximum_bank;

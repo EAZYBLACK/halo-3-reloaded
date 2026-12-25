@@ -7,8 +7,8 @@ enum e_network_session_mode;
 // network_session_parameters_session.cpp read and write these words.
 struct s_network_session_parameter_session_mode
 {
-    long sequence;
-    e_network_session_mode mode;
+    long session_mode_sequence_number;
+    e_network_session_mode session_mode;
     unsigned long session_mode_timestamp;
 };
 

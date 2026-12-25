@@ -41,28 +41,28 @@ public:
     }
     bool valid;
     bool requires_resolution;
-    bool auto_dismissable;
+    bool m_allow_auto_dismissal;
     bool uses_spinner;
     long error_name;
-    int category;
-    int icon;
+    int m_error_category;
+    int m_error_icon;
     long posted_time;
-    long title;
-    long message;
+    long m_title_string;
+    long m_message_string;
     e_controller_index controller_index;
     c_static_wchar_string<256> custom_title;
     c_static_wchar_string<256> custom_message;
     bool blocking;
     __forceinline bool is_valid() const { return valid; }
-    __forceinline int get_error_category() const { return category; }
+    __forceinline int get_error_category() const { return m_error_category; }
     __forceinline long get_posted_time() const { return posted_time; }
     void set(s_gui_alert_description *description, const wchar_t *custom_title, const wchar_t *custom_message,
         e_controller_index controller_index, long posted_time, bool requires_resolution, bool final_flag);
     __forceinline void clear() { valid = false; }
     __forceinline long get_error_name() const { return error_name; }
-    __forceinline bool get_auto_dismissable() const { return auto_dismissable; }
-    __forceinline long get_title() const { return title; }
-    __forceinline long get_message() const { return message; }
+    __forceinline bool get_auto_dismissable() const { return m_allow_auto_dismissal; }
+    __forceinline long get_title() const { return m_title_string; }
+    __forceinline long get_message() const { return m_message_string; }
     __forceinline bool get_requires_resolution() const { return requires_resolution; }
     __forceinline bool get_final_flag() const { return blocking; }
     __forceinline const wchar_t *get_custom_title() const
@@ -92,8 +92,8 @@ public:
     c_gui_error_manager();
     __forceinline void initialize()
     {
-        for (unsigned long index = 0; index < sizeof(errors) / sizeof(errors[0]); index++)
-            errors[index].clear();
+        for (unsigned long index = 0; index < sizeof(m_error_queue) / sizeof(m_error_queue[0]); index++)
+            m_error_queue[index].clear();
     }
     void dispose();
     void initialize_for_new_map();
@@ -119,7 +119,7 @@ public:
     bool any_error_active_for_window(e_window_index window_index);
 
     enum e_alert_display_mode { _alert_display_mode_none, _alert_display_mode_toast, _alert_display_mode_in_render_window };
-    c_gui_queued_error errors[32];
+    c_gui_queued_error m_error_queue[32];
     e_alert_display_mode last_error_display_mode;            // update compares/stores it
     bool utility_drive_cleared_message_shown;
 
@@ -128,12 +128,12 @@ private:
     __forceinline const c_gui_queued_error *get_current_for_user(e_controller_index controller_index)
     {
         const c_gui_queued_error *result = 0;
-        for (unsigned long index = 0; index < sizeof(errors) / sizeof(errors[0]); index++) {
-            if (errors[index].is_valid()) {
-                if (controller_index == k_any_controller || errors[index].get_controller_index() == k_any_controller ||
-                    errors[index].get_controller_index() == controller_index)
+        for (unsigned long index = 0; index < sizeof(m_error_queue) / sizeof(m_error_queue[0]); index++) {
+            if (m_error_queue[index].is_valid()) {
+                if (controller_index == k_any_controller || m_error_queue[index].get_controller_index() == k_any_controller ||
+                    m_error_queue[index].get_controller_index() == controller_index)
                 {
-                    result = &errors[index];
+                    result = &m_error_queue[index];
                     break;
                 }
             }

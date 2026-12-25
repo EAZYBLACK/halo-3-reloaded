@@ -8,16 +8,16 @@
 struct s_object_function_definition
 {
     unsigned long flags;
-    long scripting_name;
+    long import_name;
     long export_name;
-    long turn_off_with;
+    long turn_off_with_function_name;
     float lower_bound;
-    c_function_definition function;
+    c_function_definition function_value;
     long scale_by;
 };
 
 typedef char object_function_definition_size[(sizeof(s_object_function_definition) == 0x2c) ? 1 : -1];
-typedef char object_function_definition_function_offset[(offsetof(s_object_function_definition, function) == 0x14) ? 1 : -1];
+typedef char object_function_value_definition_function_value_offset[(offsetof(s_object_function_definition, function_value) == 0x14) ? 1 : -1];
 typedef char object_function_definition_scale_offset[(offsetof(s_object_function_definition, scale_by) == 0x28) ? 1 : -1];
 
 #endif // OBJECTS_OBJECT_FUNCTION_DEFINITIONS_H

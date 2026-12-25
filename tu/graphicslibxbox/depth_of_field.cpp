@@ -63,8 +63,8 @@ static __forceinline void depth_of_field_set_default_values(s_depth_of_field *do
 {
   dof->enabled = false;
   dof->speed = 0.95f;
-  dof->near_distance = 2.0f;
-  dof->far_distance = 2.0f;
+  dof->focus_distance_near = 2.0f;
+  dof->focus_distance_far = 2.0f;
   dof->aperture = 0.7f;
   dof->blur_start = 10.124f;
   dof->blur_target = 10.124f;
@@ -237,8 +237,8 @@ void s_depth_of_field::update_internal(void)
     }
 
     float inverse = 1.0f - blend;
-    actual_focus_distance_near = actual_focus_distance_near * blend + near_distance * inverse;
-    actual_focus_distance_far = actual_focus_distance_far * blend + far_distance * inverse;
+    actual_focus_distance_near = actual_focus_distance_near * blend + focus_distance_near * inverse;
+    actual_focus_distance_far = actual_focus_distance_far * blend + focus_distance_far * inverse;
     actual_aperture = actual_aperture * blend + aperture * inverse;
 }
 

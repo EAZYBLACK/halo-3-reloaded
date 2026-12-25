@@ -180,7 +180,7 @@ void c_character_physics_mode_dead_datum::update(s_character_physics_update_outp
 // @address 0x2f4ac0 ?snap_facing@c_character_physics_mode_dead_datum@@QAAXPATreal_vector3d@@0PBUs_character_physics_update_input_datum@@@Z
 void c_character_physics_mode_dead_datum::snap_facing(real_vector3d *forward, real_vector3d *up, const s_character_physics_update_input_datum *input)
 {
-    if ((input->flags & (1 << 9)) || input->dead.in_relaxation_state || m_contact_ticks <= 2 || m_on_restable_slope_ticks <= 2) {
+    if ((input->flags & (1 << 9)) || input->dead.in_relaxation_state || m_contact_with_ground_ticks <= 2 || m_on_restable_slope_ticks <= 2) {
         *forward = input->forward;
         *up = input->up;
     } else {
@@ -250,10 +250,10 @@ void c_character_physics_mode_dead_datum::move(s_character_physics_move_output_d
             m_on_restable_slope_ticks = MIN(m_on_restable_slope_ticks + 1, 254);
         else
             m_on_restable_slope_ticks = (dot_product3d(global_up3d, &m_resting_surface_normal) > 0.5f) ? MIN(m_on_restable_slope_ticks + 1, 254) : 0;
-        m_contact_ticks = MIN(m_contact_ticks + 1, 254);
+        m_contact_with_ground_ticks = MIN(m_contact_with_ground_ticks + 1, 254);
     } else {
         m_on_restable_slope_ticks = 0;
-        m_contact_ticks = 0;
+        m_contact_with_ground_ticks = 0;
     }
     if (m_on_restable_slope_ticks == 0) {
         if (m_near_zero_velocity_ticks <= game_seconds_to_ticks_round(k_dead_resting_seconds)) {

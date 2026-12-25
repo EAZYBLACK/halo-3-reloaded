@@ -13,7 +13,7 @@
 
 static __forceinline void clump_actor_iterator_new(clump_actor_iterator *iterator, clump_datum *clump)
 {
-    iterator->next_actor_index = clump->first_actor_index;
+    iterator->next_index = clump->first_actor_index;
 }
 
 static __forceinline void clump_actor_iterator_new(clump_actor_iterator *iterator, long clump_index)
@@ -24,10 +24,10 @@ static __forceinline void clump_actor_iterator_new(clump_actor_iterator *iterato
 static __forceinline actor_datum *clump_actor_iterator_next(clump_actor_iterator *iterator)
 {
     actor_datum *result = 0;
-    if (iterator->next_actor_index != NONE) {
-        result = ((actor_datum *)((char *)actor_data->data + ((iterator->next_actor_index) & 0xffff) * sizeof(actor_datum)));
-        iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->clump_next_actor_index;
+    if (iterator->next_index != NONE) {
+        result = ((actor_datum *)((char *)actor_data->data + ((iterator->next_index) & 0xffff) * sizeof(actor_datum)));
+        iterator->index = iterator->next_index;
+        iterator->next_index = result->clump_next_actor_index;
     }
     return result;
 }

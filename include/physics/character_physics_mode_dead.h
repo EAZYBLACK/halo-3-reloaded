@@ -22,7 +22,7 @@ public:
         extern const real_vector3d *global_zero_vector3d;
         m_resting_surface_normal = *global_up3d;
         m_object_relative_safe_position = *global_origin3d;
-        m_contact_ticks = 0;
+        m_contact_with_ground_ticks = 0;
         m_on_restable_slope_ticks = 0;
         m_relaxation_ticks = 0;
         m_active_ticks = 0;
@@ -30,7 +30,7 @@ public:
         m_on_fixed_surface = false;
         m_dead_size = 0;
         m_local_physics_last_velocity = *global_zero_vector3d;
-        m_death_time = -1;
+        m_time_of_death_node_acceleration = -1;
         m_death_node_index = -1;
         m_death_node_acceleration = *global_zero_vector3d;
         m_z_transition_start_time = -1;
@@ -49,7 +49,7 @@ public:
     __forceinline void set_death_node_acceleration(long node_index, const real_vector3d *acceleration)
     {
         m_death_node_index = node_index;
-        m_death_time = game_time_globals->time;
+        m_time_of_death_node_acceleration = game_time_globals->time;
         m_death_node_acceleration = *acceleration;
     }
     bool get_death_node_acceleration(long *node_index, real_vector3d *acceleration);
@@ -58,19 +58,19 @@ public:
     __forceinline const real_point3d *get_object_relative_safe_position() const { return &m_object_relative_safe_position; }
     void move(s_character_physics_move_output_datum *output, const s_character_physics_move_input_datum *input);
     // March 82c24cd8: clear the two contact counters, not boolean aliases of them.
-    __forceinline void notify_off_ground() { m_contact_ticks = 0; m_on_restable_slope_ticks = 0; }
+    __forceinline void notify_off_ground() { m_contact_with_ground_ticks = 0; m_on_restable_slope_ticks = 0; }
     __forceinline long get_dead_size() const { return m_dead_size; }
     // March 82c24df0.
     __forceinline const real_vector3d *get_resting_surface_normal() const
     {
         extern const real_vector3d *global_up3d;
-        return m_contact_ticks ? &m_resting_surface_normal : global_up3d;
+        return m_contact_with_ground_ticks ? &m_resting_surface_normal : global_up3d;
     }
 
 public: // Shared datum fields used by the inlined dead-motor operations.
     real_vector3d m_resting_surface_normal;
     unsigned char m_on_restable_slope_ticks;
-    unsigned char m_contact_ticks;
+    unsigned char m_contact_with_ground_ticks;
     unsigned char m_relaxation_ticks;
     unsigned char m_active_ticks;
     unsigned char m_near_zero_velocity_ticks;
@@ -79,7 +79,7 @@ public: // Shared datum fields used by the inlined dead-motor operations.
     real_vector3d m_local_physics_last_velocity;
     real_point3d m_object_relative_safe_position;
     long m_z_transition_start_time;
-    long m_death_time;
+    long m_time_of_death_node_acceleration;
     long m_death_node_index;
     real_vector3d m_death_node_acceleration;
 };

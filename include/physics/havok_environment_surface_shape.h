@@ -22,8 +22,8 @@ public:
     {
         return havok_runtime_pool_is_surface_enabled(m_structure_bsp_index, m_structure_bsp_tag_index, 0, key);
     }
-    phys_vec4 m_aabb_center;
-    phys_vec4 m_aabb_half_extents;
+    phys_vec4 m_center;
+    phys_vec4 m_half_extent;
     long m_structure_bsp_index;
     long m_structure_bsp_tag_index;
 };

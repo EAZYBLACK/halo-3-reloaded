@@ -182,9 +182,9 @@ typedef char physics_model_64_mopp_code_size[(sizeof(phys_bvh_bytecode) == 0x40)
 
 union s_shape_reference
 {
-    __forceinline s_shape_reference(const phys_shape *shape) { pointer = shape; }
-    const phys_shape *pointer;
-    struct { short type; short index; };
+    __forceinline s_shape_reference(const phys_shape *shape) { this->shape = shape; }
+    const phys_shape *shape;
+    struct { short shape_type; short shape_index; };
 };
 struct physics_model_serialized_mopp_code
 {
@@ -261,7 +261,7 @@ s_tag_block *physics_model_constraint_reference_get_tag_block(s_physics_model_de
     const s_physics_model_constraint_reference *reference, long *element_size)
 {
     s_tag_block *block = 0;
-    switch (reference->type) {
+    switch (reference->constraint_type) {
     case 0: block = &model->hinge_constraints; *element_size = 120; break;
     case 1: block = &model->limited_hinge_constraints; *element_size = 132; break;
     case 2: block = &model->ragdoll_constraints; *element_size = 148; break;
@@ -288,14 +288,14 @@ s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constr
         g_physics_model_default_constraint_guard = (guard | 1);
         g_physics_model_default_constraint.transform = k_real_math_identity_matrix_storage;
         g_physics_model_default_constraint.inverse_transform = k_real_math_identity_matrix_storage;
-        g_physics_model_default_constraint.reference.type = -1;
-        g_physics_model_default_constraint.reference.index = 0;
+        g_physics_model_default_constraint.reference.constraint_type = -1;
+        g_physics_model_default_constraint.reference.constraint_type_index = 0;
     }
     s_physics_model_constraint_bodies *result = 0;
     block = physics_model_constraint_reference_get_tag_block(model, reference, &element_size);
-    index = reference->index;
+    index = reference->constraint_type_index;
     if (index < block->count) {
-        if ((unsigned short)reference->type == 6) {
+        if ((unsigned short)reference->constraint_type == 6) {
             result = (s_physics_model_constraint_bodies *)&g_physics_model_default_constraint;
         } else {
             result = (s_physics_model_constraint_bodies *)((char *)block->address + index * element_size);
@@ -307,21 +307,21 @@ s_physics_model_constraint_bodies *physics_model_constraint_reference_get_constr
 // @address 0x1d0a78 ?init@c_physics_model_constraint_bodies_iterator@@AAAXXZ
 void c_physics_model_constraint_bodies_iterator::init()
 {
-    reference.type = 0;
-    reference.index = 0;
-    while (physics_model_constraint_reference_get_constraint_bodies(model, &reference) == 0 && reference.type < 6) {
-        reference.index = 0;
-        reference.type++;
+    m_constraint_reference.constraint_type = 0;
+    m_constraint_reference.constraint_type_index = 0;
+    while (physics_model_constraint_reference_get_constraint_bodies(m_physics_model_definition, &m_constraint_reference) == 0 && m_constraint_reference.constraint_type < 6) {
+        m_constraint_reference.constraint_type_index = 0;
+        m_constraint_reference.constraint_type++;
     }
 }
 
 // @address 0x1d0ae8 ?next@c_physics_model_constraint_bodies_iterator@@QAAXXZ
 void c_physics_model_constraint_bodies_iterator::next()
 {
-    reference.index++;
-    while (physics_model_constraint_reference_get_constraint_bodies(model, &reference) == 0 && reference.type < 5) {
-        reference.index = 0;
-        reference.type++;
+    m_constraint_reference.constraint_type_index++;
+    while (physics_model_constraint_reference_get_constraint_bodies(m_physics_model_definition, &m_constraint_reference) == 0 && m_constraint_reference.constraint_type < 5) {
+        m_constraint_reference.constraint_type_index = 0;
+        m_constraint_reference.constraint_type++;
     }
 }
 
@@ -528,12 +528,12 @@ long physics_model_compute_best_material_rigid_body(long model_index, long body_
 static __forceinline short shape_type_from_pointer(const phys_shape *shape)
 {
     s_shape_reference reference(shape);
-    return reference.type;
+    return reference.shape_type;
 }
 static __forceinline short shape_index_from_pointer(const phys_shape *shape)
 {
     s_shape_reference reference(shape);
-    return reference.index;
+    return reference.shape_index;
 }
 static __forceinline phys_shape *physics_model_fixup_shape_pointer(const s_physics_model_definition *physics_model, const phys_shape *shape)
 {

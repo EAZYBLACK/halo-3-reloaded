@@ -163,9 +163,9 @@ bool is_player_controlled_object(long object_index)
         } else {
             unit_passenger_iterator iterator;
             iterator.unit_index = object_index;
-            iterator.passenger_index = -1;
-            iterator.seat_index = -1;
-            iterator.next_object_index = unit->object.first_child_object_index;
+            iterator.passenger_unit_index = -1;
+            iterator.passenger_seat_index = -1;
+            iterator.next_child_index = unit->object.first_child_object_index;
             unit_datum *passenger;
             while ((passenger = ::unit_passenger_iterator_next(&iterator)) != 0) {
                 if (passenger->unit.player_index != -1) {

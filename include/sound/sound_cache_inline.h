@@ -56,10 +56,10 @@ static __forceinline void *sound_cache_get_address(long index)
 // the block address and report its unaligned sample size.
 static __forceinline void *sound_cache_sound_hardware_lock(s_sound_permutation_chunk *permutation, unsigned long *size)
 {
-    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(g_sound_cache_globals.sounds, permutation->cache_index);
+    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(g_sound_cache_globals.sounds, permutation->cache_block_index);
     if (sound->hardware_reference_count < 255)
         ++sound->hardware_reference_count;
-    void *data = sound_cache_get_address(permutation->cache_index);
+    void *data = sound_cache_get_address(permutation->cache_block_index);
     *size = permutation->get_sample_size();
     return data;
 }
@@ -73,7 +73,7 @@ struct s_xma2_packet_info
 // The source completion and failure paths release one hardware reference.
 static __forceinline void sound_cache_sound_hardware_unlock(s_sound_permutation_chunk *permutation)
 {
-    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(g_sound_cache_globals.sounds, permutation->cache_index);
+    s_cache_sound_datum *sound = datum_get_typed<s_cache_sound_datum>(g_sound_cache_globals.sounds, permutation->cache_block_index);
     if (sound->hardware_reference_count > 0)
         --sound->hardware_reference_count;
 }

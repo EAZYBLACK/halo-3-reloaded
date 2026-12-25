@@ -80,7 +80,7 @@ extern "C" void user_interface_memory_initialize(e_map_memory_configuration conf
     g_user_interface_memory_pool_size = pool_size + sizeof(s_memory_pool);
     if (pool != 0) {
         pool->doesnt_track_references = true;
-        pool->allocation_from_anywhere = true;
+        pool->can_allocate_from_anywhere_in_the_pool = true;
     }
 }
 void user_interface_memory_dispose()

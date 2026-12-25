@@ -11,12 +11,12 @@ class c_path_destination
 public:
     c_ai_point3d point;
     real_vector3d alignment;
-    c_sector_ref sector;
+    c_sector_ref m_sector_ref;
     float target_radius;
     void set(const c_ai_point3d *new_point, const c_sector_ref *new_sector, float distance)
     {
         point = *new_point;
-        sector = *new_sector;
+        m_sector_ref = *new_sector;
         alignment = *global_zero_vector3d;
         this->target_radius = distance;
     }

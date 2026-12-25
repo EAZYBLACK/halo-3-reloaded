@@ -6,16 +6,16 @@
 
 struct s_unit_player_melee_damage_target {
     real_point3d impact_point;
-    real_vector3d normal;
+    real_vector3d impact_normal;
     long structure_bsp_index;
     long object_index;
     short breakable_surface_set_index;
-    short breakable_surface_instance_index;
+    short breakable_surface_index;
     long instanced_geometry_instance_index;
-    long breakable_surface_cluster_index;
+    long surface_index;
     long object_material_index;
-    c_global_material_type material_type;
-    float damage_scale;
+    c_global_material_type global_material_type;
+    float scale;
     unsigned char damage_reporting_info;
     bool disable_death;
 };

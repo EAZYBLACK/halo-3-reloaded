@@ -190,7 +190,7 @@ short ranged_turtle_get_desire(long actor_index, s_behavior_input const *input, 
         if (properties->ranged_turtle_abort_distance > 0.0f)
             turtle_radius = properties->ranged_turtle_abort_distance;
     }
-    if (actor->morph.turtle_timer <= 0)
+    if (actor->morph.turtle_delay_ticks <= 0)
     {
         if (flood_ranged_stimulus_test(actor_index, _behavior_stimulus_turtle))
             desire = 3;
@@ -308,14 +308,14 @@ bool ranged_turtle_activate(long actor_index, c_behavior_state *state)
         short ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
         stimulus_register(actor_index, _behavior_stimulus_turtle, ticks, 3);
         actor_nearby_actors_iterator iterator;
-        actor_nearby_actors_iterator_new(&iterator, &actor->position.body, radius, actor->team_index, 0);
+        actor_nearby_actors_iterator_new(&iterator, &actor->position.body_position, radius, actor->team_index, 0);
         actor_datum *other;
         while ((other = actor_nearby_actors_iterator_next(&iterator)) != 0) {
             if (other->type == actor->type && actor != other) {
                 if (!flood_ranged_stimulus_test(iterator.actor_index, _behavior_stimulus_turtle)) {
-                    float distance = distance3d(&other->position.body, &actor->position.body);
+                    float distance = distance3d(&other->position.body_position, &actor->position.body_position);
                     float delay = distance / radius;
-                    other->morph.turtle_timer = (short)game_seconds_to_ticks_round(delay);
+                    other->morph.turtle_delay_ticks = (short)game_seconds_to_ticks_round(delay);
                 }
                 short friend_ticks = (short)game_seconds_to_ticks_round(_real_random_range(tls_random_seed(), minimum, maximum));
                 stimulus_register(iterator.actor_index, _behavior_stimulus_turtle, friend_ticks, 3);

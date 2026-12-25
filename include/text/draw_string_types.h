@@ -97,13 +97,13 @@ private:
         long previous_result;
         utf32 character;
         utf32 previous_character;
-        e_font_id font;
+        e_font_id current_font;
         e_font_id previous_font;
         real_argb_color base_color;
-        real_argb_color color;
-        e_text_justification justification;
+        real_argb_color modifier_color;
+        e_text_justification current_justification;
         e_text_justification previous_justification;
-        bool can_break_line;
+        bool can_line_break_before_current_character;
     };
 
     void adjust_bounds_for_vertical_alignment(c_font_cache_base *font_cache, const utf32 *string, real_rectangle2d *bounds, bool center, bool align_bottom);

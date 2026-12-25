@@ -316,8 +316,8 @@ char *transport_secure_address_to_string(
 char *transport_secure_identifier_get_string(const s_transport_secure_identifier *identifier)
 {
     csnzprintf(transport_secure_identifier_string, 32, "%02X%02X%02X%02X:%02X%02X%02X%02X",
-        identifier->key_identifier[0], identifier->key_identifier[1], identifier->key_identifier[2], identifier->key_identifier[3],
-        identifier->key_identifier[4], identifier->key_identifier[5], identifier->key_identifier[6], identifier->key_identifier[7]);
+        identifier->data[0], identifier->data[1], identifier->data[2], identifier->data[3],
+        identifier->data[4], identifier->data[5], identifier->data[6], identifier->data[7]);
     return transport_secure_identifier_string;
 }
 

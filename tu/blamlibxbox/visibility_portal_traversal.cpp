@@ -43,7 +43,7 @@ struct s_cluster_working_portals
 {
     unsigned long cluster_bits[16][8];
     short first_portals[16][256];
-    short next_portals[256];
+    short next_working_portal_indices[256];
 
     long get_first(s_cluster_reference cluster_reference);
     long get_next(s_cluster_reference cluster_reference, long portal_index);
@@ -179,7 +179,7 @@ long s_cluster_working_portals::get_first(s_cluster_reference cluster_reference)
 
 long s_cluster_working_portals::get_next(s_cluster_reference cluster_reference, long portal_index)
 {
-    return next_portals[portal_index];
+    return next_working_portal_indices[portal_index];
 }
 
 static __forceinline long vpt_active_structure_bsp_first_index_get(void)
@@ -218,12 +218,12 @@ s_transformed_portal_cache::s_transformed_portal_cache(const visibility_projecti
 void s_cluster_working_portals::insert(s_cluster_reference cluster_reference, long portal_index)
 {
     if (!bit_vector_test(cluster_bits[cluster_reference.bsp_index], cluster_reference.cluster_index)) {
-        next_portals[portal_index] = -1;
+        next_working_portal_indices[portal_index] = -1;
         first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
         bit_vector_set(cluster_bits[cluster_reference.bsp_index], cluster_reference.cluster_index);
     }
     else {
-        next_portals[portal_index] = first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index];
+        next_working_portal_indices[portal_index] = first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index];
         first_portals[cluster_reference.bsp_index][cluster_reference.cluster_index] = (short)portal_index;
     }
 }
@@ -242,7 +242,7 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_pvs_bsp_get(s_cl
     scenario *current_scenario = global_scenario;
     s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)current_scenario->zone_sets.address)[global_zone_set_index];
     long bsp_slot = vpt_bit_count(((1 << cluster_reference.bsp_index) - 1) & zone_set->bsp_zone_flags);
-    s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->pvs_index];
+    s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->zone_set_pvs_index];
     return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
 }
 
@@ -404,14 +404,14 @@ void visibility_build_region_from_pvs(const visibility_projection *projection, s
                     region->cluster_remap_table[region->cluster_count] = region->cluster_count;
                     cluster->cluster_reference.bsp_index = (signed char)bsp;
                     cluster->cluster_reference.cluster_index = (unsigned char)index;
-                    cluster->volume_count[0] = 0;
-                    cluster->first_volume[0] = -1;
+                    cluster->volume_counts[0] = 0;
+                    cluster->first_volume_indices[0] = -1;
                     ++region->cluster_count;
                     if (region->volume_count < 512) {
                         short volume_index = region->volume_count++;
                         visibility_volume_build(projection, 0, &projection->volume.frustum_bounds, &region->volumes[volume_index]);
-                        ++cluster->volume_count[0];
-                        if (cluster->first_volume[0] == -1) cluster->first_volume[0] = volume_index;
+                        ++cluster->volume_counts[0];
+                        if (cluster->first_volume_indices[0] == -1) cluster->first_volume_indices[0] = volume_index;
                     }
                 }
             }
@@ -461,7 +461,7 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_neighbor_pvs_get
  
  s_scenario_zone_set *zone = &((s_scenario_zone_set *)current->zone_sets.address)[global_zone_set_index];
  long slot = vpt_bit_count((1i64 << reference.bsp_index) - 1 & zone->bsp_zone_flags);
- s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current->zone_set_pvs.address)[zone->pvs_index];
+ s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current->zone_set_pvs.address)[zone->zone_set_pvs_index];
  return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[slot];
 }
 // @address 0x2c65a8 ?build_working_portal_stack_add_working_portal_to_region@@YA_NPAUs_cluster_working_portals@@PAUs_working_portal_stack@@QAY0BAA@FPBUvisibility_projection@@JPAUs_visibility_region@@JUs_cluster_reference@@@Z
@@ -482,8 +482,8 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
         map[reference.bsp_index][reference.cluster_index] = cluster_index;
         cluster = &region->clusters[cluster_index];
         cluster->cluster_reference = reference;
-        memset(cluster->volume_count, 0, sizeof(cluster->volume_count));
-        memset(cluster->first_volume, -1, sizeof(cluster->first_volume));
+        memset(cluster->volume_counts, 0, sizeof(cluster->volume_counts));
+        memset(cluster->first_volume_indices, -1, sizeof(cluster->first_volume_indices));
     } else {
         success = false;
     }
@@ -499,7 +499,7 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
                 ++region->volume_count;
                 visibility_volume *volume = &region->volumes[volume_index];
                 if (visibility_volume_build(&projections[group], group, &portal->hull.bounds, volume)) {
-                    volume->cluster_index = cluster_index;
+                    volume->region_cluster_index = cluster_index;
                     volume->portal_nearest_z = portal->nearest_z;
                     s_portal_reference reference = portal->portal_reference;
                     portal->created_volume_index = volume_index;
@@ -513,11 +513,11 @@ bool build_working_portal_stack_add_working_portal_to_region(s_cluster_working_p
                         volume->plane_index = -1;
                         volume->plane_bsp_index = -1;
                     }
-                    if ((unsigned short)cluster->first_volume[group] == 0xffff) cluster->first_volume[group] = volume_index;
-                    ++cluster->volume_count[group];
+                    if ((unsigned short)cluster->first_volume_indices[group] == 0xffff) cluster->first_volume_indices[group] = volume_index;
+                    ++cluster->volume_counts[group];
                 }
             }
-            portal_index = table->next_portals[portal_index];
+            portal_index = table->next_working_portal_indices[portal_index];
         } while (portal_index != -1);
     }
     return success;
@@ -759,7 +759,7 @@ static __forceinline s_scenario_zone_set_structure_bsp_pvs *vpt_zone_set_pvs_bsp
 {
     s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)current_scenario->zone_sets.address)[global_zone_set_index];
     long bsp_slot = vpt_bit_count((1i64 << reference.bsp_index) - 1 & zone_set->bsp_zone_flags);
-    s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->pvs_index];
+    s_scenario_zone_set_visibility *visibility = &((s_scenario_zone_set_visibility *)current_scenario->zone_set_pvs.address)[zone_set->zone_set_pvs_index];
     return &((s_scenario_zone_set_structure_bsp_pvs *)visibility->structure_bsp_pvs.address)[bsp_slot];
 }
 

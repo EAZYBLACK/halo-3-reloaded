@@ -25,7 +25,7 @@ private:
     c_static_string<256> m_url;
     e_http_request_type m_request_type;
     bool m_has_file_hash;
-    s_network_http_request_hash m_hash;
+    s_network_http_request_hash m_file_hash;
     c_static_string<1024> m_extra_headers;
     c_http_post_source m_post_source;
 };
@@ -99,7 +99,7 @@ enum e_network_http_request_queue_type { _network_http_request_queue_type_defaul
 class c_network_http_request_item {
 public:
     __forceinline c_network_http_request_item() :
-        m_state(0),
+        m_request_state(0),
         m_queue(0),
         m_description(),
         m_fill_buffer_length(0),
@@ -107,17 +107,17 @@ public:
         m_retries_remaining(0)
     {
     }
-    __forceinline long get_request_cookie() const { return m_cookie; }
-    __forceinline long get_request_state() const { return m_state; }
-    __forceinline void set_request_state(e_network_http_request_state state) { m_state = state; }
+    __forceinline long get_request_cookie() const { return m_request_cookie; }
+    __forceinline long get_request_state() const { return m_request_state; }
+    __forceinline void set_request_state(e_network_http_request_state state) { m_request_state = state; }
     __forceinline const nhrq_http_description *get_description() const { return &m_description; }
     __forceinline e_online_lsp_service_type get_service_type() const { return m_service_type; }
     __forceinline void failed(bool retry) {
         m_retries_remaining = retry ? m_retries_remaining - 1 : 0;
     }
 private:
-    long m_cookie;
-    long m_state;
+    long m_request_cookie;
+    long m_request_state;
     c_network_http_request_queue *m_queue;
     nhrq_http_description m_description;
     long m_client_usage_type;

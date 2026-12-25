@@ -12,13 +12,13 @@ struct s_render_vertex_buffer_descriptor
     long vertex_count;
     short declaration;
     short stride;
-    s_tag_data vertices;
+    s_tag_data vertex_data;
 };
 
 struct s_render_index_buffer_descriptor
 {
     c_rasterizer_index_buffer::e_primitive_type primitive_type;
-    s_tag_data indices;
+    s_tag_data index_data;
 };
 
 struct s_tag_d3d_vertex_buffer : c_rasterizer_vertex_buffer

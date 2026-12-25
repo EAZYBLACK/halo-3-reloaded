@@ -981,9 +981,9 @@ extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
     file_data.get_metadata() = options->multiplayer_variant.get_active_variant()->m_metadata;
     file_data.get_metadata().unique_id = game_variant_get_unique_id(variant);
 #ifdef HALO3_64BIT
-    game_variant_encode_blf(&file_data.game_variant.game_variant, (const c_game_variant *)variant);
+    game_variant_encode_blf(&file_data.variant.game_variant, (const c_game_variant *)variant);
 #else
-    game_variant_copy_from_unsafe((c_game_variant *)&file_data.game_variant.game_variant, (const c_game_variant *)variant);
+    game_variant_copy_from_unsafe((c_game_variant *)&file_data.variant.game_variant, (const c_game_variant *)variant);
 #endif
     file_data.end_of_file.total_file_size = 0x3a8;
     autosave_queue_generate_new_filename(game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), &path);
@@ -992,7 +992,7 @@ extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
     s_autosave_queue_buffered_file_writer writer(&file);
     aligned_buffered_file_writer_write(&writer.writer, &file_data, sizeof(file_data));
     writer.flush();
-    if (file.m_open)
+    if (file.m_is_open)
         file_close(&file);
 }
 
@@ -1118,7 +1118,7 @@ extern "C" void autosave_queue_initialize_for_new_map()
 
     game_globals_storage *game = tls_game_globals();
     bool game_active = game != 0 && (game->initializing != 0 || game->map_active != 0);
-    if (!game_active || game->options.game_mode == 3 || main_game_globals.reset_in_progress != 0)
+    if (!game_active || game->options.game_mode == 3 || main_game_globals.map_reset_in_progress != 0)
     {
         return;
     }

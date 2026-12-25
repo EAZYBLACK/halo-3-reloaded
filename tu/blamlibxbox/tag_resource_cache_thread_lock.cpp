@@ -139,7 +139,7 @@ __forceinline void c_tag_resource_cache_file_access_cache::initialize(unsigned l
 {
     c_wrapped_array_no_init<s_allocation_description_holder> list_storage;
     c_wrapped_array_allocation_description<void *> values_description(m_cached_resources, count);
-    c_wrapped_array_allocation_description<long> handles_description(m_resource_handles, count);
+    c_wrapped_array_allocation_description<long> handles_description(m_cached_resource_handles, count);
     c_wrapped_array_allocation_description<__int64> pages_description(m_cached_resource_snapshots, count);
     s_allocation_description_holder descriptions[] = {
         { values_description },
@@ -152,7 +152,7 @@ __forceinline void c_tag_resource_cache_file_access_cache::initialize(unsigned l
     m_allocator = allocator;
     c_wrapped_array<s_allocation_description_holder> *list =
         new (&list_storage) c_wrapped_array<s_allocation_description_holder>(descriptions);
-    allocate_list_contiguous(allocator, *list, "tag resource access cache", &m_allocation, 0);
+    allocate_list_contiguous(allocator, *list, "tag resource access cache", &m_allocation_base, 0);
 }
 
 // @address 0x2c0120 ?initialize_for_new_map@c_tag_resource_cache_thread_lock_lock_freeish@@QAAXKPAVc_allocation_base@@@Z

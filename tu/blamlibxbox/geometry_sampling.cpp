@@ -158,7 +158,7 @@ long c_geometry_sampler::find_render_method_index_from_collision(long bsp_index,
             s_sampling_surface *surface = TAG_BLOCK_GET_ELEMENT(&definition->structure_surfaces, surface_index, s_sampling_surface);
             for (long i = 0; result == -1 && i < surface->structure_surface_to_triangle_mapping_count; ++i)
             {
-                s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&definition->surface_to_triangle_mapping,
+                s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(&definition->structure_surface_to_triangle_mappings,
                     surface->first_structure_surface_to_triangle_mapping_index + i, s_sampling_surface_reference);
                 const s_mesh *mesh = &((s_mesh *)geometry->meshes.address)[(unsigned short)definition->mesh_index];
                 for (long j = 0; result == -1 && j < mesh->parts.count; ++j)
@@ -832,7 +832,7 @@ void sample_diffuse_textures(const s_geometry_test_result *geometry, real_vector
     {
         const c_render_method *method =
             (const c_render_method *)tag_get('rm  ', render_method_index);
-        const s_render_method_postprocess_definition *definition = (const s_render_method_postprocess_definition *)method->postprocess.address;
+        const s_render_method_postprocess_definition *definition = (const s_render_method_postprocess_definition *)method->m_postprocess_definition.address;
         real_argb_color weights;
         real_argb_color color;
         if (definition->sample_texture(s_render_method_postprocess_definition::_query_blend_map, geometry->m_surface_uv, 3, &weights))
@@ -1058,17 +1058,17 @@ e_geometry_test_vector_result c_geometry_sampler::geometry_test_vector(const rea
     if (collision_test_vector(test_flags, false, &test_point, &test_vector, ignore_object_index, second_ignore_object_index, -1, &collision))
     {
         bool collision_valid = false;
-        if (geometry_test_collision_result(collision.structure_bsp_index, collision.object_index, collision.instance_index,
+        if (geometry_test_collision_result(collision.structure_bsp_index, collision.object_index, collision.instanced_geometry_instance_index,
             collision.surface_index, &collision.point, false, true, collision_valid, result))
             test_result = _geometry_test_vector_result_sampled;
         else if (collision.object_index != -1)
             test_result = _geometry_test_vector_result_object;
         else if (collision.structure_bsp_index != -1)
-            test_result = collision.instance_index != -1 ? _geometry_test_vector_result_instance : _geometry_test_vector_result_structure;
+            test_result = collision.instanced_geometry_instance_index != -1 ? _geometry_test_vector_result_instance : _geometry_test_vector_result_structure;
         else
             test_result = _geometry_test_vector_result_none;
         result.m_collision_point = collision.point;
-        result.m_global_material_type = collision.global_material;
+        result.m_global_material_type = collision.global_material_type;
     }
     return test_result;
 }
@@ -1205,7 +1205,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                                 {
                                     s_uncompressed_triangle triangle;
                                     get_instance_triangle(vertices, compression,
-                                        TAG_BLOCK_GET_ELEMENT(&definition->surface_to_triangle_mapping, surface->first_structure_surface_to_triangle_mapping_index + i,
+                                        TAG_BLOCK_GET_ELEMENT(&definition->structure_surface_to_triangle_mappings, surface->first_structure_surface_to_triangle_mapping_index + i,
                                             s_sampling_surface_reference)->triangle,
                                         indices, vertex_buffer->get_vertex_count(), &triangle);
                                     float u;
@@ -1225,7 +1225,7 @@ bool c_geometry_sampler::geometry_test_collision_result(long structure_bsp_index
                                 if (best_index != -1)
                                 {
                                     const s_sampling_surface_reference *reference = TAG_BLOCK_GET_ELEMENT(
-                                        &definition->surface_to_triangle_mapping, surface->first_structure_surface_to_triangle_mapping_index + best_index,
+                                        &definition->structure_surface_to_triangle_mappings, surface->first_structure_surface_to_triangle_mapping_index + best_index,
                                         const s_sampling_surface_reference);
                                     s_uncompressed_triangle triangle;
                                     get_instance_triangle(vertices, compression, reference->triangle, indices, vertex_buffer->get_vertex_count(), &triangle);
@@ -1457,7 +1457,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                     sh_scale(sample.light_probe_g, 3, lightprobe->render_info.lightprobe_sample.light_probe_g, scale);
                                     sh_scale(sample.light_probe_b, 3, lightprobe->render_info.lightprobe_sample.light_probe_b, scale);
                                     calculate_dominant_light_from_lightprobe(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
-                                        &sample.dominant_light_direction, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
+                                        &sample.m_dominant_light_dir, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
                                     sample.diffuse.i = 0.5f;
                                     sample.diffuse.j = 0.5f;
                                     sample.diffuse.k = 0.5f;
@@ -1474,7 +1474,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                         memcpy(sample.light_probe_r, lightprobe->render_info.lightprobe_sample.light_probe_r, sizeof(float) * 9);
                         memcpy(sample.light_probe_g, lightprobe->render_info.lightprobe_sample.light_probe_g, sizeof(float) * 9);
                         memcpy(sample.light_probe_b, lightprobe->render_info.lightprobe_sample.light_probe_b, sizeof(float) * 9);
-                        sample.dominant_light_direction = lightprobe->render_info.lightprobe_sample.dominant_light_direction;
+                        sample.m_dominant_light_dir = lightprobe->render_info.lightprobe_sample.m_dominant_light_dir;
                         sample.dominant_light_contrast = lightprobe->render_info.lightprobe_sample.dominant_light_contrast;
                         sample.dominant_light_intensity = lightprobe->render_info.lightprobe_sample.dominant_light_intensity;
                         sample.needs_interpolation = true;
@@ -1536,15 +1536,15 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                     sample.light_probe_b[i] = geometry.linear_sh[2][i];
                                 }
                                 sample.dominant_light_intensity = geometry.m_interpolated_dominant_light_intensity;
-                                find_dominant_light_direction(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.dominant_light_direction);
+                                find_dominant_light_direction(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.m_dominant_light_dir);
                                 reconstruct_quadratic_lightprobe_from_linear_and_intensity(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
-                                    &sample.dominant_light_intensity, &sample.dominant_light_direction, &sample.dominant_light_contrast);
+                                    &sample.dominant_light_intensity, &sample.m_dominant_light_dir, &sample.dominant_light_contrast);
                             }
                             else if (geometry.m_has_per_pixel_lightmaps)
                             {
                                 sample_lightprobe_textures(structure_bsp_index, lightmap_bsp, entity, &geometry.m_lightmap_uv,
                                     sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
-                                    &sample.dominant_light_direction, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
+                                    &sample.m_dominant_light_dir, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
                             }
                             else if (geometry.m_has_single_lightprobe)
                             {
@@ -1555,7 +1555,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                                     sample.light_probe_b[i] = geometry.m_single_sh_lightprobe.single_sh_lightprobe[18 + i];
                                 }
                                 calculate_dominant_light_from_lightprobe(sample.light_probe_r, sample.light_probe_g, sample.light_probe_b,
-                                    &sample.dominant_light_direction, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
+                                    &sample.m_dominant_light_dir, &sample.dominant_light_intensity, &sample.dominant_light_contrast);
                             }
                             else
                             {
@@ -1599,7 +1599,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                 else
                 {
                     lighting_interface_get_default_sky_lightprobe(
-                        sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.dominant_light_direction, &sample.dominant_light_intensity);
+                        sample.light_probe_r, sample.light_probe_g, sample.light_probe_b, &sample.m_dominant_light_dir, &sample.dominant_light_intensity);
                     sample.normal = k_real_math_identity_matrix_storage.up;
                     sample.dominant_light_contrast = 10.0f;
                     sample.diffuse.i = 1.0f;

@@ -7,7 +7,7 @@ class c_online_files_enumerator
 {
 public:
     __forceinline c_online_files_enumerator() :
-        m_xuid(0),
+        m_user_xuid(0),
         m_share_xuid(0),
         m_request_cookie(0),
         m_request_result(0),
@@ -32,7 +32,7 @@ public:
 private:
     bool process_request_result();
 public: // Shared with the file-share screen.
-    unsigned __int64 m_xuid;
+    unsigned __int64 m_user_xuid;
     unsigned __int64 m_share_xuid;
     long m_request_cookie;
     long m_request_result;
@@ -41,7 +41,7 @@ public: // Shared with the file-share screen.
     long m_quota_slots;
     long m_visible_slots;
     long m_subscription_hash;
-    c_static_wchar_string<256> m_message;
+    c_static_wchar_string<256> m_custom_message_text;
     s_file_share_slot m_online_files[25];
 };
 

@@ -190,7 +190,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::exit(c_life_cycle_state
     if (session->is_host())
     {
         c_matchmaking_quality *quality = manager->get_matchmaking_quality();
-        long prepare_map_time = prepare_map_network_time_since(m_start_time) / 1000;
+        long prepare_map_time = prepare_map_network_time_since(m_prepare_map_start_time) / 1000;
         quality->set_prepare_map_time(prepare_map_time);
         if (next_handler->get_state() != 15)
         {
@@ -216,7 +216,7 @@ static __forceinline long prepare_map_map_variant_download_status()
         status = 3;
     else if (prepare_map_download_storage().map_variant_valid)
         status = 2;
-    else if (prepare_map_download_storage().map_variant_downloader.m_url.m_string.m_string[0])
+    else if (prepare_map_download_storage().map_variant_downloader.m_url.m_url_string.m_string[0])
         status = 1;
     return status;
 }
@@ -291,7 +291,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
                 &group->get_session_parameters()->m_parameters.matchmaking_game_list;
             if (parameter->get_allowed())
                 games = parameter->get();
-            long game_index = progress->game_map_index;
+            long game_index = progress->current_game_map_index;
             const s_game_hopper_picked_game *vetoed_game = &games->games[game_index];
             c_matchmaking_quality *quality = manager->get_matchmaking_quality();
             memcpy(&quality->m_vetoed_or_played_game, vetoed_game, sizeof(s_game_hopper_picked_game));
@@ -303,7 +303,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
                     PORT_NOTE_DISBAND("prepare map") disband_group_session();
                 else
                 {
-                    progress->game_map_index = next_game_index;
+                    progress->current_game_map_index = next_game_index;
                     m_flags.m_storage = (unsigned char)(m_flags.m_storage | 1);
                 }
                 progress->state = 2;
@@ -375,7 +375,7 @@ extern "C" bool life_cycle_state_handler_matchmaking_prepare_map_update_game_var
         status = 3;
     else if (prepare_map_download_storage().game_variant_valid != 0)
         status = 2;
-    else if (prepare_map_download_storage().game_variant_downloader.m_url.m_string.m_string[0] != 0)
+    else if (prepare_map_download_storage().game_variant_downloader.m_url.m_url_string.m_string[0] != 0)
         status = 1;
     bool result = false;
     if (status == 1)
@@ -422,7 +422,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::enter(c_life_cycle_stat
 {
     c_life_cycle_state_handler::enter(previous, 0, 0);
     m_flags.m_storage = 0;
-    m_start_time = prepare_map_network_time_get();
+    m_prepare_map_start_time = prepare_map_network_time_get();
     m_countdown_start_time = prepare_map_network_time_get();
     m_loading_start_time = prepare_map_network_time_get();
     c_life_cycle_state_manager *owner = m_manager;
@@ -462,7 +462,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_game_and_map_dow
     }
     if (!flag_mask(_matchmaking_prepare_map_map_variant_ready_bit))
     {
-        if (!life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download((c_life_cycle_state_handler_matchmaking_prepare_map *)this, progress->game_map_index))
+        if (!life_cycle_state_handler_matchmaking_prepare_map_update_map_variant_download((c_life_cycle_state_handler_matchmaking_prepare_map *)this, progress->current_game_map_index))
             failed = true;
     }
 
@@ -475,7 +475,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_game_and_map_dow
         s_network_session_parameter_map settings;
         memset(&settings, 0, sizeof(settings));
         settings.campaign_id = _campaign_id_none;
-        settings.map_id = (e_map_id)picked_games->games[progress->game_map_index].map_id;
+        settings.map_id = (e_map_id)picked_games->games[progress->current_game_map_index].map_id;
         levels_get_path(NONE, settings.map_id, settings.scenario_path, sizeof(settings.scenario_path));
         if (settings.scenario_path[0] == 0)
             failed = true;
@@ -487,14 +487,14 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_game_and_map_dow
 
     if (failed)
     {
-        long next_game_index = progress->game_map_index + 1;
+        long next_game_index = progress->current_game_map_index + 1;
         if (next_game_index >= 4)
         {
             PORT_NOTE_DISBAND("prepare map") disband_group_session();
         }
         else
         {
-            progress->game_map_index = next_game_index;
+            progress->current_game_map_index = next_game_index;
             flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
         }
         flag_set(_matchmaking_prepare_map_downloading_bit, false);
@@ -514,7 +514,7 @@ static __forceinline void prepare_map_start_loading_countdown(
     {
         if (hopper_map->veto_allowed)
         {
-            if (progress->game_map_index >= 3)
+            if (progress->current_game_map_index >= 3)
                 progress->state = 3;
             else
             {
@@ -543,12 +543,12 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
     {
         if (!parameters_available)
         {
-            long next_game = progress->game_map_index + 1;
+            long next_game = progress->current_game_map_index + 1;
             if (next_game >= 4)
                 PORT_NOTE_DISBAND("prepare map") disband_group_session();
             else
             {
-                progress->game_map_index = next_game;
+                progress->current_game_map_index = next_game;
                 flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
             }
         }
@@ -565,13 +565,13 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
                  peer_index = membership->get_next_peer(peer_index))
             {
                 const s_network_session_peer *peer = membership->get_peer(peer_index);
-                if (peer->properties.map_id != lobby->map_id)
+                if (peer->properties.peer_map_id != lobby->map_id)
                 {
                     percent = 0;
                     loaded = false;
                     break;
                 }
-                switch (peer->properties.map_status)
+                switch (peer->properties.peer_map_status)
                 {
                 case 0:
                     percent = 0;
@@ -581,25 +581,25 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_loading(s_replic
                     failed_peers |= 1 << peer_index;
                     break;
                 case 2:
-                    if (percent > peer->properties.map_progress)
-                        percent = peer->properties.map_progress;
+                    if (percent > peer->properties.peer_map_progress_percentage)
+                        percent = peer->properties.peer_map_progress_percentage;
                     loaded = false;
                     break;
                 }
             }
             if (failed_peers)
             {
-                if (!progress->load_failure_encountered)
+                if (!progress->encountered_load_failure)
                 {
-                    long next_game = progress->game_map_index + 1;
+                    long next_game = progress->current_game_map_index + 1;
                     if (next_game >= 4)
                         PORT_NOTE_DISBAND("prepare map") disband_group_session();
                     else
                     {
-                        progress->game_map_index = next_game;
+                        progress->current_game_map_index = next_game;
                         flag_set(_matchmaking_prepare_map_request_next_game_and_map_bit, true);
                     }
-                    progress->load_failure_encountered = true;
+                    progress->encountered_load_failure = true;
                     manager->m_game_exhausted = true;
                 }
                 else
@@ -773,7 +773,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update()
             }
         }
         if (flag_test(_matchmaking_prepare_map_request_next_game_and_map_bit))
-            request_next_game_and_map(this, progress.game_map_index);
+            request_next_game_and_map(this, progress.current_game_map_index);
         if (flag_test(_matchmaking_prepare_map_downloading_bit))
             update_game_and_map_download(&progress);
         prepare_map_update_progress(this, &progress);

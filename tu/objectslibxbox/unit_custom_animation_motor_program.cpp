@@ -65,7 +65,7 @@ static __forceinline bool unit_custom_animation_motor_program_mover_set_motor_pr
  unit_datum *datum = OBJECT_GET(index, unit_datum, _object_mask_unit | _object_mask_creature);
  c_motor_program_state *state=(c_motor_program_state *)object_header_block_get(object_get(index),&datum->unit.motor_state);
  bool result=false;
- if(state->program!=program)
+ if(state->m_program_type!=program)
   result=state->set_program(index,program);
  return result;
 }
@@ -107,9 +107,9 @@ e_motor_result unit_custom_animation_play_animation_submit(long object_index, co
    {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
-    manager->m_interpolator.m_seconds_elapsed = 0.0f;
-    manager->m_interpolator.m_flags = 0;
-    manager->m_interpolator.m_seconds_total = 0.0f;
+    manager->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+    manager->m_animation_node_interpolator.m_flags = 0;
+    manager->m_animation_node_interpolator.m_seconds_total = 0.0f;
     object_wake(object_index);
    }
    unsigned short flags = anim_task->flags;
@@ -191,9 +191,9 @@ extern "C" bool unit_custom_animation_play_animation_finished(long object_index,
    }
    unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_all);
    c_animation_manager *reset = (c_animation_manager *)((char *)object + object->object.animation.offset);
-   reset->m_interpolator.m_seconds_elapsed = 0.0f;
-   reset->m_interpolator.m_seconds_total = 0.0f;
-   reset->m_interpolator.m_flags = 0;
+   reset->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+   reset->m_animation_node_interpolator.m_seconds_total = 0.0f;
+   reset->m_animation_node_interpolator.m_flags = 0;
    object_wake(object_index);
   }
   else if ((unsigned char)((channel->m_playback_flags.get_unsafe() >> 1) & 1) != 0)

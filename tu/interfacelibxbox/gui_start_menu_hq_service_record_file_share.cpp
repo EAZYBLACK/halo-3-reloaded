@@ -168,7 +168,7 @@ class c_gui_file_share_slots_datasource;
 static __forceinline void gui_start_menu_hq_service_record_file_share_start_enumerator(
     s_file_share_enumerator_state *enumerator, unsigned __int64 owner_xuid, unsigned __int64 target_xuid)
 {
-    enumerator->m_xuid = owner_xuid;
+    enumerator->m_user_xuid = owner_xuid;
     enumerator->m_request_result = 0;
     enumerator->m_quota_bytes = 0;
     enumerator->m_quota_slots = 0;
@@ -268,7 +268,7 @@ void c_load_file_share_choose_category_screen_message::apply_initial_state(c_gui
 void c_load_file_share_choose_item_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     ((c_gui_start_menu_hq_service_record_file_share_choose_item *)screen_widget)->setup(m_user_xuid, m_share_xuid,
-        m_slot_index, m_quota_used, m_quota_total, (e_saved_game_file_type)m_file_type);
+        m_slot_index, m_quota_used, m_quota_total, (e_saved_game_file_type)m_item_type);
 }
 
 void c_load_file_share_item_selected_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
@@ -279,8 +279,8 @@ void c_load_file_share_item_selected_screen_message::apply_initial_state(c_gui_s
     destination->m_slot_index = m_slot_index;
     destination->m_share_xuid = m_share_xuid;
     destination->m_owner_xuid = m_owner_xuid;
-    memcpy(&destination->m_file_share_slot, &m_slot, sizeof(m_slot));
-    destination->m_identity.identity = m_identity;
+    memcpy(&destination->m_file_share_slot, &m_file_share_slot, sizeof(m_file_share_slot));
+    destination->m_identity.identity = m_service_record_identity;
 }
 
 long c_gui_file_share_slots_datasource::get_current_item_count_internal()
@@ -551,7 +551,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_update_sto
 static __forceinline void gui_start_menu_hq_service_record_file_share_update_reset_enumerator(
     s_file_share_enumerator_state *enumerator, unsigned __int64 owner_xuid, unsigned __int64 target_xuid)
 {
-    enumerator->m_xuid = owner_xuid;
+    enumerator->m_user_xuid = owner_xuid;
     enumerator->m_request_result = 0;
     enumerator->m_quota_bytes = 0;
     enumerator->m_quota_slots = 0;
@@ -729,7 +729,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
             } while (slot_index < *quota_slot_count);
         }
         int transfer_index = 0;
-        if (((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker.m_transfer_count > 0) {
+        if (((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker.m_active_transfer_count > 0) {
             s_queued_work_item_status transfer_status;
             do {
                 if ((&((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker)
@@ -743,7 +743,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_quota(c_gui_s
                     }
                 }
                 transfer_index = transfer_index + 1;
-            } while (transfer_index < ((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker.m_transfer_count);
+            } while (transfer_index < ((c_online_file_manager *)&g_online_file_manager)->m_active_transfer_tracker.m_active_transfer_count);
         }
         quota_bytes_remaining = (int)(screen->m_enumerator.m_quota_bytes - (unsigned long)screen->m_quota_used);
     }
@@ -863,14 +863,14 @@ extern "C" bool parse_xml_current_progress(void *context, wchar_t *buffer, unsig
     c_static_wchar_string<1024> text;
 
     c_online_file_manager *manager = (c_online_file_manager *)(&g_online_file_manager);
-    if (manager->m_active_transfer_tracker.m_transfer_count > 0)
+    if (manager->m_active_transfer_tracker.m_active_transfer_count > 0)
     {
         internal_critical_section_enter(29);
-        status = manager->m_active_transfer_tracker.m_transfers[0].status;
+        status = manager->m_active_transfer_tracker.m_active_transfers[0].status;
         internal_critical_section_leave(29);
     }
 
-    text.print(L"%d", (long)(status.progress * 100.0f));
+    text.print(L"%d", (long)(status.progress_ratio * 100.0f));
     text.copy_to(buffer, buffer_length);
     return true;
 }
@@ -991,9 +991,9 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_find_trans
 {
     long transfer_index = -1;
     internal_critical_section_enter(29);
-    for (long index = 0; index < tracker->m_transfer_count; index++)
+    for (long index = 0; index < tracker->m_active_transfer_count; index++)
     {
-        if (tracker->m_transfers[index].status.share_identifier == owner_xuid && tracker->m_transfers[index].status.slot == slot)
+        if (tracker->m_active_transfers[index].status.share_identifier == owner_xuid && tracker->m_active_transfers[index].status.slot_index == slot)
         {
             transfer_index = index;
             break;
@@ -1007,7 +1007,7 @@ static __forceinline const s_queued_work_item_status_tracker *gui_start_menu_hq_
     const c_online_files_active_transfer_tracker *tracker, long transfer_index)
 {
     c_critical_section_scope lock(29);
-    return &tracker->m_transfers[transfer_index];
+    return &tracker->m_active_transfers[transfer_index];
 }
 
 // @address 0x3d1b20 ?get_transfer_status@c_online_files_active_transfer_tracker@@QBA_NJPAUs_queued_work_item_status@@@Z
@@ -1107,7 +1107,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                                 g_gui_error_manager.post_error_with_custom_message(0x20008, 0, name.m_string, message->get_controller(), false, true);
                         }
                         else
-                            user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                            user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
                     }
                 }
                 else

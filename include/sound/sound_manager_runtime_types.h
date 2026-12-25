@@ -22,15 +22,15 @@ struct s_platform_sound_low_frequency_output_definition { float n[4]; };
 
 struct s_sound_output_parameters
 {
-    unsigned long flags;
-    union { real_decibel gain; long gain_bits; };
-    union { real_decibel distance; long distance_bits; };
+    unsigned long output_flags;
+    union { real_decibel positional_gain_db; long gain_bits; };
+    union { real_decibel first_person_gain_db; long distance_bits; };
     union
     {
         struct { real_decibel lower; real_decibel upper; };
         real_bounds range;
     };
-    float doppler;
+    float doppler_factor;
     float rolloff_factor;
     float cone_rolloff_factor;
     real_point3d local_position;
@@ -54,15 +54,15 @@ enum e_sound_playback_bit
 };
 struct sound_channel_datum {    /* 36 bytes */
     long sound_index;
-    long voice_index;
+    long managed_voice_index;
     unsigned char type_index;
     bool paused;
     c_flags_no_init<e_sound_playback_bit, unsigned char, k_sound_manager_channel_flag_count> output_flags;
     c_flags_no_init<e_sound_playback_bit, unsigned char, k_sound_manager_channel_flag_count> last_update_output_flags;
-    short source_index;
+    short hardware_source_index;
     short hardware_voice_index;
     float estimated_elapsed_seconds;
-    long transition_start;
+    long transition_start_tick;
     short playing_chunk_index;
     short queued_chunk_index;
     s_cache_file_sound_permutation *playing_permutation;
@@ -77,9 +77,9 @@ struct s_platform_sound_reverb_filter { float gain; float low_frequency_ratio; }
 struct s_platform_sound_source_properties {
     long listener_index;
     long samples_per_second;
-    float pitch;
+    float pitch_in_cents;
     real_decibel gain_db;
-    short sound_class;
+    short sound_class_index;
     short override_speaker_index;
     real_decibel direct_path_gain_db;
     real_decibel reverb_gain_db;
@@ -92,10 +92,10 @@ struct s_platform_sound_source_properties {
     float cone_rolloff_factor;
     s_sound_transmission_transform transmission;
     short output_3d_channel_index;
-    real_decibel output_gain;
+    real_decibel output_3d_gain_db;
     long hardware_synch_id;
     c_flags<e_platform_sound_source_bit, unsigned long, 10> flags;
-    long effect;
+    long effect_type;
     real_decibel_volumes override_speaker_gain_db;
 };
 
@@ -123,7 +123,7 @@ typedef char sound_channel_cone_offset[
 typedef char sound_channel_properties_hardware_voice_offset[
     (offsetof(s_platform_sound_source_properties, output_3d_channel_index) == 0x54) ? 1 : -1];
 typedef char sound_channel_effect_offset[
-    (offsetof(s_platform_sound_source_properties, effect) == 0x64) ? 1 : -1];
+    (offsetof(s_platform_sound_source_properties, effect_type) == 0x64) ? 1 : -1];
 typedef char sound_channel_output_gains_offset[
     (offsetof(s_platform_sound_source_properties, override_speaker_gain_db) == 0x68) ? 1 : -1];
 

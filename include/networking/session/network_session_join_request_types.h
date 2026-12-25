@@ -22,8 +22,8 @@ struct s_network_session_join_request_player                // 0x40
     bool is_online_enabled;                                 // "joining-peer-is-online-enabled"
     bool is_user_created_content_allowed;                                          // network_session.cpp copies the player's client.guest
     bool is_friend_created_content_allowed;                                            // network_session.cpp copies the player's client.bot
-    s_queried_player_global_statistics global_statistics;
-    s_queried_player_hopper_statistics hopper_statistics;
+    s_queried_player_global_statistics player_global_statistics;
+    s_queried_player_hopper_statistics player_hopper_statistics;
 };
 struct s_network_session_join_request_payload               // 0xdc (March type name: join_remote_session's argument)
 {

@@ -51,13 +51,13 @@ void c_saved_film_director::update(float elapsed_time)
             float amount = input->abstract_gamepad_buttons[1].down_amount();
             if (!player_control_get_machinima_camera_use_old_controls() && !(amount <= 0.0f))
             {
-                m_speed_controled_by_trigger = true;
+                m_speed_controlled_by_trigger = true;
                 float speed = (float)pow((double)(float)(g_camera_globals.saved_film_director_max_playback_speed + 1.0f), (double)amount) - 1.0f;
                 saved_film_manager_set_playback_game_speed(speed);
             }
-            else if (m_speed_controled_by_trigger)
+            else if (m_speed_controlled_by_trigger)
             {
-                m_speed_controled_by_trigger = false;
+                m_speed_controlled_by_trigger = false;
                 saved_film_manager_set_playback_game_speed(0.0f);
             }
         }
@@ -116,7 +116,7 @@ void c_saved_film_director::update(float elapsed_time)
                     if (saved_film_manager_globals.playback_game_speed == 0.0f)
                     {
                         saved_film_manager_set_playback_game_speed(1.0f);
-                        m_speed_controled_by_trigger = false;
+                        m_speed_controlled_by_trigger = false;
                     }
                     else
                         saved_film_manager_set_playback_game_speed(0.0f);

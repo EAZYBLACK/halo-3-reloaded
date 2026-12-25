@@ -37,7 +37,7 @@ struct s_rasterizer_globals
     c_synchronized_int64 vblank_index;
     c_synchronized_int64 flip_vblank_index;
     c_synchronized_long most_recent_delta;
-    c_synchronized_long swap_index;
+    c_synchronized_long most_recent_swap_index;
     volatile long next_flip_delta_index;
     long flip_deltas[k_frame_delta_count];
     unsigned long flip_index;

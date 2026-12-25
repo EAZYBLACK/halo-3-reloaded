@@ -53,7 +53,7 @@ bool c_gui_hopper_category_datasource::initialize(long name)
     long category_ids[14];
     m_name = name;
     int category_count = user_interface_matchmaking_get_category_ids(category_ids);
-    m_item_count = 0;
+    m_hopper_category_count = 0;
     if (category_count > 0)
     {
         long *category_id_cursor = category_ids;
@@ -61,13 +61,13 @@ bool c_gui_hopper_category_datasource::initialize(long name)
         do
         {
             int category_id = *category_id_cursor;
-            if (user_interface_matchmaking_get_category_name(category_id, m_categories[m_item_count].name) &&
-                user_interface_matchmaking_get_category_description(category_id, m_categories[m_item_count].description))
+            if (user_interface_matchmaking_get_category_name(category_id, m_categories[m_hopper_category_count].name) &&
+                user_interface_matchmaking_get_category_description(category_id, m_categories[m_hopper_category_count].description))
             {
-                m_categories[m_item_count].category_id = category_id;
+                m_categories[m_hopper_category_count].category_id = category_id;
                 int category_value = user_interface_matchmaking_get_category_value(category_id);
-                m_categories[m_item_count].category_image_index = category_value;
-                m_item_count++;
+                m_categories[m_hopper_category_count].category_image_index = category_value;
+                m_hopper_category_count++;
             }
             categories_remaining--;
             category_id_cursor++;
@@ -78,13 +78,13 @@ bool c_gui_hopper_category_datasource::initialize(long name)
 
 long c_gui_hopper_category_datasource::get_current_item_count_internal()
 {
-    return m_item_count;
+    return m_hopper_category_count;
 }
 
 bool c_gui_hopper_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool succeeded = false;
-    if (element_handle >= 0 && element_handle < m_item_count &&
+    if (element_handle >= 0 && element_handle < m_hopper_category_count &&
         (value_name == _hopper_string_title || value_name == _hopper_string_description))
     {
         const unsigned short *field_text = value_name != _hopper_string_title ?
@@ -99,7 +99,7 @@ bool c_gui_hopper_category_datasource::get_integer_value(long element_handle, lo
 {
     bool result = false;
     *value = -1;
-    if (element_handle >= 0 && element_handle < m_item_count)
+    if (element_handle >= 0 && element_handle < m_hopper_category_count)
     {
         if (value_name != _hopper_string_category)
         {
@@ -139,14 +139,14 @@ bool c_gui_hopper_subitem_selectable_item_datasource::initialize(long name, e_ho
         for (long index = 0; index < hopper_count; index++) {
             s_hopper_information information;
             if (!::user_interface_matchmaking_get_hopper_information(hopper_ids[index], &information)) continue;
-            if (!information.visible) continue;
+            if (!information.is_visible) continue;
             unsigned short description[256];
             const wchar_t *text = L" ";
             if (gui_selected_items_hopper_get_hopper_description(information.hopper_identifier, description))
                 text = (const wchar_t *)description;
             c_gui_hopper_selected_item item((const wchar_t *)information.name, text, &information);
             m_selected_items[m_item_count] = item;
-            m_selected_items[m_item_count].set_enabled(information.visible && information.is_playable);
+            m_selected_items[m_item_count].set_enabled(information.is_visible && information.is_playable);
             m_item_count = m_item_count + 1;
         }
     }

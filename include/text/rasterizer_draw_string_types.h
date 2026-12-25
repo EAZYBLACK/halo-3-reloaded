@@ -61,7 +61,7 @@ public:
             shadow_color(0)
         {
             memset(glyphs, 0, sizeof(glyphs));
-            index_count = 0;
+            count = 0;
         }
 
         __forceinline void reset()
@@ -69,19 +69,19 @@ public:
             font = -1;
             color = 0;
             shadow_color = 0;
-            index_count = 0;
+            count = 0;
         }
 
         __forceinline bool is_full() const
         {
-            return index_count == sizeof(glyphs) / sizeof(glyphs[0]);
+            return count == sizeof(glyphs) / sizeof(glyphs[0]);
         }
 
         long font;
         long color;
         long shadow_color;
         s_glyph_render_data glyphs[64];
-        long index_count;
+        long count;
     };
 
 public:

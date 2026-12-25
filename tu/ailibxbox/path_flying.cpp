@@ -71,8 +71,8 @@ void flight_evaluation_cache_add_area(flight_evaluation_cache *cache,short zone_
    zone_definition *flight_zone=&((zone_definition *)scenario_view->ai_zones.address)[zone_index];
    if(area_index>=0 && area_index<flight_zone->areas.count) {
     area_definition *flight_area=&((area_definition *)flight_zone->areas.address)[area_index]; c_static_flags_no_init<64> visited; visited.clear();
-    for(short reference_index=0;reference_index<flight_area->flight_hints.count;reference_index++) {
-     flight_hint_reference *reference=&((flight_hint_reference *)flight_area->flight_hints.address)[reference_index];
+    for(short reference_index=0;reference_index<flight_area->flight_hint_references.count;reference_index++) {
+     flight_hint_reference *reference=&((flight_hint_reference *)flight_area->flight_hint_references.address)[reference_index];
      if(!visited.test(reference->flight_hint_index)) {
       bool already_cached=false; visited.set(reference->flight_hint_index,true);
       for (short point_index = 0; point_index < cache->point_count; point_index++)
@@ -199,9 +199,9 @@ bool firing_position_path_3d_available(const real_point3d *point,long unit_index
     {
      area_definition *area=&((area_definition *)zone->areas.address)[definition->area];
      c_static_flags_no_init<64> tested; tested.clear();
-     for(;i<area->flight_hints.count;i=(short)(i+1))
+     for(;i<area->flight_hint_references.count;i=(short)(i+1))
      {
-       flight_hint_reference *flight=&((flight_hint_reference *)area->flight_hints.address)[i];
+       flight_hint_reference *flight=&((flight_hint_reference *)area->flight_hint_references.address)[i];
        if(!tested.test(flight->flight_hint_index))
        {
         tested.set(flight->flight_hint_index,true);
@@ -256,11 +256,11 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
         area_definition *area = &((area_definition *)zone->areas.address)[definition->area];
         c_static_flags<50> hints_visited;
         real_point3d destination;
-        ai_point_get_position(&definition->point, &destination);
+        ai_point_get_position(&definition->position, &destination);
         hints_visited.clear();
-        for (short i = 0; i < area->flight_hints.count; i++)
+        for (short i = 0; i < area->flight_hint_references.count; i++)
         {
-          flight_hint_reference *flight_ref = &((flight_hint_reference *)area->flight_hints.address)[i];
+          flight_hint_reference *flight_ref = &((flight_hint_reference *)area->flight_hint_references.address)[i];
           long hint_index = flight_ref->flight_hint_index;
           s_flight_hints *flight_hints = (global_scenario)->ai_user_hints.count > 0 ? ((s_flight_hints *)global_scenario->ai_user_hints.address) : 0;
           if (flight_hints && !hints_visited.test(flight_ref->flight_hint_index) && hint_index >= 0 && hint_index < flight_hints->count)
@@ -274,9 +274,9 @@ bool flight_hint_build_3d_path(const real_point3d *start, long unit_index, firin
             hints_visited.set(flight_ref->flight_hint_index, true);
             hint_points.clear();
             float nearest_distance = path_flying_maximum_distance;
-            for (short j = i; j < area->flight_hints.count; j++)
+            for (short j = i; j < area->flight_hint_references.count; j++)
             {
-              flight_hint_reference *temp_flight_ref = &((flight_hint_reference *)area->flight_hints.address)[j];
+              flight_hint_reference *temp_flight_ref = &((flight_hint_reference *)area->flight_hint_references.address)[j];
               if (temp_flight_ref->flight_hint_index != hint_index)
                 break;
               last_point_index = temp_flight_ref->point_index;

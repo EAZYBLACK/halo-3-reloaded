@@ -13,13 +13,13 @@ public:
         const char *name, const s_queued_work_item_status *transfer_status, bool first)
         : c_load_screen_message(0x10090, controller, window, screen_name)
     {
-        m_status = *transfer_status;
+        m_item_status = *transfer_status;
         m_item_is_first_in_queue = first;
-        strncpy(m_name, name, 17);
+        strncpy(m_transfer_name, name, 17);
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen_widget) const;
-    char m_name[17];
-    s_queued_work_item_status m_status;
+    char m_transfer_name[17];
+    s_queued_work_item_status m_item_status;
     bool m_item_is_first_in_queue;
 };
 
@@ -30,7 +30,7 @@ public:
     __forceinline c_gui_transfers_selected_item_datasource(const char *name,
         const s_queued_work_item_status *transfer_status, bool enabled)
     {
-        status = *transfer_status;
+        m_item_status = *transfer_status;
         item_is_first_in_queue = enabled;
         item_count = 0;
         strncpy(transfer_name, name, sizeof(transfer_name));
@@ -39,9 +39,9 @@ public:
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_string_id_value(long, long, long *);
     char transfer_name[17];
-    s_queued_work_item_status status;
+    s_queued_work_item_status m_item_status;
     volatile unsigned char item_is_first_in_queue;
-    volatile long item_ids[8];
+    volatile long m_items[8];
     volatile long item_count;
 protected:
     virtual long get_current_item_count_internal();
@@ -79,5 +79,5 @@ typedef char transfers_selected_m_item_status_offset[(sizeof(void *) != 4 || ((o
 typedef char transfers_selected_count_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_transfers_selected_item_datasource, item_count) == 0x26c))) ? 1 : -1];
 typedef char transfers_selected_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_gui_transfers_selected_item_datasource) == 0x270))) ? 1 : -1];
 typedef char transfers_selected_datasource_status_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_gui_transfers_selected_item_datasource, status) == 0x120))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_gui_transfers_selected_item_datasource, m_item_status) == 0x120))) ? 1 : -1];
 #endif

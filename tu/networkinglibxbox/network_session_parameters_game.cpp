@@ -73,8 +73,8 @@ bool c_network_session_parameter_matchmaking_hopper_statistics::set(const s_matc
 void game_start_status_encode_function(c_bitstream *stream, const void *data, long size)
 {
     const s_network_session_parameter_game_start_status *status = (const s_network_session_parameter_game_start_status *)data;
-    stream->write_integer("game_start_status", status->status, 3);
-    stream->write_integer("game_start_error", status->error, 6);
+    stream->write_integer("game_start_status", status->game_start_status, 3);
+    stream->write_integer("game_start_error", status->game_start_error, 6);
     stream->write_integer("player_error_mask", status->player_error_mask, 16);
     stream->write_integer("map_load_progress", status->map_load_progress, 7);
 }
@@ -83,8 +83,8 @@ bool game_start_status_decode_function(c_bitstream *stream, void *data, long siz
 {
     bool success = true;
     s_network_session_parameter_game_start_status *status = (s_network_session_parameter_game_start_status *)data;
-    status->status = stream->read_integer("game_start_status", 3);
-    status->error = stream->read_integer("game_start_error", 6);
+    status->game_start_status = stream->read_integer("game_start_status", 3);
+    status->game_start_error = stream->read_integer("game_start_error", 6);
     status->player_error_mask = (unsigned short)stream->read_integer("player_error_mask", 16);
     status->map_load_progress = (unsigned short)stream->read_integer("map_load_progress", 7);
     success = success && status->map_load_progress >= 0 && status->map_load_progress <= 100;
@@ -98,7 +98,7 @@ bool c_network_session_parameter_countdown_timer::set(
 {
     bool result = false;
     if (set_allowed()) {
-        set_internal(running, countdown, m_data.delayed_countdown, reason, culprit);
+        set_internal(running, countdown, m_data.countdown_delayed_timer, reason, culprit);
         if (!(m_flags & 1))
             set_update_required();
         result = true;
@@ -115,12 +115,12 @@ bool c_network_session_parameter_countdown_timer::request_change(
     else if (change_request_allowed()) {
         s_network_session_parameter_countdown_timer change;
         memset(&change, 0, sizeof(change));
-        change.running = running;
-        change.countdown = countdown;
-        change.reason = reason;
-        change.delayed_countdown = -1;
+        change.countdown_timer_running = running;
+        change.countdown_timer = countdown;
+        change.countdown_delayed_reason = reason;
+        change.countdown_delayed_timer = -1;
         if (culprit)
-            change.culprit = *culprit;
+            change.countdown_delayed_culprit = *culprit;
         m_requested_data = change;
         set_desires_change_request();
         result = true;
@@ -131,7 +131,7 @@ bool c_network_session_parameter_countdown_timer::request_change(
 bool c_network_session_parameter_countdown_timer::handle_change_request_payload(const void *payload)
 {
     const s_network_session_parameter_countdown_timer *change = (const s_network_session_parameter_countdown_timer *)payload;
-    return set_internal(change->running, change->countdown, change->delayed_countdown, change->reason, &change->culprit);
+    return set_internal(change->countdown_timer_running, change->countdown_timer, change->countdown_delayed_timer, change->countdown_delayed_reason, &change->countdown_delayed_culprit);
 }
 
 bool c_network_session_parameter_countdown_timer::set_internal(bool running, long countdown, long delayed_countdown,
@@ -139,28 +139,28 @@ bool c_network_session_parameter_countdown_timer::set_internal(bool running, lon
 {
     bool delay = false;
     bool update = false;
-    if (m_data.reason != 0 && m_data.delayed_countdown > countdown) {
-        m_data.reason = _network_game_countdown_delayed_reason_none;
-        m_data.delayed_countdown = -1;
-        memset(&m_data.culprit, 0, sizeof(m_data.culprit));
+    if (m_data.countdown_delayed_reason != 0 && m_data.countdown_delayed_timer > countdown) {
+        m_data.countdown_delayed_reason = _network_game_countdown_delayed_reason_none;
+        m_data.countdown_delayed_timer = -1;
+        memset(&m_data.countdown_delayed_culprit, 0, sizeof(m_data.countdown_delayed_culprit));
         update = true;
     }
-    if (reason != 0 && running && m_data.running)
+    if (reason != 0 && running && m_data.countdown_timer_running)
         delay = true;
-    if (m_data.running != running || m_data.countdown != countdown || m_data.reason != reason) {
-        m_data.running = running;
-        m_data.countdown = countdown;
+    if (m_data.countdown_timer_running != running || m_data.countdown_timer != countdown || m_data.countdown_delayed_reason != reason) {
+        m_data.countdown_timer_running = running;
+        m_data.countdown_timer = countdown;
         if (delay) {
-            m_data.reason = reason;
-            m_data.delayed_countdown = countdown;
+            m_data.countdown_delayed_reason = reason;
+            m_data.countdown_delayed_timer = countdown;
             if (reason == 1)
-                m_data.culprit = *culprit;
+                m_data.countdown_delayed_culprit = *culprit;
             else
-                memset(&m_data.culprit, 0, sizeof(m_data.culprit));
+                memset(&m_data.countdown_delayed_culprit, 0, sizeof(m_data.countdown_delayed_culprit));
         } else {
-            m_data.reason = _network_game_countdown_delayed_reason_none;
-            m_data.delayed_countdown = -1;
-            memset(&m_data.culprit, 0, sizeof(m_data.culprit));
+            m_data.countdown_delayed_reason = _network_game_countdown_delayed_reason_none;
+            m_data.countdown_delayed_timer = -1;
+            memset(&m_data.countdown_delayed_culprit, 0, sizeof(m_data.countdown_delayed_culprit));
         }
         update = true;
     }
@@ -172,25 +172,25 @@ bool c_network_session_parameter_countdown_timer::set_internal(bool running, lon
 void countdown_timer_encode_function(c_bitstream *stream, const void *data, long size)
 {
     const s_network_session_parameter_countdown_timer *countdown = (const s_network_session_parameter_countdown_timer *)data;
-    stream->write_bool("countdown-running", countdown->running);
-    stream->write_integer("countdown-timer", countdown->countdown, 6);
-    stream->write_integer("delayed-reason", countdown->reason, 2);
-    stream->write_integer("countdown-delayed-timer", countdown->delayed_countdown + 1, 6);
-    stream->write_raw_data("responsible-identifier", countdown->culprit.data, 64);
+    stream->write_bool("countdown-running", countdown->countdown_timer_running);
+    stream->write_integer("countdown-timer", countdown->countdown_timer, 6);
+    stream->write_integer("delayed-reason", countdown->countdown_delayed_reason, 2);
+    stream->write_integer("countdown-delayed-timer", countdown->countdown_delayed_timer + 1, 6);
+    stream->write_raw_data("responsible-identifier", countdown->countdown_delayed_culprit.data, 64);
 }
 
 bool countdown_timer_decode_function(c_bitstream *stream, void *data, long size)
 {
     s_network_session_parameter_countdown_timer *countdown = (s_network_session_parameter_countdown_timer *)data;
     bool success = true;
-    countdown->running = stream->read_bool("countdown-running");
-    countdown->countdown = stream->read_integer("countdown-timer", 6);
-    countdown->reason = (e_network_game_countdown_delayed_reason)stream->read_integer("delayed-reason", 2);
-    countdown->delayed_countdown = stream->read_integer("countdown-delayed-timer", 6) - 1;
-    stream->read_raw_data("responsible-identifier", countdown->culprit.data, 64);
+    countdown->countdown_timer_running = stream->read_bool("countdown-running");
+    countdown->countdown_timer = stream->read_integer("countdown-timer", 6);
+    countdown->countdown_delayed_reason = (e_network_game_countdown_delayed_reason)stream->read_integer("delayed-reason", 2);
+    countdown->countdown_delayed_timer = stream->read_integer("countdown-delayed-timer", 6) - 1;
+    stream->read_raw_data("responsible-identifier", countdown->countdown_delayed_culprit.data, 64);
     success = success && !stream->error_occurred();
-    success = success && countdown->countdown >= 0;
-    success = success && countdown->reason >= 0 && countdown->reason < 3;
+    success = success && countdown->countdown_timer >= 0;
+    success = success && countdown->countdown_delayed_reason >= 0 && countdown->countdown_delayed_reason < 3;
     return success;
 }
 
@@ -247,24 +247,24 @@ void initial_participants_encode_function(c_bitstream *stream, const void *data,
         stream->write_integer("machine-valid-mask", message->initial_machines.machine_valid_mask, 16);
         for (long machine_index = 0; machine_index < 16; ++machine_index) {
             if (message->initial_machines.machine_valid_mask & (1 << machine_index))
-                stream->write_raw_data("machine-identifier", message->initial_machines.machines[machine_index].data, 48);
+                stream->write_raw_data("machine-identifier", message->initial_machines.machine_identifiers[machine_index].data, 48);
         }
         for (long player_index = 0; player_index < 16; ++player_index) {
             const game_player_options *player = &message->initial_players[player_index];
             stream->write_bool("player-valid", player->valid);
             if (player->valid) {
-                stream->write_bool("player-left-game", player->left_game);
-                if (!player->left_game) {
+                stream->write_bool("player-left-game", player->player_left_game);
+                if (!player->player_left_game) {
                     stream->write_raw_data("player-machine-identifier", player->machine_identifier.data, 48);
                     stream->write_integer("player-user-index", player->user_index, 2);
                     stream->write_integer("player-controller-index", player->controller_index, 2);
                 }
                 stream->write_raw_data("player-identifier", player->player_identifier.data, 64);
                 player_configuration_client_encode(stream,
-                    (const s_network_game_definitions_client_configuration *)&player->configuration.client,
+                    (const s_network_game_definitions_client_configuration *)&player->configuration_data.client,
                     _player_configuration_encoding_full);
                 player_configuration_host_encode(
-                    stream, (const s_player_configuration_from_host *)&player->configuration.host, _player_configuration_encoding_full);
+                    stream, (const s_player_configuration_from_host *)&player->configuration_data.host, _player_configuration_encoding_full);
             }
         }
     }
@@ -451,7 +451,7 @@ extern "C" void request_campaign_quit_encode_function(c_bitstream *stream, const
 {
     const s_network_session_parameter_request_campaign_quit *parameter = (const s_network_session_parameter_request_campaign_quit *)data;
     stream->write_integer("quit-request-type", parameter->quit_reason, 2);
-    stream->write_integer("quit-request-peer-index", parameter->quit_request_peer_index + 1, 5);
+    stream->write_integer("quit-request-peer-index", parameter->quitting_peer + 1, 5);
 }
 
 // @address 0x4295b8 request_campaign_quit_decode_function
@@ -460,7 +460,7 @@ extern "C" bool request_campaign_quit_decode_function(c_bitstream *stream, void 
     s_network_session_parameter_request_campaign_quit *parameter = (s_network_session_parameter_request_campaign_quit *)data;
     bool success = true;
     parameter->quit_reason = stream->read_integer("quit-request-type", 2);
-    parameter->quit_request_peer_index = stream->read_integer("quit-request-peer-index", 5) - 1;
+    parameter->quitting_peer = stream->read_integer("quit-request-peer-index", 5) - 1;
     success = success && !stream->error_occurred();
     success = success && parameter->quit_reason >= 0 && parameter->quit_reason < 4;
     return success;
@@ -527,18 +527,18 @@ extern "C" bool network_session_parameter_saved_film_game_options_request_change
     if (parameter->set_allowed()) {
         if (!game_options_verify(options, 0, 0)) {
             for (long index = 0; index < 16; index++)
-                parameter->m_peers_updated[index] = 0;
+                parameter->m_transmitted_peer_updates[index] = 0;
             parameter->m_flags = 0;
             static_cast<c_network_session_parameter_base *>(parameter)->notify_clear();
         } else {
-            if (!(parameter->m_flags & 1) || parameter->m_data.length_in_ticks != length_in_ticks || parameter->m_data.start_ticks != start_ticks
+            if (!(parameter->m_flags & 1) || parameter->m_data.length_in_ticks != length_in_ticks || parameter->m_data.start_tick != start_ticks
                 || memcmp(&parameter->m_data.options, options, sizeof(parameter->m_data.options)) != 0) {
                 parameter->m_data.length_in_ticks = length_in_ticks;
-                parameter->m_data.start_ticks = start_ticks;
+                parameter->m_data.start_tick = start_ticks;
                 memcpy(&parameter->m_data.options, options, sizeof(parameter->m_data.options));
                 parameter->m_flags |= 1;
                 for (long index = 0; index < 16; index++)
-                    parameter->m_peers_updated[index] = 0;
+                    parameter->m_transmitted_peer_updates[index] = 0;
                 parameter->notify_set_update_required();
             }
             success = true;
@@ -552,7 +552,7 @@ extern "C" void game_options_encode_function(void *unused, c_bitstream *stream, 
 {
     const s_network_session_parameter_saved_film_game_options *values = (const s_network_session_parameter_saved_film_game_options *)options;
     stream->write_integer("length-in-ticks", values->length_in_ticks, 32);
-    stream->write_integer("start-ticks", values->start_ticks, 32);
+    stream->write_integer("start-ticks", values->start_tick, 32);
     game_options_encode(stream, &values->options);
 }
 
@@ -578,10 +578,10 @@ bool initial_participants_decode_function(c_bitstream *stream, void *data, long 
         message->initial_machines.machine_valid_mask = stream->read_integer("machine-valid-mask", 16);
         for (long machine_index = 0; machine_index < 16; ++machine_index) {
             if (message->initial_machines.machine_valid_mask & (1 << machine_index)) {
-                read_machine_identifier(stream, &message->initial_machines.machines[machine_index]);
+                read_machine_identifier(stream, &message->initial_machines.machine_identifiers[machine_index]);
                 for (long prior = 0; prior < machine_index; ++prior) {
                     if ((message->initial_machines.machine_valid_mask & (1 << prior)) &&
-                        !memcmp(&message->initial_machines.machines[machine_index], &message->initial_machines.machines[prior], sizeof(s_machine_identifier)))
+                        !memcmp(&message->initial_machines.machine_identifiers[machine_index], &message->initial_machines.machine_identifiers[prior], sizeof(s_machine_identifier)))
                         success = false;
                 }
             }
@@ -589,8 +589,8 @@ bool initial_participants_decode_function(c_bitstream *stream, void *data, long 
         for (long player_index = 0; player_index < 16; ++player_index) {
             message->initial_players[player_index].valid = stream->read_bool("player-valid");
             if (message->initial_players[player_index].valid) {
-                message->initial_players[player_index].left_game = stream->read_bool("player-left-game");
-                if (message->initial_players[player_index].left_game) {
+                message->initial_players[player_index].player_left_game = stream->read_bool("player-left-game");
+                if (message->initial_players[player_index].player_left_game) {
                     message->initial_players[player_index].user_index = -1;
                     message->initial_players[player_index].controller_index = -1;
                 } else {
@@ -600,20 +600,20 @@ bool initial_participants_decode_function(c_bitstream *stream, void *data, long 
                 }
                 stream->read_raw_data("player-identifier", message->initial_players[player_index].player_identifier.data, 64);
                 bool client_decoded = player_configuration_client_decode(stream,
-                    (s_player_configuration_from_client *)&message->initial_players[player_index].configuration.client,
+                    (s_player_configuration_from_client *)&message->initial_players[player_index].configuration_data.client,
                     _player_configuration_encoding_full);
                 success = success && client_decoded;
                 bool host_decoded = player_configuration_host_decode(stream,
-                    (s_player_configuration_from_host *)&message->initial_players[player_index].configuration.host,
+                    (s_player_configuration_from_host *)&message->initial_players[player_index].configuration_data.host,
                     _player_configuration_encoding_full);
                 success = success && host_decoded;
                 if (!success)
                     continue;
-                if (!message->initial_players[player_index].left_game) {
+                if (!message->initial_players[player_index].player_left_game) {
                     long machine_index = -1;
                     for (long index = 0; index < 16; ++index)
                         if ((message->initial_machines.machine_valid_mask & (1 << index)) &&
-                            !memcmp(&message->initial_machines.machines[index], &message->initial_players[player_index].machine_identifier,
+                            !memcmp(&message->initial_machines.machine_identifiers[index], &message->initial_players[player_index].machine_identifier,
                                 sizeof(s_machine_identifier)))
                             machine_index = index;
                     success = success && machine_index != -1;
@@ -623,7 +623,7 @@ bool initial_participants_decode_function(c_bitstream *stream, void *data, long 
                         success = success &&
                             memcmp(&message->initial_players[player_index].player_identifier, &message->initial_players[prior].player_identifier,
                                 sizeof(s_player_identifier)) != 0;
-                        if (!message->initial_players[player_index].left_game &&
+                        if (!message->initial_players[player_index].player_left_game &&
                             !memcmp(&message->initial_players[player_index].machine_identifier, &message->initial_players[prior].machine_identifier,
                                 sizeof(s_machine_identifier)))
                         {
@@ -644,7 +644,7 @@ extern "C" bool game_options_decode_function(long unused, c_bitstream *stream, v
 {
     s_network_session_parameter_saved_film_game_options *values = (s_network_session_parameter_saved_film_game_options *)data;
     values->length_in_ticks = stream->read_integer("length-in-ticks", 32);
-    values->start_ticks = stream->read_integer("start-ticks", 32);
+    values->start_tick = stream->read_integer("start-ticks", 32);
     bool result = true;
     unsigned char decoded = game_options_decode(stream, &values->options);
     result = result && decoded != 0;

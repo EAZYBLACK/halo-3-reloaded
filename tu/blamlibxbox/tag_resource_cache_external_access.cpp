@@ -486,9 +486,9 @@ void tag_resource_cache_track_element(tag_resource_external_access_set_object *o
     p->m_state = 0;
     if (cnt > 0) {
         if (cnt >= 4)
-        { int w = i >> 5; unsigned long *base = o->m_cache_page_table.m_pinned_pages_flags.m_flags; base[w] &= ~(1 << (i & 31)); }
+        { int w = i >> 5; unsigned long *base = o->m_cache_page_table.m_pinned_pages_flags.m_bit_storage; base[w] &= ~(1 << (i & 31)); }
         if (cnt >= 3)
-        { int w = i >> 5; unsigned long *base = o->m_cache_page_table.m_ready_pages_flags.m_flags; base[w] &= ~(1 << (i & 31)); }
+        { int w = i >> 5; unsigned long *base = o->m_cache_page_table.m_ready_pages_flags.m_bit_storage; base[w] &= ~(1 << (i & 31)); }
     }
 }
 
@@ -516,7 +516,7 @@ bool c_tag_resource_cache_new::resource_is_locked_externally(long p1)
         int tr7;
         tr7 = 0;
         int tr5;
-        tr5 = this->m_cache_address_cache.m_published_states.count();
+        tr5 = this->m_cache_address_cache.m_published_resources_states.count();
         int tr8;
         tr8 = 0;
         int tr10;
@@ -525,8 +525,8 @@ bool c_tag_resource_cache_new::resource_is_locked_externally(long p1)
         tr10 = this->m_cache_inverse_page_table.m_resource_handle_storage.begin()[first + tr6] & 65535;
         while (!tr11 && tr7 < tr5) {
             const c_tag_resource_address_cache::s_published_resources_state *element
-                = &this->m_cache_address_cache.m_published_states.begin()[tr7];
-            tr11 = element->active != 0 && tag_resource_external_access_bit_test(element->locked_resources.m_flags, tr10);
+                = &this->m_cache_address_cache.m_published_resources_states.begin()[tr7];
+            tr11 = element->active != 0 && tag_resource_external_access_bit_test(element->locked_resources.m_bit_storage, tr10);
             tr7 = tr7 + 1;
             tr8 = tr8 + 32;
         }
@@ -548,7 +548,7 @@ void c_tag_resource_cache_published_location_interface::prepare_for_delete(long 
     ::c_tag_resource_cache_controller::release_resource_page_references_for_cache(object, delete_handle, control);
     int handle = (unsigned short)delete_handle;
     int byteindex = (handle >> 5) * 4;
-    int *words = (int *)object->m_pages_ready_resources.m_storage;
+    int *words = (int *)object->m_pages_ready_resources.m_bit_storage;
     int *word = (int *)((char *)words + byteindex);
     *word &= ~(1 << (handle & 31));
 }
@@ -568,30 +568,30 @@ static __forceinline void tag_resource_cache_external_access_dispose_lruv_cache(
 static __forceinline void tag_resource_cache_external_access_dispose_page_table(c_tag_resource_page_table *table)
 {
     table->m_async_requests_idle = true;
-    table->m_page_table_control_interface.m_table = 0;
+    table->m_page_table_control_interface.m_page_table = 0;
     tag_resource_cache_external_access_data_make_invalid(table->m_async_requests);
     tag_resource_cache_external_access_data_make_invalid((s_data_array *)table->m_pages);
     table->m_tracking_data_allocator->deallocate(table->m_tracking_allocation_base);
-    table->m_ready_pages_flags.m_flags = 0;
-    table->m_ready_pages_flags.m_count = 0;
-    table->m_pinned_pages_flags.m_flags = 0;
-    table->m_pinned_pages_flags.m_count = 0;
+    table->m_ready_pages_flags.m_bit_storage = 0;
+    table->m_ready_pages_flags.m_bit_count = 0;
+    table->m_pinned_pages_flags.m_bit_storage = 0;
+    table->m_pinned_pages_flags.m_bit_count = 0;
     tag_resource_cache_external_access_dispose_lruv_cache(&table->m_resource_page_lruv_cache);
 }
 static __forceinline void tag_resource_cache_external_access_clear_flags(c_wrapped_flags *flags)
 {
-    flags->m_flags = 0;
-    flags->m_count = 0;
+    flags->m_bit_storage = 0;
+    flags->m_bit_count = 0;
 }
 static __forceinline void tag_resource_cache_external_access_dispose_address_cache(c_tag_resource_address_cache *cache)
 {
     cache->m_address_cache = 0;
     cache->m_cached_access_datums.set_elements(0, 0);
-    cache->m_published_states.set_elements(0, 0);
+    cache->m_published_resources_states.set_elements(0, 0);
     tag_resource_cache_external_access_clear_flags(&cache->m_ready_resource_addresses);
-    tag_resource_cache_external_access_clear_flags(&cache->m_demanded_resources);
-    cache->m_allocator->deallocate(cache->m_allocation);
-    cache->m_allocation = 0;
+    tag_resource_cache_external_access_clear_flags(&cache->m_demanded_external_resources);
+    cache->m_allocator->deallocate(cache->m_allocation_start);
+    cache->m_allocation_start = 0;
 }
 
 
@@ -603,14 +603,14 @@ static __forceinline bool tag_resource_cache_external_access_index_is_optional(l
 static __forceinline void tag_resource_cache_external_access_bit_plane_set_from_flags(
     s_tag_resource_cache_external_access_bit_plane *plane, s_tag_resource_cache_external_access_wrapped_flags value)
 {
-    plane->bits = value.m_storage;
-    plane->count = (value.m_count + 31) >> 5;
+    plane->bits = value.m_bit_storage;
+    plane->count = (value.m_bit_count + 31) >> 5;
 }
 static __forceinline void tag_resource_cache_external_access_bit_plane_set_from_flags(
     s_tag_resource_cache_external_access_bit_plane *plane, c_wrapped_flags value)
 {
-    plane->bits = value.m_flags;
-    plane->count = (value.m_count + 31) >> 5;
+    plane->bits = value.m_bit_storage;
+    plane->count = (value.m_bit_count + 31) >> 5;
 }
 static __forceinline bool tag_resource_cache_external_access_verify_resource(
     const s_tag_resource_cache_external_access_verified_resource *resource, long handle)
@@ -744,9 +744,9 @@ void c_tag_resource_cache_new::dispose_from_old_map(void)
     {
         c_tag_resource_cache_file_access_cache *cache = &m_access_cache_thread_lock.m_access_cache_storage[index];
         cache->m_resource_flags.set_elements(0, 0);
-        cache->m_resource_handles.set_elements(0, 0);
+        cache->m_cached_resource_handles.set_elements(0, 0);
         cache->m_cached_resources.set_elements(0, 0);
-        cache->m_allocator->deallocate(cache->m_allocation);
+        cache->m_allocator->deallocate(cache->m_allocation_base);
     }
     m_cache_controller.dispose_from_old_map();
     m_cache_inverse_page_table.dispose_from_old_map();
@@ -1387,7 +1387,7 @@ static __forceinline void tag_resource_cache_external_access_release_resource(c_
     ::c_tag_resource_cache_controller::release_resource_page_references_for_cache(controller, handle,
         (c_tag_resource_address_cache_control_interface *)&cache->m_cache_address_cache);
     long absolute_index = (unsigned short)handle;
-    controller->m_pages_ready_resources.m_storage[absolute_index >> 5] &= ~(1 << (absolute_index & 31));
+    controller->m_pages_ready_resources.m_bit_storage[absolute_index >> 5] &= ~(1 << (absolute_index & 31));
 }
 
 // @address 0x22e208 tag_resource_cache_controller_prepare_resource_for_page_deletion

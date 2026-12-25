@@ -9,10 +9,10 @@ public:
     void update();
     __forceinline void reset()
     {
-        m_current_state = 0;
-        m_requested_state = 0;
+        m_music_state = 0;
+        m_next_music_state = 0;
         m_last_music_state_set_time = 0;
-        m_game_shell_state = 0;
+        m_game_shell_music_state = 0;
         m_looping_sound_index = -1;
     }
 
@@ -20,9 +20,9 @@ private:
     void change_state_update();
     void update_game_shell_music_state();
 
-    long m_current_state;
-    long m_requested_state;
-    long m_game_shell_state;
+    long m_music_state;
+    long m_next_music_state;
+    long m_game_shell_music_state;
     long m_last_music_state_set_time;
     long m_looping_sound_index;
     long m_msecs_when_stopped;

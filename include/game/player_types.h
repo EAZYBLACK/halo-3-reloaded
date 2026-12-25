@@ -12,19 +12,19 @@
 
 struct game_player_options {
     bool valid;
-    bool left_game;
+    bool player_left_game;
     short user_index;
     long controller_index;
     s_machine_identifier machine_identifier;
     s_player_identifier player_identifier;
-    s_player_configuration configuration;
+    s_player_configuration configuration_data;
 };
 
 // Eight recent shots are retained for each player.
 struct s_player_shot_info {
-    union { unsigned short identifier; short signed_identifier; };
+    short shot_id;
     unsigned char damage_reporting_info;
-    long time;
+    long game_time;
 };
 
 struct s_player_input_pair { long a; long b; };

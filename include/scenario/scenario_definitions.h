@@ -79,29 +79,29 @@ typedef char scenario_bsp_machine_door_mapping_size[(sizeof(s_scenario_bsp_machi
 struct s_scenario_zone_set
 {
     long name;
-    long pvs_index;
+    long zone_set_pvs_index;
     long flags;
     unsigned long bsp_zone_flags;
-    unsigned long designer_zone_required_mask;
-    unsigned long designer_zone_forbidden_mask;
-    unsigned long cinematic_zones;
-    long hint_previous_zone_set;
-    long audibility_index; // actor_perception_initialize_audibility_table reads zone-set +0x20.
+    unsigned long required_designer_zone_flags;
+    unsigned long forbidden_designer_zone_flags;
+    unsigned long cinematic_zone_flags;
+    long hint_previous_zone_set_index;
+    long new_audibility_index; // actor_perception_initialize_audibility_table reads zone-set +0x20.
 };
 
 typedef char scenario_zone_set_size[(sizeof(s_scenario_zone_set) == 0x24) ? 1 : -1];
 typedef char scenario_zone_set_bsp_mask_offset[(offsetof(s_scenario_zone_set, bsp_zone_flags) == 0xc) ? 1 : -1];
-typedef char scenario_zone_set_required_mask_offset[(offsetof(s_scenario_zone_set, designer_zone_required_mask) == 0x10) ? 1 : -1];
-typedef char scenario_zone_set_forbidden_mask_offset[(offsetof(s_scenario_zone_set, designer_zone_forbidden_mask) == 0x14) ? 1 : -1];
-typedef char scenario_zone_set_cinematic_mask_offset[(offsetof(s_scenario_zone_set, cinematic_zones) == 0x18) ? 1 : -1];
+typedef char scenario_zone_set_required_mask_offset[(offsetof(s_scenario_zone_set, required_designer_zone_flags) == 0x10) ? 1 : -1];
+typedef char scenario_zone_set_forbidden_mask_offset[(offsetof(s_scenario_zone_set, forbidden_designer_zone_flags) == 0x14) ? 1 : -1];
+typedef char scenario_zone_set_cinematic_mask_offset[(offsetof(s_scenario_zone_set, cinematic_zone_flags) == 0x18) ? 1 : -1];
 
 // scenario zone_set_switch_trigger_volumes block element.
 struct s_scenario_zone_set_switch_trigger_volume
 {
     unsigned short flags;
-    short begin_zone_set;
-    short trigger_volume;
-    short commit_zone_set;
+    short begin_zone_set_index;
+    short trigger_volume_index;
+    short commit_zone_set_index;
 };
 typedef char scenario_zone_set_switch_trigger_volume_size[(sizeof(s_scenario_zone_set_switch_trigger_volume) == 0x8) ? 1 : -1];
 

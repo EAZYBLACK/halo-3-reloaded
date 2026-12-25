@@ -18,8 +18,8 @@
 struct s_scenario_object_node_orientations
 {
     short node_count;
-    c_typed_tag_block<unsigned char> bit_vector;
-    c_typed_tag_block<short> orientations;
+    c_typed_tag_block<unsigned char> bit_vector_block;
+    c_typed_tag_block<short> compressed_orientations_block;
 };
 
 struct s_scenario_object_datum

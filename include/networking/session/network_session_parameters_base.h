@@ -118,7 +118,7 @@ public:
     void reset_peer_state(long peer_index);
     __forceinline void transition_state_to_become_host()
     {
-        m_peers_updated.set_all(false);
+        m_transmitted_peer_updates.set_all(false);
         m_flags &= 1;
         notify_transition_state_to_become_host();
     }
@@ -150,7 +150,7 @@ protected:
     void set_update_required()
     {
         m_flags |= 1;
-        m_peers_updated.set_all(false);
+        m_transmitted_peer_updates.set_all(false);
         notify_set_update_required();
     }
     void set_desires_change_request()
@@ -180,12 +180,12 @@ protected:
     virtual void notify_clear() = 0;
     virtual void notify_transition_state_to_become_host() = 0;
 
-    long m_type;                                    // e_network_session_parameter_type
+    long m_parameter_type;                                    // e_network_session_parameter_type
     const char *m_parameter_type_description;
     c_network_session *m_session;
     long m_update_priority;                         // e_parameter_update_priority
     long m_change_request_access;                   // e_parameter_change_request_access
-    c_static_array<bool, 16> m_peers_updated;       // one per peer: this peer has the current value
+    c_static_array<bool, 16> m_transmitted_peer_updates;       // one per peer: this peer has the current value
     unsigned long m_flags;                          // bit 0 allowed (has a value), bit 1 desires a change request
 };
 typedef char network_session_parameter_base_size_check[(sizeof(void *) != 4 || ((sizeof(c_network_session_parameter_base) == 0x2c) )) ? 1 : -1];

@@ -23,7 +23,7 @@ public:
         long session_index = get_tracked_session_index(&description->secure_identifier);
         bool result = false;
         if (session_index != -1) {
-            s_session_tracker_session_data *session = &m_sessions[session_index];
+            s_session_tracker_session_data *session = &m_session_storage[session_index];
             mark_tracked_session_undesireable(session, reason);
             result = true;
         }
@@ -34,7 +34,7 @@ public:
         long session_index = get_tracked_session_index(&description->secure_identifier);
         bool result = false;
         if (session_index != -1) {
-            s_session_tracker_session_data *session = &m_sessions[session_index];
+            s_session_tracker_session_data *session = &m_session_storage[session_index];
             mark_tracked_session_unsuitable(session, reason);
             result = true;
         }
@@ -52,8 +52,8 @@ private:
         }
     }
     __forceinline void add_session_to_unsuitable_sessions(const s_transport_secure_identifier *session_id) {
-        if (!session_is_unsuitable(session_id) && m_unsuitable_session_count < m_unsuitable_session_maximum) {
-            memcpy(&m_unsuitable_sessions[m_unsuitable_session_count], session_id, sizeof(*session_id));
+        if (!session_is_unsuitable(session_id) && m_unsuitable_session_count < m_unsuitable_session_maximum_count) {
+            memcpy(&m_unsuitable_session_storage[m_unsuitable_session_count], session_id, sizeof(*session_id));
             ++m_unsuitable_session_count;
         }
     }
@@ -79,14 +79,14 @@ private:
 public:
     c_flags_no_init<e_session_tracker_flags,unsigned char,2> m_flags;
 private:
-    c_matchmaking_quality *m_quality;
+    c_matchmaking_quality *m_matchmaking_quality;
     long m_session_count;
-    long m_session_storage_size;
-    s_session_tracker_session_data *m_sessions;
+    long m_session_storage_size_bytes;
+    s_session_tracker_session_data *m_session_storage;
     long m_unsuitable_session_count;
-    long m_unsuitable_session_maximum;
-    long m_unsuitable_session_storage_size;
-    s_transport_secure_identifier *m_unsuitable_sessions;
+    long m_unsuitable_session_maximum_count;
+    long m_unsuitable_session_storage_size_bytes;
+    s_transport_secure_identifier *m_unsuitable_session_storage;
     long m_maximum_qos_tasks;
     c_static_array<s_session_tracker_qos_attempt,10> m_qos_attempts;
 };

@@ -661,8 +661,8 @@ void biped_keyframe_ragdoll_motors_to_nodes(long biped_index)
         long node_a = -1;
         long node_b = -1;
         s_physics_model_constraint_reference reference;
-        reference.type = type;
-        reference.index = body;
+        reference.constraint_type = type;
+        reference.constraint_type_index = body;
         long body_b_index;
         long body_a_index;
         ((c_havok_component *)component)->get_constraint_rigid_bodies(index, &body_a_index, &body_b_index);
@@ -845,7 +845,7 @@ extern "C" void biped_dead_force_airborne(long object_index)
     holder->grounded_ticks = 0;
     holder->airborne_ticks = (unsigned char)(long)((float)tick_rate * 0.18f + 0.5f);
     object_set_at_rest(object_index, false);
-    biped->biped.physics.get_mode_dead()->m_contact_ticks = 0;
+    biped->biped.physics.get_mode_dead()->m_contact_with_ground_ticks = 0;
     biped->biped.physics.get_mode_dead()->m_on_restable_slope_ticks = 0;
     if (holder->relaxation_state == 1) {
         game_time_globals_definition *time_globals = game_time_globals;
@@ -990,7 +990,7 @@ bool biped_update_relaxation(long object_index)
     case 0: {
         if (allow == 0) {
             bool both_set = (biped->biped.physics.get_mode_dead()->m_on_fixed_surface != 0
-                && biped->biped.physics.get_mode_dead()->m_contact_ticks != 0);
+                && biped->biped.physics.get_mode_dead()->m_contact_with_ground_ticks != 0);
             if (!both_set) {
                 bool relaxation_locked = ((biped->biped.flags >> 11) & 1);
                 if (!relaxation_locked)
@@ -1032,7 +1032,7 @@ bool biped_update_relaxation(long object_index)
                                 c_havok_component *component = havok_component_get(biped->object.havok_component_index);
                                 if ((bool)((component->m_flags >> 8) & 1)) {
                                     c_character_physics_mode_dead_datum *block = biped->biped.physics.get_mode_dead();
-                                    long node_time = block->m_death_time;
+                                    long node_time = block->m_time_of_death_node_acceleration;
                                     bool use_direction = false;
                                     long node_index;
                                     real_vector3d direction;
@@ -1302,7 +1302,7 @@ bool biped_dead_update_animation(long object_index, s_animation_control_data *an
         result = true;
     }
     else if (manager->valid() && manager->state_channel_finished() && !biped_dead_animation_nodes_frozen(object_index)
-        && manager_state->m_current_goal.state != 79)
+        && manager_state->m_goal_settings.state != 79)
     {
         if (biped_dead_animation_delete_finished(definition->unit.flags) && !simulation_query_object_is_predicted(object_index))
         {
@@ -1341,7 +1341,7 @@ bool biped_dead_update_animation(long object_index, s_animation_control_data *an
         }
         else
         {
-            if (manager_state->m_current_goal.state == 79)
+            if (manager_state->m_goal_settings.state == 79)
             {
                 c_character_physics_component *mode_holder = &biped->biped.physics;
                 real_vector3d *up = &biped->object.up;
@@ -1587,8 +1587,8 @@ bool biped_dead_update(long biped_index, s_animation_control_data *animation_con
         s_state_changes_requested requested;
         s_animation_state_change_settings *settings = new (&output) s_animation_state_change_settings;
         settings->flags.clear();
-        requested.goals.clear();
-        requested.transition.clear();
+        requested.goal_flags.clear();
+        requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(biped_index, &control, &requested, settings);
         if (settings->goal.state == _string_id_landing_dead)
@@ -1597,7 +1597,7 @@ bool biped_dead_update(long biped_index, s_animation_control_data *animation_con
         bool valid = channel->m_state_channel.m_initialized != 0 &&
             channel->m_state_channel.m_graph_index != NONE &&
             (unsigned short)channel->m_state_channel.m_animation_id.m_animation_index < 0x8000;
-        if (!valid || settings->goal.state != _string_id_landing_dead || (bool)(((unsigned long)requested.goals >> 3) & 1))
+        if (!valid || settings->goal.state != _string_id_landing_dead || (bool)(((unsigned long)requested.goal_flags >> 3) & 1))
             result = (0 != motor_task_execute_state_change_settings(biped_index, _motor_task_default,
                 _action_none, settings, 1, control.state_is_urgent)) | result;
         return result;

@@ -37,14 +37,14 @@ bool c_gui_transfers_selected_item_datasource::initialize(long parameter)
 {
     m_name = parameter;
     item_count = 0;
-    item_ids[0] = _transfer_menu_cancel;
+    m_items[0] = _transfer_menu_cancel;
     long count = item_count;
     unsigned char has_secondary_item = this->item_is_first_in_queue;
     count++;
     item_count = count;
     if (has_secondary_item != 0)
         return true;
-    item_ids[count] = _transfer_menu_prioritize;
+    m_items[count] = _transfer_menu_prioritize;
     item_count++;
     return true;
 }
@@ -61,7 +61,7 @@ bool c_gui_transfers_selected_item_datasource::get_string_id_value(long element_
 {
     bool result = false;
     if (element_handle >= 0 && element_handle < item_count && value_name == _transfer_menu_name) {
-        *out_value = item_ids[element_handle];
+        *out_value = m_items[element_handle];
         result = true;
     }
     return result;

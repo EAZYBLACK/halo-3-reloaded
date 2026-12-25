@@ -109,13 +109,13 @@ bool c_simulation_juggernaut_engine_globals_definition::entity_update_encode(boo
         c_entity_update_encode_helper helper;
         if (helper.make_room_for_update(packet, maximum_bits, 6, 3, update_mask & 0x1c0)) {
             if (helper.write_component_header(6, k_juggernaut_player_component_name))
-                packet->write_integer("juggernaut-player", state->juggernaut_player + 1, 5);
+                packet->write_integer("juggernaut-player", state->juggernaut_absolute_player_index + 1, 5);
             helper.finish_component();
             if (helper.write_component_header(7, k_juggernaut_timer_component_name))
-                packet->write_integer("juggernaut-timer", state->juggernaut_timer, 4);
+                packet->write_integer("juggernaut-timer", state->juggernaut_delay_seconds, 4);
             helper.finish_component();
             if (helper.write_component_header(8, k_juggernaut_visited_zone_component_name))
-                packet->write_bool("juggernaut-visited-zone", state->visited_zone);
+                packet->write_bool("juggernaut-visited-zone", state->juggernaut_has_visited_zone);
             helper.finish_component();
             helper.finish_update(written_update_mask);
             result = true;
@@ -134,17 +134,17 @@ bool c_simulation_juggernaut_engine_globals_definition::entity_update_decode(
  bool base_success=c_simulation_game_engine_globals_definition::global_update_decode(&decoded_mask,(s_game_engine_state_data *)data,packet);
  success=success && base_success;
  if(packet->read_bool("juggernaut-player-exists")) {
-  data->juggernaut_player=(short)(packet->read_integer("juggernaut-player", 5)-1);
-  success=success && data->juggernaut_player>=-1 && data->juggernaut_player<16;
+  data->juggernaut_absolute_player_index=(short)(packet->read_integer("juggernaut-player", 5)-1);
+  success=success && data->juggernaut_absolute_player_index>=-1 && data->juggernaut_absolute_player_index<16;
   decoded_mask |= 64;
  }
  if(packet->read_bool("juggernaut-timer-exists")) {
-  data->juggernaut_timer=(unsigned char)packet->read_integer("juggernaut-timer", 4);
-  success=success && data->juggernaut_timer<=10;
+  data->juggernaut_delay_seconds=(unsigned char)packet->read_integer("juggernaut-timer", 4);
+  success=success && data->juggernaut_delay_seconds<=10;
   decoded_mask |=128;
  }
  if(packet->read_bool("juggernaut-visited-zone-exists")) {
-  data->visited_zone=packet->read_bool("juggernaut-visited-zone");
+  data->juggernaut_has_visited_zone=packet->read_bool("juggernaut-visited-zone");
   decoded_mask |=256;
  }
  success=success && decoded_mask!=0;

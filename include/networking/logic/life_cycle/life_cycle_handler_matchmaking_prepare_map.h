@@ -40,7 +40,7 @@ public:
 
     typedef c_flags_no_init<e_matchmaking_prepare_map_flags, unsigned char, 5> t_flags;
     t_flags m_flags;
-    unsigned long m_start_time;
+    unsigned long m_prepare_map_start_time;
     unsigned long m_countdown_start_time;
     unsigned long m_loading_start_time;
 };
@@ -48,7 +48,7 @@ public:
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char prepare_map_handler_size[(sizeof(void *) != 4 || ((sizeof(c_life_cycle_state_handler_matchmaking_prepare_map) == 0x38))) ? 1 : -1];
 typedef char prepare_map_handler_start_time_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_prepare_map, m_start_time) == 0x2c))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_prepare_map, m_prepare_map_start_time) == 0x2c))) ? 1 : -1];
 typedef char prepare_map_handler_time3_offset[
     (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_prepare_map, m_loading_start_time) == 0x34))) ? 1 : -1];
 #endif

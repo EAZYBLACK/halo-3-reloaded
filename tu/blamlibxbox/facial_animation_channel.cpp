@@ -120,7 +120,7 @@ extern "C" void facial_animation_channel_update_track_weights_from_audio(const c
             (const s_cache_file_sound_definition *)tag_get('snd!', channel->m_sound_definition_index);
         const s_sound_extra_info *info =
             &g_sound_cache_file_gestalt.data->extra_infos[sound->extra_info_index]
-                .encoded_dialogue[0].new_permutation_dialogue_info[channel->m_permutation_info_index];
+                .encoded_dialogue_section[0].new_permutation_dialogue_info[channel->m_permutation_info_index];
         const s_lipsync_data *lipsync;
         long keyframe_count;
         if (info && info->facial_animation_count == 1 && (lipsync = info->lipsync) != 0 && (keyframe_count = lipsync->keyframe_count) > 0) {

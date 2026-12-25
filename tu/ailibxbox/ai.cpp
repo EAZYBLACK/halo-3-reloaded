@@ -583,7 +583,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
     } else if(actor->swarm_index!=-1 && unit->object.shield_vitality>=0.99f) {
      swarm_creature_iterator creature_iterator;
      creature_iterator.next_creature_index=datum_get<swarm_datum>(g_swarm_data, actor->swarm_index)->first_swarm_creature_index;
-     creature_iterator.current_object_index=-1;
+     creature_iterator.creature_index=-1;
      ignore=true;
      creature_datum *creature=swarm_creature_iterator_next(&creature_iterator);
      while(creature) {
@@ -605,7 +605,7 @@ long actor_endangering_player(bool require_target,bool all_players,unsigned long
      bool target=false;
      real_point3d origin;
      object_get_origin(reference->object_index,&origin);
-     float distance=u_ai_distance(&actor->position.body,&origin);
+     float distance=u_ai_distance(&actor->position.body_position,&origin);
      if(distance<4.0f) {
       if(!all_players) return actor_index;
       result=actor_index;
@@ -998,7 +998,7 @@ static __forceinline void u_ai_actor_handle_stun(long actor_index, float stun, c
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
-    if (vitality != 0 && stun > vitality->stun_threshold) {
+    if (vitality != 0 && stun > vitality->ai_stun_threshold) {
         actor->stunned = true;
         actor->stun_level = stun;
         actor->stunned_vector = *direction;
@@ -1084,10 +1084,10 @@ void ai_dispose_from_old_structure_bsp(unsigned long mask)
         u_ai7_actor_iterator_new(&iterators.actors, false);
         actor_datum *actor = actor_iterator_next(&iterators.actors);
         while (actor != 0) {
-            if (actor->position.location.cluster_reference.bsp_index != -1
-                && (((1 << actor->position.location.cluster_reference.bsp_index) & mask)) != 0) {
+            if (actor->position.body_location.cluster_reference.bsp_index != -1
+                && (((1 << actor->position.body_location.cluster_reference.bsp_index) & mask)) != 0) {
                 actor_set_active(iterators.actors.index, false);
-                u_ai7_location_invalidate(&actor->position.location);
+                u_ai7_location_invalidate(&actor->position.body_location);
             }
             actor = actor_iterator_next(&iterators.actors);
         }
@@ -1201,15 +1201,15 @@ static __forceinline clump_datum *u_ai11_clump_iterator_next(clump_actor_cursor 
 }
 static __forceinline void u_ai11_clump_actor_iterator_new(clump_actor_iterator *iterator, long clump_index)
 {
-    iterator->next_actor_index = datum_get<clump_datum>(clump_data, clump_index)->first_actor_index;
+    iterator->next_index = datum_get<clump_datum>(clump_data, clump_index)->first_actor_index;
 }
 static __forceinline actor_datum *u_ai11_clump_actor_iterator_next(clump_actor_iterator *iterator)
 {
     actor_datum *actor = 0;
-    if (iterator->next_actor_index != -1) {
-        actor = datum_get<actor_datum>(actor_data, iterator->next_actor_index);
-        iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = actor->clump_next_actor_index;
+    if (iterator->next_index != -1) {
+        actor = datum_get<actor_datum>(actor_data, iterator->next_index);
+        iterator->index = iterator->next_index;
+        iterator->next_index = actor->clump_next_actor_index;
     }
     return actor;
 }
@@ -1225,7 +1225,7 @@ short ai_find_line_of_fire_friend_pills(long object_index, short maximum_count, 
         actor_datum *member;
         u_ai11_clump_actor_iterator_new(&actor_iterator, actor->clump_index);
         while ((member = (actor_datum *)u_ai11_clump_actor_iterator_next(&actor_iterator)) != 0) {
-            if (actor_iterator.actor_index == object_index)
+            if (actor_iterator.index == object_index)
                 continue;
             if (count >= 32)
                 continue;
@@ -1362,7 +1362,7 @@ void ai_handle_allegiance_status_changed(e_game_team team_a, e_game_team team_b,
                 u_ai11_clump_actor_iterator_new(&actor_iterator, clump_index);
                 while ((actor = u_ai11_clump_actor_iterator_next(&actor_iterator)) != 0) {
                     if (actor->attached_vehicle_index != -1)
-                        ai_vehicle_handle_allegiance_change(actor_iterator.actor_index);
+                        ai_vehicle_handle_allegiance_change(actor_iterator.index);
                 }
                 actor_prop_ref_iterator prop_iterator;
                 prop_datum *prop;
@@ -1412,7 +1412,7 @@ void ai_initialize_for_new_structure_bsp(unsigned long mask)
         u_ai7_actor_iterator_new(&iterator, false);
         actor_datum *actor = actor_iterator_next(&iterator);
         while (actor != 0) {
-            if (!actor->active && (unsigned char)actor->position.location.cluster_reference.bsp_index == 255) {
+            if (!actor->active && (unsigned char)actor->position.body_location.cluster_reference.bsp_index == 255) {
                 long actor_index = iterator.index;
                 if (actor_switch_bsp(actor_index) && actor->squad_index != -1 && (datum_get<squad_datum>(squad_data,
                     actor->squad_index)->flags & 128) != 0)
@@ -1534,7 +1534,7 @@ void ai_initialize_for_new_map()
     do {
         team_dialogue_state *record = &((team_dialogue_state *)r9_base)[reset_team_index];
         reset_team_index = (short)(reset_team_index + 1);
-        record->first = -1;
+        record->first_record_index = -1;
         record->queued_records = 0;
         record->obsess_unit_index = -1;
     } while (reset_team_index < 2);
@@ -1587,9 +1587,9 @@ extern "C" void ai_handle_noisemaker(long object_index)
                             invalid = (_rotl(task->flags.get_unsafe(), 30) & 1) != 0;
                         }
                         if (!invalid && game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)team)) {
-                            float dx = actor->position.body.x - center_x;
-                            float dz = actor->position.body.z - center_z;
-                            float dy = actor->position.body.y - center_y;
+                            float dx = actor->position.body_position.x - center_x;
+                            float dz = actor->position.body_position.z - center_z;
+                            float dy = actor->position.body_position.y - center_y;
                             if (dy * dy + (dz * dz + dx * dx) < orbit->noise_radius) {
                                 squad_datum *task_squad = datum_get<squad_datum>(squad_data, actor->squad_index);
                                 objective_task_break(task_squad->objective_index, task_squad->task_index);
@@ -1620,9 +1620,9 @@ static __forceinline void ai_effect_message_initialize(s_effect_message *message
     message->m_effect_datum_index = effect_index;
     message->m_effect_definition_index = effect->definition_index;
     message->m_event_datum_index = event_index;
-    message->m_event_block_index = event->event_block_index;
+    message->m_event_block_index = event->block_index;
     message->m_priority = limit_type;
-    message->m_event_counter = event->event_counter;
+    message->m_event_counter = event->counter;
     message->m_flags = 0;
 }
 // @address 0x2479b0 event_request_contrail_system_location
@@ -1635,7 +1635,7 @@ extern "C" void event_request_contrail_system_location(long effect_index, long e
         real_vector3d velocity;
         real_vector3d direction;
         effect_random_translational_velocity("event-request-contrail-system", false, effect, &matrix->forward, &direction, &velocity,
-            part->minimum_velocity, part->maximum_velocity, part->velocity_angle, part->scale_a_mask, part->scale_b_mask);
+            part->velocity_lower_bound, part->velocity_upper_bound, part->velocity_cone_angle, part->a_scales, part->b_scales);
         s_effect_message message;
         ai_effect_message_initialize(&message, effect_index, event_index, part->priority);
         message.type = 4;
@@ -1677,7 +1677,7 @@ bool ai_adjust_damage(long damaging_unit_index, long damaged_unit_index, s_damag
                     c_multi_unit_passenger_iterator iterator;
                     iterator.begin(actor->root_vehicle_index);
                     while (iterator.next()) {
-                        biped_datum *passenger = ai_unit_get_and_verify_type(iterator.passenger_index, 0x1003);
+                        biped_datum *passenger = ai_unit_get_and_verify_type(iterator.m_passenger_unit_index, 0x1003);
                         if (passenger->unit.player_index != -1) {
                             has_player_passenger = true;
                             break;
@@ -1821,7 +1821,7 @@ static __forceinline bool ai_death_is_mission_critical(long unit_index, actor_da
         while ((clump = (clump_datum *)clump_iterator_next(&iterator)) != 0) {
             if (unit->unit.team == clump->team_index || !game_team_is_enemy(unit->unit.team, (e_game_team)clump->team_index)) {
                 float radius = clump->membership_radius + 30.0f;
-                if (u_ai_distance_squared(&clump->position, &actor->position.body) < radius * radius) {
+                if (u_ai_distance_squared(&clump->position, &actor->position.body_position) < radius * radius) {
                     result = true;
                     break;
                 }
@@ -1850,7 +1850,7 @@ static __forceinline void ai_death_notify_clump(actor_datum *actor, long respons
                     member->glance_priority = 2;
                 }
                 if (member->combat_status < 3 && member->command_index == -1)
-                    ai_death_set_state(iterator.actor_index);
+                    ai_death_set_state(iterator.index);
             }
         }
     }
@@ -1859,7 +1859,7 @@ static __forceinline void ai_death_remove_dialogue(long unit_index)
 {
     biped_datum *unit = ai_unit_get_and_verify_type(unit_index, -1);
     team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
-    long index = team->first;
+    long index = team->first_record_index;
     while (index != -1) {
         s_vocalization_record *record = ai_death_record_get(index);
         long next = record->next_record_index;
@@ -1874,7 +1874,7 @@ static __forceinline void ai_death_obsess(long unit_index)
     team_dialogue_state *teams = (team_dialogue_state *)g_team_dialogue_state;
     for (short team_index = 0; team_index < 2; ++team_index) {
         team_dialogue_state *team = &teams[team_index];
-        long index = team->first;
+        long index = team->first_record_index;
         while (index != -1) {
             s_vocalization_record *record = ai_death_record_get(index);
             index = record->next_record_index;
@@ -2671,9 +2671,9 @@ void ai_handle_deleted_object(long deleted_object_index)
             track_iterator.index = track_iterator.iterator.index;
             if (track == 0)
                 break;
-            if (track->object_index != deleted_object_index)
+            if (track->support_object_index != deleted_object_index)
                 continue;
-            track->object_index = -1;
+            track->support_object_index = -1;
         } while (true);
     }
     if (object_type != 5 || ((unit->object.ai_flags & 2) != 0)) {

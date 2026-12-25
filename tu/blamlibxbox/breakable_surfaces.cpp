@@ -178,7 +178,7 @@ long breakable_surface_get_surface_set_count(long slot_index, long variant_index
         structure_instanced_geometry_instance *variant = &((structure_instanced_geometry_instance
             *)definition->instanced_geometry_instances.address)[variant_index];
         result = ((structure_instanced_geometry_definition
-            *)g_collision_bsp_cache.users[get_current_thread_index()].entries[slot_index].data)[variant->definition_index].breakable_surfaces.count;
+            *)g_collision_bsp_cache.users[get_current_thread_index()].entries[slot_index].data)[variant->definition_index].breakable_surface_sets.count;
     }
     return result;
 }
@@ -312,7 +312,7 @@ static __forceinline c_breakable_surfaces_static_flags<256> *breakable_surfaces_
     structure_instanced_geometry_definition *instances = (structure_instanced_geometry_definition
         *)g_collision_bsp_cache.users[get_current_thread_index()].entries[slot_index].data;
     return &((c_breakable_surfaces_static_flags<256> *)instances[((structure_instanced_geometry_instance
-        *)definition->instanced_geometry_instances.address)[variant_index].definition_index].breakable_surfaces.address)[set_index];
+        *)definition->instanced_geometry_instances.address)[variant_index].definition_index].breakable_surface_sets.address)[set_index];
 }
 
 // @address 0x23ade0 breakable_surfaces_find_support_surfaces
@@ -330,7 +330,7 @@ extern "C" void breakable_surfaces_find_support_surfaces(long slot_index, long v
     stack.top().root = true;
     for (;;) {
         stack.top().surface = &((collision_surface *)bsp->surfaces.address)[stack.top().surface_index];
-        stack.top().edge_index = stack.top().surface->first_edge;
+        stack.top().edge_index = stack.top().surface->first_edge_index;
         bool extant = (set_flags->bits[stack.top().surface->breakable_surface_index >> 5] & (1UL << (stack.top().surface->breakable_surface_index &
         31))) != 0;
         visited.bits[stack.top().surface_index >> 5] |= 1UL << (stack.top().surface_index & 31);
@@ -342,8 +342,8 @@ extern "C" void breakable_surfaces_find_support_surfaces(long slot_index, long v
         }
         for (;;) {
             stack.top().edge = &((collision_edge *)bsp->edges.address)[stack.top().edge_index];
-            stack.top().side = stack.top().edge->surfaces[1] == stack.top().surface_index;
-            stack.top().adjacent_surface_index = stack.top().edge->surfaces[!stack.top().side];
+            stack.top().side = stack.top().edge->surface_indices[1] == stack.top().surface_index;
+            stack.top().adjacent_surface_index = stack.top().edge->surface_indices[!stack.top().side];
             if (!breakable_surfaces_test_visited(visited.bits, stack.top().adjacent_surface_index)) {
                 stack.top().adjacent_surface = &((collision_surface *)bsp->surfaces.address)[stack.top().adjacent_surface_index];
                 if (stack.top().adjacent_surface->breakable_surface_set_index == set_index) {
@@ -351,12 +351,12 @@ extern "C" void breakable_surfaces_find_support_surfaces(long slot_index, long v
                     break;
                 }
             }
-            stack.top().edge_index = stack.top().edge->edges[stack.top().side];
-            while (stack.top().edge_index == stack.top().surface->first_edge) {
+            stack.top().edge_index = stack.top().edge->edge_indices[stack.top().side];
+            while (stack.top().edge_index == stack.top().surface->first_edge_index) {
                 if (stack.top().root)
                 return;
                 stack.pop();
-                stack.top().edge_index = stack.top().edge->edges[stack.top().side];
+                stack.top().edge_index = stack.top().edge->edge_indices[stack.top().side];
             }
         }
     }
@@ -373,12 +373,12 @@ extern "C" void breakable_surfaces_find_supported_surfaces(s_breakable_surface_s
     stack.top().root = true;
     for (;;) {
         stack.top().surface = &((collision_surface *)bsp->surfaces.address)[stack.top().surface_index];
-        stack.top().edge_index = stack.top().surface->first_edge;
+        stack.top().edge_index = stack.top().surface->first_edge_index;
         breakable_surfaces_set_visited(visited, stack.top().surface_index, true);
         for (;;) {
             stack.top().edge = &((collision_edge *)bsp->edges.address)[stack.top().edge_index];
-            stack.top().side = stack.top().edge->surfaces[1] == stack.top().surface_index;
-            stack.top().adjacent_surface_index = stack.top().edge->surfaces[!stack.top().side];
+            stack.top().side = stack.top().edge->surface_indices[1] == stack.top().surface_index;
+            stack.top().adjacent_surface_index = stack.top().edge->surface_indices[!stack.top().side];
             if (!breakable_surfaces_test_visited(visited, stack.top().adjacent_surface_index)) {
                 stack.top().adjacent_surface = &((collision_surface *)bsp->surfaces.address)[stack.top().adjacent_surface_index];
                 if (stack.top().adjacent_surface->breakable_surface_set_index == set_index &&
@@ -387,12 +387,12 @@ extern "C" void breakable_surfaces_find_supported_surfaces(s_breakable_surface_s
                     break;
                 }
             }
-            stack.top().edge_index = stack.top().edge->edges[stack.top().side];
-            while (stack.top().edge_index == stack.top().surface->first_edge) {
+            stack.top().edge_index = stack.top().edge->edge_indices[stack.top().side];
+            while (stack.top().edge_index == stack.top().surface->first_edge_index) {
                 if (stack.top().root)
                 return;
                 stack.pop();
-                stack.top().edge_index = stack.top().edge->edges[stack.top().side];
+                stack.top().edge_index = stack.top().edge->edge_indices[stack.top().side];
             }
         }
     }
@@ -567,24 +567,24 @@ unsigned char is_surfaces_shortest_edge(collision_bsp *bsp, long surface_index, 
 {
     long nearest_edge = -1;
     float nearest_distance_squared = 3.4028234663852886e+38f;
-    long first_edge = ((collision_surface *)bsp->surfaces.address)[surface_index].first_edge;
+    long first_edge = ((collision_surface *)bsp->surfaces.address)[surface_index].first_edge_index;
     long current_edge = first_edge;
     do {
         collision_edge *edge = &((collision_edge *)bsp->edges.address)[current_edge];
-        real_point3d *start = &((collision_vertex *)bsp->vertices.address)[edge->vertices[0]].point;
-        real_point3d *end = &((collision_vertex *)bsp->vertices.address)[edge->vertices[1]].point;
+        real_point3d *start = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[0]].point;
+        real_point3d *end = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[1]].point;
         float dx = end->x - start->x;
         float dy = end->y - start->y;
         float dz = end->z - start->z;
         float distance_squared = dx * dx;
         distance_squared += dz * dz;
         distance_squared += dy * dy;
-        bool side = edge->surfaces[1] == surface_index;
+        bool side = edge->surface_indices[1] == surface_index;
         if (!(distance_squared >= nearest_distance_squared)) {
             nearest_edge = current_edge;
             nearest_distance_squared = distance_squared;
         }
-        current_edge = edge->edges[side];
+        current_edge = edge->edge_indices[side];
     } while (current_edge != first_edge);
     return edge_index == nearest_edge;
 }
@@ -664,7 +664,7 @@ extern "C" void breakable_surface_break(long bsp_index, long variant_index, long
             const void *node;
             const collision_bsp *bsp = (const collision_bsp *)breakable_surface_get_collision_bsp(bsp_index, variant_index, &node);
             real_plane3d plane;
-            breakable_surfaces_get_plane(bsp, ((collision_surface *)bsp->surfaces.address)[record_index].plane, &plane);
+            breakable_surfaces_get_plane(bsp, ((collision_surface *)bsp->surfaces.address)[record_index].plane_designator, &plane);
             float distance = breakable_surfaces_plane_distance(&plane, position);
             if (distance == 0.0f) direction = &global_identity4x3->up;
             else {
@@ -693,13 +693,13 @@ float get_surface_area(collision_bsp *bsp, long surface_index, float scale)
     const real_point3d *points[8];
     long point_count = 0;
     float area = 0.0f;
-    long first_edge = ((collision_surface *)bsp->surfaces.address)[surface_index].first_edge;
+    long first_edge = ((collision_surface *)bsp->surfaces.address)[surface_index].first_edge_index;
     long current_edge = first_edge;
     do {
         collision_edge *edge = &((collision_edge *)bsp->edges.address)[current_edge];
-        bool side = edge->surfaces[1] == surface_index;
-        points[point_count++] = &((collision_vertex *)bsp->vertices.address)[edge->vertices[side]].point;
-        current_edge = edge->edges[side];
+        bool side = edge->surface_indices[1] == surface_index;
+        points[point_count++] = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]].point;
+        current_edge = edge->edge_indices[side];
     } while (current_edge != first_edge);
     for (long index = 0; index < point_count - 2; index++) {
         float c = breakable_surfaces_distance(points[0], points[index + 1]) * scale;
@@ -840,7 +840,7 @@ void breakable_surface_surface_list_calculate(s_breakable_surfaces_list *list, r
     s_breakable_surface_hash hash;
     long queue_count;
     long queue_head = 0;
-    long material_index = ((collision_surface *)bsp->surfaces.address)[surface_index].material;
+    long material_index = ((collision_surface *)bsp->surfaces.address)[surface_index].material_index;
     hash.bucket_mask = 1023;
     memset(hash.buckets, -1, sizeof(hash.buckets));
     hash.element_count = 0;
@@ -854,17 +854,17 @@ void breakable_surface_surface_list_calculate(s_breakable_surfaces_list *list, r
     do {
         long current = queue[queue_head++];
         collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[current];
-        long edge_index = surface->first_edge;
+        long edge_index = surface->first_edge_index;
         do {
             collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-            long side = edge->surfaces[1] == current;
-            const real_point3d *point = &((collision_vertex *)bsp->vertices.address)[edge->vertices[side]].point;
-            long adjacent = edge->surfaces[!side];
+            long side = edge->surface_indices[1] == current;
+            const real_point3d *point = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]].point;
+            long adjacent = edge->surface_indices[!side];
             short key = (short)adjacent;
             if (!breakable_surfaces_hash_find(&hash, key, (unsigned short)key)) {
                 if (adjacent != -1) {
                     collision_surface *adjacent_surface = &((collision_surface *)bsp->surfaces.address)[adjacent];
-                    if (adjacent_surface->breakable_surface_set_index == set_index && adjacent_surface->material == material_index) {
+                    if (adjacent_surface->breakable_surface_set_index == set_index && adjacent_surface->material_index == material_index) {
                         if ((flags[adjacent_surface->breakable_surface_index >> 5] & (1UL << (adjacent_surface->breakable_surface_index & 31))) != 0) {
                             if (list->count != 512) {
                                 long count = list->count++;
@@ -891,8 +891,8 @@ void breakable_surface_surface_list_calculate(s_breakable_surfaces_list *list, r
                 bounds->z0 = point->z;
             if (bounds->z1 < point->z)
                 bounds->z1 = point->z;
-            edge_index = edge->edges[side];
-        } while (edge_index != surface->first_edge);
+            edge_index = edge->edge_indices[side];
+        } while (edge_index != surface->first_edge_index);
     } while (queue_head < queue_count);
 }
 
@@ -975,17 +975,17 @@ void breakable_surface_particle_initialize(long event_index, real_point3d *point
                           .bsp;
             }
             collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];
-            long first_edge = surface->first_edge;
+            long first_edge = surface->first_edge_index;
             long edge_index = first_edge;
             real_rectangle3d bounds = k_null_rectangle3d_storage;
             real_plane3d plane;
-            breakable_surfaces_get_plane(bsp, surface->plane, &plane);
+            breakable_surfaces_get_plane(bsp, surface->plane_designator, &plane);
             do {
                 collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-                long side = edge->surfaces[1] == surface_index;
+                long side = edge->surface_indices[1] == surface_index;
                 real_rectangle3d_enclose_point(&bounds, &((collision_vertex
-                    *)bsp->vertices.address)[edge->vertices[side]].point);
-                edge_index = edge->edges[side];
+                    *)bsp->vertices.address)[edge->vertex_indices[side]].point);
+                edge_index = edge->edge_indices[side];
             } while (edge_index != first_edge);
             random_seed_next(get_local_random_seed_address());
             float random_fraction = (float)(unsigned short)(*get_local_random_seed_address() >> 16) * 1.5259022e-05f;
@@ -1039,7 +1039,7 @@ void breakable_surface_break_unsupported_surfaces(long bsp_index, long variant_i
     stack.top().root = true;
     for (;;) {
         stack.top().surface = &((collision_surface *)bsp->surfaces.address)[stack.top().surface_index];
-        stack.top().edge_index = stack.top().surface->first_edge;
+        stack.top().edge_index = stack.top().surface->first_edge_index;
         bool extant = (flags[stack.top().surface_index >> 5] & (1UL << (stack.top().surface_index & 31))) != 0;
         visited.bits[stack.top().surface_index >> 5] = (1UL << (stack.top().surface_index & 31)) | visited.bits[stack.top().surface_index >> 5];
         if (!extant)
@@ -1047,8 +1047,8 @@ void breakable_surface_break_unsupported_surfaces(long bsp_index, long variant_i
         bsp_index, variant_index, set_index, stack.top().surface->breakable_surface_index, stack.top().surface_index, position, material, 0);
         for (;;) {
             stack.top().edge = &((collision_edge *)bsp->edges.address)[stack.top().edge_index];
-            stack.top().side = stack.top().edge->surfaces[1] == stack.top().surface_index;
-            stack.top().adjacent_surface_index = stack.top().edge->surfaces[!stack.top().side];
+            stack.top().side = stack.top().edge->surface_indices[1] == stack.top().surface_index;
+            stack.top().adjacent_surface_index = stack.top().edge->surface_indices[!stack.top().side];
             if (!(visited.bits[stack.top().adjacent_surface_index >> 5] & (1UL << (stack.top().adjacent_surface_index & 31)))) {
                 visited.bits[stack.top().adjacent_surface_index >> 5] |= 1UL << (stack.top().adjacent_surface_index & 31);
                 stack.top().adjacent_surface = &((collision_surface *)bsp->surfaces.address)[stack.top().adjacent_surface_index];
@@ -1057,12 +1057,12 @@ void breakable_surface_break_unsupported_surfaces(long bsp_index, long variant_i
                     break;
                 }
             }
-            stack.top().edge_index = stack.top().edge->edges[stack.top().side];
-            while (stack.top().edge_index == stack.top().surface->first_edge) {
+            stack.top().edge_index = stack.top().edge->edge_indices[stack.top().side];
+            while (stack.top().edge_index == stack.top().surface->first_edge_index) {
                 if (stack.top().root)
                 return;
                 stack.pop();
-                stack.top().edge_index = stack.top().edge->edges[stack.top().side];
+                stack.top().edge_index = stack.top().edge->edge_indices[stack.top().side];
             }
         }
     }
@@ -1136,8 +1136,8 @@ extern "C" void breakable_surface_damage_area_of_effect(const s_breakable_surfac
             structure_bsp *definition = (structure_bsp *)tag_get('sbsp',
                 ((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[structure_bsp_index].structure_bsp.index);
             s_structure_physics *breakable_surfaces = &definition->structure_physics;
-            if (breakable_surfaces->breakable_surfaces_mopp_code_block.count > 0) {
-                const phys_bvh_bytecode *code = (const phys_bvh_bytecode *)breakable_surfaces->breakable_surfaces_mopp_code_block.address;
+            if (breakable_surfaces->breakable_surface_mopp_code.count > 0) {
+                const phys_bvh_bytecode *code = (const phys_bvh_bytecode *)breakable_surfaces->breakable_surface_mopp_code.address;
                 phys_vec4 center;
                 center.set(position->x, position->y, position->z, 0.0f);
                 phys_inline_array<phys_bvh_primitive_info, 2048> hits;
@@ -1246,10 +1246,10 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
             0.06666667f;
         alpha = PIN(alpha, 0.0f, 1.0f);
         real_plane3d plane;
-        breakable_surfaces_get_plane(bsp, surface->plane, &plane);
+        breakable_surfaces_get_plane(bsp, surface->plane_designator, &plane);
         if (!material) {
             short material_index =
-                TAG_BLOCK_GET_ELEMENT(&definition->collision_materials, surface->material, s_collision_material)->global_material.m_index;
+                TAG_BLOCK_GET_ELEMENT(&definition->collision_materials, surface->material_index, s_collision_material)->global_material.m_index;
             const s_global_material_definition *game_material = 0;
             if (material_index != -1 && material_index >= 0 && material_index < global_game_globals->material_count)
                 game_material = &global_game_globals->global_materials[material_index];
@@ -1302,7 +1302,7 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
             }
             real_point3d position;
             matrix4x3_transform_point(&node_matrix, &((collision_vertex *)bsp->vertices.address)[((collision_edge
-                *)bsp->edges.address)[surface->first_edge].vertices[0]].point, &position);
+                *)bsp->edges.address)[surface->first_edge_index].vertex_indices[0]].point, &position);
             matrix4x3_transform_vector(&node_matrix, &plane.n, &plane.n);
             real_vector3d forward;
             breakable_surfaces_render_vector_from_points(&slot->position, &position, &forward);
@@ -1365,7 +1365,7 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
                     .definition;
         record = &((collision_surface *)bsp->surfaces.address)[record_index];
         short material_index =
-            TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials, record->material, s_collision_material)->global_material.m_index;
+            TAG_BLOCK_GET_ELEMENT(&structure_bsp->collision_materials, record->material_index, s_collision_material)->global_material.m_index;
         const s_global_material_definition *entry = 0;
         if (material_index != -1 && material_index >= 0 && material_index < global_game_globals->material_count)
             entry = &global_game_globals->global_materials[material_index];
@@ -1412,27 +1412,27 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
         breakable_surface_break(bsp_index, variant_index, set_index, surface_index, record_index,
             &damage_data->epicenter, (const s_breakable_surfaces_event_material *)&damage_data->location, &damage_data->direction);
         record = &((collision_surface *)bsp->surfaces.address)[record_index];
-        long first_edge = record->first_edge;
+        long first_edge = record->first_edge_index;
         long edge_index = first_edge;
         do {
             collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-            short edge_surface = edge->surfaces[1];
-            real_point3d *point_a = &((collision_vertex *)bsp->vertices.address)[edge->vertices[0]].point;
-            real_point3d *point_b = &((collision_vertex *)bsp->vertices.address)[edge->vertices[1]].point;
+            short edge_surface = edge->surface_indices[1];
+            real_point3d *point_a = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[0]].point;
+            real_point3d *point_b = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[1]].point;
             bool side = record_index - edge_surface == 0;
             float dist = breakable_surfaces_distance_squared(point_a, point_b);
             if (!(dist >= best)) {
                 best_edge = edge_index;
                 best = dist;
             }
-            edge_index = edge->edges[side];
+            edge_index = edge->edge_indices[side];
         } while (edge_index != first_edge);
         edge_index = first_edge;
         do {
             collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-            bool side = record_index - edge->surfaces[1] == 0;
+            bool side = record_index - edge->surface_indices[1] == 0;
             if (edge_index != best_edge) {
-                short nearby_index = edge->surfaces[!side];
+                short nearby_index = edge->surface_indices[!side];
                 collision_surface *nearby = &((collision_surface *)bsp->surfaces.address)[nearby_index];
                 if ((nearby->flags & 8) != 0) {
                     long nearby_surface = nearby->breakable_surface_index;
@@ -1445,8 +1445,8 @@ void breakable_surface_damage(long bsp_index, long variant_index, long set_index
                     }
                 }
             }
-            edge_index = edge->edges[side];
-        } while (edge_index != record->first_edge);
+            edge_index = edge->edge_indices[side];
+        } while (edge_index != record->first_edge_index);
     } while (false);
     if (((s_breakable_surface_globals *)g_breakable_surface_globals)->havok_geometry_dirty != 0) {
         havok_notify_static_geometry_modfied(-1, -1, -1, -1, -1);
@@ -1571,7 +1571,7 @@ extern "C" void breakable_surfaces_update(void)
                 }
                 collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[iterator.event->seed_surface_index];
                 s_global_material_definition *material = 0;
-                short material_index = TAG_BLOCK_GET_ELEMENT(&definition->collision_materials, surface->material,
+                short material_index = TAG_BLOCK_GET_ELEMENT(&definition->collision_materials, surface->material_index,
                     s_collision_material)->global_material.m_index;
                 if (material_index != -1 && material_index >= 0 && material_index < global_game_globals->material_count)
                     material = &global_game_globals->global_materials[material_index];
@@ -1593,8 +1593,8 @@ extern "C" void breakable_surfaces_update(void)
                     }
                     if (effect->sound.index != -1) {
                         location.sound.position = *position;
-                        location.sound.rotation = *breakable_surfaces_identity_quaternion();
-                        location.sound.velocity = *global_zero_vector3d;
+                        location.sound.orientation = *breakable_surfaces_identity_quaternion();
+                        location.sound.translational_velocity = *global_zero_vector3d;
                         location.material = iterator.event->material;
                         unattached_impulse_sound_new(effect->sound.index, &location.sound, 1.0f);
                     }

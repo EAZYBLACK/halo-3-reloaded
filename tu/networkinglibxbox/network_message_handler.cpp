@@ -131,11 +131,11 @@ void network_message_handler_handle_connect_establish(c_network_channel *channel
     if (closed) {
         return;
     }
-    if (channel->m_identifier != message->remote_identifier) {
+    if (channel->m_identifier != message->remote_channel_identifier) {
         return;
     }
     bool established_flag = state >= _network_channel_state_established;
-    if (established_flag && channel->m_remote_identifier != message->identifier) {
+    if (established_flag && channel->m_remote_identifier != message->channel_identifier) {
         transport_address remote_address;
         unsigned long channel_identifier = -1;
         if (channel->m_message_queue.m_second_fragment_sent == 0) {
@@ -149,7 +149,7 @@ void network_message_handler_handle_connect_establish(c_network_channel *channel
     }
     closed = channel->get_state() <= _network_channel_state_closed;
     if (!closed) {
-        channel->establish(message->identifier);
+        channel->establish(message->channel_identifier);
     }
 }
 
@@ -199,7 +199,7 @@ static __forceinline bool network_life_cycle_in_system_link_advertisable_session
 }
 void c_network_message_handler::handle_broadcast_search(const transport_address *address, const s_network_message_broadcast_search *message)
 {
-    if (message->protocol == 7)
+    if (message->protocol_version == 7)
     {
         s_network_squad_status_data status;
         bool ignore = false;
@@ -248,7 +248,7 @@ void c_network_message_handler::handle_join_abort(const transport_address *addre
             s_network_message_join_refuse refusal;
             memset(&refusal, 0, sizeof(refusal));
             refusal.session_id = message->session_id;
-            refusal.reason = reason;
+            refusal.join_refuse_reason = reason;
             m_message_gateway->send_message_directed(address, _network_message_type_join_refuse, sizeof(refusal), &refusal);
         }
     }
@@ -263,7 +263,7 @@ void c_network_message_handler::handle_join_refuse(const transport_address *addr
             waiting_for_host = transport_address_equivalent(address, &session->m_local_state_data.peer_joining.join_usable_address, false);
         }
         if (waiting_for_host) {
-            session->host_connection_refused(address, message->reason);
+            session->host_connection_refused(address, message->join_refuse_reason);
             return;
         }
         bool join_abort_in_progress = false;
@@ -302,14 +302,14 @@ void c_network_message_handler::handle_parameters_request(
 #if !defined(_XBOX) || defined(__clang__)
                     const auto &sync = network_message_handler_session_parameters(session)->m_parameters.synchronous_out_of_sync;
                     const auto *before = sync.get();
-                    const bool reported = before && before->report_out_of_sync;
+                    const bool reported = before && before->out_of_sync;
 #endif
                     network_message_handler_session_parameters(session)->handle_change_request(
                         (e_parameter_change_request_source)(peer_index == session->m_session_membership.leader_peer_index()),
                         network_message_parameters_request);
 #if !defined(_XBOX) || defined(__clang__)
                     const auto *after = sync.get();
-                    if (!reported && after && after->report_out_of_sync) {
+                    if (!reported && after && after->out_of_sync) {
                         char text[160];
                         csnzprintf(text, sizeof(text),
                             "port: simulation: first out of sync report peer=%ld channel=%ld determinism=%d network_ms=%lu\n",
@@ -385,7 +385,7 @@ void c_network_message_handler::handle_out_of_band_message(
         s_network_message_pong reply;
         const unsigned long &id = message->unique_identifier;
         reply.unique_identifier = id;
-        reply.timestamp = message->timestamp;
+        reply.origin_timestamp = message->origin_timestamp;
         reply.qos_response = 2;
         m_message_gateway->send_message_directed(address, _network_message_type_pong, sizeof(reply), &reply);
         break;
@@ -423,7 +423,7 @@ void c_network_message_handler::handle_out_of_band_message(
     case _network_message_type_peer_connect:
     {
         const s_network_message_peer_connect *message = (const s_network_message_peer_connect *)message_storage;
-        if (message->protocol == 7)
+        if (message->protocol_version == 7)
         {
             c_network_session *session = m_session_manager->get_session(&message->session_id);
             if (session)
@@ -492,9 +492,9 @@ void c_network_message_handler::handle_out_of_band_message(
     {
         c_network_channel *channel = c_network_link::get_associated_channel(address);
         const s_network_message_connect_refuse *message = (const s_network_message_connect_refuse *)message_storage;
-        if (channel && !channel->closed() && channel->get_state() != _network_channel_state_connected && channel->m_identifier == message->remote_identifier)
+        if (channel && !channel->closed() && channel->get_state() != _network_channel_state_connected && channel->m_identifier == message->remote_channel_identifier)
         {
-            switch (message->reason)
+            switch (message->connect_refuse_reason)
             {
             case 0:
             case 1:
@@ -525,7 +525,7 @@ void c_network_message_handler::handle_out_of_band_message(
     {
         c_network_channel *channel = c_network_link::get_associated_channel(address);
         const s_network_message_connect_closed *message = (const s_network_message_connect_closed *)message_storage;
-        if (channel && !channel->closed() && channel->m_identifier == message->remote_identifier)
+        if (channel && !channel->closed() && channel->m_identifier == message->remote_channel_identifier)
         {
 #if !defined(_XBOX) || defined(__clang__)
             if (channel->simulation_attached())
@@ -533,7 +533,7 @@ void c_network_message_handler::handle_out_of_band_message(
                 char text[160];
                 csnzprintf(text, sizeof(text),
                     "port: simulation channel: remote close reason=%d id=%lu peer_id=%lu network_ms=%lu\n",
-                    (int)message->closure_reason, message->remote_identifier, message->identifier, network_time_get());
+                    (int)message->closure_reason, message->remote_channel_identifier, message->channel_identifier, network_time_get());
                 port_write_error(text);
             }
 #endif
@@ -837,7 +837,7 @@ void c_network_message_handler::handle_channel_message(
         if (!view || ((1u << view->m_view_type) & 20) == 0)
             return;
         const s_network_message_player_acknowledge *message = (const s_network_message_player_acknowledge *)&g_network_message_decode_buffer;
-        view->handle_player_acknowledge(message->valid_mask, message->in_game_mask, message->identifiers);
+        view->handle_player_acknowledge(message->player_valid_mask, message->player_in_game_mask, message->player_identifiers);
         return;
     }
     case _network_message_type_synchronous_update:
@@ -890,8 +890,8 @@ void c_network_message_handler::handle_channel_message(
         if (!view || view->m_view_type != 2)
             return;
         const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)&g_network_message_decode_buffer;
-        view->handle_synchronous_actions(message->action_number, message->update_number, message->valid_user_mask,
-            (const player_action *)message->actions,
+        view->handle_synchronous_actions(message->action_number, message->current_update_number, message->valid_user_mask,
+            (const player_action *)message->user_actions,
             *(const unsigned long *)network_message_offset_pointer(&g_network_message_decode_buffer, 476));
         return;
     }

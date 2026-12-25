@@ -74,12 +74,12 @@ void c_visible_items::clear_all()
 void c_visible_items::push_marker()
 {
     ++m_marker_count;
-    m_markers[m_marker_count].clusters = (unsigned short)m_items.clusters.get_count();
-    m_markers[m_marker_count].instance_lists = (unsigned short)m_items.instance_list.get_count();
-    m_markers[m_marker_count].instances = (unsigned short)m_items.instances.get_count();
+    m_markers[m_marker_count].cluster_count = (unsigned short)m_items.clusters.get_count();
+    m_markers[m_marker_count].instance_list_count = (unsigned short)m_items.instance_list.get_count();
+    m_markers[m_marker_count].instances_count = (unsigned short)m_items.instances.get_count();
     m_markers[m_marker_count].light_count = (unsigned short)m_items.lights.get_count();
-    m_markers[m_marker_count].objects = (unsigned short)m_items.objects.get_count();
-    m_markers[m_marker_count].root_objects_starting_index = (unsigned short)m_items.root_objects.get_count();
+    m_markers[m_marker_count].objects_count = (unsigned short)m_items.objects.get_count();
+    m_markers[m_marker_count].root_objects_count = (unsigned short)m_items.root_objects.get_count();
     m_markers[m_marker_count].sky_count = (unsigned short)m_items.skies.get_count();
     m_markers[m_marker_count].visible_subpart_bitvector_count = m_items.visible_subpart_bitvector_count;
     m_markers[m_marker_count].visibility_region_cluster_bitvector_count = m_items.visiblity_region_cluster_bitvector_count;
@@ -159,12 +159,12 @@ void c_visible_items::pop_marker()
 {
     if (m_marker_count >= 0)
     {
-        m_items.clusters.set_count(m_markers[m_marker_count].clusters);
-        m_items.instance_list.set_count(m_markers[m_marker_count].instance_lists);
-        m_items.instances.set_count(m_markers[m_marker_count].instances);
+        m_items.clusters.set_count(m_markers[m_marker_count].cluster_count);
+        m_items.instance_list.set_count(m_markers[m_marker_count].instance_list_count);
+        m_items.instances.set_count(m_markers[m_marker_count].instances_count);
         m_items.lights.set_count(m_markers[m_marker_count].light_count);
-        m_items.objects.set_count(m_markers[m_marker_count].objects);
-        m_items.root_objects.set_count(m_markers[m_marker_count].root_objects_starting_index);
+        m_items.objects.set_count(m_markers[m_marker_count].objects_count);
+        m_items.root_objects.set_count(m_markers[m_marker_count].root_objects_count);
         m_items.skies.set_count(m_markers[m_marker_count].sky_count);
         m_items.visible_subpart_bitvector_count = m_markers[m_marker_count].visible_subpart_bitvector_count;
         m_items.visiblity_region_cluster_bitvector_count = m_markers[m_marker_count].visibility_region_cluster_bitvector_count;
@@ -278,7 +278,7 @@ void c_visibility_collection::setup_sphere_region()
         visibility_cluster *cluster = visibility_collection_region_get_cluster(get_sphere_region(), cluster_index);
         s_cluster_reference reference = refs[cluster_index];
         cluster->cluster_reference = reference;
-        cluster->volume_count[0] = 0;
+        cluster->volume_counts[0] = 0;
         get_sphere_region()->cluster_remap_table[cluster_index] = cluster_index;
     }
     visibility_collection_qsort_4byte(get_sphere_region()->cluster_remap_table, get_sphere_region()->cluster_count,

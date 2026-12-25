@@ -67,7 +67,7 @@ void c_vehicle_type_mantis::update_control(long vehicle_index)
         float facing_angle = m_steering;
         long direction = mantis_sign(facing_angle);
         facing_angle -= (float)fmod(fabs(facing_angle), definition->walker_physics.maximum_turn) * direction;
-        physics_variable_position_update_seek(&m_turn_control, &definition->turning_control.turn_bounds, false,
+        physics_variable_position_update_seek(&m_turn_control, &definition->turning_control.turn, false,
             facing_angle, definition->turning_control.turn_rate, mantis_tick_length());
     }
 }

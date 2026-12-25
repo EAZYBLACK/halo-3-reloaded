@@ -43,7 +43,7 @@ long sector_bsp2d_traverse(const pathfinding_data *data, const collision_bsp *bs
         real_plane3d plane;
         real_point3d local_point;
         real_point2d projected;
-        sector_surface_bsp_get_plane_from_designator(bsp, surface->plane, &plane);
+        sector_surface_bsp_get_plane_from_designator(bsp, surface->plane_designator, &plane);
         short projection = projection_from_vector3d(&plane.normal);
         bool sign = projection_sign_from_vector3d(&plane.normal, projection);
         if (matrix)

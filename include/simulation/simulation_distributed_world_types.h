@@ -10,8 +10,8 @@
 class c_simulation_distributed_world
 {
 public:
-    c_replication_entity_manager m_replication_entity_manager;
-    c_replication_event_manager m_replication_event_manager;
+    c_replication_entity_manager m_entity_manager;
+    c_replication_event_manager m_event_manager;
     c_simulation_entity_database m_entity_database;
     c_simulation_event_handler event_handler;
 };

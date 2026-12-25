@@ -102,7 +102,7 @@ static __forceinline boid_state *flock_boid_link_block(creature_datum *creature)
 static __forceinline creature_datum *flock_boid_iterator_advance(flock_boid_iterator *iterator)
 {
   creature_datum *creature = 0;
-  iterator->current_object_index = iterator->next_boid_index;
+  iterator->boid_index = iterator->next_boid_index;
   if (iterator->next_boid_index != -1) {
     creature = (creature_datum *)object_get_and_verify_type(iterator->next_boid_index, NONE);
     boid_state *link = flock_boid_link_block(creature);
@@ -115,9 +115,9 @@ static __forceinline creature_datum *flock_boid_iterator_advance(flock_boid_iter
 creature_datum *flock_boid_iterator_next(flock_boid_iterator *iterator)
 {
   creature_datum *creature = 0;
-  iterator->current_object_index = iterator->next_boid_index;
-  if (iterator->current_object_index != -1) {
-    creature = (creature_datum *)object_get_and_verify_type(iterator->current_object_index, NONE);
+  iterator->boid_index = iterator->next_boid_index;
+  if (iterator->boid_index != -1) {
+    creature = (creature_datum *)object_get_and_verify_type(iterator->boid_index, NONE);
     boid_state *link = flock_boid_link_block(creature);
     iterator->next_boid_index = link ? link->next_boid_index : -1;
   }
@@ -141,7 +141,7 @@ void perlin_state_update(s_perlin_state *state, float magnitude, float minimum_p
 {
   ++state->random_offset_ticks;
   if (state->random_offset_ticks > state->random_offset_total_ticks) {
-    state->previous = state->random_offset;
+    state->previous_random_offset = state->random_offset;
     state->random_offset.x = _real_random_range(tls_random_seed(), -magnitude, magnitude);
     state->random_offset.y = _real_random_range(tls_random_seed(), -magnitude, magnitude);
     if (planar)
@@ -159,15 +159,15 @@ void perlin_state_update(s_perlin_state *state, float magnitude, float minimum_p
     blend += 0.5f;
   } else
     blend = 0.0f;
-  float delta_x = state->random_offset.x - state->previous.x;
-  float delta_y = state->random_offset.y - state->previous.y;
-  offset->x = state->previous.x + delta_x * (1.0f - blend);
-  offset->y = state->previous.y + delta_y * (1.0f - blend);
+  float delta_x = state->random_offset.x - state->previous_random_offset.x;
+  float delta_y = state->random_offset.y - state->previous_random_offset.y;
+  offset->x = state->previous_random_offset.x + delta_x * (1.0f - blend);
+  offset->y = state->previous_random_offset.y + delta_y * (1.0f - blend);
   if (planar)
     offset->z = 0.0f;
   else {
-    float delta_z = state->random_offset.z - state->previous.z;
-    offset->z = state->previous.z + delta_z * (1.0f - blend);
+    float delta_z = state->random_offset.z - state->previous_random_offset.z;
+    offset->z = state->previous_random_offset.z + delta_z * (1.0f - blend);
   }
 }
 
@@ -203,7 +203,7 @@ void flock_update_bounding_box(long index)
   flock_datum *f = datum_get<flock_datum>(g_flocks_data, index);
   real_rectangle3d bounds = {FLT_MAX, -FLT_MAX, FLT_MAX, -FLT_MAX, FLT_MAX, -FLT_MAX};
   flock_boid_iterator it;
-  it.current_object_index = -1;
+  it.boid_index = -1;
   it.next_boid_index = f->first_boid_index;
   creature_datum *c;
   while ((c = flock_boid_iterator_advance(&it)) != 0) {
@@ -259,14 +259,14 @@ static __forceinline void ai_flocks_data_make_invalid(s_data_array *data)
 extern "C" void flocks_dispose_from_old_structure_bsp(long flock_index)
 {
   flock_boid_iterator boids;
-  boids.current_object_index = -1;
+  boids.boid_index = -1;
   boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
   creature_datum *creature;
   while ((creature = flock_boid_iterator_advance(&boids)) != 0) {
     boid_state *link = flock_boid_link_block(creature);
     if (link)
       link->flock_index = -1;
-    object_delete(boids.current_object_index);
+    object_delete(boids.boid_index);
   }
   ::datum_delete(g_flocks_data, flock_index);
 }
@@ -293,7 +293,7 @@ extern "C" void flocks_dispose_from_bsp_mask(unsigned long mask)
     if (!dispose)
       continue;
     flock_boid_iterator boids;
-    boids.current_object_index = -1;
+    boids.boid_index = -1;
     boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, iterator.current_index)->first_boid_index;
     creature_datum *creature;
     while ((creature = flock_boid_iterator_advance(&boids)) != 0) {
@@ -302,7 +302,7 @@ extern "C" void flocks_dispose_from_bsp_mask(unsigned long mask)
         flock->first_boid_index = link->next_boid_index;
         link->flock_index = -1;
       }
-      object_delete_immediately(boids.current_object_index);
+      object_delete_immediately(boids.boid_index);
     }
     ::datum_delete(g_flocks_data, iterator.current_index);
   }
@@ -412,7 +412,7 @@ void flock_handle_creature_delete(long creature_index)
   flock_datum *flock;
   while ((flock = flock_iterator_next(&iterator)) != 0) {
     flock_boid_iterator boids;
-    boids.current_object_index = -1;
+    boids.boid_index = -1;
     boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, iterator.current_index)->first_boid_index;
     creature_datum *boid;
     while ((boid = flock_boid_iterator_advance(&boids)) != 0) {
@@ -431,14 +431,14 @@ extern "C" void flocks_dispose_from_old_map()
   flock_datum *flock;
   while ((flock = flock_iterator_next(&iterator)) != 0) {
     flock_boid_iterator boids;
-    boids.current_object_index = -1;
+    boids.boid_index = -1;
     boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, iterator.current_index)->first_boid_index;
     creature_datum *creature;
     while ((creature = flock_boid_iterator_advance(&boids)) != 0) {
       boid_state *link = flock_boid_link_block(creature);
       if (link)
         link->flock_index = -1;
-      object_delete(boids.current_object_index);
+      object_delete(boids.boid_index);
     }
   }
   ai_flocks_data_make_invalid(g_flocks_data);
@@ -502,11 +502,11 @@ bool flock_update_activation_status(long index)
   scenario *s = (scenario *)global_scenario;
   bool result = false;
   flock_boid_iterator it;
-  it.current_object_index = -1;
+  it.boid_index = -1;
   it.next_boid_index = datum_get<flock_datum>(g_flocks_data, index)->first_boid_index;
   creature_datum *boid;
   while ((boid = flock_boid_iterator_advance(&it)) != 0) {
-    object_header_datum *h = object_header_get(it.current_object_index);
+    object_header_datum *h = object_header_get(it.boid_index);
     boid_state *ai = boid->creature.ai_state_type == 1 ? (boid_state *)((char *)boid + boid->creature.ai_state_storage.offset) : 0;
     bool active = (bool)(h->flags & 1);
     result |= active;
@@ -533,7 +533,7 @@ bool flock_update_activation_status(long index)
 extern "C" void flock_unperch(long flock_index)
 {
   flock_boid_iterator iterator;
-  iterator.current_object_index = -1;
+  iterator.boid_index = -1;
   iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
   creature_datum *creature;
   while ((creature = flock_boid_iterator_advance(&iterator)) != 0) {
@@ -604,7 +604,7 @@ void boid_state_initialize(long flock_index, boid_state *state, short p2, float 
   s_perlin_state *tail = &state->perlin;
   tail->random_offset_ticks = 0;
   tail->random_offset_total_ticks = -1;
-  tail->previous = *zero;
+  tail->previous_random_offset = *zero;
   long definition_index = datum_get<flock_datum>(g_flocks_data, flock_index)->instance_index;
   s_flock_instance *definition = (s_flock_instance *)&((s_flock_instance *)global_scenario->ai_flock_instances.address)[definition_index];
   if (definition->sink_count > 0) {
@@ -629,7 +629,7 @@ extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
       for (short round = 0; round < 2; round = (short)(round + 1)) {
         short fresh = 0;
         for (short i = 0; i < b->source_count; i = (short)(i + 1)) {
-          if (((1 << i) & a->active_sources) != 0 && (a->used_source_mask & (1 << i)) == 0)
+          if (((1 << i) & a->active_sources) != 0 && (a->used_sources & (1 << i)) == 0)
             fresh = (short)(fresh + 1);
         }
         if (fresh > 0) {
@@ -638,7 +638,7 @@ extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
           short pick = (unsigned short)(((unsigned)(*seed >> 16) * fresh) >> 16);
           short seen = 0;
           for (short i = 0; i < b->source_count; i = (short)(i + 1)) {
-            if (((1 << i) & a->active_sources) != 0 && (a->used_source_mask & (1 << i)) == 0) {
+            if (((1 << i) & a->active_sources) != 0 && (a->used_sources & (1 << i)) == 0) {
               if (pick == seen) {
                 result = i;
                 break;
@@ -649,7 +649,7 @@ extern "C" short flock_choose_source(flock_datum *a, s_flock_instance *b)
         }
         if (result != -1)
           break;
-        a->used_source_mask = 0;
+        a->used_sources = 0;
       }
     } else {
       short distinct = 0;
@@ -813,7 +813,7 @@ extern "C" long flock_create_creature(long flock_index, unsigned short source_in
             if (state) {
               boid_state_initialize(flock_index, state, (short)source_index, placement.scale);
               ai_flocks_spawn_add_creature(flock_index, object_index);
-              flock->used_source_mask |= (short)(1 << (short)source_index);
+              flock->used_sources |= (short)(1 << (short)source_index);
             } else {
               object_delete(object_index);
               object_index = -1;
@@ -870,7 +870,7 @@ void flock_update(long index)
     flock_update_danger(index);
     flock_update_targets(index);
     flock_boid_iterator iterator;
-    iterator.current_object_index = -1;
+    iterator.boid_index = -1;
     iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, index)->first_boid_index;
     creature_datum *creature = flock_boid_iterator_next(&iterator);
     if (creature == 0)
@@ -880,9 +880,9 @@ void flock_update(long index)
             boid_state *link = (boid_state *)((char *)creature + creature->creature.ai_state_storage.offset);
             if (link != 0) {
                 if (link->erase) {
-                    object_delete(iterator.current_object_index);
+                    object_delete(iterator.boid_index);
                 } else if (link->active) {
-                    boid_update(index, iterator.current_object_index);
+                    boid_update(index, iterator.boid_index);
                     link->inactive_ticks = 0;
                 } else {
                     short count = (short)(link->inactive_ticks + 1);
@@ -910,7 +910,7 @@ static __forceinline long ai_flocks_record_new(short scenario_index,long definit
   f->danger_ticks=0;
   f->active=false;
   f->emitting=true;
-  f->used_source_mask=0;
+  f->used_sources=0;
   flock_set_spewing((flock_datum *)f,
       (const s_flock_instance *)tag_block_get_element_with_size(&global_scenario->ai_flock_instances, scenario_index, sizeof(s_flock_instance)), true);
   memset(&f->bounding_box,0,sizeof(f->bounding_box));
@@ -947,7 +947,7 @@ extern "C" void flock_update_targets(long flock_index)
   long selected = -1;
   long longest_wait = 0;
   flock_boid_iterator iterator;
-  iterator.current_object_index = -1;
+  iterator.boid_index = -1;
   iterator.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
   creature_datum *creature;
   while ((creature = flock_boid_iterator_advance(&iterator)) != 0) {
@@ -955,7 +955,7 @@ extern "C" void flock_update_targets(long flock_index)
     if (link) {
       if (++link->target_update_ticks > (short)longest_wait) {
         longest_wait = (unsigned short)link->target_update_ticks;
-        selected = iterator.current_object_index;
+        selected = iterator.boid_index;
       }
     }
   }
@@ -1086,12 +1086,12 @@ extern "C" void boid_update_target(long flock_index, long object_index)
     while ((other = flock_iterator_next(&iterator)) != 0) {
         if (!other->active || other->instance_index != instance->enemy_flock) continue;
         flock_boid_iterator boids;
-        boids.current_object_index = -1;
+        boids.boid_index = -1;
         boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, iterator.current_index)->first_boid_index;
         long selected = -1;
         float best = k_flock_zero;
         while (flock_boid_iterator_next(&boids)) {
-            long candidate = boids.current_object_index;
+            long candidate = boids.boid_index;
             bool previous = candidate == link->target_object_index;
             real_point3d target;
             object_get_origin(candidate, &target);
@@ -1127,9 +1127,9 @@ static __forceinline void boid_state_clamp_perlin(boid_state *state, const real_
           (state->perlin.random_offset.z * direction->k + state->perlin.random_offset.y * direction->j) < 0.0f) {
     state->perlin.random_offset = *global_origin3d;
   }
-  if (state->perlin.previous.x * direction->i +
-          (state->perlin.previous.z * direction->k + state->perlin.previous.y * direction->j) < 0.0f) {
-    state->perlin.previous = *global_origin3d;
+  if (state->perlin.previous_random_offset.x * direction->i +
+          (state->perlin.previous_random_offset.z * direction->k + state->perlin.previous_random_offset.y * direction->j) < 0.0f) {
+    state->perlin.previous_random_offset = *global_origin3d;
   }
 }
 
@@ -1140,7 +1140,7 @@ static __forceinline void ai_flocks_boid_set_control(
   control->throttle = *desired;
   control->forward = *forward;
   if (perched)
-    control->animation = 0x1de;
+    control->animation_state = 0x1de;
 }
 // @rdata 0x82024330
 static const float ai_flocks_boid_force_limit = 3.0f;
@@ -1250,7 +1250,7 @@ void boid_update(long flock_index, long boid_index)
   if (neighbor_radius > 0.0f) {
     flock_boid_iterator boids;
     boids.next_boid_index = datum_get<flock_datum>(g_flocks_data, flock_index)->first_boid_index;
-    boids.current_object_index = -1;
+    boids.boid_index = -1;
     for (creature_datum *other = flock_boid_iterator_next(&boids); other; other = flock_boid_iterator_next(&boids)) {
       if ((creature_datum *)other == object)
         continue;
@@ -1258,7 +1258,7 @@ void boid_update(long flock_index, long boid_index)
       if (other_state->perched != 0)
         continue;
       real_point3d other_position;
-      object_get_origin(boids.current_object_index, &other_position);
+      object_get_origin(boids.boid_index, &other_position);
       real_vector3d to_neighbor;
       vector_from_points3d(&position, &other_position, &to_neighbor);
       float distance = normalize3d(&to_neighbor);
@@ -1344,7 +1344,7 @@ void boid_update(long flock_index, long boid_index)
     real_point3d *target = &state->perlin.random_offset;
     if (ai_flocks_boid_dot(target, &direction) < 0.0f)
       *target = *global_origin3d;
-    real_point3d *previous = &state->perlin.previous;
+    real_point3d *previous = &state->perlin.previous_random_offset;
     if (ai_flocks_boid_dot(previous, &direction) < 0.0f)
       *previous = *global_origin3d;
   }

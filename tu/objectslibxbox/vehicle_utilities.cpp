@@ -152,16 +152,16 @@ float vehicle_update_control_classic(long vehicle_index, const real_vector3d *fo
     {
         // match: 0x100d30: pi spelled as a literal; the real_math.h k_pi constant reloads -pi at each PIN instead of holding it
         steering_angle = PIN(steering_angle, -3.14159265359f, 3.14159265359f);
-        float fraction = fabs(steering_angle / steering_control->overdampen_cusp_angle);
+        float fraction = fabs(steering_angle / steering_control->overdampen_cusp);
         float sign = steering_angle >= 0.0f ? 1.0f : -1.0f;
-        steering_angle = sign * steering_control->overdampen_cusp_angle * pow(fraction, steering_control->overdampen_exponent);
+        steering_angle = sign * steering_control->overdampen_cusp * pow(fraction, steering_control->overdampen_exponent);
         // match: 0x100d30: as above
         steering_angle = PIN(steering_angle, -3.14159265359f, 3.14159265359f);
     }
     if (turning_control)
     {
         float target = reverse ? -steering_angle : steering_angle;
-        physics_variable_position_update_seek(turn_position, &turning_control->turn_bounds, false, target, turning_control->turn_rate, dt);
+        physics_variable_position_update_seek(turn_position, &turning_control->turn, false, target, turning_control->turn_rate, dt);
     }
     return steering_angle;
 }
@@ -213,10 +213,10 @@ extern "C" void vehicle_update_engine_scales(vehicle_utilities_engine_input *inp
         float high = gears->rise.maximum_forward_speed;
         if (high > 0.0001f)
             first_scale = input->m_rise / high;
-        float low = gears->forward_speed.maximum_forward_speed;
+        float low = gears->speed.maximum_forward_speed;
         second_scale = 0.0f;
         if (low > 0.0001f)
-            second_scale = input->m_forward_speed / low;
+            second_scale = input->m_speed / low;
         vehicle_create_ground_effects(object_index,
             PIN(first_scale, 0.0f, 1.0f),
             PIN(second_scale, 0.0f, 1.0f));
@@ -431,7 +431,7 @@ extern "C" bool vehicle_has_element_value(long object_index, long element_value)
             vehicle_datum *object = (vehicle_datum *)header->datum;
             vehicle_definition *definition = (vehicle_definition *)tag_get('vehi', object->object.definition_index);
             const object_ai_properties *ai_properties = TAG_BLOCK_GET_ELEMENT(&definition->ai_properties, 0, object_ai_properties);
-            if (definition->ai_properties.count > 0 && ai_properties->ai_type_name == element_value)
+            if (definition->ai_properties.count > 0 && ai_properties->type_name == element_value)
                 result = true;
         }
     }

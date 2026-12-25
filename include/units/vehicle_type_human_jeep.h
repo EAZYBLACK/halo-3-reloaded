@@ -17,8 +17,8 @@ struct s_havok_vehicle_physics_instance;
 // wheel animation positions wrap.
 struct s_vehicle_human_jeep_definition
 {
-    s_vehicle_steering_control_definition steering_control;
-    s_vehicle_turning_control_definition turning_control;
+    s_vehicle_steering_control_definition steering;
+    s_vehicle_turning_control_definition turning;
     s_vehicle_engine_definition engine;
     float wheel_circumference;
     float off_axis_gravity_scale;
@@ -39,11 +39,11 @@ public:
         void *context, c_animation_channel *channel, bool refresh);
  s_vehicle_engine engine;
  c_animation_id ground_speed_animation_id, ground_rear_animation_id, turn_animation_id;
- real_vector3d up;
+ real_vector3d m_grounded_up_vector;
  float wheel, rear_wheel, turn;
- c_vehicle_stop_counter stop_ticks;
- c_vehicle_braking_counter braking_ticks;
- bool e_braking;
+ c_vehicle_stop_counter m_stop_counter;
+ c_vehicle_braking_counter m_braking_counter;
+ bool m_control_e_brake;
  void update_control(long vehicle_index);
  bool compute_function_value(long vehicle_index, long function_name, float *value, bool *active);
  void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);

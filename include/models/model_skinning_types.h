@@ -6,7 +6,7 @@
 struct s_model_skinning_region
 {
     unsigned short first_matrix_index;
-    unsigned short node_matrix_count;
+    unsigned short matrix_count;
 };
 
 struct s_model_skinning

@@ -18,15 +18,15 @@ struct c_load_file_share_item_selected_screen_message : c_load_screen_message
         m_owner_xuid = owner_xuid;
         m_share_xuid = player_xuid;
         m_slot_index = slot_index;
-        memcpy(&m_slot, slot, sizeof(m_slot));
-        m_identity = *identity;
+        memcpy(&m_file_share_slot, slot, sizeof(m_file_share_slot));
+        m_service_record_identity = *identity;
     }
 
     unsigned __int64 m_owner_xuid;
     unsigned __int64 m_share_xuid;
     long m_slot_index;
-    __declspec(align(8)) s_file_share_slot m_slot;
-    s_service_record_identity m_identity;
+    __declspec(align(8)) s_file_share_slot m_file_share_slot;
+    s_service_record_identity m_service_record_identity;
 };
 
 struct c_load_file_share_choose_category_screen_message : c_load_screen_message
@@ -63,7 +63,7 @@ struct c_load_file_share_choose_item_screen_message : c_load_screen_message
         m_slot_index = slot_index;
         m_quota_used = quota_used;
         m_quota_total = quota_total;
-        m_file_type = file_type;
+        m_item_type = file_type;
     }
 
     unsigned __int64 m_user_xuid;
@@ -71,7 +71,7 @@ struct c_load_file_share_choose_item_screen_message : c_load_screen_message
     long m_slot_index;
     long m_quota_used;
     long m_quota_total;
-    e_saved_game_file_type m_file_type;
+    e_saved_game_file_type m_item_type;
 };
 
 #endif

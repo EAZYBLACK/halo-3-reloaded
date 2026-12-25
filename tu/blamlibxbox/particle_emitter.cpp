@@ -348,9 +348,9 @@ static __forceinline const s_geometry_sample *particle_lightprobe_geometry_sampl
     const s_geometry_sample *sample = debug_effects_lightprobe_sampling ? 0 : &c_geometry_sampler::m_default_lightprobe_sample;
     if (lightprobe_index != -1) {
         const s_effect_lightprobe *lightprobe = &effect_lightprobe_data[datum_index_to_absolute_index(lightprobe_index)];
-        const s_geometry_sample *lightprobe_sample = debug_effects_lightprobe_sampling ? 0 : &lightprobe->sample;
+        const s_geometry_sample *lightprobe_sample = debug_effects_lightprobe_sampling ? 0 : &lightprobe->m_geometry_sample;
         if (lightprobe->flags.test(0))
-            sample = lightprobe->flags.test(1) ? &lightprobe->sample : lightprobe_sample;
+            sample = lightprobe->flags.test(1) ? &lightprobe->m_geometry_sample : lightprobe_sample;
     }
     return sample;
 }
@@ -372,20 +372,20 @@ void c_particle_definition::initialize_particle(const c_particle_state_list *sta
     evaluate_animation_rate_if_not_constant_over_time(state_list, &particle->m_property_values.m_animation_rate);
     if ((m_appearance_flags & 4) != 0)
         particle->m_physical_rotation = particle_random_range(get_local_random_seed_address(), 0.0f, 1.0f);
-    particle->m_color.alpha = 0.0f;
-    particle->m_color.rgb = global_real_argb_colors[_real_argb_white].rgb;
+    particle->m_initial_color.alpha = 0.0f;
+    particle->m_initial_color.rgb = global_real_argb_colors[_real_argb_white].rgb;
     if (get_particle_tint_from_lightmap()) {
         real_argb_color tint = effect_get_lightmap_tint(lightprobe_index);
-        particle->m_color.rgb.red *= tint.rgb.red;
-        particle->m_color.rgb.green *= tint.rgb.green;
-        particle->m_color.rgb.blue *= tint.rgb.blue;
-        particle->m_color.alpha += tint.alpha;
+        particle->m_initial_color.rgb.red *= tint.rgb.red;
+        particle->m_initial_color.rgb.green *= tint.rgb.green;
+        particle->m_initial_color.rgb.blue *= tint.rgb.blue;
+        particle->m_initial_color.alpha += tint.alpha;
     }
     if (get_particle_tint_from_diffuse_texture()) {
         const real_rgb_color *diffuse_tint = effect_get_diffuse_tint(lightprobe_index);
-        particle->m_color.rgb.red *= diffuse_tint->red;
-        particle->m_color.rgb.green *= diffuse_tint->green;
-        particle->m_color.rgb.blue *= diffuse_tint->blue;
+        particle->m_initial_color.rgb.red *= diffuse_tint->red;
+        particle->m_initial_color.rgb.green *= diffuse_tint->green;
+        particle->m_initial_color.rgb.blue *= diffuse_tint->blue;
     }
 }
 
@@ -449,7 +449,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
             return;
         particle = &((c_particle *)g_particle_data->data)[datum_index_to_absolute_index(index)];
         s_data_array *emitters = (s_data_array *)g_particle_emitter_data;
-        particle->m_emitter_index = (long)(emitter - ((c_particle_emitter *)emitters->data)) | ((long)emitter->m_identifier << 16);
+        particle->m_parent_emitter_index = (long)(emitter - ((c_particle_emitter *)emitters->data)) | ((long)emitter->m_identifier << 16);
         unsigned short count = emitter->m_particle_cpu_count;
         long next_index = emitter->m_particle_list_head;
         emitter->m_particle_cpu_count = count + 1;
@@ -741,7 +741,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                     particle->m_position.x += particle->m_velocity.i * delta;
                     particle->m_position.y += particle->m_velocity.j * delta;
                     particle->m_position.z += particle->m_velocity.k * delta;
-                    particle->m_physical_rotation += particle->m_rotational_velocity * delta;
+                    particle->m_physical_rotation += particle->m_angular_velocity * delta;
                     particle->m_physical_rotation -= particle_emitter_frame_floor(particle->m_physical_rotation);
                 }
             }
@@ -759,7 +759,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                     vel->i = src->i * 0.001f;
                     vel->j = src->j * 0.001f;
                     vel->k = src->k * 0.001f;
-                    particle->m_rotational_velocity = 0.0f;
+                    particle->m_angular_velocity = 0.0f;
                     particle->m_flags = particle->m_flags | 8;
                 }
                 particle->m_gpu_address = particle_block_queue_gpu_particle(gpu, type_byte, particle, delta, use_gpu);
@@ -788,7 +788,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
         bool cinematic = false;
         s_cinematic_globals_definition *cine = cinematic_globals;
         if (cine != 0)
-            cinematic = cine->in_progress;
+            cinematic = cine->cinematic_in_progress;
         if (cinematic != 0)
             emitter->m_flags |= 1;
         else

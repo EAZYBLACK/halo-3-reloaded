@@ -15,10 +15,10 @@ public:
         e_window_index window, long layered_position, long category)
         : c_load_screen_message(screen_name, controller, window, layered_position)
     {
-        m_category = category;
+        m_object_category_filter = category;
     }
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
-    long m_category;
+    long m_object_category_filter;
 };
 
 class c_sandbox_budget_summary_screen_widget : public c_gui_screen_widget
@@ -68,13 +68,13 @@ public:
         number_of_placeable_object_types(0), m_desired_category(block_type) {}
     struct s_sandbox_placeable_object
     {
-        long name;
+        long display_name;
         long object_definition_index;
         float price_per_item;
     };
     __forceinline s_sandbox_placeable_object get_placeable_object(long index) const
     {
-        return m_placeable_object_types[index];
+        return m_placeable_objects[index];
     }
     virtual bool initialize(long name);
     virtual void get_column_names(long *const column_names, long *column_count);
@@ -85,7 +85,7 @@ public:
     friend void gui_placeable_object_datasource_add_palette(c_gui_placeable_object_datasource *datasource, s_sandbox_placeable_object_block *block);
 protected:
     virtual long get_current_item_count_internal();
-    c_static_array<s_sandbox_placeable_object, 64> m_placeable_object_types;
+    c_static_array<s_sandbox_placeable_object, 64> m_placeable_objects;
     long number_of_placeable_object_types;
     long m_desired_category;
 };

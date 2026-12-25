@@ -73,7 +73,7 @@ public:
     __forceinline void resize(long count) { m_count = count; }
 };
 struct s_water_physics_model {
-    struct s_sphere { real_point3d center; float radius; };
+    struct s_sphere { real_point3d position; float radius; };
     struct s_rigid_body { long water_density_type; c_water_static_stack<s_sphere, 8> spheres; };
     c_water_static_stack<s_rigid_body, 10> rigid_bodies;
     c_global_material_type material_type;
@@ -485,7 +485,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
         (_object_definition *)tag_get('obje', object->definition_index);
     if (object->havok_component_index != -1)
     {
-        if ((unsigned char)definition->water_density != 6)
+        if ((unsigned char)definition->water_density_type != 6)
         {
             c_havok_component *component = datum_get_typed<c_havok_component>(g_havok_component_data, object->havok_component_index);
             model->rigid_bodies.resize(water_physics_model_rigid_body_count(component, true));
@@ -550,9 +550,9 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                             {
                                 s_water_physics_model::s_sphere *sphere = water_rigid_body->spheres.get(sphere_index++);
                                 float sign2 = (j == 0) ? 1.0f : -1.0f;
-                                sphere->center.n[min_axis] = center.n[min_axis];
-                                sphere->center.n[axis1] = center.n[axis1] + sign1 * (0.5f * extent1 - radius);
-                                sphere->center.n[axis2] = center.n[axis2] + sign2 * (0.5f * extent2 - radius);
+                                sphere->position.n[min_axis] = center.n[min_axis];
+                                sphere->position.n[axis1] = center.n[axis1] + sign1 * (0.5f * extent1 - radius);
+                                sphere->position.n[axis2] = center.n[axis2] + sign2 * (0.5f * extent2 - radius);
                                 sphere->radius = radius;
                             }
                         }
@@ -562,12 +562,12 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                         water_rigid_body->spheres.resize(1);
                         model->sphere_count += 1;
                         s_water_physics_model::s_sphere *sphere = water_rigid_body->spheres.get(0);
-                        sphere->center = center;
+                        sphere->position = center;
                         sphere->radius = max_extent;
                         if (((1 << object_get_type(object_index)) & 0x801) != 0)
                         {
                             sphere->radius = radius;
-                            sphere->center.z = sphere->center.z - 0.5f * (bounds.z1 - bounds.z0) + radius;
+                            sphere->position.z = sphere->position.z - 0.5f * (bounds.z1 - bounds.z0) + radius;
                         }
                     }
                 }
@@ -575,7 +575,7 @@ bool water_physics_model_new(long object_index, s_water_physics_model *model)
                 {
                     water_rigid_body->spheres.resize(0);
                 }
-                water_rigid_body->water_density_type = (unsigned char)definition->water_density;
+                water_rigid_body->water_density_type = (unsigned char)definition->water_density_type;
                 if (water_rigid_body->water_density_type == 0)
                     water_rigid_body->water_density_type = water_physics_object_material_physics_drag_class_get(object_index) != 1 ? 2 : 5;
                 result = true;
@@ -668,7 +668,7 @@ bool water_physics_update(long object_index)
     bool static_object = (object->physics_flags >> 9) & 1;
     bool destroyed = TEST_BIT(object->damage_flags, 2);
     bool in_water = false;
-    if (globals && (unsigned char)definition->water_density != 6)
+    if (globals && (unsigned char)definition->water_density_type != 6)
     {
         bool update = false;
         // match: 0xee5b0: zero-bit rotate preserves 32-bit GPR value
@@ -732,7 +732,7 @@ bool water_physics_update(long object_index)
                                 s_water_physics_test_sphere_result result;
                                 result.material_type.m_index = -1;
                                 real_point3d center;
-                                water_physics_transform_point(&transform, &sphere->center, &center);
+                                water_physics_transform_point(&transform, &sphere->position, &center);
                                 if (water_physics_test_sphere(true, &center, sphere->radius, &result))
                                 {
                                     long index = result.material_type.m_index;
@@ -850,8 +850,8 @@ bool water_physics_update(long object_index)
                     &center_of_mass, &global_identity4x3->up, -1, 0);
                 if (component->find_impact_which_includes_contact(&contact, false) == -1)
                 {
-                    float score = c_impact::calculate_score(&contact.position, c_impact::_state_contact);
-                    if (component->make_space_for_new_impact(score, contact.node_index_a))
+                    float score = c_impact::calculate_score(&contact.world_space_position, c_impact::_state_contact);
+                    if (component->make_space_for_new_impact(score, contact.rigid_body_index_a))
                     {
                         long impact_index = impact_new(&contact, 1);
                         component->add_impact(impact_index);

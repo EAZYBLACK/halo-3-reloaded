@@ -38,8 +38,8 @@ struct render_structure_globals {
       long instance_markers[6];
     };
   };
-  long cached_definition_index;
-  union { long cached_instance_marker; unsigned long cached_instance_index; };
+  long last_instance_definition_index;
+  long last_structure_instance_index;
 };
 
 typedef char render_structure_globals_types_layout_1[(sizeof(void *) != 4 || ((sizeof(render_structure_globals) == 0x78cc))) ? 1 : -1];

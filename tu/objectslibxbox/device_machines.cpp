@@ -71,7 +71,7 @@ namespace
         result.value = (short)((*TAG_BLOCK_GET_ELEMENT(
             &TAG_BLOCK_GET_ELEMENT(
                 &TAG_BLOCK_GET_ELEMENT(&global_scenario->zone_set_pvs,
-                    TAG_BLOCK_GET_ELEMENT(&global_scenario->zone_sets, zone_set_index, s_scenario_zone_set)->pvs_index,
+                    TAG_BLOCK_GET_ELEMENT(&global_scenario->zone_sets, zone_set_index, s_scenario_zone_set)->zone_set_pvs_index,
                     s_scenario_zone_set_visibility)->machine_door_mappings,
                 bsp_index, s_scenario_bsp_machine_door_mapping)->machine_door_portal_references,
             portal_index, short) &

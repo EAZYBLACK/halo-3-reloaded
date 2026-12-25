@@ -228,7 +228,7 @@ bool c_font_cache_base::get_pixels(e_font_id font, utf32 character, const s_font
     const void *pixel_data = font_character + 1;
     if (pixel_data != 0)
     {
-        long size = (long)font_character->height * (long)font_character->width;
+        long size = (long)font_character->bitmap_height * (long)font_character->bitmap_width;
         if (font_unpack_character_pixels(font_character->packed_size, pixel_data, 0x4000, pixels) == size)
             result = true;
     }

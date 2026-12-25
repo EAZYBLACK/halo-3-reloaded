@@ -82,8 +82,8 @@ void c_occlusion_view::compute_visibility(const real_point3d *point)
     s_visibility_input buffer;
     c_visibility_collection collection(&buffer);
     float separation = sqrtf(
-        m_projection_bounds.half_extents.j * m_projection_bounds.half_extents.j
-        + m_projection_bounds.half_extents.k * m_projection_bounds.half_extents.k);
+        m_projection_bounds.m_extents.j * m_projection_bounds.m_extents.j
+        + m_projection_bounds.m_extents.k * m_projection_bounds.m_extents.k);
     long structure_bsp_index;
     long leaf_index = scenario_leaf_index_from_point(point, &structure_bsp_index);
     s_cluster_reference cluster_reference;
@@ -149,13 +149,13 @@ void c_occlusion_view::render(const real_point3d *point)
     c_visible_items::push_marker();
     memcpy(&m_projection_bounds, &g_effect_camera_world_info, sizeof(m_projection_bounds));
     compute_visibility(point);
-    setup_camera(c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
+    setup_camera(c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
     render_setup();
     render_occlusions_push_structure_marker();
     render_occlusions_push_object_marker();
     render_submit_visibility();
     c_view::begin(this);
-    rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
+    rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
     render_occlusions();
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);
     c_view::end();

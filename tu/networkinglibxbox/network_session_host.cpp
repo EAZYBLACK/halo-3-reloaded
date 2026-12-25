@@ -85,14 +85,14 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     const s_network_session_peer *peer = membership->get_peer(peer_index);
     unsigned long score = 0;
     long peer_flag = FLAG(peer_index);
-    long connectivity_mask = peer->properties.connectivity.peer_connectivity_mask & valid_peer_mask;
-    long probe_mask = peer->properties.connectivity.peer_probe_mask & valid_peer_mask;
+    long connectivity_mask = peer->properties.peer_connectivity.peer_to_peer_connectivity_mask & valid_peer_mask;
+    long probe_mask = peer->properties.peer_connectivity.peer_to_peer_probed_mask & valid_peer_mask;
     long bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
     if (membership->host_peer_index() == peer_index)
         connectivity_mask &= ~ignored_connectivity_mask;
     if (session->m_session_class != 2)
         bandwidth = 0xa00000;
-    unsigned long latency_bucket = (peer->properties.connectivity.latency_estimate_msec + 49) / 50;
+    unsigned long latency_bucket = (peer->properties.peer_connectivity.latency_estimate_msec + 49) / 50;
     long desired_capacity = maximum(1L, network_bandwidth_get_estimated_desired_machine_capacity_of_bandwidth(bandwidth));
     long maximum_capacity = maximum(1L, network_bandwidth_get_estimated_maximum_machine_capacity_of_bandwidth(bandwidth));
     if (peer_index == membership->host_peer_index())
@@ -112,7 +112,7 @@ static __forceinline unsigned long network_session_host_compute_peer_score(c_net
     score += latency_score * weights->latency_table_multiplier;
     if (session->does_peer_have_gamestate(peer_index))
         score += weights->gamestate_bonus;
-    if (peer->properties.nat_type == 1)
+    if (peer->properties.peer_nat_type == 1)
         score += weights->open_nat_bonus;
     if (probe_mask != valid_peer_mask)
         *all_peers_connected = false;
@@ -301,7 +301,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
             }
             if (peer_valid[p])
             {
-                long cmask = membership->get_peer(p)->properties.connectivity.peer_connectivity_mask & valid_peer_mask;
+                long cmask = membership->get_peer(p)->properties.peer_connectivity.peer_to_peer_connectivity_mask & valid_peer_mask;
                 if (membership->host_peer_index() == p)
                     cmask &= ~ignored_connectivity_mask;
                 long ccnt = count_bits<long>(cmask);
@@ -315,7 +315,7 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
         {
             if (!peer_valid[p] || peer_clustered[p])
                 continue;
-            long cmask = membership->get_peer(p)->properties.connectivity.peer_connectivity_mask & valid_peer_mask;
+            long cmask = membership->get_peer(p)->properties.peer_connectivity.peer_to_peer_connectivity_mask & valid_peer_mask;
             if (membership->host_peer_index() == p)
                 cmask &= ~ignored_connectivity_mask;
             if (count_bits<long>(cmask) < best_conn)
@@ -517,8 +517,8 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
                 const s_network_session_peer_properties *props = &peer->properties;
                 char name[20];
                 int ni = 0;
-                for (; ni < 15 && props->name[ni] != 0; ni++)
-                    name[ni] = (props->name[ni] >= 32 && props->name[ni] < 127) ? (char)props->name[ni] : '?';
+                for (; ni < 15 && props->peer_name[ni] != 0; ni++)
+                    name[ni] = (props->peer_name[ni] >= 32 && props->peer_name[ni] < 127) ? (char)props->peer_name[ni] : '?';
                 name[ni] = 0;
                 unsigned long pflags = 0;
                 for (long pi = 0; pi < 4; pi++)
@@ -532,8 +532,8 @@ s_network_session_find_host c_network_session::find_good_peer_to_be_host(e_bandw
                     p, (p == membership->local_peer_index() ? "[L]" : ""),
                     (p == membership->host_peer_index() ? "[H]" : ""),
                     name, peer_valid[p] ? 1 : 0, peer_clustered[p] ? 1 : 0, (int)peer->connection_state, peer->player_count,
-                    props->nat_type, props->peer_estimated_downstream_bandwidth_bps, props->peer_estimated_upstream_bandwidth_bps,
-                    props->peer_upstream_estimate_is_reliable ? 1 : 0, props->connectivity.latency_estimate_msec,
+                    props->peer_nat_type, props->peer_estimated_downstream_bandwidth_bps, props->peer_estimated_upstream_bandwidth_bps,
+                    props->peer_upstream_estimate_is_reliable ? 1 : 0, props->peer_connectivity.latency_estimate_msec,
                     props->connectivity_badness_rating, props->host_badness_rating, pflags,
                     (unsigned)peer_connection_count[p], (unsigned)peer_quality_tier[p],
                     (unsigned)peer_latency_tier[p], peer_scores[p]);

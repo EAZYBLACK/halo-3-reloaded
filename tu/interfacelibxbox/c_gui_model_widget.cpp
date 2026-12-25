@@ -60,13 +60,13 @@ void c_gui_model_widget::initialize(const s_model_widget_block *model_widget_blo
     if (model_widget_block != 0)
     {
         bool require_nonzero_bounds = false;
-        if (model_widget_block->model_widget_template.index != -1)
+        if (model_widget_block->widget_template_reference.index != -1)
         {
-            const cache_file_tag_instance *instance = &global_tag_instances[datum_index_to_absolute_index(model_widget_block->model_widget_template.index)];
+            const cache_file_tag_instance *instance = &global_tag_instances[datum_index_to_absolute_index(model_widget_block->widget_template_reference.index)];
             add_definition_fields((const s_model_widget_definition *)instance->definition, require_nonzero_bounds);
             require_nonzero_bounds = true;
         }
-        add_definition_fields(&model_widget_block->definition, require_nonzero_bounds);
+        add_definition_fields(&model_widget_block->override_definition, require_nonzero_bounds);
     }
     m_name = m_definition.widget_identifier;
     c_gui_widget::initialize();
@@ -129,16 +129,16 @@ bool c_gui_model_widget::handle_camera_input(float angle_delta, float position_f
     s_model_widget_camera_settings_block *slot = get_camera_settings_block();
     float displacement = slot->camera_radial_step_size * position_factor;
     float span = slot->final_camera_radial_offset - slot->initial_camera_radial_offset;
-    float position = m_zoom + displacement;
-    float angle = m_yaw + angle_delta;
-    m_yaw = angle;
+    float position = m_zoom_factor + displacement;
+    float angle = m_yaw_degrees + angle_delta;
+    m_yaw_degrees = angle;
     // match: 0x501f30: value range assumption guides branch lowering
-    __assume(m_yaw == angle);
-    m_zoom = position;
-    while (m_yaw > 360.0f)
-        m_yaw = m_yaw - 360.0f;
-    while (m_yaw < 0.0f)
-        m_yaw = m_yaw + 360.0f;
+    __assume(m_yaw_degrees == angle);
+    m_zoom_factor = position;
+    while (m_yaw_degrees > 360.0f)
+        m_yaw_degrees = m_yaw_degrees - 360.0f;
+    while (m_yaw_degrees < 0.0f)
+        m_yaw_degrees = m_yaw_degrees + 360.0f;
 
     float bounded;
     if (position > 0.0f)
@@ -157,15 +157,15 @@ bool c_gui_model_widget::handle_camera_input(float angle_delta, float position_f
     {
         result = span;
     }
-    m_zoom = result;
+    m_zoom_factor = result;
     c_gui_screen_widget *parent = get_parent_screen();
     if (parent != 0)
     {
         bool status = true;
         if (start_menu_pane_is_valid_type(parent) == 0)
             return status;
-        ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_zoom = m_zoom;
-        ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_yaw = m_yaw;
+        ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_zoom = m_zoom_factor;
+        ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_yaw = m_yaw_degrees;
         return status;
     }
     return true;
@@ -184,8 +184,8 @@ void c_gui_model_widget::post_initialize()
         position = ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_zoom;
         angle = ((c_start_menu_pane_screen_widget *)parent)->m_appearance_camera_yaw;
     }
-    m_zoom = position;
-    m_yaw = angle;
+    m_zoom_factor = position;
+    m_yaw_degrees = angle;
     handle_camera_input(0.0f, 0.0f);
 }
 
@@ -287,7 +287,7 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         float distance_range = slot->final_camera_radial_offset - slot->initial_camera_radial_offset;
         float height_range = slot->final_camera_vertical_offset - slot->initial_camera_vertical_offset;
         float abs_distance_range = distance_range < 0.0f ? -distance_range : distance_range;
-        float zoom_fraction = abs_distance_range > k_model_distance_epsilon ? m_zoom / distance_range : 0.0f;
+        float zoom_fraction = abs_distance_range > k_model_distance_epsilon ? m_zoom_factor / distance_range : 0.0f;
         const float &unit_range = static_cast<float>(k_model_unit_range);
         float distance_fraction = slot->runtime_radial_transition_function ? slot->runtime_radial_transition_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
         float height_fraction = slot->runtime_vertical_transition_function ? slot->runtime_vertical_transition_function->evaluate_scalar(zoom_fraction, unit_range) : zoom_fraction;
@@ -314,7 +314,7 @@ void c_gui_model_widget::assemble_render_data(s_gui_widget_render_data *render_d
         camera_offset.j = object_forward.j * distance;
         camera_offset.k = object_forward.k * distance;
 
-        float angle_radians = m_yaw * k_model_degrees_to_radians;
+        float angle_radians = m_yaw_degrees * k_model_degrees_to_radians;
         float sine = (float)sin(angle_radians);
         float cosine = (float)cos(angle_radians);
         float rotated_i = object_forward.i * cosine - object_forward.j * sine;

@@ -50,7 +50,7 @@ inline void memory_pool_toggle_reference_tracking(s_memory_pool *pool, bool enab
 
 inline void memory_pool_toggle_allocation_from_anywhere_in_pool(s_memory_pool *pool, bool enable)
 {
-    pool->allocation_from_anywhere = enable;
+    pool->can_allocate_from_anywhere_in_the_pool = enable;
 }
 
 #endif // MEMORY_MEMORY_POOL_H

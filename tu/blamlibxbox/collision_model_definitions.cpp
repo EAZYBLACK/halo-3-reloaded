@@ -45,8 +45,8 @@ static void unpack_collision_bsp_physics_block_64(s_tag_block *block)
     {
         const char *src = src_base + (size_t)i * 0x70;
         c_collision_geometry_shape *geom = (c_collision_geometry_shape *)dst[i].m_geometry_shape;
-        memcpy(&geom->m_aabb_center, src + 0x20, sizeof(phys_vec4));
-        memcpy(&geom->m_aabb_half_extents, src + 0x30, sizeof(phys_vec4));
+        memcpy(&geom->m_center, src + 0x20, sizeof(phys_vec4));
+        memcpy(&geom->m_half_extent, src + 0x30, sizeof(phys_vec4));
         memcpy(&geom->m_model_definition_index, src + 0x40, sizeof(long));
         geom->m_structure_bsp_index = *(const signed char *)(src + 0x48);
         geom->m_type = *(const unsigned char *)(src + 0x49);

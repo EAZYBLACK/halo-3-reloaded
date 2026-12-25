@@ -65,7 +65,7 @@ public:
         c_animation_id result;
         result.clear();
         const s_animation_damage_entry *entry = (const s_animation_damage_entry *)
-            find_named_block_entry_with_size(&m_damage, name, sizeof(s_animation_damage_entry));
+            find_named_block_entry_with_size(&m_damage_animations, name, sizeof(s_animation_damage_entry));
         if (entry && direction >= 0 && direction < entry->directions.count) {
             const s_animation_damage_direction *damage_direction =
                 animation_definitions_tag_block_get_element<s_animation_damage_direction>(&entry->directions, direction);
@@ -81,11 +81,11 @@ public:
     long m_name;
     s_tag_block m_actions;
     s_tag_block m_overlays;
-    s_tag_block m_damage;
+    s_tag_block m_damage_animations;
     s_tag_block m_transitions;
 };
 
-struct s_frame_event { short type; short frame; };
+struct s_frame_event { short event_type; short frame_index; };
 struct s_animation_asset_event { short sound_index, frame; long marker; };
 struct s_animation_dialogue_event { short dialogue, frame; };
 
@@ -120,8 +120,8 @@ public:
         for (long key_index = 0; key_index < frame_events.count(); key_index++)
         {
             const s_frame_event *frame_event = &frame_events[key_index];
-            if (frame_event->type == type)
-                return frame_event->frame;
+            if (frame_event->event_type == type)
+                return frame_event->frame_index;
         }
         return -1;
     }
@@ -130,8 +130,8 @@ public:
         for (long key_index = 0; key_index < frame_events.count(); ++key_index)
         {
             const s_frame_event *key = &frame_events[key_index];
-            if (key->type == type && key->frame > after)
-                return key->frame;
+            if (key->event_type == type && key->frame_index > after)
+                return key->frame_index;
         }
         return -1;
     }
@@ -187,11 +187,11 @@ class c_weapon_class
 public:
     const c_weapon_type *find_type(long name) const
     {
-        return (const c_weapon_type *)find_named_block_entry_with_size(&m_weapon_types, name, sizeof(c_weapon_type));
+        return (const c_weapon_type *)find_named_block_entry_with_size(&m_types, name, sizeof(c_weapon_type));
     }
 
     long m_name;
-    s_tag_block m_weapon_types;
+    s_tag_block m_types;
     s_tag_block m_ik_points;
 };
 
@@ -200,13 +200,13 @@ class c_animation_mode
 public:
     __forceinline const c_weapon_class *find_class(long name) const
     {
-        return (const c_weapon_class *)find_named_block_entry_with_size(&m_weapon_classes, name, sizeof(c_weapon_class));
+        return (const c_weapon_class *)find_named_block_entry_with_size(&m_weapon_class, name, sizeof(c_weapon_class));
     }
 
     long m_name;
-    s_tag_block m_weapon_classes;
+    s_tag_block m_weapon_class;
     s_tag_block m_ik_points;
-    s_tag_block m_foot_tracking;
+    s_tag_block m_foot_tracking_defaults;
 };
 
 class c_animation_search_path_iterator
@@ -216,21 +216,21 @@ public:
     {
         m_graph = graph;
         m_search_bit_flags = 0;
-        m_mode = 0;
-        m_weapon_class = 0;
-        m_mode_name = mode;
+        m_current_mode = 0;
+        m_current_weapon_class = 0;
+        m_desired_mode_name = mode;
         m_desired_weapon_class = weapon_class;
         m_desired_weapon_type = weapon_type;
     }
     const c_weapon_type *get_next_weapon_type(long *result_mode, long *result_weapon_class, long *result_weapon_type);
 
     const c_model_animation_graph *m_graph;
-    long m_mode_name;
+    long m_desired_mode_name;
     long m_desired_weapon_class;
     long m_desired_weapon_type;
     unsigned long m_search_bit_flags;
-    const c_animation_mode *m_mode;
-    const c_weapon_class *m_weapon_class;
+    const c_animation_mode *m_current_mode;
+    const c_weapon_class *m_current_weapon_class;
 };
 
 typedef char model_animation_sound_events_offset[(offsetof(c_model_animation, sound_events) == 0x38) ? 1 : -1];

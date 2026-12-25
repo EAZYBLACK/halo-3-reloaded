@@ -196,13 +196,13 @@ void simulation_game_build_predicted_aim_assist(struct s_aim_assist_targeting_re
     if (entity == -1)
         return;
     prediction->entity_index = entity;
-    prediction->model_target = aim_assist->model_target;
+    prediction->model_target_index = aim_assist->model_target;
     prediction->primary_autoaim_level = aim_assist->primary_autoaim_level;
     prediction->secondary_autoaim_level = aim_assist->secondary_autoaim_level;
-    prediction->only_lead_vector_valid = (aim_assist->flags & 1) != 0;
-    prediction->lead_vector_valid = ((aim_assist->flags >> 2) & 1) != 0;
-    if (prediction->lead_vector_valid)
-        prediction->lead_vector = aim_assist->lead_vector;
+    prediction->only_target_lead_vector_valid = (aim_assist->flags & 1) != 0;
+    prediction->target_lead_vector_valid = ((aim_assist->flags >> 2) & 1) != 0;
+    if (prediction->target_lead_vector_valid)
+        prediction->target_lead_vector = aim_assist->target_lead_vector;
 }
 
 // @address 0x3ed260 ?simulation_game_reconstruct_predicted_aim_assist@@YAXPBUs_player_predicted_aim_assist@@PAUs_aim_assist_targeting_result@@@Z
@@ -213,19 +213,19 @@ void simulation_game_reconstruct_predicted_aim_assist(struct s_player_predicted_
         int id = simulation_object_get_replicated_object_from_entity(prediction->entity_index);
         if (id != -1) {
             aim_assist->object_index = id;
-            aim_assist->model_target = prediction->model_target;
+            aim_assist->model_target = prediction->model_target_index;
             aim_assist->primary_autoaim_level = prediction->primary_autoaim_level;
             aim_assist->secondary_autoaim_level = prediction->secondary_autoaim_level;
-            if (prediction->only_lead_vector_valid)
+            if (prediction->only_target_lead_vector_valid)
                 aim_assist->flags |= 1;
             else
                 aim_assist->flags &= ~1;
-            if (prediction->lead_vector_valid)
+            if (prediction->target_lead_vector_valid)
                 aim_assist->flags |= 4;
             else
                 aim_assist->flags &= ~4;
-            if (prediction->lead_vector_valid)
-                aim_assist->lead_vector = prediction->lead_vector;
+            if (prediction->target_lead_vector_valid)
+                aim_assist->target_lead_vector = prediction->target_lead_vector;
         }
     }
 }
@@ -253,7 +253,7 @@ void simulation_game_build_predicted_weapon(long unit_index, const s_aim_assist_
     player_motion->fire[0] = 0;
     player_motion->aim_assist.secondary_autoaim_level = 0.0f;
     player_motion->aim_assist.entity_index = -1;
-    player_motion->aim_assist.model_target = -1;
+    player_motion->aim_assist.model_target_index = -1;
     player_motion->fire[1] = 0;
     player_motion->fire[2] = 0;
     player_motion->fire[3] = 0;
@@ -610,12 +610,12 @@ bool simulation_game_build_player_prediction(long player_index, struct s_player_
         long entity = simulation_object_get_predictive_entity_internal(object_index, true);
         if (entity != -1) {
             memset(prediction, 0, sizeof(*prediction));
-            prediction->entity = entity;
+            prediction->predicted_entity_index = entity;
             prediction->predicted_gamestate_index = -1;
             prediction->control_context_identifier = flags;
             object_get_origin(object_index, &prediction->position);
             ::object_get_orientation(object_index, &prediction->forward, &prediction->up);
-            object_get_velocities(object_index, &prediction->velocity, &prediction->angular);
+            object_get_velocities(object_index, &prediction->translational_velocity, &prediction->angular_velocity);
             result = true;
         }
     }
@@ -671,7 +671,7 @@ void simulation_game_process_player_prediction(long player_index, const s_player
             valid = valid && object->object.parent_object_index == -1;
             if (valid)
                 u_networkinglibxbox_simulation_game_interface_apply_predicted_object(object_index,
-                    &prediction->position, &prediction->forward, &prediction->up, &prediction->velocity, &prediction->angular);
+                    &prediction->position, &prediction->forward, &prediction->up, &prediction->translational_velocity, &prediction->angular_velocity);
         }
     }
 }

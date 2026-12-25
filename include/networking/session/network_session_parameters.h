@@ -80,7 +80,7 @@ public:
     {
         e_network_session_mode session_mode = _network_session_mode_none;
         if (get_allowed())
-            session_mode = m_data.mode;
+            session_mode = m_data.session_mode;
         return session_mode;
     }
     unsigned long get_time() const;

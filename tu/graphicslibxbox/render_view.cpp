@@ -82,7 +82,7 @@ __forceinline c_world_view::c_world_view()
 void c_world_view::get_starting_cluster(s_cluster_reference *__restrict starting_cluster)
 {
     long bsp_index;
-    long leaf_index = scenario_leaf_index_from_point(&this->render_camera_state.position, &bsp_index);
+    long leaf_index = scenario_leaf_index_from_point(&this->m_render_camera.position, &bsp_index);
     s_cluster_reference value;
     if (leaf_index != -1)
         value = scenario_cluster_reference_from_leaf_index(bsp_index, leaf_index);
@@ -134,8 +134,8 @@ void c_fullscreen_view::setup_camera(const s_observer_result *observer)
     render_camera_build(&this->rasterizer_camera, 0);
     render_camera_build_viewport_frustum_bounds(&this->rasterizer_camera, &viewport_bounds);
     render_camera_build_projection(&this->rasterizer_camera, &viewport_bounds, &this->rasterizer_projection, 0.0f);
-    memcpy(&this->render_camera_state, &this->rasterizer_camera, sizeof(render_camera));
-    memcpy(&this->render_projection_state, &this->rasterizer_projection, sizeof(render_projection));
+    memcpy(&this->m_render_camera, &this->rasterizer_camera, sizeof(render_camera));
+    memcpy(&this->m_render_projection, &this->rasterizer_projection, sizeof(render_projection));
 }
 
 // @address 0x460288 ?render_blank_frame@c_fullscreen_view@@SAXPBTreal_rgb_color@@@Z
@@ -197,20 +197,20 @@ void c_lightmap_shadows_view::setup_camera(long width, long height)
     render_y[-2] = 0;
     render_y[0] = pixel_height;
     point_from_line3d(&m_projection_bounds.transform.position, &m_projection_bounds.transform.forward,
-        -2.0f * m_projection_bounds.half_extents.i, &camera->position);
+        -2.0f * m_projection_bounds.m_extents.i, &camera->position);
     const real_vector3d *forward = &m_projection_bounds.transform.forward;
     camera->forward = *forward;
     const real_vector3d *up = &m_projection_bounds.transform.up;
     camera->up = *up;
-    camera->z_near = m_projection_bounds.half_extents.i;
-    camera->z_far = m_projection_bounds.half_extents.i * 2.0f + camera->z_near;
+    camera->z_near = m_projection_bounds.m_extents.i;
+    camera->z_far = m_projection_bounds.m_extents.i * 2.0f + camera->z_near;
     camera->mirrored = false;
     camera->enlarge_view = false;
     camera->vertical_field_of_view = 0.0055555557f;
     camera->field_of_view_scale = 1.0f;
     render_camera_build_orthogonal_projection(&m_projection_bounds, &camera->render_pixel_bounds, &rasterizer_projection);
-    memcpy(&render_camera_state, camera, sizeof(render_camera_state));
-    memcpy(&render_projection_state, &rasterizer_projection, sizeof(render_projection_state));
+    memcpy(&m_render_camera, camera, sizeof(m_render_camera));
+    memcpy(&m_render_projection, &rasterizer_projection, sizeof(m_render_projection));
 }
 
 // match: 0x18e8c0: the shared cross_product3d swaps one fmadds pair in this function.
@@ -238,24 +238,24 @@ void render_camera_build_orthogonal_projection(
     projection->view_to_world.forward = left;
     projection->view_to_world.left = up;
     projection->view_to_world.up = forward;
-    point_from_line3d(&bounds->transform.position, &bounds->transform.forward, -bounds->half_extents.i, &projection->view_to_world.position);
+    point_from_line3d(&bounds->transform.position, &bounds->transform.forward, -bounds->m_extents.i, &projection->view_to_world.position);
     projection->view_to_world.scale = 1.0f;
     matrix4x3_inverse(&projection->view_to_world, &projection->world_to_view);
 
     float window_width = window_bounds->x1 - window_bounds->x0;
-    projection->world_to_screen_size.i = window_width / (2.0f * bounds->half_extents.j);
-    projection->world_to_screen_size.j = (float)(window_bounds->y1 - window_bounds->y0) / (2.0f * bounds->half_extents.k);
+    projection->world_to_screen_size.i = window_width / (2.0f * bounds->m_extents.j);
+    projection->world_to_screen_size.j = (float)(window_bounds->y1 - window_bounds->y0) / (2.0f * bounds->m_extents.k);
     projection->projection_bounds.y0 = -1.0f;
     projection->projection_bounds.x0 = -1.0f;
     projection->projection_bounds.y1 = 1.0f;
     projection->projection_bounds.x1 = 1.0f;
 
     float z_near = 0.0f;
-    float z_far = bounds->half_extents.i * 2.0f;
+    float z_far = bounds->m_extents.i * 2.0f;
     memset(projection->projection_matrix, 0, sizeof(projection->projection_matrix));
-    projection->projection_matrix[0][0] = 1.0f / bounds->half_extents.j;
+    projection->projection_matrix[0][0] = 1.0f / bounds->m_extents.j;
     projection->projection_matrix[3][0] = (float)(-1.0 / (window_bounds->x1 - window_bounds->x0));
-    projection->projection_matrix[1][1] = 1.0f / bounds->half_extents.k;
+    projection->projection_matrix[1][1] = 1.0f / bounds->m_extents.k;
     projection->projection_matrix[3][1] = (float)(1.0 / (window_bounds->y1 - window_bounds->y0));
     float z_range = z_far - z_near;
     projection->projection_matrix[2][2] = 1.0f / z_range;
@@ -272,8 +272,8 @@ void c_ui_view::render()
     {
         window_bounds.y0 = 0;
         window_bounds.x0 = 0;
-        window_bounds.x1 = (short)c_rasterizer::render_globals.width;
-        window_bounds.y1 = (short)c_rasterizer::render_globals.height;
+        window_bounds.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        window_bounds.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -396,8 +396,8 @@ extern "C" void render_camera_build(render_camera *camera, const s_observer_resu
         rectangle2d bounds;
         bounds.y0 = 0;
         bounds.x0 = 0;
-        bounds.x1 = (short)c_rasterizer::render_globals.width;
-        bounds.y1 = (short)c_rasterizer::render_globals.height;
+        bounds.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        bounds.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
         float aspect_ratio = (float)bounds.x1 / (float)bounds.y1;
         camera->vertical_field_of_view = 2.0f * arctangent(render_view_tangent(0.5f * k_render_default_horizontal_fov) / aspect_ratio, 1.0f);
         camera->field_of_view_scale = 1.0f;

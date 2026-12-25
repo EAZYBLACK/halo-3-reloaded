@@ -27,16 +27,16 @@ static __forceinline bool particle_system_definitions_is_constant(unsigned char 
 template<> float c_editable_property_base::evaluate<c_particle_state_list>(const c_particle_state_list *states) const
 {
     if (particle_system_definitions_is_constant(m_flags))
-        return m_constant;
+        return m_constant_value;
     else
     {
-        float range = states->get_state_value(m_range);
-        float input = states->get_state_value(m_input);
+        float range = states->get_state_value(m_range_input_index);
+        float input = states->get_state_value(m_input_index);
         float value = m_function.evaluate_scalar(input, range);
-        long modifier_input = m_modifier_input;
+        long modifier_input = m_output_modifier_input_index;
         if (modifier_input != -1)
         {
-            switch (m_modifier)
+            switch (m_output_modifier_type)
             {
             case 1: value += states->get_state_value(modifier_input); break;
             case 2: value *= states->get_state_value(modifier_input); break;
@@ -302,7 +302,7 @@ void c_particle_emitter_definition::initialize_particle(const c_particle_state_l
     if (particle_emitter->get_property_values()->particle_speed == 0.0f)
         particle_emitter->get_property_values()->particle_speed = 0.001f;
     scale_vector3d(&particle->m_velocity, particle_emitter->get_property_values()->particle_speed, &particle->m_velocity);
-    particle->m_rotational_velocity = particle_emitter->get_property_values()->particle_angular_velocity;
+    particle->m_angular_velocity = particle_emitter->get_property_values()->particle_angular_velocity;
 }
 
 // @address 0xfa350 ?evaluate_scalar@c_function_definition@@QBAMMM@Z

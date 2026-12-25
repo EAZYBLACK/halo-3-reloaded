@@ -21,16 +21,16 @@ public:
         m_starting_value = 0;
         m_total_seconds = 0;
         m_seconds_remaining = 0;
-        m_target_position = _slider_target_unspecified;
-        m_movement_pattern = _movement_pattern_linear;
+        m_slider_target = _slider_target_unspecified;
+        m_slider_pattern = _movement_pattern_linear;
         m_parent_slider_type = _mixing_board_parent_slider_none;
         m_parent_slider_index = -1;
     }
 
     t_short_fixed<13> get_value() const { return m_value; }
     t_short_fixed<8> time_remaining() const { return m_seconds_remaining; }
-    e_slider_target_positions get_target() const { return m_target_position; }
-    bool active() const { return m_target_position != _slider_target_unspecified && m_seconds_remaining > 0; }
+    e_slider_target_positions get_target() const { return m_slider_target; }
+    bool active() const { return m_slider_target != _slider_target_unspecified && m_seconds_remaining > 0; }
     bool parent_slider_valid() const { return m_parent_slider_index != -1 && m_parent_slider_type != _mixing_board_parent_slider_none; }
     long get_parent_slider_index() const { return m_parent_slider_index; }
     c_enum<e_mixing_board_parent_slider_type, unsigned char, 0, 3> get_parent_slider_type() const { return m_parent_slider_type; }
@@ -40,7 +40,7 @@ public:
         m_starting_value = m_value;
         m_total_seconds = 0;
         m_seconds_remaining = 0;
-        m_target_position = _slider_target_unspecified;
+        m_slider_target = _slider_target_unspecified;
     }
 
     __forceinline void snap_to_target(e_slider_target_positions target)
@@ -48,7 +48,7 @@ public:
         if (target != _slider_target_unspecified)
         {
             freeze();
-            m_target_position = target;
+            m_slider_target = target;
             m_value = k_mixing_board_slider_targets[target];
         }
     }
@@ -62,8 +62,8 @@ public:
     t_short_fixed<13> m_starting_value;
     t_short_fixed<8> m_total_seconds;
     t_short_fixed<8> m_seconds_remaining;
-    c_enum<e_slider_movement_pattern, unsigned char, 0, 7> m_movement_pattern;
-    c_enum<e_slider_target_positions, unsigned char, 0, 4> m_target_position;
+    c_enum<e_slider_movement_pattern, unsigned char, 0, 7> m_slider_pattern;
+    c_enum<e_slider_target_positions, unsigned char, 0, 4> m_slider_target;
     c_enum<e_mixing_board_parent_slider_type, unsigned char, 0, 3> m_parent_slider_type;
     signed char m_parent_slider_index;
 };

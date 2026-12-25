@@ -315,10 +315,10 @@ void lights_prepare_for_window(long user_index)
 
 float render_player_view_compute_pixel_scale(void)
 {
-    float result = (float)(c_rasterizer::render_globals.width /
+    float result = (float)(c_rasterizer::render_globals.k_render_resolution_x /
                              (c_player_view::get_current()->rasterizer_camera.window_pixel_bounds.x1 -
                                  c_player_view::get_current()->rasterizer_camera.window_pixel_bounds.x0)
-                         + c_rasterizer::render_globals.height /
+                         + c_rasterizer::render_globals.k_render_resolution_y /
                              (c_player_view::get_current()->rasterizer_camera.window_pixel_bounds.y1 -
                                  c_player_view::get_current()->rasterizer_camera.window_pixel_bounds.y0))
                  * c_player_view::get_current()->rasterizer_camera.field_of_view_scale * 0.5f;
@@ -340,7 +340,7 @@ static __forceinline void render_player_view_game_clusters_set(s_game_cluster_bi
 }
 static __forceinline void render_player_view_add_visible_clusters_to_frame_visible_clusters() {
     s_visibility_region *region = (s_visibility_region *)g_visibility_globals.collection_input;
-    s_game_cluster_bit_vectors *bits = &render_visibility_collection_globals.visible_clusters;
+    s_game_cluster_bit_vectors *bits = &render_visibility_collection_globals.visible_clusters_bitvectors_frame;
     for (long i = 0; i < region->cluster_count; i++) {
         const visibility_cluster *cluster = &region->clusters[i];
         render_player_view_game_clusters_set(bits, cluster->cluster_reference, true);
@@ -683,7 +683,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 // @address 0x4667f0 render_texture_slot_get_surface
 extern "C" c_render_surface *render_texture_slot_get_surface(const c_render_surface_group *slot, long surface, long resolution, long unused)
 {
-    long flags = slot->description.specialization_flags;
+    long flags = slot->m_group_desc.specialization_flags;
     unsigned int value = 0;
     if (flags & 1)
         value = c_rasterizer::g_screen_resolution;
@@ -705,8 +705,8 @@ static __forceinline void render_player_view_structure_reset()
     g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
-    g_render_structure_globals.cached_definition_index = -1;
-    g_render_structure_globals.cached_instance_marker = -1;
+    g_render_structure_globals.last_instance_definition_index = -1;
+    g_render_structure_globals.last_structure_instance_index = -1;
 }
 static __forceinline void render_player_view_structure_push()
 {
@@ -904,8 +904,8 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     render_camera_build_viewport_frustum_bounds(camera, &bounds);
     render_projection *projection = &rasterizer_projection;
     render_camera_build_projection(camera, &bounds, projection, 0.0f);
-    memcpy(&render_camera_state, camera, sizeof(*camera));
-    memcpy(&render_projection_state, projection, sizeof(*projection));
+    memcpy(&m_render_camera, camera, sizeof(*camera));
+    memcpy(&m_render_projection, projection, sizeof(*projection));
     user_index = user;
     window_count = count;
     window_index = index;
@@ -951,10 +951,10 @@ extern "C" void player_view_handle_occlusion_callback(long)
     main_render_get_view_layout(&layout);
     bool should_set_z_buffer = !c_rasterizer::get_is_tiling_enabled() && layout.window_count == 1;
     c_transparency_renderer::render(should_set_z_buffer);
-    long height = g_rasterizer_surface_groups[52].get_specialized_surface((c_rasterizer::e_surface)52)->description.height;
+    long height = g_rasterizer_surface_groups[52].get_specialized_surface((c_rasterizer::e_surface)52)->description.m_texture_height;
     c_render_surface *surface = g_rasterizer_surface_groups[52].get_specialized_surface((c_rasterizer::e_surface)52);
     if (g_chud_text_render_target_dirty)
-        chud_draw_composite(surface->description.width, height);
+        chud_draw_composite(surface->description.m_texture_width, height);
 }
 
 
@@ -1143,7 +1143,7 @@ extern "C" void render_player_view_setup_first_person_camera(c_first_person_view
     // PC (port/GAME-CHANGES.md, "Custom resolutions"): 1.8 is the 360's full screen, 1152x640: a view wider than the
     // screen is a split-screen one (2 or 3 players), whose weapon is drawn with less field of view. At a custom
     // resolution the screen is wider than 1.8 (21:9) or narrower (16:9), so the test is against the screen itself.
-    const float split_aspect_ratio = (float)c_rasterizer::render_globals.width / (float)c_rasterizer::render_globals.height;
+    const float split_aspect_ratio = (float)c_rasterizer::render_globals.k_render_resolution_x / (float)c_rasterizer::render_globals.k_render_resolution_y;
 #else
     const float split_aspect_ratio = 1.8f;
 #endif
@@ -1170,7 +1170,7 @@ extern "C" void render_player_view_setup_first_person_camera(c_first_person_view
     }
     real_rectangle2d bounds;
     render_camera_build_viewport_frustum_bounds((const render_camera *)camera, &bounds);
-    render_projection *projection = &first_person_view->render_projection_state;
+    render_projection *projection = &first_person_view->m_render_projection;
     render_camera_build_projection((const render_camera *)camera, &bounds, projection, 0.0f);
     render_setup_window((const render_camera *)camera, projection);
 }
@@ -1606,8 +1606,8 @@ static __forceinline void render_player_view_get_render_target_bounds(rectangle2
 {
     bounds->y0 = 0;
     bounds->x0 = 0;
-    bounds->x1 = (short)c_rasterizer::render_globals.width;
-    bounds->y1 = (short)c_rasterizer::render_globals.height;
+    bounds->x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+    bounds->y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
 }
 
 static __forceinline bool render_player_view_texture_camera_rendered()
@@ -1653,7 +1653,7 @@ static bool render_player_view_next_reflection_side(long size)
         previous[i] = g_reflection_notes[i];
     previous_count = notes;
     if (g_reflection_capture.scenario_index != global_scenario_index || notes == 0 || size == 0 ||
-        (cinematic_globals && cinematic_globals->in_progress)) // a cinematic changes every camera's angle
+        (cinematic_globals && cinematic_globals->cinematic_in_progress)) // a cinematic changes every camera's angle
     {
         g_reflection_capture.scenario_index = global_scenario_index;
         g_reflection_capture.steady = 0;
@@ -1933,7 +1933,7 @@ void c_player_view::render_first_person()
         render_player_view_object_push();
 
         m_first_person_view.default_rasterizer_camera = &rasterizer_camera;
-        m_first_person_view.render_camera_state = render_camera_state;
+        m_first_person_view.m_render_camera = m_render_camera;
         m_first_person_view.rasterizer_camera = rasterizer_camera;
 
         long user = view_index;
@@ -2032,12 +2032,12 @@ extern "C" void player_view_resolve_depth_of_field_source(long user_index, const
     // 288x160 and 1 / 320x192 at 1152x640 (rasterizer_render_targets_screen_size)
     const c_render_surface *scene_texture = g_rasterizer_surface_groups[55].get_specialized_surface((c_rasterizer::e_surface)55);
     const c_render_surface *depth_resolve = g_rasterizer_surface_groups[53].get_specialized_surface((c_rasterizer::e_surface)53);
-    const real texel_width = 1.0f / (real)depth_resolve->description.width;
-    const real texel_height = 1.0f / (real)depth_resolve->description.height;
+    const real texel_width = 1.0f / (real)depth_resolve->description.m_texture_width;
+    const real texel_height = 1.0f / (real)depth_resolve->description.m_texture_height;
     real x_offset = 0.0f;
     real y_offset = 0.0f;
-    real x_extent = (real)scene_texture->description.width;
-    real y_extent = (real)scene_texture->description.height;
+    real x_extent = (real)scene_texture->description.m_texture_width;
+    real y_extent = (real)scene_texture->description.m_texture_height;
     long depth_surface = 5;
 #else
     real aspect_ratio = (real)width / (real)height;
@@ -2083,7 +2083,7 @@ extern "C" void player_view_resolve_depth_of_field_source(long user_index, const
         resolve_bounds.x0 /= 2;
         x_offset = 0.0f;
 #if !defined(_XBOX) || defined(__clang__)
-        x_extent = (real)scene_texture->description.width * 0.5f;
+        x_extent = (real)scene_texture->description.m_texture_width * 0.5f;
 #else
         x_extent = 144.0f;
 #endif
@@ -2094,7 +2094,7 @@ extern "C" void player_view_resolve_depth_of_field_source(long user_index, const
         depth_surface = 6;
         x_offset = 0.0f;
 #if !defined(_XBOX) || defined(__clang__)
-        x_extent = (real)scene_texture->description.width * 0.5f;
+        x_extent = (real)scene_texture->description.m_texture_width * 0.5f;
 #else
         x_extent = 144.0f;
 #endif
@@ -2516,7 +2516,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
 
     render_camera *rasterizer_camera = &view->rasterizer_camera;
     view->m_first_person_view.default_rasterizer_camera = rasterizer_camera;
-    view->m_first_person_view.render_camera_state = view->render_camera_state;
+    view->m_first_person_view.m_render_camera = view->m_render_camera;
     view->m_first_person_view.rasterizer_camera = *rasterizer_camera;
 
     c_view::begin(&view->m_first_person_view);

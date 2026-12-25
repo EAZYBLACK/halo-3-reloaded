@@ -151,11 +151,11 @@ bool c_gui_content_item_datasource::get_text_value(long element_handle, long val
         if (value_name == _start_menu_string_filename)
         {
             char file_name[0x100];
-            value->set_char(file_reference_get_name(&m_items[element_handle].file_reference, 13, file_name, 0x100));
+            value->set_char(file_reference_get_name(&m_content_items[element_handle].file, 13, file_name, 0x100));
             result = true;
         }
         if (!result)
-            result = m_items[element_handle].metadata.get_metadata_text(value_name, value);
+            result = m_content_items[element_handle].metadata.get_metadata_text(value_name, value);
     }
     return result;
 }
@@ -168,12 +168,12 @@ bool c_gui_content_item_datasource::get_integer_value(long element_handle, long 
     {
         if (value_name == _start_menu_string_type)
         {
-            *value = s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)m_items[element_handle].metadata.file_type);
+            *value = s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)m_content_items[element_handle].metadata.file_type);
             result = 1;
         }
         else
         {
-            result = saved_game_item_metadata_get_metadata_integer(&m_items[element_handle].metadata, value_name, value);
+            result = saved_game_item_metadata_get_metadata_integer(&m_content_items[element_handle].metadata, value_name, value);
         }
     }
     return result;
@@ -447,11 +447,11 @@ void c_gui_content_item_datasource::update_enumeration()
 {
     if (m_enumeration_complete)
         return;
-    c_content_catalogue *catalogue = &content_catalogues().catalogues[m_controller];
+    c_content_catalogue *catalogue = &content_catalogues().catalogues[m_controller_index];
     if (!content_catalogue_has_storage_device(catalogue) || !catalogue->m_flags.test(1))
         return;
     for (long item_index = content_catalogue_first_content_item_index(catalogue);
-        item_index != -1 && m_content_item_count < NUMBEROF(m_items);
+        item_index != -1 && m_content_item_count < NUMBEROF(m_content_items);
         item_index = content_catalogue_next_content_item_index(catalogue, item_index))
     {
         s_saved_game_item_metadata_packed metadata;
@@ -460,21 +460,21 @@ void c_gui_content_item_datasource::update_enumeration()
             || !saved_game_metadata_is_valid(&metadata))
             continue;
         long file_type = s_saved_game_item_metadata::get_file_type_from_saved_game_type((e_saved_game_file_type)metadata.file_type);
-        if (file_type != m_file_type)
+        if (file_type != m_item_type)
             continue;
         if (!content_catalogue_content_item_get_game_file_reference(catalogue,
-                item_index, &m_items[m_content_item_count].file_reference))
+                item_index, &m_content_items[m_content_item_count].file))
             continue;
-        m_items[m_content_item_count].state = 1;
-        memcpy(&m_items[m_content_item_count].metadata, &metadata, sizeof(metadata));
+        m_content_items[m_content_item_count].state = 1;
+        memcpy(&m_content_items[m_content_item_count].metadata, &metadata, sizeof(metadata));
         m_content_item_count++;
     }
     for (long index = 0; index < m_content_item_count / 2; index++)
     {
-        s_saved_game_item_enumeration_data item = m_items[index];
+        s_saved_game_item_enumeration_data item = m_content_items[index];
         long last_index = m_content_item_count - index - 1;
-        m_items[index] = m_items[last_index];
-        m_items[last_index] = item;
+        m_content_items[index] = m_content_items[last_index];
+        m_content_items[last_index] = item;
     }
     m_enumeration_complete = true;
 }

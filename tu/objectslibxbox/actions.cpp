@@ -264,7 +264,7 @@ typedef char actions_layout_guard_7[(sizeof(void *) != 4 || ((sizeof(s_damage_da
 typedef char actions_layout_guard_8[(offsetof(s_damage_data, area_of_effect_forward) == 0x6c) ? 1 : -1];
 typedef char actions_layout_guard_9[(sizeof(void *) != 4 || ((offsetof(s_damage_data, optional_batchifier) == 0x8c))) ? 1 : -1];
 typedef char actions_layout_guard_10[(sizeof(void *) != 4 || ((sizeof(collision_result) == 0x60))) ? 1 : -1];
-typedef char actions_layout_guard_11[(sizeof(void *) != 4 || ((offsetof(collision_result, global_material) == 0x20))) ? 1 : -1];
+typedef char actions_layout_guard_11[(sizeof(void *) != 4 || ((offsetof(collision_result, global_material_type) == 0x20))) ? 1 : -1];
 typedef char actions_layout_guard_12[(sizeof(void *) != 4 || ((offsetof(collision_result, material_index) == 0x5a))) ? 1 : -1];
 
 
@@ -416,25 +416,25 @@ bool unit_allowed_to_launch_board(long vehicle_index, long unit_index, short sea
         long vehicle_team = actions_unit_team_index(vehicle_index);
         unit_passenger_iterator iterator;
         iterator.unit_index = unit_index;
-        iterator.passenger_index = -1;
-        iterator.seat_index = -1;
-        iterator.next_object_index = unit->object.first_child_object_index;
+        iterator.passenger_unit_index = -1;
+        iterator.passenger_seat_index = -1;
+        iterator.next_child_index = unit->object.first_child_object_index;
         for (unit_datum *passenger = ::unit_passenger_iterator_next(&iterator); passenger;
             passenger = ::unit_passenger_iterator_next(&iterator))
         {
-            if (iterator.seat_index == seat_index)
+            if (iterator.passenger_seat_index == seat_index)
             {
-                if (actions_team_is_friendly(vehicle_team, actions_unit_team_index(iterator.passenger_index)))
+                if (actions_team_is_friendly(vehicle_team, actions_unit_team_index(iterator.passenger_unit_index)))
                 {
                     result = false;
                     break;
                 }
             }
-            else if (iterator.seat_index == -1)
+            else if (iterator.passenger_seat_index == -1)
                 continue;
             else
             {
-                unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.seat_index];
+                unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.passenger_seat_index];
                 if ((unsigned char)((seat->flags >> 11) & 1) == 0 || seat->boarding_seat != seat_index)
                     continue;
                 if (passenger->unit.player_index != -1)
@@ -442,7 +442,7 @@ bool unit_allowed_to_launch_board(long vehicle_index, long unit_index, short sea
                     result = false;
                     break;
                 }
-                if (action_executing(iterator.passenger_index, _action_vehicle_board))
+                if (action_executing(iterator.passenger_unit_index, _action_vehicle_board))
                 {
                     result = false;
                     break;
@@ -778,9 +778,9 @@ void action_surge_finished(long unit_index, e_action action)
         while (tag_index != -1)
         {
             character_definition *definition = (character_definition *)tag_get(0, tag_index);
-            if (definition->guardian_properties.count > 0)
+            if (definition->guardian.count > 0)
             {
-                surge = (character_guardian_properties *)definition->guardian_properties.address;
+                surge = (character_guardian_properties *)definition->guardian.address;
                 break;
             }
             tag_index = definition->parent_reference.index;
@@ -858,7 +858,7 @@ bool action_custom_animation_submit(long unit_index, const action_request *reque
         c_motor_program_state *state = (c_motor_program_state *)((char *)object + object->motor_state.offset);
         c_motor_request motor_request;
         motor_task_interrupt(unit_index, 15, 0);
-        if (state->program != _motor_program_custom_animation) result = state->set_program(unit_index, _motor_program_custom_animation);
+        if (state->m_program_type != _motor_program_custom_animation) result = state->set_program(unit_index, _motor_program_custom_animation);
         else result = true;
         if (result)
         {
@@ -1052,9 +1052,9 @@ void unit_action_morph_finished(long unit_index, e_action action)
 // stores m_seconds_total before m_flags, so the private store order is kept here.
 static __forceinline void actions_reset_interpolation(c_animation_manager *object)
 {
-    object->m_interpolator.m_seconds_elapsed = 0.0f;
-    object->m_interpolator.m_flags = 0;
-    object->m_interpolator.m_seconds_total = 0.0f;
+    object->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+    object->m_animation_node_interpolator.m_flags = 0;
+    object->m_animation_node_interpolator.m_seconds_total = 0.0f;
 }
 static __forceinline void actions_object_reset_interpolation(long object_index)
 {
@@ -1120,9 +1120,9 @@ static __forceinline void actions_board_passenger_iterator_new(long unit_index, 
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
     iterator->unit_index = unit_index;
-    iterator->passenger_index = -1;
-    iterator->seat_index = -1;
-    iterator->next_object_index = unit->object.first_child_object_index;
+    iterator->passenger_unit_index = -1;
+    iterator->passenger_seat_index = -1;
+    iterator->next_child_index = unit->object.first_child_object_index;
 }
 
 static __forceinline void actions_board_setup_request(c_motor_request *request, long action)
@@ -1451,7 +1451,7 @@ bool unit_action_vehicle_board_update(long unit_index, e_action action)
                     unit_datum *passenger;
                     while ((passenger = ::unit_passenger_iterator_next(&iterator)) != 0)
                     {
-                        if (iterator.seat_index == seat->boarding_seat)
+                        if (iterator.passenger_seat_index == seat->boarding_seat)
                         {
                             if (game_team_is_enemy(unit->unit.team, passenger->unit.team))
                                 board_allowed = true;
@@ -2175,13 +2175,13 @@ bool action_phase_submit(long unit_index, const action_request *request)
             unit_passenger_iterator iterator;
             object_datum *unit = (object_datum *)((mover_datum *)object_get_and_verify_type(unit_index, 0x1003));
             iterator.unit_index = unit_index;
-            iterator.passenger_index = -1;
-            iterator.seat_index = -1;
-            iterator.next_object_index = unit->first_child_object_index;
+            iterator.passenger_unit_index = -1;
+            iterator.passenger_seat_index = -1;
+            iterator.next_child_index = unit->first_child_object_index;
             while (::unit_passenger_iterator_next(&iterator) != 0)
             {
-                if (iterator.seat_index != -1 && (bool)((((unit_seat *)definition->seats.address)[iterator.seat_index].flags >> 11) & 1))
-                    action_submit_event(iterator.passenger_index, 20);
+                if (iterator.passenger_seat_index != -1 && (bool)((((unit_seat *)definition->seats.address)[iterator.passenger_seat_index].flags >> 11) & 1))
+                    action_submit_event(iterator.passenger_unit_index, 20);
             }
         }
         long child_index = object->first_child_object_index;
@@ -2251,7 +2251,7 @@ bool unit_action_morph_submit(long unit_index, const action_request *request)
             {
                 actor_datum *actor = datum_get_typed<actor_datum>(actor_data, actor_index);
                 character_definition *definition = (character_definition *)tag_get(0, definition_index);
-                unit_definition *character = (unit_definition *)tag_get(0, definition->unit.index);
+                unit_definition *character = (unit_definition *)tag_get(0, definition->unit_reference.index);
                 actor_change_squad(actor_index, -1);
                 actor_set_team(actor_index, character->default_team);
                 actor->character_index = definition_index;
@@ -2355,7 +2355,7 @@ bool unit_action_infection_spew_submit(long unit_index,const action_request *req
   if(properties && properties->infection_definition_index!=-1) {
    long infection_definition=properties->infection_definition_index;
    if (actions_swarm_num_spawners_of_type(infection_definition) < 2 &&
-       ((character_definition *)tag_get(0, infection_definition))->creature.index != -1)
+       ((character_definition *)tag_get(0, infection_definition))->creature_reference.index != -1)
    {
     swarm_spawner_definition spawner;
     actions_swarm_spawner_definition_new(&spawner);
@@ -2752,8 +2752,8 @@ bool unit_action_ping_submit(long unit_index, const action_request *request)
             {
                 actor_datum *actor = datum_get_typed<actor_datum>(actor_data, unit->unit.actor_index);
                 character_vitality_properties *vitality = character_definition_vitality_properties_get(actor->character_index);
-                if (vitality->ping_time > 0.0f)
-                    hard_ping_time = vitality->ping_time;
+                if (vitality->hard_ping_minimum_interrupt_time > 0.0f)
+                    hard_ping_time = vitality->hard_ping_minimum_interrupt_time;
             }
             result = animation_manager->get_authored_state_time() >= hard_ping_time;
         }
@@ -2853,9 +2853,9 @@ static __forceinline void actions_exit_passenger_iterator_new(long unit_index, u
 {
     unit_datum *unit = (unit_datum *)actions_exit_unit_get(unit_index);
     iterator->unit_index = unit_index;
-    iterator->passenger_index = -1;
-    iterator->seat_index = -1;
-    iterator->next_object_index = unit->object.first_child_object_index;
+    iterator->passenger_unit_index = -1;
+    iterator->passenger_seat_index = -1;
+    iterator->next_child_index = unit->object.first_child_object_index;
 }
 
 // @address 0x38ec30
@@ -2885,9 +2885,9 @@ bool unit_action_vehicle_exit_submit(long unit_index, const action_request *requ
             unit_datum *passenger;
             while ((passenger = unit_passenger_iterator_next(&iterator)) != 0)
             {
-                if (iterator.seat_index != -1)
+                if (iterator.passenger_seat_index != -1)
                 {
-                    unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.seat_index];
+                    unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.passenger_seat_index];
                     if ((bool)((seat->flags >> 11) & 1) && seat->boarding_seat == seat_index)
                         exit_allowed = false;
                 }

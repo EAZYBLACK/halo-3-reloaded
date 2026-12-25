@@ -13,7 +13,7 @@
 #include "simulation/simulation_event_handler_types.h"
 void c_replication_event_manager::delete_outgoing_event(c_replication_outgoing_event *outgoing_event)
 {
-    c_replication_outgoing_event **event_ptr = &m_outgoing_events;
+    c_replication_outgoing_event **event_ptr = &m_outgoing_event_list;
     while (*event_ptr != 0)
     {
         if (*event_ptr == outgoing_event)

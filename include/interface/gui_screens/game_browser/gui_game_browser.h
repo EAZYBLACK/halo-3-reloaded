@@ -44,7 +44,7 @@ public:
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
 
     long m_squad_search_flags;
-    e_browser_type m_browser_type;
+    e_browser_type m_type;
 };
 
 // Functions defined in tu/interfacelibxbox/gui_game_browser.cpp.

@@ -61,7 +61,7 @@ static __forceinline bool creatures_character_physics_flag_test(unsigned long fl
 void creature_control_clear(s_creature_control_data *data) {
  memset(data,0,sizeof(*data));
  data->animation_mode=138;
- data->animation=12;
+ data->animation_state=12;
  data->forward=*global_forward3d;
  data->up=*global_up3d;
 }

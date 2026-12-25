@@ -11,15 +11,15 @@
 void c_network_message_connect_request::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
 {
     const s_network_message_connect_request *message = (const s_network_message_connect_request *)message_storage;
-    stream->write_integer("identifier", message->identifier, 32);
-    stream->write_integer("flags", message->flags, 4);
+    stream->write_integer("identifier", message->channel_identifier, 32);
+    stream->write_integer("flags", message->requested_channel_flags, 4);
 }
 
 bool c_network_message_connect_request::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
 {
     s_network_message_connect_request *message = (s_network_message_connect_request *)message_storage;
-    message->identifier = stream->read_integer("identifier", 32);
-    message->flags = stream->read_integer("flags", 4);
+    message->channel_identifier = stream->read_integer("identifier", 32);
+    message->requested_channel_flags = stream->read_integer("flags", 4);
     bool result = !stream->error_occurred();
     return result;
 }
@@ -27,15 +27,15 @@ bool c_network_message_connect_request::decode(c_bitstream *stream, long message
 void c_network_message_connect_refuse::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
 {
     const s_network_message_connect_refuse *message = (const s_network_message_connect_refuse *)message_storage;
-    stream->write_integer("remote-identifier", message->remote_identifier, 32);
-    stream->write_integer("reason", message->reason, 3);
+    stream->write_integer("remote-identifier", message->remote_channel_identifier, 32);
+    stream->write_integer("reason", message->connect_refuse_reason, 3);
 }
 
 bool c_network_message_connect_refuse::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
 {
     s_network_message_connect_refuse *message = (s_network_message_connect_refuse *)message_storage;
-    message->remote_identifier = stream->read_integer("remote-identifier", 32);
-    message->reason = stream->read_integer("reason", 3);
+    message->remote_channel_identifier = stream->read_integer("remote-identifier", 32);
+    message->connect_refuse_reason = stream->read_integer("reason", 3);
     bool result = !stream->error_occurred();
     return result;
 }
@@ -43,31 +43,31 @@ bool c_network_message_connect_refuse::decode(c_bitstream *stream, long message_
 void c_network_message_connect_establish::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
 {
     const s_network_message_connect_establish *message = (const s_network_message_connect_establish *)message_storage;
-    stream->write_integer("remote-identifier", message->remote_identifier, 32);
-    stream->write_integer("identifier", message->identifier, 32);
+    stream->write_integer("remote-identifier", message->remote_channel_identifier, 32);
+    stream->write_integer("identifier", message->channel_identifier, 32);
 }
 
 bool c_network_message_connect_establish::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
 {
     s_network_message_connect_establish *message = (s_network_message_connect_establish *)message_storage;
-    message->remote_identifier = stream->read_integer("remote-identifier", 32);
-    message->identifier = stream->read_integer("identifier", 32);
+    message->remote_channel_identifier = stream->read_integer("remote-identifier", 32);
+    message->channel_identifier = stream->read_integer("identifier", 32);
     return !stream->error_occurred();
 }
 
 void c_network_message_connect_closed::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
 {
     const s_network_message_connect_closed *message = (const s_network_message_connect_closed *)message_storage;
-    stream->write_integer("remote-identifier", message->remote_identifier, 32);
-    stream->write_integer("identifier", message->identifier, 32);
+    stream->write_integer("remote-identifier", message->remote_channel_identifier, 32);
+    stream->write_integer("identifier", message->channel_identifier, 32);
     stream->write_integer("closure-reason", message->closure_reason, 5);
 }
 
 bool c_network_message_connect_closed::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
 {
     s_network_message_connect_closed *message = (s_network_message_connect_closed *)message_storage;
-    message->remote_identifier = stream->read_integer("remote-identifier", 32);
-    message->identifier = stream->read_integer("identifier", 32);
+    message->remote_channel_identifier = stream->read_integer("remote-identifier", 32);
+    message->channel_identifier = stream->read_integer("identifier", 32);
     message->closure_reason = stream->read_integer("closure-reason", 5);
     return !stream->error_occurred() && message->closure_reason >= 0 && message->closure_reason < 20;
 }

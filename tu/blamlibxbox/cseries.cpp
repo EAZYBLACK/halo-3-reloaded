@@ -130,12 +130,12 @@ void *operator new(size_t size)
 void cseries_dispose(void)
 {
     for (long thread_index = 2; thread_index < 9; ++thread_index) {
-        if (g_thread_globals.handles[thread_index] != (void *)-1) {
+        if (g_thread_globals.thread_handle[thread_index] != (void *)-1) {
             g_thread_should_exit[thread_index].set(1);
-            wait_for_single_object_internal(g_thread_globals.handles[thread_index], 1000);
-            CloseHandle(g_thread_globals.handles[thread_index]);
-            g_thread_globals.handles[thread_index] = (void *)-1;
-            g_thread_globals.thread_ids[thread_index] = (unsigned long)-1;
+            wait_for_single_object_internal(g_thread_globals.thread_handle[thread_index], 1000);
+            CloseHandle(g_thread_globals.thread_handle[thread_index]);
+            g_thread_globals.thread_handle[thread_index] = (void *)-1;
+            g_thread_globals.thread_id[thread_index] = (unsigned long)-1;
         }
     }
     g_thread_system_initialized.set(0);
@@ -248,7 +248,7 @@ char *csstrtok(char *data, const char *delimiters, bool skip_delimiters, csstrto
 {
     char *current;
     if (data == 0)
-        current = state->next;
+        current = state->next_string;
     else
         current = data;
 
@@ -266,7 +266,7 @@ char *csstrtok(char *data, const char *delimiters, bool skip_delimiters, csstrto
             current++;
         }
     }
-    state->next = current;
+    state->next_string = current;
     return token;
 }
 

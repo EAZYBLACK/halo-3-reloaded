@@ -68,8 +68,8 @@ public:
     void update();
     s_transport_qos_result live_service_qos;
     s_live_service_qos_flags flags;
-    long qos_index;
-    unsigned long last_attempt;
+    long m_live_service_qos_index;
+    unsigned long m_last_attempt_time;
 };
 
 struct s_qos_reply_manager_globals

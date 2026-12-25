@@ -12,14 +12,14 @@ struct s_bitmap_widget_block;
 
 struct s_runtime_bitmap_widget_definition : s_runtime_core_widget_definition
 {
-    long bitmap_definition_index;
+    long bitmap_reference_index;
     long explicit_shader_reference_index;
     long render_blend_mode;
     short initial_sprite_sequence;
     short initial_sprite_frame;
     long value_override_list;
     long value_identifier;
-    __forceinline s_runtime_bitmap_widget_definition() : bitmap_definition_index(-1), explicit_shader_reference_index(-1), render_blend_mode(0),
+    __forceinline s_runtime_bitmap_widget_definition() : bitmap_reference_index(-1), explicit_shader_reference_index(-1), render_blend_mode(0),
         initial_sprite_sequence(0), initial_sprite_frame(0), value_override_list(0), value_identifier(0) {}
 };
 
@@ -56,9 +56,9 @@ public:
         e_controller_index local_controller_index, bool a, bool b, bool c);
     static void add_definition_fields(const struct s_bitmap_widget_definition *source_definition,
         struct s_runtime_bitmap_widget_definition *dest_definition, real_rectangle2d *positioning_bounds, bool replace);
-    long m_override_bitmap_index;
+    long m_override_sprite_bitmap_index;
     long m_override_sprite_frame;
-    long m_sequence_override;
+    long m_override_sprite_sequence;
     s_runtime_bitmap_widget_definition m_definition;
     __forceinline long get_value_override_list() { return m_definition.value_override_list; }
     __forceinline long get_value_identifier() { return m_definition.value_identifier; }

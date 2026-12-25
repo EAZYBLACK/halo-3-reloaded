@@ -18,7 +18,7 @@ struct group { short identifier; short member_count; long first_member; real_poi
 
 struct s_recycling_entry { unsigned long score; long index; real_rectangle3d bounding_box; };
 
-struct s_recycling_workspace { bool membership_updated; long count; s_recycling_entry groups[128]; };
+struct s_recycling_workspace { bool membership_updated; long group_count; s_recycling_entry group_list[128]; };
 
 struct s_recycling_filter_functions {
     const char *name;

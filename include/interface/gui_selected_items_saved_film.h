@@ -107,7 +107,7 @@ class c_gui_saved_film_category_datasource : public c_gui_ordered_data
 public:
     __forceinline c_gui_saved_film_category_datasource(long screen_index) : c_gui_ordered_data()
     {
-        m_screen_index = screen_index;
+        m_owner_screen_index = screen_index;
         m_saved_film_count = 0;
     }
     virtual bool get_text_value(long index, long value_name, c_static_wchar_string<1024> *value);
@@ -122,6 +122,6 @@ private:
 public:
     c_static_array<s_film_category, 7> m_saved_films;
     long m_saved_film_count;
-    long m_screen_index;
+    long m_owner_screen_index;
 };
 #endif // INTERFACE_GUI_SELECTED_ITEMS_SAVED_FILM_H

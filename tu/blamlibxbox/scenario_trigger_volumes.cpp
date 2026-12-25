@@ -56,8 +56,8 @@ template<typename datum_type> struct trigger_volume_data_iterator {
 bool trigger_volume_get_matrix(const scenario_trigger_volume *trigger_volume, real_matrix4x3 *matrix)
 {
   bool result = false;
-  if (trigger_volume->object_slot != 0xffff) {
-    short slot = trigger_volume->object_slot;
+  if (trigger_volume->object_name_index != 0xffff) {
+    short slot = trigger_volume->object_name_index;
     if (slot >= 0 && slot < 2048) {
       long object_index = scenario_object_name_get_object_index(slot);
       if (object_index != -1) {
@@ -188,7 +188,7 @@ long scenario_trigger_volume_return_objects_by_type(long volume_index, long type
             s_location location;
             scenario_location_from_point(&location, &center);
             if (scenario_trigger_volumes_location_valid(&location)) {
-                float radius = volume->radius;
+                float radius = volume->runtime_radius;
                 long objects[128];
                 long count = objects_in_sphere(0, type_mask, &location, &center, radius, objects, 128);
                 for (long i = 0; i < count; ++i) {

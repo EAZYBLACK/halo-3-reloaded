@@ -71,7 +71,7 @@ struct s_player_add_queue_entry
     long peer_user_index;
     long player_update_number;
     e_controller_index controller_index;
-    s_player_configuration_from_client player_data;
+    s_player_configuration_from_client player_data_from_client;
     unsigned long player_voice_settings;
 };
 

@@ -516,7 +516,7 @@ void saved_film_manager_initialize_for_new_map(void)
 // @address 0x1f78e8 saved_game_files_dispose_from_old_map
 extern "C" void saved_game_files_dispose_from_old_map(void)
 {
-    if (tls_game_globals()->options.game_mode != 3 && main_game_globals.reset_in_progress == 0)
+    if (tls_game_globals()->options.game_mode != 3 && main_game_globals.map_reset_in_progress == 0)
     {
         saved_film_manager_close();
         saved_film_history_initialize_internal();
@@ -1895,7 +1895,7 @@ c_file_reference::c_file_reference(const char *path, unsigned long flags)
     __assume(flags == 2);
     file_reference_create_from_path(this, path, false);
     unsigned long error;
-    m_open = find_or_create(flags) && file_open(this, flags, &error);
+    m_is_open = find_or_create(flags) && file_open(this, flags, &error);
 }
 
 
@@ -2075,11 +2075,11 @@ extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *f
 #else
                         if (file_read(file, size, false, (void *)buffer)
                             && network_blf_buffer_reader_find_chunk((const char *)buffer, size, 'mpvr', 3, _blf_file_authentication_none, 0)) {
-                            (&((s_blffile_game_variant *)buffer)->game_variant.game_variant)->recreate_variant_vtable_for_game_engine_index(
+                            (&((s_blffile_game_variant *)buffer)->variant.game_variant)->recreate_variant_vtable_for_game_engine_index(
                                 (e_game_engine_type)metadata->game_engine_index);
                             saved_game_files_apply_variant_metadata(
                                 (c_game_engine_base_variant *)
-                                    ((s_blffile_game_variant *)buffer)->game_variant.game_variant.m_variant_storage, metadata);
+                                    ((s_blffile_game_variant *)buffer)->variant.game_variant.m_variant_storage, metadata);
                             if (file_set_position(file, 0, false) && file_write(file, 0x3bc, (void *)buffer))
                                 result = 1;
                         }
@@ -2102,7 +2102,7 @@ extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *f
                 if ((unsigned long)size >= 0xe1f0) size = 0xe1f0;
                 if (file_read(file, size, false, (void *)buffer)
                     && network_blf_buffer_reader_find_chunk((const char *)buffer, size, 'mapv', 12, _blf_file_authentication_none, 0)) {
-                    map_variant_set_metadata(&((s_blffile_map_variant *)buffer)->map_variant.map_variant, metadata);
+                    map_variant_set_metadata(&((s_blffile_map_variant *)buffer)->variant.map_variant, metadata);
                     if (file_set_position(file, 0, false) && file_write(file, 0xe1f0, (void *)buffer))
                         result = 1;
                 }
@@ -2944,8 +2944,8 @@ extern "C" bool saved_game_files_try_write_checkpoint(const game_state_header *h
 }
 #if !defined(_XBOX) || defined(__clang__)
 static_assert(offsetof(s_blffile_map_variant, end_of_file) == 0xe1d8, "Forge BLF footer");
-static_assert(offsetof(c_map_variant, m_bounds) == 0x104, "Forge world bounds");
-static_assert(offsetof(s_variant_object_datum, properties) == 0x3c, "Forge object properties");
+static_assert(offsetof(c_map_variant, m_variant_scenario_bounds) == 0x104, "Forge world bounds");
+static_assert(offsetof(s_variant_object_datum, multiplayer_game_object_properties) == 0x3c, "Forge object properties");
 static_assert(offsetof(c_map_variant, m_object_type_start_index) == 0xd330, "Forge object type indices");
 static_assert(offsetof(c_map_variant, quotas) == 0xd34c, "Forge quotas");
 static_assert(offsetof(c_map_variant, m_gamestate_indices) == 0xdf4c, "Forge simulation indices");
@@ -3155,10 +3155,10 @@ extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_sav
                 s_blf_header file_header;
                 if ((unsigned long)(task->file_size - task->source->position) >= 12 &&
                     file_read(task->source, sizeof(file_header), true, &file_header)) {
-                    if (file_header.chunk_type == '_eof' && file_header.major_version == 1) {
+                    if (file_header.chunk_type == '_eof' && file_header.version_major == 1) {
                         success = true;
                         task->state = 4;
-                    } else if (file_header.chunk_type == 'chdr' && file_header.major_version == 9) {
+                    } else if (file_header.chunk_type == 'chdr' && file_header.version_major == 9) {
                         s_blf_chunk_content_header content_header;
                         memset(&content_header, 0, sizeof(content_header));
                         memcpy(&content_header, &file_header, sizeof(file_header));
@@ -3856,13 +3856,13 @@ extern "C" void saved_game_files_write_map_autosave(bool)
         s_game_engine_globals *engine_globals = game_engine_globals;
         if (!engine_globals->sandbox.legal_accepted)
             return;
-        engine_globals->runtime_map_variant.save_to(&file_data.map_variant.map_variant);
-        if (wcslen(file_data.map_variant.map_variant.m_metadata.display_name) == 0)
-            game_engine_set_map_info_name(&file_data.map_variant.map_variant, options->map_variant.m_metadata.display_name);
+        engine_globals->runtime_map_variant.save_to(&file_data.variant.map_variant);
+        if (wcslen(file_data.variant.map_variant.m_metadata.display_name) == 0)
+            game_engine_set_map_info_name(&file_data.variant.map_variant, options->map_variant.m_metadata.display_name);
     }
     else
     {
-        options->map_variant.save_to(&file_data.map_variant.map_variant);
+        options->map_variant.save_to(&file_data.variant.map_variant);
     }
 
     long count = 0;
@@ -3877,13 +3877,13 @@ extern "C" void saved_game_files_write_map_autosave(bool)
             (const FILETIME *)&items[index].modification_date) < 0)
             newest_index = index;
     }
-    if (newest_index != -1 && items[newest_index].metadata.unique_id == map_variant_get_unique_id(&file_data.map_variant.map_variant))
+    if (newest_index != -1 && items[newest_index].metadata.unique_id == map_variant_get_unique_id(&file_data.variant.map_variant))
         return;
 
     c_static_string<256> path;
-    memcpy(&file_data.get_metadata(), &file_data.map_variant.map_variant.m_metadata, sizeof(s_saved_game_item_metadata_packed));
-    file_data.get_metadata().unique_id = map_variant_get_unique_id(&file_data.map_variant.map_variant);
-    file_data.get_metadata().unique_id = map_variant_get_unique_id(&file_data.map_variant.map_variant);
+    memcpy(&file_data.get_metadata(), &file_data.variant.map_variant.m_metadata, sizeof(s_saved_game_item_metadata_packed));
+    file_data.get_metadata().unique_id = map_variant_get_unique_id(&file_data.variant.map_variant);
+    file_data.get_metadata().unique_id = map_variant_get_unique_id(&file_data.variant.map_variant);
     file_data.end_of_file.total_file_size = 0xE1D8;
     autosave_queue_generate_new_filename(_saved_game_file_type_map, &path);
 
@@ -3891,7 +3891,7 @@ extern "C" void saved_game_files_write_map_autosave(bool)
     s_saved_game_files_buffered_file_writer file_writer(&file);
     aligned_buffered_file_writer_write(&file_writer.writer, &file_data, sizeof(file_data));
     file_writer.flush();
-    if (file.m_open)
+    if (file.m_is_open)
         file_close(&file);
 }
 

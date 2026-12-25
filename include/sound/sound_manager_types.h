@@ -12,7 +12,7 @@ struct s_sound_listener
 {
     long header_signature; // 'lshd', set by sound_initialize
     s_location location;
-    short water_material_type;
+    short raw_underwater_material_type_index;
     bool valid;
     bool underwater;
     real_matrix4x3 matrix;
@@ -40,7 +40,7 @@ struct s_sound_manager_reverb
     float interpolation_speed;
     float reverb_gain;
     long sound_environment_index;
-    s_sound_azimuth_image image;
+    s_sound_azimuth_image azimuth_image;
 };
 
 struct s_sound_manager_reverbs

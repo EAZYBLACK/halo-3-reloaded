@@ -85,7 +85,7 @@ void c_life_cycle_state_handler_leaving::enter(c_life_cycle_state_handler *from_
             game_mode = *squad_session->get_session_parameters()->m_parameters.ui_game_mode.get();
         else
             game_mode = 2;
-        handler->m_game_mode = game_mode;
+        handler->m_failure_game_mode = game_mode;
     }
     network_group_session_set_disable_host_election(0);
     if (g_network_join_data.join_queue_mode != _network_join_closed_to_all_joins) network_join_flush_join_queue();
@@ -98,7 +98,7 @@ void c_life_cycle_state_handler_joining::enter(c_life_cycle_state_handler *from_
     c_network_session *squad_session = handler->get_manager()->m_active_squad_session;
     ((c_life_cycle_state_handler *)handler)->c_life_cycle_state_handler::enter(from_handler, 0, 0);
     handler->m_flags = 0;
-    handler->m_game_mode = 2;
+    handler->m_failure_game_mode = 2;
     handler->m_previous_state = from_handler->get_state();
     if (g_network_join_data.join_queue_mode != _network_join_closed_to_all_joins) {
         network_join_flush_join_queue();
@@ -107,9 +107,9 @@ void c_life_cycle_state_handler_joining::enter(c_life_cycle_state_handler *from_
     if (!squad_session->disconnected() && !squad_session->leaving_session())
         squad_session->leave_session();
     if (!squad_session->disconnected() && squad_session->get_session_parameters()->m_parameters.ui_game_mode.get_allowed())
-        handler->m_game_mode = *squad_session->get_session_parameters()->m_parameters.ui_game_mode.get();
+        handler->m_failure_game_mode = *squad_session->get_session_parameters()->m_parameters.ui_game_mode.get();
     else
-        handler->m_game_mode = 2;
+        handler->m_failure_game_mode = 2;
     g_user_interface_networking_globals.last_game_was_started_from_main_menu_mode = 0;
 }
 // @address 0x3fc218 ?update_for_state_transition@c_life_cycle_state_handler_leaving@@UAA?AW4e_life_cycle_state_transition_type@@XZ
@@ -145,7 +145,7 @@ void c_life_cycle_state_handler_joining::update()
             if (manager->m_target_squad_session->disconnected())
             {
                 network_life_cycle_create_local_squad(active_squad_session->session_class());
-                user_interface_networking_enter_pregame_location(m_game_mode);
+                user_interface_networking_enter_pregame_location(m_failure_game_mode);
             }
             else
             {

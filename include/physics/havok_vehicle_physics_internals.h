@@ -17,9 +17,9 @@ struct s_havok_sphere_test
     s_havok_sphere_test() {}
     union { unsigned char hit; bool hit_found; };
     float distance;
-    c_global_material_type material;
+    c_global_material_type global_material_type;
     real_point3d collision_point;
-    real_vector3d normal;
+    real_vector3d collision_normal;
     long surface_flags;
     long object_index;
     long rigid_body_index;
@@ -28,7 +28,7 @@ struct s_havok_sphere_test
 };
 
 typedef char havok_sphere_test_size[(sizeof(s_havok_sphere_test) == 0x40) ? 1 : -1];
-typedef char havok_sphere_test_normal_offset[(offsetof(s_havok_sphere_test, normal) == 0x18) ? 1 : -1];
+typedef char havok_sphere_test_collision_normal_offset[(offsetof(s_havok_sphere_test, collision_normal) == 0x18) ? 1 : -1];
 
 void havok_vehicle_physics_remove_impacts_for_friction_point_index(
     const s_havok_vehicle_physics_instance *havok_vehicle_physics_instance, long friction_point_index, bool disconnected_from_physics);

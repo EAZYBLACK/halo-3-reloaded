@@ -26,7 +26,7 @@ static __forceinline long chud_animation_duration(s_chud_widget_animation_data *
 // @address 0x1461d8 ?compute_state_duration_msec@s_chud_widget_base@@QAAJJ_N@Z
 long s_chud_widget_base::compute_state_duration_msec(long state, bool unused)
 {
-    s_chud_widget_animation_data *anim = animations.count ? (s_chud_widget_animation_data *)animations.address : 0;
+    s_chud_widget_animation_data *anim = animation_data.count ? (s_chud_widget_animation_data *)animation_data.address : 0;
     long result = 0;
     switch (state) {
     case 0: result = -1; break;

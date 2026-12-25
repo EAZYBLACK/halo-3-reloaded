@@ -688,7 +688,7 @@ void c_impact::update_looping_sound(s_sound_location *location, float *volume)
         }
     }
     sound_location_set_forward(location, &m_effect_direction);
-    location->velocity = *global_zero_vector3d;
+    location->translational_velocity = *global_zero_vector3d;
     ((impacts_spatial_location *)location)->location = object->location;
     *volume = (strength > 0.0f) ? ((strength < 1.0f) ? strength : 1.0f) : 0.0f;
 }
@@ -717,7 +717,7 @@ void c_impact::calculate_rigid_body_indexes(long impact_datum_index, long *__res
         for (long constraint_index = 0; constraint_index < havok_component->get_constraint_count(); constraint_index++)
         {
             s_physics_model_constraint_reference reference = havok_component->get_physics_model_constraint_reference(constraint_index);
-            if (reference.type == m_constraint_reference.type && reference.index == m_constraint_reference.index)
+            if (reference.constraint_type == m_constraint_reference.constraint_type && reference.constraint_type_index == m_constraint_reference.constraint_type_index)
                 matched_constraint_index = constraint_index;
         }
         havok_component->get_constraint_rigid_bodies(matched_constraint_index, rigid_body_index_a, rigid_body_index_b);
@@ -864,9 +864,9 @@ void impacts_create_orphaned_impact(long object_index, c_havok_contact_point *co
     if (impact_datum_index == -1 &&
         (havok_component_b == 0 || havok_component_b->find_impact_which_includes_contact(&contact_description, false) == -1) &&
         !phantom_only &&
-        c_impact::passes_the_character_test(object_index, object_index_b, &contact_description.position, &contact_description.normal)) {
+        c_impact::passes_the_character_test(object_index, object_index_b, &contact_description.world_space_position, &contact_description.normal)) {
         c_havok_component *havok_component = havok_component_get(object->havok_component);
-        float score = c_impact::calculate_score(&contact_description.position, c_impact::_state_contact) * 1.1f;
+        float score = c_impact::calculate_score(&contact_description.world_space_position, c_impact::_state_contact) * 1.1f;
         if (havok_component->make_space_for_new_impact(score, contact_point->get_rigid_body_index_a())) {
             impact_datum_index = impact_new(&contact_description, c_impact::_state_contact);
             havok_component->add_impact(impact_datum_index);
@@ -895,7 +895,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
     s_physics_model_definition *physics_model = (s_physics_model_definition *)tag_get('phmo', model_definition->physics_model_index);
     for (long constraint_index = 0; constraint_index < havok_component->get_constraint_count(); constraint_index++) {
         s_physics_model_constraint_reference reference = havok_component->get_physics_model_constraint_reference(constraint_index);
-        if (reference.type == 6 || havok_component->get_constraint_impact_datum_index(constraint_index) != -1)
+        if (reference.constraint_type == 6 || havok_component->get_constraint_impact_datum_index(constraint_index) != -1)
             continue;
         s_physics_model_constraint_definition *bodies = (s_physics_model_constraint_definition
             *)physics_model_constraint_reference_get_constraint_bodies(physics_model, &reference);
@@ -904,10 +904,10 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
         s_physics_model_node_constraint_edge *edge = &((s_physics_model_node_constraint_edge
             *)physics_model->node_constraint_edges.address)[bodies->node_edge_index];
         bool create = true;
-        for (long edge_constraint_index = 0; edge_constraint_index < edge->constraints.count; edge_constraint_index++) {
+        for (long edge_constraint_index = 0; edge_constraint_index < edge->constraint_references.count; edge_constraint_index++) {
             s_physics_model_node_constraint_edge_constraint *edge_constraint = &((s_physics_model_node_constraint_edge_constraint
-                *)edge->constraints.address)[edge_constraint_index];
-            if (edge_constraint->constraint_type == reference.type && edge_constraint->constraint_type_index == reference.index) {
+                *)edge->constraint_references.address)[edge_constraint_index];
+            if (edge_constraint->constraint_type == reference.constraint_type && edge_constraint->constraint_type_index == reference.constraint_type_index) {
                 if (edge_constraint->flags & (1 << 1))
                     create = false;
                 break;
@@ -926,7 +926,7 @@ extern "C" void impacts_create_constraint_impacts_for_havok_component(long objec
                 &transform.position, &transform.rotation.forward, -1, &reference);
             long impact_datum_index = havok_component->find_impact_which_includes_contact(&contact_description, false);
             if (impact_datum_index == -1) {
-                float score = c_impact::calculate_score(&contact_description.position, c_impact::_state_contact) * k_constraint_impact_score_scale;
+                float score = c_impact::calculate_score(&contact_description.world_space_position, c_impact::_state_contact) * k_constraint_impact_score_scale;
                 if (component->make_space_for_new_impact(score, -1)) {
                     impact_datum_index = impact_new(&contact_description, c_impact::_state_contact);
                     component->add_impact(impact_datum_index);
@@ -1062,22 +1062,22 @@ bool c_impact::includes_point(const s_contact_description *contact_description, 
     unsigned char distance_storage[16];
     contact_type = contact_description->type;
     if ((int)contact_type == (int)type) {
-        second = contact_description->object_b;
-        first = contact_description->object_a;
+        second = contact_description->object_index_b;
+        first = contact_description->object_index_a;
         matches = impact_included_in_impact_type(m_object_index_a, m_object_index_b, first, second,
             m_global_material_index_a.m_index, m_global_material_index_b.m_index,
-            contact_description->material_a.m_index, contact_description->material_b.m_index,
+            contact_description->global_material_a.m_index, contact_description->global_material_b.m_index,
             (int)this->m_vehicle_friction_point_index, contact_description->vehicle_friction_point_index,
             m_vehicle_friction_point_sound_only, contact_description->vehicle_friction_point_sound_only,
-            (int)m_constraint_reference.type, (int)contact_description->constraint_type);
+            (int)m_constraint_reference.constraint_type, (int)contact_description->constraint_type);
         if ((((matches & 0xff) != 0) &&
             ((!test_space ||
               (passes = included_in_impact_space(&m_world_space_position, &m_normal,
-                &contact_description->position, &contact_description->normal,
+                &contact_description->world_space_position, &contact_description->normal,
                 (float *)distance_storage), passes)))) &&
             ((contact_type == 3U ||
               (passes = passes_the_character_test(first, second,
-                &contact_description->position, &contact_description->normal), passes)))) {
+                &contact_description->world_space_position, &contact_description->normal), passes)))) {
             return true;
         }
     }
@@ -1100,8 +1100,8 @@ static __forceinline void impacts_set_dynamic_pair_flag(c_impact *impact, bool e
 }
 static __forceinline void impacts_set_materials(c_impact *impact, const c_impact::s_contact_description *description)
 {
-    impact->m_global_material_index_a = description->material_a;
-    impact->m_global_material_index_b = description->material_b;
+    impact->m_global_material_index_a = description->global_material_a;
+    impact->m_global_material_index_b = description->global_material_b;
 }
 static __forceinline void impacts_set_contact_normal(c_impact *impact, const real_vector3d &normal)
 {
@@ -1116,22 +1116,22 @@ __forceinline long c_impact::create(const s_contact_description *__restrict desc
 {
     long index = datum_new((s_data_array *)TLS_IMPACT_DATA);
     c_impact *impact = (c_impact *)(TLS_IMPACT_DATA->data + (unsigned short)index * sizeof(c_impact));
-    const _object_definition *definition_a = impacts_get_sweetener_definition(description->object_a);
-    if (description->object_b != -1) {
+    const _object_definition *definition_a = impacts_get_sweetener_definition(description->object_index_a);
+    if (description->object_index_b != -1) {
         unsigned char size_a = definition_a->sweetener_size;
-        unsigned char size_b = impacts_get_sweetener_definition(description->object_b)->sweetener_size;
+        unsigned char size_b = impacts_get_sweetener_definition(description->object_index_b)->sweetener_size;
         impact->m_sweetener_size = size_a <= size_b ? size_a : size_b;
     } else {
         impact->m_sweetener_size = definition_a->sweetener_size;
     }
     impact->m_flags = 0;
     impact->type = (e_type)description->type;
-    impact->m_score = calculate_score(&description->position, state);
+    impact->m_score = calculate_score(&description->world_space_position, state);
     impact->m_state = (signed char)state;
     impact->m_reference_count = 0;
     impact->m_ticks_unreferenced = false;
-    impact->m_object_index_a = description->object_a;
-    impact->m_object_index_b = description->object_b;
+    impact->m_object_index_a = description->object_index_a;
+    impact->m_object_index_b = description->object_index_b;
     impact->m_vehicle_friction_point_index = (signed char)description->vehicle_friction_point_index;
     impact->m_vehicle_friction_point_sound_only = description->vehicle_friction_point_sound_only;
     impact->m_vehicle_friction_point_breaking = false;
@@ -1155,7 +1155,7 @@ __forceinline long c_impact::create(const s_contact_description *__restrict desc
     impact->m_ticks_desiring_looping_effect_state = 127;
     impact->m_normal = description->normal;
     normalize3d_with_default(&impact->m_normal, global_up3d);
-    impact->m_world_space_position = description->position;
+    impact->m_world_space_position = description->world_space_position;
     impact->m_grinding_scale = 0.0f;
     impact->m_rolling_scale = 0.0f;
     impact->m_score_sorted_order = -1;
@@ -1166,15 +1166,15 @@ __forceinline long c_impact::create(const s_contact_description *__restrict desc
     impact->m_last_collision_effect_scale = 0.0f;
     impact->m_last_collision_effect_game_time = -1;
     bool second_is_faster = false;
-    if (description->object_b != -1) {
-        object_datum *object_a = ((object_datum *)impacts_creation_object_get(description->object_a, -1));
-        object_datum *object_b = ((object_datum *)impacts_creation_object_get(description->object_b, -1));
+    if (description->object_index_b != -1) {
+        object_datum *object_a = ((object_datum *)impacts_creation_object_get(description->object_index_a, -1));
+        object_datum *object_b = ((object_datum *)impacts_creation_object_get(description->object_index_b, -1));
         second_is_faster = impacts_second_is_faster(object_a->translational_velocity, object_b->translational_velocity);
     }
     impacts_set_dynamic_pair_flag(impact, second_is_faster);
     if (description->vehicle_friction_point_index == -1) {
         ++impact->m_reference_count;
-        impact->update_rigid_body_space_positions(&impact->m_world_space_position, description->node_index_a, description->rigid_body_index_b);
+        impact->update_rigid_body_space_positions(&impact->m_world_space_position, description->rigid_body_index_a, description->rigid_body_index_b);
         impact->remove_reference(index, true);
     }
     return index;
@@ -1295,7 +1295,7 @@ __forceinline long c_game_sound_impulse_parameters::submit_unattached_sound(cons
     parameters.playback_designator = game_sound_find_platform_playback_by_label(playback_label);
     parameters.attachment_data = 0;
     parameters.tracker = 0;
-    parameters.deterministic_permutation = deterministic;
+    parameters.deterministic_permutation = m_deterministic_permutation;
     return game_sound_impulse_new_internal(definition_index, &parameters);
 }
 static inline void impacts_initialize_unattached_effect(s_effect_creation_data *creation_data, c_tag_index definition, long vector_count,
@@ -1365,7 +1365,7 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
                 const __int64 &cache_user_index = g_registered_thread_index;
                 const collision_bsp *bsp =
                     g_collision_bsp_cache.thread_users[cache_user_index].collision_bsps[contact->m_structure_bsp_index];
-                long designator = ((const collision_surface *)bsp->surfaces.address)[surface_index].plane;
+                long designator = ((const collision_surface *)bsp->surfaces.address)[surface_index].plane_designator;
                 real_plane3d surface_plane;
                 impacts_plane_from_designator(bsp, designator, &surface_plane);
                 contact_plane = surface_plane;
@@ -1376,14 +1376,14 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
     }
     calculate_water_surface_vector(&point, &water_normal);
     s_effect_vector vectors[3];
-    vectors[0].marker_name = _string_id_impact;
-    vectors[0].point = point;
+    vectors[0].name = _string_id_impact;
+    vectors[0].position = point;
     vectors[0].forward = m_normal;
-    vectors[1].marker_name = _string_id_water_surface;
-    vectors[1].point = point;
+    vectors[1].name = _string_id_water_surface;
+    vectors[1].position = point;
     vectors[1].forward = water_normal;
-    vectors[2].marker_name = _string_id_up;
-    vectors[2].point = point;
+    vectors[2].name = _string_id_up;
+    vectors[2].position = point;
     vectors[2].forward = global_identity4x3->up;
     s_location location;
     scenario_location_from_point(&location, &point);
@@ -1400,7 +1400,7 @@ void c_impact::update_effects(long impact_index, long rigid_body_a, long rigid_b
         sound_location.position = *get_world_space_position();
         m_last_time_in_collision_state = tls_game_time_globals()->time;
         sound_location_set_forward(&sound_location, &m_effect_direction);
-        sound_location.velocity = *global_zero_vector3d;
+        sound_location.translational_velocity = *global_zero_vector3d;
         spatial.location = object->location;
         impact_resolve_material_effects(this, get_world_space_position(), get_global_material_index_a().m_index,
             get_global_material_index_b().m_index, 0, effects.indices);
@@ -1955,12 +1955,12 @@ extern "C" void havok_entity_post_update(const phys_world_object *entity)
                         long impact_datum_index = component->find_impact_which_includes_contact(&contact_description, true);
                         if (impact_datum_index == -1 &&
                             (component_b == 0 || component_b->find_impact_which_includes_contact(&contact_description, false) == -1) &&
-                            (contact_description.object_b != -1 || fixed) &&
-                            c_impact::passes_the_character_test(contact_description.object_a, contact_description.object_b,
-                                &contact_description.position, &contact_description.normal))
+                            (contact_description.object_index_b != -1 || fixed) &&
+                            c_impact::passes_the_character_test(contact_description.object_index_a, contact_description.object_index_b,
+                                &contact_description.world_space_position, &contact_description.normal))
                         {
-                            float score = c_impact::calculate_score(&contact_description.position, c_impact::_state_contact);
-                            if (component->make_space_for_new_impact(score, contact_description.node_index_a))
+                            float score = c_impact::calculate_score(&contact_description.world_space_position, c_impact::_state_contact);
+                            if (component->make_space_for_new_impact(score, contact_description.rigid_body_index_a))
                             {
                                 impact_datum_index = impact_new(&contact_description, c_impact::_state_contact);
                                 component->add_impact(impact_datum_index);
@@ -2108,8 +2108,8 @@ void c_impact::update(long impact_index)
 typedef char impact_reference_score_offset[(offsetof(c_impact, m_best_collision_scale) == 0x1c) ? 1 : -1];
 typedef char impact_object_a_offset[(offsetof(c_impact, m_object_index_a) == 0x2c) ? 1 : -1];
 typedef char impact_queued_tick_offset[(offsetof(c_impact, m_last_collision_effect_game_time) == 0xa8) ? 1 : -1];
-typedef char impact_contact_object_b_offset[(offsetof(c_impact::s_contact_description, object_b) == 0x10) ? 1 : -1];
-typedef char impact_contact_position_offset[(offsetof(c_impact::s_contact_description, position) == 0x1c) ? 1 : -1];
+typedef char impact_contact_object_b_offset[(offsetof(c_impact::s_contact_description, object_index_b) == 0x10) ? 1 : -1];
+typedef char impact_contact_position_offset[(offsetof(c_impact::s_contact_description, world_space_position) == 0x1c) ? 1 : -1];
 typedef char impact_iterator_object_offset[(offsetof(c_havok_contact_point_iterator, object_index) == 4) ? 1 : -1];
 typedef char impact_effect_object_offset[(offsetof(s_effect_creation_data, parent_particle_index) == 0x1c) ? 1 : -1];
 typedef char impact_effect_scale_offset[(offsetof(s_effect_creation_data, scale_a) == 0x4c) ? 1 : -1];

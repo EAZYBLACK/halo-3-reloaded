@@ -70,7 +70,7 @@ void c_network_message_player_add::encode(c_bitstream *stream, long message_stor
     stream->write_integer("controller-index", message->controller_index, 2);
     player_configuration_client_encode(
         stream, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_full);
-    stream->write_integer("player-voice", message->voice, 32);
+    stream->write_integer("player-voice", message->player_voice_settings, 32);
 }
 
 void c_network_message_player_properties::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
@@ -78,11 +78,11 @@ void c_network_message_player_properties::encode(c_bitstream *stream, long messa
     const s_network_message_player_properties *message = (const s_network_message_player_properties *)message_storage;
     stream->write_raw_data("session-id", &message->session_id, 64);
     stream->write_integer("user-index", message->user_index, 2);
-    stream->write_integer("update-number", message->update_number, 32);
+    stream->write_integer("update-number", message->player_update_number, 32);
     stream->write_integer("controller-index", message->controller_index, 2);
     player_configuration_client_encode(
         stream, (const s_network_game_definitions_client_configuration *)&message->player_data_from_client, _player_configuration_encoding_full);
-    stream->write_integer("player-voice", message->voice, 32);
+    stream->write_integer("player-voice", message->player_voice_settings, 32);
 }
 
 static __forceinline bool bitstream_overflowed(c_bitstream *stream)
@@ -96,7 +96,7 @@ static __forceinline bool bitstream_overflowed(c_bitstream *stream)
 typedef char membership_decode_peer_name_offset[(offsetof(s_network_message_membership_update_peer, properties.name) == 0x5a) ? 1 : -1];
 typedef char membership_decode_peer_peer_game_instance_offset[(offsetof(s_network_message_membership_update_peer, properties.peer_game_instance) == 0xe0) ? 1 : -1];
 
-typedef char membership_decode_player_number_offset[(offsetof(s_network_message_membership_update_player, player_addition_number) == 0x18) ? 1 : -1];
+typedef char membership_decode_player_number_offset[(offsetof(s_network_message_membership_update_player, player_sequence_number) == 0x18) ? 1 : -1];
 
 // @address 0x40a1e0 ?decode@c_network_message_membership_update@@SA_NPAVc_bitstream@@JPAX@Z
 bool c_network_message_membership_update::decode(c_bitstream *stream, long message_storage_size, void *message_storage)
@@ -214,24 +214,24 @@ bool c_network_message_membership_update::decode(c_bitstream *stream, long messa
         {
             s_network_message_membership_update_player *player = &message->players[player_index];
             player->player_index = stream->read_integer("player-index", 4);
-            player->update_type = stream->read_integer("update-type", 1);
+            player->player_update_type = stream->read_integer("update-type", 1);
             valid = valid && player->player_index >= 0 && player->player_index < 16;
-            valid = valid && player->update_type >= 0 && player->update_type < 2;
-            if (player->update_type == 1)
+            valid = valid && player->player_update_type >= 0 && player->player_update_type < 2;
+            if (player->player_update_type == 1)
             {
-                player->location_updated = stream->read_bool("player-location-updated");
-                if (player->location_updated)
+                player->player_location_updated = stream->read_bool("player-location-updated");
+                if (player->player_location_updated)
                 {
-                    stream->read_raw_data("identifier", &player->identifier, 64);
+                    stream->read_raw_data("identifier", &player->player_identifier, 64);
                     player->peer_index = (unsigned short)stream->read_integer("peer-index", 4);
                     player->peer_user_index = (unsigned short)stream->read_integer("peer-user-index", 2);
-                    player->player_addition_number = stream->read_integer("player-addition-number", 20);
-                    player->occupies_a_public_slot = stream->read_bool("player-occupies-a-public-slot");
+                    player->player_sequence_number = stream->read_integer("player-addition-number", 20);
+                    player->player_occupies_a_public_slot = stream->read_bool("player-occupies-a-public-slot");
                     valid = valid && (short)player->peer_index >= 0 && (short)player->peer_index < 16;
                     valid = valid && (short)player->peer_user_index >= 0 && (short)player->peer_user_index < 4;
                 }
-                player->properties_updated = stream->read_bool("player-properties-updated");
-                if (player->properties_updated)
+                player->player_properties_updated = stream->read_bool("player-properties-updated");
+                if (player->player_properties_updated)
                 {
                     player->player_update_number = stream->read_integer("player-update-number", 32);
                     player->controller_index = stream->read_integer("controller-index", 3) - 1;
@@ -241,7 +241,7 @@ bool c_network_message_membership_update::decode(c_bitstream *stream, long messa
                     bool host_valid = player_configuration_host_decode(
                         stream, &player->player_data.host, _player_configuration_encoding_full);
                     valid = valid && host_valid;
-                    player->voice = stream->read_integer("player-voice", 32);
+                    player->player_voice_settings = stream->read_integer("player-voice", 32);
                 }
             }
         }
@@ -386,7 +386,7 @@ bool c_network_message_player_add::decode(c_bitstream *stream, long message_stor
     success = success &&
         player_configuration_client_decode(
             stream, &message->player_data_from_client, _player_configuration_encoding_full);
-    message->voice = stream->read_integer("player-voice", 32);
+    message->player_voice_settings = stream->read_integer("player-voice", 32);
     success = success && !bitstream_overflowed(stream);
     success = success && message->user_index >= 0 && message->user_index < 4;
     success = success && message->controller_index >= 0 && message->controller_index < 4;
@@ -425,12 +425,12 @@ bool c_network_message_player_properties::decode(c_bitstream *stream, long messa
     bool success = true;
     stream->read_raw_data("session-id", &message->session_id, 64);
     message->user_index = stream->read_integer("user-index", 2);
-    message->update_number = stream->read_integer("update-number", 32);
+    message->player_update_number = stream->read_integer("update-number", 32);
     message->controller_index = stream->read_integer("controller-index", 2);
     success = success &&
         player_configuration_client_decode(
             stream, &message->player_data_from_client, _player_configuration_encoding_full);
-    message->voice = stream->read_integer("player-voice", 32);
+    message->player_voice_settings = stream->read_integer("player-voice", 32);
     success = success && !bitstream_overflowed(stream);
     success = success && message->user_index >= 0 && message->user_index < 4;
     success = success && message->controller_index >= 0 && message->controller_index < 4;
@@ -536,20 +536,20 @@ void c_network_message_membership_update::encode(c_bitstream *stream, long messa
     {
         const s_network_message_membership_update_player *player = &message->players[player_index];
         stream->write_integer("player-index", player->player_index, 4);
-        stream->write_integer("update-type", player->update_type, 1);
-        if (player->update_type == 1)
+        stream->write_integer("update-type", player->player_update_type, 1);
+        if (player->player_update_type == 1)
         {
-            stream->write_bool("player-location-updated", player->location_updated);
-            if (player->location_updated)
+            stream->write_bool("player-location-updated", player->player_location_updated);
+            if (player->player_location_updated)
             {
-                stream->write_raw_data("identifier", &player->identifier, 64);
+                stream->write_raw_data("identifier", &player->player_identifier, 64);
                 stream->write_integer("peer-index", (short)player->peer_index, 4);
                 stream->write_integer("peer-user-index", (short)player->peer_user_index, 2);
-                stream->write_integer("player-addition-number", player->player_addition_number, 20);
-                stream->write_bool("player-occupies-a-public-slot", player->occupies_a_public_slot);
+                stream->write_integer("player-addition-number", player->player_sequence_number, 20);
+                stream->write_bool("player-occupies-a-public-slot", player->player_occupies_a_public_slot);
             }
-            stream->write_bool("player-properties-updated", player->properties_updated);
-            if (player->properties_updated)
+            stream->write_bool("player-properties-updated", player->player_properties_updated);
+            if (player->player_properties_updated)
             {
                 stream->write_integer("player-update-number", player->player_update_number, 32);
                 stream->write_integer("controller-index", player->controller_index + 1, 3);
@@ -558,7 +558,7 @@ void c_network_message_membership_update::encode(c_bitstream *stream, long messa
                     _player_configuration_encoding_full);
                 player_configuration_host_encode(
                     stream, &player->player_data.host, _player_configuration_encoding_full);
-                stream->write_integer("player-voice", player->voice, 32);
+                stream->write_integer("player-voice", player->player_voice_settings, 32);
             }
         }
     }

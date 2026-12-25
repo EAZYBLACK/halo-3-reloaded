@@ -83,19 +83,19 @@ bool network_blf_verify_start_of_file(const char *buffer, long buffer_count, boo
             long chunk_type;
             unsigned long chunk_size;
             short major_version;
-            if ((unsigned short)start_of_file->byte_order_marker == 0xfffe)
+            if ((unsigned short)start_of_file->byte_order_mark == 0xfffe)
             {
                 chunk_type = start_of_file->header.chunk_type;
                 chunk_size = start_of_file->header.chunk_size;
-                major_version = start_of_file->header.major_version;
+                major_version = start_of_file->header.version_major;
                 if (out_byte_swap)
                     *out_byte_swap = false;
             }
-            else if ((unsigned short)network_blf_byte_swap_word((unsigned short)start_of_file->byte_order_marker) == 0xfffe)
+            else if ((unsigned short)network_blf_byte_swap_word((unsigned short)start_of_file->byte_order_mark) == 0xfffe)
             {
                 chunk_type = byte_swap_long(start_of_file->header.chunk_type);
                 chunk_size = byte_swap_long(start_of_file->header.chunk_size);
-                major_version = network_blf_byte_swap_word(start_of_file->header.major_version);
+                major_version = network_blf_byte_swap_word(start_of_file->header.version_major);
                 if (out_byte_swap)
                     *out_byte_swap = true;
             }
@@ -131,12 +131,12 @@ bool network_blf_read_for_known_chunk(const char *buffer, long buffer_count, boo
         s_blf_header header;
         header.chunk_type = byte_swap ? byte_swap_long(source->chunk_type) : source->chunk_type;
         header.chunk_size = byte_swap ? byte_swap_long(source->chunk_size) : source->chunk_size;
-        header.major_version = byte_swap ? network_blf_byte_swap_word(source->major_version) : source->major_version;
-        header.minor_version = byte_swap ? network_blf_byte_swap_word(source->minor_version) : source->minor_version;
-        if (header.chunk_size >= sizeof(s_blf_header) && header.chunk_size <= buffer_count && header.major_version >= 0 && header.minor_version >= 0)
+        header.version_major = byte_swap ? network_blf_byte_swap_word(source->version_major) : source->version_major;
+        header.version_minor = byte_swap ? network_blf_byte_swap_word(source->version_minor) : source->version_minor;
+        if (header.chunk_size >= sizeof(s_blf_header) && header.chunk_size <= buffer_count && header.version_major >= 0 && header.version_minor >= 0)
         {
             *out_chunk_size = header.chunk_size;
-            if (header.chunk_type == chunk_type && header.major_version == major_version)
+            if (header.chunk_type == chunk_type && header.version_major == major_version)
             {
                 if (out_chunk_buffer)
                     *out_chunk_buffer = buffer + sizeof(s_blf_header);

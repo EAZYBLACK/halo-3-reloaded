@@ -6,13 +6,13 @@
 
 struct c_atmosphere_setting
 {
-    unsigned short flags;
+    unsigned short m_atmosphere_flags;
     unsigned short : 16;
     string_id name;
     float dominant_light_theta;
     float dominant_light_phi;
     real_rgb_color color;
-    float intensity;
+    float m_dominant_light_intensity;
     float reference_datum_plane;
     float rayleigh_height_scale;
     float mie_height_scale;

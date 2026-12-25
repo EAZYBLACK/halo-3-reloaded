@@ -10,29 +10,29 @@ struct S3TC_COLOR
     union
     {
         struct { unsigned char blue, green, red, alpha; };
-        unsigned char c[4];
+        unsigned char rgba[4];
     };
 };
 
 struct S3TCBlockRGB
 {
-    unsigned short color0;
-    unsigned short color1;
-    unsigned long bits;
+    unsigned short rgb0;
+    unsigned short rgb1;
+    unsigned long pixbm;
 };
 
 struct S3TCBlockAlpha3
 {
     unsigned char alpha0;
     unsigned char alpha1;
-    unsigned char indices[6];
+    unsigned char alphabm[6];
     S3TCBlockRGB rgb;
 };
 
 // DXT3's explicit alpha: four rows of four four-bit values, followed by RGB.
 struct S3TCBlockAlpha4
 {
-    unsigned short alpha[4];
+    unsigned short alphabm[4];
     S3TCBlockRGB rgb;
 };
 

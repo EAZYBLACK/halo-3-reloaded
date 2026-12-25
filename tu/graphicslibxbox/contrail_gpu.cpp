@@ -204,7 +204,7 @@ void c_contrail_gpu::initialize_shaders()
         rasterizer_globals = static_cast<c_rasterizer_globals *>(tag_get(0x72617367, game_globals->rasterizer_globals_ref.index));
     else
         rasterizer_globals = 0;
-    g_contrail_update_shaders.shader_reference = &rasterizer_globals->get_explicit_shaders(g_contrail_update_shaders.shader_index)->vertex;
+    g_contrail_update_shaders.shader_reference = &rasterizer_globals->get_explicit_shaders(g_contrail_update_shaders.shader_index)->vertex_shader;
     const c_rasterizer_vertex_shader *vertex_shader = static_cast<const c_rasterizer_vertex_shader *>(tag_get(0x76747368,
         g_contrail_update_shaders.shader_reference->index));
     c_rasterizer_compiled_vertex_shader *compiled_shader = const_cast<c_rasterizer_compiled_vertex_shader *>(
@@ -225,7 +225,7 @@ void s_gpu_vertex_shader<c_contrail_gpu::s_spawn_vertex_shader_constant_list>::i
         rasterizer_globals = static_cast<c_rasterizer_globals *>(tag_get(0x72617367, game_globals->rasterizer_globals_ref.index));
     else
         rasterizer_globals = 0;
-    shader_reference = &rasterizer_globals->get_explicit_shaders(shader_index)->vertex;
+    shader_reference = &rasterizer_globals->get_explicit_shaders(shader_index)->vertex_shader;
     const c_rasterizer_vertex_shader *vertex_shader = static_cast<const c_rasterizer_vertex_shader *>(tag_get(0x76747368, shader_reference->index));
     c_rasterizer_compiled_vertex_shader *compiled_shader = const_cast<c_rasterizer_compiled_vertex_shader *>(
         vertex_shader->get_compiled_shader((e_vertex_type)vertex_type, _entry_point_default, 0));
@@ -545,7 +545,7 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_render_vertex_shader_con
     memset(&state.states[1], 0, sizeof(state.states) - sizeof(state.states[0]));
     for (long state_index = 0; state_index < 16; state_index++) {
         if (((1 << state_index) & definition->m_used_states & 0xfec0) != 0)
-            state.states[state_index][0] = contrail_states->values[state_index];
+            state.states[state_index][0] = contrail_states->m_state_values[state_index];
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
         ->set_constants(table->constants, (void const *)(&state));
@@ -576,7 +576,7 @@ void c_contrail_gpu::set_shader_state<c_contrail_gpu::s_update_vertex_shader_con
     memset(&state.states[1], 0, sizeof(state.states) - sizeof(state.states[0]));
     for (long state_index = 0; state_index < 16; state_index++) {
         if (((1 << state_index) & definition->m_used_states & 0xfec0) != 0)
-            state.states[state_index][0] = contrail_states->values[state_index];
+            state.states[state_index][0] = contrail_states->m_state_values[state_index];
     }
     ((c_rasterizer_constant_table_ref const *)(s_gpu_constant_table_base *)table)
         ->set_constants((c_rasterizer_constant_desc const *)(&table->constants[1]), (void const *)(&state));

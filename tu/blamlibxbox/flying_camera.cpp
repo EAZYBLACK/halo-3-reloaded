@@ -59,7 +59,7 @@ struct s_observer_command;
 typedef char flying_camera_game_input_state_size[(sizeof(s_game_input_state) == 0x100) ? 1 : -1];
 typedef char flying_camera_look_settings_size[(sizeof(s_controller_look_settings) == 0x34) ? 1 : -1];
 typedef char flying_camera_input_globals_size[(sizeof(s_input_abstraction_globals) == 0x4dc) ? 1 : -1];
-typedef char flying_camera_dircam_f72_offset[(offsetof(s_camera_globals, flying_camera_field_of_view) == 0x48) ? 1 : -1];
+typedef char flying_camera_dircam_f72_offset[(offsetof(s_camera_globals, flying_camera_zoomed_field_of_view) == 0x48) ? 1 : -1];
 typedef char flying_camera_dircam_f100_offset[(offsetof(s_camera_globals, orbiting_camera_minimum_distance) == 0x64) ? 1 : -1];
 
 // The camera a director holds until it selects a real camera mode.
@@ -127,7 +127,7 @@ e_camera_mode c_flying_camera::get_type() const
 
 __forceinline float c_flying_camera::get_field_of_view() const
 {
-    return m_flags.test(_zoomed) ? g_camera_globals.flying_camera_field_of_view * k_flying_camera_radians_per_degree : g_observer_default_field_of_view;
+    return m_flags.test(_zoomed) ? g_camera_globals.flying_camera_zoomed_field_of_view * k_flying_camera_radians_per_degree : g_observer_default_field_of_view;
 }
 
 static __forceinline void flying_camera_get_input_state(e_controller_index controller_index, s_game_input_state **input_state)
@@ -161,14 +161,14 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
         if (m_flags.test(_orientation_enabled))
         {
 #if !defined(_XBOX) || defined(__clang__)
-            if (!input_abstraction_apply_camera_mouse(controller_index, &m_orientation, m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : 1.0f))
+            if (!input_abstraction_apply_camera_mouse(controller_index, &m_orientation, m_flags.test(_zoomed) ? g_camera_globals.flying_camera_zoomed_look_speed_scale : 1.0f))
 #endif
             {
-                m_orientation.yaw = input_state->look.i * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : k_flying_camera_one) *
-                        g_camera_globals.yaw_scale * angular_velocity.yaw * elapsed_time +
+                m_orientation.yaw = input_state->look.i * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_zoomed_look_speed_scale : k_flying_camera_one) *
+                        g_camera_globals.camera_yaw_scale * angular_velocity.yaw * elapsed_time +
                     m_orientation.yaw;
-                m_orientation.pitch = input_state->look.j * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_look_scale : k_flying_camera_one) *
-                        g_camera_globals.pitch_scale * angular_velocity.pitch * elapsed_time +
+                m_orientation.pitch = input_state->look.j * (m_flags.test(_zoomed) ? g_camera_globals.flying_camera_zoomed_look_speed_scale : k_flying_camera_one) *
+                        g_camera_globals.camera_pitch_scale * angular_velocity.pitch * elapsed_time +
                     m_orientation.pitch;
             }
             m_orientation.pitch = PIN(m_orientation.pitch, -1.4922565f, 1.4922565f);
@@ -181,10 +181,10 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
             {
                 float &boost_time = m_velocity[0];
                 float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.flying_camera_maximum_boost_speed, amount);
-                if (g_camera_globals.boost_time != 0.0f && boost > k_flying_camera_one)
+                if (g_camera_globals.flying_camera_time_to_maximum_boost != 0.0f && boost > k_flying_camera_one)
                 {
-                    float t = transition_function_evaluate(g_camera_globals.boost_function,
-                        PIN(boost_time / g_camera_globals.boost_time, 0.0f, k_flying_camera_one));
+                    float t = transition_function_evaluate(g_camera_globals.flying_camera_boost_transition_function,
+                        PIN(boost_time / g_camera_globals.flying_camera_time_to_maximum_boost, 0.0f, k_flying_camera_one));
                     boost = interpolate_linear(k_flying_camera_one, boost, t);
                 }
                 movement_scale *= MAX(settings.flying_camera_thrust * boost, k_flying_camera_one);
@@ -237,15 +237,15 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
 
         if (m_flags.test(_movement_enabled))
         {
-            point_from_line3d(&position, &forward, input_state->throttle.i * g_camera_globals.forward_scale * movement_scale * elapsed_time, &position);
-            point_from_line3d(&position, &left, input_state->throttle.j * g_camera_globals.side_scale * movement_scale * elapsed_time, &position);
+            point_from_line3d(&position, &forward, input_state->throttle.i * g_camera_globals.camera_forward_scale * movement_scale * elapsed_time, &position);
+            point_from_line3d(&position, &left, input_state->throttle.j * g_camera_globals.camera_side_scale * movement_scale * elapsed_time, &position);
 
             float vertical;
             if (use_old_controls)
                 vertical = input_state->abstract_gamepad_buttons[1].down_amount() - input_state->abstract_gamepad_buttons[0].down_amount();
             else
                 vertical = input_state->abstract_gamepad_buttons[15].down_amount() - input_state->abstract_gamepad_buttons[14].down_amount();
-            vertical = g_camera_globals.up_scale * vertical;
+            vertical = g_camera_globals.camera_up_scale * vertical;
 
             if (!use_old_controls)
             {
@@ -253,7 +253,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
                 {
                     float t = transition_function_evaluate(g_camera_globals.flying_camera_vertical_transition_function,
                         PIN(m_velocity[1] / g_camera_globals.flying_camera_vertical_time_to_max_speed, 0.0f, k_flying_camera_one));
-                    float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.up_scale, t);
+                    float boost = interpolate_linear(k_flying_camera_one, g_camera_globals.camera_up_scale, t);
                     long sign = vertical < 0.0f ? -1 : 1;
                     boost = MAX(boost, k_flying_camera_one);
                     m_velocity[1] += elapsed_time;
@@ -367,7 +367,7 @@ void c_flying_camera::update(long user_index, float elapsed_time, s_observer_com
     result->focus_offset = *global_origin3d;
     result->focus_distance = 0.0f;
     float field_of_view = get_field_of_view();
-    float field_of_view_scale = g_camera_globals.field_of_view_scale;
+    float field_of_view_scale = g_camera_globals.camera_field_of_view_scale;
     field_of_view *= field_of_view_scale;
     result->horizontal_field_of_view = minimum(maximum(field_of_view, g_flying_camera_min_field_of_view), g_flying_camera_max_field_of_view);
     result->flags = 0x801;

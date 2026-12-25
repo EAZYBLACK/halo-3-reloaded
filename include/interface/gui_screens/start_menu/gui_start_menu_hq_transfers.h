@@ -11,7 +11,7 @@ class c_gui_data;
 class c_active_transfers_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_active_transfers_datasource() : m_transfer_count(0) {}
+    __forceinline c_active_transfers_datasource() : m_transfer_status_count(0) {}
     virtual void update();
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
@@ -19,8 +19,8 @@ public:
     virtual bool get_qword_value(long element_handle, long value_name, unsigned __int64 *value);
     virtual bool get_real_value(long element_handle, long value_name, float *value);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
-    s_queued_work_item_status m_transfers[16];
-    long m_transfer_count;
+    s_queued_work_item_status m_transfer_status[16];
+    long m_transfer_status_count;
 protected:
     virtual long get_current_item_count_internal();
 };

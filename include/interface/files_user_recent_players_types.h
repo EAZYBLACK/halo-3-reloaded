@@ -15,8 +15,8 @@ typedef char banhammer_repeated_play_identifier_offset_check[(offsetof(s_files_u
 // entry_count by 384 and copies 10-byte entries from offset 4.
 struct s_files_user_recent_players
 {
-    long entry_count;
-    s_files_user_recent_players_entry entries[384];
+    long player_count;
+    s_files_user_recent_players_entry player_entries[384];
 };
 typedef char files_user_recent_players_size_check[(sizeof(s_files_user_recent_players) == 3844) ? 1 : -1];
 

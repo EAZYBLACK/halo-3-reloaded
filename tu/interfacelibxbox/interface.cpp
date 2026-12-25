@@ -94,8 +94,8 @@ void interface_splitscreen_render(void)
         short height;
         if (rasterizer_get_is_widescreen()->fIsWideScreen)
         {
-            width = (short)c_rasterizer::render_globals.width;
-            height = (short)c_rasterizer::render_globals.height;
+            width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         }
         else
         {

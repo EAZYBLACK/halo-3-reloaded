@@ -217,7 +217,7 @@ extern "C" bool havok_collision_damage_collision_damage_definition_get(long obje
   object_datum *datum = havok_collision_damage_get_object_datum(object_index);
   _object_definition *definition = (_object_definition *)tag_get(0,
       datum->definition_index);
-  long collision = definition->collision_damage.index;
+  long collision = definition->collision_damage_definition.index;
   bool result = false;
   if ((1 << havok_collision_damage_get_object_type(object_index)) & 0x1003)
   {
@@ -881,7 +881,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
         long other_object_index = contact_point->get_contact_point_object_index();
         if (((other_object_index == NONE && !environment_marked) ||
              (other_object_index != NONE && havok_collision_damage_object_unmarked(other_object_index)) ||
-             TEST_BIT(contact_point->m_flags, 3)) &&
+             TEST_BIT(contact_point->m_surface_flags, 3)) &&
             (other_object_index == NONE || !havok_collision_damage_test_biped_state(other_object_index))) {
           long other_component_index = contact_point->m_contact_havok_component_index;
           c_havok_component *havok_component_b = other_component_index != NONE ? havok_collision_damage_get_havok_component(other_component_index) : NULL;
@@ -928,7 +928,7 @@ extern "C" void havok_collision_damage_update_collision_damage(long object_index
             maximum_impulse_position = position;
             maximum_impulse_valid = true;
           }
-          if (TEST_BIT(contact_point->m_flags, 3) && (unsigned long)damage_data_breakable_surface_count < 16 &&
+          if (TEST_BIT(contact_point->m_surface_flags, 3) && (unsigned long)damage_data_breakable_surface_count < 16 &&
               havok_collision_damage_apply_breakable_surface_damage(havok_component_a->get_object_index(), *iterator.get_reference(),
                   &breakable_surface_damage_cache_entries[damage_data_breakable_surface_count]))
             damage_data_breakable_surface_count++;

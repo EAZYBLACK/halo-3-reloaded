@@ -118,31 +118,31 @@ void c_contrail_states::update_states(unsigned long update_mask)
     previous_flags = valid_states;
     if (pending_update) {
         if (pending_update & 61) {
-            contrail_profile = profile;
-            values[0] = contrail_profile->age;
-            { int first_random_seed = contrail_profile->random[0]; values[2] = (float)first_random_seed; }
-            { int second_random_seed = contrail_profile->random[1]; values[3] = (float)second_random_seed; }
-            { int third_random_seed = contrail_profile->random[2]; values[4] = (float)third_random_seed; }
-            { int fourth_random_seed = contrail_profile->random[3]; values[5] = (float)fourth_random_seed; }
+            contrail_profile = m_contrail_profile;
+            m_state_values[0] = contrail_profile->age;
+            { int first_random_seed = contrail_profile->random[0]; m_state_values[2] = (float)first_random_seed; }
+            { int second_random_seed = contrail_profile->random[1]; m_state_values[3] = (float)second_random_seed; }
+            { int third_random_seed = contrail_profile->random[2]; m_state_values[4] = (float)third_random_seed; }
+            { int fourth_random_seed = contrail_profile->random[3]; m_state_values[5] = (float)fourth_random_seed; }
         }
         if (pending_update & 0x600) {
             definition = contrail;
-            values[9] = definition->random_seed[0];
-            values[10] = definition->random_seed[1];
+            m_state_values[9] = definition->random_seed[0];
+            m_state_values[10] = definition->random_seed[1];
         }
         if (pending_update & 0x800) {
-            contrail_location = location;
+            contrail_location = m_contrail_location;
             velocity_y = contrail_location->velocity.j;
             velocity_x = contrail_location->velocity.i;
             velocity_z = contrail_location->velocity.k;
-            values[11] = sqrtf(((velocity_z * velocity_z) + ((velocity_x * velocity_x) + (velocity_y * velocity_y))));
+            m_state_values[11] = sqrtf(((velocity_z * velocity_z) + ((velocity_x * velocity_x) + (velocity_y * velocity_y))));
         }
         if (pending_update & 0x7080) {
-            contrail_system = system;
-            values[7] = contrail_system->m_age;
-            values[12] = (float)contrail_system->m_lod;
-            values[13] = contrail_system->m_effect_scale_a;
-            values[14] = contrail_system->m_effect_scale_b;
+            contrail_system = m_contrail_system;
+            m_state_values[7] = contrail_system->m_age;
+            m_state_values[12] = (float)contrail_system->m_lod;
+            m_state_values[13] = contrail_system->m_effect_scale_a;
+            m_state_values[14] = contrail_system->m_effect_scale_b;
         }
         if (pending_update & 64) {
             time_globals = tls_game_time_globals();
@@ -150,7 +150,7 @@ void c_contrail_states::update_states(unsigned long update_mask)
             tick_seconds = time_globals->tick_length;
             tick_count = time_globals->time;
             valid_states = previous_flags | pending_update;
-            values[6] = (float)(tick_count % tick_rate) * tick_seconds;
+            m_state_values[6] = (float)(tick_count % tick_rate) * tick_seconds;
             return;
         }
     }
@@ -159,9 +159,9 @@ void c_contrail_states::update_states(unsigned long update_mask)
 
 void c_contrail_states::set_contrail_system(class c_contrail_system const * _sym_p1)
 {
-  if (_sym_p1 != system) {
-    unsigned long old_flags = object_element_flags(system);
-    system = _sym_p1;
+  if (_sym_p1 != m_contrail_system) {
+    unsigned long old_flags = object_element_flags(m_contrail_system);
+    m_contrail_system = _sym_p1;
     used_states &= ~old_flags;
     valid_states &= ~0x80;
     valid_states &= ~0x7000;

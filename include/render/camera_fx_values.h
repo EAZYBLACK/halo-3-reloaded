@@ -40,10 +40,10 @@ public:
 
 struct structure_camera_fx_palette_entry {
     string_id name;
-    s_tag_reference camera_fx;
+    s_tag_reference camera_fx_tag;
     unsigned char flags;
     float forced_exposure;
-    float forced_auto_exposure_screen_brightness;
+    float forced_auto_exposure_brightness;
     float exposure_min;
     float exposure_max;
     float inherent_bloom;

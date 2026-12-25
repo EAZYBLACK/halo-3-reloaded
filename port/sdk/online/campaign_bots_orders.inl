@@ -46,7 +46,7 @@ static bool campaign_objective(const real_point3d &pos, real_point3d *goal)
     float best = 1000.0f;
     bool found = false;
     for (long i = 0; i < nav.scripted_navpoint_count && i < 8; ++i) {
-        short index = nav.scripted_navpoint_cutscene_flag_indices[i];
+        short index = nav.m_scripted_navpoints[i];
         if (index < 0 || index >= global_scenario->cutscene_flags.count())
             continue;
         const real_point3d &point = global_scenario->cutscene_flags[index].position;

@@ -122,7 +122,7 @@ struct s_task_info { short original_number; short assigned_number; short highest
 struct s_squad_info
 {
     short squad_index;
-    short assigned_task_index;
+    short task_index;
     short original_task_index;
     short highest_rank;
     e_squad_source source;
@@ -165,7 +165,7 @@ static __forceinline void task_iterator_new(s_task_iterator *iterator, short obj
 {
     s_task *task = objective_get_task_direct(objective_index, task_index);
     iterator->objective_index = objective_index;
-    iterator->next_task_index = task->first_child_index;
+    iterator->next_task_index = task->first_child_task_index;
     iterator->task_index = -1;
     iterator->depth = 0;
 }
@@ -206,7 +206,7 @@ static __forceinline void task_iterator_new_e60(s_task_iterator *iterator, short
     s_task *t = objective_get_task_e60(objective_index, task_index);
     iterator->objective_index = objective_index;
     iterator->depth = 0;
-    iterator->next_task_index = t->first_child_index;
+    iterator->next_task_index = t->first_child_task_index;
     iterator->task_index = -1;
 }
 
@@ -257,7 +257,7 @@ static __forceinline bool objectives_game_team_is_enemy(long team_a, long team_b
 // @address 0xb9ae8 objective_task_get_movement
 extern "C" long objective_task_get_movement(short team, s_task *task)
 {
-    long movement = task->movement;
+    long movement = task->movement_type;
     if (movement == 0)
         movement = objectives_game_team_is_enemy(1, team) ? 2 : 1;
     return movement;
@@ -515,9 +515,9 @@ s_task *task_iterator_next(s_task_iterator *__restrict iterator)
     {
         task = objective_get_task(iterator->objective_index, iterator->next_task_index);
         iterator->task_index = iterator->next_task_index;
-        if (task->first_child_index != NONE)
+        if (task->first_child_task_index != NONE)
         {
-            iterator->next_task_index = task->first_child_index;
+            iterator->next_task_index = task->first_child_task_index;
             iterator->depth++;
         }
         else if (task->next_task_index != NONE)
@@ -526,7 +526,7 @@ s_task *task_iterator_next(s_task_iterator *__restrict iterator)
         }
         else
         {
-            short parent_index = task->parent_index;
+            short parent_index = task->parent_task_index;
             while (true)
             {
                 iterator->depth--;
@@ -540,7 +540,7 @@ s_task *task_iterator_next(s_task_iterator *__restrict iterator)
                     }
                     else
                     {
-                        parent_index = parent->parent_index;
+                        parent_index = parent->parent_task_index;
                     }
                 }
                 else
@@ -615,7 +615,7 @@ extern "C" void objective_handle_death(short objective_index,short task_index,lo
      s_task *task=objective_get_task(objective_index,task_index);
      s_task_record *record=objective_get_task_record(objective_index,task_index);
      record->body_count++;
-     task_index=task->parent_index;
+     task_index=task->parent_task_index;
     } else break;
    }
   }
@@ -649,7 +649,7 @@ bool objective_decide(long objective_index)
             {
                 if (task_info[task_index].highest_rank != NONE)
                 {
-                    long parent_index = objective_get_task((short)objective_index, task_index)->parent_index;
+                    long parent_index = objective_get_task((short)objective_index, task_index)->parent_task_index;
                     short priority = task_info[task_index].highest_rank;
                     while (parent_index != NONE)
                     {
@@ -657,7 +657,7 @@ bool objective_decide(long objective_index)
                         if (task_info[parent_index].highest_rank != NONE && task_info[parent_index].highest_rank >= priority)
                             break;
                         task_info[parent_index].highest_rank = priority;
-                        parent_index = task->parent_index;
+                        parent_index = task->parent_task_index;
                     }
                 }
             }
@@ -671,7 +671,7 @@ bool objective_decide(long objective_index)
                     s_task *task = objective_get_task(objective, task_index);
                     objective_get_task_record((short)objective_index, task_index)->flags.set(_task_record_occupied, true);
                     task_info[task_index].original_number += squad->current_non_swarm_count;
-                    task_index = task->parent_index;
+                    task_index = task->parent_task_index;
                 }
                 squad_index = squad->objective_next_squad_index;
             }
@@ -708,7 +708,7 @@ bool decide_task_group(short objective_index, short parent_index, s_task_info *i
     if (parent_index == NONE)
         first_task = objective_get_e60(objective_index)->first_task_index;
     else
-        first_task = objective_get_task(objective_index, parent_index)->first_child_index;
+        first_task = objective_get_task(objective_index, parent_index)->first_child_task_index;
     short index = first_task;
     while (true)
     {
@@ -745,7 +745,7 @@ bool decide_task_group(short objective_index, short parent_index, s_task_info *i
                 squad_datum *squad = datum_get<squad_datum>(squad_data, squad_index);
                 short next_index = squad->objective_next_squad_index;
                 if (squad->task_index == parent_index)
-                    ::squad_set_objective(squad_index, objective_index, parent->parent_index, true);
+                    ::squad_set_objective(squad_index, objective_index, parent->parent_task_index, true);
                 squad_index = next_index;
             }
         }
@@ -795,7 +795,7 @@ void eject_squad(short squad_index, short objective_index, short root_task_index
     {
         s_task *task = objective_get_task(objective, task_index);
         task_info[task_index].original_number = task_info[task_index].original_number - squad->current_non_swarm_count;
-        task_index = task->parent_index;
+        task_index = task->parent_task_index;
     }
     ::squad_set_objective(squad_index, objective_index, root_task_index, true);
 }
@@ -810,7 +810,7 @@ bool squad_list_add(short squad_index, enum e_squad_source source, struct s_task
     if (squad->current_non_swarm_count > 0 && (squad->task_index == NONE || !task_info[squad->task_index].broken))
     {
         squad_info->squad_index = squad_index;
-        squad_info->assigned_task_index = NONE;
+        squad_info->task_index = NONE;
         squad_info->original_task_index = squad->task_index;
         squad_info->source = source;
         squad_info->highest_rank = squad->highest_rank;
@@ -854,7 +854,7 @@ bool decide_tasks_priority_group(short objective_index, short parent_index, shor
         s_task_info *task_info = &info[task_index];
         if (objective_task_test_activation(objective_index, task_index, task_info, true, NULL) && !task_info->broken)
         {
-            if (task->filter > 0 && ((unsigned short)task->filter_flags & 1U))
+            if (task->filter_type > 0 && ((unsigned short)task->filter_flags & 1U))
             {
                 s_task_record *record = &g_tasks_records[(short)(
         ((s_objective_record *)g_objectives_data->data)[(unsigned short)objective_index].first_task + task_index)];
@@ -944,7 +944,7 @@ bool decide_tasks_priority_group(short objective_index, short parent_index, shor
             unavailable_word0 |= disallowed_tasks[0];
             unavailable_tasks[0] = unavailable_word0;
             for (short squad_index = 0; squad_index < squad_count; ++squad_index)
-                squad_list[squad_index].assigned_task_index = NONE;
+                squad_list[squad_index].task_index = NONE;
             short task_index = current_priority_index;
             for (short task_count = 0; task_count < current_count; ++task_count)
             {
@@ -985,7 +985,7 @@ bool decide_tasks_priority_group(short objective_index, short parent_index, shor
                         s_squad_info *squad_info = &squad_list[squad_index];
                         short datum_index = squad_info->squad_index;
                         squad_datum *squad = datum_get<squad_datum>(squad_data, datum_index);
-                        if (squad_info->assigned_task_index != NONE)
+                        if (squad_info->task_index != NONE)
                         {
                             if ((unsigned short)squad_info->original_task_index != (unsigned short)NONE)
                             {
@@ -994,12 +994,12 @@ bool decide_tasks_priority_group(short objective_index, short parent_index, shor
                                 {
                                     s_task *task = objective_get_task(objective_index, parent);
                                     objectives_priority_remove_squad(info, parent, squad->current_non_swarm_count);
-                                    parent = task->parent_index;
+                                    parent = task->parent_task_index;
                                 }
                             }
                             if (squad_info->source == _squad_source_lower_priority)
                                 reassigned_squads[datum_index >> 5] |= 1UL << (datum_index & 31);
-                            squad_set_objective(datum_index, objective_index, squad_info->assigned_task_index, true);
+                            squad_set_objective(datum_index, objective_index, squad_info->task_index, true);
                         }
                         else if (squad_info->source == _squad_source_disallowed_task)
                             squad_set_objective(datum_index, squad->objective_index, squad->task_index, true);
@@ -1039,7 +1039,7 @@ bool decide_tasks_priority_group(short objective_index, short parent_index, shor
                 {
                     s_task *task = objective_get_task(objective_index, parent);
                     info[parent].original_number += squad->current_non_swarm_count;
-                    parent = task->parent_index;
+                    parent = task->parent_task_index;
                 }
             }
         }
@@ -1103,7 +1103,7 @@ static __forceinline float objectives3_child_score(short objective_index, short 
     s_task_iterator iterator;
     iterator.objective_index = objective_index;
     iterator.depth = 0;
-    iterator.next_task_index = task->first_child_index;
+    iterator.next_task_index = task->first_child_task_index;
     iterator.task_index = NONE;
     while (task_iterator_next(&iterator) != NULL)
     {
@@ -1159,15 +1159,15 @@ short task_get_current_count(short objective_index, short task_index, short grou
     for (short index = 0; index < squad_count; ++index)
     {
         s_squad_info *info = &squad_info[index];
-        if (info->assigned_task_index == task_index)
+        if (info->task_index == task_index)
         {
-            unsigned short score_index = (unsigned short)info->squad_index * 100 + (unsigned short)info->assigned_task_index;
+            unsigned short score_index = (unsigned short)info->squad_index * 100 + (unsigned short)info->task_index;
             float score;
             if ((valid[score_index >> 5] & (1u << (score_index & 31))) != 0)
                 score = scores[score_index];
             else
             {
-                score = task_score(objective_index, info->assigned_task_index, info->squad_index, group, task_info, scores, valid);
+                score = task_score(objective_index, info->task_index, info->squad_index, group, task_info, scores, valid);
                 scores[score_index] = score;
                 valid[score_index >> 5] |= 1u << (score_index & 31);
             }
@@ -1233,7 +1233,7 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
                         valid_task = false;
                     else if (task->maximum_count > 0 && info->original_number + current_count + squad->current_non_swarm_count > task->maximum_count)
                     {
-                        if (task->filter == 1 && ((unsigned short)task->filter_flags & 1U) &&
+                        if (task->filter_type == 1 && ((unsigned short)task->filter_flags & 1U) &&
                             squad->highest_rank > info->highest_rank && current_count + squad->current_non_swarm_count <= task->maximum_count)
                             valid_task = true;
                         else
@@ -1252,21 +1252,21 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
             {
                 s_task_info *best_info = &task_info[best_task_index];
                 float score = find_assignment_get_score(objective_index, best_task_index, squad_info->squad_index, group, task_info, scores, valid);
-                squad_info->assigned_task_index = best_task_index;
+                squad_info->task_index = best_task_index;
                 best_info->assigned_number += squad->current_non_swarm_count;
                 for (short other_index = 0; other_index < squad_count; ++other_index)
                 {
                     if (other_index == squad_list_index)
                         continue;
                     s_squad_info *other = &squad_list[other_index];
-                    if (other->assigned_task_index != best_task_index)
+                    if (other->task_index != best_task_index)
                         continue;
                     float other_score = find_assignment_get_score(objective_index, best_task_index, other->squad_index, group, task_info, scores, valid);
                     if (other_score > score)
                     {
                         changed = true;
                         squad_datum *other_squad = datum_get<squad_datum>(squad_data, other->squad_index);
-                        other->assigned_task_index = NONE;
+                        other->task_index = NONE;
                         best_info->assigned_number -= other_squad->current_non_swarm_count;
                         other->process = true;
                     }
@@ -1284,10 +1284,10 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
         short best_swap_index = NONE;
         s_task *task = NULL;
         squad_datum *squad = datum_get<squad_datum>(squad_data, squad_info->squad_index);
-        if (squad_info->assigned_task_index != NONE)
+        if (squad_info->task_index != NONE)
         {
-            task = objective_get_task(objective_index, squad_info->assigned_task_index);
-            info = &task_info[squad_info->assigned_task_index];
+            task = objective_get_task(objective_index, squad_info->task_index);
+            info = &task_info[squad_info->task_index];
         }
         for (short other_index = 0; other_index < squad_count; ++other_index)
         {
@@ -1297,13 +1297,13 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
             s_task *other_task = NULL;
             bool valid_swap = true;
             squad_datum *other_squad = datum_get<squad_datum>(squad_data, other->squad_index);
-            if (squad_info->assigned_task_index != NONE &&
+            if (squad_info->task_index != NONE &&
                 (short)(other_squad->current_non_swarm_count - squad->current_non_swarm_count + info->assigned_number + info->original_number) > task->maximum_count)
                 valid_swap = false;
-            if (valid_swap && other->assigned_task_index != NONE)
+            if (valid_swap && other->task_index != NONE)
             {
-                other_task = objective_get_task(objective_index, other->assigned_task_index);
-                s_task_info *other_info = &task_info[other->assigned_task_index];
+                other_task = objective_get_task(objective_index, other->task_index);
+                s_task_info *other_info = &task_info[other->task_index];
                 if ((short)(other_info->assigned_number - other_squad->current_non_swarm_count + squad->current_non_swarm_count + other_info->original_number) > other_task->maximum_count)
                     valid_swap = false;
             }
@@ -1313,16 +1313,16 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
                 float swapped_score = 0.0f;
                 if (task)
                     current_score = find_assignment_get_score(
-                        objective_index, squad_info->assigned_task_index, squad_info->squad_index, group, task_info, scores, valid);
+                        objective_index, squad_info->task_index, squad_info->squad_index, group, task_info, scores, valid);
                 if (other_task)
                     current_score += find_assignment_get_score(
-                        objective_index, other->assigned_task_index, other->squad_index, group, task_info, scores, valid);
+                        objective_index, other->task_index, other->squad_index, group, task_info, scores, valid);
                 if (task)
                     swapped_score = find_assignment_get_score(
-                        objective_index, squad_info->assigned_task_index, other->squad_index, group, task_info, scores, valid);
+                        objective_index, squad_info->task_index, other->squad_index, group, task_info, scores, valid);
                 if (other_task)
                     swapped_score += find_assignment_get_score(
-                        objective_index, other->assigned_task_index, squad_info->squad_index, group, task_info, scores, valid);
+                        objective_index, other->task_index, squad_info->squad_index, group, task_info, scores, valid);
                 float improvement = current_score - swapped_score;
                 if (improvement > best_improvement)
                 {
@@ -1335,9 +1335,9 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
         {
             s_squad_info *other = &squad_list[best_swap_index];
             s_task *other_task = NULL;
-            short assigned_task_index = squad_info->assigned_task_index;
+            short assigned_task_index = squad_info->task_index;
             s_task_info *other_info = NULL;
-            short other_task_index = other->assigned_task_index;
+            short other_task_index = other->task_index;
             squad_datum *other_squad = datum_get<squad_datum>(squad_data, other->squad_index);
             if (other_task_index != NONE)
             {
@@ -1347,22 +1347,22 @@ bool find_assignment(short objective_index, short first_task_index, short task_c
             if (task)
             {
                 info->assigned_number -= squad->current_non_swarm_count;
-                squad_info->assigned_task_index = NONE;
+                squad_info->task_index = NONE;
             }
             if (other_task)
             {
                 other_info->assigned_number -= other_squad->current_non_swarm_count;
-                other->assigned_task_index = NONE;
+                other->task_index = NONE;
             }
             if (task)
             {
                 info->assigned_number += other_squad->current_non_swarm_count;
-                other->assigned_task_index = assigned_task_index;
+                other->task_index = assigned_task_index;
             }
             if (other_task)
             {
                 other_info->assigned_number += squad->current_non_swarm_count;
-                squad_info->assigned_task_index = other_task_index;
+                squad_info->task_index = other_task_index;
             }
         }
     }
@@ -1701,7 +1701,7 @@ bool objective_task_get_direction(short objective_index, short task_index, real_
             objective_vector_from_points(&start, &end, direction);
             result = normalize3d(direction) > 0.0f;
             break;
-        } else task_index = task->parent_index;
+        } else task_index = task->parent_task_index;
     }
     return result;
 }
@@ -1782,16 +1782,16 @@ void finalize_task_change(long squad_index)
 
         s_pureform_distribution *distribution = NULL;
         s_tag_block *areas = NULL;
-        if (task->pureform_distributions.count > 0)
+        if (task->pureform_distribution.count > 0)
         {
-            distribution = (s_pureform_distribution *)task->pureform_distributions.address;
+            distribution = (s_pureform_distribution *)task->pureform_distribution.address;
             areas = &task->areas;
         }
         squad_handle_morph_redistribution(squad_index, distribution, areas);
 
         if (!record->flags.test(_task_record_script_has_run_bit))
             record->flags.set(_task_record_script_needs_to_run_bit, true);
-        if (!record->flags.test(_task_record_dialogue_has_played_bit) && task->dialogue != 0)
+        if (!record->flags.test(_task_record_dialogue_has_played_bit) && task->dialogue_type != 0)
             record->flags.set(_task_record_dialogue_needs_to_play_bit, true);
 
         task_frozen = (_rotl((short)task->flags, 24) & 1) != 0;
@@ -1858,7 +1858,7 @@ void finalize_task_change(long squad_index)
         {
             s_task *previous_task = objective_get_task(squad->objective_index, squad->previous_task_index);
             previous_task_index = squad->previous_task_index;
-            previous_parent_index = previous_task->parent_index;
+            previous_parent_index = previous_task->parent_task_index;
         }
         short current_task_index = squad->task_index;
         while (current_task_index != NONE)
@@ -1868,7 +1868,7 @@ void finalize_task_change(long squad_index)
                 break;
             s_task_record *record = objective_get_task_record(squad->objective_index, current_task_index);
             record->lifetime_count += living_count;
-            current_task_index = current_task->parent_index;
+            current_task_index = current_task->parent_task_index;
         }
         task_update_group_state(squad->objective_index, squad->task_index);
     }
@@ -2001,7 +2001,7 @@ bool objective_task_is_vehicle_task(long objective_index, long task_index)
     bool result = false;
     if (objective_index != -1 && task_index != -1) {
         s_task *task = objective_get_task((short)objective_index, (short)task_index);
-        result = task->filter >= 34 && task->filter <= 46 && task_has_vehicle_filter(task);
+        result = task->filter_type >= 34 && task->filter_type <= 46 && task_has_vehicle_filter(task);
     }
     return result;
 }
@@ -2126,7 +2126,7 @@ void disallow_task(short objective_index, short task_index, unsigned long *disal
     iterator.objective_index = objective_index;
     iterator.task_index = -1;
     iterator.depth = 0;
-    iterator.next_task_index = objective_get_task_direct(objective_index, task_index)->first_child_index;
+    iterator.next_task_index = objective_get_task_direct(objective_index, task_index)->first_child_task_index;
     disallowed_tasks[task_index >> 5] |= 1 << (task_index & 31);
     while (task_iterator_next(&iterator))
         disallowed_tasks[iterator.task_index >> 5] |= 1 << (iterator.task_index & 31);
@@ -2151,20 +2151,20 @@ extern "C" bool test_vehicle_filter(long squad,s_task *task,void *info,void *rec
    vehicle_definition *definition=(vehicle_definition *)tag_get('vehi',object->definition);
    if(definition->ai_properties.count>0) {
     object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
-    switch(task->filter) {
+    switch(task->filter_type) {
     case _task_filter_vehicle: match=true; break;
-    case _task_filter_scorpion: match=properties->ai_type_name==_string_id_scorpion; break;
-    case _task_filter_ghost: match=properties->ai_type_name==_string_id_ghost; break;
-    case _task_filter_warthog: match=properties->ai_type_name==_string_id_warthog; break;
-    case _task_filter_spectre: match=properties->ai_type_name==_string_id_spectre; break;
-    case _task_filter_wraith: match=properties->ai_type_name==_string_id_wraith; break;
-    case _task_filter_phantom: match=properties->ai_type_name==_string_id_phantom; break;
-    case _task_filter_pelican: match=properties->ai_type_name==_string_id_pelican; break;
-    case _task_filter_banshee: match=properties->ai_type_name==_string_id_banshee; break;
-    case _task_filter_hornet: match=properties->ai_type_name==_string_id_hornet; break;
-    case _task_filter_chopper: match=properties->ai_type_name==_string_id_chopper; break;
-    case _task_filter_mauler: match=properties->ai_type_name==_string_id_mauler; break;
-    case _task_filter_mongoose: match=properties->ai_type_name==_string_id_mongoose; break;
+    case _task_filter_scorpion: match=properties->type_name==_string_id_scorpion; break;
+    case _task_filter_ghost: match=properties->type_name==_string_id_ghost; break;
+    case _task_filter_warthog: match=properties->type_name==_string_id_warthog; break;
+    case _task_filter_spectre: match=properties->type_name==_string_id_spectre; break;
+    case _task_filter_wraith: match=properties->type_name==_string_id_wraith; break;
+    case _task_filter_phantom: match=properties->type_name==_string_id_phantom; break;
+    case _task_filter_pelican: match=properties->type_name==_string_id_pelican; break;
+    case _task_filter_banshee: match=properties->type_name==_string_id_banshee; break;
+    case _task_filter_hornet: match=properties->type_name==_string_id_hornet; break;
+    case _task_filter_chopper: match=properties->type_name==_string_id_chopper; break;
+    case _task_filter_mauler: match=properties->type_name==_string_id_mauler; break;
+    case _task_filter_mongoose: match=properties->type_name==_string_id_mongoose; break;
     }
    }
   }
@@ -2180,15 +2180,15 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
 {
  bool result=true;
  if(valid!=0) *valid=true;
- if(task->group_squad_index!=-1 && !squad_ancestor_of_squad_group(squad_index,task->group_squad_index)) {
+ if(task->filter_squad_group_index!=-1 && !squad_ancestor_of_squad_group(squad_index,task->filter_squad_group_index)) {
   result=false;
   if(valid!=0) *valid=false;
  }
- if(result && task->filter>=_task_filter_vehicle && task->filter<=_task_filter_mongoose) {
+ if(result && task->filter_type>=_task_filter_vehicle && task->filter_type<=_task_filter_mongoose) {
   result=test_vehicle_filter(squad_index,task,task_info,task_record,threshold,allow);
- } else if(result && task->filter!=0) {
+ } else if(result && task->filter_type!=0) {
   squad_datum *squad=&((squad_datum *)squad_data->data)[(unsigned short)squad_index];
-  switch(task->filter) {
+  switch(task->filter_type) {
   case _task_filter_highest_spawn_count:
    if(squad->highest_rank==0) {
     result=task_info->highest_rank>0;
@@ -2250,7 +2250,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
     actor_datum *actor=::squad_actor_iterator_next(&iterator);
     if(actor!=0) {
      bool match=false;
-     switch(task->filter) {
+     switch(task->filter_type) {
      case _task_filter_infantry:
       match=actor->attached_vehicle_index==-1;
       break;
@@ -2260,7 +2260,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
        vehicle_definition *definition=(vehicle_definition *)tag_get('unit',object->definition);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
-        match=properties->ai_type_name==_string_id_arbiter;
+        match=properties->type_name==_string_id_arbiter;
        }
        break_on_match=true;
       }
@@ -2318,7 +2318,7 @@ bool test_filter(long squad_index, s_task *task, s_task_info *task_info, s_task_
        vehicle_definition *definition=(vehicle_definition *)tag_get('weap',object->definition);
        if(definition->ai_properties.count>0) {
         object_ai_properties *properties=(object_ai_properties *)tag_block_get_element_with_size(&definition->ai_properties,0,sizeof(object_ai_properties));
-        match=properties->ai_type_name==_string_id_sniper;
+        match=properties->type_name==_string_id_sniper;
        }
       }
       break;
@@ -2431,11 +2431,11 @@ void task_exhaust(short objective_index, short task_index) {
  s_task *task = objective_get_task(objective_index, task_index);
  s_task_record *record = objective_get_task_record(objective_index, task_index);
  if (!record->flags.test(_task_record_latched_off_bit)) {
-  if (task->exhaust_script_index != NONE) {
+  if (task->exhaustion_script_index != NONE) {
    global_script_context.current_actor_index = 0;
    global_script_context.current_squad_index = ((0xA000 | (task_index & 0x1fff)) << 16) | (unsigned short)objective_index;
    hs_script *script = (hs_script *)tag_block_get_element_with_size(&global_scenario->hs_scripts,
-       task->exhaust_script_index, sizeof(hs_script));
+       task->exhaustion_script_index, sizeof(hs_script));
    hs_runtime_evaluate(script->root_expression_index, false, true);
    objectives_cs_global_script_context_clear();
   }
@@ -2448,12 +2448,12 @@ void task_update(short objective_index, short task_index) {
  s_task *task=objective_get_task(objective_index,task_index);
  s_task_record *record=objective_get_task_record(objective_index,task_index);
  if(record->flags.test(_task_record_script_needs_to_run_bit) && !record->flags.test(_task_record_script_has_run_bit)) {
-  if(task->script_index!=-1) {
+  if(task->entry_script_index!=-1) {
    unsigned long encoded=0xa0000000UL|((task_index&8191)<<16)|(unsigned short)objective_index;
    global_script_context.current_actor_index=0;
    global_script_context.current_squad_index=encoded;
    hs_script *script=(hs_script *)tag_block_get_element_with_size(
-       &global_scenario->hs_scripts,task->script_index,sizeof(hs_script));
+       &global_scenario->hs_scripts,task->entry_script_index,sizeof(hs_script));
    hs_runtime_evaluate(script->root_expression_index,false,true);
    objectives_cs_global_script_context_clear();
   }
@@ -2461,7 +2461,7 @@ void task_update(short objective_index, short task_index) {
   record->flags.set(_task_record_script_needs_to_run_bit,false);
  }
  unsigned short dialogue_index;
- if(record->flags.test(_task_record_dialogue_needs_to_play_bit) && !record->flags.test(_task_record_dialogue_has_played_bit) && (dialogue_index=task->dialogue)!=0) {
+ if(record->flags.test(_task_record_dialogue_needs_to_play_bit) && !record->flags.test(_task_record_dialogue_has_played_bit) && (dialogue_index=task->dialogue_type)!=0) {
   task_actor_iterator iterator;
   task_actor_iterator_new(objective_index,task_index,&iterator);
   actor_datum *actor;
@@ -2548,14 +2548,14 @@ bool objective_task_test_activation(short objective_index, short task_index, str
         task_exhausted = true;
         active = false;
     }
-    else if (!TEST_BIT(task->inhibit_difficulty, objectives_game_difficulty_level_get()) && !objectives_task_flag_test(task,10))
+    else if (!TEST_BIT(task->difficulty_inhibitions, objectives_game_difficulty_level_get()) && !objectives_task_flag_test(task,10))
     {
         if (task->max_body_count > 0 && task_record->body_count >= task->max_body_count)
         {
             task_exhausted = true;
             active = false;
         }
-        else if (task->minimum_strength >= 0.0f && objectives_objective_task_get_strength(objective_index, task_index) < task->minimum_strength)
+        else if (task->min_strength >= 0.0f && objectives_objective_task_get_strength(objective_index, task_index) < task->min_strength)
         {
             task_exhausted = true;
             active = false;

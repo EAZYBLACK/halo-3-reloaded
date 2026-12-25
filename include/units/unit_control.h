@@ -24,7 +24,7 @@ struct s_aim_assist_targeting_result {
     };
     float primary_autoaim_level;
     float secondary_autoaim_level;
-    real_vector3d lead_vector;
+    real_vector3d target_lead_vector;
     unsigned long flags;
 };
 

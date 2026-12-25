@@ -95,7 +95,7 @@ void c_gui_list_widget::post_initialize()
 static void list_indicator_end_no_additional_items(c_gui_bitmap_widget *indicator, bool has_more)
 {
     if (indicator != 0 && has_more)
-        indicator->get_animated_state()->animation_state_flags &= ~(1ui64 << _animation_state_indicator_activated_no_additional_items);
+        indicator->get_animated_state()->state_flags &= ~(1ui64 << _animation_state_indicator_activated_no_additional_items);
 }
 #endif
 
@@ -115,22 +115,22 @@ void c_gui_list_widget::update(unsigned long current_milliseconds)
     }
     bool has_previous = this->list_has_more_elements_preceeding();
     bool has_following = this->list_has_more_elements_following();
-    if (this->m_more_items_preceeding_bitmap != 0 && (this->m_last_scroll_direction == 2 || this->m_last_scroll_direction == 4)) {
+    if (this->m_more_items_preceeding_bitmap != 0 && (this->m_current_scroll_direction == 2 || this->m_current_scroll_direction == 4)) {
         ((c_gui_widget *)this->m_more_items_preceeding_bitmap)->start_animation_at_time((e_animation_state)(20 + !has_previous), (unsigned long)-1, false);
     }
-    if (this->m_more_items_following_bitmap != 0 && (this->m_last_scroll_direction == 1 || this->m_last_scroll_direction == 3)) {
+    if (this->m_more_items_following_bitmap != 0 && (this->m_current_scroll_direction == 1 || this->m_current_scroll_direction == 3)) {
         ((c_gui_widget *)this->m_more_items_following_bitmap)->start_animation_at_time((e_animation_state)(20 + !has_following), (unsigned long)-1, false);
     }
 #if !defined(_XBOX) || defined(__clang__)
     list_indicator_end_no_additional_items(this->m_more_items_preceeding_bitmap, has_previous);
     list_indicator_end_no_additional_items(this->m_more_items_following_bitmap, has_following);
 #endif
-    this->m_last_scroll_direction = 0;
-    if (this->m_is_submenu_that_needs_disposal) {
+    this->m_current_scroll_direction = 0;
+    if (this->m_is_submenu_needs_disposal) {
         c_gui_list_widget *submenu = gui_widget_get_parent_list(this);
         c_gui_screen_widget *submenu_screen = ((c_gui_widget *)submenu)->get_parent_screen();
-        submenu_screen->transfer_focus_without_animations((c_gui_widget *)submenu->m_submenu_owner_list_item, false, true);
-        submenu->m_submenu_owner_list_item = 0;
+        submenu_screen->transfer_focus_without_animations((c_gui_widget *)submenu->m_submenu_item, false, true);
+        submenu->m_submenu_item = 0;
         c_gui_widget *parent = (c_gui_widget *)robust_pointer_get_repaired_value(&this->m_parent);
         gui_widget_remove_child_widget(parent, (c_gui_widget *)this);
         this->~c_gui_list_widget();
@@ -218,14 +218,14 @@ void c_gui_list_widget::create_and_add_additional_items_indicators_bitmaps()
 {
     s_bitmap_widget_block block;
     memset(&block, 0, sizeof(block));
-    block.bitmap_widget_template.group_tag = 'bmp3';
-    block.bitmap_widget_template.index = -1;
+    block.widget_template_reference.group_tag = 'bmp3';
+    block.widget_template_reference.index = -1;
     if (this->m_definition.previous_indicator_bitmap_reference_index != -1) {
-        memcpy(&block.definition, tag_get('bmp3', this->m_definition.previous_indicator_bitmap_reference_index), sizeof(block.definition));
+        memcpy(&block.override_definition, tag_get('bmp3', this->m_definition.previous_indicator_bitmap_reference_index), sizeof(block.override_definition));
         this->m_more_items_preceeding_bitmap = this->create_and_add_child_bitmap_widget(&block);
     }
     if (this->m_definition.next_indicator_bitmap_reference_index != -1) {
-        memcpy(&block.definition, tag_get('bmp3', this->m_definition.next_indicator_bitmap_reference_index), sizeof(block.definition));
+        memcpy(&block.override_definition, tag_get('bmp3', this->m_definition.next_indicator_bitmap_reference_index), sizeof(block.override_definition));
         this->m_more_items_following_bitmap = this->create_and_add_child_bitmap_widget(&block);
     }
     if (this->m_more_items_preceeding_bitmap != 0)
@@ -254,10 +254,10 @@ long c_gui_list_widget::get_selectable_item_count()
     long selectable_item_count = 0;
     c_gui_data *data = (c_gui_data *)((void *)this->get_data());
     if (data) {
-        if (this->m_selectable_item_cap_count == -1)
+        if (this->m_selectable_item_cap == -1)
             selectable_item_count = data->get_current_item_count();
         else
-            selectable_item_count = list_widget_minimum(data->get_current_item_count(), this->m_selectable_item_cap_count);
+            selectable_item_count = list_widget_minimum(data->get_current_item_count(), this->m_selectable_item_cap);
     }
     return selectable_item_count;
 }
@@ -443,7 +443,7 @@ bool c_gui_list_widget::invoke_submenu(const s_list_widget_block *block, long da
                         (e_animation_state)(_animation_state_load_submenu_focused + ((c_gui_widget *)child != focused)), (unsigned long)-1, true);
                 ((c_gui_widget *)submenu)->start_animation_at_time(_animation_state_load_as_submenu, (unsigned long)-1, true);
                 submenu->m_is_submenu = true;
-                this->m_submenu_owner_list_item = (c_gui_list_item_widget *)focused;
+                this->m_submenu_item = (c_gui_list_item_widget *)focused;
                 screen->submenu_invoked(submenu);
                 result = true;
             } else {
@@ -557,7 +557,7 @@ void c_gui_list_widget::offset_horizontal_list_item_indicators()
 s_list_widget_block::s_list_widget_block()
 {
     s_gui_tag_reference defaults(0x6c737433);
-    list_widget_template = defaults;
+    widget_template_reference = defaults;
 }
 
 void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *definition, bool require_nonzero_bounds)
@@ -568,16 +568,16 @@ void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *
     c_gui_widget::add_definition_fields((e_gui_widget_type)((c_gui_widget *)self)->type, (const s_core_widget_definition *)definition,
         (s_runtime_core_widget_definition *)&self->m_definition, &parent_bounds, require_nonzero_bounds);
     if (definition->list_widgets.count > 0 && definition->list_widgets.address != 0) {
-        self->m_definition.list_widgets = definition->list_widgets;
+        self->m_definition.list_blocks = definition->list_widgets;
     }
     if (definition->text_widgets.count > 0 && definition->text_widgets.address != 0) {
-        self->m_definition.text_widgets = definition->text_widgets;
+        self->m_definition.text_blocks = definition->text_widgets;
     }
     if (definition->bitmap_widgets.count > 0 && definition->bitmap_widgets.address != 0) {
-        self->m_definition.bitmap_widgets = definition->bitmap_widgets;
+        self->m_definition.bitmap_blocks = definition->bitmap_widgets;
     }
     if (definition->model_widgets.count > 0 && definition->model_widgets.address != 0) {
-        self->m_definition.model_widgets = definition->model_widgets;
+        self->m_definition.model_blocks = definition->model_widgets;
     }
 }
 
@@ -590,7 +590,7 @@ bool c_gui_list_widget::handle_tab_direction(c_gui_list_item_widget *item, e_lis
     long total_item_count = get_item_count(1);
     long rows = m_definition.rows;
     long items_per_row = rows > 0 ? total_item_count / rows : 1;
-    m_last_scroll_direction = direction;
+    m_current_scroll_direction = direction;
     if (screen != 0 && data != 0) {
     long element_handle = -1;
     
@@ -673,7 +673,7 @@ bool c_gui_list_widget::handle_tab(const c_controller_input_message *message)
     bool handled = false;
     c_gui_screen_widget *screen = this->get_parent_screen();
     c_gui_widget *focused = list_tab_focused_widget(screen);
-    if ((void *)m_submenu_owner_list_item == 0 && get_enabled() && focused != 0 &&
+    if ((void *)m_submenu_item == 0 && get_enabled() && focused != 0 &&
         focused->m_type == 5 && gui_widget_get_parent_list(focused) == this)
     {
         c_gui_list_item_widget *item = (c_gui_list_item_widget *)focused;
@@ -721,16 +721,16 @@ void c_gui_list_widget::initialize(const s_list_widget_block *list_widget_block)
 {
     if (list_widget_block != 0) {
         bool use_defaults = false;
-        if (list_widget_block->list_widget_template.index != -1) {
+        if (list_widget_block->widget_template_reference.index != -1) {
             add_definition_fields(
-                    (const s_list_widget_definition *)tag_get('lst3', list_widget_block->list_widget_template.index),
+                    (const s_list_widget_definition *)tag_get('lst3', list_widget_block->widget_template_reference.index),
                     use_defaults);
             use_defaults = true;
         }
-        add_definition_fields((const s_list_widget_definition *)&list_widget_block->definition.core, use_defaults);
+        add_definition_fields((const s_list_widget_definition *)&list_widget_block->override_definition.core, use_defaults);
     }
     this->m_name = this->m_definition.widget_identifier;
-    this->create_and_add_child_list_item_widgets((const s_tag_block *)&this->m_definition.list_items, this->m_definition.skin_index);
+    this->create_and_add_child_list_item_widgets((const s_tag_block *)&this->m_definition.list_items, this->m_definition.gui_skin_reference_index);
     create_and_add_additional_items_indicators_bitmaps();
     c_gui_widget::initialize();
 }
@@ -738,7 +738,7 @@ void c_gui_list_widget::initialize(const s_list_widget_block *list_widget_block)
 // @address 0x4fb530 ??0c_gui_list_widget@@QAA@XZ
 c_gui_list_widget::c_gui_list_widget()
     : c_gui_widget(_gui_list_widget), m_definition(), m_datasource_name(-1), m_more_items_preceeding_bitmap(0),
-      m_more_items_following_bitmap(0), m_focused_item_index(0), m_last_scroll_direction(0), m_scroll_position(0),
-      m_selectable_item_cap_count(-1), m_submenu_owner_list_item(0), m_is_submenu(false), m_is_submenu_that_needs_disposal(false)
+      m_more_items_following_bitmap(0), m_focused_item_index(0), m_current_scroll_direction(0), m_scroll_position(0),
+      m_selectable_item_cap(-1), m_submenu_item(0), m_is_submenu(false), m_is_submenu_needs_disposal(false)
 {
 }

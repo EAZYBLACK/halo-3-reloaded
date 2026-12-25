@@ -183,7 +183,7 @@ void render_initialize()
     c_render_globals::set_frame_index(0);
     c_render_globals::set_frame_time(0.0f);
     g_cached_object_render_states=data_new("cached object render states",k_cached_object_render_state_count,sizeof(object_render_state),0,(c_allocation_base *)&g_cached_object_render_states_allocator);
-    render_object_globals.object_index=-1;
+    render_object_globals.first_person_camera_object_index=-1;
     g_render_object_globals =
         (s_render_object_globals *)g_render_object_globals_allocator.reserve_memory(
             "render object", "globals", sizeof(s_render_object_globals), 0);
@@ -423,8 +423,8 @@ void render_dispose_from_old_map()
     structure.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     structure.stack_b[5] = -1;
-    structure.cached_definition_index = -1;
-    structure.cached_instance_marker = -1;
+    structure.last_instance_definition_index = -1;
+    structure.last_structure_instance_index = -1;
 }
 
 // @address 0x4a78c k_render_min_field_of_view
@@ -463,7 +463,7 @@ void render_setup_window(const render_camera *camera, const render_projection *p
 // @address 0x460b98 render_setup_tiling_constants
 extern "C" void render_setup_tiling_constants(long user_index, float near_distance, float far_distance)
 {
-    const render_camera *camera = &g_rasterizer_player_views[0].render_camera_state;
+    const render_camera *camera = &g_rasterizer_player_views[0].m_render_camera;
     real_vector4d position, forward, up;
     real_vector3d left;
     render_set_vector4(&position, camera->position.x, camera->position.y, camera->position.z, 0.0f);

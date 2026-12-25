@@ -7,8 +7,8 @@
 struct collision_leaf
 {
     unsigned char flags;
-    unsigned short reference_count;
-    unsigned long first_reference_index;
+    unsigned short bsp2d_reference_count;
+    unsigned long first_bsp2d_reference_index;
 };
 
 struct collision_reference
@@ -19,8 +19,8 @@ struct collision_reference
 
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char collision_leaf_size[(sizeof(collision_leaf) == 8) ? 1 : -1];
-typedef char collision_leaf_count_offset[(offsetof(collision_leaf, reference_count) == 2) ? 1 : -1];
-typedef char collision_leaf_first_offset[(offsetof(collision_leaf, first_reference_index) == 4) ? 1 : -1];
+typedef char collision_leaf_count_offset[(offsetof(collision_leaf, bsp2d_reference_count) == 2) ? 1 : -1];
+typedef char collision_leaf_first_offset[(offsetof(collision_leaf, first_bsp2d_reference_index) == 4) ? 1 : -1];
 #endif
 typedef char collision_reference_size[(sizeof(collision_reference) == 4) ? 1 : -1];
 

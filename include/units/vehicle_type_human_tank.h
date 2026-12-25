@@ -41,10 +41,10 @@ private:
     void compute_tread_speeds(long vehicle_index, float *left_tread_speed, float *right_tread_speed);
 
     s_vehicle_engine m_engine;
-    c_animation_id m_ground_speed_animation;
+    c_animation_id m_ground_speed_animation_id;
     float m_differential;
-    float m_left_tread_position;
-    float m_right_tread_position;
+    float m_left_tread;
+    float m_right_tread;
     c_vehicle_stop_counter m_stop_counter;
 };
 

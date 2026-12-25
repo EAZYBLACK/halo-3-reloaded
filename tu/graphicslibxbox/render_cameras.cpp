@@ -88,8 +88,8 @@ struct render_camera_projection
 static __forceinline void get_fullscreen_render_pixel_bounds(rectangle2d *bounds) {
  bounds->y0 = 0;
  bounds->x0 = 0;
- bounds->x1 = (short)c_rasterizer::render_globals.width;
- bounds->y1 = (short)c_rasterizer::render_globals.height;
+ bounds->x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+ bounds->y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
 }
 // @address 0x1584d8 ?render_view_compute_fullscreen_bounds@@YAXPAUrender_camera@@@Z
 void render_view_compute_fullscreen_bounds(struct render_camera * camera) {
@@ -155,7 +155,7 @@ float render_projection_sphere_diameter_in_pixels(const render_projection *proje
     if (distance <= 0.1f) distance = 0.1f;
     float scale = projection->world_to_screen_size.j;
     int enabled = 0;
-    if (cinematic_globals != 0) enabled = cinematic_globals->in_progress;
+    if (cinematic_globals != 0) enabled = cinematic_globals->cinematic_in_progress;
     if ((unsigned int)(enabled & 255) != 0 && rasterizer_get_is_widescreen()->fIsWideScreen == 0) scale = scale * 1.333f;
     return scale / distance * radius * 2.0f;
 }
@@ -177,7 +177,7 @@ extern "C" unsigned int port_vk_render_resolution_scale(void);
 const view_config &splitscreen_view_config(bool widescreen, long count, long screen)
 {
     if (widescreen && ((count == 2 && screen < 2) || (count == 3 && screen == 0)) &&
-        (c_rasterizer::render_globals.width != 1152 || c_rasterizer::render_globals.height != 640 ||
+        (c_rasterizer::render_globals.k_render_resolution_x != 1152 || c_rasterizer::render_globals.k_render_resolution_y != 640 ||
 #if !defined(_XBOX) || defined(__clang__)
             port_renderer_resolution_scale() > 1))
 #else
@@ -279,7 +279,7 @@ static __forceinline bool render_cameras_cinematic_active()
 {
     bool result = false;
     if (cinematic_globals != 0)
-        result = cinematic_globals->in_progress;
+        result = cinematic_globals->cinematic_in_progress;
     return result;
 }
 // @rdata 0x8202496c
@@ -488,7 +488,7 @@ static __forceinline void render_cameras_first_person_copy_model(long object_ind
     model->flags = 0;
     if ((unsigned long)node_count > 64)
         node_count = 64;
-    memcpy(model->nodes, nodes, node_count * sizeof(real_matrix4x3));
+    memcpy(model->node_matrices, nodes, node_count * sizeof(real_matrix4x3));
 }
 
 // @address 0x163530 first_person_weapon_build_models
@@ -563,7 +563,7 @@ extern "C" long first_person_weapon_build_models(long user_index, long object_in
                 real_matrix4x3 *nodes = render_cameras_object_node_matrices(object_index, &node_count);
                 if (render_model->nodes.count == object_render_model->nodes.count &&
                     (unsigned long)render_model->node_list_checksum == (unsigned long)object_render_model->node_list_checksum &&
-                    (render_model->dont_draw_over_camera_cosine_angle == 0.0f || camera.forward.k < render_model->dont_draw_over_camera_cosine_angle))
+                    (render_model->dont_draw_over_cosine_angle == 0.0f || camera.forward.k < render_model->dont_draw_over_cosine_angle))
                 {
                     render_first_person_model *model = &models[model_count];
                     render_cameras_first_person_copy_model(object_index, render_model_index, node_count, nodes, model);

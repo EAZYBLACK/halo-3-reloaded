@@ -749,7 +749,7 @@ static __forceinline void network_session_interface_set_local_user_properties(lo
 
 static __forceinline void user_interface_controller_attached(e_controller_index controller_index)
 {
-    g_user_interface_controller_globals.controler_removed_dialog_required[controller_index] = false;
+    g_user_interface_controller_globals.controller_removed_dialog_required[controller_index] = false;
     g_gui_error_manager.clear_error(0x20014, controller_index, 0);
     user_interface_controller_update_network_properties(controller_index);
 }

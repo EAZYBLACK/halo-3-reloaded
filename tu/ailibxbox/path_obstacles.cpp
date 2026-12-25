@@ -70,7 +70,7 @@ struct effect_location_iterator {
         if (index == -1)
             return 0;
         const effect_location_datum *location = &((effect_location_datum *)g_effect_location_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)];
-        next_index = location->next_location_index;
+        next_index = location->next_instance_location_index;
         return location;
     }
 };
@@ -117,7 +117,7 @@ extern "C" void obstacle_profile_new(s_obstacle_profile * __restrict profile, co
     real_point3d position_copy = *position;
     profile->radius = radius;
     profile->flags = flags;
-    profile->position = position_copy;
+    profile->center = position_copy;
     profile->projected_min_z = -3.4028234663852886e+38f;
     profile->movement = (special_movement *)source;
     profile->projected_max_z = 3.4028234663852886e+38f;
@@ -130,8 +130,8 @@ extern "C" void obstacle_profile_new(s_obstacle_profile * __restrict profile, co
     profile->broadly_moving_along_facing = true;
     profile->in_vehicle = false;
     profile->movement_direction = direction_copy;
-    profile->direction = direction_copy2;
-    profile->ignore_object_index = index1;
+    profile->facing_direction = direction_copy2;
+    profile->ignore_source_object_index = index1;
     profile->ignore_target_object_index = index2;
 }
 
@@ -150,17 +150,17 @@ void obstacle_profile_set_actor(long actor_index, union real_point3d const *posi
                 if (position)
                 {
                     profile->projected_min_z =
-                        profile->position.z > position->z ? position->z : profile->position.z;
+                        profile->center.z > position->z ? position->z : profile->center.z;
                     profile->projected_max_z =
-                        profile->position.z > position->z ? profile->position.z : position->z;
-                    profile->projected_max_z += unit_definition->physics.height_standing;
+                        profile->center.z > position->z ? profile->center.z : position->z;
+                    profile->projected_max_z += unit_definition->physics.collision_height_standing;
                 }
             }
         }
         if (direction)
         {
             float dot = dot_product3d(&profile->movement_direction, direction);
-            profile->direction = *direction;
+            profile->facing_direction = *direction;
             if (actor->flags & 2)
             {
                 profile->moving_along_facing = dot > 0.95f;
@@ -387,9 +387,9 @@ static __forceinline real_point3d *path_obstacles_effect_transform_point(const r
 static __forceinline real_point3d *path_obstacles_effect_position(
     const effect_datum *effect, const effect_location_datum *location, real_point3d *position)
 {
-                        if ((short)location->node_index != -1) {
+                        if ((short)location->node_designator != -1) {
                             real_matrix4x3 matrix;
-                            effect_get_node_matrix(effect, (short)location->node_index, &matrix);
+                            effect_get_node_matrix(effect, (short)location->node_designator, &matrix);
                             path_obstacles_effect_transform_point(&matrix, &location->matrix.position, position);
                         } else {
                             *position = location->matrix.position;
@@ -421,7 +421,7 @@ extern "C" void obstacles_compute_effect_clusters(path_obstacle_cluster *cluster
             for (long index = 0; index < definition->locations.count; ++index) {
                 effect_location_iterator iterator;
                 iterator.effect = effect;
-                iterator.next_index = effect->location_indices[index];
+                iterator.next_index = effect->location_datum_indices[index];
                 if (iterator.next_index != -1) {
                     const effect_location_datum *location;
                     while ((location = iterator.next()) != 0) {
@@ -533,7 +533,7 @@ static __forceinline bool projection_sign_from_vector3d_inline(const real_vector
 }
 static __forceinline bool path_obstacles_process_step(const path_step *step)
 {
-    return (unsigned short)step->type == 0xffff && step->sector.valid();
+    return (unsigned short)step->type == 0xffff && step->sector_ref.valid();
 }
 static __forceinline obstacle_node *path_obstacles_get_step(obstacle_path *path, short index)
 {
@@ -629,12 +629,12 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
             *final_point = false;
             break;
         }
-        if (point->sector.valid())
+        if (point->sector_ref.valid())
         {
-            c_sector_ref sector = point->sector;
+            c_sector_ref sector = point->sector_ref;
             // match: 0xdef68: pathfinding_get_sector takes a short, sign-extending the sector index.
             const pathfinding_sector *sector_data = &(
-                (pathfinding_sector *)pathfinding_data_get(sector.structure_bsp_index)->sectors.address)[(short)sector.sector_index];
+                (pathfinding_sector *)pathfinding_data_get(sector.m_bsp_index)->sectors.address)[(short)sector.sector_index];
             real_vector3d normal;
             if (sector_data->flags & 0x1000)
                 normal = *global_up3d;
@@ -661,7 +661,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
         project_point3d(&start, projection, projection_sign, &start);
         real_point3d goal;
         project_point3d(&point->point.point, projection, projection_sign, &goal);
-        c_sector_ref goal_sector = point->sector;
+        c_sector_ref goal_sector = point->sector_ref;
         if (sector_point || direct)
         {
             if (state->debug)
@@ -747,7 +747,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 if (point_index > 0)
                 {
                     project_point3d(&points[point_index - 1].point.point, projection, projection_sign, &start);
-                    start_sector = points[point_index - 1].sector;
+                    start_sector = points[point_index - 1].sector_ref;
                 }
                 found = path_find(state, path, state->input.ignore_broken_surfaces, obstacle_list, radius, &start, start_sector, &goal, goal_sector,
                 projection,
@@ -780,9 +780,9 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 {
                     path_step *step = &steps[step_count++];
                     obstacle_node *node = path_obstacles_get_step(path, node_index);
-                    step->sector = node->sector;
+                    step->sector_ref = node->sector;
                     step->type = -1;
-                    step->hint.clear();
+                    step->hint_ref.clear();
                     step->flags = 0;
                     real_point3d node_position;
                     inverse_project_point3d(&node->point, projection, projection_sign, &node_position);
@@ -848,7 +848,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                 *output = points[point_index];
                 (*output_count)++;
                 previous_point = output->point;
-                previous_sector = output->sector;
+                previous_sector = output->sector_ref;
             }
             else
             {
@@ -891,7 +891,7 @@ extern "C" bool path_avoid_obstacles(long actor_index, const path_state *state, 
                     {
                         const path_step *previous = &output_points[index - 1];
                         from = &previous->point.point;
-                        from_sector = previous->sector;
+                        from_sector = previous->sector_ref;
                     }
                     real_vector3d direction;
                     vector_from_points3d(from, &output->point.point, &direction);

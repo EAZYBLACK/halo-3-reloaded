@@ -415,7 +415,7 @@ static __forceinline bool first_person_weapons_internal_setup_animation_channel_
     {
         c_animation_channel_settings settings;
         settings.m_graph_index = manager->get_graph_tag_index();
-        settings.m_animation_id = id;
+        settings.m_primary_animation_id = id;
         settings.m_playback_flags.set_unsafe((unsigned short)flags);
         result = manager->internal_setup_animation_channel(channel, &settings);
     }
@@ -512,7 +512,7 @@ void first_person_weapon_build_model(long object_index, long render_model_index,
     model->flags = flags;
     if (node_map) {
         render_model_definition *definition = (render_model_definition *)tag_get('mode', render_model_index);
-        real_matrix4x3 *model_nodes = model->nodes;
+        real_matrix4x3 *model_nodes = model->node_matrices;
         long model_node_count = definition->nodes.count;
         if (model_node_count > 64)
             model_node_count = 64;
@@ -530,9 +530,9 @@ void first_person_weapon_build_model(long object_index, long render_model_index,
             node_count = 64;
         if (transform) {
             for (long node_index = 0; node_index < node_count; ++node_index)
-                matrix4x3_compute_product(transform, &nodes[node_index], &model->nodes[node_index]);
+                matrix4x3_compute_product(transform, &nodes[node_index], &model->node_matrices[node_index]);
         } else {
-            memcpy(model->nodes, nodes, node_count * sizeof(real_matrix4x3));
+            memcpy(model->node_matrices, nodes, node_count * sizeof(real_matrix4x3));
         }
     }
 }
@@ -740,10 +740,10 @@ const c_model_animation *weapon_get_deterministic_first_person_animation(long we
             {
                 const weapon_first_person_interface_definition *interface =
                     weapon_definition_get_first_person_interface_by_character(definition, player_get_character_type(player_index));
-                if (interface && interface->first_person_animations.index != -1)
+                if (interface && interface->animations.index != -1)
                 {
                     c_animation_manager manager;
-                    if (manager.reset_graph(interface->first_person_animations.index, -1, true))
+                    if (manager.reset_graph(interface->animations.index, -1, true))
                     {
                         long weapon_class = _string_id_current;
                         long dual_wield_unit_index = weapon->item.inventory_unit_index;
@@ -1497,8 +1497,8 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
                 {
                     float blend = slider_value.export_real();
                     ik_point_iterator iterator;
-                    iterator.marker = -1;
-                    iterator.attach_to_marker = -1;
+                    iterator.marker_name = -1;
+                    iterator.attach_to_marker_name = -1;
                     iterator.index = -1;
                     iterator.pass = 0;
                     iterator.mode_name = animations->current.mode;
@@ -1509,7 +1509,7 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
                     {
                         do
                         {
-                            long attach_marker = iterator.attach_to_marker;
+                            long attach_marker = iterator.attach_to_marker_name;
                             if (attach_marker != -1 && attach_marker != 0)
                             {
                                 long unit_render_model = primary->object_indices[6];
@@ -1519,7 +1519,7 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
                                     render_model_definition *unit_render =
                                         (render_model_definition *)tag_get('mode', unit_render_model);
                                     long unit_group =
-                                        render_model_find_marker_group_by_name(unit_render_model, iterator.marker);
+                                        render_model_find_marker_group_by_name(unit_render_model, iterator.marker_name);
                                     long weapon_group =
                                         render_model_find_marker_group_by_name(weapon_render_model, attach_marker);
                                     if (unit_group != -1 && weapon_group != -1)
@@ -1542,11 +1542,11 @@ extern "C" void process_first_person_weapon_ik(long user_index, render_first_per
                                                 &unit_marker_matrix, &unit_marker->translation, &unit_marker->rotation);
                                             matrix4x3_from_point_and_quaternion(
                                                 &weapon_marker_matrix, &weapon_marker->translation, &weapon_marker->rotation);
-                                            matrix4x3_compute_product(&weapon_model->nodes[weapon_marker->node_index],
+                                            matrix4x3_compute_product(&weapon_model->node_matrices[weapon_marker->node_index],
                                                          &weapon_marker_matrix, &weapon_marker_matrix);
                                             render_model_apply_two_bone_ik(unit_render_model, unit_marker->node_index,
                                                          &unit_marker_matrix, &weapon_marker_matrix,
-                                                         blend, unit_render->nodes.count, unit_model->nodes);
+                                                         blend, unit_render->nodes.count, unit_model->node_matrices);
                                         }
                                     }
                                 }
@@ -2243,11 +2243,11 @@ bool first_person_weapon_attach(long user_index, long unit_index, bool force)
                             const weapon_first_person_interface_definition *first_person_interface =
                                 weapon_definition_get_first_person_interface_by_character(
                                     TAG_GET('weap', const weapon_definition, weapon->definition_index), attachment.object_indices[1]);
-                            if (first_person_interface && first_person_interface->first_person_model.index != NONE)
+                            if (first_person_interface && first_person_interface->model.index != NONE)
                             {
-                                attachment.object_indices[4] = first_person_interface->first_person_model.index;
-                                attachment.object_indices[5] = first_person_interface->first_person_animations.index;
-                                attachment.object_indices[8] = first_person_weapon_render_model_node_count(first_person_interface->first_person_model.index);
+                                attachment.object_indices[4] = first_person_interface->model.index;
+                                attachment.object_indices[5] = first_person_interface->animations.index;
+                                attachment.object_indices[8] = first_person_weapon_render_model_node_count(first_person_interface->model.index);
                             }
                         }
                     }
@@ -2333,7 +2333,7 @@ static inline bool first_person_weapons_slider_active(const c_animation_manager 
     if ((unsigned long)board->board <= 2)
         definition = &g_mixing_board_definition_list[board->board];
     t_short_fixed<13> value = manager->get_slider_value_from_chain(5, _mixing_board_parent_slider_regular);
-    const unsigned char *slider = (const unsigned char *)manager + definition->component_types[0].offset
+    const unsigned char *slider = (const unsigned char *)manager + definition->m_component_data[0].offset
         + (c_mixing_board_definition::get_component_size(0) + 37) * 5;
     // match: 0x48bf68: u64/u32 ref pair pins register colors; plain values recolor r25/r26, r20-r23, r19/r28
     const unsigned __int64 &wide_slider_state = (unsigned char)*slider;

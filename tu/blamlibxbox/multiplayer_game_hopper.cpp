@@ -69,24 +69,24 @@ enum {
 };
 
 struct multiplayer_hopper_check {
-    unsigned long players;
-        unsigned long guests;
+    unsigned long player_mask;
+        unsigned long guest;
         unsigned long have_stats;
         unsigned long allowed_in_matchmaking;
         unsigned long have_downloaded_files;
         long game_start_error;
 
     unsigned long match_region;
-        unsigned long language;
-        unsigned long country_code;
-        unsigned long gamerzone;
+        unsigned long match_language;
+        unsigned long match_country_code;
+        unsigned long match_gamerzone;
 
     unsigned long match_games_played_minimum;
     unsigned long match_games_played_maximum;
     unsigned long match_experience_minimum;
     unsigned long match_experience_maximum;
-    unsigned long access;
-    unsigned long live_access;
+    unsigned long match_access_bits;
+    unsigned long match_live_access;
     unsigned long match_required_multiplayer_maps;
 };
 
@@ -217,8 +217,8 @@ const c_hopper_configuration *multiplayer_game_hoppers_get_hopper_configuration(
   if (multiplayer_game_hoppers_get_current_hopper_configuration() &&
       multiplayer_game_hoppers_get_current_hopper_configuration()->get_hopper_identifier() == hopper_identifier)
     configuration = multiplayer_game_hoppers_get_current_hopper_configuration();
-  else if (hopper_update_globals().configuration.count != 0) {
-    long count = hopper_update_globals().configuration.count;
+  else if (hopper_update_globals().configuration.hopper_configuration_count != 0) {
+    long count = hopper_update_globals().configuration.hopper_configuration_count;
     for (long index = 0; index < count; ++index) {
       if (hopper_update_globals().configuration.hopper_configurations[index].get_hopper_identifier() == hopper_identifier) {
         configuration = &hopper_update_globals().configuration.hopper_configurations[index];
@@ -247,14 +247,14 @@ extern "C" bool multiplayer_game_hopper_set_active_hopper_and_request_game_set(u
   const c_hopper_configuration *configuration = multiplayer_game_hoppers_get_hopper_configuration(hopper_identifier);
   if (!configuration && choose_fallback) {
     long index;
-    for (index = 0; index < hopper_update_globals().configuration.count; ++index) {
+    for (index = 0; index < hopper_update_globals().configuration.hopper_configuration_count; ++index) {
       configuration = &hopper_update_globals().configuration.hopper_configurations[index];
       if (multiplayer_game_hopper_is_hopper_visible(configuration->get_hopper_identifier(), membership))
         break;
     }
-    if (index == hopper_update_globals().configuration.count)
+    if (index == hopper_update_globals().configuration.hopper_configuration_count)
       configuration = &hopper_update_globals().configuration.hopper_configurations[0];
-    else if (!hopper_update_globals().configuration.count)
+    else if (!hopper_update_globals().configuration.hopper_configuration_count)
       configuration = 0;
   }
   if (configuration) {
@@ -459,7 +459,7 @@ void multiplayer_game_hopper_build_calculated_stats(const s_queried_player_globa
     const s_queried_player_hopper_statistics *hopper_statistics, s_calculated_player_statistics *calculated_statistics)
 {
   if (global_statistics->valid) {
-    multiplayer_game_hopper_compute_experience_rank(global_statistics->experience_base, global_statistics->experience_penalty, global_statistics->highest_skill,
+    multiplayer_game_hopper_compute_experience_rank(global_statistics->experience_base, global_statistics->experience_penalty, global_statistics->highest_skill_attained,
                 &calculated_statistics->experience, &calculated_statistics->rank, &calculated_statistics->grade);
     calculated_statistics->global_valid = true;
   }
@@ -468,7 +468,7 @@ void multiplayer_game_hopper_build_calculated_stats(const s_queried_player_globa
     calculated_statistics->skill = multiplayer_game_hopper_compute_skill_level(
         hopper_statistics->mu, hopper_statistics->sigma, hopper_statistics->games_won);
     calculated_statistics->skill_to_display = multiplayer_game_hopper_compute_displayed_skill_level(
-        hopper_statistics->mu, hopper_statistics->sigma, hopper_statistics->old_skill, hopper_statistics->games_won);
+        hopper_statistics->mu, hopper_statistics->sigma, hopper_statistics->old_displayed_skill, hopper_statistics->games_won);
     calculated_statistics->skill_update_weight = multiplayer_game_hopper_compute_skill_update_weight(
         hopper_statistics->games_played, calculated_statistics->skill);
     calculated_statistics->hopper_valid = true;
@@ -559,7 +559,7 @@ extern "C" void multiplayer_game_hopper_compute_player_experience_rank_and_grade
   if (client->hopper_statistics.valid && client->displayed_statistics.valid && client->global_statistics.valid) {
     long score = client->displayed_statistics.hopper_experience_base;
     difference = score - client->displayed_statistics.hopper_experience_penalty;
-    long highest_skill = client->global_statistics.highest_skill;
+    long highest_skill = client->global_statistics.highest_skill_attained;
     if (score == 0) {
       // playlist_rank and playlist_grade stay 0
     } else if (difference <= 0) {
@@ -864,17 +864,17 @@ static __forceinline unsigned __int64 multiplayer_game_hopper_swap_time(unsigned
 bool multiplayer_game_hopper_decode(c_bitstream *stream, s_hopper_configuration_table *table)
 {
   bool valid = true;
-  table->category_count = stream->read_integer("hopper-category-count", 3);
-  valid = valid && table->category_count >= 0 && (unsigned int)table->category_count <= 4;
-  for (long category_index = 0; valid && category_index < table->category_count; ++category_index) {
-    s_game_hopper_custom_category *category = &table->categories[category_index];
+  table->hopper_category_count = stream->read_integer("hopper-category-count", 3);
+  valid = valid && table->hopper_category_count >= 0 && (unsigned int)table->hopper_category_count <= 4;
+  for (long category_index = 0; valid && category_index < table->hopper_category_count; ++category_index) {
+    s_game_hopper_custom_category *category = &table->hopper_category[category_index];
     category->category_identifier = (unsigned short)stream->read_integer("category-identifier", 16);
     category->category_image = (unsigned short)stream->read_integer("category-image", 6);
     stream->read_string("category-name", (char *)category->name, 32);
   }
-  table->count = stream->read_integer("hopper-configuration-count", 6);
-  valid = valid && table->count >= 0 && (unsigned int)table->count <= 32;
-  for (long index = 0; valid && index < table->count; ++index) {
+  table->hopper_configuration_count = stream->read_integer("hopper-configuration-count", 6);
+  valid = valid && table->hopper_configuration_count >= 0 && (unsigned int)table->hopper_configuration_count <= 32;
+  for (long index = 0; valid && index < table->hopper_configuration_count; ++index) {
     s_hopper_universal_configuration *entry = &table->hopper_configurations[index].m_configuration;
     stream->read_string("hopper-name", (char *)entry->name, 32);
     stream->read_raw_data("game-set-hash", &entry->game_set_hash, 160);
@@ -1347,15 +1347,15 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             const s_network_session_player *player = session_membership->get_player(player_index);
             const s_network_session_peer *peer = session_membership->get_peer(player->peer_index);
             long player_mask = 1 << player_index;
-            check->players |= player_mask;
+            check->player_mask |= player_mask;
             if (multiplayer_game_hopper_status_is_guest(session_membership->get_player_xuid(player_index)))
-                check->guests |= player_mask;
+                check->guest |= player_mask;
             if (!(player->player_data.client.ban_flags & 2))
                 check->allowed_in_matchmaking |= player_mask;
             if (player->player_data.client.global_statistics.valid && player->player_data.client.hopper_statistics.valid &&
                 player->player_data.host.global_stats_valid && player->player_data.host.hopper_stats_valid)
                 check->have_stats |= player_mask;
-            long peer_hopper_identifier = peer->properties.hopper_identifier;
+            long peer_hopper_identifier = peer->properties.ready_hopper_identifier;
             if (peer_hopper_identifier == hopper_identifier)
                 check->have_downloaded_files |= player_mask;
             if (peer_hopper_identifier == 0xffff)
@@ -1385,9 +1385,9 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
                     }
                 }
             }
-            multiplayer_game_hopper_status_apply_filter(language_filter, player_mask, &check->language);
-            multiplayer_game_hopper_status_apply_filter(country_code_filter, player_mask, &check->country_code);
-            multiplayer_game_hopper_status_apply_filter(gamerzone_filter, player_mask, &check->gamerzone);
+            multiplayer_game_hopper_status_apply_filter(language_filter, player_mask, &check->match_language);
+            multiplayer_game_hopper_status_apply_filter(country_code_filter, player_mask, &check->match_country_code);
+            multiplayer_game_hopper_status_apply_filter(gamerzone_filter, player_mask, &check->match_gamerzone);
             long skill = player->player_data.client.global_statistics.experience_base;
             if (skill >= minimum_skill)
             {
@@ -1407,10 +1407,10 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
             }
             if (hopper_access_bit == -1 || (player->player_data.client.hopper_access_flags & (1UL << hopper_access_bit)))
             {
-                unsigned long *access_status = &check->access;
+                unsigned long *access_status = &check->match_access_bits;
                 *access_status |= player_mask;
             }
-            unsigned long *live_status = &check->live_access;
+            unsigned long *live_status = &check->match_live_access;
             if (account_type_access == 2)
                 *live_status |= player_mask;
             else
@@ -1443,13 +1443,13 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short identifier, const 
         multiplayer_hopper_check check;
         multiplayer_game_hopper_get_players_status((const c_hopper_configuration *)configuration, (const c_network_session_membership *)membership, &check);
         visible = true;
-        if ((check.match_region ^ check.players) != 0)
+        if ((check.match_region ^ check.player_mask) != 0)
             visible = false;
         if (configuration->m_configuration.hide_hopper_from_games_played_restricted_players)
         {
             if (configuration->m_configuration.require_all_party_members_meet_games_played_requirements)
             {
-                if (((check.match_games_played_minimum & check.match_games_played_maximum) ^ check.players) != 0)
+                if (((check.match_games_played_minimum & check.match_games_played_maximum) ^ check.player_mask) != 0)
                     visible = false;
             }
             else
@@ -1462,7 +1462,7 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short identifier, const 
         {
             if (configuration->m_configuration.require_all_party_members_meet_base_xp_requirements)
             {
-                if (((check.match_experience_minimum & check.match_experience_maximum) ^ check.players) != 0)
+                if (((check.match_experience_minimum & check.match_experience_maximum) ^ check.player_mask) != 0)
                     visible = false;
             }
             else
@@ -1475,12 +1475,12 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short identifier, const 
         {
             if (configuration->m_configuration.require_all_party_members_meet_access_requirements)
             {
-                if ((check.access ^ check.players) != 0)
+                if ((check.match_access_bits ^ check.player_mask) != 0)
                     visible = false;
             }
             else
             {
-                if (check.access == 0)
+                if (check.match_access_bits == 0)
                     visible = false;
             }
         }
@@ -1488,12 +1488,12 @@ bool multiplayer_game_hopper_is_hopper_visible(unsigned short identifier, const 
         {
             if (configuration->m_configuration.require_all_party_members_meet_live_account_access_requirements)
             {
-                if ((check.live_access ^ check.players) != 0)
+                if ((check.match_live_access ^ check.player_mask) != 0)
                     visible = false;
             }
             else
             {
-                if (check.live_access == 0)
+                if (check.match_live_access == 0)
                     visible = false;
             }
         }
@@ -1627,10 +1627,10 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
         {
             multiplayer_hopper_check check;
             multiplayer_game_hopper_get_players_status(configuration, membership, &check);
-            if ((check.have_downloaded_files ^ check.players) != 0)
+            if ((check.have_downloaded_files ^ check.player_mask) != 0)
             {
                 error = check.game_start_error;
-                player_error_mask = (unsigned short)(check.players & ~check.have_downloaded_files);
+                player_error_mask = (unsigned short)(check.player_mask & ~check.have_downloaded_files);
                 break;
             }
             if ((long)check.game_start_error != 0)
@@ -1638,36 +1638,36 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 error = check.game_start_error;
                 break;
             }
-            if ((check.match_required_multiplayer_maps ^ check.players) != 0)
+            if ((check.match_required_multiplayer_maps ^ check.player_mask) != 0)
             {
                 error = _session_game_start_error_player_missing_required_maps;
-                player_error_mask = (unsigned short)(check.players & ~check.match_required_multiplayer_maps);
+                player_error_mask = (unsigned short)(check.player_mask & ~check.match_required_multiplayer_maps);
                 break;
             }
-            if ((check.allowed_in_matchmaking ^ check.players) != 0)
+            if ((check.allowed_in_matchmaking ^ check.player_mask) != 0)
             {
                 error = _session_game_start_error_player_banned_from_matchmaking;
-                player_error_mask = (unsigned short)(check.players & ~check.allowed_in_matchmaking);
+                player_error_mask = (unsigned short)(check.player_mask & ~check.allowed_in_matchmaking);
                 break;
             }
-            if ((check.have_stats ^ check.players) != 0)
+            if ((check.have_stats ^ check.player_mask) != 0)
             {
                 error = _session_game_start_error_player_stats_pending;
-                player_error_mask = (unsigned short)(check.players & ~check.have_stats);
+                player_error_mask = (unsigned short)(check.player_mask & ~check.have_stats);
                 break;
             }
             if (((const s_hopper_universal_configuration *)configuration)->require_all_party_members_meet_games_played_requirements)
             {
-                if ((check.match_games_played_minimum ^ check.players) != 0)
+                if ((check.match_games_played_minimum ^ check.player_mask) != 0)
                 {
                     error = _session_game_start_error_games_played_too_low;
-                    player_error_mask = (unsigned short)(check.players & ~check.match_games_played_minimum);
+                    player_error_mask = (unsigned short)(check.player_mask & ~check.match_games_played_minimum);
                     break;
                 }
-                if ((check.match_games_played_maximum ^ check.players) != 0)
+                if ((check.match_games_played_maximum ^ check.player_mask) != 0)
                 {
                     error = _session_game_start_error_games_played_too_high;
-                    player_error_mask = (unsigned short)(check.players & ~check.match_games_played_maximum);
+                    player_error_mask = (unsigned short)(check.player_mask & ~check.match_games_played_maximum);
                     break;
                 }
             }
@@ -1676,28 +1676,28 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 if (check.match_games_played_minimum == 0)
                 {
                     error = _session_game_start_error_games_played_too_low;
-                    player_error_mask = (unsigned short)check.players;
+                    player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
                 if (check.match_games_played_maximum == 0)
                 {
                     error = _session_game_start_error_games_played_too_high;
-                    player_error_mask = (unsigned short)check.players;
+                    player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
             }
             if (((const s_hopper_universal_configuration *)configuration)->require_all_party_members_meet_base_xp_requirements)
             {
-                if ((check.match_experience_minimum ^ check.players) != 0)
+                if ((check.match_experience_minimum ^ check.player_mask) != 0)
                 {
                     error = _session_game_start_error_experience_too_low;
-                    player_error_mask = (unsigned short)(check.players & ~check.match_experience_minimum);
+                    player_error_mask = (unsigned short)(check.player_mask & ~check.match_experience_minimum);
                     break;
                 }
-                if ((check.match_experience_maximum ^ check.players) != 0)
+                if ((check.match_experience_maximum ^ check.player_mask) != 0)
                 {
                     error = _session_game_start_error_experience_too_high;
-                    player_error_mask = (unsigned short)(check.players & ~check.match_experience_maximum);
+                    player_error_mask = (unsigned short)(check.player_mask & ~check.match_experience_maximum);
                     break;
                 }
             }
@@ -1706,13 +1706,13 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
                 if (check.match_experience_minimum == 0)
                 {
                     error = _session_game_start_error_experience_too_low;
-                    player_error_mask = (unsigned short)check.players;
+                    player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
                 if (check.match_experience_maximum == 0)
                 {
                     error = _session_game_start_error_experience_too_high;
-                    player_error_mask = (unsigned short)check.players;
+                    player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
             }
@@ -1720,47 +1720,47 @@ e_session_game_start_error multiplayer_game_is_playable(unsigned short hopper_id
             {
                 if (((const s_hopper_universal_configuration *)configuration)->require_all_party_members_meet_access_requirements)
                 {
-                    if ((check.access ^ check.players) != 0)
+                    if ((check.match_access_bits ^ check.player_mask) != 0)
                     {
                         error = _session_game_start_error_access_bit_not_set;
-                        player_error_mask = (unsigned short)(check.players & ~check.access);
+                        player_error_mask = (unsigned short)(check.player_mask & ~check.match_access_bits);
                         break;
                     }
                 }
-                else if (check.access == 0)
+                else if (check.match_access_bits == 0)
                 {
                     error = _session_game_start_error_access_bit_not_set;
-                    player_error_mask = (unsigned short)check.players;
+                    player_error_mask = (unsigned short)check.player_mask;
                     break;
                 }
             }
             if (((const s_hopper_universal_configuration *)configuration)->require_all_party_members_meet_live_account_access_requirements)
             {
-                if ((check.live_access ^ check.players) != 0)
+                if ((check.match_live_access ^ check.player_mask) != 0)
                 {
                     error = _session_game_start_error_unpaid_in_paid_hopper +
                         (((const s_hopper_universal_configuration *)configuration)->account_type_access != 0);
-                    player_error_mask = (unsigned short)(check.players & ~check.live_access);
+                    player_error_mask = (unsigned short)(check.player_mask & ~check.match_live_access);
                     break;
                 }
             }
-            else if (check.live_access == 0)
+            else if (check.match_live_access == 0)
             {
                 error = _session_game_start_error_unpaid_in_paid_hopper +
                     (((const s_hopper_universal_configuration *)configuration)->account_type_access != 0);
-                player_error_mask = check.players;
+                player_error_mask = check.player_mask;
                 break;
             }
-            if ((check.match_region ^ check.players) != 0)
+            if ((check.match_region ^ check.player_mask) != 0)
             {
                 error = _session_game_start_error_player_not_in_required_region;
-                player_error_mask = (unsigned short)(check.players & ~check.match_region);
+                player_error_mask = (unsigned short)(check.player_mask & ~check.match_region);
                 break;
             }
-            if (!((const s_hopper_universal_configuration *)configuration)->guests_allowed && check.guests != 0)
+            if (!((const s_hopper_universal_configuration *)configuration)->guests_allowed && check.guest != 0)
             {
                 error = _session_game_start_error_guest_player_when_not_allowed;
-                player_error_mask = (unsigned short)check.guests;
+                player_error_mask = (unsigned short)check.guest;
                 break;
             }
             configuration = NULL;

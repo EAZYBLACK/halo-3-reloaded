@@ -69,21 +69,21 @@ struct s_dynamic_firing_set_data_publisher
 
     struct dynamic_firing_set_iterator
     {
-        c_data_iterator<dynamic_firing_set_datum> data_iterator;
+        c_data_iterator<dynamic_firing_set_datum> iterator;
         long index;
     };
 
     static __forceinline void dynamic_firing_set_iterator_new(dynamic_firing_set_iterator *iterator)
     {
-        iterator->data_iterator.begin(dynamic_firing_set_data);
+        iterator->iterator.begin(dynamic_firing_set_data);
     }
 
     static __forceinline dynamic_firing_set_datum *dynamic_firing_set_iterator_next(dynamic_firing_set_iterator *iterator)
     {
         dynamic_firing_set_datum *datum = 0;
-        if (iterator->data_iterator.next())
-            datum = iterator->data_iterator.get_datum();
-        iterator->index = iterator->data_iterator.get_index();
+        if (iterator->iterator.next())
+            datum = iterator->iterator.get_datum();
+        iterator->index = iterator->iterator.get_index();
         return datum;
     }
 
@@ -103,7 +103,7 @@ long dynamic_firing_set_find(long object_index, short firing_set_index)
     dynamic_firing_set_datum *datum;
     while ((datum = dynamic_firing_set_iterator_next(&iterator)) != 0)
     {
-        if (datum->object_index == object_index && datum->type == firing_set_index)
+        if (datum->support_object_index == object_index && datum->type == firing_set_index)
         {
             result = iterator.index;
             break;
@@ -160,18 +160,18 @@ long dynamic_firing_set_new_internal(long object_index, short firing_set_index)
         {
             dynamic_firing_set_datum *datum = datum_get<dynamic_firing_set_datum>(dynamic_firing_set_data, result);
             datum->type = firing_set_index;
-            datum->object_index = object_index;
+            datum->support_object_index = object_index;
             datum->position_count = 0;
             datum->num_members = 0;
-            datum->initialized_points.clear();
+            datum->initialized.clear();
             real_vector3d forward, up;
             object_get_orientation(object_index, &forward, &up);
             datum->position = point;
-            datum->sector = sector;
+            datum->sector_ref = sector;
             datum->up = up;
             datum->forward = forward;
-            datum->valid = true;
-            datum->update_time = game_time_get();
+            datum->state_valid = true;
+            datum->last_update_time = game_time_get();
         }
     }
     return result;
@@ -187,18 +187,18 @@ bool dynamic_firing_point_initialize(long firing_set_index, short point_index, s
     bool attached = false;
     bool result = false;
     if (point_index >= 0 && point_index < 32) {
-        if (!firing_set->initialized_points.test(point_index)) {
+        if (!firing_set->initialized.test(point_index)) {
             firing_position_definition *firing_point = &firing_set->firing_positions[point_index];
             real_point3d position;
             ai_point_get_position(point, &position);
             point_from_line3d(&position, global_up3d, 0.05f, &position);
-            s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.structure_bsp_index, &position);
+            s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.m_bsp_index, &position);
             if (cluster.bsp_index != -1) {
                 firing_point->cluster_index = cluster.cluster_index;
                 if (firing_point->cluster_index != -1) {
-                    firing_set->initialized_points.set(point_index, true);
+                    firing_set->initialized.set(point_index, true);
                     firing_point->sector = sector;
-                    firing_point->point = *point;
+                    firing_point->position = *point;
                     firing_point->flags = 0;
                     firing_point->posture_flags = 0;
                     firing_point->area = -1;
@@ -212,7 +212,7 @@ bool dynamic_firing_point_initialize(long firing_set_index, short point_index, s
                     long point_type = type;
                     if (point_type > 0 && point_type <= 3)
                         firing_point->flags |= 0x90;
-                    firing_set->point_types[point_index] = type;
+                    firing_set->firing_position_types[point_index] = type;
                     result = true;
                 }
             }
@@ -229,13 +229,13 @@ bool firing_set_update(long firing_set_index)
 {
     dynamic_firing_set_datum *set = datum_get<dynamic_firing_set_datum>(dynamic_firing_set_data, firing_set_index);
     bool result = true;
-    if (game_time_get() > set->update_time)
+    if (game_time_get() > set->last_update_time)
     {
-        set->valid = false;
-        if (set->object_index != -1)
+        set->state_valid = false;
+        if (set->support_object_index != -1)
         {
             real_vector3d forward, up;
-            object_get_orientation(set->object_index, &forward, &up);
+            object_get_orientation(set->support_object_index, &forward, &up);
             if (set->type == 1)
             {
                 if (dot_product3d(&up, &set->up) < 0.9f)
@@ -248,12 +248,12 @@ bool firing_set_update(long firing_set_index)
                 float distance_squared = set->type == 1 ? 0.0025000002f : 0.040000003f;
                 c_sector_ref sector;
                 c_ai_point3d position;
-                object_get_pathfinding_location(set->object_index, &sector, &position);
+                object_get_pathfinding_location(set->support_object_index, &sector, &position);
                 if (sector.valid())
                 {
                     if (ai_distance_squared3d(&position, &set->position) <= distance_squared)
                     {
-                        set->valid = true;
+                        set->state_valid = true;
                         result = true;
                     }
                     else
@@ -271,11 +271,11 @@ bool firing_set_update(long firing_set_index)
         {
             result = false;
         }
-        set->update_time = game_time_get();
+        set->last_update_time = game_time_get();
     }
     else
     {
-        result = set->valid;
+        result = set->state_valid;
     }
     return result;
 }
@@ -347,7 +347,7 @@ long dynamic_firing_set_new_automatic(long object_index)
             firing_set_index);
         object_datum *object = object_get(object_index);
         float radius = object->bounding_radius;
-        c_sector_ref sector = firing_set->sector;
+        c_sector_ref sector = firing_set->sector_ref;
         _object_definition *definition = (_object_definition *)tag_get(
             'obje', object->definition_index);
         if (definition->ai_properties.count > 0 &&
@@ -381,7 +381,7 @@ long dynamic_firing_set_new_automatic(long object_index)
                         &transformed_point))
                         transformed_point = point;
                     firing_point->sector = sector_from_point(&transformed_point, global_up3d,
-                        &firing_point->point,
+                        &firing_point->position,
                         &collision_info, actor_dynamic_firing_position_point_offset);
                     firing_point->cluster_index = -1;
                     point_from_line3d(&collision_info.point, global_up3d, 0.1f, &point);
@@ -395,8 +395,8 @@ long dynamic_firing_set_new_automatic(long object_index)
                         firing_point->flags |= 0x40;
                         firing_point->normal.yaw = 0.0f;
                         firing_point->normal.pitch = 1.5707964f;
-                        firing_set->point_types[firing_set->position_count] = 0;
-                        firing_set->initialized_points.set(firing_set->position_count, true);
+                        firing_set->firing_position_types[firing_set->position_count] = 0;
+                        firing_set->initialized.set(firing_set->position_count, true);
                         firing_set->position_count++;
                     }
                 }
@@ -418,7 +418,7 @@ bool support_object_accessible(long actor_index, long support_object_index, bool
     if (ignore_velocity || magnitude_squared3d(&velocity) < 0.1f * 0.1f)
     {
         real_point3d position = object->bounding_center;
-        if (distance3d(&position, &actor->position.body) < 15.0f)
+        if (distance3d(&position, &actor->position.body_position) < 15.0f)
         {
             result = true;
         }
@@ -538,7 +538,7 @@ extern "C" bool dynamic_firing_position_find_test_point(long actor_index, long s
                 bool converted;
                 firing_ai_point_from_world(set->position.attachment_index, &test_point, position, converted);
                 if (converted) {
-                    if (sector_from_point_and_sector(&set->position.position, set->sector, &position->position,
+                    if (sector_from_point_and_sector(&set->position.position, set->sector_ref, &position->position,
                         sector)) {
                         result = true;
                     }
@@ -661,7 +661,7 @@ extern "C" bool dynamic_firing_positions_find(
                                 if (firing_set == -1)
                                     continue;
                             }
-                            if (!datum->initialized_points.test(marker_index))
+                            if (!datum->initialized.test(marker_index))
                             {
                                 sector.clear();
                                 if (dynamic_firing_position_find_test_point(actor_index, firing_set, point_index,

@@ -269,11 +269,11 @@ void c_chud_motion_sensor::update_user_properties()
         if (player_index != -1)
         {
             player_datum *player = player_get(player_index);
-            float meters = player->player_traits.m_sensor_traits.get_motion_tracker_range();
+            float meters = player->player_traits.m_sensors.get_motion_tracker_range();
             float radar_distance = meters * 0.328084f;
             set_radar_distance(radar_distance);
             set_tracking_distance((float)(long)((float)ceilf(radar_distance) + 0.5f));
-            long setting = player->player_traits.m_sensor_traits.m_motion_tracker;
+            long setting = player->player_traits.m_sensors.m_motion_tracker_setting;
             bool a = false, b = false, c = false, d = false, e = false;
             if (setting == 0)
                 setting = 3;
@@ -564,9 +564,9 @@ void c_chud_motion_sensor::build_new_history(c_chud_navpoint_manager *chud_navpo
     s_motion_sensor_history *contact = &m_histories[contact_index];
     contact->blip_count = 0;
     m_custom_blip_count = 0;
-    for (long navpoint_index = 0; navpoint_index < NUMBEROF(chud_navpoint_manager->navpoints); navpoint_index++)
+    for (long navpoint_index = 0; navpoint_index < NUMBEROF(chud_navpoint_manager->m_managed_navpoints); navpoint_index++)
     {
-        c_chud_navpoint_manager::s_managed_navpoint *nav_entry = &chud_navpoint_manager->navpoints[navpoint_index];
+        c_chud_navpoint_manager::s_managed_navpoint *nav_entry = &chud_navpoint_manager->m_managed_navpoints[navpoint_index];
         if (nav_entry->valid && (((long)nav_entry->flags >> 6) & 1) != 0)
         {
             if (m_custom_blip_count >= 0 && m_custom_blip_count < 20 &&

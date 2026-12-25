@@ -70,7 +70,7 @@ long game_engine_scoring_get_player_compound_rank(long player_index, long team)
     {
         if (player_index == score_list.player_indices[index])
         {
-            rank = score_list.player_ranks[index];
+            rank = score_list.player_compound_ranks[index];
             break;
         }
     }
@@ -87,7 +87,7 @@ extern "C" long game_engine_scoring_get_team_compound_rank(long team, long mode)
     {
         if (team == score_list.team_indices[index])
         {
-            rank = score_list.team_ranks[index];
+            rank = score_list.team_compound_ranks[index];
             break;
         }
     }
@@ -175,7 +175,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, 
         if ((unsigned long)player_count >= 2)
             templated_sort<long>::qsort(list->player_indices, player_count, game_engine_scoring_sort_players_compare_function, &player_context);
         for (long index = 0; index < list->player_count; index++)
-            list->player_ranks[index] = game_engine_scoring_build_player_compound_rank_from_score_list(list->player_indices[index], list, mode);
+            list->player_compound_ranks[index] = game_engine_scoring_build_player_compound_rank_from_score_list(list->player_indices[index], list, mode);
         if (game_engine_scoring_has_teams())
         {
             for (long team = 0; team < 8; team++)
@@ -193,7 +193,7 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *score_list, 
                 templated_sort<long>::qsort(list->team_indices, team_count,
                     (bool (*)(long, long, const void *))game_engine_scoring_sort_teams_compare_function, &team_context);
             for (long index = 0; index < list->team_count; index++)
-                list->team_ranks[index] = game_engine_scoring_build_team_compound_rank_from_score_list((e_game_team)list->team_indices[index], list, mode);
+                list->team_compound_ranks[index] = game_engine_scoring_build_team_compound_rank_from_score_list((e_game_team)list->team_indices[index], list, mode);
         }
         g_game_engine_score_cache[mode].last_ranking_calculation_tick = tls_game_time_globals()->time;
     }
@@ -513,7 +513,7 @@ static __forceinline void game_engine_scoring_initialize_event(long type, long e
 {
     event_data->event_type = type;
     event_data->event = event;
-    event_data->identifier = -1;
+    event_data->event_identifier = -1;
     event_data->audience_player_index = -1;
     event_data->cause_player_index = -1;
     event_data->cause_team_index = -1;
@@ -531,7 +531,7 @@ static __forceinline int game_engine_scoring_find_team_rank(const s_game_engine_
     {
         if (key == list->team_indices[i])
         {
-            rank = (signed char)list->team_ranks[i];
+            rank = (signed char)list->team_compound_ranks[i];
             break;
         }
     }
@@ -545,7 +545,7 @@ static __forceinline int game_engine_scoring_find_player_rank(const s_game_engin
     {
         if (source->player_indices[index] == list->player_indices[i])
         {
-            rank = (signed char)list->player_ranks[i];
+            rank = (signed char)list->player_compound_ranks[i];
             break;
         }
     }
@@ -563,7 +563,7 @@ void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_l
     long old_count = teams ? old_leaders->team_count : old_leaders->player_count;
     for (long index = 0; index < old_count; index++)
     {
-        signed char old_rank = teams ? old_leaders->team_ranks[index] : old_leaders->player_ranks[index];
+        signed char old_rank = teams ? old_leaders->team_compound_ranks[index] : old_leaders->player_compound_ranks[index];
         if (old_rank / 2 > 0)
             break;
         signed char new_rank = (signed char)(teams ? game_engine_scoring_find_team_rank(old_leaders, index, new_leaders)
@@ -598,7 +598,7 @@ void game_engine_scoring_update_leaders_internal(s_game_engine_score_list *old_l
     long new_count = teams ? new_leaders->team_count : new_leaders->player_count;
     for (long index = 0; index < new_count; index++)
     {
-        signed char new_rank = teams ? new_leaders->team_ranks[index] : new_leaders->player_ranks[index];
+        signed char new_rank = teams ? new_leaders->team_compound_ranks[index] : new_leaders->player_compound_ranks[index];
         if (new_rank >= 2)
             break;
         signed char old_rank = (signed char)(teams ? game_engine_scoring_find_team_rank(new_leaders, index, old_leaders)

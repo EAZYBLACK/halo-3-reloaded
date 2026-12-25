@@ -136,7 +136,7 @@ bool c_simulation_territories_engine_globals_definition::entity_update_encode(bo
             {
                 if (encode_helper.write_component_header(territory_index + 6, k_territory_exists_component_name))
                 {
-                    packet->write_integer("territory-controller-index", territories_state_data->territory_controller_team[territory_index], 4);
+                    packet->write_integer("territory-controller-index", territories_state_data->territory_controlling_team_designator[territory_index], 4);
                     for (long team_index = 0; team_index < 8; team_index++)
                     {
                         packet->write_integer("territory-capture-time", territories_state_data->territory_capture_time[territory_index][team_index], 7);
@@ -148,19 +148,19 @@ bool c_simulation_territories_engine_globals_definition::entity_update_encode(bo
 
             if (encode_helper.write_component_header(14, k_territories_defending_team_exists_name))
             {
-                packet->write_signed_integer("territories-defending-team", territories_state_data->defending_team, 4);
+                packet->write_signed_integer("territories-defending-team", territories_state_data->defending_team_index, 4);
             }
             encode_helper.finish_component();
 
             if (encode_helper.write_component_header(15, k_territories_sudden_death_time_exists_name))
             {
-                packet->write_integer("territories-sudden-death-time", territories_state_data->sudden_death_time + 1, 24);
+                packet->write_integer("territories-sudden-death-time", territories_state_data->sudden_death_time_left + 1, 24);
             }
             encode_helper.finish_component();
 
             if (encode_helper.write_component_header(16, k_territories_grace_period_time_exists_name))
             {
-                packet->write_integer("territories-grace-period-time", territories_state_data->grace_period_time + 1, 16);
+                packet->write_integer("territories-grace-period-time", territories_state_data->grace_period_time_left + 1, 16);
             }
             encode_helper.finish_component();
 
@@ -198,7 +198,7 @@ bool c_simulation_territories_engine_globals_definition::entity_update_decode(bo
         if (packet->read_bool("territory-exists"))
         {
             long controller_team = packet->read_integer("territory-controller-index", 4);
-            state->territory_controller_team[territory_index] = controller_team;
+            state->territory_controlling_team_designator[territory_index] = controller_team;
             if (controller_team < 0 || controller_team >= 9)
             {
                 success = false;
@@ -215,8 +215,8 @@ bool c_simulation_territories_engine_globals_definition::entity_update_decode(bo
 
     if (packet->read_bool("territories-defending-team-exists"))
     {
-        state->defending_team = territories_read_signed_integer(packet, "territories-defending-team", 4);
-        if (state->defending_team < -1 || state->defending_team >= 8)
+        state->defending_team_index = territories_read_signed_integer(packet, "territories-defending-team", 4);
+        if (state->defending_team_index < -1 || state->defending_team_index >= 8)
         {
             success = false;
         }
@@ -225,13 +225,13 @@ bool c_simulation_territories_engine_globals_definition::entity_update_decode(bo
 
     if (packet->read_bool("territories-sudden-death-time-exists"))
     {
-        state->sudden_death_time = packet->read_integer("territories-sudden-death-time", 24) - 1;
+        state->sudden_death_time_left = packet->read_integer("territories-sudden-death-time", 24) - 1;
         mask |= 0x8000;
     }
 
     if (packet->read_bool("territories-grace-period-time-exists"))
     {
-        state->grace_period_time = packet->read_integer("territories-grace-period-time", 16) - 1;
+        state->grace_period_time_left = packet->read_integer("territories-grace-period-time", 16) - 1;
         mask |= 0x10000;
     }
 

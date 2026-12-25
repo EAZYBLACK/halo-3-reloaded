@@ -49,7 +49,7 @@ struct s_sound_encoded_dialogue_section
 };
 struct s_cache_file_sound_definition_extra_info
 {
-    c_typed_tag_block<s_sound_encoded_dialogue_section> encoded_dialogue;
+    c_typed_tag_block<s_sound_encoded_dialogue_section> encoded_dialogue_section;
 };
 struct s_sound_language_permutation_sample_index
 {
@@ -75,7 +75,7 @@ struct s_cache_file_sound_definition;
 struct s_sound_promotion_rule
 {
     short pitch_range_index;
-    short count;
+    short maximum_playing_count;
     float playback_suppression_time;
     long promotion_rollover_time;
     long impulse_promotion_time;
@@ -99,7 +99,7 @@ struct s_sound_override_playback_location
 {
     unsigned long override_flags;
     float azimuth;
-    union { real_decibel gain; long positional_gain_db_bits; };
+    union { real_decibel positional_gain_db; long positional_gain_db_bits; };
     union { float first_person_gain_db; long first_person_gain_db_bits; };
 };
 
@@ -151,10 +151,10 @@ struct s_sound_gestalt_pitch_parameters
 // Permutation counts occupy the high bits of permutation_info.
 struct s_cache_file_sound_pitch_range
 {
-    short name_index;
-    short parameter_index;
-    signed char last_permutation_index;
-    signed char discarded_permutation_index;
+    short import_name_index;
+    short pitch_range_parameter_index;
+    signed char internal_runtime_last_permutation_index;
+    signed char internal_runtime_discarded_permutation_index;
     unsigned short internal_first_flag_index;   // Bit index into runtime_permutation_flags.
     union
     {
@@ -218,13 +218,13 @@ struct sound_chunk
 
 struct s_cache_file_sound_permutation
 {
-    unsigned short name_index;
-    unsigned short skip_fraction;
-    unsigned long sample_count;
+    unsigned short import_name_index;
+    unsigned short encoded_skip_fraction;
+    unsigned long uncompressed_sample_count;
     long first_chunk_index;
     unsigned short chunk_count;
-    signed char gain;
-    signed char dialogue_info_index;
+    signed char encoded_gain_db;
+    signed char permutation_info_index;
 };
 
 struct s_sound_cache_file_gestalt_definition

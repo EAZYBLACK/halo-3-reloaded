@@ -115,9 +115,9 @@ public:
 struct s_game_engine_queued_event
 {
     s_game_engine_queued_event() { flags.clear(); }
-    long time;
+    long received_game_time;
     c_flags_no_init<long, unsigned char, 8> flags;
-    s_game_engine_event_data event;
+    s_game_engine_event_data event_data;
 };
 
 typedef char game_statborg_size[(sizeof(c_game_statborg) == 0x40c) ? 1 : -1];
@@ -126,7 +126,7 @@ typedef char game_statborg_finalized_offset[(offsetof(c_game_statborg, m_finaliz
 struct s_dead_player_info
 {
     long player_index;
-    long time;
+    long time_of_death;
     real_point3d location;
 };
 

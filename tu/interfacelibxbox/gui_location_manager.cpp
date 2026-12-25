@@ -192,8 +192,8 @@ void c_gui_location_manager::update()
         return;
     long current_location = get_current_ui_location();
     c_gui_screen_widget *location_screen = get_location_screen();
-    if (m_squad_type == 0 || network_location != 0)
-        m_squad_type = (!user_interface_squad_exists()) + 1;
+    if (m_location_mode == 0 || network_location != 0)
+        m_location_mode = (!user_interface_squad_exists()) + 1;
     c_network_session *session[4];
     bool in_session = network_life_cycle_in_session(session);
     do
@@ -220,7 +220,7 @@ void c_gui_location_manager::update()
         if (current_location != network_location)
         {
             bool skip_change = false;
-            if (network_location == 0 && current_location == 4 && m_squad_type == 2)
+            if (network_location == 0 && current_location == 4 && m_location_mode == 2)
             {
                 skip_change = true;
             }

@@ -190,7 +190,7 @@ float simulation_calculate_entity_relevance(long count, const long *indices, flo
     {
         for (long player = 0; player < telemetry->number_of_players; ++player)
         {
-            if (telemetry->players[player].entity_index == indices[entity])
+            if (telemetry->players[player].controlled_entity_index == indices[entity])
             {
                 local_entity = true;
                 break;
@@ -204,7 +204,7 @@ float simulation_calculate_entity_relevance(long count, const long *indices, flo
                 minimum_distance_squared = minimum_distance_squared > distance_squared ? distance_squared : minimum_distance_squared;
                 if ((1 << entity_object_type(object)) & 0x1003)
                 {
-                    long zoom_level = telemetry->players[player].zoom_level;
+                    long zoom_level = telemetry->players[player].desired_zoom_level;
                     if (zoom_level != -1)
                     {
                         float cosine = 0.0f;
@@ -414,7 +414,7 @@ void simulation_warp_object(long object_index, const real_point3d *position, con
         c_multi_unit_passenger_iterator iterator;
         iterator.begin(object_index);
         while (iterator.next())
-            simulation_game_internal_set_acceleration(simulation_game_internal_object_datum_rfret(iterator.m_passenger_index).v, zero_vector, game_time);
+            simulation_game_internal_set_acceleration(simulation_game_internal_object_datum_rfret(iterator.m_passenger_unit_index).v, zero_vector, game_time);
     }
 }
 

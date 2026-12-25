@@ -175,7 +175,7 @@ void biped_flying_update_moving(long object_index, s_animation_control_data *ani
         if (state == 12 && motor->state == 1) {
             if (motor->last_desired_biped_state) motor->idle_enter_ticks = 0;
             else ++motor->idle_enter_ticks;
-            if (biped_flying_ticks_to_seconds(motor->idle_enter_ticks) < 0.1f) animation_control->state_desired = animation->m_current_goal.state;
+            if (biped_flying_ticks_to_seconds(motor->idle_enter_ticks) < 0.1f) animation_control->state_desired = animation->m_goal_settings.state;
         }
         motor->last_desired_biped_state = get_biped_state_index_from_string(animation, state);
     }
@@ -221,7 +221,7 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
     bool result = false;
     if (datum->object.havok_component_index != -1 && biped_flying_object_get_root_object(datum->object.parent_object_index) == -1)
     {
-        long state = animation->m_current_goal.state;
+        long state = animation->m_goal_settings.state;
         s_character_physics_update_input_datum input;
         s_character_physics_update_output_datum output;
         motor->state = get_biped_state_index_from_string(animation, state);
@@ -236,8 +236,8 @@ bool biped_flying_update(long object_index, s_animation_control_data *animation_
         s_animation_state_change_settings settings;
         s_state_changes_requested requested;
         settings.flags = 0;
-        requested.goals = 0;
-        requested.transition = 0;
+        requested.goal_flags = 0;
+        requested.transition_flags = 0;
         requested.state_flags = 0;
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
         result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;

@@ -102,7 +102,7 @@ static __forceinline s_structure_globals *structures_get_globals()
 static __forceinline void structures_cluster_marker_begin()
 {
     s_structure_globals *globals = structures_get_globals();
-    globals->cluster_marker_sequence++;
+    globals->cluster_marker++;
     globals->cluster_marker_initialized = true;
 }
 static __forceinline void structures_cluster_marker_end()
@@ -112,13 +112,13 @@ static __forceinline void structures_cluster_marker_end()
 static __forceinline bool structures_cluster_unmarked(s_cluster_reference reference)
 {
     s_structure_globals *globals = structures_get_globals();
-    return globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker_sequence;
+    return globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
 }
 static __forceinline bool structures_cluster_mark(s_cluster_reference reference)
 {
     s_structure_globals *globals = structures_get_globals();
-    bool result = globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker_sequence;
-    globals->cluster_markers[reference.bsp_index][reference.cluster_index] = globals->cluster_marker_sequence;
+    bool result = globals->cluster_markers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
+    globals->cluster_markers[reference.bsp_index][reference.cluster_index] = globals->cluster_marker;
     return result;
 }
 static __forceinline structure_bsp *structures_bsp_get(long index)
@@ -188,7 +188,7 @@ long structure_clusters_in_cone(s_cluster_reference reference, const real_point3
 void structure_instanced_geometry_marker_begin()
 {
     s_structure_globals *structure_globals = get_structure_globals();
-    structure_globals->instanced_geometry_marker_sequence++;
+    structure_globals->instanced_geometry_marker++;
     structure_globals->instanced_geometry_marker_initialized = true;
     structure_globals->instance_geometry_magic_numbers.clear();
 }

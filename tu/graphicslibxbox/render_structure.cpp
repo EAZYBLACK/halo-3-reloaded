@@ -1324,8 +1324,8 @@ void c_structure_renderer::dispose_from_old_map()
     g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
-    g_render_structure_globals.cached_definition_index = -1;
-    g_render_structure_globals.cached_instance_marker = -1;
+    g_render_structure_globals.last_instance_definition_index = -1;
+    g_render_structure_globals.last_structure_instance_index = -1;
 }
 
 // 0x449748
@@ -1642,8 +1642,8 @@ extern "C" void structure_renderer_render_transparent_instance_mesh_part(long un
   }
   structure_renderer_render_instance_mesh_part(part_index, mode, 4);
   g_render_structure_globals.stack_b[5] = -1;
-  g_render_structure_globals.cached_definition_index = -1;
-  g_render_structure_globals.cached_instance_marker = -1;
+  g_render_structure_globals.last_instance_definition_index = -1;
+  g_render_structure_globals.last_structure_instance_index = -1;
   if (g_render_static_lighting_active == 0)
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
 }
@@ -1663,8 +1663,8 @@ void c_structure_renderer::render_cluster_parts(enum e_entry_point p0, long p1)
         } while (instance_part_index < g_render_structure_globals.render_instance_part_count);
     }
     g_render_structure_globals.stack_b[5] = -1;
-    g_render_structure_globals.cached_definition_index = -1;
-    g_render_structure_globals.cached_instance_marker = -1;
+    g_render_structure_globals.last_instance_definition_index = -1;
+    g_render_structure_globals.last_structure_instance_index = -1;
     rasterizer_set_shadow_stencil_ref(255, 0, 0, 0);
     long cluster_part_index = g_render_structure_globals.cluster_markers[g_render_structure_globals.marker_index];
     if (cluster_part_index < (unsigned short)g_cluster_sorted_order.m_count)
@@ -1813,20 +1813,20 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
         if (bsp_index != g_render_structure_globals.stack_b[5])
         {
             g_render_structure_globals.stack_b[5] = bsp_index;
-            g_render_structure_globals.cached_definition_index = -1;
-            g_render_structure_globals.cached_instance_index = -1;
+            g_render_structure_globals.last_instance_definition_index = -1;
+            g_render_structure_globals.last_structure_instance_index = -1;
         }
-        if (definition_index != g_render_structure_globals.cached_definition_index)
+        if (definition_index != g_render_structure_globals.last_instance_definition_index)
         {
             const s_compression_info *compression =
                 &((const s_compression_info *)geometry->compression_info.address)[(unsigned short)definition->compression_index];
             render_mesh_submit_compression(compression);
-            g_render_structure_globals.cached_definition_index = definition_index;
+            g_render_structure_globals.last_instance_definition_index = definition_index;
         }
-        if (instance_index != (long)g_render_structure_globals.cached_instance_index)
+        if (instance_index != (long)g_render_structure_globals.last_structure_instance_index)
         {
             render_mesh_submit_rigid_matrix(&instance->transform);
-            g_render_structure_globals.cached_instance_index = instance_index;
+            g_render_structure_globals.last_structure_instance_index = instance_index;
         }
         s_cluster_reference option;
         option.bsp_index = (signed char)bsp_index;
@@ -1849,7 +1849,7 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
             instance_part, instance);
         unsigned long *selection = 0;
         rasterizer_set_shadow_stencil_ref(instance_part->alpha_byte, 0, 0, 0);
-        unsigned char set_index = materials[part->render_method_index].breakable_surface_index;
+        unsigned char set_index = materials[part->render_method_index].breakable_surface_set_index;
         if (set_index != 255 && (instance->flags & 2) == 0)
         {
             s_breakable_surface_set *sets = breakable_surface_get_first_set(instance_part->structure_bsp_index, instance_part->structure_instance_index);
@@ -1867,11 +1867,11 @@ void render_structure_draw_instance_part(s_render_structure_instance_part_contex
         __int64 mesh_part_key = ((__int64)(short)instance_part->part_index << 16) + (short)definition->mesh_index;
         unsigned __int64 key = (mesh_part_key << 32) + (__int64)geometry;
         render_method_submit_draw_mesh_part(key, geometry, mesh, (const s_part *)part, mode, selection, materials);
-        if (materials[part->render_method_index].breakable_surface_index != 255 && (instance->flags & 2) == 0)
+        if (materials[part->render_method_index].breakable_surface_set_index != 255 && (instance->flags & 2) == 0)
         {
             rasterizer_set_stencil_mode_with_value(c_rasterizer::_stencil_mode_decal_read, g_breakable_surface_stencil_ref);
             breakable_surface_render_cracks(instance_part->structure_bsp_index, instance_part->structure_instance_index,
-                materials[part->render_method_index].breakable_surface_index);
+                materials[part->render_method_index].breakable_surface_set_index);
         }
 #if !defined(_XBOX) || defined(__clang__)
         if (reflection_apart)
@@ -2171,10 +2171,10 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
         {
             unsigned long *selection = 0;
             const geometry_material *material = &materials[part->render_method_index];
-            if (material->breakable_surface_index != 255)
+            if (material->breakable_surface_set_index != 255)
             {
                 s_breakable_surface_set *sets = breakable_surface_get_first_set(bsp_index, -1);
-                s_breakable_surface_set *set = sets ? &sets[material->breakable_surface_index] : 0;
+                s_breakable_surface_set *set = sets ? &sets[material->breakable_surface_set_index] : 0;
                 selection = set ? set->extant_flags.get_writeable_bits_direct() : 0;
             }
             if (entry_point == 3 && (render_structure_get_lightmap_bsp_data(bsp_index) == 0 || (unsigned long)material->render_method.group_tag == 'rmfl'))
@@ -2189,8 +2189,8 @@ void c_structure_renderer::render_cluster_mesh_part(long mesh_part, e_entry_poin
             unsigned __int64 key = (mesh_part_key << 32) + (__int64)geometry;
             render_method_submit_draw_mesh_part(
                 key, geometry, mesh, (const s_part *)part, entry_point, selection, materials);
-            if (materials[part->render_method_index].breakable_surface_index != 255)
-                breakable_surface_render_cracks(bsp_index, -1, materials[part->render_method_index].breakable_surface_index);
+            if (materials[part->render_method_index].breakable_surface_set_index != 255)
+                breakable_surface_render_cracks(bsp_index, -1, materials[part->render_method_index].breakable_surface_set_index);
         }
     }
     c_render_method_data::m_valid = false;
@@ -2240,7 +2240,7 @@ void c_structure_renderer::render_decorators()
         return;
     const float draw_distance_scale = port_config_draw_distance();
 
-    const real_point3d camera_position = c_player_view::get_current()->render_camera_state.position;
+    const real_point3d camera_position = c_player_view::get_current()->m_render_camera.position;
     const s_cluster_reference camera_cluster = scenario_cluster_reference_from_point(&camera_position);
     const scenario *scenario_definition = global_scenario_get();
     long wind_index = global_game_globals->default_wind_settings.index;
@@ -2353,7 +2353,7 @@ void c_structure_renderer::render_decorators()
             };
             c_rasterizer::set_vertex_shader_constant(240, 2, instance_constants);
 
-            const s_mesh *mesh = TAG_BLOCK_GET_ELEMENT(&geometry.meshes, model->instance_starting_mesh_index, const s_mesh);
+            const s_mesh *mesh = TAG_BLOCK_GET_ELEMENT(&geometry.meshes, model->instance_mesh_index, const s_mesh);
             const s_subpart *subpart = TAG_BLOCK_GET_ELEMENT(&mesh->subparts, 0, const s_subpart);
             const real_vector4d index_count = {{(float)subpart->index_count, 0.0f, 0.0f, 0.0f}};
             c_rasterizer::set_vertex_shader_constant(242, 1, &index_count);

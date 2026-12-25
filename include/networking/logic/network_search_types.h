@@ -83,7 +83,7 @@ struct s_network_search_globals
     long reference_count;
     long maximum_sessions;
     long squad_search_flags;
-    const void *allocator;
+    const void *available_sessions_allocator;
     long available_sessions_count;
     s_available_session *available_sessions;
 };

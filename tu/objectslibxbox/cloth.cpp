@@ -387,7 +387,7 @@ extern "C" bool cloth_should_update(long index)
             result = true;
             bool cinematic = false;
             if (cinematic_globals)
-                cinematic = cinematic_globals->in_progress;
+                cinematic = cinematic_globals->cinematic_in_progress;
             if (!cinematic && state->object_velocity == 0.0f) {
                 float distance = 3.402823466e+38f;
                 for (long user = 0; user < 4; ++user) {

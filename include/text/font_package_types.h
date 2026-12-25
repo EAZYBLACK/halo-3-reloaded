@@ -52,7 +52,7 @@ struct s_font_globals {
 struct s_font_header
 {
     unsigned long version;
-    char name[32];
+    char debug_name[32];
     short ascending_height;
     short descending_height;
     short leading_height;

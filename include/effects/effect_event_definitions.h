@@ -42,18 +42,18 @@ struct effect_part_definition {
     unsigned char camera_mode;
     unsigned long runtime_tag_reference_base_class_tag;
     s_tag_reference reference;
-    float minimum_velocity;
-    float maximum_velocity;
+    float velocity_lower_bound;
+    float velocity_upper_bound;
     real_euler_angles2d velocity_euler_angles;
-    float velocity_angle;
-    float minimum_angular_velocity;
-    float maximum_angular_velocity;
+    float velocity_cone_angle;
+    float angular_velocity_lower_bound;
+    float angular_velocity_upper_bound;
     float radius_modifier_lower_bound;
     float radius_modifier_upper_bound;
-    real_point3d relative_offset;
+    real_point3d offset;
     struct { float yaw, pitch; } relative_orientation;
-    unsigned long scale_a_mask;
-    unsigned long scale_b_mask;
+    unsigned long a_scales;
+    unsigned long b_scales;
 };
 
 typedef char effect_acceleration_size[(sizeof(effect_acceleration_definition) == 0x14) ? 1 : -1];

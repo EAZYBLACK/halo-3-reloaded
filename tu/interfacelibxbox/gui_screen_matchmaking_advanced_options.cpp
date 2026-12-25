@@ -199,7 +199,7 @@ void c_gui_screen_matchmaking_advanced_options::update_choices()
                     return;
                 unsigned short hopper = network_squad_session_get_hopper();
                 data->clear_disabled_elements();
-                if (::user_interface_matchmaking_get_hopper_information(hopper, &buf) && buf.ranked)
+                if (::user_interface_matchmaking_get_hopper_information(hopper, &buf) && buf.is_ranked)
                     return;
                 data->set_disabled_element(0x29c, _matchmaking_advanced_options_string_search_preference_skill);
                 return;
@@ -268,7 +268,7 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         if (player_index != -1)
         {
             s_hopper_information hopper_information;
-            if (::user_interface_matchmaking_get_hopper_information(hopper, &hopper_information) && hopper_information.ranked)
+            if (::user_interface_matchmaking_get_hopper_information(hopper, &hopper_information) && hopper_information.is_ranked)
             {
                 const s_player_configuration *player = user_interface_squad_get_player_data(player_index);
                 if (player && player->host.hopper_stats_valid)
@@ -320,8 +320,8 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long cou
     long population;
     const s_matchmaking_single_hopper_statistics *statistics =
         ((c_gui_screen_matchmaking_advanced_options *)context)->get_hopper_statistics();
-    if (statistics && statistics->hopper_population >= 0)
-        population = statistics->hopper_population;
+    if (statistics && statistics->current_hopper_population >= 0)
+        population = statistics->current_hopper_population;
     else
         population = 0;
 

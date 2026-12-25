@@ -253,7 +253,7 @@ static void input_abstraction_update_keyboard(const port_input_kbm_state *keys)
         const bool held = ((keys->hold >> action_index) & 1) != 0;
         const unsigned short frames =
             down ? (unsigned short)(button.m_down_frames < 255 ? button.m_down_frames + 1 : 255) : 0;
-        const unsigned long time = down && held ? button.m_down_milliseconds + milliseconds : 0;
+        const unsigned long time = down && held ? button.m_down_msec + milliseconds : 0;
         button.update((unsigned short)(time < 65535 ? time : 65535), frames, down ? 255 : 0);
         input_abstraction_count_frames(g_input_abstraction_keyboard_frames[action_index], (unsigned char)frames);
     }
@@ -427,7 +427,7 @@ void input_abstraction_update(void)
                 unsigned char amount = gamepad->button_frames[button_index] ? 255 : 0;
                 if (button_index >= 0 && button_index < 2)
                     amount = gamepad->analog_buttons[button_index];
-                input->abstract_gamepad_buttons[button_index].update(gamepad->button_milliseconds[button_index], gamepad->button_frames[button_index], amount);
+                input->abstract_gamepad_buttons[button_index].update(gamepad->button_msec[button_index], gamepad->button_frames[button_index], amount);
 #if !defined(_XBOX) || defined(__clang__)
                 input_abstraction_count_button_frames(controller_index, button_index, gamepad->button_frames[button_index]);
 #endif
@@ -667,7 +667,7 @@ void input_abstraction_get_default_preferences(s_gamepad_input_preferences *pref
 c_abstract_button::c_abstract_button()
 {
     m_button_locked_index = -1;
-    m_button_index = -1;
+    m_button_accessor_index = -1;
 }
 
 s_input_abstraction_globals input_abstraction_globals;

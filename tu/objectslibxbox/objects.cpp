@@ -1046,7 +1046,7 @@ void object_initialize_node_orientations(s_objects_element_array *array, long co
     long copy_count = render_model->nodes.count;
     if (count <= copy_count)
         copy_count = count;
-    XMemCpy(destination, (char (*)[32])render_model->runtime_node_orientations.address, copy_count * 32);
+    XMemCpy(destination, (char (*)[32])render_model->default_node_orientations.address, copy_count * 32);
     for (long index = render_model->nodes.count; index < count; index++)
         XMemCpy(destination + index, &k_real_math_identity_orientation_storage, sizeof(real_orientation));
 }
@@ -1438,7 +1438,7 @@ float c_player_trait_shield_vitality::get_maximum_shield_vitality() const
 #endif
 {
     int multiplier;
-    switch (m_shield_multiplier - 1) {
+    switch (m_shield_multiplier_setting - 1) {
     case 0: multiplier = 0; break;
     case 1: multiplier = 1; break;
     case 2: multiplier = 2; break;
@@ -1484,7 +1484,7 @@ void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, co
             object_index = cluster_partition_get_next_datum_and_payload(&tls_noncollideable_object_cluster_partition(), &iterator,
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
-            if (payload->flags & 8) {
+            if (payload->object_visibility_cull_flags & 8) {
                 if (!list->m_visited_objects.test(object_index & 0xffff))
                     objects_hierarchy_list_add_object(list, object_index);
                 list->m_object_visit_count++;
@@ -1499,7 +1499,7 @@ void objects_hierarchy_list_add_cluster(c_main_render_object_collector *list, co
             object_index = cluster_partition_get_next_datum_and_payload(&tls_collideable_object_cluster_partition(), &iterator,
                 sizeof(s_object_cluster_payload), (const void **)&payload))
             {
-            if (payload->flags & 8) {
+            if (payload->object_visibility_cull_flags & 8) {
                 if (!list->m_visited_objects.test(object_index & 0xffff))
                     objects_hierarchy_list_add_object(list, object_index);
                 list->m_object_visit_count++;
@@ -1611,7 +1611,7 @@ static __forceinline void objects_object_queue_render_thread_message(long object
 {
     s_object_render_thread_message message;
     message.object_index = object_index;
-    message.type = type;
+    message.message_type = type;
     message.message_param = unknown;
     g_object_message_queue->add_message(&message);
 }
@@ -1789,7 +1789,7 @@ bool objects_activation_find_scenario_reference_in_currently_active_clusters(
                 for (long reference_index = 0; reference_index < cluster->pvs_bound_object_references.count; reference_index++) {
                     const s_scenario_object_reference *reference = &((s_scenario_object_reference
                         *)cluster->pvs_bound_object_references.address)[reference_index];
-                    if (reference->type == object_reference->type && reference->index == object_reference->index) {
+                    if (reference->object_type == object_reference->object_type && reference->scenario_object_index == object_reference->scenario_object_index) {
                         found = true;
                         break;
                     }
@@ -2666,7 +2666,7 @@ bool object_load_scenario_placement_matrices(long object_index)
                     if (scenario_node_orientations->node_count != 0 && scenario_node_orientations->node_count == render_model->nodes.count) {
                         long node_matrices_count = object->node_matrices.size / sizeof(real_matrix4x3);
                         real_matrix4x3 *node_matrices = (real_matrix4x3 *)((char *)object + object->node_matrices.offset);
-                        const unsigned char *bit_vector = scenario_node_orientations->bit_vector.begin();
+                        const unsigned char *bit_vector = scenario_node_orientations->bit_vector_block.begin();
                         long node_orientation_count;
                         real_orientation *node_orientations;
                         if (object_can_interpolate(object_index)) {
@@ -2684,7 +2684,7 @@ bool object_load_scenario_placement_matrices(long object_index)
                             node_orientations[node_index].rotation = node->default_rotation;
                             node_orientations[node_index].translation = node->default_translation;
                             if (bit_vector[node_index >> 3] & (1 << (node_index & 7))) {
-                                const short *rotation = &scenario_node_orientations->orientations[element_index];
+                                const short *rotation = &scenario_node_orientations->compressed_orientations_block[element_index];
                                 float *quaternion = (float *)&node_orientations[node_index].rotation;
                                 for (long component = 0; component < 4; component++)
                                     quaternion[component] = (float)rotation[component] / 32767.0f;
@@ -2693,7 +2693,7 @@ bool object_load_scenario_placement_matrices(long object_index)
                             if (bit_vector[(scenario_node_orientations->node_count + node_index) >> 3] &
                                 (1 << ((scenario_node_orientations->node_count + node_index) & 7)))
                             {
-                                const short *translation = &scenario_node_orientations->orientations[element_index];
+                                const short *translation = &scenario_node_orientations->compressed_orientations_block[element_index];
                                 real_point3d *point = &node_orientations[node_index].translation;
                                 for (long component = 0; component < 3; component++)
                                     point->n[component] = 15.0f * (float)translation[component] / 32767.0f;
@@ -3129,7 +3129,7 @@ long objects_in_clusters_by_indices(unsigned long class_flags, unsigned long obj
                 object_index = cluster_partition_get_next_datum_and_payload(&tls_collideable_object_cluster_partition(), &iterator,
                     sizeof(s_object_cluster_payload), (const void **)&payload))
                 {
-                if ((payload->cull_flags & type_flags) && objects_object_mark(object_index)) {
+                if ((payload->object_collision_cull_flags & type_flags) && objects_object_mark(object_index)) {
                     if (object_count >= maximum_count) {
                         objects_object_marker_end();
                         return object_count;
@@ -3147,7 +3147,7 @@ long objects_in_clusters_by_indices(unsigned long class_flags, unsigned long obj
                 object_index = cluster_partition_get_next_datum_and_payload(&tls_noncollideable_object_cluster_partition(), &iterator,
                     sizeof(s_object_cluster_payload), (const void **)&payload))
                 {
-                if ((payload->cull_flags & type_flags) && objects_object_mark(object_index)) {
+                if ((payload->object_collision_cull_flags & type_flags) && objects_object_mark(object_index)) {
                     if (object_count >= maximum_count) {
                         objects_object_marker_end();
                         return object_count;
@@ -3429,7 +3429,7 @@ static __forceinline void objects_lights_initialize_for_new_map()
     ((lights_game_globals_definition *)lights_game_globals)->render_lights = true;
     cluster_partition_make_valid((cluster_partition *)&light_cluster_partition);
     light_globals = (lights_game_globals_definition *)lights_game_globals;
-    light_globals->can_use_flashlights = true;
+    light_globals->can_use_flashlight = true;
     light_globals->game_time_at_last_flashlight_change = 0;
     memset(light_globals->enabled_lights, 0, sizeof(light_globals->enabled_lights));
 }
@@ -3717,8 +3717,8 @@ void cluster_build_object_payload(long object_index, s_object_cluster_payload *_
         payload->bounding_sphere_radius = object->attached_bounds_radius;
     }
     payload->object_type = object->identifier_type;
-    payload->cull_flags = cull_flags;
-    payload->flags = flags;
+    payload->object_collision_cull_flags = cull_flags;
+    payload->object_visibility_cull_flags = flags;
     payload->bounding_sphere_center = object->attached_bounds_center;
 }
 
@@ -3933,7 +3933,7 @@ static __forceinline float objects_game_flashlight_magnitude()
     float time = game_ticks_to_seconds((float)(game_time_get() - ((lights_game_globals_definition
         *)lights_game_globals)->game_time_at_last_flashlight_change));
     float magnitude = transition_function_evaluate(5, time < k_objects_function_value_maximum ? time : k_objects_function_value_maximum);
-    if (!((lights_game_globals_definition *)lights_game_globals)->can_use_flashlights)
+    if (!((lights_game_globals_definition *)lights_game_globals)->can_use_flashlight)
         magnitude = k_objects_function_value_maximum - magnitude;
     return magnitude;
 }
@@ -4030,7 +4030,7 @@ bool object_compute_function_value(long object_index, long function_name, long a
         if (game_globals->options.game_mode == 2 && ((1 << object->identifier_type) & 4099) != 0 && ((unit_datum *)object)->unit.player_index != -1) {
             const player_datum *player =
                 datum_get<player_datum>(player_data, ((unit_datum *)object)->unit.player_index);
-            const c_player_trait_shield_vitality *traits = &player->player_traits.m_shield_vitality_traits;
+            const c_player_trait_shield_vitality *traits = &player->player_traits.m_shield_vitality;
             maximum_shield_vitality = traits->get_maximum_shield_vitality();
             recharge_rate = traits->get_shield_recharge_rate_percentage();
         }
@@ -4361,14 +4361,14 @@ void object_set_hidden(long object_index, bool hidden)
 bool object_function_get_function_value(long object_index, s_object_function_definition *function, long function_owner_definition_index,
     float *out_function_magnitude, bool *deterministic)
 {
-    if (object_scripting_get_function_variable(object_index, function->scripting_name, out_function_magnitude))
+    if (object_scripting_get_function_variable(object_index, function->import_name, out_function_magnitude))
         return true;
     bool always_active = !(function->flags & 2);
     float value = 0.0f;
     float scale;
     bool scale_deterministic;
-    bool periodic = ((const s_function_definition_internal *)(const void *)function->function.m_data.address)->m_function_type == 3;
-    bool active = object_get_function_value(object_index, function->scripting_name, function_owner_definition_index, &value, deterministic);
+    bool periodic = ((const s_function_definition_internal *)(const void *)function->function_value.m_data.address)->m_function_type == 3;
+    bool active = object_get_function_value(object_index, function->import_name, function_owner_definition_index, &value, deterministic);
     if (periodic) {
         float seconds = game_ticks_to_seconds((float)game_time_get());
         *deterministic = false;
@@ -4376,11 +4376,11 @@ bool object_function_get_function_value(long object_index, s_object_function_def
             unsigned long random_seed = (unsigned long)object_index;
             seconds += _real_random_range(&random_seed, 0.0f, 1.0f);
         }
-        value = function->function.evaluate_scalar(seconds, 1.0f) * value;
+        value = function->function_value.evaluate_scalar(seconds, 1.0f) * value;
     } else if (active || always_active) {
         if (function->flags & 1)
             value = 1.0f - value;
-        value = function->function.evaluate_scalar(value, 1.0f);
+        value = function->function_value.evaluate_scalar(value, 1.0f);
         if (always_active)
             active = value > 0.0f;
     }
@@ -4396,11 +4396,11 @@ bool object_function_get_function_value(long object_index, s_object_function_def
         active = value > function->lower_bound;
     if (function->flags & 4)
         active = true;
-    if (function->turn_off_with != 0 && active) {
+    if (function->turn_off_with_function_name != 0 && active) {
         float turn_off_value = 0.0f;
         bool turn_off_deterministic = false;
         bool turn_off_active = object_get_function_value(
-            object_index, function->turn_off_with, function_owner_definition_index, &turn_off_value, &turn_off_deterministic);
+            object_index, function->turn_off_with_function_name, function_owner_definition_index, &turn_off_value, &turn_off_deterministic);
         if (turn_off_active && (function->flags & 0x20))
             turn_off_active = turn_off_value != 0.0f;
         active = active && turn_off_active;
@@ -4419,7 +4419,7 @@ void handle_object_render_message(s_object_render_thread_message *object_render_
 {
     long object_index = object_render_thread_message->object_index;
     if (object_try_and_get_and_verify_type(object_index, -1)) {
-        switch (object_render_thread_message->type) {
+        switch (object_render_thread_message->message_type) {
         case 0:
             reset_object_cached_render_state(object_index);
             break;
@@ -4572,17 +4572,17 @@ void objects_activation(const s_game_cluster_bit_vectors *active_clusters, const
                     for (long reference_index = 0; reference_index < cluster->pvs_bound_object_references.count; reference_index++) {
                         const s_scenario_object_reference *reference = &((s_scenario_object_reference
                             *)cluster->pvs_bound_object_references.address)[reference_index];
-                        long object_type = reference->type;
+                        long object_type = reference->object_type;
                         long first_name_index = object_globals->scenario_object_to_object_index_type_start_index[object_type];
-                        if (first_name_index == -1 || object_globals->scenario_object_to_object_index[(long)(short)reference->index + first_name_index] == -1) {
+                        if (first_name_index == -1 || object_globals->scenario_object_to_object_index[(long)(short)reference->scenario_object_index + first_name_index] == -1) {
                             if (!objects_activation_find_scenario_reference_in_currently_active_clusters(active_clusters, current_clusters, reference)) {
                                 object_type_definition *definition = object_type_definitions[object_type];
                                 long datums_offset = (short)definition->placement_tag_block_offset;
                                 s_tag_block *palette = (s_tag_block *)((char *)current_scenario + (short)definition->palette_tag_block_offset);
                                 s_scenario_object_datum *scenario_object =
                                     (s_scenario_object_datum *)((char *)((s_tag_block *)((char *)current_scenario + datums_offset))->address +
-                                        (short)definition->placement_tag_block_element_size * (short)reference->index);
-                                object_new_from_scenario_internal(object_type, reference->index, scenario_object, palette, -1, true, true, false);
+                                        (short)definition->placement_tag_block_element_size * (short)reference->scenario_object_index);
+                                object_new_from_scenario_internal(object_type, reference->scenario_object_index, scenario_object, palette, -1, true, true, false);
                             }
                         }
                     }
@@ -5276,10 +5276,10 @@ static __forceinline void objects_lw_set_region_permutation(
     long region_index, long permutation_index, char *permutations, object_region_information *information)
 {
     permutations[region_index] = (char)permutation_index;
-    information[region_index].variant_index = -1;
-    information[region_index].state = 0;
-    information[region_index].properties = 0;
-    information[region_index].effect = -1;
+    information[region_index].variant_permutation_index = -1;
+    information[region_index].region_state = 0;
+    information[region_index].region_state_properties = 0;
+    information[region_index].looping_effect_index = -1;
 }
 // @address 0x331a38 ?object_set_region_permutation_direct@@YAXJJJ@Z
 void object_set_region_permutation_direct(long object_index, long region_name, long permutation_name)
@@ -5343,9 +5343,9 @@ void object_choose_initial_permutation(
         for (long region_index = 0; region_index < region_count; region_index++) {
             region_permutations[region_index] = 0;
             object_region_information *region = &region_information[region_index];
-            region->variant_index = -1;
-            region->state = 0;
-            region->properties = 0;
+            region->variant_permutation_index = -1;
+            region->region_state = 0;
+            region->region_state_properties = 0;
         }
     }
     memcpy((void *)visible_permutations, (const void *)region_permutations, region_count);
@@ -5834,9 +5834,9 @@ bool object_compute_bounding_sphere(long object_index)
     const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
     object_compute_bounding_sphere_recursive(object_index, 0, 0);
 
-    if (definition->dynamic_light_sphere_radius > k_real_constant_pool_zero[0]) {
-        objects_lw_bounds_point_from_line(&object->bounding_center, &definition->dynamic_light_sphere_offset, 1.0f, &object->dynamic_light_sphere_center);
-        object->dynamic_light_sphere_radius = object->scale * definition->dynamic_light_sphere_radius;
+    if (definition->dynamic_light_bounding_sphere_radius > k_real_constant_pool_zero[0]) {
+        objects_lw_bounds_point_from_line(&object->bounding_center, &definition->dynamic_light_bounding_sphere_offset, 1.0f, &object->dynamic_light_sphere_center);
+        object->dynamic_light_sphere_radius = object->scale * definition->dynamic_light_bounding_sphere_radius;
     } else {
         object->dynamic_light_sphere_center = object->bounding_center;
         object->dynamic_light_sphere_radius = object->bounding_radius;
@@ -6346,9 +6346,9 @@ void internal_object_compute_animated_node_orientations(long object_index, float
         object_apply_function_overlay_node_orientations(object_index, render_model, animation_manager, node_mask, node_orientations_count,
             node_orientations);
         object_type_preprocess_node_orientations(object_index, node_mask, node_orientations_count, node_orientations);
-        if (interpolate && animation_manager->m_interpolator.enabled() && !animation_manager->m_interpolator.finished()) {
+        if (interpolate && animation_manager->m_animation_node_interpolator.enabled() && !animation_manager->m_animation_node_interpolator.finished()) {
             object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
-            object_type_preprocess_node_orientations(&animation_manager->m_interpolator, (short)node_orientations_count, node_mask,
+            object_type_preprocess_node_orientations(&animation_manager->m_animation_node_interpolator, (short)node_orientations_count, node_mask,
                 (const real_orientation *)((char *)object + object->original_node_orientations.offset), node_orientations);
         }
     }
@@ -7366,9 +7366,9 @@ static __forceinline void objects_new_reset_interpolation(long object_index)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     c_animation_manager *manager = (c_animation_manager *)objects_new_header_block_get(object_index, &object->animation);
-    manager->m_interpolator.m_seconds_elapsed = 0.0f;
-    manager->m_interpolator.m_seconds_total = 0.0f;
-    manager->m_interpolator.m_flags = 0;
+    manager->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+    manager->m_animation_node_interpolator.m_seconds_total = 0.0f;
+    manager->m_animation_node_interpolator.m_flags = 0;
     object_wake(object_index);
 }
 
@@ -7463,7 +7463,7 @@ long object_new(object_placement_data *data)
                 if (instance_model->render_model_index != -1) {
                     const render_model_definition *render_model = (const render_model_definition *)tag_get('mode',
                         instance_model->render_model_index);
-                    has_instances = render_model->instance_placements.count > 0 && render_model->instance_starting_mesh_index != -1;
+                    has_instances = render_model->instance_placements.count > 0 && render_model->instance_mesh_index != -1;
                 }
                 objects_flags_set(&object->flags, 11, has_instances);
             }

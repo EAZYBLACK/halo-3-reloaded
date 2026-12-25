@@ -12,7 +12,7 @@ public:
     c_debug_director() {}
     __forceinline c_debug_director(long user_index) : c_director(user_index)
     {
-        m_camera_index = 0;
+        m_current_camera_mode_index = 0;
         m_flying_camera_biped_control = false;
         changed_camera();
     }
@@ -24,7 +24,7 @@ public:
     virtual bool inhibits_input() const;
 private:
     void changed_camera();
-    long m_camera_index;
+    long m_current_camera_mode_index;
     bool m_input_inhibited;
     bool m_flying_camera_biped_control;
 };

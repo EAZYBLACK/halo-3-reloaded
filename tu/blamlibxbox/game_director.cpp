@@ -142,7 +142,7 @@ void player_set_desired_respawn_player(long player_index, long target_index) {
   if(game_director_is_predicted()) ::simulation_request_player_respawn_target(player_index, target_index);
   else {
    s_simulation_queue_player_event_data data;
-   data.active = false;
+   data.active_in_game = false;
    memset(&data.respawn_target_absolute_player_index, 0, sizeof(data.respawn_target_absolute_player_index));
    if (target_index != -1)
        data.respawn_target_absolute_player_index = datum_index_to_absolute_index(target_index);

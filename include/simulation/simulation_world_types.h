@@ -58,8 +58,8 @@ enum e_simulation_world_state
 };
 struct s_simulation_world_view_iterator
 {
-    unsigned long type_mask;
-    long index;
+    unsigned long view_type_mask;
+    long next_world_view_index;
 };
 
 class c_simulation_world
@@ -120,8 +120,8 @@ public:
     // March 824ffc50: only the two stores remain after assertions are stripped.
     void iterator_begin(s_simulation_world_view_iterator *iterator, unsigned long mask) const
     {
-        iterator->type_mask = mask;
-        iterator->index = 0;
+        iterator->view_type_mask = mask;
+        iterator->next_world_view_index = 0;
     }
     bool iterator_next(s_simulation_world_view_iterator *, c_simulation_view **) const;
     // March 8250a4a8: view, then iterator; assertion-only traversal is stripped.
@@ -192,7 +192,7 @@ public:
         if (player->exists()) result = player->active();
         return result;
     }
-    void get_player_machine(long index, s_machine_identifier *identifier) const { *identifier = m_players[index].m_machine_identifier; }
+    void get_player_machine(long index, s_machine_identifier *identifier) const { *identifier = m_players[index].m_player_machine_identifier; }
     void mark_player_pending_deletion(long index)
     {
         c_simulation_player *player = &m_players[index];

@@ -22,10 +22,10 @@ struct s_projectile_targeting_data
 
 struct s_simulation_projectile_effect_event_data
 {
-    long definition_index;
+    long projectile_definition_index;
     real_point3d position;
     real_vector3d forward;
-    unsigned long flags;
+    unsigned long projectile_effect_flags;
     real_vector3d material_normal;
     long material_index;
     bool location_valid;
@@ -36,12 +36,12 @@ struct s_projectile_entity_update_state { s_simulation_object_state_data object;
 
 struct s_simulation_projectile_impact_effect_event_data
 {
-    long definition_index;
+    long projectile_definition_index;
     float material_effect_scale;
-    float error;
+    float material_effect_error;
     real_vector3d impact_direction_normal;
     real_point3d collision_point;
-    real_vector3d normal;
+    real_vector3d collision_plane_normal;
     long material_index;
     bool generated_from_impact;
 };
@@ -65,7 +65,7 @@ struct s_simulation_projectile_object_impact_effect_event_data
 struct s_simulation_projectile_creation_data
 {
     s_simulation_object_creation_data object_creation;
-    long owner_player_index, target_entity_index, target_model_target_index;
+    long owner_player_absolute_index, target_entity_index, target_entity_model_target_index;
     bool tracer, disable_deceleration;
     long target_gamestate_index;
 };
@@ -73,13 +73,13 @@ struct s_simulation_projectile_creation_data
 struct s_simulation_projectile_attached_event_data
 {
     bool attached_to_object;
-    long node_index;
+    long parent_node_index;
     long position_encoding_type;
     real_point3d position;
     unsigned char location[4];
 };
 
-struct s_simulation_projectile_supercombine_request_event_data { long definition_index; };
+struct s_simulation_projectile_supercombine_request_event_data { long projectile_definition_index; };
 
 class c_simulation_projectile_entity_definition : public c_simulation_object_entity_definition
 {

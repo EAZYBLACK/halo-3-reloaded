@@ -86,8 +86,8 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
         }
         if (metadata.camera_type == 1)
         {
-            m_camera.set_target(unit_index);
-            m_camera.update(user_index, elapsed_time, command);
+            m_first_person_camera.set_target(unit_index);
+            m_first_person_camera.update(user_index, elapsed_time, command);
             sub_camera_active = true;
         }
         else if (metadata.camera_type == 2)
@@ -101,7 +101,7 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
             bool following = metadata.zoomed;
             float field_of_view;
             if (following)
-                field_of_view = g_camera_globals.flying_camera_field_of_view * 0.017453292f;
+                field_of_view = g_camera_globals.flying_camera_zoomed_field_of_view * 0.017453292f;
             else
                 field_of_view = authored_camera_suggested_field_of_view();
             command->horizontal_field_of_view = field_of_view;
@@ -124,9 +124,9 @@ void c_authored_camera::update(long user_index, float elapsed_time, s_observer_c
 // @address 0x2a9548 authored_camera_handle_deleted_object
 void authored_camera_handle_deleted_object(c_authored_camera *camera, long object_index)
 {
-    if (camera->m_camera.get_target() == object_index)
+    if (camera->m_first_person_camera.get_target() == object_index)
     {
-        camera->m_camera.set_target(-1);
+        camera->m_first_person_camera.set_target(-1);
     }
     if (camera->m_target_object_index == object_index)
     {

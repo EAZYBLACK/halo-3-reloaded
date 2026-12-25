@@ -213,9 +213,9 @@ struct s_game_hopper_description_table { long hopper_description_count; s_game_h
 
 struct s_hopper_configuration_table
 {
-  long count;
-  long category_count;
-  s_game_hopper_custom_category categories[4];
+  long hopper_configuration_count;
+  long hopper_category_count;
+  s_game_hopper_custom_category hopper_category[4];
   c_hopper_configuration hopper_configurations[32];
 };
 

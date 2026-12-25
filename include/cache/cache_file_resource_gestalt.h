@@ -31,7 +31,7 @@ struct s_cache_file_zone_manifest
 
 struct s_tag_persistent_identifier
 {
-    unsigned long parts[4];
+    unsigned long data[4];
 };
 // The resource-type flags are read at +0x10 by 0x1afda8.
 struct s_cache_file_tag_resource_definition
@@ -69,7 +69,7 @@ struct s_cache_file_tag_resource_data
 };
 struct s_cache_file_resource_shared_file
 {
-    char name[256];
+    char file_name[256];
     short global_location_index_offset;
     unsigned short flags;
     long io_offset;

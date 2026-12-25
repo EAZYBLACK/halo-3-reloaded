@@ -14,11 +14,11 @@ class c_cache_file_tag_resource_setup_iterator : public c_tag_resource_cache_fil
 {
 public:
     __forceinline c_cache_file_tag_resource_setup_iterator(s_cache_file_resource_gestalt *owner, bool all) :
-        m_resource_gestalt(owner), m_index(0), m_cache_streaming_data(all) {}
+        m_resource_gestalt(owner), m_next_index(0), m_cache_streaming_data(all) {}
     virtual bool next_tracked_resource_handle(long *out_resource_handle);
 
     s_cache_file_resource_gestalt *m_resource_gestalt;
-    unsigned long m_index;
+    unsigned long m_next_index;
     bool m_cache_streaming_data;
 };
 

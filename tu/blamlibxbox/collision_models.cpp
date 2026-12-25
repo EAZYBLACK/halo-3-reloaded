@@ -75,8 +75,8 @@ bool collision_model_instance_new(struct collision_model_instance * __restrict i
             instance->object_index = object_index;
             instance->model = model;
             instance->collision_model = collision_model;
-            instance->node_matrices = node_matrices;
-            instance->region_permutations = permutations;
+            instance->matrices = node_matrices;
+            instance->region_permutation_indices = permutations;
             result = true;
         }
     }
@@ -91,15 +91,15 @@ bool collision_model_test_vector(struct collision_model_instance const *__restri
     bool hit = false;
     collision_model_bsp_iterator iterator;
     result->bsp_result.t = 3.4028234663852886e+38f;
-    collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutations);
+    collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutation_indices);
     if (collision_model_bsp_iterator_next(&iterator)) {
         do {
             unsigned long reference = iterator.bsp_reference;
             unsigned long node_index = reference & 255;
             real_point3d local_point;
             real_vector3d local_vector;
-            matrix4x3_inverse_transform_point(&instance->node_matrices[node_index], point, &local_point);
-            matrix4x3_inverse_transform_vector(&instance->node_matrices[node_index], vector, &local_vector);
+            matrix4x3_inverse_transform_point(&instance->matrices[node_index], point, &local_point);
+            matrix4x3_inverse_transform_vector(&instance->matrices[node_index], vector, &local_vector);
             if (collision_bsp_test_vector(p1, (const collision_bsp *)iterator.bsp, 0, 0, 0, &local_point, &local_vector,
                     result->bsp_result.t, &result->bsp_result))
             {
@@ -120,13 +120,13 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
     ptrdiff_t iterator_address = (ptrdiff_t)iterator;
     ptrdiff_t model_address = (ptrdiff_t)model;
     size_t region_permutation_address = (size_t)region_permutations;
-    iterator->model = (collision_model_definition *)collision_model;
+    iterator->collision_model = (collision_model_definition *)collision_model;
     iterator->bsp_reference = -1;
     if (region_permutation_address == 0) {
-        memset(iterator->permutations, 0, sizeof(iterator->permutations));
+        memset(iterator->collision_region_permutation_indices, 0, sizeof(iterator->collision_region_permutation_indices));
         return;
     } else if ((size_t)model_address == 0) {
-        memcpy(iterator->permutations, region_permutations, sizeof(iterator->permutations));
+        memcpy(iterator->collision_region_permutation_indices, region_permutations, sizeof(iterator->collision_region_permutation_indices));
         return;
     } else {
         int region_value;
@@ -138,7 +138,7 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
         }
         int region_index;
         region_index = 0;
-        memset(iterator->permutations, -1, sizeof(iterator->permutations));
+        memset(iterator->collision_region_permutation_indices, -1, sizeof(iterator->collision_region_permutation_indices));
         if (region_count > 0) {
             ptrdiff_t region_cursor =
 #if !defined(_XBOX) || defined(__clang__)
@@ -164,7 +164,7 @@ void collision_model_bsp_iterator_new(collision_model_bsp_iterator *iterator, co
 #endif
                     unsigned char collision_permutation = (unsigned char)permutation_entry->collision_permutation_index;
                     if (collision_permutation != 255) {
-                        ((collision_model_bsp_iterator *)((ptrdiff_t)collision_region_index + iterator_address))->permutations[0] =
+                        ((collision_model_bsp_iterator *)((ptrdiff_t)collision_region_index + iterator_address))->collision_region_permutation_indices[0] =
                             (signed char)collision_permutation;
                     }
                 }
@@ -184,16 +184,16 @@ bool collision_model_bsp_iterator_next(collision_model_bsp_iterator *iterator) {
  if(iterator->bsp_reference==-1) {region_index=-1;permutation_index=-1;bsp_index=-1;r=0;p=0;}
  else {
  region_index=(iterator->bsp_reference>>24)&255;permutation_index=(iterator->bsp_reference>>16)&255;bsp_index=(iterator->bsp_reference>>8)&255;
- r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->model->regions,region_index,sizeof(s_collision_model_region));
+ r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->collision_model->regions,region_index,sizeof(s_collision_model_region));
  p=(collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(collision_model_permutation));
  }
  if(p && bsp_index+1<p->bsps.count) bsp_index++;
  else {
  while(true) {
  region_index=region_index==-1?0:region_index+1;
- if(region_index<iterator->model->regions.count) {
- r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->model->regions,region_index,sizeof(s_collision_model_region));
- permutation_index=iterator->permutations[region_index];
+ if(region_index<iterator->collision_model->regions.count) {
+ r=(s_collision_model_region *)tag_block_get_element_with_size(&iterator->collision_model->regions,region_index,sizeof(s_collision_model_region));
+ permutation_index=iterator->collision_region_permutation_indices[region_index];
  if(permutation_index>=0 && permutation_index<r->permutations.count) {
  p=(collision_model_permutation *)tag_block_get_element_with_size(&r->permutations,permutation_index,sizeof(collision_model_permutation));
  if(p->bsps.count>0) {bsp_index=0;break;}
@@ -234,11 +234,11 @@ bool collision_model_get_features_in_sphere(const collision_model_instance *inst
     __assume(instance != 0);
     bool result = false;
     collision_model_bsp_iterator iterator;
-    collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutations);
+    collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutation_indices);
     while (collision_model_bsp_iterator_next(&iterator))
     {
         unsigned long reference = iterator.bsp_reference;
-        const real_matrix4x3 *matrix = &instance->node_matrices[reference & 255];
+        const real_matrix4x3 *matrix = &instance->matrices[reference & 255];
         real_matrix4x3 inverse;
         real_point3d local_point;
         collision_bsp_test_sphere_result sphere_result;

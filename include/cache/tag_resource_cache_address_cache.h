@@ -12,13 +12,13 @@ public:
         __forceinline void mark_required(const long &index)
         {
             unsigned long mask = (1UL << (index & 31));
-            required.set_bits(index, mask);
+            published_required_resources.set_bits(index, mask);
             locked_resources.set_bits(index, mask);
         }
 
         const c_tag_resource_cache_file_access_cache *access_cache;
         c_wrapped_flags locked_resources;
-        c_wrapped_flags required;
+        c_wrapped_flags published_required_resources;
         c_wrapped_flags locked_pages;
         bool active;
     };
@@ -31,9 +31,9 @@ public:
     __forceinline s_published_resources_state *find_cached_published_state(const c_tag_resource_cache_file_access_cache *access_cache)
     {
         s_published_resources_state *result = 0;
-        for (long index = 0; index < m_published_states.count(); index++)
+        for (long index = 0; index < m_published_resources_states.count(); index++)
         {
-            s_published_resources_state *state = &m_published_states.begin()[index];
+            s_published_resources_state *state = &m_published_resources_states.begin()[index];
             if (state->access_cache == access_cache)
             {
                 result = state;
@@ -58,20 +58,20 @@ public:
     }
     __forceinline bool is_external_resource_demanded(long handle) const
     {
-        return m_demanded_resources.test((unsigned short)handle);
+        return m_demanded_external_resources.test((unsigned short)handle);
     }
 
     c_tag_resource_address_cache *m_address_cache;
     c_wrapped_array<s_cached_resource_state> m_cached_access_datums;
     c_wrapped_array<__int64> m_cached_resource_snapshots;
     c_wrapped_flags m_ready_resource_addresses;
-    c_wrapped_flags m_required_resources;
-    c_wrapped_flags m_demanded_resources;
+    c_wrapped_flags m_required_resource_addresses;
+    c_wrapped_flags m_demanded_external_resources;
     // Constructed but never allocated or tested: March has only three flag sets
     // and no shipped-code reference touches this one, so its Bungie name is lost.
     c_wrapped_flags m_demanded_pages;
-    c_wrapped_array<s_published_resources_state> m_published_states;
-    void *m_allocation;
+    c_wrapped_array<s_published_resources_state> m_published_resources_states;
+    void *m_allocation_start;
     c_allocation_base *m_allocator;
 };
 #endif

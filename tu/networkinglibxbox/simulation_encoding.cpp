@@ -173,7 +173,7 @@ bool aim_assist_targeting_decode(c_bitstream *packet, s_aim_assist_targeting_res
         result->secondary_autoaim_level = packet->read_quantized_real("secondary-autoaim-level", 0.0f, 1.0f, 4, false);
         result->flags = packet->read_integer("flags", 3);
         if (result->flags & 4)
-            packet->read_vector("lead-vector", &result->lead_vector, k_simulation_encoding_lead_vector_minimum_magnitude,
+            packet->read_vector("lead-vector", &result->target_lead_vector, k_simulation_encoding_lead_vector_minimum_magnitude,
                 k_simulation_encoding_lead_vector_maximum_magnitude, 8);
         result->object_index = packet->read_integer("target-object", 32);
         if (result->object_index != NONE && packet->read_bool("model-target-exists"))
@@ -190,7 +190,7 @@ bool aim_assist_targeting_decode(c_bitstream *packet, s_aim_assist_targeting_res
 static __forceinline s_simulation_queue_element *simulation_encoding_queue_get_first_element(const c_simulation_queue *queue)
 {
     s_simulation_queue_element *result = 0;
-    if (queue->initialized && queue->count > 0)
+    if (queue->initialized && queue->m_queued_count > 0)
         result = queue->head;
     return result;
 }
@@ -205,7 +205,7 @@ static __forceinline s_simulation_queue_element *simulation_encoding_queue_get_n
 
 extern "C" void simulation_queue_encode(const c_simulation_queue *queue, c_bitstream *stream)
 {
-    stream->write_integer("count", queue->count, 12);
+    stream->write_integer("count", queue->m_queued_count, 12);
     stream->write_integer("size", queue->size, 17);
     for (s_simulation_queue_element *element = simulation_encoding_queue_get_first_element(queue); element;
         element = simulation_encoding_queue_get_next_element(queue, element))
@@ -355,9 +355,9 @@ void player_action_encode(c_bitstream *bitstream, const player_action *action)
             break;
         }
     }
-    bitstream->write_bool("melee-target-exists", action->action_context.melee_target_unit + 1 != 0);
-    if (action->action_context.melee_target_unit != -1)
-        bitstream->write_integer("melee-target-unit", action->action_context.melee_target_unit, 32);
+    bitstream->write_bool("melee-target-exists", action->action_context.melee_target_unit_index + 1 != 0);
+    if (action->action_context.melee_target_unit_index != -1)
+        bitstream->write_integer("melee-target-unit", action->action_context.melee_target_unit_index, 32);
     aim_assist_targeting_encode(bitstream, &action->aim_assist);
     bitstream->write_bool("velocity-exceeds-motion-tracker-threshold", action->player_velocity_exceeds_motion_sensor_threshold);
 }
@@ -413,9 +413,9 @@ bool player_action_decode(c_bitstream *bitstream, player_action *action)
         action->action_context.interaction.object_index = NONE;
     }
     if (bitstream->read_bool("melee-target-exists"))
-        action->action_context.melee_target_unit = bitstream->read_integer("melee-target-unit", 32);
+        action->action_context.melee_target_unit_index = bitstream->read_integer("melee-target-unit", 32);
     else
-        action->action_context.melee_target_unit = NONE;
+        action->action_context.melee_target_unit_index = NONE;
     aim_assist_targeting_decode(bitstream, &action->aim_assist);
     action->player_velocity_exceeds_motion_sensor_threshold = bitstream->read_bool("velocity-exceeds-motion-tracker-threshold");
     success = success && player_action_valid(action);
@@ -452,7 +452,7 @@ bool player_action_compare(const player_action *action1, player_action *action2)
         c_bitstream::compare_quantized_reals(
             state1->secondary_autoaim_level, state2->secondary_autoaim_level,
         0.0f, 1.0f, 4, false, false);
-    result = result && c_bitstream::compare_vectors(&state1->lead_vector, &state2->lead_vector,
+    result = result && c_bitstream::compare_vectors(&state1->target_lead_vector, &state2->target_lead_vector,
         k_simulation_encoding_lead_vector_minimum_magnitude, k_simulation_encoding_lead_vector_maximum_magnitude, 8);
     if (result)
     {
@@ -462,7 +462,7 @@ bool player_action_compare(const player_action *action1, player_action *action2)
         action2->secondary_trigger = action1->secondary_trigger;
         state2->primary_autoaim_level = state1->primary_autoaim_level;
         state2->secondary_autoaim_level = state1->secondary_autoaim_level;
-        state2->lead_vector = state1->lead_vector;
+        state2->target_lead_vector = state1->target_lead_vector;
     }
     return result;
 }
@@ -482,8 +482,8 @@ void simulation_player_update_encode(c_bitstream *packet, const simulation_playe
         if (!player_update->player_left_game)
         {
             packet->write_raw_data("data", player_update->machine_identifier.data, 48);
-            packet->write_integer("user-index", player_update->machine_user_index, 2);
-            packet->write_integer("controller-index", player_update->machine_controller_index, 2);
+            packet->write_integer("user-index", player_update->user_index, 2);
+            packet->write_integer("controller-index", player_update->controller_index, 2);
         }
     }
     if (player_update->update_type == 3 || player_update->update_type == 4)
@@ -525,16 +525,16 @@ bool simulation_player_update_decode(c_bitstream *packet, simulation_player_upda
                     value <<= 8;
                     --bytes;
                 } while (bytes != 0);
-                player_update->machine_user_index = packet->read_integer("user-index", 2);
-                player_update->machine_controller_index = packet->read_integer("controller-index", 2);
-                result = result && player_update->machine_user_index >= 0 && player_update->machine_user_index < 4;
-                result = result && player_update->machine_controller_index >= 0 && player_update->machine_controller_index < 4;
+                player_update->user_index = packet->read_integer("user-index", 2);
+                player_update->controller_index = packet->read_integer("controller-index", 2);
+                result = result && player_update->user_index >= 0 && player_update->user_index < 4;
+                result = result && player_update->controller_index >= 0 && player_update->controller_index < 4;
             }
             else
             {
                 memset(&player_update->machine_identifier, 0, sizeof(player_update->machine_identifier));
-                player_update->machine_user_index = -1;
-                player_update->machine_controller_index = -1;
+                player_update->user_index = -1;
+                player_update->controller_index = -1;
             }
         }
         if (player_update->update_type == 3 || player_update->update_type == 4)
@@ -874,8 +874,8 @@ bool c_simulation_queue::decode(c_bitstream *stream)
 {
     bool success = true;
     m_allocated_count = 0;
-    allocated_bytes = 0;
-    count = 0;
+    m_allocated_size = 0;
+    m_queued_count = 0;
     size = 0;
     head = 0;
     tail = 0;
@@ -917,7 +917,7 @@ bool c_simulation_queue::decode(c_bitstream *stream)
             if (!success)
                 break;
         }
-        if (queued_count != count)
+        if (queued_count != m_queued_count)
             success = false;
         if (queued_size != size)
             success = false;

@@ -46,7 +46,7 @@ struct s_tag_defined_variant_entry { long name_index; long description_index; };
 
 bool game_engine_variant_is_valid(const c_game_variant *variant)
 {
-    if (main_game_globals.status == 2)
+    if (main_game_globals.game_loaded_status == 2)
     {
         c_game_variant local;
         game_variant_copy_from_unsafe(&local, variant);
@@ -90,8 +90,8 @@ bool game_engine_tag_defined_variant_get_strings(
         c_static_wchar_string_1024 text;
         switch (engine_type - 1) {
         case 1:
-            if (index >= 0 && index < settings->slayer.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->slayer.address + index * 80);
+            if (index >= 0 && index < settings->slayer_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->slayer_definitions.address + index * 80);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -101,8 +101,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 2:
-            if (index >= 0 && index < settings->oddball.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->oddball.address + index * 80);
+            if (index >= 0 && index < settings->oddball_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->oddball_definitions.address + index * 80);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -112,8 +112,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 0:
-            if (index >= 0 && index < settings->ctf.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->ctf.address + index * 80);
+            if (index >= 0 && index < settings->ctf_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->ctf_definitions.address + index * 80);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -156,8 +156,8 @@ bool game_engine_tag_defined_variant_get_strings(
             }
             break;
         case 7:
-            if (index >= 0 && index < settings->territories.count) {
-                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->territories.address + index * 76);
+            if (index >= 0 && index < settings->territories_definitions.count) {
+                const s_tag_defined_variant_entry *entry = (const s_tag_defined_variant_entry *)((const char *)settings->territories_definitions.address + index * 76);
                 text.string[0] = 0;
                 game_engine_get_multiplayer_string(entry->name_index, &text);
                 name->set(text.string);
@@ -297,8 +297,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
     if (settings) {
         switch (engine_type - 1) {
         case 1:
-            if (index >= 0 && index < settings->slayer.count) {
-                const void *definition = (const char *)settings->slayer.address + index * 80;
+            if (index >= 0 && index < settings->slayer_definitions.count) {
+                const void *definition = (const char *)settings->slayer_definitions.address + index * 80;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 2);
 #ifdef HALO3_64BIT
                 game_engine_variant_set_slayer_preset(reinterpret_cast<c_game_engine_slayer_variant *>(storage),
@@ -310,8 +310,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 2:
-            if (index >= 0 && index < settings->oddball.count) {
-                const void *definition = (const char *)settings->oddball.address + index * 80;
+            if (index >= 0 && index < settings->oddball_definitions.count) {
+                const void *definition = (const char *)settings->oddball_definitions.address + index * 80;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 3);
                 game_engine_oddball_variant_set_from_definition(
                     (c_game_engine_oddball_variant *)storage, (const s_game_engine_oddball_variant_definition *)definition);
@@ -319,8 +319,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 0:
-            if (index >= 0 && index < settings->ctf.count) {
-                const void *definition = (const char *)settings->ctf.address + index * 80;
+            if (index >= 0 && index < settings->ctf_definitions.count) {
+                const void *definition = (const char *)settings->ctf_definitions.address + index * 80;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 1);
                 ((c_game_engine_ctf_variant *)storage)->set((const s_game_engine_ctf_variant_definition *)definition);
                 result = true;
@@ -352,8 +352,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 4:
-            if (index >= 0 && index < settings->sandbox.count) {
-                const void *definition = (const char *)settings->sandbox.address + index * 68;
+            if (index >= 0 && index < settings->sandbox_definitions.count) {
+                const void *definition = (const char *)settings->sandbox_definitions.address + index * 68;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 5);
                 game_engine_zone_variant_set((const s_game_engine_sandbox_variant_definition *)definition, (s_game_engine_zone_variant *)storage);
 #ifdef HALO3_64BIT
@@ -363,8 +363,8 @@ bool game_engine_tag_defined_variant_get_built_in_variant(e_game_engine_type eng
             }
             break;
         case 7:
-            if (index >= 0 && index < settings->territories.count) {
-                const void *definition = (const char *)settings->territories.address + index * 76;
+            if (index >= 0 && index < settings->territories_definitions.count) {
+                const void *definition = (const char *)settings->territories_definitions.address + index * 76;
                 char *storage = game_engine_variant_begin_built_in(game_variant, 8);
                 ((c_game_engine_territories_variant *)storage)->set((const s_game_engine_territories_variant_definition *)definition);
                 result = true;

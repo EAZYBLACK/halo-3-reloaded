@@ -5,9 +5,9 @@
 // Character tag block with evasion behavior settings.
 struct character_evasion_properties
 {
-    float threshold;
+    float evasion_danger_threshold_attacking;
     float evasion_delay_timer;
-    float chance;
+    float evasion_chance;
     float evasion_proximity_threshold;
     float dive_retreat_chance;
 };

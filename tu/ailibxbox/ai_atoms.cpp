@@ -503,7 +503,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
                 if (object_index != -1)
                 {
                     object_get_origin(object_index, &origin);
-                    float dist_sq = distance_squared3d(&actor->position.body, &origin);
+                    float dist_sq = distance_squared3d(&actor->position.body_position, &origin);
                     if (dist_sq < best_distance)
                     {
                         best_distance = dist_sq;
@@ -525,7 +525,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
         if (script->approach_object_index != -1)
         {
             object_get_origin(script->approach_object_index, &origin);
-            float dist_sq = distance_squared3d(&actor->position.body, &origin);
+            float dist_sq = distance_squared3d(&actor->position.body_position, &origin);
             if (dist_sq < script->approach_max_distance_sq)
                 script->approach_pending = false;
         }
@@ -536,7 +536,7 @@ short approach_update(long actor_index, long unit_index, cs_command *command, s_
         if (script->approach_object_index != -1)
         {
             object_get_origin(script->approach_object_index, &origin);
-            float dist_sq = distance_squared3d(&actor->position.body, &origin);
+            float dist_sq = distance_squared3d(&actor->position.body_position, &origin);
             if (dist_sq < script->approach_distance_sq)
             {
                 proceed = false;
@@ -801,7 +801,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
             case _ai_atom_go_by:
             case _ai_atom_go_to_and_face:
             {
-                c_sector_ref *sector = &point->sector;
+                c_sector_ref *sector = &point->sector_ref;
                 if (sector->valid())
                 {
                     bool set_radius = air | (command->parameter1 != 0.0f);
@@ -819,7 +819,7 @@ bool cs_movement_perform(long actor_index, cs_command *command, long command_ind
             }
             case _ai_atom_go_to_and_posture:
             {
-                c_sector_ref *sector = &point->sector;
+                c_sector_ref *sector = &point->sector_ref;
                 if (sector->valid())
                 {
                     real_vector3d euler;
@@ -1280,7 +1280,7 @@ short move_towards_update(long actor_index, long unit_index, cs_command *command
             object_get_origin(target_index, &target);
             real_vector3d direction;
             direction.k = k_approach_zero;
-            vector_from_points2d(&actor->position.body.xy, &target.xy, &direction.xy);
+            vector_from_points2d(&actor->position.body_position.xy, &target.xy, &direction.xy);
             float distance = normalize3d(&direction);
             actor->override_movement_direction = true;
             actor->override_movement_direction_vector = direction;
@@ -1294,9 +1294,9 @@ short move_towards_update(long actor_index, long unit_index, cs_command *command
                     float radius = unit->bounding_radius;
                     float target_radius = target_object->bounding_radius;
                     if (((1 << unit->object_type) & 1) != 0)
-                        radius = TAG_GET('bipd', biped_definition, unit->definition_index)->physics.radius;
+                        radius = TAG_GET('bipd', biped_definition, unit->definition_index)->physics.collision_radius;
                     if (((1 << target_object->object_type) & 1) != 0)
-                        target_radius = TAG_GET('bipd', biped_definition, target_object->definition_index)->physics.radius;
+                        target_radius = TAG_GET('bipd', biped_definition, target_object->definition_index)->physics.collision_radius;
                     if (distance - radius - target_radius < k_approach_contact_distance)
                     {
                         action_request request;

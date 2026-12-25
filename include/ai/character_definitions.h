@@ -35,13 +35,13 @@ struct character_search_properties;
 // behavior_swarm_scatter_get_desire.
 struct character_swarm_properties
 {
-    short scatter_killed_count;
+    short scatter_num_killed;
     float scatter_radius;
     float scatter_time;
-    float hound_distance_minimum;
-    float hound_distance_maximum;
-    float infection_time_minimum;
-    float infection_time_maximum;
+    float hound_min_distance;
+    float hound_max_distance;
+    float infect_time_min;
+    float infect_time_max;
     float perlin_offset_scale;
     float perlin_offset_period_min;
     float perlin_offset_period_max;
@@ -145,15 +145,15 @@ struct character_weapon_properties;
 // The character tag's guardian properties block element (0x18 bytes; character_definition + 0x150). Read by
 // actor_type_guardian.cpp: the surge behaviour submits surge_time as its action duration, the surge timer test
 // waits surge_delay_time, the proximity impulse fires inside proximity_surge_distance, and the surge firing
-// position search keeps current_position_distance from the actor and target_position_distance from its target.
+// position search keeps current_pos_dist from the actor and target_pos_dist from its target.
 struct character_guardian_properties
 {
     float surge_time;
     float surge_delay_time;
     float proximity_surge_distance;
     float phase_time;
-    float current_position_distance;
-    float target_position_distance;
+    float current_pos_dist;
+    float target_pos_dist;
 };
 typedef char character_guardian_properties_size[(sizeof(character_guardian_properties) == 0x18) ? 1 : -1];
 
@@ -187,59 +187,59 @@ typedef char character_equipment_conditions_offset[(offsetof(character_equipment
 // non-empty properties block of the character or of its parent_reference, so parent_reference.index is the
 // tag index of the parent (-1 for none). The block offsets are attested by the units that read them
 // (character_definitions.cpp, cl_engine.cpp, squads.cpp, actor_type_scarab.cpp, actor_type_guardian.cpp,
-// actor_moving.cpp); the tag continues past morph_properties with blocks no unit reads.
+// actor_moving.cpp); the tag continues past morph with blocks no unit reads.
 struct character_definition
 {
     unsigned long flags;
     s_tag_reference parent_reference;
-    s_tag_reference unit;
-    s_tag_reference creature;
-    s_tag_reference style;
-    s_tag_reference major_character;
+    s_tag_reference unit_reference;
+    s_tag_reference creature_reference;
+    s_tag_reference style_reference;
+    s_tag_reference major_character_reference;
     s_tag_block variants;
-    s_tag_block voice_properties;
-    s_tag_block general_properties;
-    s_tag_block vitality_properties;
-    s_tag_block placement_properties;
-    s_tag_block perception_properties;
-    s_tag_block look_properties;
-    s_tag_block movement_properties;
-    s_tag_block flocking_properties;
-    s_tag_block swarm_properties;
-    s_tag_block ready_properties;
-    s_tag_block engage_properties;
-    s_tag_block charge_properties;
-    s_tag_block evasion_properties;
-    s_tag_block cover_properties;
-    s_tag_block retreat_properties;
-    s_tag_block search_properties;
-    s_tag_block presearch_properties;
-    s_tag_block idle_properties;
-    s_tag_block vocalization_properties;
-    s_tag_block boarding_properties;
-    s_tag_block guardian_properties;
-    s_tag_block combatform_properties;
-    s_tag_block scarab_properties;
-    s_tag_block weapons_properties;
-    s_tag_block firing_pattern_properties;
-    s_tag_block grenades_properties;
-    s_tag_block vehicle_properties;
-    s_tag_block morph_properties;
-    s_tag_block equipment_properties;             // actor_place: first nonempty block in the parent chain
-    s_tag_block campaign_metagame;
+    s_tag_block voice;
+    s_tag_block general;
+    s_tag_block vitality;
+    s_tag_block placement;
+    s_tag_block perception;
+    s_tag_block look;
+    s_tag_block movement;
+    s_tag_block flocking;
+    s_tag_block swarm;
+    s_tag_block ready;
+    s_tag_block engage;
+    s_tag_block charge;
+    s_tag_block evasion;
+    s_tag_block cover;
+    s_tag_block retreat;
+    s_tag_block search;
+    s_tag_block presearch;
+    s_tag_block idle;
+    s_tag_block vocalization;
+    s_tag_block boarding;
+    s_tag_block guardian;
+    s_tag_block combatform;
+    s_tag_block scarab;
+    s_tag_block weapon;
+    s_tag_block firing_pattern;
+    s_tag_block grenades;
+    s_tag_block vehicles;
+    s_tag_block morph;
+    s_tag_block equipment;             // actor_place: first nonempty block in the parent chain
+    s_tag_block campaign_metagame_bucket_block;
     s_tag_block activities_objects;                         // behavior_posture_find: count +0x1c8, address +0x1cc
 };
-typedef char character_definition_metagame_offset[(offsetof(character_definition, campaign_metagame) == 0x1bc) ? 1 : -1];
+typedef char character_definition_metagame_offset[(offsetof(character_definition, campaign_metagame_bucket_block) == 0x1bc) ? 1 : -1];
 typedef char character_definition_activities_objects_offset[(offsetof(character_definition, activities_objects) == 0x1c8) ? 1 : -1];
-typedef char character_definition_equipment_offset[(offsetof(character_definition, equipment_properties) == 0x1b0) ? 1 : -1];
+typedef char character_definition_equipment_offset[(offsetof(character_definition, equipment) == 0x1b0) ? 1 : -1];
 typedef char character_definition_parent_offset[(offsetof(character_definition, parent_reference.index) == 0x10) ? 1 : -1];
-typedef char character_definition_voice_offset[(offsetof(character_definition, voice_properties) == 0x60) ? 1 : -1];
-typedef char character_definition_placement_offset[(offsetof(character_definition, placement_properties) == 0x84) ? 1 : -1];
-typedef char character_definition_movement_offset[(offsetof(character_definition, movement_properties) == 0xa8) ? 1 : -1];
-typedef char character_definition_cover_offset[(offsetof(character_definition, cover_properties) == 0xfc) ? 1 : -1];
-typedef char character_definition_guardian_offset[(offsetof(character_definition, guardian_properties) == 0x150) ? 1 : -1];
-typedef char character_definition_scarab_offset[(offsetof(character_definition, scarab_properties) == 0x168) ? 1 : -1];
-typedef char character_definition_morph_offset[(offsetof(character_definition, morph_properties) == 0x1a4) ? 1 : -1];
+typedef char character_definition_voice_offset[(offsetof(character_definition, voice) == 0x60) ? 1 : -1];
+typedef char character_definition_placement_offset[(offsetof(character_definition, placement) == 0x84) ? 1 : -1];
+typedef char character_definition_movement_offset[(offsetof(character_definition, movement) == 0xa8) ? 1 : -1];
+typedef char character_definition_cover_offset[(offsetof(character_definition, cover) == 0xfc) ? 1 : -1];
+typedef char character_definition_guardian_offset[(offsetof(character_definition, guardian) == 0x150) ? 1 : -1];
+typedef char character_definition_scarab_offset[(offsetof(character_definition, scarab) == 0x168) ? 1 : -1];
+typedef char character_definition_morph_offset[(offsetof(character_definition, morph) == 0x1a4) ? 1 : -1];
 
 character_general_properties *character_definition_general_properties_get(long tag_index);
 character_movement_properties *character_definition_movement_properties_get(long tag_index);

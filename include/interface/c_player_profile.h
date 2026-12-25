@@ -98,7 +98,7 @@ struct s_player_profile_campaign
 // TU2 (12070): the rank and grade last shown for a playlist (rank * 4 + grade), one per profile slot.
 struct s_hopper_best_rank
 {
-    short hopper_identifier;
+    short hopper_id;
     long best_rank_index;
 };
 

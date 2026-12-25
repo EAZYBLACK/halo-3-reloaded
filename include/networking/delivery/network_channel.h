@@ -24,22 +24,22 @@ public:
     {
         m_initialized = false;
         m_simulation_context = 0;
-        m_closure_callback = 0;
-        m_client_count = 0;
-        memset(m_clients, 0, sizeof(m_clients));
+        m_simulation_closure_callback = 0;
+        m_simulation_client_count = 0;
+        memset(m_simulation_clients, 0, sizeof(m_simulation_clients));
         m_established = false;
     }
     __forceinline void initialize(bool authority, void *closure_data, void (*closure_callback)(void *),
         long client_count, const unsigned long *client_flags, c_network_channel_client *const *clients)
     {
         m_initialized = true;
-        m_authority = authority;
+        m_simulation_is_authority = authority;
         m_simulation_context = closure_data;
-        m_closure_callback = closure_callback;
-        m_client_count = client_count;
+        m_simulation_closure_callback = closure_callback;
+        m_simulation_client_count = client_count;
         for (long client_index = 0; client_index < client_count; ++client_index)
         {
-            s_network_channel_client_info *client_info = &m_clients[client_index];
+            s_network_channel_client_info *client_info = &m_simulation_clients[client_index];
             client_info->flags = client_flags[client_index];
             client_info->client = clients[client_index];
         }
@@ -59,21 +59,21 @@ public:
     }
     long get_clients(const s_network_channel_client_info **clients)
     {
-        *clients = m_clients;
-        return m_client_count;
+        *clients = m_simulation_clients;
+        return m_simulation_client_count;
     }
     void notify_closed() const
     {
-        m_closure_callback(m_simulation_context);
+        m_simulation_closure_callback(m_simulation_context);
     }
 private:
     bool m_initialized;
     void *m_simulation_context;
-    void (*m_closure_callback)(void *);
-    long m_client_count;
-    s_network_channel_client_info m_clients[4];
+    void (*m_simulation_closure_callback)(void *);
+    long m_simulation_client_count;
+    s_network_channel_client_info m_simulation_clients[4];
 public:
-    bool m_authority;
+    bool m_simulation_is_authority;
     bool m_established;
 };
 
@@ -176,10 +176,10 @@ public:
 
 struct s_channel_configuration
 {
-    long connect_packet_interval;
-    long connect_packet_count;
-    long connect_timeout;
-    long establishment_timeout;
+    long connect_request_interval_msec;
+    long connect_request_count;
+    long connect_request_timeout_msec;
+    long establish_timeout_msec;
 };
 
 // Method names and qualifiers: March networking/delivery/network_channel.h.
@@ -204,7 +204,7 @@ public:
     __forceinline bool network_channel_established() const { return get_state() >= _network_channel_state_established; }
     bool allocated() const { return m_state != _network_channel_state_none; }
     bool simulation_attached() const { return m_simulation_interface != 0; }
-    bool simulation_is_authority() const { return m_simulation_interface && m_simulation_interface->m_authority; }
+    bool simulation_is_authority() const { return m_simulation_interface && m_simulation_interface->m_simulation_is_authority; }
     c_network_channel_simulation_interface *const *simulation_interface_storage() const { return &m_simulation_interface; }
     void notify_destination_unreachable()
     {

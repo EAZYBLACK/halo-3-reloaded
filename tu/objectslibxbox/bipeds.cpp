@@ -242,7 +242,7 @@ static __forceinline float bipeds_ragdoll_z_offset_fraction(c_character_physics_
 static __forceinline void bipeds_set_death_info(c_character_physics_mode_dead_datum *datum, long node_index, const real_vector3d *vector)
 {
     datum->m_death_node_index = node_index;
-    datum->m_death_time = game_time_get();
+    datum->m_time_of_death_node_acceleration = game_time_get();
     datum->m_death_node_acceleration = *vector;
 }
 
@@ -255,7 +255,7 @@ template<long k_bits> class t_short_fixed;
 // @address 0x7bd824 k_mixing_board_slider_targets
 static __forceinline bool bipeds_weapon_is_valid(const c_animation_manager *object)
 {
-    return object->m_current_goal.weapon_class != NONE && object->m_current_goal.weapon_type != NONE;
+    return object->m_goal_settings.weapon_class != NONE && object->m_goal_settings.weapon_type != NONE;
 }
 
 
@@ -294,7 +294,7 @@ void biped_update_mixing_board(long biped_index)
     if (animation->m_mixing_board_definition_index <= 2)
         definition = &g_mixing_board_definition_list[animation->m_mixing_board_definition_index];
     c_aiming_channel *channel = (c_aiming_channel *)((char *)animation + ((c_mixing_board_definition::get_component_size(3) + 44) << 2)
-        + definition->component_types[3].offset);
+        + definition->m_component_data[3].offset);
     if (channel->valid())
     {
         real_euler_angles2d angles = *global_zero_angles2d;
@@ -598,7 +598,7 @@ void biped_find_pathfinding_location(
         *flags = biped->biped.pathfinding_bsp_reference;
     if (sector_ref)
     {
-        sector_ref->structure_bsp_index = biped->biped.pathfinding_sector.structure_bsp_index;
+        sector_ref->m_bsp_index = biped->biped.pathfinding_sector.m_bsp_index;
         sector_ref->sector_index = biped->biped.pathfinding_sector.sector_index;
     }
 }
@@ -691,7 +691,7 @@ bool biped_is_melee_target_in_range(const s_biped_melee_target_parameters *movem
 {
     float speed = movement->distance_to_target <= 0.0f ? 0.0f : movement->distance_to_target;
     bool result = false;
-    if (speed < (sprinting ? 1.6f : 1.05f) && (movement->airborne != 0 || movement->ground_angles.pitch >
+    if (speed < (sprinting ? 1.6f : 1.05f) && (movement->attacker_airborne != 0 || movement->ground_relative_movement_angles.pitch >
         -0.52359879f))
     {
         float yaw_far = unarmed ? 1.04719758f : 0.87266463f;
@@ -727,19 +727,19 @@ void biped_get_physics_pill_from_definition(long _sym_p0, union real_point3d * p
     biped_definition *definition = (biped_definition *)tag_get(0, object->object.definition_index);
     object_get_origin(((unsigned int)_sym_p0), position);
     if (!(definition->physics.flags & 1))
-        position->z += definition->physics.radius;
+        position->z += definition->physics.collision_radius;
     bool fixed = (definition->physics.flags >> 1) & 1;
     if (fixed) {
         *height = k_real_zero;
-        *offset = definition->physics.radius;
+        *offset = definition->physics.collision_radius;
         return;
     }
     bool raised = (object->unit.unit_flags >> 22) & 1;
     float scale = raised ? k_real_one : k_real_zero;
-    *height = definition->physics.height_standing + (definition->physics.height_crouching - definition->physics.height_standing) *
-        scale - definition->physics.radius * k_real_two;
+    *height = definition->physics.collision_height_standing + (definition->physics.collision_height_crouching - definition->physics.collision_height_standing) *
+        scale - definition->physics.collision_radius * k_real_two;
     *height = *height > k_real_zero ? *height : k_real_zero;
-    *offset = definition->physics.radius;
+    *offset = definition->physics.collision_radius;
 }
 
 // 0x345180
@@ -771,7 +771,7 @@ void biped_adjust_placement(object_placement_data *data)
 {
     biped_definition *definition = (biped_definition *)tag_get('bipd', data->definition_index);
     if ((bool)((definition->physics.flags >> 0) & 1) && !(bool)((definition->physics.flags >> 4) & 1))
-        point_from_line3d(&data->position, &data->up, definition->physics.radius, &data->position);
+        point_from_line3d(&data->position, &data->up, definition->physics.collision_radius, &data->position);
 }
 
 
@@ -783,7 +783,7 @@ bool unit_animation_allows_vehicle_ik(long unit_index)
     if (unit->object.parent_object_index != NONE && unit->unit.parent_seat_index != NONE)
     {
         c_animation_manager *animation = (c_animation_manager *)object_header_block_get(object_get(unit_index), &unit->object.animation);
-        long state = animation->m_current_goal.state;
+        long state = animation->m_goal_settings.state;
         result = true;
         if (mover_is_in_entering_state(unit_index))
             result = false;
@@ -1135,7 +1135,7 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type impu
                     speed_scale = MIN(MAX(speed_scale, 0.0f), 1.0f);
                     scale_vector3d(&bipeds_negative_identity4x3.up,
                         speed_scale *game_tick_length() * impulse *
-                            (biped_tag->physics.mass / havok_component->get_rigid_body_mass(rigid_body_index)) *
+                            (biped_tag->physics.collision_mass / havok_component->get_rigid_body_mass(rigid_body_index)) *
                             global_gravity_get(),
                         acceleration);
                     havok_component->rigid_body_apply_acceleration_at_point(rigid_body_index, &origin, acceleration);
@@ -1594,7 +1594,7 @@ void biped_died(long biped_index, long killer_index, const real_vector3d *damage
             if (dot_product3d(&velocity, &bipeds_global_up3d) > 0.001f)
             {
                 biped_definition *definition = (biped_definition *)tag_get('bipd', biped->object.definition_index);
-                float distance = definition->physics.height_crouching - definition->physics.radius * 2.0f;
+                float distance = definition->physics.collision_height_crouching - definition->physics.collision_radius * 2.0f;
                 if (distance > 0.0f)
                 {
                     float limit = g_havok_constants.havok_collision_tolerance * 2.0f;
@@ -1628,8 +1628,8 @@ void biped_locate_auxilary_animations(long biped_index)
     s_unit_animation_storage *root_node = (s_unit_animation_storage *)((char *)biped + biped->unit.animation_storage.offset);
     if (animation)
     {
-        long weapon_class = animation->m_current_goal.weapon_class;
-        long weapon_type = animation->m_current_goal.weapon_type;
+        long weapon_class = animation->m_goal_settings.weapon_class;
+        long weapon_type = animation->m_goal_settings.weapon_type;
         long secondary_weapon_type = root_node->weapon_type;
         if (weapon_class == 486)
         {
@@ -1692,10 +1692,10 @@ void biped_calculate_melee_target_parameters(
     biped_get_melee_target_physics_pill(target_index, &target_position, &target_height, &target_radius);
     object_get_velocities(target_index, &target_velocity, 0);
     unit_get_camera_position(biped_index, &camera_position);
-    parameters->airborne =
+    parameters->attacker_airborne =
         (motor_system_in_airborne_state(biped_index) || biped->biped.physics.get_mode() != c_character_physics_component::_mode_ground) ? true
                                                                                                                                   : false;
-    bipeds_melee_zero_angles(&parameters->ground_angles);
+    bipeds_melee_zero_angles(&parameters->ground_relative_movement_angles);
     euler_angles2d_from_vector3d(&parameters->current_angles, aiming_vector);
     bipeds_melee_zero_angles(&parameters->delta_angles);
     parameters->attacker_position = source_position;
@@ -1705,7 +1705,7 @@ void biped_calculate_melee_target_parameters(
     float combined_radius = source_radius + target_radius;
     parameters->target_velocity = target_velocity;
     parameters->target_radius = target_radius;
-    if (!parameters->airborne)
+    if (!parameters->attacker_airborne)
     {
         const real_vector3d *ground_normal = biped->biped.physics.get_mode_ground()->get_ground_plane();
         real_vector3d projected, forward;
@@ -1724,7 +1724,7 @@ void biped_calculate_melee_target_parameters(
                 real_vector3d local_direction;
                 matrix4x3_rotation_from_vectors(&rotation, &forward, ground_normal);
                 matrix3x3_inverse_transform_vector(&rotation.rotation, &direction, &local_direction);
-                euler_angles2d_from_vector3d(&parameters->ground_angles, &local_direction);
+                euler_angles2d_from_vector3d(&parameters->ground_relative_movement_angles, &local_direction);
             }
         }
     }
@@ -1794,7 +1794,7 @@ bool biped_find_surface(long biped_index, long a, long b, float radius, const re
     collision_result collision;
     real_point3d origin;
     real_vector3d scaled;
-    collision.global_material.m_index = NONE;
+    collision.global_material_type.m_index = NONE;
     if (position)
         origin = *position;
     else
@@ -1837,7 +1837,7 @@ bool biped_find_surface(long biped_index, long a, long b, float radius, const re
         if (surface_direction)
             *surface_direction = collision.plane.normal;
         if (reference_index)
-            *reference_index = collision.instance_index;
+            *reference_index = collision.instanced_geometry_instance_index;
     }
     return hit;
 }
@@ -1917,28 +1917,28 @@ extern "C" void process_all_ik_points(long object_index, long marker_name, long 
                 if (mode_ik)
                 {
                     const c_model_animation_graph *current_graph = bipeds_animation_graph_get(animation);
-                    iterator->mode_name = animation->m_current_goal.mode;
-                    iterator->weapon_class_name = animation->m_current_goal.weapon_class;
+                    iterator->mode_name = animation->m_goal_settings.mode;
+                    iterator->weapon_class_name = animation->m_goal_settings.weapon_class;
                     found = current_graph->find_next_weapon_ik_point(iterator);
                 }
                 else
                 {
                     const c_model_animation_graph *current_graph = bipeds_animation_graph_get(animation);
-                    iterator->mode_name = animation->m_current_goal.mode;
-                    iterator->weapon_class_name = animation->m_current_goal.weapon_class;
+                    iterator->mode_name = animation->m_goal_settings.mode;
+                    iterator->weapon_class_name = animation->m_goal_settings.weapon_class;
                     found = current_graph->find_next_mode_ik_point(iterator);
                 }
-                if (found && iterator->attach_to_marker != NONE && iterator->attach_to_marker != 0 && iterator->marker != NONE &&
-                    iterator->marker != 0)
+                if (found && iterator->attach_to_marker_name != NONE && iterator->attach_to_marker_name != 0 && iterator->marker_name != NONE &&
+                    iterator->marker_name != 0)
                 {
-                    if (internal_object_get_markers_by_string_id(object_index, iterator->marker, &marker, 1, false) != 0)
+                    if (internal_object_get_markers_by_string_id(object_index, iterator->marker_name, &marker, 1, false) != 0)
                     {
                         short node_index = marker.node_index;
                         unsigned long bit = 1 << (node_index & 31);
                         unsigned long *word = &processed_nodes[node_index >> 5];
                         unsigned long bits = *word;
                         if ((bits & bit) == 0 &&
-                            internal_object_get_markers_by_string_id(marker_name, iterator->attach_to_marker, &target_marker, 1, false) !=
+                            internal_object_get_markers_by_string_id(marker_name, iterator->attach_to_marker_name, &target_marker, 1, false) !=
                                 0)
                         {
                             render_model_apply_two_bone_ik(model->render_model_index, node_index, &marker.node_matrix,
@@ -2411,7 +2411,7 @@ void biped_make_footstep(long biped_index, e_effect_type effect_type, e_contact_
             collision_bsp *bsp = biped_footstep_global_collision_bsp_get(biped->biped.pathfinding_structure_index);
             collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[biped->biped.pathfinding_surface_index];
             surface_plane_ptr = biped_footstep_plane_from_designator(
-                biped_footstep_global_collision_bsp_get(biped->biped.pathfinding_structure_index), surface->plane, &surface_plane);
+                biped_footstep_global_collision_bsp_get(biped->biped.pathfinding_structure_index), surface->plane_designator, &surface_plane);
         }
         const s_location *location = &biped->object.location;
         const real_vector3d *ground_plane = biped->biped.physics.get_mode_ground()->get_ground_plane();
@@ -2431,7 +2431,7 @@ void biped_make_footstep(long biped_index, e_effect_type effect_type, e_contact_
         real_matrix4x3 *node_matrices = (real_matrix4x3 *)((char *)foot_biped + foot_biped->object.node_matrices.offset);
         real_point3d foot_position = node_matrices[0].position;
         collision_result collision;
-        collision.global_material.m_index = NONE;
+        collision.global_material_type.m_index = NONE;
         point_from_line3d(&foot_position, global_up3d, 0.1f, &foot_position);
 
         real_vector3d down;
@@ -2441,7 +2441,7 @@ void biped_make_footstep(long biped_index, e_effect_type effect_type, e_contact_
 
         const s_location *location = &biped->object.location;
         bipeds_footstep_material_effect_new(definition->unit.material_effects.index, biped_index, effect_type,
-            (e_sweetener_size)(unsigned char)definition->unit.sweetener_size, collision.global_material, true, &foot_position,
+            (e_sweetener_size)(unsigned char)definition->unit.sweetener_size, collision.global_material_type, true, &foot_position,
             global_down3d, global_up3d, location, volume, 0, 0);
     }
 }

@@ -8,9 +8,9 @@
 // progress_done (+8/+24), each of which passes the callback set's data pointer as the last argument.
 struct progress_callbacks
 {
-    void (*progress_new_proc)(const char *description, void *data);
-    void (*progress_update_proc)(const char *description, const char *update, long percentage, void *data);
-    void (*progress_done_proc)(const char *description, void *data);
+    void (*new_proc)(const char *description, void *data);
+    void (*update_proc)(const char *description, const char *update, long percentage, void *data);
+    void (*done_proc)(const char *description, void *data);
     void *user_data;
 };
 

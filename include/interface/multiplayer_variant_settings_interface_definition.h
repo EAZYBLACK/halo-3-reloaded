@@ -20,7 +20,7 @@ struct s_variant_setting_edit_reference
 {
     long name;
     long category;
-    s_tag_block options;
+    s_tag_block editing_options_block;
 };
 
 struct s_multiplayer_variant_settings_interface_definition

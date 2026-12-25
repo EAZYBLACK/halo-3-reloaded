@@ -1134,9 +1134,9 @@ float evaluate_function(long p0, const s_render_method_animated_parameter *ap)
     {
 #if defined(_XBOX) && !defined(__clang__)
         // match: 0x183020: shared constant-pool base register; the 1.0 lfs reuses the pool base
-        float inv = pool_base[0] / ap->time_period;
+        float inv = pool_base[0] / ap->m_time_period_in_seconds;
 #else
-        float inv = 1.0f / ap->time_period;
+        float inv = 1.0f / ap->m_time_period_in_seconds;
 #endif
         fv4 = game_time_get_safe_in_seconds() * inv;
         if ((unsigned char)is_692 != 0)
@@ -1306,7 +1306,7 @@ extern "C" void update_constants(long context, real_vector4d *constants, s_desti
         const s_rm_constant_route *route = &((const s_rm_constant_route *)routes.address)[(packed_range & 0x3ff) + index];
         const s_render_method_animated_parameter *animated = &((const s_render_method_animated_parameter *)parameters.address)[route->parameter_index];
         float value = evaluate_function(context, animated);
-        long type = animated->type;
+        long type = animated->m_parameter_type;
         if (type == 1)
         {
             real_rgb_color color;
@@ -1367,7 +1367,7 @@ extern "C" void render_method_submit_set_cached_state(c_rasterizer_xenon_memory 
     if (shader_entry_point != 1)
     {
         if (method->flags & 2)
-            atmosphere_fog_interface_set_atmosphere_constants_by_index(method->atmosphere_index);
+            atmosphere_fog_interface_set_atmosphere_constants_by_index(method->m_custom_setting_index);
         else if (method->flags & 1)
             c_atmosphere_fog_interface::disable_atmosphere();
         else if (atmosphere_constants_index != -2)
@@ -1734,8 +1734,8 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
                 c_rasterizer::e_surface surface = (c_rasterizer::e_surface)17;
                 c_rasterizer::set_aliased_surface_as_texture(sampler, surface);
                 c_render_surface *render_surface = g_rasterizer_surface_groups[surface].get_specialized_surface(surface);
-                scene_dimensions[0] = (float)render_surface->description.width;
-                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.height;
+                scene_dimensions[0] = (float)render_surface->description.m_texture_width;
+                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.m_texture_height;
             }
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, scene_dimensions, 1);
         }
@@ -1759,8 +1759,8 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
                 c_rasterizer::e_surface surface = (c_rasterizer::e_surface)19;
                 c_rasterizer::set_aliased_surface_as_texture(sampler, surface);
                 c_render_surface *render_surface = g_rasterizer_surface_groups[surface].get_specialized_surface(surface);
-                scene_dimensions[0] = (float)render_surface->description.width;
-                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.height;
+                scene_dimensions[0] = (float)render_surface->description.m_texture_width;
+                scene_dimensions[1] = (float)g_rasterizer_surface_groups[surface].get_specialized_surface(surface)->description.m_texture_height;
             }
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, scene_dimensions, 1);
         }
@@ -1878,7 +1878,7 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         render_method_submit_set_default_texture(device, memory_entry, index, sampler);
         break;
     case _render_method_extern_active_camo_distortion_texture:
-        render_method_submit_set_texture(sampler, render_method_submit_globals()->m_active_camo_distortion_texture.index, 0);
+        render_method_submit_set_texture(sampler, render_method_submit_globals()->m_active_camo_distort_texture.index, 0);
         break;
     case _render_method_extern_scene_ldr_texture:
         {
@@ -1888,8 +1888,8 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             render_method_submit_filter(sampler, 2);
             float dimensions[4];
             c_render_surface *render_surface = g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13);
-            dimensions[0] = (float)render_surface->description.width;
-            dimensions[1] = (float)g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13)->description.height;
+            dimensions[0] = (float)render_surface->description.m_texture_width;
+            dimensions[1] = (float)g_rasterizer_surface_groups[13].get_specialized_surface((c_rasterizer::e_surface)13)->description.m_texture_height;
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, dimensions, 1);
         }
         break;
@@ -1901,8 +1901,8 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
             render_method_submit_filter(sampler, 2);
             float dimensions[4];
             c_render_surface *render_surface = g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14);
-            dimensions[0] = (float)render_surface->description.width;
-            dimensions[1] = (float)g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14)->description.height;
+            dimensions[0] = (float)render_surface->description.m_texture_width;
+            dimensions[1] = (float)g_rasterizer_surface_groups[14].get_specialized_surface((c_rasterizer::e_surface)14)->description.m_texture_height;
             c_rasterizer::get_device()->SetPixelShaderConstantF(14, dimensions, 1);
         }
         break;
@@ -2244,10 +2244,10 @@ extern "C" void get_extern_constant(long index, real_vector4d *value)
         break;
     case _render_method_extern_screen_constants:
         {
-        value->i = 1.0f / (float)c_rasterizer::render_globals.width;
-        value->j = 1.0f / (float)c_rasterizer::render_globals.height;
+        value->i = 1.0f / (float)c_rasterizer::render_globals.k_render_resolution_x;
+        value->j = 1.0f / (float)c_rasterizer::render_globals.k_render_resolution_y;
         float field_of_view = c_player_view::get_current()->get_rasterizer_camera()->vertical_field_of_view;
-        value->k = (float)c_rasterizer::render_globals.height / ((float)tan(field_of_view * 0.5f) * 2.0f);
+        value->k = (float)c_rasterizer::render_globals.k_render_resolution_y / ((float)tan(field_of_view * 0.5f) * 2.0f);
         value->w = 0.0f;
         }
         break;
@@ -2281,7 +2281,7 @@ extern "C" unsigned char render_method_submit_set_shaders_and_cache(
     unsigned long e0[4];
     int d0[8];
     bool result = false;
-    const s_render_method_postprocess_definition *postprocess = (const s_render_method_postprocess_definition *)render_method->postprocess.address;
+    const s_render_method_postprocess_definition *postprocess = (const s_render_method_postprocess_definition *)render_method->m_postprocess_definition.address;
     long tag_index = postprocess->m_template.index;
     if (tag_index != -1)
     {

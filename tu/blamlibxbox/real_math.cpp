@@ -1681,7 +1681,7 @@ __forceinline float c_particle_emitter::calc_matrix(
 {
     const real_matrix4x3 *parent_orientation = datum_get<c_particle_location>(g_particle_location_data_array, m_location_index)->get_matrix();
     float scale = 1.0f;
-    definition->evaluate_emitter_offset_if_not_constant_over_time(states, &m_property_values.translational_offset_as_point);
+    definition->evaluate_emitter_offset_if_not_constant_over_time(states, &m_property_values.m_translational_offset);
     definition->evaluate_emitter_direction_if_not_constant_over_time(states, &m_property_values.direction);
     real_vector3d direction = m_property_values.direction;
     normalize3d(&direction);

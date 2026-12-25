@@ -172,7 +172,7 @@ short generate_turns(long actor_index, long object_index, character_vehicle_prop
 
 static __forceinline bool directional_ground_sector_valid(c_sector_ref sector)
 {
-    return sector.structure_bsp_index != -1 || sector.sector_index != 0xffff;
+    return sector.m_bsp_index != -1 || sector.sector_index != 0xffff;
 }
 static __forceinline float directional_ground_dot_product3d(const real_vector3d *a, const real_vector3d *b)
 {

@@ -328,13 +328,13 @@ static void game_world_tick(long now_tick)
         it.on_object = NONE;
         if (!obj_tracker_pos(tr, &it.pos))
             continue;
-        if (tr.carrier_player_index != NONE) {
+        if (tr.owner_player_index != NONE) {
             it.state = 2;
-            it.carrier = (int)(tr.carrier_player_index & 0xFFFF);
+            it.carrier = (int)(tr.owner_player_index & 0xFFFF);
             if (it.carrier >= 0 && it.carrier < 16)
                 it.carrier_side = g_obj_players[it.carrier].side;
-            if (tr.carrier_unit_index != NONE)
-                world_unit_motion(tr.carrier_unit_index, &it.pos, &it.vel);
+            if (tr.owner_unit_index != NONE)
+                world_unit_motion(tr.owner_unit_index, &it.pos, &it.vel);
         } else {
             // At home (a flag on its stand, a bomb or ball where it started) or dropped: the game's own flags say
             // which for a flag; anything else counts as dropped once it has been carried.

@@ -17,8 +17,8 @@ struct s_group_widget_definition
 
 struct s_group_widget_block
 {
-    s_tag_reference group_widget_template;
-    s_group_widget_definition definition;
+    s_tag_reference widget_template_reference;
+    s_group_widget_definition override_definition;
 };
 
 // Button key with a string list plus text and bitmap child widgets.
@@ -32,7 +32,7 @@ struct s_button_key_definition
 
 struct s_button_key_block
 {
-    s_tag_reference button_key_template;
+    s_tag_reference button_key_reference;
 };
 
 typedef char group_definition_size[(sizeof(s_group_widget_definition) == 0x5c) ? 1 : -1];

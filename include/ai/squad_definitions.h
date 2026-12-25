@@ -45,23 +45,18 @@ typedef fire_team_definition s_new_location;
 struct squad_definition {
     char name[32];
     unsigned long flags;
-    short team;
+    short team_index;
     short parent_index;
-    short zone_index;
+    short initial_zone_index;
     short trigger_index;
-    short objective;
-    short task;
+    short initial_objective_index;
+    short initial_task_index;
     union {
-        s_tag_block fire_team_block;
+        s_tag_block fire_teams;
         struct {
-            union { long locations_count; long count; };
-            union
-            {
-                TAG_POINTER(s_new_location) locations;
-                TAG_POINTER(fire_team_definition) fire_teams;
-                TAG_POINTER(fire_team_definition) squads;
-            };
-            long locations_definition;
+            long fire_team_count;
+            TAG_POINTER(fire_team_definition) fire_team_elements;
+            long fire_teams_definition;
         };
     };
     short editor_folder_index;

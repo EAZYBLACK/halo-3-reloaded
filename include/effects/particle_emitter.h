@@ -28,7 +28,7 @@ public:
     {
         union
         {
-            real_point3d translational_offset_as_point;
+            real_point3d m_translational_offset;
             real_vector3d translational_offset;
         };
         real_vector3d direction;

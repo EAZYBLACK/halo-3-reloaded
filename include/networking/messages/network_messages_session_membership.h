@@ -120,18 +120,18 @@ struct s_network_message_membership_update_peer
 struct s_network_message_membership_update_player
 {
     long player_index;
-    long update_type;
-    bool location_updated;
-    s_player_identifier identifier;
+    long player_update_type;
+    bool player_location_updated;
+    s_player_identifier player_identifier;
     unsigned short peer_index;
     unsigned short peer_user_index;
-    long player_addition_number;
-    bool occupies_a_public_slot;
-    bool properties_updated;
+    long player_sequence_number;
+    bool player_occupies_a_public_slot;
+    bool player_properties_updated;
     long player_update_number;
     long controller_index;
     s_player_configuration player_data;
-    unsigned long voice;
+    unsigned long player_voice_settings;
 };
 
 struct s_network_message_membership_update

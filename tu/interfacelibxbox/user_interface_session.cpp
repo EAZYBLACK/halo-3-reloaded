@@ -155,7 +155,7 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
             s_player_profile_summary *__restrict o = out;
             o->global_rank = player_data->host.global_rank;
             o->global_grade = player_data->host.global_grade;
-            o->highest_skill = player_data->client.global_statistics.highest_skill;
+            o->highest_skill = player_data->client.global_statistics.highest_skill_attained;
             o->games_completed = player_data->client.displayed_statistics.matchmade_unranked_games_completed + player_data->client.displayed_statistics.matchmade_ranked_games_completed;
             o->experience_base = player_data->client.global_statistics.experience_base;
           }
@@ -1033,8 +1033,8 @@ enum e_session_game_start_status user_interface_get_session_game_start_status(en
         c_network_session_parameters *parameters = ((c_network_session *)current)->get_session_parameters();
         if (parameters->m_parameters.game_start_status.get_allowed()) {
             data = parameters->m_parameters.game_start_status.get();
-            status = data->status;
-            error = data->error;
+            status = data->game_start_status;
+            error = data->game_start_error;
             players = data->player_error_mask;
             if (status == 5 && !((c_network_session *)current)->is_leader())
                 status = 2;

@@ -16,15 +16,15 @@ struct s_user_interface_shared_globals;
 struct s_user_interface_tag_globals
 {
     s_tag_reference shared_globals;
-    s_tag_reference multiplayer_variant_settings;
+    s_tag_reference multiplayer_variant_settings_interface_reference;
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;
     unsigned long : 32;
-    c_typed_tag_block<s_tag_reference> screen_widgets; // March 836761d4/836761ec: count at +0x30, references at +0x34.
+    c_typed_tag_block<s_tag_reference> gui_widget_blocks; // March 836761d4/836761ec: count at +0x30, references at +0x34.
 };
 
-typedef char user_interface_tag_globals_screens_offset[(offsetof(s_user_interface_tag_globals, screen_widgets) == 0x30) ? 1 : -1];
+typedef char user_interface_tag_globals_screens_offset[(offsetof(s_user_interface_tag_globals, gui_widget_blocks) == 0x30) ? 1 : -1];
 
 void user_interface_update(float elapsed_seconds);
 const s_user_interface_tag_globals *user_interface_tag_globals_try_and_get(void);

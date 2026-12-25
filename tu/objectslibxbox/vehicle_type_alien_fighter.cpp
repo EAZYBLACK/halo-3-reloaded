@@ -45,7 +45,7 @@
 #include "units/vehicle_alien_fighter_definition.h"
 #include "tag_files/string_ids.h"
 
-typedef char alien_fighter_forward_speed_offset[(offsetof(s_vehicle_alien_fighter_definition, forward_speed) == 0x14) ? 1 : -1];
+typedef char alien_fighter_speed_offset[(offsetof(s_vehicle_alien_fighter_definition, speed) == 0x14) ? 1 : -1];
 typedef char alien_fighter_slide_offset[(offsetof(s_vehicle_alien_fighter_definition, slide) == 0x24) ? 1 : -1];
 typedef char alien_fighter_definition_size[(sizeof(s_vehicle_alien_fighter_definition) == 0x64) ? 1 : -1];
 typedef char alien_fighter_trick_event_delay_offset[(offsetof(s_network_configuration, simulation_events)
@@ -115,7 +115,7 @@ bool c_vehicle_type_alien_fighter::compute_function_value(long object_index, lon
     *value = m_thrust;
     break;
   case _string_id_engine_rpm: {
-    float forward_value = alien_fighter_safe_divide((float)fabs(m_speed), (float)fabs(alien_fighter->forward_speed.maximum_forward_speed));
+    float forward_value = alien_fighter_safe_divide((float)fabs(m_speed), (float)fabs(alien_fighter->speed.maximum_forward_speed));
     float vertical_value = alien_fighter_safe_divide((float)fabs(m_slide), (float)fabs(alien_fighter->slide.maximum_forward_speed));
     *value = forward_value > vertical_value ? forward_value : vertical_value;
     break;
@@ -123,7 +123,7 @@ bool c_vehicle_type_alien_fighter::compute_function_value(long object_index, lon
   case _string_id_wingtip_contrail_new: {
     float lower = 0.15f;
     float upper = 0.3f;
-    float speed = alien_fighter_safe_divide(magnitude3d(&object->object.translational_velocity), alien_fighter->forward_speed.maximum_forward_speed);
+    float speed = alien_fighter_safe_divide(magnitude3d(&object->object.translational_velocity), alien_fighter->speed.maximum_forward_speed);
     float numerator = speed * m_thrust - lower;
     float scaled = 0.0f;
     if (fabs(upper - lower) > 0.001f)
@@ -294,8 +294,8 @@ void c_vehicle_type_alien_fighter::update_control(long object_index)
   }
   vehicle_update_control_classic(object_index, &object->object.forward, &object->object.up,
     object->unit.throttle.i, object->unit.throttle.j,
-    &alien_fighter->steering_control, &alien_fighter->turning_control,
-    &alien_fighter->forward_speed,
+    &alien_fighter->steering, &alien_fighter->turning,
+    &alien_fighter->speed,
     &alien_fighter->slide,
     false, false, &m_turn, &m_speed, &m_slide);
 }
@@ -487,7 +487,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
     : 1.0f;
   float pitch_scale = 1.0f + (pitch >= 0.0f ? -1.0f : 1.0f) * alien_fighter->dive_speed_scale
     * (PIN(ALIEN_FIGHTER_ABS(pitch), minimum_pitch, maximum_pitch) - minimum_pitch) / (maximum_pitch - minimum_pitch);
-  float maximum_forward_speed = alien_fighter->forward_speed.maximum_forward_speed * pitch_scale * boost;
+  float maximum_forward_speed = alien_fighter->speed.maximum_forward_speed * pitch_scale * boost;
   real_matrix3x3 reference_rotation;
   (void)&reference_rotation.left.j;
   real_matrix3x3 trick_rotation;
@@ -507,12 +507,12 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   else if (m_speed > 0.0f)
     acceleration_scale = ALIEN_FIGHTER_ABS(maximum_forward_speed) < 0.001f ? 0.0f : m_speed / maximum_forward_speed;
   else
-    acceleration_scale = ALIEN_FIGHTER_ABS(alien_fighter->forward_speed.maximum_reverse_speed) < 0.001f
-      ? 0.0f : -m_speed / alien_fighter->forward_speed.maximum_reverse_speed;
+    acceleration_scale = ALIEN_FIGHTER_ABS(alien_fighter->speed.maximum_reverse_speed) < 0.001f
+      ? 0.0f : -m_speed / alien_fighter->speed.maximum_reverse_speed;
 
   real_vector3d acceleration;
-  vehicle_compute_acceleration(&velocity, &desired_velocity, alien_fighter->forward_speed.acceleration * acceleration_scale,
-    alien_fighter->forward_speed.deceleration * acceleration_scale, &acceleration, tls_game_time_globals()->tick_length);
+  vehicle_compute_acceleration(&velocity, &desired_velocity, alien_fighter->speed.acceleration * acceleration_scale,
+    alien_fighter->speed.deceleration * acceleration_scale, &acceleration, tls_game_time_globals()->tick_length);
   if (m_speed == 0.0f) {
     real_vector3d projection;
     scale_vector3d(&reference_rotation.left, dot_product3d(&reference_rotation.left, &velocity), &projection);
@@ -521,7 +521,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
     lateral_velocity.k = 0.0f;
     if (normalize3d(&lateral_velocity) != 0.0f) {
       real_vector3d correction;
-      scale_vector3d(&lateral_velocity, -alien_fighter->finger_off_stick_deceleration_factor * ALIEN_FIGHTER_ABS(alien_fighter->forward_speed.deceleration), &correction);
+      scale_vector3d(&lateral_velocity, -alien_fighter->finger_off_stick_deceleration_factor * ALIEN_FIGHTER_ABS(alien_fighter->speed.deceleration), &correction);
       add_vectors3d(&acceleration, &correction, &acceleration);
     }
   }
@@ -546,10 +546,10 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   else
     running_roll = false;
   if (!alien_fighter_flags_test(object->vehicle.flags, 4) || running_roll) {
-    float trick_scale = running_roll ? alien_fighter->strafe_boost_scale * boost * (1.0f - compute_trick_t(vehicle_index)) : 1.0f;
+    float trick_scale = running_roll ? alien_fighter->strafe_boost_scale_factor * boost * (1.0f - compute_trick_t(vehicle_index)) : 1.0f;
     vertical_control = m_slide;
-    float positive_limit = alien_fighter->forward_speed.maximum_forward_speed * trick_scale;
-    float negative_limit = alien_fighter->forward_speed.maximum_forward_speed * trick_scale;
+    float positive_limit = alien_fighter->speed.maximum_forward_speed * trick_scale;
+    float negative_limit = alien_fighter->speed.maximum_forward_speed * trick_scale;
     float vertical_fraction = trick_scale * vertical_control > 0.0f
       ? (ALIEN_FIGHTER_ABS(positive_limit) < 0.001f ? 0.0f : (trick_scale / positive_limit) * vertical_control)
       : (ALIEN_FIGHTER_ABS(negative_limit) < 0.001f ? 0.0f : (-trick_scale / negative_limit) * vertical_control);
@@ -590,7 +590,7 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   real_vector3d magic_force;
   scale_vector3d(&acceleration, instance->mass * object->unit.throttle_scale, &magic_force);
 
-  float turn_rate = alien_fighter->turning_control.turn_rate;
+  float turn_rate = alien_fighter->turning.turn_rate;
   real_matrix3x3 current_rotation;
   alien_fighter_matrix3x3_from_forward_and_up(&current_rotation, &object->object.forward, &object->object.up);
   real_matrix3x3 desired_rotation;
@@ -607,8 +607,8 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
     alien_fighter_update_pitch_vectors(&desired_rotation.forward, &desired_rotation.up,
       alien_fighter_sine(alien_fighter->fixed_gun_pitch), alien_fighter_cosine(alien_fighter->fixed_gun_pitch));
   if (!running_trick || m_trick_type != 3) {
-    float forward_limit = alien_fighter->forward_speed.maximum_forward_speed;
-    float turn_limit = alien_fighter->turning_control.turn_bounds.maximum_position;
+    float forward_limit = alien_fighter->speed.maximum_forward_speed;
+    float turn_limit = alien_fighter->turning.turn.maximum_position;
     float forward_fraction = forward_limit < 0.001f ? 0.0f : ALIEN_FIGHTER_ABS(this->m_speed) / forward_limit;
     float absolute_turn_fraction = (float)fabs(turn_limit < 0.001f ? 0.0f : m_turn / turn_limit);
     float vertical_fraction = alien_fighter->slide.maximum_forward_speed < 0.001f ? 0.0f : m_slide / alien_fighter->slide.maximum_forward_speed;
@@ -651,10 +651,10 @@ void c_vehicle_type_alien_fighter::update_physics(long vehicle_index, s_havok_ve
   matrix3x3_multiply(&inertia, matrix3x3_transpose(&inertia_rotation, &inertia_rotation), &inertia);
   matrix3x3_transform_vector(&inertia, &angular_acceleration, &magic_torque);
   }
-  scale_vector3d(&magic_torque, alien_fighter->flying_torque_scale * object->unit.throttle_scale, &magic_torque);
+  scale_vector3d(&magic_torque, alien_fighter->torque_scale * object->unit.throttle_scale, &magic_torque);
 
   float thrust_deceleration = 0.05f;
-  float angular_speed = sqrtf(magnitude_squared3d(&object->object.angular_velocity)) / alien_fighter->turning_control.turn_rate;
+  float angular_speed = sqrtf(magnitude_squared3d(&object->object.angular_velocity)) / alien_fighter->turning.turn_rate;
   float thrust_adjustment = 0.0f;
   float previous_thrust = m_thrust;
   if (angular_speed > previous_thrust) {

@@ -81,13 +81,13 @@ class c_gui_screen_widget;
 void c_load_transfers_item_selected_screen_message::apply_initial_state(c_gui_screen_widget *screen_widget) const
 {
     c_gui_start_menu_hq_transfers_item_selected *screen = (c_gui_start_menu_hq_transfers_item_selected *)screen_widget;
-    screen->setup(m_name, &m_status, m_item_is_first_in_queue);
+    screen->setup(m_transfer_name, &m_item_status, m_item_is_first_in_queue);
 }
 
 // 0x4b81d8
 long c_active_transfers_datasource::get_current_item_count_internal()
 {
-    return m_transfer_count;
+    return m_transfer_status_count;
 }
 
 class c_online_file_manager;
@@ -98,10 +98,10 @@ void c_active_transfers_datasource::update()
 {
     const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
     if (transfers) {
-        m_transfer_count = 0;
+        m_transfer_status_count = 0;
         for (long index = 0; index < transfers->get_transfer_count(); ++index) {
-            if (transfers->get_transfer_status(index, &m_transfers[m_transfer_count]))
-                ++m_transfer_count;
+            if (transfers->get_transfer_status(index, &m_transfer_status[m_transfer_status_count]))
+                ++m_transfer_status_count;
         }
     }
 }
@@ -133,9 +133,9 @@ void c_active_transfers_datasource::get_column_names(long *const column_names, l
 bool c_active_transfers_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_sort_order)
@@ -154,9 +154,9 @@ bool c_active_transfers_datasource::get_integer_value(long element_handle, long 
 bool c_active_transfers_datasource::get_qword_value(long element_handle, long value_name, unsigned __int64 *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_date)
@@ -172,14 +172,14 @@ bool c_active_transfers_datasource::get_qword_value(long element_handle, long va
 bool c_active_transfers_datasource::get_real_value(long element_handle, long value_name, float *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_progress)
             {
-                *value = transfer->progress;
+                *value = transfer->progress_ratio;
                 result = true;
             }
         }
@@ -190,9 +190,9 @@ bool c_active_transfers_datasource::get_real_value(long element_handle, long val
 bool c_active_transfers_datasource::get_string_id_value(long element_handle, long value_name, long *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             switch (value_name)
@@ -223,15 +223,15 @@ bool c_active_transfers_datasource::get_string_id_value(long element_handle, lon
 bool c_active_transfers_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_transfer_count)
+    if (element_handle >= 0 && element_handle < m_transfer_status_count)
     {
-        s_queued_work_item_status *transfer = &m_transfers[element_handle];
+        s_queued_work_item_status *transfer = &m_transfer_status[element_handle];
         if (transfer)
         {
             if (value_name == _start_menu_string_progress)
             {
-                if (transfer->progress > 0.0f)
-                    result = user_interface_get_percentage_string(transfer->progress, value);
+                if (transfer->progress_ratio > 0.0f)
+                    result = user_interface_get_percentage_string(transfer->progress_ratio, value);
                 else
                     result = false;
             }
@@ -356,7 +356,7 @@ namespace {
 static __forceinline const char *get_transfer_name(const c_online_files_active_transfer_tracker *transfers, long index)
 {
     internal_critical_section_enter(29);
-    const char *name = transfers->m_transfers[index].filename;
+    const char *name = transfers->m_active_transfers[index].filename;
     if (index >= 0)
         internal_critical_section_leave(29);
     return name;

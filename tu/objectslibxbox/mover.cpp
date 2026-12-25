@@ -66,12 +66,12 @@ void mover_move(long object_index)
 {
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
     c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
-    if (state->program != _motor_program_none) {
+    if (state->m_program_type != _motor_program_none) {
 #ifdef HALO3_64BIT
-        if ((unsigned long)state->program >= 16)
+        if ((unsigned long)state->m_program_type >= 16)
             return;
 #endif
-        c_motor_program_definition *program = g_program_definition[state->program];
+        c_motor_program_definition *program = g_program_definition[state->m_program_type];
         if (program != 0) {
             c_motor_request request;
             e_motor_program next_program = program->move(object_index, &request);
@@ -98,8 +98,8 @@ void mover_delete(long object_index)
     mover_datum *object = (mover_datum *)object_get_and_verify_type(object_index, NONE);
     if (object->motor_state.size > 0) {
         c_motor_program_state *state = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
-        if (state->program != _motor_program_none) {
-            c_motor_program_definition *definition = g_program_definition[state->program];
+        if (state->m_program_type != _motor_program_none) {
+            c_motor_program_definition *definition = g_program_definition[state->m_program_type];
             if (definition != 0) {
                 void (*dispose)(long) = definition->program_delete;
                 if (dispose != 0)
@@ -117,14 +117,14 @@ bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_
     object_type_definition *definition = object_type_definitions[mover->object.identifier_type];
     c_mover_definition_data *data = definition->mover_definition;
     bool success = true;
-    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_tasks), (short)(data->task_count * sizeof(c_motor_task)), 2);
+    success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_tasks), (short)(data->m_num_tasks * sizeof(c_motor_task)), 2);
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, motor_state), data->allocation_size, data->alignment_bits);
     success = success && ::object_header_block_allocate(mover_index, offsetof(mover_datum, action), sizeof(s_action_state), 2);
     if (success) {
         c_motor_program_state *program = (c_motor_program_state *)object_header_block_get(mover, &mover->motor_state);
         c_motor_task *tasks = (c_motor_task *)object_header_block_get(mover, &mover->motor_tasks);
         program->initialize();
-        for (short i = 0; i < definition->mover_definition->task_count; ++i)
+        for (short i = 0; i < definition->mover_definition->m_num_tasks; ++i)
             tasks[i].clear();
         s_action_state *state = (s_action_state *)object_header_block_get(mover, &mover->action);
         memset(state, 0, sizeof(*state));

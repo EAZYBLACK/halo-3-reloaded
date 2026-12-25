@@ -189,7 +189,7 @@ c_load_screen_message::c_load_screen_message(long screen_name, e_controller_inde
 {
     m_transition_type = _screen_transition_normal;
     m_respond_to_controller_events = true;
-    m_focus_on_load_list_name = -1;
+    m_focus_on_load_name = -1;
     m_focus_on_load_element_handle = -1;
     m_focus_on_load_column_name = -1;
     m_focus_on_load_column_value = -1;
@@ -205,7 +205,7 @@ void c_load_screen_message::apply_initial_state(c_gui_screen_widget *screen) con
 
 c_load_alert_screen_message::c_load_alert_screen_message(
     long screen_name, e_controller_index controller, e_window_index window, const c_gui_queued_error *error)
-    : c_load_screen_message(screen_name, controller, window, _string_id_top_most), m_error(*error)
+    : c_load_screen_message(screen_name, controller, window, _string_id_top_most), m_queued_error(*error)
 {
 }
 
@@ -216,7 +216,7 @@ void c_load_alert_screen_message::apply_initial_state(c_gui_screen_widget *scree
     if (alert_screen->running_in_codeless_mode())
         return;
     // match: 0x49a5c0: taking the source address first puts this+60 in r11 before the destination in r3
-    const c_gui_queued_error *error = &m_error;
+    const c_gui_queued_error *error = &m_queued_error;
     memcpy(&alert_screen->m_error, error, sizeof(alert_screen->m_error));
 }
 

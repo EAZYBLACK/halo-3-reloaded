@@ -112,7 +112,7 @@ void c_character_physics_mode_ground_datum::initialize_internal(bool reset)
     m_ground_material_type = k_global_material_type_invalid;
     m_surface_index = -1;
     m_landing_velocity = k_real_zero_storage;
-    m_contact_flags &= ~1;
+    m_flags &= ~1;
     if (reset) {
         m_support_object_index = -1;
         m_support_havok_component_index = -1;
@@ -167,14 +167,14 @@ void c_character_physics_mode_ground_datum::set_contact(
            = component->m_rigid_bodies[rigid_body_index].get_contact_point(contact_point_reference->contact_point_index);
         m_ground_material_type = contact_point->calculate_global_material_type_b();
         if (contact_point->m_surface_index != -1)
-            m_contact_flags |= 1;
+            m_flags |= 1;
         else
-            m_contact_flags &= ~1;
+            m_flags &= ~1;
     }
     else
     {
         m_ground_material_type = k_global_material_type_default;
-        m_contact_flags &= ~1;
+        m_flags &= ~1;
     }
 }
 
@@ -349,25 +349,25 @@ void c_character_physics_mode_ground_datum::update_internal(
         }
         if (!snap_to_ground)
         {
-            if (direction.k <= input->character_physics_definition->ground.downhill_k0)
+            if (direction.k <= input->character_physics_definition->ground.runtime_downhill_k0)
             {
                 magnitude *= input->character_physics_definition->ground.downhill_velocity_scale;
             }
-            else if (direction.k < input->character_physics_definition->ground.downhill_k0)
+            else if (direction.k < input->character_physics_definition->ground.runtime_downhill_k0)
             {
                 magnitude *= 1.0f +
-                    (input->character_physics_definition->ground.downhill_velocity_scale - 1.0f) * (direction.k - input->character_physics_definition->ground.downhill_k0) /
-                        (input->character_physics_definition->ground.downhill_k1 - input->character_physics_definition->ground.downhill_k0);
+                    (input->character_physics_definition->ground.downhill_velocity_scale - 1.0f) * (direction.k - input->character_physics_definition->ground.runtime_downhill_k0) /
+                        (input->character_physics_definition->ground.runtime_downhill_k1 - input->character_physics_definition->ground.runtime_downhill_k0);
             }
-            else if (direction.k >= input->character_physics_definition->ground.uphill_k1)
+            else if (direction.k >= input->character_physics_definition->ground.runtime_uphill_k1)
             {
                 magnitude *= input->character_physics_definition->ground.uphill_velocity_scale;
             }
-            else if (direction.k > input->character_physics_definition->ground.uphill_k0)
+            else if (direction.k > input->character_physics_definition->ground.runtime_uphill_k0)
             {
                 magnitude *= 1.0f +
-                    (input->character_physics_definition->ground.uphill_velocity_scale - 1.0f) * (direction.k - input->character_physics_definition->ground.uphill_k0) /
-                        (input->character_physics_definition->ground.uphill_k1 - input->character_physics_definition->ground.uphill_k0);
+                    (input->character_physics_definition->ground.uphill_velocity_scale - 1.0f) * (direction.k - input->character_physics_definition->ground.runtime_uphill_k0) /
+                        (input->character_physics_definition->ground.runtime_uphill_k1 - input->character_physics_definition->ground.runtime_uphill_k0);
             }
         }
         magnitude *= input->movement_scale;
@@ -595,9 +595,9 @@ static __forceinline bool character_physics_mode_ground_vehicle_is_stopped(void 
     case _vehicle_type_guardian:
         return false;
     case _vehicle_type_human_jeep:
-        return ((c_vehicle_type_human_jeep *)state)->stop_ticks.calculate_fraction(index) == 1.0f;
+        return ((c_vehicle_type_human_jeep *)state)->m_stop_counter.calculate_fraction(index) == 1.0f;
     case _vehicle_type_chopper:
-        return ((c_vehicle_type_chopper *)state)->stop_ticks.calculate_fraction(index) == 1.0f;
+        return ((c_vehicle_type_chopper *)state)->m_stop_counter.calculate_fraction(index) == 1.0f;
     default:
         // match: 0xf72f0: unreachable hint omits the cmplwi-9 vehicle-type range check and default epilog before the stopped-vehicle jump table.
         __assume(0);
@@ -687,7 +687,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(
     c_havok_component *component = character_physics_mode_ground_get_component(input->havok_component_index);
     float best_alignment = -3.402823466e38f;
     s_havok_contact_point_reference best_reference = k_invalid_contact_point_reference;
-    float height = input->character_physics_definition->radius + input->position.z;
+    float height = input->character_physics_definition->collision_radius + input->position.z;
     c_havok_contact_point_iterator iterator(component->m_object_index, false);
     while (iterator.valid()) {
         c_havok_contact_point *contact = iterator.get_contact_point();
@@ -705,7 +705,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(
     bool result = false;
     if (best_reference.rigid_body_index != -1) {
         c_havok_contact_point *contact = component->m_rigid_bodies[best_reference.rigid_body_index].get_contact_point(best_reference.contact_point_index);
-        signed char body_index_byte = contact->m_other_rigid_body_index;
+        signed char body_index_byte = contact->m_rigid_body_index_b;
         long body_index = body_index_byte;
         long contact_component_index = contact->m_contact_havok_component_index;
         if (contact_component_index != -1) {
@@ -723,7 +723,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(
                     real_matrix4x3 relative_transform;
                     matrix4x3_inverse(&transform, &inverse_transform);
                     matrix4x3_compute_product(&input->ground.last_support_havok_component_matrix, &inverse_transform, &relative_transform);
-                    contact_component->get_rigid_body_linear_velocity_at_point(contact->m_other_rigid_body_index, linear_velocity,
+                    contact_component->get_rigid_body_linear_velocity_at_point(contact->m_rigid_body_index_b, linear_velocity,
                         &input->position);
                     matrix4x3_inverse(&relative_transform, &relative_transform);
                     *rotation = relative_transform.rotation;
@@ -739,7 +739,7 @@ bool c_character_physics_mode_ground_datum::update_ground_velocity(
             memcpy(&m_support_havok_component_matrix, &transform, sizeof(transform));
             m_support_havok_component_index = contact_component_index;
             m_support_object_index = contact->m_contact_point_object_index;
-            m_support_havok_component_rigid_body_index = contact->m_other_rigid_body_index;
+            m_support_havok_component_rigid_body_index = contact->m_rigid_body_index_b;
         }
     }
     return result;
@@ -818,7 +818,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
     s_havok_contact_point_reference plane_references[3];
     long plane_count = 0;
     real_vector3d linear_velocity = *linear_velocity_input;
-    float minimum_ground_plane_k = physics_input->definition->ground.minimum_normal_k;
+    float minimum_ground_plane_k = physics_input->definition->ground.runtime_minimum_normal_k;
     real_matrix3x3 ground_plane_matrix;
     if (snap_to_ground)
     {
@@ -851,7 +851,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
         while (contact_point_iterator.valid())
         {
             const c_havok_contact_point *contact_point = contact_point_iterator.get_contact_point();
-            if ((contact_point->m_flags & (1 << 6)) != 0 || (m_contact_flags & (1 << 1)) != 0)
+            if ((contact_point->m_surface_flags & (1 << 6)) != 0 || (m_flags & (1 << 1)) != 0)
             {
                 real_vector3d surface_normal;
                 contact_point->get_surface_normal(&surface_normal);
@@ -875,7 +875,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
             {
                 bool contact_matches_ground =
                     (physics_input->last_support_havok_component_index == contact_point->m_contact_havok_component_index &&
-                    physics_input->last_support_rigid_body_index == contact_point->m_other_rigid_body_index) ? true : false;
+                    physics_input->last_support_rigid_body_index == contact_point->m_rigid_body_index_b) ? true : false;
                 real_vector3d contact_normal;
                 character_physics_mode_ground_copy_contact_normal(contact_point, &contact_normal);
                 if (snap_to_ground)
@@ -886,7 +886,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                 {
                     if (character_physics_mode_ground_verify_contact_point(
                         &physics_input->position,
-                        physics_input->definition->radius,
+                        physics_input->definition->collision_radius,
                         localized_physics_space,
                         this,
                         (physics_input->flags & (1 << 1)) != 0,
@@ -942,7 +942,7 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
                 const c_havok_contact_point *contact_point = contact_point_iterator.get_contact_point();
                 if (character_physics_mode_ground_verify_contact_point(
                     &physics_input->position,
-                    physics_input->definition->radius,
+                    physics_input->definition->collision_radius,
                     localized_physics_space,
                     this,
                     (physics_input->flags & (1 << 1)) != 0,
@@ -1051,14 +1051,14 @@ bool c_character_physics_mode_ground_datum::calculate_ground_contact(
             ground_plane);
     }
     bool airborne_for_landing = (physics_input->flags & (1 << 1)) != 0;
-    float head_z = physics_input->position.z + physics_input->definition->radius;
+    float head_z = physics_input->position.z + physics_input->definition->collision_radius;
     c_havok_contact_point_iterator contact_point_iterator(havok_component->m_object_index, false);
     while (contact_point_iterator.valid())
     {
         const c_havok_contact_point *contact_point = contact_point_iterator.get_contact_point();
         if (character_physics_mode_ground_verify_contact_point(
             &physics_input->position,
-            physics_input->definition->radius,
+            physics_input->definition->collision_radius,
             localized_physics_space,
             this,
             (physics_input->flags & (1 << 1)) != 0,
@@ -1152,7 +1152,7 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
                     select = linear_velocity_dot > best_linear_velocity_dot;
                 else if (!best_is_ground)
                 {
-                    if (contact_normal.k >= input->definition->ground.minimum_normal_k)
+                    if (contact_normal.k >= input->definition->ground.runtime_minimum_normal_k)
                         select = distance < best_distance;
                     else
                         select = velocity_dot >= best_velocity_dot + character_physics_mode_ground_epsilon ||
@@ -1229,7 +1229,7 @@ void c_character_physics_mode_ground_datum::move(s_character_physics_move_output
     }
     if (touching_physics_only_surface)
         output->ground = k_invalid_contact_point_reference;
-    m_contact_flags &= ~(1 << 1);
+    m_flags &= ~(1 << 1);
 }
 
 #if !defined(_WIN64) && !defined(__LP64__)

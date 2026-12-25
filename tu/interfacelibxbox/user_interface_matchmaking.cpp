@@ -109,7 +109,7 @@ bool user_interface_matchmaking_get_category_name(long category_identifier, unsi
       const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
       if (membership->matchmaking_hopper_list.get_allowed()) {
         const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
-        for (long i = 0; i < list->category_count; i++) {
+        for (long i = 0; i < list->custom_category_count; i++) {
           if (list->hopper_categories[i].category_identifier == category_identifier) {
             ::utf8_string_to_wchar_string((utf8 const *)list->hopper_categories[i].name, (wchar_t *)(category_name), 32, (long *)(0));
             result = true;
@@ -146,7 +146,7 @@ bool user_interface_matchmaking_get_category_description(long category_identifie
       const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
       if (membership->matchmaking_hopper_list.get_allowed()) {
         const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
-        for (long i = 0; i < list->category_count; i++) {
+        for (long i = 0; i < list->custom_category_count; i++) {
           if (list->hopper_categories[i].category_identifier == category_identifier) {
             const utf8 *text = multiplayer_game_hopper_get_description(list->hopper_categories[i].category_identifier);
             if (text)
@@ -179,7 +179,7 @@ int user_interface_matchmaking_get_category_value(long category)
             const c_network_session_parameters::s_network_session_parameters_internal *membership = &session->get_session_parameters()->m_parameters;
             if (membership->matchmaking_hopper_list.get_allowed()) {
                 const s_network_session_matchmaking_hopper_list *list = membership->matchmaking_hopper_list.get();
-                long count = list->category_count;
+                long count = list->custom_category_count;
                 for (long i = 0; i < count; i++) {
                     if (list->hopper_categories[i].category_identifier == category) {
                         result = list->hopper_categories[i].category_image_index;
@@ -256,9 +256,9 @@ bool user_interface_matchmaking_get_hopper_information(unsigned short id, s_hopp
           out->category_identifier = (short)entry->category_identifier;
           out->presence_hopper_identifier = entry->presence_hopper_identifier;
           out->image_index = entry->hopper_image_index;
-          out->visible = entry->is_hopper_visible;
+          out->is_visible = entry->is_hopper_visible;
           out->is_playable = entry->is_hopper_playable;
-          out->ranked = entry->is_hopper_ranked;
+          out->is_ranked = entry->is_hopper_ranked;
           out->has_xp_penalty = entry->has_xp_penalty;
           break;
         }
@@ -381,20 +381,20 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
         network_blf_payload_long(hopper_statistics->total_population);
     long new_hopper = -1;
     user_interface_matchmaking_get_cached_hopper_population(hopper, &new_hopper);
-    if (*last_hopper == hopper && statistics->total_population == new_total && statistics->hopper_population == new_hopper)
+    if (*last_hopper == hopper && statistics->total_online_population == new_total && statistics->current_hopper_population == new_hopper)
       return;
-    statistics->total_population = new_total;
-    statistics->hopper_population = new_hopper;
+    statistics->total_online_population = new_total;
+    statistics->current_hopper_population = new_hopper;
 #else
     if (hopper_statistics == 0 || hopper == 0xffff || *last_hopper == hopper)
       return;
-    statistics->total_population = network_blf_payload_long(hopper_statistics->total_population);
-    statistics->hopper_population = -1;
+    statistics->total_online_population = network_blf_payload_long(hopper_statistics->total_population);
+    statistics->current_hopper_population = -1;
     long index = 0;
     const s_dynamic_matchmaking_hopper_statistics::s_hopper_population_entry *entry = hopper_statistics->hoppers;
     do {
       if (network_blf_payload_long(entry->hopper_id) == hopper) {
-        statistics->hopper_population = network_blf_payload_long(hopper_statistics->hoppers[index].hopper_population);
+        statistics->current_hopper_population = network_blf_payload_long(hopper_statistics->hoppers[index].hopper_population);
         break;
       }
       index++;
@@ -418,10 +418,10 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
     if (in_squad_session) {
       c_network_session_parameters::s_network_session_parameters_internal *membership = &squad_session->get_session_parameters()->m_parameters;
       s_matchmaking_single_hopper_statistics value = *statistics;
-      if (value.hopper_population < 0 && value.hopper_population != -1)
-        value.hopper_population = -1;
-      if (value.total_population < 0 && value.total_population != -1)
-        value.total_population = -1;
+      if (value.current_hopper_population < 0 && value.current_hopper_population != -1)
+        value.current_hopper_population = -1;
+      if (value.total_online_population < 0 && value.total_online_population != -1)
+        value.total_online_population = -1;
       set_result = membership->matchmaking_hopper_statistics.set(&value);
     }
     statistics_updated = set_result;
@@ -458,14 +458,14 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
           hopper_data = parameter->get();
 #if !defined(_XBOX) || defined(__clang__)
         if (!hopper_data || (*last_hopper == hopper &&
-            statistics->total_population == hopper_data->total_population &&
-            statistics->hopper_population == hopper_data->hopper_population))
+            statistics->total_online_population == hopper_data->total_online_population &&
+            statistics->current_hopper_population == hopper_data->current_hopper_population))
           return;
 #endif
-        long total_population = hopper_data->total_population;
+        long total_population = hopper_data->total_online_population;
         has_statistics = true;
-        statistics->total_population = total_population;
-        statistics->hopper_population = hopper_data->hopper_population;
+        statistics->total_online_population = total_population;
+        statistics->current_hopper_population = hopper_data->current_hopper_population;
       }
     }
     statistics_updated = (unsigned char)has_statistics;

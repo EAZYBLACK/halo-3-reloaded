@@ -28,7 +28,7 @@ public:
     {
         c_replication_outgoing_event *event = new c_replication_outgoing_event;
         if (event) {
-            c_replication_outgoing_event **link = &m_outgoing_events;
+            c_replication_outgoing_event **link = &m_outgoing_event_list;
             while (*link)
                 link = &(*link)->m_next;
             *link = event;
@@ -54,7 +54,7 @@ public:
     unsigned long m_view_mask;
     c_replication_event_manager_view *m_views[15];
     long m_outgoing_event_count;
-    c_replication_outgoing_event *m_outgoing_events;
+    c_replication_outgoing_event *m_outgoing_event_list;
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

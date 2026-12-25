@@ -5,26 +5,26 @@ class c_bitstream;
 
 struct s_network_message_connect_request
 {
-    unsigned long identifier;
-    unsigned long flags;
+    unsigned long channel_identifier;
+    unsigned long requested_channel_flags;
 };
 
 struct s_network_message_connect_refuse
 {
-    unsigned long remote_identifier;
-    long reason;
+    unsigned long remote_channel_identifier;
+    long connect_refuse_reason;
 };
 
 struct s_network_message_connect_establish
 {
-    unsigned long remote_identifier;
-    unsigned long identifier;
+    unsigned long remote_channel_identifier;
+    unsigned long channel_identifier;
 };
 
 struct s_network_message_connect_closed
 {
-    unsigned long remote_identifier;
-    unsigned long identifier;
+    unsigned long remote_channel_identifier;
+    unsigned long channel_identifier;
     long closure_reason;
 };
 

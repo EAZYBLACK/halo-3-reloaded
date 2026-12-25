@@ -38,14 +38,14 @@ extern "C" void progress_new(const char *description)
     progress_globals.last_milliseconds = 0;
     if (!progress_globals.disable_callbacks)
     {
-        if (progress_globals.custom_callbacks.progress_new_proc)
+        if (progress_globals.custom_callbacks.new_proc)
         {
-            progress_globals.custom_callbacks.progress_new_proc(progress_globals.description,
+            progress_globals.custom_callbacks.new_proc(progress_globals.description,
                 progress_globals.custom_callbacks.user_data);
         }
-        else if (progress_globals.default_callbacks.progress_new_proc)
+        else if (progress_globals.default_callbacks.new_proc)
         {
-            progress_globals.default_callbacks.progress_new_proc(progress_globals.description,
+            progress_globals.default_callbacks.new_proc(progress_globals.description,
                 progress_globals.default_callbacks.user_data);
         }
     }
@@ -63,14 +63,14 @@ extern "C" long progress_update_with_description(long current, long total, const
         progress_globals.last_milliseconds = now;
         if (!progress_globals.disable_callbacks)
         {
-            if (progress_globals.custom_callbacks.progress_update_proc)
+            if (progress_globals.custom_callbacks.update_proc)
             {
-                progress_globals.custom_callbacks.progress_update_proc(progress_globals.description, NULL, percentage,
+                progress_globals.custom_callbacks.update_proc(progress_globals.description, NULL, percentage,
                     progress_globals.custom_callbacks.user_data);
             }
-            else if (progress_globals.default_callbacks.progress_update_proc)
+            else if (progress_globals.default_callbacks.update_proc)
             {
-                progress_globals.default_callbacks.progress_update_proc(progress_globals.description, NULL, percentage,
+                progress_globals.default_callbacks.update_proc(progress_globals.description, NULL, percentage,
                     progress_globals.default_callbacks.user_data);
             }
         }
@@ -84,14 +84,14 @@ extern "C" void progress_done(void)
     {
         if (!progress_globals.disable_callbacks)
         {
-            if (progress_globals.custom_callbacks.progress_done_proc)
+            if (progress_globals.custom_callbacks.done_proc)
             {
-                progress_globals.custom_callbacks.progress_done_proc(progress_globals.description,
+                progress_globals.custom_callbacks.done_proc(progress_globals.description,
                     progress_globals.custom_callbacks.user_data);
             }
-            else if (progress_globals.default_callbacks.progress_done_proc)
+            else if (progress_globals.default_callbacks.done_proc)
             {
-                progress_globals.default_callbacks.progress_done_proc(progress_globals.description,
+                progress_globals.default_callbacks.done_proc(progress_globals.description,
                     progress_globals.default_callbacks.user_data);
             }
         }

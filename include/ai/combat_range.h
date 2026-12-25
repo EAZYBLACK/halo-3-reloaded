@@ -41,7 +41,7 @@ public:
     bool m_constraints_valid;
     float m_leader_constraints_min;
     float m_leader_constraints_max;
-    bool m_leader_valid;
+    bool m_leader_constraints_valid;
     short m_follower_count;
     float m_max_leader_dist;
     float m_follower_min_range;

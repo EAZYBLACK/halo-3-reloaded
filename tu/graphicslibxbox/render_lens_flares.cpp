@@ -154,8 +154,8 @@ extern "C" float lens_flares_evaluate_corona_rotation_function(int rotation_func
     float cosine = 1.0f;
     float sine = 0.0f;
     float rotation = 0.0f;
-    const render_projection *projection = &c_player_view::get_current()->render_projection_state;
-    const render_camera *camera = &c_player_view::get_current()->render_camera_state;
+    const render_projection *projection = &c_player_view::get_current()->m_render_projection;
+    const render_camera *camera = &c_player_view::get_current()->m_render_camera;
     real_vector3d incident_direction;
     real_vector3d projected_direction;
     switch (rotation_function)
@@ -475,9 +475,9 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
     bool valid = false;
     lens_flare_entry *flare = &g_lens_flare_globals.entries[lens_flare_index];
     const s_lens_flare_definition *definition = (const s_lens_flare_definition *)tag_get('lens', definition_index);
-    const render_camera *camera = &c_player_view::get_current()->render_camera_state;
+    const render_camera *camera = &c_player_view::get_current()->m_render_camera;
     const render_projection *projection =
-        &c_player_view::get_current()->render_projection_state;
+        &c_player_view::get_current()->m_render_projection;
 
     real_vector3d camera_forward = camera->forward;
     real_point3d camera_position = camera->position;
@@ -623,8 +623,8 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
         float size = flare->rotation;
         float interpolant = flare->intensity;
 
-        alpha *= PIN(reflection->brightness_min + (reflection->brightness_max - reflection->brightness_min) * interpolant, 0.0f, 1.0f);
-        size *= reflection->radius_min + (reflection->radius_max - reflection->radius_min) * interpolant;
+        alpha *= PIN(reflection->brightness_lower_bounds + (reflection->brightness_upper_bounds - reflection->brightness_lower_bounds) * interpolant, 0.0f, 1.0f);
+        size *= reflection->radius_lower_bounds + (reflection->radius_upper_bounds - reflection->radius_lower_bounds) * interpolant;
         alpha *= incident_intensity;
 
         if (alpha > 0.0f && size > 0.0f)
@@ -632,7 +632,7 @@ bool lens_flare_evaluate_parameters(long lens_flare_index, long definition_index
             real_rgb_color reflection_color = modulation_color;
             float rotation = reflection->rotation_offset * k_degrees_to_radians;
             rotation += corona_rotation;
-            const real_rgb_color *tint_color = &reflection->tint_color;
+            const real_rgb_color *tint_color = &reflection->color;
             reflection_color.red *= tint_color->red;
             reflection_color.green *= tint_color->green;
             reflection_color.blue *= tint_color->blue;
@@ -688,7 +688,7 @@ bool lens_flare_project_billboard(const real_point3d *point, float radius, const
     real_vector4d *__restrict projected_point, real_vector2d *projected_size)
 {
     bool result = false;
-    const render_projection *projection = &c_player_view::get_current()->render_projection_state;
+    const render_projection *projection = &c_player_view::get_current()->m_render_projection;
     real_point3d view_point;
     matrix4x3_transform_point(&projection->world_to_view, point, &view_point);
     float clip_x = projection->projection_matrix[0][0] * view_point.x + projection->projection_matrix[1][0] * view_point.y +
@@ -804,7 +804,7 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
                     if (query != -1)
                         D3DDevice_BeginConditionalRendering((D3DDevice *)c_rasterizer::get_device(), query);
                     rasterizer_draw_screen_facing_lens_flare(k_screen_bitmap_quad_vertices, definition->bitmap.index, reflection->bitmap_index,
-                        parameters.brightness, reflection->tint_modulation_factor, animation_speed);
+                        parameters.brightness, reflection->modulation_factor, animation_speed);
                     if (query != -1)
                         D3DDevice_EndConditionalRendering((D3DDevice *)c_rasterizer::get_device());
                 }
@@ -815,7 +815,7 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
                     parameters.radius /= pow(2.0f, (float)definition->occlusion_inner_radius_scale_enum);
                     if (!rasterizer_tiling_get_state()->enabled)
                     {
-                        rectangle2d window = c_player_view::get_current()->render_camera_state.window_pixel_bounds;
+                        rectangle2d window = c_player_view::get_current()->m_render_camera.window_pixel_bounds;
                         short window_width = render_lens_flares_rectangle_width(&window);
                         short window_height = render_lens_flares_rectangle_height(&window);
                         real_point2d center;

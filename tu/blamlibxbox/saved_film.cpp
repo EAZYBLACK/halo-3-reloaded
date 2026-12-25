@@ -771,7 +771,7 @@ void saved_film_manager_get_director_state(void *output)
                     s_saved_film_manager_user_director_state *o = &out[i];
                     o->observer_result = g_observer_globals->observers[i].camera_result;
                     o->camera_mode = p->get_camera()->get_type();
-                    o->desired_camera_mode = p->m_camera_mode;
+                    o->desired_camera_mode = p->m_desired_camera_mode;
                     o->player.camera_target_player_absolute_index = (unsigned short)p->m_watched_player_index;
                     o->player.valid = 1;
                 }
@@ -1198,7 +1198,7 @@ extern "C" int screenshots_uploader_begin_screenshot_upload(
                         char *content_type = const_cast<char *>(uploader->m_http_post_source.get_content_type());
                         strncpy(content_type, "application/x-halo3sharedfile", 32);
                         content_type[31] = 0;
-                        memcpy(&downloader->m_post_source, uploader, sizeof(downloader->m_post_source));
+                        memcpy(&downloader->m_http_post_source, uploader, sizeof(downloader->m_http_post_source));
                         downloader->m_http_post_source_set = true;
                         // TU2: the upload names the title first
                         headers.append_print("title: \"%s\"\r\n", online_url_get_title_id());
@@ -1650,8 +1650,8 @@ extern "C" void saved_film_scratch_memory_memory_initialize(c_saved_film_scratch
             for (long block_index = 0; block_index < stream->buffer_count; block_index++) {
                 s_async_buffer *block = &stream->buffers[block_index];
                 block->data = memory->m_buffer[block_index];
-                block->capacity = block_size;
-                block->initialized = true;
+                block->allocated_size = block_size;
+                block->external_buffer = true;
             }
             stream->storage_initialized = true;
         }
@@ -2416,17 +2416,17 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
     header.data_size = p1;
     s_saved_film_screenshot_chunk chunk;
     header.screenshot.chunk_type = 1935896164;
-    header.screenshot.major_version = 1;
-    header.screenshot.minor_version = 1;
+    header.screenshot.version_major = 1;
+    header.screenshot.version_minor = 1;
     chunk.header.chunk_type = 1600483174;
     chunk.header.chunk_size = 17;
-    chunk.header.major_version = 1;
-    chunk.header.minor_version = 1;
+    chunk.header.version_major = 1;
+    chunk.header.version_minor = 1;
     chunk.flags = 0;
     header.camera.header.chunk_type = 'scnc';
     header.camera.header.chunk_size = sizeof(s_blf_chunk_saved_screenshot_camera);
-    header.camera.header.major_version = 2;
-    header.camera.header.minor_version = 1;
+    header.camera.header.version_major = 2;
+    header.camera.header.version_minor = 1;
     memcpy(header.camera.camera_data, camera_data, sizeof(header.camera.camera_data));
     header.camera.dummy_data_size = p1;
     header.camera.game_time = game_time_get();
@@ -3000,7 +3000,7 @@ static __forceinline bool saved_film_async_buffer_busy(c_async_double_buffer *bu
     bool busy = false;
     for (long index = 0; index < buffer->buffer_count; index++)
     {
-        if (buffer->buffers[index].complete.peek() == 0)
+        if (buffer->buffers[index].async_ready.peek() == 0)
         {
             busy = true;
             break;
@@ -3067,7 +3067,7 @@ extern "C" void saved_film_manager_update(void)
             {
                 if (sound_class_is_valid(class_index))
                 {
-                    if (!(sound_class_get(class_index)->flags & 1))
+                    if (!(sound_class_get(class_index)->external_flags & 1))
                         sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), 0.0f, 1);
                 }
             }

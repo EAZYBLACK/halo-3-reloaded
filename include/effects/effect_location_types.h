@@ -8,9 +8,9 @@
 struct effect_location_datum
 {
     short identifier;
-    unsigned short node_index;
+    unsigned short node_designator;
     long intermediate_location_index;
-    long next_location_index;
+    long next_instance_location_index;
     union {
         real_matrix4x3 matrix;
         struct { float scale; real_vector3d forward, left, up, vector; };

@@ -64,18 +64,18 @@ struct s_chud_aux_animation_data
 {
     float flash_value;
     float alpha_value;
-    real_vector4d texture;
+    real_vector4d texture_animation_value;
 };
 
 typedef char chud_aux_animation_size[(sizeof(s_chud_aux_animation_data) == 0x18) ? 1 : -1];
 
 struct s_chud_bitmap_info
 {
-    long group_index;
+    long bitmap_group_index;
     long bitmap_index;
-    long width;
-    long height;
-    real_rectangle2d bounds;
+    long bitmap_width;
+    long bitmap_height;
+    real_rectangle2d bitmap_sampled_bounds;
     float sampled_width;
     float sampled_height;
 };
@@ -142,11 +142,11 @@ struct s_chud_runtime_widget_datum
     short identifier;
     signed char runtime_hud_num;
     signed char collection_index;
-    signed char definition_index;
+    signed char widget_index;
     unsigned char flags;
-    short state;
-    short state_time;
-    long next_index;
+    short widget_state;
+    short state_timer_msec;
+    long next_drawn_widget_index;
     float input_values[2];
 };
 

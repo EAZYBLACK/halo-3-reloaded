@@ -24,12 +24,12 @@ struct s_screen_widget_definition;
 struct s_emblem_info;
 enum e_render_data_size;
 struct s_runtime_screen_widget_definition : s_runtime_core_widget_definition {
-    long string_list_index;                 // the strings tag (string_list_get_interface_string)
+    long string_list_tag_reference_index;                 // the strings tag (string_list_get_interface_string)
     long initial_button_key_name;
-    s_tag_block datasources;
-    s_tag_block groups;
-    s_tag_block button_keys;
-    long sound_override_index;              // use: passed to window_manager_play_input_sound
+    s_tag_block datasource_blocks;
+    s_tag_block group_blocks;
+    s_tag_block button_key_blocks;
+    long sound_override_reference_index;              // use: passed to window_manager_play_input_sound
     char script_name[32];
     short script_index;
     short padding;

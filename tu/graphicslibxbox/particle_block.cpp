@@ -289,7 +289,7 @@ extern "C" void particle_emitter_gpu_row_destroy(long block_index, bool delete_f
 void s_gpu_constant_table_base::own_constants() const
 {
     if (this->any_in_place) {
-        for (unsigned long i = 0; i < this->desc_count; i++) {
+        for (unsigned long i = 0; i < this->m_constant_count; i++) {
             c_rasterizer_constant_desc *desc = &this->constants[i];
             if (desc->owned) {
                 if (!this->table->is_pixel)
@@ -307,7 +307,7 @@ void s_gpu_constant_table_base::own_constants() const
 void s_gpu_constant_table_base::disown_constants() const
 {
     if (this->any_in_place) {
-        for (unsigned long i = 0; i < this->desc_count; i++) {
+        for (unsigned long i = 0; i < this->m_constant_count; i++) {
             c_rasterizer_constant_desc *desc = &this->constants[i];
             if (desc->owned) {
                 if (!this->table->is_pixel)
@@ -750,7 +750,7 @@ template<> void s_gpu_vertex_shader<c_particle_emitter_gpu::s_spawn_vertex_shade
         rasterizer_globals = (c_rasterizer_globals *)tag_get('rasg', game_globals->rasterizer_globals_ref.index);
     else
         rasterizer_globals = 0;
-    shader_reference = &rasterizer_globals->get_explicit_shaders(shader_index)->vertex;
+    shader_reference = &rasterizer_globals->get_explicit_shaders(shader_index)->vertex_shader;
     const c_rasterizer_vertex_shader *vertex_shader = (const c_rasterizer_vertex_shader *)tag_get('vtsh', shader_reference->index);
     c_rasterizer_compiled_vertex_shader *compiled_shader = (c_rasterizer_compiled_vertex_shader *)vertex_shader->get_compiled_shader((e_vertex_type)vertex_type,
         _entry_point_default, 0);
@@ -769,7 +769,7 @@ template<> void s_gpu_pixel_shader<s_gpu_empty_constant_list>::initialize() {
     s_game_globals *game_globals = global_game_globals;
     c_rasterizer_globals *rasterizer_globals = game_globals->rasterizer_globals_ref.index != -1
         ? (c_rasterizer_globals *)tag_get('rasg', game_globals->rasterizer_globals_ref.index) : 0;
-    shader_reference = const_cast<s_tag_reference *>(&rasterizer_globals->get_explicit_shaders(shader_index)->pixel);
+    shader_reference = const_cast<s_tag_reference *>(&rasterizer_globals->get_explicit_shaders(shader_index)->pixel_shader);
     constants.table = initialize_constant_table().table;
 }
 namespace {
@@ -1465,7 +1465,7 @@ static __forceinline const s_geometry_sample *particle_block_get_geometry_sample
     if (lightprobe_index != -1) {
         const s_effect_lightprobe *lightprobe = &effect_lightprobe_data[datum_index_to_absolute_index(lightprobe_index)];
         if (lightprobe->flags.test(0))
-            sample = lightprobe->flags.test(1) ? &lightprobe->sample : &lightprobe->sample;
+            sample = lightprobe->flags.test(1) ? &lightprobe->m_geometry_sample : &lightprobe->m_geometry_sample;
     }
     return sample;
 }
@@ -1761,7 +1761,7 @@ extern "C" unsigned long particle_block_queue_gpu_particle(
     time.v[2] = particle->m_age;
     time.v[3] = 0.0f;
     __vector4 size;
-    size.v[0] = particle->m_rotational_velocity;
+    size.v[0] = particle->m_angular_velocity;
     size.v[1] = particle->m_property_values.m_animation_rate;
     size.v[2] = 0.0f;
     size.v[3] = 0.0f;
@@ -1771,10 +1771,10 @@ extern "C" unsigned long particle_block_queue_gpu_particle(
     rotation.v[2] = particle->m_axis.k;
     rotation.v[3] = 0.0f;
     __vector4 color;
-    color.v[0] = particle->m_color.rgb.red;
-    color.v[1] = particle->m_color.rgb.green;
-    color.v[2] = particle->m_color.rgb.blue;
-    color.v[3] = particle->m_color.alpha;
+    color.v[0] = particle->m_initial_color.rgb.red;
+    color.v[1] = particle->m_initial_color.rgb.green;
+    color.v[2] = particle->m_initial_color.rgb.blue;
+    color.v[3] = particle->m_initial_color.alpha;
     unsigned long column = particle_address % 16;
     unsigned long row = particle_address / 16;
     g_particle_block_queue_system.next->write_lock();

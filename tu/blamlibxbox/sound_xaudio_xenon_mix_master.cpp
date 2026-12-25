@@ -122,20 +122,20 @@ void c_sound_xaudio_xenon_mix_master::source_update_properties(long source, cons
 {
     s_xaudio_source_state *state = get_mutable_source_state(source);
     if ((unsigned long)source < sizeof(g_source_sound_class) / sizeof(g_source_sound_class[0]))
-        g_source_sound_class[source] = properties->sound_class;
+        g_source_sound_class[source] = properties->sound_class_index;
     state->flags = (unsigned short)properties->flags.get_unsafe();
     state->status = 0;
     sound_xaudio_set_flag(&state->status, 1, (unsigned short)properties->output_3d_channel_index != 0xffff);
-    state->speaker_encoding = properties->effect;
+    state->speaker_encoding = properties->effect_type;
     state->gain_db = properties->gain_db;
     state->direct_path_gain_db = properties->direct_path_gain_db;
     state->reverb_gain_db = properties->reverb_gain_db;
     state->first_person_gain_db = properties->first_person_gain_db;
-    state->spatial_gain_db = properties->output_gain;
+    state->spatial_gain_db = properties->output_3d_gain_db;
     state->left_stereo_db = properties->left_stereo_mix_db;
     state->right_stereo_db = properties->right_stereo_mix_db;
     state->samples_per_second = properties->samples_per_second;
-    state->pitch = properties->pitch;
+    state->pitch = properties->pitch_in_cents;
     state->cone_rolloff_factor = properties->cone_rolloff_factor;
     state->transmission = properties->transmission;
     state->override_speaker_gain_db = properties->override_speaker_gain_db;
@@ -536,13 +536,13 @@ void c_sound_xaudio_xenon_mix_master::source_get_output(long source, long channe
         const real_decibel &attenuation = channel_count == 2 ? master->global_mix.stereo_attenuation : master->global_mix.mono_attenuation;
         mixer.attenuate_all_speakers(sound_xaudio_xenon_mix_master_gain(attenuation));
         const s_sound_surround_mix_definition *surround = sound_xaudio_test_flag(state->flags, 4) ? &master->surround[1] : &master->surround[0];
-        mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(surround->front));
-        mixer.attenuate_rear_speakers(sound_xaudio_xenon_mix_master_gain(surround->rear));
+        mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(surround->front_surround_mix));
+        mixer.attenuate_rear_speakers(sound_xaudio_xenon_mix_master_gain(surround->rear_surround_mix));
         if (sound_xaudio_test_flag(state->flags, 1)) {
             const s_sound_center_mix_definition *center = master->surround_enabled ? &master->global_mix.center[0] : &master->global_mix.center[1];
-            mixer.attenuate_center_speakers(sound_xaudio_xenon_mix_master_gain(center->center));
+            mixer.attenuate_center_speakers(sound_xaudio_xenon_mix_master_gain(center->center_speaker_gain_db));
             mixer.attenuate_lfe_channel(0.0f);
-            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(center->front));
+            mixer.attenuate_front_speakers(sound_xaudio_xenon_mix_master_gain(center->front_speaker_gain_db));
         } else if (state->speaker_encoding != 3) {
             mixer.attenuate_center_speakers(0.0f);
         }

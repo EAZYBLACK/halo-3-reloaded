@@ -528,12 +528,12 @@ static const e_leaderboard_statistic k_custom_statistics[] = {
 // @rdata-end
 
 struct s_queried_player_statistics {
- s_queried_player_global_statistics global;
- s_queried_player_displayed_statistics displayed;
- s_queried_player_hopper_statistics hopper;
+ s_queried_player_global_statistics global_statistics;
+ s_queried_player_displayed_statistics displayed_statistics;
+ s_queried_player_hopper_statistics hopper_statistics;
 };
 typedef char leaderboard_queried_statistics_size[(sizeof(s_queried_player_statistics) == 0x58) ? 1 : -1];
-typedef char leaderboard_queried_statistics_hopper_offset[(offsetof(s_queried_player_statistics, hopper) == 0x3c) ? 1 : -1];
+typedef char leaderboard_queried_statistics_hopper_statistics_offset[(offsetof(s_queried_player_statistics, hopper_statistics) == 0x3c) ? 1 : -1];
 
 struct s_leaderboard_stat_array
 {
@@ -559,8 +559,8 @@ __forceinline void build_game_results(unsigned short playlist, bool ranked, bool
 __forceinline void build_player_results(const game_player_options *options,s_network_leaderboard_player_game_results *player) {
  memset(player, 0, sizeof(*player));
  player->valid = true;
- player->identifier = options->configuration.client.xuid;
- memcpy(&player->configuration, &options->configuration, sizeof(s_player_configuration));
+ player->identifier = options->configuration_data.client.xuid;
+ memcpy(&player->configuration, &options->configuration_data, sizeof(s_player_configuration));
  player->played = true;
  player->won = false;
  player->completed = false;
@@ -585,7 +585,7 @@ c_http_buffer_downloader::c_http_buffer_downloader(char *buffer, long buffer_siz
     m_download_buffer_count(0),
     m_automatic_retry_mode(0),
     m_next_retry_backoff_milliseconds(2000),
-    m_next_retry_time(-1),
+    m_next_retry_milliseconds(-1),
     m_attempt_index(0)
 {
 }
@@ -605,7 +605,7 @@ extern "C" void build_relative_player_scores_from_game_results(
   for(long relative_place=0;relative_place<leaderboard->team_count;++relative_place) {
    long tie_count=0;
    for(long team_index=0;team_index<16U;++team_index) {
-    if(results->teams.team[team_index].team_exists
+    if(results->teams.team[team_index].exists
       && results->teams.team[team_index].standing==relative_place) {
      ++tie_count;
      for(long player_index=0;player_index<16U;++player_index) {
@@ -687,7 +687,7 @@ void network_leaderboard_build_leaderboard_game_results_from_game_results(const 
  out->matchmade=game->hopper_identifier!=0xffff;
  if(out->team_game) {
   for(unsigned long team_index=0;team_index<16;team_index++)
-   if(game->teams.team[team_index].team_exists) out->team_count++;
+   if(game->teams.team[team_index].exists) out->team_count++;
  } else {
   for(unsigned long player_index=0;player_index<16;player_index++)
    if(game->players[player_index].player_exists) out->player_count++;
@@ -957,46 +957,46 @@ void network_leaderboard_build_user_stats(long user_index,s_queried_player_stati
       && network_leaderboard_globals.hopper_skill_leaderboard_id != -1
       && network_leaderboard_globals.hopper_leaderboard_id != -1)
  {
-  statistics->hopper.hopper_identifier=network_leaderboard_globals.hopper_identifier;
-  statistics->hopper.mu=user->statistics[0].valid ? (float)user->statistics[0].value.value.real64 : 3.0f;
-  statistics->hopper.sigma=user->statistics[1].valid ? (float)user->statistics[1].value.value.real64 : 1.0f;
-  statistics->hopper.old_skill=network_leaderboard_pin(user->statistics[2].value.value.integer,1,50);
-  statistics->hopper.games_played=network_leaderboard_pin(user->statistics[3].value.value.integer,0,0x1ffff);
-  statistics->hopper.games_completed=network_leaderboard_pin(user->statistics[4].value.value.integer,0,0x1ffff);
-  statistics->hopper.games_won=network_leaderboard_pin(user->statistics[5].value.value.integer,0,0x1ffff);
-  statistics->hopper.valid=true;
+  statistics->hopper_statistics.hopper_identifier=network_leaderboard_globals.hopper_identifier;
+  statistics->hopper_statistics.mu=user->statistics[0].valid ? (float)user->statistics[0].value.value.real64 : 3.0f;
+  statistics->hopper_statistics.sigma=user->statistics[1].valid ? (float)user->statistics[1].value.value.real64 : 1.0f;
+  statistics->hopper_statistics.old_displayed_skill=network_leaderboard_pin(user->statistics[2].value.value.integer,1,50);
+  statistics->hopper_statistics.games_played=network_leaderboard_pin(user->statistics[3].value.value.integer,0,0x1ffff);
+  statistics->hopper_statistics.games_completed=network_leaderboard_pin(user->statistics[4].value.value.integer,0,0x1ffff);
+  statistics->hopper_statistics.games_won=network_leaderboard_pin(user->statistics[5].value.value.integer,0,0x1ffff);
+  statistics->hopper_statistics.valid=true;
  } else {
-  memset(&statistics->hopper,0,sizeof(statistics->hopper));
-  statistics->hopper.valid=false;
+  memset(&statistics->hopper_statistics,0,sizeof(statistics->hopper_statistics));
+  statistics->hopper_statistics.valid=false;
  }
  // TU2 (12070): statistics are indexed by e_leaderboard_statistic, so the global ones sit 2 later (6 and 7 are the
  // playlist experience pair).
- statistics->global.experience_base=network_leaderboard_pin(user->statistics[_leaderboard_statistic_experience_base].value.value.integer,0,0x1ffff);
- statistics->global.experience_penalty=network_leaderboard_pin(user->statistics[_leaderboard_statistic_experience_penalty].value.value.integer,-0x1ffff,0x1ffff);
- statistics->global.highest_skill=network_leaderboard_pin(user->statistics[_leaderboard_statistic_highest_skill].value.value.integer,1,50);
- if (user->highest_skill_update_state==1) statistics->global.highest_skill=NETWORK_LEADERBOARD_MAX(statistics->global.highest_skill,user->highest_skill);
- statistics->displayed.matchmade_ranked_games_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_ranked_games_played].value.value.integer,0,0x1ffff);
- statistics->displayed.matchmade_ranked_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_completed].value.value.integer,0,0x1ffff);
- statistics->displayed.matchmade_ranked_games_won=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_won].value.value.integer,0,0x1ffff);
- statistics->displayed.matchmade_unranked_games_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_played].value.value.integer,0,0x1ffff);
- statistics->displayed.matchmade_unranked_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_completed].value.value.integer,0,0x1ffff);
- if (user->statistics[_leaderboard_statistic_first_game_played_date].valid) statistics->displayed.first_game_played_date=user->statistics[_leaderboard_statistic_first_game_played_date].value.value.integer;
- else statistics->displayed.first_game_played_date=(long)_time64(0);
- if (user->statistics[_leaderboard_statistic_last_game_played_date].valid) statistics->displayed.last_game_played_date=user->statistics[_leaderboard_statistic_last_game_played_date].value.value.integer;
- else statistics->displayed.last_game_played_date=(long)_time64(0);
- statistics->displayed.custom_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_custom_games_completed].value.value.integer,0,0x1ffff);
+ statistics->global_statistics.experience_base=network_leaderboard_pin(user->statistics[_leaderboard_statistic_experience_base].value.value.integer,0,0x1ffff);
+ statistics->global_statistics.experience_penalty=network_leaderboard_pin(user->statistics[_leaderboard_statistic_experience_penalty].value.value.integer,-0x1ffff,0x1ffff);
+ statistics->global_statistics.highest_skill_attained=network_leaderboard_pin(user->statistics[_leaderboard_statistic_highest_skill].value.value.integer,1,50);
+ if (user->highest_skill_update_state==1) statistics->global_statistics.highest_skill_attained=NETWORK_LEADERBOARD_MAX(statistics->global_statistics.highest_skill_attained,user->highest_skill);
+ statistics->displayed_statistics.matchmade_ranked_games_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_ranked_games_played].value.value.integer,0,0x1ffff);
+ statistics->displayed_statistics.matchmade_ranked_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_completed].value.value.integer,0,0x1ffff);
+ statistics->displayed_statistics.matchmade_ranked_games_won=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_ranked_games_won].value.value.integer,0,0x1ffff);
+ statistics->displayed_statistics.matchmade_unranked_games_played=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_played].value.value.integer,0,0x1ffff);
+ statistics->displayed_statistics.matchmade_unranked_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_matchmade_unranked_games_completed].value.value.integer,0,0x1ffff);
+ if (user->statistics[_leaderboard_statistic_first_game_played_date].valid) statistics->displayed_statistics.first_game_played_date=user->statistics[_leaderboard_statistic_first_game_played_date].value.value.integer;
+ else statistics->displayed_statistics.first_game_played_date=(long)_time64(0);
+ if (user->statistics[_leaderboard_statistic_last_game_played_date].valid) statistics->displayed_statistics.last_game_played_date=user->statistics[_leaderboard_statistic_last_game_played_date].value.value.integer;
+ else statistics->displayed_statistics.last_game_played_date=(long)_time64(0);
+ statistics->displayed_statistics.custom_games_completed=network_leaderboard_pin(user->statistics[_leaderboard_statistic_global_custom_games_completed].value.value.integer,0,0x1ffff);
  // TU2 (12070): two of the fields no longer carry TU0's values; they carry the playlist's experience base
  // and penalty (0 without a playlist). TU2-STAGE3: the UI that reads these fields changed with it.
- if (statistics->hopper.valid && user->statistics[_leaderboard_statistic_hopper_experience_base].valid
+ if (statistics->hopper_statistics.valid && user->statistics[_leaderboard_statistic_hopper_experience_base].valid
      && user->statistics[_leaderboard_statistic_hopper_experience_penalty].valid) {
-  statistics->displayed.hopper_experience_base=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_base].value.value.integer,0,0x1ffff);
-  statistics->displayed.hopper_experience_penalty=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_penalty].value.value.integer,0,0x1ffff);
+  statistics->displayed_statistics.hopper_experience_base=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_base].value.value.integer,0,0x1ffff);
+  statistics->displayed_statistics.hopper_experience_penalty=network_leaderboard_pin(user->statistics[_leaderboard_statistic_hopper_experience_penalty].value.value.integer,0,0x1ffff);
  } else {
-  statistics->displayed.hopper_experience_base=0;
-  statistics->displayed.hopper_experience_penalty=0;
+  statistics->displayed_statistics.hopper_experience_base=0;
+  statistics->displayed_statistics.hopper_experience_penalty=0;
  }
- statistics->global.valid=true;
- statistics->displayed.valid=true;
+ statistics->global_statistics.valid=true;
+ statistics->displayed_statistics.valid=true;
 }
 
 static __forceinline long network_leaderboard_write_status_from_state(short state)
@@ -1110,9 +1110,9 @@ extern "C" void network_leaderboard_clear_user_stats(long user_index, unsigned l
    if (!equals_one)
     memset(statistics, 0, sizeof(s_queried_player_statistics));
    else
-    memset(statistics, 0, sizeof(statistics->global));
+    memset(statistics, 0, sizeof(statistics->global_statistics));
   } else {
-   int *word = (int *)&statistics->hopper;
+   int *word = (int *)&statistics->hopper_statistics;
    int remaining = 7;
    do {
     *word = 0;

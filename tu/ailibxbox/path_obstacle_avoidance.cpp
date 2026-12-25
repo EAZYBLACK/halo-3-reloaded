@@ -421,7 +421,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     if (actor_index != -1)
         actor = obstacle_actor_get(actor_index);
 
-    if (object_index == profile->ignore_object_index || object_index == profile->ignore_target_object_index)
+    if (object_index == profile->ignore_source_object_index || object_index == profile->ignore_target_object_index)
         return false;
     if (definition->object_flags.test(3))
         return false;
@@ -474,7 +474,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 if (actor->root_vehicle_index == -1 && rigid_body_position_valid && (profile->flags & 0x80)) {
                     if (unit_actor->flags & 1) {
                         real_vector3d direction;
-                        vector_from_points3d(&profile->position, &rigid_body_position, &direction);
+                        vector_from_points3d(&profile->center, &rigid_body_position, &direction);
                         if (normalize3d(&direction) > 0.0f) {
                             float cosine = dot_product3d(&direction, &unit_actor->moving_towards_vector) / magnitude3d(&unit_actor->moving_towards_vector);
                             if (cosine >= -0.70710677f)
@@ -549,7 +549,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
     }
     }
 
-    if (!path_obstacle_avoidance_point_in_sphere(&profile->position, &object->bounding_center, profile->radius + object->bounding_radius))
+    if (!path_obstacle_avoidance_point_in_sphere(&profile->center, &object->bounding_center, profile->radius + object->bounding_radius))
         return false;
 
     object_ai_properties *ai_properties = 0;
@@ -561,7 +561,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
             if ((ai_properties->flags & 2) && !(object->body_vitality > 0.0f))
                 valid = false;
             else
-                size = ai_properties->size;
+                size = ai_properties->ai_size;
         }
         if (havok_component && size == 0)
             size = (short)havok_component->get_maximum_rigid_body_size();
@@ -593,7 +593,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                         const float tolerance = 0.2f;
                         bool vaultable = false;
                         real_vector3d offset;
-                        vector_from_points3d(&marker->matrix.position, &profile->position, &offset);
+                        vector_from_points3d(&marker->matrix.position, &profile->center, &offset);
                         float distance = path_obstacle_avoidance_marker_distance(marker, &offset);
                         if (distance >= -tolerance && distance < marker->radius + tolerance) {
                             float alignment = fabsf(dot_product3d(&profile->movement_direction, &marker->matrix.left));
@@ -617,7 +617,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                         const float tolerance = 0.1f;
                         bool mountable = false;
                         real_vector3d offset;
-                        vector_from_points3d(&marker->matrix.position, &profile->position, &offset);
+                        vector_from_points3d(&marker->matrix.position, &profile->center, &offset);
                         float distance = dot_product3d(&offset, &marker->matrix.up);
                         if (distance >= tolerance && distance < marker->radius - tolerance) {
                             float alignment = fabsf(dot_product3d(&profile->movement_direction, &marker->matrix.left));
@@ -648,7 +648,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                 real_point3d origin;
                 real_vector3d to_object;
                 object_get_origin(object_index, &origin);
-                vector_from_points3d(&profile->position, &origin, &to_object);
+                vector_from_points3d(&profile->center, &origin, &to_object);
                 unit_datum *unit = (unit_datum *)object;
                 if (dot_product3d(&profile->movement_direction, &to_object) > 0.0f && unit->unit.motion_control_unit_index != -1) {
                     if (unit->unit.team == actor->team_index || !game_team_is_enemy((e_game_team)unit->unit.team, (e_game_team)actor->team_index)) {
@@ -719,13 +719,13 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
                         }
                         if (center.z + radius < profile->projected_min_z || center.z - radius > profile->projected_max_z)
                             continue;
-                        if (center.z + radius + 1.0f < profile->position.z && profile->movement_direction.k > -0.2f)
+                        if (center.z + radius + 1.0f < profile->center.z && profile->movement_direction.k > -0.2f)
                             continue;
-                        if (center.z - radius - 1.0f > profile->position.z && profile->movement_direction.k < 0.2f)
+                        if (center.z - radius - 1.0f > profile->center.z && profile->movement_direction.k < 0.2f)
                             continue;
                         real_point3d projected_position;
                         real_vector3d delta;
-                        project_point3d(&profile->position, projection_axis, projection_sign, &projected_position);
+                        project_point3d(&profile->center, projection_axis, projection_sign, &projected_position);
                         project_point3d(&center, projection_axis, projection_sign, &center);
                         vector_from_points3d(&projected_position, &center, &delta);
                         if (delta.i * delta.i + delta.j * delta.j + 4.0f * delta.k * delta.k > (profile->radius + radius) * (profile->radius + radius))
@@ -965,7 +965,7 @@ bool path_iterate(obstacle_path *path, bool partial)
         {
             if (result.disc_index == -1)
             {
-                if (result.sector == path->goal_sector_ref || step->distance < 0.2f)
+                if (result.sector_ref == path->goal_sector_ref || step->distance < 0.2f)
                 {
                     real_point3d point = step->point;
                     point_from_line2d(&step->point.xy, &step->direction, result.distance, &point.xy);

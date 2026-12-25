@@ -24,13 +24,13 @@ struct s_bitmap_widget_block
 {
     s_bitmap_widget_block();
 
-    s_gui_tag_reference bitmap_widget_template;
-    s_bitmap_widget_definition definition;
+    s_gui_tag_reference widget_template_reference;
+    s_bitmap_widget_definition override_definition;
 };
 
 typedef char bitmap_widget_definition_size[(sizeof(s_bitmap_widget_definition) == 0x5c) ? 1 : -1];
 typedef char bitmap_widget_definition_bitmap_offset[(offsetof(s_bitmap_widget_definition, bitmap) == 0x2c) ? 1 : -1];
 typedef char bitmap_widget_definition_shader_offset[(offsetof(s_bitmap_widget_definition, shader) == 0x3c) ? 1 : -1];
-typedef char bitmap_widget_block_definition_offset[(offsetof(s_bitmap_widget_block, definition) == 0x10) ? 1 : -1];
+typedef char bitmap_widget_block_override_definition_offset[(offsetof(s_bitmap_widget_block, override_definition) == 0x10) ? 1 : -1];
 
 #endif

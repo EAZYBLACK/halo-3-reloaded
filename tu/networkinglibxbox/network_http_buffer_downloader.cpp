@@ -84,11 +84,11 @@ static __forceinline float network_http_buffer_downloader_random_scale()
 
 void c_http_buffer_downloader::get_data()
 {
-    if (m_url.m_string.m_string[0] != 0 && (game_in_progress() || m_internal_status != 0))
+    if (m_url.m_url_string.m_string[0] != 0 && (game_in_progress() || m_internal_status != 0))
     {
         long now = (long)GetTickCount();
         s_network_storage_cache_key key;
-        online_url_make_cache_key(m_url.m_string.m_string, (char *)&key);
+        online_url_make_cache_key(m_url.m_url_string.m_string, (char *)&key);
         if (http_buffer_downloader_does_cache_entry_need_to_be_updated(this, &key))
             reset();
         if (m_internal_status == 0)
@@ -116,7 +116,7 @@ void c_http_buffer_downloader::get_data()
                 }
                 else if (state == 3)
                 {
-                    if (m_next_retry_time == -1 || now > m_next_retry_time)
+                    if (m_next_retry_milliseconds == -1 || now > m_next_retry_milliseconds)
                     {
                         m_internal_status = _internal_status_failed_file_not_found;
                         m_attempt_index = m_attempt_index + 1;
@@ -138,7 +138,7 @@ void c_http_buffer_downloader::get_data()
                 {
                     if (g_network_storage_cache.contains(&key, 0))
                         g_network_storage_cache.remove(&key);
-                    if (m_next_retry_time == -1 || now > m_next_retry_time)
+                    if (m_next_retry_milliseconds == -1 || now > m_next_retry_milliseconds)
                         m_internal_status = _internal_status_download_started;
                 }
             }
@@ -152,12 +152,12 @@ void c_http_buffer_downloader::get_data()
 
         if (m_internal_status == _internal_status_succeeded || m_internal_status == _internal_status_cache_submitting)
         {
-            m_next_retry_time = -1;
+            m_next_retry_milliseconds = -1;
             m_next_retry_backoff_milliseconds = (int)(network_http_buffer_downloader_random_scale() * 2e+03f);
         }
         else if (m_automatic_retry_mode == 1 && m_internal_status == _internal_status_failed)
         {
-            m_next_retry_time = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
+            m_next_retry_milliseconds = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
             long next = m_next_retry_backoff_milliseconds * 2;
             m_next_retry_backoff_milliseconds = next > 300000 ? 300000 : next;
             m_internal_status = 0;
@@ -165,7 +165,7 @@ void c_http_buffer_downloader::get_data()
         }
         else if (m_automatic_retry_mode == 2 && (m_internal_status == _internal_status_failed || m_internal_status == _internal_status_failed_file_not_found))
         {
-            m_next_retry_time = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
+            m_next_retry_milliseconds = (int)(network_http_buffer_downloader_random_scale() * (float)m_next_retry_backoff_milliseconds + (float)now);
             long next = m_next_retry_backoff_milliseconds * 2;
             m_next_retry_backoff_milliseconds = next > 300000 ? 300000 : next;
             m_internal_status = 0;
@@ -276,7 +276,7 @@ void c_http_buffer_downloader::reset()
     }
     m_internal_status = _internal_status_none;
     m_next_retry_backoff_milliseconds = 2000;
-    m_next_retry_time = -1;
+    m_next_retry_milliseconds = -1;
 }
 static __forceinline s_network_storage_cache_entry *network_http_buffer_downloader_cache_entries()
 {
@@ -575,9 +575,9 @@ void c_http_buffer_downloader::update_download()
     if (this->m_internal_status == c_http_buffer_downloader::_internal_status_download_started)
     {
         c_network_http_request_description description(
-            this->m_url.m_string.m_string, this->m_http_post_source_set ? _http_request_type_post : _http_request_type_get);
+            this->m_url.m_url_string.m_string, this->m_http_post_source_set ? _http_request_type_post : _http_request_type_get);
         if (this->m_http_post_source_set)
-            description.m_post_source = this->m_post_source;
+            description.m_post_source = this->m_http_post_source;
         description.m_extra_headers.set(this->m_extra_headers.get_string());
         e_online_lsp_service_type service_type = (e_online_lsp_service_type)this->m_url.m_service_type;
         this->m_request_cookie = queue->start_request_into_buffer(service_type, &description, (char *)this->m_download_buffer, this->m_download_buffer_length);
@@ -591,7 +591,7 @@ void c_http_buffer_downloader::update_download()
                 ->is_fill_buffer_complete(this->m_request_cookie, (long *)(&this->m_download_buffer_count), 0,
                     (e_network_http_request_queue_failure_reason *)&failure_reason));
         s_network_storage_cache_key key;
-        online_url_make_cache_key(this->m_url.m_string.m_string, (char *)&key);
+        online_url_make_cache_key(this->m_url.m_url_string.m_string, (char *)&key);
         bool invalid_hash = false;
         if (result == 1)
         {
@@ -625,7 +625,7 @@ void c_http_buffer_downloader::update_download()
                                     network_http_buffer_downloader_touch_manifest(manifest, &key);
                             }
                             else
-                                manifest->add_untracked_entry(&key, &hash, this->m_url.m_lifetime_seconds);
+                                manifest->add_untracked_entry(&key, &hash, this->m_url.m_untracked_cache_lifetime_seconds);
                         }
                         if (!invalid_hash)
                         {
@@ -646,7 +646,7 @@ void c_http_buffer_downloader::update_download()
             {
                 c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
                 if (manifest != 0)
-                    manifest->add_untracked_entry(&key, 0, this->m_url.m_lifetime_seconds);
+                    manifest->add_untracked_entry(&key, 0, this->m_url.m_untracked_cache_lifetime_seconds);
             }
         }
     }

@@ -72,7 +72,7 @@ float c_player_trait_movement::get_speed() const
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x100528: the multipliers are read off one k_real_constant_pool_three base register;
     // plain literals load a base per case
-    switch ((unsigned char)m_speed) {
+    switch ((unsigned char)m_speed_setting) {
     case _player_speed_25_percent: return 0.25f;
     case _player_speed_50_percent: return k_real_constant_pool_three[-1349];
     case _player_speed_75_percent: return k_real_constant_pool_three[-1520];
@@ -85,7 +85,7 @@ float c_player_trait_movement::get_speed() const
     default: return k_real_constant_pool_three[-2102];
     }
 #else
-    switch ((unsigned char)m_speed) {
+    switch ((unsigned char)m_speed_setting) {
     case _player_speed_25_percent: return 0.25f;
     case _player_speed_50_percent: return 0.5f;
     case _player_speed_75_percent: return 0.75f;
@@ -105,7 +105,7 @@ float c_player_trait_movement::get_gravity() const
 #if defined(_XBOX) && !defined(__clang__)
   // match: 0x100610: the multipliers are read off one k_real_constant_pool_two base register;
   // plain literals load a base per case
-  switch ((unsigned char)m_gravity) {
+  switch ((unsigned char)m_gravity_setting) {
   case _player_gravity_50_percent:
     return k_real_constant_pool_two[-1350];
   case _player_gravity_75_percent:
@@ -118,7 +118,7 @@ float c_player_trait_movement::get_gravity() const
     return k_real_constant_pool_two[-2103];
   }
 #else
-  switch ((unsigned char)m_gravity) {
+  switch ((unsigned char)m_gravity_setting) {
   case _player_gravity_50_percent:
     return 0.5f;
   case _player_gravity_75_percent:
@@ -135,11 +135,11 @@ float c_player_trait_movement::get_gravity() const
 
 void c_player_trait_shield_vitality::set(const c_player_trait_shield_vitality *source, bool force)
 {
-    set_damage_resistance_percentage_setting(source->m_damage_resistance, force);
-    set_shield_recharge_rate_percentage_setting(source->m_shield_recharge_rate, force);
-    set_vampirism_percentage_setting(source->m_vampirism, force);
-    set_shield_multiplier_setting(source->m_shield_multiplier, force);
-    set_headshot_immunity_setting(source->m_headshot_immunity, force);
+    set_damage_resistance_percentage_setting(source->m_damage_resistance_percentage_setting, force);
+    set_shield_recharge_rate_percentage_setting(source->m_shield_recharge_rate_percentage_setting, force);
+    set_vampirism_percentage_setting(source->m_vampirism_percentage_setting, force);
+    set_shield_multiplier_setting(source->m_shield_multiplier_setting, force);
+    set_headshot_immunity_setting(source->m_headshot_immunity_setting, force);
     memset(m_padding, 0, sizeof(m_padding));
 }
 
@@ -168,7 +168,7 @@ static const float k_damage_resistance_default_percentage = 1.0f;
 static const float k_damage_resistance_maximum_percentage = 1000.0f;
 float c_player_trait_shield_vitality::get_damage_resistance_percentage() const
 {
-    switch ((unsigned char)m_damage_resistance) {
+    switch ((unsigned char)m_damage_resistance_percentage_setting) {
     case _damage_resistance_10_percent: return 0.1f;
     case _damage_resistance_50_percent: return 0.5f;
     case _damage_resistance_90_percent: return 0.9f;
@@ -186,7 +186,7 @@ float c_player_trait_shield_vitality::get_damage_resistance_percentage() const
 
 float c_player_trait_shield_vitality::get_shield_recharge_rate_percentage() const
 {
-    switch ((int)m_shield_recharge_rate - 1) {
+    switch ((int)m_shield_recharge_rate_percentage_setting - 1) {
     case _shield_recharge_rate_negative_25_percent - 1: return -0.25f;
     case _shield_recharge_rate_negative_10_percent - 1: return rasterizer_states_mode_5_slope_scale_bias;
     case _shield_recharge_rate_negative_5_percent - 1: return -0.05f;
@@ -213,38 +213,38 @@ float c_player_trait_shield_vitality::get_shield_recharge_rate_percentage() cons
 // @address 0x277328 ?set@c_player_trait_weapons@@QAAXPBV1@_N@Z
 void c_player_trait_weapons::set(const c_player_trait_weapons *source, bool force)
 {
-    set_damage_modifier_percentage_setting(source->m_damage_modifier, force);
-    set_initial_primary_weapon_absolute_index(source->m_initial_primary_weapon, force);
-    set_initial_secondary_weapon_absolute_index(source->m_initial_secondary_weapon, force);
-    set_initial_grenade_count_setting(source->m_grenade_count, force);
-    set_infinite_ammo_setting(source->m_infinite_ammo, force);
-    set_recharging_grenades_setting(source->m_recharging_grenades, force);
-    set_weapon_pickup_allowed_setting(source->m_weapon_pickup, force);
+    set_damage_modifier_percentage_setting(source->m_damage_modifier_percentage_setting, force);
+    set_initial_primary_weapon_absolute_index(source->m_initial_primary_weapon_absolute_index, force);
+    set_initial_secondary_weapon_absolute_index(source->m_initial_secondary_weapon_absolute_index, force);
+    set_initial_grenade_count_setting(source->m_initial_grenade_count_setting, force);
+    set_infinite_ammo_setting(source->m_infinite_ammo_setting, force);
+    set_recharging_grenades_setting(source->m_recharging_grenades_setting, force);
+    set_weapon_pickup_allowed_setting(source->m_weapon_pickup_setting, force);
 }
 
 // 0x266038
 void c_player_trait_weapons::set(const s_player_trait_weapons *traits, bool force)
 {
-    set_damage_modifier_percentage_setting(traits->damage_modifier, true);
+    set_damage_modifier_percentage_setting(traits->damage_modifier_percentage_setting, true);
     set_initial_primary_weapon_absolute_index((char)game_engine_get_multiplayer_weapon_selection_absolute_index(traits->initial_primary_weapon),
         true);
     set_initial_secondary_weapon_absolute_index((char)game_engine_get_multiplayer_weapon_selection_absolute_index(traits->initial_secondary_weapon),
         true);
-    set_initial_grenade_count_setting(traits->grenade_count, true);
-    set_infinite_ammo_setting(traits->infinite_ammo, true);
-    set_recharging_grenades_setting(traits->recharging_grenades, true);
-    set_weapon_pickup_allowed_setting(traits->weapon_pickup, true);
+    set_initial_grenade_count_setting(traits->initial_grenade_count_setting, true);
+    set_infinite_ammo_setting(traits->infinite_ammo_setting, true);
+    set_recharging_grenades_setting(traits->recharging_grenades_setting, true);
+    set_weapon_pickup_allowed_setting(traits->weapon_pickup_setting, true);
 }
 // 0x266110
 void c_player_trait_weapons::encode(c_bitstream *packet) const
 {
-    packet->write_integer("player-trait-damage-modifier", m_damage_modifier, 4);
-    packet->write_integer("player-trait-initial-primary-weapon", (unsigned char)m_initial_primary_weapon, 8);
-    packet->write_integer("player-trait-initial-secondary-weapon", (unsigned char)m_initial_secondary_weapon, 8);
-    packet->write_integer("player-trait-initial-grenade-count", m_grenade_count, 2);
-    packet->write_integer("player-traits-infinite-ammo-setting", m_infinite_ammo, 2);
-    packet->write_integer("player-traits-recharging-grenades", m_recharging_grenades, 2);
-    packet->write_integer("player-traits-weapon-pickup-allowed", m_weapon_pickup, 2);
+    packet->write_integer("player-trait-damage-modifier", m_damage_modifier_percentage_setting, 4);
+    packet->write_integer("player-trait-initial-primary-weapon", (unsigned char)m_initial_primary_weapon_absolute_index, 8);
+    packet->write_integer("player-trait-initial-secondary-weapon", (unsigned char)m_initial_secondary_weapon_absolute_index, 8);
+    packet->write_integer("player-trait-initial-grenade-count", m_initial_grenade_count_setting, 2);
+    packet->write_integer("player-traits-infinite-ammo-setting", m_infinite_ammo_setting, 2);
+    packet->write_integer("player-traits-recharging-grenades", m_recharging_grenades_setting, 2);
+    packet->write_integer("player-traits-weapon-pickup-allowed", m_weapon_pickup_setting, 2);
 }
 // @address 0x2775e8 player_trait_weapons_decode
 extern "C" void player_trait_weapons_decode(c_player_trait_weapons *traits, c_bitstream *packet)
@@ -263,7 +263,7 @@ extern "C" void player_trait_weapons_decode(c_player_trait_weapons *traits, c_bi
 }
 float c_player_trait_weapons::get_damage_modifier_percentage() const
 {
-    int setting = m_damage_modifier;
+    int setting = m_damage_modifier_percentage_setting;
     switch (setting - 1) {
 #if defined(_XBOX) && !defined(__clang__)
     // match: 0x277708: the multipliers are read off the k_real_constant_pool_three and literal_1000_0f base
@@ -311,11 +311,11 @@ void c_player_trait_weapons::set_initial_primary_weapon_absolute_index(char inde
         if (!force) {
             if (v == -2) return;
         }
-        m_initial_primary_weapon = index;
+        m_initial_primary_weapon_absolute_index = index;
         return;
     }
     if (force == 0) return;
-    m_initial_primary_weapon = -2;
+    m_initial_primary_weapon_absolute_index = -2;
 }
 
 // 0x266490
@@ -333,19 +333,19 @@ void c_player_trait_weapons::set_initial_secondary_weapon_absolute_index(char in
         if (!force) {
             if (v == -2) return;
         }
-        m_initial_secondary_weapon = index;
+        m_initial_secondary_weapon_absolute_index = index;
         return;
     }
     if (force == 0) return;
-    m_initial_secondary_weapon = -2;
+    m_initial_secondary_weapon_absolute_index = -2;
 }
 
 // 0x266558
 void c_player_trait_movement::set(const c_player_trait_movement *source, bool force)
 {
-    set_speed_setting(source->m_speed, force);
-    set_gravity_setting(source->m_gravity, force);
-    set_vehicle_usage_setting(source->m_vehicle_usage, force);
+    set_speed_setting(source->m_speed_setting, force);
+    set_gravity_setting(source->m_gravity_setting, force);
+    set_vehicle_usage_setting(source->m_vehicle_usage_setting, force);
     m_padding = 0;
 }
 // 0x266610
@@ -358,10 +358,10 @@ void c_player_trait_movement::decode(c_bitstream *packet)
 // 0x266698
 void c_player_trait_appearance::set(const c_player_trait_appearance *source, bool force)
 {
-    set_active_camo_setting(source->m_active_camo, force);
-    set_waypoint_setting(source->m_waypoint, force);
-    set_aura_setting(source->m_aura, force);
-    set_forced_change_color_setting(source->m_forced_change_color, force);
+    set_active_camo_setting(source->m_active_camo_setting, force);
+    set_waypoint_setting(source->m_waypoint_setting, force);
+    set_aura_setting(source->m_aura_setting, force);
+    set_forced_change_color_setting(source->m_forced_change_color_setting, force);
 }
 // 0x266780
 void c_player_trait_appearance::decode(c_bitstream *packet)
@@ -374,8 +374,8 @@ void c_player_trait_appearance::decode(c_bitstream *packet)
 // 0x266828
 void c_player_trait_sensors::set(const c_player_trait_sensors *source, bool force)
 {
-    set_motion_tracker_setting(source->m_motion_tracker, force);
-    set_motion_tracker_range_setting(source->m_motion_tracker_range, force);
+    set_motion_tracker_setting(source->m_motion_tracker_setting, force);
+    set_motion_tracker_range_setting(source->m_motion_tracker_range_setting, force);
 }
 // 0x2668a0
 void c_player_trait_sensors::decode(c_bitstream *packet)
@@ -386,7 +386,7 @@ void c_player_trait_sensors::decode(c_bitstream *packet)
 // 0x266908
 float c_player_trait_sensors::get_motion_tracker_range() const
 {
-    switch (m_motion_tracker_range) {
+    switch (m_motion_tracker_range_setting) {
     case _motion_tracker_range_10_meters: return 10.0f;
     case _motion_tracker_range_15_meters: return 15.0f;
     case _motion_tracker_range_25_meters: return 25.0f;
@@ -400,48 +400,48 @@ float c_player_trait_sensors::get_motion_tracker_range() const
 // 0x2669c0
 void c_player_traits::initialize()
 {
-    m_shield_vitality_traits.initialize();
-    m_weapon_traits.initialize();
-    m_movement_traits.initialize();
-    m_appearance_traits.initialize();
-    m_sensor_traits.initialize();
+    m_shield_vitality.initialize();
+    m_weapons.initialize();
+    m_movement.initialize();
+    m_appearance.initialize();
+    m_sensors.initialize();
 }
 
 // 0x266a50
 void c_player_traits::set(const c_player_traits *source, bool force)
 {
     if (source) {
-        m_shield_vitality_traits.set(&source->m_shield_vitality_traits, force);
-        m_weapon_traits.set(&source->m_weapon_traits, force);
-        m_movement_traits.set(&source->m_movement_traits, force);
-        m_appearance_traits.set(&source->m_appearance_traits, force);
-        m_sensor_traits.set(&source->m_sensor_traits, force);
+        m_shield_vitality.set(&source->m_shield_vitality, force);
+        m_weapons.set(&source->m_weapons, force);
+        m_movement.set(&source->m_movement, force);
+        m_appearance.set(&source->m_appearance, force);
+        m_sensors.set(&source->m_sensors, force);
     } else if (force) {
-        m_shield_vitality_traits.m_damage_resistance = _damage_resistance_percentage_setting_unchanged;
-        m_shield_vitality_traits.m_shield_recharge_rate = _shield_recharge_rate_percentage_setting_unchanged;
-        m_shield_vitality_traits.m_vampirism = _vampirism_percentage_setting_unchanged;
-        m_shield_vitality_traits.m_headshot_immunity = _headshot_immunity_setting_unchanged;
-        m_shield_vitality_traits.m_shield_multiplier = _shield_multiplier_setting_unchanged;
-        m_shield_vitality_traits.m_padding[0] = 0;
-        m_shield_vitality_traits.m_padding[1] = 0;
-        m_shield_vitality_traits.m_padding[2] = 0;
-        m_weapon_traits.m_damage_modifier = _damage_modifier_percentage_setting_unchanged;
-        m_weapon_traits.m_initial_primary_weapon = -2;
-        m_weapon_traits.m_initial_secondary_weapon = -2;
-        m_weapon_traits.m_grenade_count = _grenade_count_setting_unchanged;
-        m_weapon_traits.m_recharging_grenades = _recharging_grenades_setting_unchanged;
-        m_weapon_traits.m_infinite_ammo = _infinite_ammo_setting_unchanged;
-        m_weapon_traits.m_weapon_pickup = _weapon_pickup_setting_unchanged;
-        m_movement_traits.m_speed = _player_speed_setting_unchanged;
-        m_movement_traits.m_gravity = _player_gravity_setting_unchanged;
-        m_movement_traits.m_vehicle_usage = _vehicle_usage_setting_unchanged;
-        m_movement_traits.m_padding = 0;
-        m_appearance_traits.m_active_camo = _active_camo_setting_unchanged;
-        m_appearance_traits.m_waypoint = _waypoint_setting_unchanged;
-        m_appearance_traits.m_aura = _aura_setting_unchanged;
-        m_appearance_traits.m_forced_change_color = _forced_change_color_setting_unchanged;
-        m_sensor_traits.m_motion_tracker = _motion_tracker_setting_unchanged;
-        m_sensor_traits.m_motion_tracker_range = _motion_tracker_range_setting_unchanged;
+        m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
+        m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
+        m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
+        m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
+        m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+        m_shield_vitality.m_padding[0] = 0;
+        m_shield_vitality.m_padding[1] = 0;
+        m_shield_vitality.m_padding[2] = 0;
+        m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+        m_weapons.m_initial_primary_weapon_absolute_index = -2;
+        m_weapons.m_initial_secondary_weapon_absolute_index = -2;
+        m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
+        m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
+        m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
+        m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+        m_movement.m_speed_setting = _player_speed_setting_unchanged;
+        m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
+        m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+        m_movement.m_padding = 0;
+        m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
+        m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
+        m_appearance.m_aura_setting = _aura_setting_unchanged;
+        m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+        m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
+        m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
     }
 }
 
@@ -458,105 +458,105 @@ void c_player_traits::set(const s_game_engine_player_traits *value, bool force)
         scratch.set_shield_multiplier_setting(source->shield_multiplier, true);
         scratch.set_headshot_immunity_setting(source->headshot_immunity, true);
         memset(scratch.m_padding, 0, sizeof(scratch.m_padding));
-        m_shield_vitality_traits.set(&scratch, true);
+        m_shield_vitality.set(&scratch, true);
     } else {
-        m_shield_vitality_traits.m_damage_resistance = _damage_resistance_percentage_setting_unchanged;
-        m_shield_vitality_traits.m_shield_recharge_rate = _shield_recharge_rate_percentage_setting_unchanged;
-        m_shield_vitality_traits.m_vampirism = _vampirism_percentage_setting_unchanged;
-        m_shield_vitality_traits.m_headshot_immunity = _headshot_immunity_setting_unchanged;
-        m_shield_vitality_traits.m_shield_multiplier = _shield_multiplier_setting_unchanged;
-        m_shield_vitality_traits.m_padding[0] = 0;
-        m_shield_vitality_traits.m_padding[1] = 0;
-        m_shield_vitality_traits.m_padding[2] = 0;
+        m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
+        m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
+        m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
+        m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
+        m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+        m_shield_vitality.m_padding[0] = 0;
+        m_shield_vitality.m_padding[1] = 0;
+        m_shield_vitality.m_padding[2] = 0;
     }
-    if (value && value->weapons.count == 1) {
+    if (value && value->weapon_traits.count == 1) {
         c_player_trait_weapons scratch;
-        scratch.set((const s_player_trait_weapons *)value->weapons.address, true);
-        m_weapon_traits.set(&scratch, true);
+        scratch.set((const s_player_trait_weapons *)value->weapon_traits.address, true);
+        m_weapons.set(&scratch, true);
     } else {
-        m_weapon_traits.m_damage_modifier = _damage_modifier_percentage_setting_unchanged;
-        m_weapon_traits.m_grenade_count = _grenade_count_setting_unchanged;
-        m_weapon_traits.m_initial_primary_weapon = -2;
-        m_weapon_traits.m_initial_secondary_weapon = -2;
-        m_weapon_traits.m_recharging_grenades = _recharging_grenades_setting_unchanged;
-        m_weapon_traits.m_infinite_ammo = _infinite_ammo_setting_unchanged;
-        m_weapon_traits.m_weapon_pickup = _weapon_pickup_setting_unchanged;
+        m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+        m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
+        m_weapons.m_initial_primary_weapon_absolute_index = -2;
+        m_weapons.m_initial_secondary_weapon_absolute_index = -2;
+        m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
+        m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
+        m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
     }
-    if (value && value->movement.count == 1) {
-        const s_player_traits_movement_source *source = (const s_player_traits_movement_source *)value->movement.address;
+    if (value && value->movement_traits.count == 1) {
+        const s_player_traits_movement_source *source = (const s_player_traits_movement_source *)value->movement_traits.address;
         c_player_trait_movement scratch;
         scratch.set_speed_setting(source->speed, true);
         scratch.set_gravity_setting(source->gravity, true);
         scratch.set_vehicle_usage_setting(source->vehicle_usage, true);
         scratch.m_padding = 0;
-        m_movement_traits.set(&scratch, true);
+        m_movement.set(&scratch, true);
     } else {
-        m_movement_traits.m_speed = _player_speed_setting_unchanged;
-        m_movement_traits.m_gravity = _player_gravity_setting_unchanged;
-        m_movement_traits.m_vehicle_usage = _vehicle_usage_setting_unchanged;
-        m_movement_traits.m_padding = 0;
+        m_movement.m_speed_setting = _player_speed_setting_unchanged;
+        m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
+        m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+        m_movement.m_padding = 0;
     }
-    if (value && value->appearance.count == 1) {
-        const c_player_trait_appearance *source = (const c_player_trait_appearance *)value->appearance.address;
+    if (value && value->appearance_traits.count == 1) {
+        const c_player_trait_appearance *source = (const c_player_trait_appearance *)value->appearance_traits.address;
         c_player_trait_appearance scratch;
-        scratch.set_active_camo_setting(source->m_active_camo, true);
-        scratch.set_waypoint_setting(source->m_waypoint, true);
-        scratch.set_aura_setting(source->m_aura, true);
-        scratch.set_forced_change_color_setting(source->m_forced_change_color, true);
-        m_appearance_traits.set(&scratch, true);
+        scratch.set_active_camo_setting(source->m_active_camo_setting, true);
+        scratch.set_waypoint_setting(source->m_waypoint_setting, true);
+        scratch.set_aura_setting(source->m_aura_setting, true);
+        scratch.set_forced_change_color_setting(source->m_forced_change_color_setting, true);
+        m_appearance.set(&scratch, true);
     } else {
-        m_appearance_traits.m_active_camo = _active_camo_setting_unchanged;
-        m_appearance_traits.m_waypoint = _waypoint_setting_unchanged;
-        m_appearance_traits.m_aura = _aura_setting_unchanged;
-        m_appearance_traits.m_forced_change_color = _forced_change_color_setting_unchanged;
+        m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
+        m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
+        m_appearance.m_aura_setting = _aura_setting_unchanged;
+        m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
     }
-    if (value && value->sensors.count == 1) {
-        const s_player_traits_sensors_source *source = (const s_player_traits_sensors_source *)value->sensors.address;
+    if (value && value->sensor_traits.count == 1) {
+        const s_player_traits_sensors_source *source = (const s_player_traits_sensors_source *)value->sensor_traits.address;
         c_player_trait_sensors scratch;
         scratch.set_motion_tracker_setting(source->motion_tracker, true);
         scratch.set_motion_tracker_range_setting(source->motion_tracker_range, true);
-        m_sensor_traits.set(&scratch, true);
+        m_sensors.set(&scratch, true);
     } else {
-        m_sensor_traits.m_motion_tracker = _motion_tracker_setting_unchanged;
-        m_sensor_traits.m_motion_tracker_range = _motion_tracker_range_setting_unchanged;
+        m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
+        m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
     }
 }
 
 namespace {
 static __forceinline void game_engine_player_traits_encode_movement(const c_player_trait_movement *traits, c_bitstream *packet)
 {
-    packet->write_integer("player-traits-movement-speed", traits->m_speed, 4);
-    packet->write_integer("player-traits-movement-gravity", traits->m_gravity, 3);
-    packet->write_integer("player-traits-movement-vehicle-usage", traits->m_vehicle_usage, 2);
+    packet->write_integer("player-traits-movement-speed", traits->m_speed_setting, 4);
+    packet->write_integer("player-traits-movement-gravity", traits->m_gravity_setting, 3);
+    packet->write_integer("player-traits-movement-vehicle-usage", traits->m_vehicle_usage_setting, 2);
 }
 static __forceinline void game_engine_player_traits_encode_appearance(const c_player_trait_appearance *traits, c_bitstream *packet)
 {
-    packet->write_integer("player-traits-appearance-active-camo", traits->m_active_camo, 3);
-    packet->write_integer("player-traits-appearance-waypoint", traits->m_waypoint, 2);
-    packet->write_integer("player-traits-appearance-aura", traits->m_aura, 3);
-    packet->write_integer("player-traits-appearance-forced-change-color", traits->m_forced_change_color, 4);
+    packet->write_integer("player-traits-appearance-active-camo", traits->m_active_camo_setting, 3);
+    packet->write_integer("player-traits-appearance-waypoint", traits->m_waypoint_setting, 2);
+    packet->write_integer("player-traits-appearance-aura", traits->m_aura_setting, 3);
+    packet->write_integer("player-traits-appearance-forced-change-color", traits->m_forced_change_color_setting, 4);
 }
 static __forceinline void game_engine_player_traits_encode_sensors(const c_player_trait_sensors *traits, c_bitstream *packet)
 {
-    packet->write_integer("player-traits-sensors-motion-tracker", traits->m_motion_tracker, 3);
-    packet->write_integer("player-traits-sensors-motion-tracker-range", traits->m_motion_tracker_range, 3);
+    packet->write_integer("player-traits-sensors-motion-tracker", traits->m_motion_tracker_setting, 3);
+    packet->write_integer("player-traits-sensors-motion-tracker-range", traits->m_motion_tracker_range_setting, 3);
 }
 }
 void c_player_traits::encode(c_bitstream *packet) const
 {
-    m_shield_vitality_traits.encode(packet);
-    m_weapon_traits.encode(packet);
-    game_engine_player_traits_encode_movement(&m_movement_traits, packet);
-    game_engine_player_traits_encode_appearance(&m_appearance_traits, packet);
-    game_engine_player_traits_encode_sensors(&m_sensor_traits, packet);
+    m_shield_vitality.encode(packet);
+    m_weapons.encode(packet);
+    game_engine_player_traits_encode_movement(&m_movement, packet);
+    game_engine_player_traits_encode_appearance(&m_appearance, packet);
+    game_engine_player_traits_encode_sensors(&m_sensors, packet);
 }
 void c_player_traits::decode(c_bitstream *packet)
 {
-    m_shield_vitality_traits.decode(packet);
-    player_trait_weapons_decode(&m_weapon_traits, packet);
-    m_movement_traits.decode(packet);
-    m_appearance_traits.decode(packet);
-    m_sensor_traits.decode(packet);
+    m_shield_vitality.decode(packet);
+    player_trait_weapons_decode(&m_weapons, packet);
+    m_movement.decode(packet);
+    m_appearance.decode(packet);
+    m_sensors.decode(packet);
 }
 
 
@@ -670,15 +670,15 @@ void game_engine_apply_shield_vitality_traits(long player_index, const c_player_
     player_datum *player = game_engine_player_traits_get_player(player_index);
     bool changed = false;
     game_engine_player_traits_apply_shield_setting(
-        &player->player_traits.m_shield_vitality_traits.m_damage_resistance, traits->get_damage_resistance_percentage_setting(), 12, &changed);
-    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_shield_vitality_traits.m_shield_recharge_rate,
+        &player->player_traits.m_shield_vitality.m_damage_resistance_percentage_setting, traits->get_damage_resistance_percentage_setting(), 12, &changed);
+    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_shield_vitality.m_shield_recharge_rate_percentage_setting,
         traits->get_shield_recharge_rate_percentage_setting(), 9, &changed);
     game_engine_player_traits_apply_shield_setting(
-        &player->player_traits.m_shield_vitality_traits.m_vampirism, traits->get_vampirism_percentage_setting(), 5, &changed);
+        &player->player_traits.m_shield_vitality.m_vampirism_percentage_setting, traits->get_vampirism_percentage_setting(), 5, &changed);
     game_engine_player_traits_apply_shield_setting(
-        &player->player_traits.m_shield_vitality_traits.m_headshot_immunity, traits->get_headshot_immunity_setting(), 2, &changed);
+        &player->player_traits.m_shield_vitality.m_headshot_immunity_setting, traits->get_headshot_immunity_setting(), 2, &changed);
     game_engine_player_traits_apply_shield_setting(
-        &player->player_traits.m_shield_vitality_traits.m_shield_multiplier, traits->get_shield_multiplier_setting(), 5, &changed);
+        &player->player_traits.m_shield_vitality.m_shield_multiplier_setting, traits->get_shield_multiplier_setting(), 5, &changed);
     if (changed)
         ::simulation_action_game_engine_player_update((short)player_index, 2);
 }
@@ -686,45 +686,45 @@ void game_engine_apply_shield_vitality_traits(long player_index, const c_player_
 void game_engine_apply_weapons_traits(long player_index, const c_player_trait_weapons *traits)
 {
     bool changed = false;
-    int damage_modifier = traits->m_damage_modifier;
+    int damage_modifier = traits->m_damage_modifier_percentage_setting;
     player_datum *player = game_engine_player_traits_get_player(player_index);
-    if ((unsigned int)player->player_traits.m_weapon_traits.m_damage_modifier != (unsigned int)damage_modifier) {
+    if ((unsigned int)player->player_traits.m_weapons.m_damage_modifier_percentage_setting != (unsigned int)damage_modifier) {
         if ((unsigned int)damage_modifier <= 12 && damage_modifier != 0)
-            player->player_traits.m_weapon_traits.m_damage_modifier = (e_damage_modifier_percentage_setting)damage_modifier;
+            player->player_traits.m_weapons.m_damage_modifier_percentage_setting = (e_damage_modifier_percentage_setting)damage_modifier;
         changed = true;
     }
-    unsigned char primary = traits->m_initial_primary_weapon;
-    if ((signed char)player->player_traits.m_weapon_traits.m_initial_primary_weapon != (signed char)primary) {
-        player->player_traits.m_weapon_traits.set_initial_primary_weapon_absolute_index((signed char)primary, false);
+    unsigned char primary = traits->m_initial_primary_weapon_absolute_index;
+    if ((signed char)player->player_traits.m_weapons.m_initial_primary_weapon_absolute_index != (signed char)primary) {
+        player->player_traits.m_weapons.set_initial_primary_weapon_absolute_index((signed char)primary, false);
         changed = true;
     }
-    unsigned char secondary = traits->m_initial_secondary_weapon;
-    if ((signed char)player->player_traits.m_weapon_traits.m_initial_secondary_weapon != (signed char)secondary) {
-        player->player_traits.m_weapon_traits.set_initial_secondary_weapon_absolute_index((signed char)secondary, false);
+    unsigned char secondary = traits->m_initial_secondary_weapon_absolute_index;
+    if ((signed char)player->player_traits.m_weapons.m_initial_secondary_weapon_absolute_index != (signed char)secondary) {
+        player->player_traits.m_weapons.set_initial_secondary_weapon_absolute_index((signed char)secondary, false);
         changed = true;
     }
-    int grenade_count = traits->m_grenade_count;
-    if (player->player_traits.m_weapon_traits.m_grenade_count != grenade_count) {
+    int grenade_count = traits->m_initial_grenade_count_setting;
+    if (player->player_traits.m_weapons.m_initial_grenade_count_setting != grenade_count) {
         if ((unsigned int)grenade_count <= 2 && grenade_count != 0)
-            player->player_traits.m_weapon_traits.m_grenade_count = (e_grenade_count_setting)grenade_count;
+            player->player_traits.m_weapons.m_initial_grenade_count_setting = (e_grenade_count_setting)grenade_count;
         changed = true;
     }
-    int recharging_grenades = traits->m_recharging_grenades;
-    if ((unsigned int)player->player_traits.m_weapon_traits.m_recharging_grenades != (unsigned int)recharging_grenades) {
+    int recharging_grenades = traits->m_recharging_grenades_setting;
+    if ((unsigned int)player->player_traits.m_weapons.m_recharging_grenades_setting != (unsigned int)recharging_grenades) {
         if ((unsigned int)recharging_grenades <= 2 && recharging_grenades != 0)
-            player->player_traits.m_weapon_traits.m_recharging_grenades = (e_recharging_grenades_setting)recharging_grenades;
+            player->player_traits.m_weapons.m_recharging_grenades_setting = (e_recharging_grenades_setting)recharging_grenades;
         changed = true;
     }
-    int infinite_ammo = traits->m_infinite_ammo;
-    if ((unsigned int)player->player_traits.m_weapon_traits.m_infinite_ammo != (unsigned int)infinite_ammo) {
+    int infinite_ammo = traits->m_infinite_ammo_setting;
+    if ((unsigned int)player->player_traits.m_weapons.m_infinite_ammo_setting != (unsigned int)infinite_ammo) {
         if ((unsigned int)infinite_ammo <= 2 && infinite_ammo != 0)
-            player->player_traits.m_weapon_traits.m_infinite_ammo = (e_infinite_ammo_setting)infinite_ammo;
+            player->player_traits.m_weapons.m_infinite_ammo_setting = (e_infinite_ammo_setting)infinite_ammo;
         changed = true;
     }
-    int weapon_pickup = traits->m_weapon_pickup;
-    if ((unsigned int)player->player_traits.m_weapon_traits.m_weapon_pickup != (unsigned int)weapon_pickup) {
+    int weapon_pickup = traits->m_weapon_pickup_setting;
+    if ((unsigned int)player->player_traits.m_weapons.m_weapon_pickup_setting != (unsigned int)weapon_pickup) {
         if ((unsigned int)weapon_pickup <= 2 && weapon_pickup != 0)
-            player->player_traits.m_weapon_traits.m_weapon_pickup = (e_weapon_pickup_setting)weapon_pickup;
+            player->player_traits.m_weapons.m_weapon_pickup_setting = (e_weapon_pickup_setting)weapon_pickup;
         changed = true;
     }
     if (changed != 0)
@@ -735,25 +735,25 @@ void game_engine_apply_movement_traits(long player_index, const c_player_trait_m
 {
     player_datum *player = game_engine_player_traits_get_player(player_index);
     bool changed = false;
-    const c_player_trait_movement *stored = &player->player_traits.m_movement_traits;
+    const c_player_trait_movement *stored = &player->player_traits.m_movement;
     float stored_speed = stored->get_speed();
     if (stored_speed != traits->get_speed()) {
-        int value = traits->m_speed;
+        int value = traits->m_speed_setting;
         if ((unsigned int)value <= 10 && value != 0)
-            player->player_traits.m_movement_traits.m_speed = (e_player_speed_setting)value;
+            player->player_traits.m_movement.m_speed_setting = (e_player_speed_setting)value;
         changed = true;
     }
     float stored_gravity = stored->get_gravity();
     if (stored_gravity != traits->get_gravity()) {
-        int value = traits->m_gravity;
+        int value = traits->m_gravity_setting;
         if ((unsigned int)value <= 5 && value != 0)
-            player->player_traits.m_movement_traits.m_gravity = (e_player_gravity_setting)value;
+            player->player_traits.m_movement.m_gravity_setting = (e_player_gravity_setting)value;
         changed = true;
     }
-    int vehicle_value = traits->m_vehicle_usage;
-    if (player->player_traits.m_movement_traits.m_vehicle_usage != (unsigned int)vehicle_value) {
+    int vehicle_value = traits->m_vehicle_usage_setting;
+    if (player->player_traits.m_movement.m_vehicle_usage_setting != (unsigned int)vehicle_value) {
         if ((unsigned int)vehicle_value <= 3 && vehicle_value != 0)
-            player->player_traits.m_movement_traits.m_vehicle_usage = (e_vehicle_usage_setting)vehicle_value;
+            player->player_traits.m_movement.m_vehicle_usage_setting = (e_vehicle_usage_setting)vehicle_value;
         changed = true;
     }
     if (changed)
@@ -764,12 +764,12 @@ static __forceinline void game_engine_player_traits_apply_sensor_traits(long pla
 {
     player_datum *player = game_engine_player_traits_get_player(player_index);
     bool changed = false;
-    if (player->player_traits.m_sensor_traits.m_motion_tracker != traits->m_motion_tracker) {
-        player->player_traits.m_sensor_traits.set_motion_tracker_setting(traits->m_motion_tracker, false);
+    if (player->player_traits.m_sensors.m_motion_tracker_setting != traits->m_motion_tracker_setting) {
+        player->player_traits.m_sensors.set_motion_tracker_setting(traits->m_motion_tracker_setting, false);
         changed = true;
     }
-    if (player->player_traits.m_sensor_traits.m_motion_tracker_range != traits->m_motion_tracker_range) {
-        player->player_traits.m_sensor_traits.set_motion_tracker_range_setting(traits->m_motion_tracker_range, false);
+    if (player->player_traits.m_sensors.m_motion_tracker_range_setting != traits->m_motion_tracker_range_setting) {
+        player->player_traits.m_sensors.set_motion_tracker_range_setting(traits->m_motion_tracker_range_setting, false);
         changed = true;
     }
     if (changed)
@@ -778,11 +778,11 @@ static __forceinline void game_engine_player_traits_apply_sensor_traits(long pla
 // @address 0x2786e8 ?game_engine_apply_player_traits@@YAXJPBVc_player_traits@@@Z
 void game_engine_apply_player_traits(long player_index, const c_player_traits *traits)
 {
-    game_engine_apply_shield_vitality_traits(player_index, &traits->m_shield_vitality_traits);
-    game_engine_apply_weapons_traits(player_index, &traits->m_weapon_traits);
-    game_engine_apply_movement_traits(player_index, &traits->m_movement_traits);
-    game_engine_apply_appearance_traits(player_index, &traits->m_appearance_traits);
-    game_engine_player_traits_apply_sensor_traits(player_index, &traits->m_sensor_traits);
+    game_engine_apply_shield_vitality_traits(player_index, &traits->m_shield_vitality);
+    game_engine_apply_weapons_traits(player_index, &traits->m_weapons);
+    game_engine_apply_movement_traits(player_index, &traits->m_movement);
+    game_engine_apply_appearance_traits(player_index, &traits->m_appearance);
+    game_engine_player_traits_apply_sensor_traits(player_index, &traits->m_sensors);
 }
 
 enum e_game_team;
@@ -831,21 +831,21 @@ void game_engine_apply_appearance_traits(long player_index, const c_player_trait
     player_datum *player = game_engine_player_traits_get_player(player_index);
     bool changed = false;
     bool update_camouflage = false;
-    int camo = traits->m_active_camo;
-    if (player->player_traits.m_appearance_traits.m_active_camo != (unsigned int)camo) {
+    int camo = traits->m_active_camo_setting;
+    if (player->player_traits.m_appearance.m_active_camo_setting != (unsigned int)camo) {
         if ((unsigned int)camo <= 4 && camo != 0)
-            player->player_traits.m_appearance_traits.m_active_camo = (e_active_camo_setting)camo;
+            player->player_traits.m_appearance.m_active_camo_setting = (e_active_camo_setting)camo;
         changed = true;
         update_camouflage = !game_engine_player_traits_is_predicted();
     }
-    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_appearance_traits.m_waypoint, traits->m_waypoint, 3, &changed);
-    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_appearance_traits.m_aura, traits->m_aura, 4, &changed);
-    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_appearance_traits.m_forced_change_color,
-        traits->m_forced_change_color, 13, &changed);
+    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_appearance.m_waypoint_setting, traits->m_waypoint_setting, 3, &changed);
+    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_appearance.m_aura_setting, traits->m_aura_setting, 4, &changed);
+    game_engine_player_traits_apply_shield_setting(&player->player_traits.m_appearance.m_forced_change_color_setting,
+        traits->m_forced_change_color_setting, 13, &changed);
     if (changed)
         ::simulation_action_game_engine_player_update((short)player_index, 16);
     if (update_camouflage && player->unit_index != -1) {
-        switch ((int)traits->m_active_camo) {
+        switch ((int)traits->m_active_camo_setting) {
         case _active_camo_poor:
             game_engine_player_traits_set_camo_maximum(player->unit_index, 0.33333f);
             unit_active_camouflage_enable(player->unit_index, 4.0f, false);

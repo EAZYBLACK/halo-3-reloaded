@@ -102,12 +102,12 @@ bool sound_playback_has_sound_effect_components(long sound_index, long playback_
     const s_platform_sound_playback_definition *platform = game_sound_get_platform_playback_definition(sound_index, playback_index);
     const s_platform_sound_playback_definition *default_platform = sound_effect_manager_game_sound_get_default_platform_playback_definition(sound_index);
     const s_platform_sound_playback_definition *selected = 0;
-    if (platform && platform->effects.count())
+    if (platform && platform->sound_effect.count())
         selected = platform;
-    else if (playback_index == -1 && default_platform && default_platform->effects.count())
+    else if (playback_index == -1 && default_platform && default_platform->sound_effect.count())
         selected = default_platform;
     if (selected) {
-        const s_sound_effect_definition *effect = platform->effects.count() > 0 ? (s_sound_effect_definition *)platform->effects.address : 0;
+        const s_sound_effect_definition *effect = platform->sound_effect.count() > 0 ? (s_sound_effect_definition *)platform->sound_effect.address : 0;
         if (effect) {
             result = effect->component_sounds.count > 0;
             *out_definition = effect;
@@ -452,7 +452,7 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
     if (sound_effect->playback_controller_index != -1)
         controller = &((c_sound_playback_controller *)((s_data_array *)g_sound_playback_controller_data)->data)
             [datum_index_to_absolute_index(sound_effect->playback_controller_index)];
-    long controller_identifier = controller->controler_identifier;
+    long controller_identifier = controller->m_controller_identifier;
     s_sound_source source;
     source.source_flags.clear();
     sound_effect_get_source(effect_index, &source);

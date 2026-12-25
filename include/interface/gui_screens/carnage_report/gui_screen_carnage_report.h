@@ -116,9 +116,9 @@ public:
     virtual bool get_player_appearance(long element_index, s_player_appearance *appearance);
     virtual bool get_player_configuration_value(long element_index, s_player_configuration *configuration);
 
-    long player_indices[16];
+    long m_element_handle_to_game_results_player_index_mapping[16];
     long player_count;
-    long sorted_player_indices[16];
+    long m_element_handle_to_mvp_player_index_mapping[16];
     bool mvp_sorted;
 
 protected:
@@ -143,8 +143,8 @@ protected:
 
 struct s_medal_record
 {
-    unsigned char player;
-    unsigned char medal;
+    unsigned char m_player_index;
+    unsigned char m_medal_type;
     short count;
 };
 
@@ -157,7 +157,7 @@ public:
     virtual bool get_integer_value(long element_index, long value_name, long *value);
     virtual bool get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value);
 
-    s_medal_record records[3];
+    s_medal_record m_medal_records[3];
     short medal_count;
 
 protected:

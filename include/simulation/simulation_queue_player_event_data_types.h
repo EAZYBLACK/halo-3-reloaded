@@ -3,7 +3,7 @@
 
 struct s_simulation_queue_player_event_data
 {
-    bool active;
+    bool active_in_game;
     long respawn_target_absolute_player_index;
 };
 

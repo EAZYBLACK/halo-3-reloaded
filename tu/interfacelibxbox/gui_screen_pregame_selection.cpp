@@ -358,7 +358,7 @@ void gui_screen_pregame_selection_handle_x_button_press_on_network_mode(
         if ((unsigned long)value >= 2) {
             long error_controller = screen->get_any_responding_controller();
             g_gui_error_manager.post_error_with_custom_message(0x20031, 0, 0, (e_controller_index)error_controller, false, true);
-            ::user_interface_play_sound(_ui_sound_error, screen->m_core_definition.sound_override_index);
+            ::user_interface_play_sound(_ui_sound_error, screen->m_core_definition.sound_override_reference_index);
             return;
         }
         void *memory = user_interface_malloc_tracked(sizeof(c_load_screen_message), 0, 0);
@@ -663,15 +663,15 @@ __forceinline c_gui_map_category_datasource::c_gui_map_category_datasource(const
 __forceinline c_gui_game_variant_category_datasource::c_gui_game_variant_category_datasource(
     const wchar_t *title, const wchar_t *description, const wchar_t *default_title, const wchar_t *default_description) :
     c_gui_ordered_data(),
-    m_recent_item_name(title), m_description(description),
+    m_recent_item_name(title), m_recent_item_description(description),
     m_file_share_name(default_title), m_file_share_description(default_description)
 {
-    m_item_count = 0;
+    m_game_engine_count = 0;
 }
 
 __forceinline c_gui_hopper_category_datasource::c_gui_hopper_category_datasource() : c_gui_ordered_data()
 {
-    m_item_count = 0;
+    m_hopper_category_count = 0;
 }
 
 
@@ -962,7 +962,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
         screen->post_error_for_save_game_item_failure();
         return;
     }
-    ::user_interface_play_sound(_ui_sound_error, screen->m_core_definition.sound_override_index);
+    ::user_interface_play_sound(_ui_sound_error, screen->m_core_definition.sound_override_reference_index);
     return;
 }
 

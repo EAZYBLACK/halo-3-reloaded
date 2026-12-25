@@ -47,8 +47,8 @@ long multiplayer_universal_data_get_weapon_selection_definition_index(long key)
       if (table->weapon_selection_count > 0) {
         s_multiplayer_weapon_selection *entry = table->weapon_selections;
         do {
-          if (entry->name == key) {
-            result = entry->weapon.index;
+          if (entry->weapon_name == key) {
+            result = entry->weapon_reference.index;
             break;
           }
           i++;
@@ -68,20 +68,20 @@ long multiplayer_universal_data_get_random_weapon_definition_index(void)
     if (globals) {
         for (int i = 0; i < globals->weapon_selection_count; ++i) {
             s_multiplayer_weapon_selection *weapon = &globals->weapon_selections[i];
-            if (weapon->weight > 0.0f)
-                total += weapon->weight;
+            if (weapon->random_weapon_set_weight > 0.0f)
+                total += weapon->random_weapon_set_weight;
         }
         if (total > 0.0f) {
             float random = real_random_range_from_seed(tls_random_seed(), 0.0f, total);
             total = 0.0f;
             for (int i = 0; i < globals->weapon_selection_count; ++i) {
                 s_multiplayer_weapon_selection *weapon = &globals->weapon_selections[i];
-                if (weapon->weight > 0.0f) {
-                    if (total <= random && random <= total + weapon->weight) {
-                        result = weapon->weapon.index;
+                if (weapon->random_weapon_set_weight > 0.0f) {
+                    if (total <= random && random <= total + weapon->random_weapon_set_weight) {
+                        result = weapon->weapon_reference.index;
                         break;
                     }
-                    total += weapon->weight;
+                    total += weapon->random_weapon_set_weight;
                 }
             }
         }
@@ -97,8 +97,8 @@ int multiplayer_universal_data_get_vehicle_selection_definition_index(int id)
     if (table != 0) {
       for (int i = 0; i < table->vehicle_selection_count; i++) {
         s_multiplayer_vehicle_selection *entry = &table->vehicle_selections[i];
-        if (entry->name == id) {
-          result = entry->vehicle.index;
+        if (entry->vehicle_name == id) {
+          result = entry->vehicle_reference.index;
           break;
         }
       }
@@ -141,7 +141,7 @@ short multiplayer_universal_data_get_vehicle_set_absolute_index_from_string_id(i
         s_universal *list = scenario_multiplayer_globals_try_and_get_universal_data();
         if (list != 0) {
             for (int i = 0; i < list->vehicle_set_count; i++) {
-                if (list->vehicle_sets[i].name == id) {
+                if (list->vehicle_sets[i].vehicle_set_name == id) {
                     result = (short)i;
                     break;
                 }

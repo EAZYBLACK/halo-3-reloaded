@@ -287,7 +287,7 @@ bool c_gui_data_array_test::get_string_id_value(long element_handle, long value_
 // @address 0x4b86c8 ?initialize@c_gui_tag_datasource@@UAA_NJ@Z
 bool c_gui_tag_datasource::initialize(long name)
 {
-    bool result = m_definition_index != -1 ? c_gui_data::initialize(name) : false;
+    bool result = m_tag_index != -1 ? c_gui_data::initialize(name) : false;
     return result;
 }
 #if !defined(_XBOX) || defined(__clang__)

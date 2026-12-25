@@ -42,9 +42,9 @@ struct collision_prism
     short material_index;
     real_plane3d plane;
     float height;
-    short projection;
-    bool sign;
-    long count;
+    short projection_axis;
+    bool projection_sign;
+    long point_count;
     real_point2d points[8];
 };
 
@@ -58,7 +58,7 @@ struct collision_feature_list
             short cylinder_count;
             short prism_count;
         };
-        short counts[3];
+        short count[3];
     };
     collision_sphere spheres[256];
     collision_cylinder cylinders[256];
@@ -81,7 +81,7 @@ struct collision_plane
 typedef char collision_sphere_size[(sizeof(collision_sphere) == 0x24) ? 1 : -1];
 typedef char collision_cylinder_size[(sizeof(collision_cylinder) == 0x30) ? 1 : -1];
 typedef char collision_prism_size[(sizeof(collision_prism) == 0x70) ? 1 : -1];
-typedef char collision_prism_count_offset[(offsetof(collision_prism, count) == 0x2c) ? 1 : -1];
+typedef char collision_prism_point_count_offset[(offsetof(collision_prism, point_count) == 0x2c) ? 1 : -1];
 typedef char collision_feature_list_size[(sizeof(collision_feature_list) == 0xc408) ? 1 : -1];
 typedef char collision_feature_spheres_offset[(offsetof(collision_feature_list, spheres) == 8) ? 1 : -1];
 typedef char collision_plane_size[(sizeof(collision_plane) == 0x30) ? 1 : -1];

@@ -61,7 +61,7 @@ void variant_object_datum_initialize(s_variant_object_datum *datum)
     datum->helper_object_index = -1;
     datum->definition_index = -1;
     datum->spawn_attached_to.clear();
-    datum->properties.initialize_to_default();
+    datum->multiplayer_game_object_properties.initialize_to_default();
 }
 
 s_variant_object_datum::s_variant_object_datum()
@@ -74,8 +74,8 @@ void game_engine_multiplayer_weapon_drop_internal(long item_index, long inventor
     s_multiplayer_weapon_tracker *weapon_tracker;
     weapon_tracker = game_engine_multiplayer_weapon_get_internal(item_index);
     ((weapon_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(item_index)].datum)->flags &= 65407;
-    weapon_tracker->carrier_unit_index = -1;
-    weapon_tracker->carrier_player_index = -1;
+    weapon_tracker->owner_unit_index = -1;
+    weapon_tracker->owner_player_index = -1;
     c_game_engine *engine = (tls_game_engine_globals()->game_engine_index >= 1 && tls_game_engine_globals()->game_engine_index <= 10
             ? game_engines[tls_game_engine_globals()->game_engine_index]
             : 0);
@@ -506,12 +506,12 @@ bool item_update(long item_index)
                 }
                 s_effect_vector vector;
                 s_location location;
-                object_get_origin(item_index, &vector.point);
+                object_get_origin(item_index, &vector.position);
                 object_get_location(item_index, &location);
                 long effect_storage;
                 c_tag_index *effect = new (&effect_storage) c_tag_index(definition->detonating_effect.index);
                 vector.forward = *global_up3d;
-                vector.marker_name = 187;
+                vector.name = 187;
                 effect_new_unattached_from_markers_lite(*effect, &damage_owner, 16, 1, &vector, 0, &location, _effect_deterministic);
                 object_delete(item_index);
             }

@@ -235,7 +235,7 @@ void game_engine_build_initial_teams()
     const game_options *options = game_options_get();
     for (long player_index = 0; player_index < 16; player_index++) {
         if (options->players[player_index].valid) {
-            long team_index = options->players[player_index].configuration.host.team_index;
+            long team_index = options->players[player_index].configuration_data.host.team_index;
             if (team_index != -1 && (initial_team_mask & (1 << team_index)) == 0) {
                 initial_team_mask |= 1 << team_index;
                 initial_team_count++;

@@ -63,7 +63,7 @@ bool c_debug_director::inhibits_input() const
 // @address 0x2a4e60 ?changed_camera@c_debug_director@@AAAXXZ
 void c_debug_director::changed_camera()
 {
-    set_camera_mode(k_debug_director_camera_modes[m_camera_index], 0.0f);
+    set_camera_mode(k_debug_director_camera_modes[m_current_camera_mode_index], 0.0f);
     if (get_camera()->get_type() == _camera_mode_flying)
     {
         m_input_inhibited = true;
@@ -92,11 +92,11 @@ void c_debug_director::update(float dt)
         bool long_press = mode_button->down_msec() >= 1000;
         if (long_press)
         {
-            m_camera_index = (m_camera_index - 1) & 1;
+            m_current_camera_mode_index = (m_current_camera_mode_index - 1) & 1;
             changed_camera();
             mode_button->m_flags |= 1;
         }
-        if (k_debug_director_camera_modes[m_camera_index] == _camera_mode_flying)
+        if (k_debug_director_camera_modes[m_current_camera_mode_index] == _camera_mode_flying)
         {
             c_abstract_button *facing_button = &buttons[9];
             if (facing_button->down_frames() == 1)

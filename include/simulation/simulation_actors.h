@@ -25,9 +25,9 @@ public:
         m_simulation_actor_index = simulation_actor_index;
         m_unit_index = unit_index;
         m_world = world;
-        m_control_time = -1;
+        m_current_control_time = -1;
         void unit_control_clear(unit_control_data *control);
-        unit_control_clear(&m_control);
+        unit_control_clear(&m_current_control);
     }
 
     void destroy()
@@ -49,12 +49,12 @@ public:
     long m_unit_index;
     c_simulation_world *m_world;
     bool m_exists; // March constructor initializes this byte to false; no semantic use found.
-    long m_control_time;
-    unit_control_data m_control;
+    long m_current_control_time;
+    unit_control_data m_current_control;
 };
 
 typedef char simulation_actor_size[(sizeof(void *) != 4 || ((sizeof(c_simulation_actor) == 0x90) )) ? 1 : -1];
-typedef char simulation_actor_control_time_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_actor, m_control_time) == 0x10) )) ? 1 : -1];
-typedef char simulation_actor_control_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_actor, m_control) == 0x14) )) ? 1 : -1];
+typedef char simulation_actor_control_time_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_actor, m_current_control_time) == 0x10) )) ? 1 : -1];
+typedef char simulation_actor_control_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_actor, m_current_control) == 0x14) )) ? 1 : -1];
 
 #endif

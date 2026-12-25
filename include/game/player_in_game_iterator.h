@@ -13,13 +13,13 @@ struct player_datum;
 class c_player_in_game_iterator {
 public:
     // Always inlined; starts iteration over the player data.
-    __forceinline void begin() { m_iterator.begin(player_data); }
+    __forceinline void begin() { m_player_iterator.begin(player_data); }
     bool next();
-    player_datum *get_datum() { return m_iterator.m_datum; }
-    long get_index() { return m_iterator.m_iterator.index; }
-    short get_absolute_index() { return m_iterator.get_absolute_index(); }
+    player_datum *get_datum() { return m_player_iterator.m_datum; }
+    long get_index() { return m_player_iterator.m_iterator.index; }
+    short get_absolute_index() { return m_player_iterator.get_absolute_index(); }
 
-    c_data_iterator<player_datum> m_iterator;
+    c_data_iterator<player_datum> m_player_iterator;
 };
 
 typedef char player_in_game_iterator_size[(sizeof(void *) != 4 || ((sizeof(c_player_in_game_iterator) == 0x10) )) ? 1 : -1];

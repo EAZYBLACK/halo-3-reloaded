@@ -140,7 +140,7 @@ public:
   _voice_private_chat,
   _voice_muted
  };
- c_gui_scoreboard_data(e_controller_index controller) : m_scoreboard_mode(0), m_player_count(0), m_driving_controller(controller) {}
+ c_gui_scoreboard_data(e_controller_index controller) : m_current_scoreboard_mode(0), m_player_count(0), m_driving_controller(controller) {}
  void update_for_scoreboard_mode(bool teams, bool round);
  e_voice_talking_state get_voice_for_player(long player_index);
  virtual void update();
@@ -149,7 +149,7 @@ public:
  virtual bool get_integer_value(long index, long column, long *value);
  virtual bool get_text_value(long index, long column, c_static_wchar_string<1024> *string);
  virtual bool get_player_appearance(long element_handle, s_player_appearance *appearance);
- long m_scoreboard_mode;
+ long m_current_scoreboard_mode;
  s_gui_scoreboard_player_row m_players[25];
  long m_player_count;
  e_controller_index m_driving_controller;

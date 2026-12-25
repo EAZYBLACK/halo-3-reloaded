@@ -46,22 +46,22 @@ class c_tag_resource_fixup_aligned_allocator : public c_aligned_allocator
 {
 public:
     __forceinline c_tag_resource_fixup_aligned_allocator(c_basic_buffer<void> allocation_buffer)
-        : m_allocation_buffer(allocation_buffer), m_allocation_offset(0) {}
+        : m_allocation_buffer(allocation_buffer), m_next_allocation_offset(0) {}
 
     virtual void *allocate(unsigned long size, unsigned long alignment_bits);
     virtual void deallocate(void *pointer, unsigned long size);
 
     c_basic_buffer<void> m_allocation_buffer;
-    unsigned long m_allocation_offset;
+    unsigned long m_next_allocation_offset;
 };
 
 struct s_tag_resource_interop_fixup_setup
 {
     c_basic_buffer<void> control_data;
-    c_basic_buffer<void> cache_data;
-    c_basic_buffer<void> optional_data;
-    c_basic_buffer<void> interop_data;
-    c_wrapped_array<const s_tag_resource_interop_location> interops;
+    c_basic_buffer<void> cache_data_start;
+    c_basic_buffer<void> optional_data_start;
+    c_basic_buffer<void> interop_data_start;
+    c_wrapped_array<const s_tag_resource_interop_location> interop_locations;
 };
 
 struct s_tag_resource_interop_type

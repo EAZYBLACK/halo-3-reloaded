@@ -81,12 +81,12 @@ extern "C" long network_session_matchmaking_composition_build_guest_statistics(
             unsigned short state = (unsigned short)(membership->get_player(i)->player_data.client.xuid >> 48);
             bool counted = (state & 15) == 9 && (state & 0xc0) != 0;
             if (counted) {
-                composition->guest_player_count++;
-                composition->parties[player->party_index].guest_player_count++;
+                composition->guest_count++;
+                composition->parties[player->party_index].guest_count++;
             }
         }
     }
-    if (composition->guest_player_count > 0 && !hopper->m_configuration.guests_allowed)
+    if (composition->guest_count > 0 && !hopper->m_configuration.guests_allowed)
         result = _network_session_matchmaking_composition_build_result_guests_not_allowed;
     return result;
 }
@@ -100,7 +100,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
     do {
         if (((composition->session_properties.player_valid_flags[player_index >> 5] & (1 << (player_index & 31))) != 0)) {
             const s_matchmaking_session_player_properties *properties_player = &composition->session_properties.players[player_index];
-            const s_network_session_player_matchmaking_composition *player_composition = &composition->player_compositions[player_index];
+            const s_network_session_player_matchmaking_composition *player_composition = &composition->players[player_index];
             s_network_session_party_matchmaking_composition *party = &composition->parties[properties_player->party_index];
             if (player_composition->adjusted_skill_level != player_composition->skill_level) {
                 composition->session_properties.composition_flags |= 2;
@@ -186,7 +186,7 @@ extern "C" long network_session_matchmaking_composition_build_local_properties(
     long local_peer_index = membership->local_peer_index();
     const s_network_session_peer *local_peer = membership->get_peer(local_peer_index);
     composition->session_properties.language = local_peer->properties.language;
-    composition->session_properties.worst_nat_type = local_peer->properties.nat_type;
+    composition->session_properties.nat_type = local_peer->properties.peer_nat_type;
     for (long player_index = (membership)->get_first_player(); player_index != -1;
         player_index = (membership)->get_next_player(player_index))
     {
@@ -272,7 +272,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
     e_network_session_matchmaking_composition_build_result result = _network_session_matchmaking_composition_build_result_success;
     for (long player_index = 0; player_index < 16; player_index++) {
         if (((composition->session_properties.player_valid_flags[player_index >> 5] & (1 << (player_index & 31))) != 0)) {
-            s_network_session_player_matchmaking_composition *player_composition = &composition->player_compositions[player_index];
+            s_network_session_player_matchmaking_composition *player_composition = &composition->players[player_index];
             s_network_session_party_matchmaking_composition *party = &composition->parties[composition->session_properties.players[player_index].party_index];
             const s_network_session_player *player = membership->get_player(player_index);
             const s_player_configuration_from_host *skill_profile = &player->player_data.host;
@@ -301,7 +301,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
         for (long player_index = 0; player_index < 16; player_index++) {
             if (((composition->session_properties.player_valid_flags[player_index >> 5] & (1 << (player_index & 31))) != 0)
                 && composition->session_properties.players[player_index].party_index == party_index) {
-                s_network_session_player_matchmaking_composition *player_composition = &composition->player_compositions[player_index];
+                s_network_session_player_matchmaking_composition *player_composition = &composition->players[player_index];
                 player_composition->adjusted_skill_level = LOGIC_MATCHMAKING_COMPOSITION_MAXIMUM(player_composition->skill_level, lower_skill);
                 composition->session_properties.minimum_adjusted_skill_level = LOGIC_MATCHMAKING_COMPOSITION_LOWER(
                     composition->session_properties.minimum_adjusted_skill_level, player_composition->adjusted_skill_level);
@@ -312,20 +312,20 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
     }
     for (long player_index = 0; player_index < 16; player_index++) {
         if (((composition->session_properties.player_valid_flags[player_index >> 5] & (1 << (player_index & 31))) != 0)) {
-            const s_network_session_player_matchmaking_composition *player_composition = &composition->player_compositions[player_index];
+            const s_network_session_player_matchmaking_composition *player_composition = &composition->players[player_index];
             s_network_session_party_matchmaking_composition *party = &composition->parties[composition->session_properties.players[player_index].party_index];
-            composition->session_properties.average_experience += player_composition->experience_rank;
+            composition->session_properties.average_experience_rank += player_composition->experience_rank;
             float total_weight = composition->session_properties.average_mu;
             total_weight += player_composition->mu;
             composition->session_properties.average_mu = total_weight;
-            composition->session_properties.average_skill_level += player_composition->adjusted_skill_level;
+            composition->session_properties.average_adjusted_skill_level += player_composition->adjusted_skill_level;
             party->average_experience_rank += player_composition->experience_rank;
             party->average_mu += player_composition->mu;
             party->average_adjusted_skill_level += player_composition->adjusted_skill_level;
         }
     }
-    composition->session_properties.average_experience /= composition->session_properties.player_count;
-    composition->session_properties.average_skill_level /= composition->session_properties.player_count;
+    composition->session_properties.average_experience_rank /= composition->session_properties.player_count;
+    composition->session_properties.average_adjusted_skill_level /= composition->session_properties.player_count;
     composition->session_properties.average_mu /= (float)composition->session_properties.player_count;
     for (long party_index = 0; party_index < composition->party_count; party_index++) {
         s_network_session_party_matchmaking_composition *party = &composition->parties[party_index];
@@ -361,8 +361,8 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
                 has_virtual_bot = true;
                 continue;
             }
-            long adjusted = composition->player_compositions[player_index].adjusted_skill_level;
-            long raw = composition->player_compositions[player_index].skill_level;
+            long adjusted = composition->players[player_index].adjusted_skill_level;
+            long raw = composition->players[player_index].skill_level;
             if (raw > human_high) human_high = raw;
             if (adjusted < human_low) human_low = adjusted;
         }
@@ -390,7 +390,7 @@ static __forceinline void logic_matchmaking_composition_initialize_team_player(
 {
     long squad_index = player->party_index;
     long peer_index = player->peer_index;
-    team_player->skill_level = 1;
+    team_player->skill = 1;
     team_player->peer_index = peer_index;
     team_player->squad_index = squad_index;
 }
@@ -538,7 +538,7 @@ e_network_session_matchmaking_composition_build_result network_session_matchmaki
             const s_matchmaking_session_player_properties *player = &composition->session_properties.players[player_index];
             long squad_index = player->party_index;
             long peer_index = player->peer_index;
-            players[team_player_count].skill_level = 1;
+            players[team_player_count].skill = 1;
             players[team_player_count].squad_index = squad_index;
             players[team_player_count].peer_index = peer_index;
             team_player_count++;
@@ -651,7 +651,7 @@ static __forceinline e_network_session_matchmaking_composition_build_result logi
         peer_index = (membership)->get_next_peer(peer_index))
     {
         const s_network_session_peer *peer = membership->get_peer(peer_index);
-        maximum_nat_type = maximum_nat_type > peer->properties.nat_type ? maximum_nat_type : peer->properties.nat_type;
+        maximum_nat_type = maximum_nat_type > peer->properties.peer_nat_type ? maximum_nat_type : peer->properties.peer_nat_type;
     }
     composition->session_properties.most_restrictive_nat_type = maximum_nat_type;
     matchmaking_calculate_best_possible_host(membership, 0, &composition->best_host_estimated_downstream_bandwidth_bps, &composition->best_host_estimated_upstream_bandwidth_bps, 0,
@@ -676,7 +676,7 @@ e_network_session_matchmaking_composition_build_result network_session_build_mat
     if (result == _network_session_matchmaking_composition_build_result_success)
     {
         composition->session_properties.hopper_identifier = hopper_configuration->get_hopper_identifier();
-        composition->session_properties.ranked = hopper_configuration->is_ranked();
+        composition->session_properties.hopper_ranked = hopper_configuration->is_ranked();
         result = logic_matchmaking_composition_target_build_players(membership, hopper_configuration, composition);
         if (result == _network_session_matchmaking_composition_build_result_success)
         {

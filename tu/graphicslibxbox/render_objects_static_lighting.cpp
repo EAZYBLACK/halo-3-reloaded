@@ -414,7 +414,7 @@ extern "C" void render_object_compute_light_scale(long object_index, const float
                     bool in_progress = false;
                     s_cinematic_globals_definition *cinematic = cinematic_globals;
                     if (cinematic != 0)
-                        in_progress = cinematic->in_progress;
+                        in_progress = cinematic->cinematic_in_progress;
                     float exposure;
                     if (in_progress)
                         exposure = camera_fx_values_get_render_exposure(&view->m_window_game_state->m_camera_fx_values);
@@ -457,7 +457,7 @@ void render_object_update_change_colors(long object_index, bool force)
     {
         s_object_render_thread_message message;
         message.object_index = object_index;
-        message.type = 2;
+        message.message_type = 2;
         message.message_param = force != false;
         g_object_message_queue->add_message(&message);
     }
@@ -602,7 +602,7 @@ void render_object_invalidate_render_state(long object_index)
     {
         s_object_render_thread_message message;
         message.object_index = object_index;
-        message.type = 1;
+        message.message_type = 1;
         message.message_param = 0;
         g_object_message_queue->add_message(&message);
     }
@@ -872,9 +872,9 @@ extern "C" void render_objects_decode_lightprobe(const s_lightmap_half_rgb_probe
     result->needs_interpolation = false;
     result->sample_point = *point;
     result->dominant_light_contrast = 10.0f;
-    result->dominant_light_direction.i = ::half_to_real(probe->dominant_light_direction[0]);
-    result->dominant_light_direction.j = ::half_to_real(probe->dominant_light_direction[1]);
-    result->dominant_light_direction.k = ::half_to_real(probe->dominant_light_direction[2]);
+    result->m_dominant_light_dir.i = ::half_to_real(probe->dominant_light_direction[0]);
+    result->m_dominant_light_dir.j = ::half_to_real(probe->dominant_light_direction[1]);
+    result->m_dominant_light_dir.k = ::half_to_real(probe->dominant_light_direction[2]);
     result->dominant_light_intensity.red = ::half_to_real(probe->dominant_light_intensity[0]);
     result->dominant_light_intensity.green = ::half_to_real(probe->dominant_light_intensity[1]);
     result->dominant_light_intensity.blue = ::half_to_real(probe->dominant_light_intensity[2]);
@@ -940,7 +940,7 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
                         memcpy(info->light_probe_b, (const long *)render_model->default_lightprobe_b, 9 * sizeof(long));
                         calculate_dominant_light_from_lightprobe(
                             render_model->default_lightprobe_r, render_model->default_lightprobe_g, render_model->default_lightprobe_b,
-                            &info->dominant_light_direction, &info->dominant_light_intensity, &intensity);
+                            &info->m_dominant_light_dir, &info->dominant_light_intensity, &intensity);
                         info->normal = global_identity4x3->up;
                         info->dominant_light_contrast = intensity;
                         info->diffuse.i = 0.0f;
@@ -955,7 +955,7 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
     }
     if (result != 0 && c_visible_items::m_items.skies.count != 0
         && lighting_interface_get_default_sky_lightprobe((long *)info->light_probe_r, (long *)info->light_probe_g, (long *)info->light_probe_b,
-            &info->dominant_light_direction, &info->dominant_light_intensity) != 0)
+            &info->m_dominant_light_dir, &info->dominant_light_intensity) != 0)
     {
         info->normal = global_identity4x3->up;
         info->dominant_light_contrast = 10.0f;
@@ -1047,7 +1047,7 @@ extern "C" bool interpoloate_lighting_sample(
     sample->dominant_light_intensity.blue = inverse_rate * sample->dominant_light_intensity.blue +
         target->dominant_light_intensity.blue * rate;
 
-    interpolate_vector(&sample->dominant_light_direction, &target->dominant_light_direction, rate);
+    interpolate_vector(&sample->m_dominant_light_dir, &target->m_dominant_light_dir, rate);
 
     for (unsigned long i = 0; i < 9; ++i)
     {
@@ -1058,9 +1058,9 @@ extern "C" bool interpoloate_lighting_sample(
     error = (error + fabs(sample->dominant_light_intensity.red - target->dominant_light_intensity.red));
     error += fabs(sample->dominant_light_intensity.green - target->dominant_light_intensity.green);
     error += fabs(sample->dominant_light_intensity.blue - target->dominant_light_intensity.blue);
-    error += fabs(sample->dominant_light_direction.i - target->dominant_light_direction.i);
-    error += fabs(sample->dominant_light_direction.j - target->dominant_light_direction.j);
-    error += fabs(sample->dominant_light_direction.k - target->dominant_light_direction.k);
+    error += fabs(sample->m_dominant_light_dir.i - target->m_dominant_light_dir.i);
+    error += fabs(sample->m_dominant_light_dir.j - target->m_dominant_light_dir.j);
+    error += fabs(sample->m_dominant_light_dir.k - target->m_dominant_light_dir.k);
 
     if (error < (target_magnitude.red + target_magnitude.green + target_magnitude.blue) * 0.05f)
         result = true;
@@ -1079,7 +1079,7 @@ extern "C" void cinematic_sh_lighting_interface_apply_cinematic_lighting(long ob
         s_cinematic_object_entry *entry = &cinematic->object_entries[object_entry_index];
         real_vector3d *negated_key_color = &entry->lighting.shadow_direction;
         memcpy(negated_key_color, lighting, sizeof(*lighting));
-        s_geometry_sample *sample = &entry->lighting.sample;
+        s_geometry_sample *sample = &entry->lighting.lightprobe_sample;
         float scale = entry->scale;
         float k = scripted_exposure_game_globals->m_light_intensity_scale;
         float k2 = k;
@@ -1089,7 +1089,7 @@ extern "C" void cinematic_sh_lighting_interface_apply_cinematic_lighting(long ob
             sample->light_probe_g[i] = sample->light_probe_g[i] * scale + entry->values1[i] * k;
             sample->light_probe_b[i] = sample->light_probe_b[i] * scale + entry->values2[i] * k2;
         }
-        real_vector3d *key_color = &sample->dominant_light_direction;
+        real_vector3d *key_color = &sample->m_dominant_light_dir;
         calculate_dominant_light_from_lightprobe(
             sample->light_probe_r, sample->light_probe_g, sample->light_probe_b, key_color, &sample->dominant_light_intensity,
                 &sample->dominant_light_contrast);
@@ -1146,8 +1146,8 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     if (!result)
     {
         result = &g_fallback_render_lighting;
-        lights_prepare_for_object_static_new(ultimate_parent_index, 1, &g_fallback_render_lighting.sample, 0);
-        g_fallback_render_lighting.cubemap.update(&object->bounding_center, 0.1f);
+        lights_prepare_for_object_static_new(ultimate_parent_index, 1, &g_fallback_render_lighting.lightprobe_sample, 0);
+        g_fallback_render_lighting.cubemap_state.update(&object->bounding_center, 0.1f);
     }
     if ((object->flags_bytes[BIG_ENDIAN_VIEW_INDEX(0, 4)] & 1) != 0)
         cinematic_sh_lighting_interface_apply_cinematic_lighting(object_index, result);
@@ -1156,10 +1156,10 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     if (result)
         render_object_compute_light_scale(
             ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type,
-            result->sample.light_probe_r,
-            result->sample.light_probe_g,
-            result->sample.light_probe_b,
-            &result->sample.chocalate_mountain_scale);
+            result->lightprobe_sample.light_probe_r,
+            result->lightprobe_sample.light_probe_g,
+            result->lightprobe_sample.light_probe_b,
+            &result->lightprobe_sample.chocalate_mountain_scale);
     return result;
 }
 
@@ -1185,7 +1185,7 @@ static __forceinline bool render_objects_static_lighting_fade_cinematic()
 {
     bool result = false;
     if (cinematic_globals)
-        result = cinematic_globals->in_progress;
+        result = cinematic_globals->cinematic_in_progress;
     return result;
 }
 static __forceinline float render_objects_static_lighting_screen_fade(float projected_radius, float zero, float one)
@@ -1290,7 +1290,7 @@ extern "C" void visibility_render_objects_compute_lod_transparency(long object_i
         }
     } else {
         float projected_radius = render_projection_sphere_diameter_in_pixels(
-            &c_player_view::get_current()->render_projection_state, &object->bounding_center, bounding_radius);
+            &c_player_view::get_current()->m_render_projection, &object->bounding_center, bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)
         projected_radius *= draw_distance_scale;
 #endif
@@ -1675,7 +1675,7 @@ extern "C" long visibility_collection_add_root_object(long object_index, const r
             c_player_view *view = c_player_view::get_current();
             if (view)
             {
-                lighting_distance = render_projection_sphere_diameter_in_pixels(&view->render_projection_state, origin,
+                lighting_distance = render_projection_sphere_diameter_in_pixels(&view->m_render_projection, origin,
                                                  object->scale * distance_scale);
                 if (view->get_render_camera() != 0)
                 {
@@ -1921,18 +1921,18 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
             (const render_model_definition
                 *)global_tag_instances[datum_index_to_absolute_index(model->render_model_index)].definition;
         render_lighting *lighting = &state->render_info.lighting;
-        memcpy(lighting->sample.light_probe_r, render_model->default_lightprobe_r, 9 * sizeof(*lighting->sample.light_probe_r));
-        memcpy(lighting->sample.light_probe_g, render_model->default_lightprobe_g, 9 * sizeof(*lighting->sample.light_probe_g));
-        memcpy(lighting->sample.light_probe_b, render_model->default_lightprobe_b, 9 * sizeof(*lighting->sample.light_probe_b));
+        memcpy(lighting->lightprobe_sample.light_probe_r, render_model->default_lightprobe_r, 9 * sizeof(*lighting->lightprobe_sample.light_probe_r));
+        memcpy(lighting->lightprobe_sample.light_probe_g, render_model->default_lightprobe_g, 9 * sizeof(*lighting->lightprobe_sample.light_probe_g));
+        memcpy(lighting->lightprobe_sample.light_probe_b, render_model->default_lightprobe_b, 9 * sizeof(*lighting->lightprobe_sample.light_probe_b));
         real_vector3d direction;
         real_rgb_color color;
         float intensity;
         calculate_dominant_light_from_lightprobe(render_model->default_lightprobe_r, render_model->default_lightprobe_g,
             render_model->default_lightprobe_b, &direction, &color, &intensity);
         lighting->shadow_direction = direction;
-        lighting->sample.dominant_light_direction = direction;
-        lighting->sample.dominant_light_intensity = color;
-        lighting->sample.dominant_light_contrast = intensity;
+        lighting->lightprobe_sample.m_dominant_light_dir = direction;
+        lighting->lightprobe_sample.dominant_light_intensity = color;
+        lighting->lightprobe_sample.dominant_light_contrast = intensity;
         state->valid_lighting = true;
         state->reach_desired_lighting = true;
     }
@@ -2009,9 +2009,9 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
                 state->valid_sample_has_been_made = true;
                 state->refresh_sample_position = object->bounding_center;
                 s_geometry_sample *sample = &state->target_sample;
-                state->target_down.i = -sample->dominant_light_direction.i;
-                state->target_down.j = -sample->dominant_light_direction.j;
-                state->target_down.k = -sample->dominant_light_direction.k;
+                state->target_down.i = -sample->m_dominant_light_dir.i;
+                state->target_down.j = -sample->m_dominant_light_dir.j;
+                state->target_down.k = -sample->m_dominant_light_dir.k;
                 if (magnitude3d(&state->target_down) < 0.01f)
                     state->target_down = *global_down3d;
                 normalize3d(&state->target_down);
@@ -2039,9 +2039,9 @@ extern "C" void object_refresh_lighting(long cached_index, long object_index, fl
                 rate *= (game_in_progress() ? game_time_globals->speed : 1.0f)
                     * (game_is_playback() ? saved_film_manager_globals.playback_game_speed : 1.0f);
                 rate = MAX(rate, 0.08f);
-                state->reach_desired_lighting = interpoloate_lighting_sample(&lighting->sample,
-                    &target->sample, MAX(0.0f, MIN(rate, 1.0f)), 0);
-                render_objects_static_lighting_refresh_cubemap(&lighting->cubemap, rate * 0.5f);
+                state->reach_desired_lighting = interpoloate_lighting_sample(&lighting->lightprobe_sample,
+                    &target->lightprobe_sample, MAX(0.0f, MIN(rate, 1.0f)), 0);
+                render_objects_static_lighting_refresh_cubemap(&lighting->cubemap_state, rate * 0.5f);
                 interpolate_vector(&lighting->shadow_direction, &target->shadow_direction, rate *
                     k_render_objects_static_lighting_refresh_cubemap_rate);
             }

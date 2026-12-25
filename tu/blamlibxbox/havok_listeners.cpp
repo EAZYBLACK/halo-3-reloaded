@@ -122,17 +122,17 @@ void c_havok_error::error_set_enabled(int id, phys_bool enable)
 {
     if (enable) {
         for (long i = 0; i < additional_disable_errors_count; i++) {
-            if (disabled[i] == id) {
+            if (m_additional_disabled_errors[i] == id) {
                 additional_disable_errors_count--;
                 for (long j = i; j < additional_disable_errors_count; j++) {
-                    disabled[i] = disabled[i + 1];
+                    m_additional_disabled_errors[i] = m_additional_disabled_errors[i + 1];
                 }
                 break;
             }
         }
     } else {
         if (is_error_enabled(id)) {
-            disabled[additional_disable_errors_count] = id;
+            m_additional_disabled_errors[additional_disable_errors_count] = id;
             additional_disable_errors_count++;
         }
     }
@@ -154,7 +154,7 @@ phys_bool c_havok_error::is_error_enabled(int id)
         break;
     }
     for (long i = 0; i < additional_disable_errors_count; i++) {
-        if (disabled[i] == id) {
+        if (m_additional_disabled_errors[i] == id) {
             enabled = phys_bool(false);
             break;
         }

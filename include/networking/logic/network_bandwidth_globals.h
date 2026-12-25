@@ -20,7 +20,7 @@ struct s_network_bandwidth_globals
     bool initialized;
     c_network_observer *observer;
     s_bandwidth_configuration *configuration;
-    s_network_bandwidth_persistent_data *history;
+    s_network_bandwidth_persistent_data *data;
     bool online_environment;
     bool tracking_bandwidth;
     bool in_game;

@@ -85,7 +85,7 @@ static __forceinline long biped_perch_motor_program_get(long object_index)
 {
     biped_datum *unit = ((biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped));
     c_biped_perch_state *state = (c_biped_perch_state *)((char *)unit + unit->unit.motor_offset);
-    return state->motor.program;
+    return state->motor.m_program_type;
 }
 
 // @address 0x3a0ce8 ?biped_perch_attach_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -564,11 +564,11 @@ bool biped_bunker_update(long biped_index, struct s_animation_control_data *anim
 
 static __forceinline long biped_perch_animation_node_flags_offset(const c_animation_data *data)
 {
-    return (((data->m_node_count + 31) >> 3) & ~3) + data->m_sizes->m_default_data_size;
+    return (((data->m_node_count + 31) >> 3) & ~3) + data->m_data_sizes->m_default_data;
 }
 static __forceinline const unsigned long *biped_perch_animation_node_bits(const c_animation_data *data, long flags_offset)
 {
-    return (const unsigned long *)(data->m_data + data->m_sizes->m_static_node_flags_data_size + data->m_sizes->m_compressed_data_size + flags_offset);
+    return (const unsigned long *)(data->m_data + data->m_data_sizes->m_static_node_flags + data->m_data_sizes->m_compressed_data + flags_offset);
 }
 static __forceinline bool biped_perch_animation_node_is_animated(const c_animation_data *data, short node_index, long flags_offset)
 {
@@ -581,7 +581,7 @@ bool biped_perch_default_finished(long object_index, c_motor_task *)
 {
     biped_datum *unit = ((biped_datum *)object_get_and_verify_type(object_index, _object_mask_biped));
     c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-    if (animation->m_current_goal.state != 29 && animation->m_current_goal.state != 30)
+    if (animation->m_goal_settings.state != 29 && animation->m_goal_settings.state != 30)
         return true;
     long perch_index =
         TAG_GET('bipd', const biped_definition, unit->object.definition_index)->runtime_pelvis_node_index;
@@ -590,7 +590,7 @@ bool biped_perch_default_finished(long object_index, c_motor_task *)
     c_animation_data data;
     real_point3d point;
     data.m_data = 0;
-    data.m_sizes = 0;
+    data.m_data_sizes = 0;
     data.m_node_count = 0;
     data.m_movement_data_type = 0;
     real_point3d translation;

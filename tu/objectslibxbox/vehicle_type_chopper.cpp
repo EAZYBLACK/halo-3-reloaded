@@ -50,11 +50,11 @@
 #include "physics/havok_component_class.h"
 
 struct s_vehicle_chopper_definition {
-    s_vehicle_steering_control_definition steering_control;
-    s_vehicle_turning_control_definition turning_control;
+    s_vehicle_steering_control_definition steering;
+    s_vehicle_turning_control_definition turning;
     s_vehicle_engine_definition engine;
     float wheel_circumference;
-    long marker_name;
+    long rotation_marker_name;
     float magic_turning_scale;
     float magic_turning_acceleration;
     float magic_turning_maximum_velocity;
@@ -66,7 +66,7 @@ struct s_vehicle_chopper_definition {
     float bank_fraction;
     float bank_rate;
     float wheel_acceleration;
-    float damping;
+    float gyroscopic_damping;
 };
 
 
@@ -141,7 +141,7 @@ bool c_vehicle_type_chopper::compute_function_value(long vehicle_index, long fun
             vehicle_type_chopper_safe_divide(engine.engine_angular_velocity, definition->engine.engine_max_angular_velocity);
         break;
     case _string_id_jump:
-        *value = braking_ticks.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || e_braking ? 1.0f : 0.0f;
+        *value = m_braking_counter.is_braking(vehicle_index) || (vehicle->unit.control_flags & 2) != 0 || m_control_e_brake ? 1.0f : 0.0f;
         break;
     case _string_id_front_left_tire_position: case _string_id_front_right_tire_position:
     case _string_id_back_left_tire_position: case _string_id_back_right_tire_position:
@@ -206,7 +206,7 @@ void c_vehicle_type_chopper::update_damping(long vehicle_index, struct s_havok_v
     if (fabsf(chopper->engine.engine_max_angular_velocity) > 0.001f) {
         float factor = 1.0f -
             fabsf(this->engine.engine_angular_velocity) * (TLS_GAME_TIME_GLOBALS->tick_length / chopper->engine.engine_max_angular_velocity) *
-                chopper->damping;
+                chopper->gyroscopic_damping;
         real_vector3d angular_velocity;
         object_get_velocities(vehicle_index, 0, &angular_velocity);
         matrix4x3_inverse_transform_vector(&havok_vehicle_physics_instance->world_matrix, &angular_velocity, &angular_velocity);
@@ -223,9 +223,9 @@ void c_vehicle_type_chopper::update_control(long vehicle_index)
     const s_vehicle_chopper_definition *definition = vehicle_get_chopper_definition(vehicle->object.definition_index);
     vehicle_update_boost(vehicle_index, false);
     vehicle_update_control_classic(vehicle_index, &vehicle->object.forward, &vehicle->object.up, vehicle_compute_throttle1d(vehicle_index), 0.0f,
-        &definition->steering_control, &definition->turning_control, 0, 0, engine.gear == 0, false,
+        &definition->steering, &definition->turning, 0, 0, engine.gear == 0, false,
         &turn, 0, 0);
-    e_braking = (((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->unit.control_flags >> 11) & 1;
+    m_control_e_brake = (((vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle))->unit.control_flags >> 11) & 1;
 }
 
 static __forceinline float vehicle_type_chopper_power(float base, float exponent)
@@ -298,8 +298,8 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     real_vector3d force = *global_zero_vector3d;
     real_vector3d torque = *global_zero_vector3d;
     float absolute_throttle = throttle < 0.0f ? -throttle : throttle;
-    braking_ticks.update(vehicle_index);
-    bool braking = braking_ticks.is_braking(vehicle_index);
+    m_braking_counter.update(vehicle_index);
+    bool braking = m_braking_counter.is_braking(vehicle_index);
     const s_vehicle_engine_definition *engine_definition = &chopper_definition->engine;
     short desired_gear = vehicle_engine_get_desired_gear(&engine, engine_definition, throttle, braking, vehicle->unit.motion_control_unit_index != -1, false);
     vehicle_engine_update(vehicle_index, &engine, engine_definition, absolute_throttle, desired_gear, braking);
@@ -351,7 +351,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     for (long wheel_index = 0; wheel_index < instance->physics->anti_gravity_points.count; wheel_index++)
         instance->anti_gravity_points[wheel_index].antigrav_fraction = vehicle->unit.throttle_scale;
     object_marker marker;
-    if (internal_object_get_markers_by_string_id(vehicle_index, chopper_definition->marker_name, &marker, 1, false) != 0) {
+    if (internal_object_get_markers_by_string_id(vehicle_index, chopper_definition->rotation_marker_name, &marker, 1, false) != 0) {
         long havok_index = vehicle->object.havok_component_index;
         if (havok_index != -1) {
             if (vehicle_type_chopper_get_component(havok_index)->get_object_postion_controlling_rigid_body_index() != -1) {
@@ -426,7 +426,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
                     clamped_lateral, chopper_definition->magic_turning_maximum_velocity, 0.0f,
                     chopper_definition->magic_turning_exponent, &acceleration_scale);
                 real_vector3d to_marker;
-                vector_from_points3d(&instance->center_of_mass, &marker.matrix.position, &to_marker);
+                vector_from_points3d(&instance->world_center_of_mass, &marker.matrix.position, &to_marker);
                 float push_scale = chopper_definition->magic_turning_scale * instance->mass * acceleration;
                 real_vector3d push;
                 real_vector3d twist;
@@ -470,7 +470,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
         }
     }
     instance->antigravity_disabled = instance->world_matrix.rotation.up.k < 0.0f;
-    float stop_fraction = stop_ticks.calculate_fraction(vehicle_index);
+    float stop_fraction = m_stop_counter.calculate_fraction(vehicle_index);
     havok_vehicle_physics_update(vehicle_index, instance, stop_fraction, true, &force, &torque, 0);
     engine.torque_from_wheels = instance->wheel_total_frictional_torque;
     bool any_active = false;
@@ -484,7 +484,7 @@ void c_vehicle_type_chopper::update_physics(long vehicle_index, s_havok_vehicle_
     }
     if (!any_active)
         engine.ticks_above_shift_threshold = 0;
-    stop_ticks.update(vehicle_index, absolute_throttle, braking);
+    m_stop_counter.update(vehicle_index, absolute_throttle, braking);
     float current_speed = wheel_speed;
     float speed_error = ground_speed - current_speed;
     float max_step = chopper_definition->wheel_acceleration * tick_length;

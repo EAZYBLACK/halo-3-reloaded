@@ -11,7 +11,7 @@ struct s_lruv_cache_block
     long first_page_index;
     long next_block_index;
     long previous_block_index;
-    long last_used_frame;
+    long last_used_frame_index;
 };
 
 #endif // MEMORY_LRUV_BLOCK_TYPES_H

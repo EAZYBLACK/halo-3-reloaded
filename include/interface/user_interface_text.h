@@ -32,8 +32,8 @@ struct s_last_known_session_state
     c_static_wchar_string<256> variant_name;
     // No parser reads or writes this slot; kept for struct size.
     c_static_wchar_string<256> unused_session_string;
-    c_static_wchar_string<256> squad_leader_name;
-    long last_player_count;
+    c_static_wchar_string<256> leader_name;
+    long player_count;
 };
 
 extern s_last_known_session_state g_last_known_session_state;

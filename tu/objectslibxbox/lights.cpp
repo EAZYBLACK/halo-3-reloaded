@@ -1690,7 +1690,7 @@ bool light_theoretically_produces_light(long light_index, long player_index, lon
         result &= location_valid;
         result &= (definition->flags & 0x40) || lights_allow_dynamic_lighting();
         result &= !(definition_flags & 0x10) || tls_player_mapping_globals()->active_output_user_count == 1;
-        result &= !(definition_flags & 0x200) || globals->can_use_flashlights;
+        result &= !(definition_flags & 0x200) || globals->can_use_flashlight;
         long object_index;
         if (light->attached_object_index == -1)
             object_index = light->unattached_object_index;

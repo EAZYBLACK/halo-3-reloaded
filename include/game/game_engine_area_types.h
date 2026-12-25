@@ -20,7 +20,7 @@ class c_area
 public:
     __forceinline c_area() : m_object_index(-1)
     {
-        m_color = game_engine_area_color(_real_argb_grey);
+        m_area_color = game_engine_area_color(_real_argb_grey);
     }
 
     void set_selected(bool selected);
@@ -28,10 +28,10 @@ public:
     __forceinline long get_object_index() const { return m_object_index; }
     __forceinline void set_object_index(long object_index) { m_object_index = object_index; }
     __forceinline void get_center(real_point3d *center) const { *center = m_boundary_data.boundary_transform.position; }
-    __forceinline float get_radius() const { return m_boundary_data.radius; }
+    __forceinline float get_radius() const { return m_boundary_data.bounding_sphere_radius; }
     __forceinline const s_multiplayer_object_boundary_geometry_data *get_boundary_geometry() const { return &m_boundary_data; }
-    __forceinline const real_argb_color *get_color() const { return &m_color; }
-    __forceinline void set_color(const real_argb_color &color) { m_color = color; }
+    __forceinline const real_argb_color *get_color() const { return &m_area_color; }
+    __forceinline void set_color(const real_argb_color &color) { m_area_color = color; }
     __forceinline void calculate_boundary_geometry()
     {
         if (m_object_index != -1)
@@ -48,12 +48,12 @@ public:
     void render() const;
 
     s_multiplayer_object_boundary_geometry_data m_boundary_data;
-    real_argb_color m_color;
+    real_argb_color m_area_color;
     long m_object_index;
 };
 
 typedef char game_engine_area_size[(sizeof(c_area) == 0x64) ? 1 : -1];
-typedef char game_engine_area_color_offset[(offsetof(c_area, m_color) == 0x50) ? 1 : -1];
+typedef char game_engine_area_color_offset[(offsetof(c_area, m_area_color) == 0x50) ? 1 : -1];
 typedef char game_engine_area_object_offset[(offsetof(c_area, m_object_index) == 0x60) ? 1 : -1];
 
 #endif // GAME_GAME_ENGINE_AREA_TYPES_H

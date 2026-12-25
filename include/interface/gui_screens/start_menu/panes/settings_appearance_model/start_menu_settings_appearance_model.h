@@ -46,12 +46,12 @@ public:
         c_player_profile_interface *profile_interface, c_gui_screen_widget *owner_screen)
     {
         m_base_datasource = base_datasource;
-        m_profile = profile_interface;
+        m_player_profile = profile_interface;
         m_screen = owner_screen;
     }
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_string_id_value(long element_handle, long value_name, long *value);
-    c_player_profile_interface *m_profile;
+    c_player_profile_interface *m_player_profile;
     c_gui_screen_widget *m_screen;
 };
 

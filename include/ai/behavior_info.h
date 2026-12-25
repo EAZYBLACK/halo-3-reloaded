@@ -17,13 +17,13 @@ class Behavior_header
 {
 public:
     Behavior_header(short behavior_index, short behavior_type, long condition_flags)
-        : index(behavior_index), type(behavior_type), flags(condition_flags), disallowed(-2), executing_nonce(0) {}
+        : index(behavior_index), type(behavior_type), condition_flags(condition_flags), disallowed(-2), executing(0) {}
 
     short index;
     short type;
-    long flags;
+    long condition_flags;
     long disallowed;
-    long executing_nonce;
+    long executing;
 
 protected:
     Behavior_header() {}
@@ -110,7 +110,7 @@ protected:
 struct behavior_info
 {
     Behavior_header *pointer;
-    short state_size;
+    short data_size;
     short inhibitions;
     bool default_value;
 };

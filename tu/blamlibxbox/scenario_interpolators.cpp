@@ -138,7 +138,7 @@ s_scenario_interpolator_state *scenario_get_interpolator_state(long name, long *
             if (interpolator->name && interpolator->name == name)
             {
                 index = interpolator_index;
-                scenario_interpolators_globals_get()->name = name;
+                scenario_interpolators_globals_get()->last_interpolator_name_id = name;
                 break;
             }
         }

@@ -4,7 +4,7 @@
 struct pathfinding_test_pill2d_result
 {
     float distance;
-    c_sector_ref sector;
+    c_sector_ref sector_ref;
     long link_index;
     short link_structure_index;
     short disc_index;

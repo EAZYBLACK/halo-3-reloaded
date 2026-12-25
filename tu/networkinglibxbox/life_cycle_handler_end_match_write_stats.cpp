@@ -148,7 +148,7 @@ void c_life_cycle_state_handler_end_match_write_stats::enter(c_life_cycle_state_
 {
     c_life_cycle_state_handler::enter(previous_handler, 0, 0);
     m_flags.clear();
-    m_start_time = end_match_write_stats_network_time_get();
+    m_end_match_write_stats_start_time = end_match_write_stats_network_time_get();
     network_group_session_set_disable_host_election(3);
     if (g_network_join_data.join_queue_mode != _network_join_queue_closed_while_in_matchmaking)
         network_join_flush_join_queue();
@@ -161,7 +161,7 @@ struct s_game_results;
 struct s_network_configuration;
 static __forceinline bool end_match_write_stats_peer_stats_written(const s_network_session_peer &peer)
 {
-    return peer.properties.status_flags.test(_network_session_peer_properties_status_match_stats_written_bit);
+    return peer.properties.flags.test(_network_session_peer_properties_status_match_stats_written_bit);
 }
 static __forceinline long end_match_write_stats_network_time_since(unsigned long time)
 {
@@ -254,7 +254,7 @@ void c_life_cycle_state_handler_end_match_write_stats::update()
         group_session->get_session_parameters()->m_parameters.session_mode.set(_network_session_mode_post_game);
     }
 
-    if (end_match_write_stats_network_time_since(m_start_time) > g_network_configuration.end_match_write_stats_boot_threshold_seconds * 1000)
+    if (end_match_write_stats_network_time_since(m_end_match_write_stats_start_time) > g_network_configuration.end_match_write_stats_boot_threshold_seconds * 1000)
     {
         if (!m_flags.test(_end_match_write_stats_completed_bit))
         {

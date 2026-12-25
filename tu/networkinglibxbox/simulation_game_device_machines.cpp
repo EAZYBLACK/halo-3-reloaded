@@ -173,17 +173,17 @@ bool c_simulation_device_entity_definition::entity_state_lossy_compare(void *fir
             first_state->position, second_state->position, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
     first_state->position = second_state->position = k_device_compare_minimum;
     equal = equal &&
-        c_bitstream::compare_quantized_reals(first_state->position_group, second_state->position_group, k_device_compare_minimum,
+        c_bitstream::compare_quantized_reals(first_state->position_group_position, second_state->position_group_position, k_device_compare_minimum,
             k_device_compare_maximum, 14, false, false);
-    first_state->position_group = second_state->position_group = k_device_compare_minimum;
+    first_state->position_group_position = second_state->position_group_position = k_device_compare_minimum;
     equal = equal &&
         c_bitstream::compare_quantized_reals(
             first_state->power, second_state->power, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
     first_state->power = second_state->power = k_device_compare_minimum;
     equal = equal &&
         c_bitstream::compare_quantized_reals(
-            first_state->power_group, second_state->power_group, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
-    first_state->power_group = second_state->power_group = k_device_compare_minimum;
+            first_state->power_group_power, second_state->power_group_power, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
+    first_state->power_group_power = second_state->power_group_power = k_device_compare_minimum;
     return equal;
 }
 
@@ -205,13 +205,13 @@ bool c_simulation_device_entity_definition::entity_update_decode(
     }
     if (packet->read_bool("position-group-position-exists"))
     {
-        state->position_group = packet->read_quantized_real("position-group-position", k_zero, k_one, 14, false);
+        state->position_group_position = packet->read_quantized_real("position-group-position", k_zero, k_one, 14, false);
         *update_mask |= 1UL << 15;
     }
     if (packet->read_bool("power-exists")) { state->power = packet->read_quantized_real("power", k_zero, k_one, 14, false); *update_mask |= 1UL << 16; }
     if (packet->read_bool("power-group-power-exists"))
     {
-        state->power_group = packet->read_quantized_real("power-group-power", k_zero, k_one, 14, false);
+        state->power_group_power = packet->read_quantized_real("power-group-power", k_zero, k_one, 14, false);
         *update_mask |= 1UL << 17;
     }
     success = success && object_success;
@@ -233,8 +233,8 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long o
     }
     if ((update_mask & 0x8000) != 0 && device->position_group_index != -1) {
         device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->position_group_index);
-        if (state->position_group != group->desired_value) {
-            state->position_group = group->desired_value;
+        if (state->position_group_position != group->desired_value) {
+            state->position_group_position = group->desired_value;
             updated_mask |= 0x8000;
         }
     }
@@ -244,8 +244,8 @@ unsigned long c_simulation_device_entity_definition::handle_object_update(long o
     }
     if ((update_mask & 0x20000) != 0 && device->power_group_index != -1) {
         device_group_datum *group = datum_get<device_group_datum>(tls_device_groups_data(), device->power_group_index);
-        if (state->power_group != group->desired_value) {
-            state->power_group = group->desired_value;
+        if (state->power_group_power != group->desired_value) {
+            state->power_group_power = group->desired_value;
             updated_mask |= 0x20000;
         }
     }
@@ -414,7 +414,7 @@ long c_simulation_device_entity_definition::create_object(long p1, const void *p
             if (((*p3 & (1 << 14)) != 0) || ((*p3 & (1 << 15)) != 0) || ((*p3 & (1 << 16)) != 0) || ((*p3 & (1 << 17)) != 0))
             {
             apply_device_position_update(object_index, true, ((*p3 & (1 << 14)) != 0), state->position, ((*p3 & (1 << 15)) != 0),
-                state->position_group, ((*p3 & (1 << 16)) != 0), state->power, ((*p3 & (1 << 17)) != 0), state->power_group);
+                state->position_group_position, ((*p3 & (1 << 16)) != 0), state->power, ((*p3 & (1 << 17)) != 0), state->power_group_power);
                 *p3 &= ~0x3c000;
             }
         }
@@ -433,7 +433,7 @@ void c_simulation_device_entity_definition::apply_object_update(long p0, unsigne
     if (!(p1 & (1u << 14)) && !(p1 & (1u << 15)) && !(p1 & (1u << 16)) && !(p1 & (1u << 17)))
         return;
     apply_device_position_update(p0, false, (p1 & (1u << 14)) != 0, state_data->position, (p1 & (1u << 15)) != 0,
-        state_data->position_group, (p1 & (1u << 16)) != 0, state_data->power, (p1 & (1u << 17)) != 0, state_data->power_group);
+        state_data->position_group_position, (p1 & (1u << 16)) != 0, state_data->power, (p1 & (1u << 17)) != 0, state_data->power_group_power);
 }
 
 
@@ -461,13 +461,13 @@ bool c_simulation_device_entity_definition::entity_update_encode(bool initial_up
             helper.finish_component();
             if (helper.write_component_header(15, "position-group-position-exists"))
                 packet->write_quantized_real(
-                    "position-group-position", state->position_group, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
+                    "position-group-position", state->position_group_position, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
             helper.finish_component();
             if (helper.write_component_header(16, "power-exists"))
                 packet->write_quantized_real("power", state->power, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
             helper.finish_component();
             if (helper.write_component_header(17, "power-group-power-exists"))
-                packet->write_quantized_real("power-group-power", state->power_group, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
+                packet->write_quantized_real("power-group-power", state->power_group_power, k_device_compare_minimum, k_device_compare_maximum, 14, false, false);
             helper.finish_component();
             helper.finish_update(update_mask_written);
             result = true;

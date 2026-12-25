@@ -142,7 +142,7 @@ void player_configuration_client_global_stats_encode(
             packet->write_integer("global-stats-experience-base", statistics->experience_base, 17);
             packet->write_signed_integer("global-stats-experience-penalty", statistics->experience_penalty, 18);
         }
-        packet->write_integer("global-stats-highest-skill", statistics->highest_skill, 6);
+        packet->write_integer("global-stats-highest-skill", statistics->highest_skill_attained, 6);
     }
 }
 
@@ -158,7 +158,7 @@ bool player_configuration_client_global_stats_decode(
             statistics->experience_base = packet->read_integer("global-stats-experience-base", 17);
             statistics->experience_penalty = network_game_definitions_read_signed_integer(packet, "global-stats-experience-penalty", 18);
         }
-        statistics->highest_skill = packet->read_integer("global-stats-highest-skill", 6);
+        statistics->highest_skill_attained = packet->read_integer("global-stats-highest-skill", 6);
     }
     return true;
 }
@@ -176,7 +176,7 @@ void player_configuration_client_hopper_stats_encode(c_bitstream *packet, const 
         unsigned long sigma_bits;
         memcpy(&sigma_bits, &statistics->sigma, sizeof(sigma_bits));
         packet->write_integer("hopper-sigma", sigma_bits, 32);
-        packet->write_integer("hopper-old-skill", statistics->old_skill, 6);
+        packet->write_integer("hopper-old-skill", statistics->old_displayed_skill, 6);
         packet->write_integer("hopper-games-played", statistics->games_played, 17);
         packet->write_integer("hopper-games-completed", statistics->games_completed, 17);
         packet->write_integer("hopper-games-won", statistics->games_won, 17);
@@ -194,7 +194,7 @@ bool player_configuration_client_hopper_stats_decode(c_bitstream *packet, s_quer
         memcpy(&statistics->mu, &mu_bits, sizeof(statistics->mu));
         unsigned long sigma_bits = packet->read_integer("hopper-sigma", 32);
         memcpy(&statistics->sigma, &sigma_bits, sizeof(statistics->sigma));
-        statistics->old_skill = packet->read_integer("hopper-old-skill", 6);
+        statistics->old_displayed_skill = packet->read_integer("hopper-old-skill", 6);
         statistics->games_played = packet->read_integer("hopper-games-played", 17);
         statistics->games_completed = packet->read_integer("hopper-games-completed", 17);
         statistics->games_won = packet->read_integer("hopper-games-won", 17);
@@ -316,11 +316,11 @@ void matchmaking_calculate_best_possible_host(
  {
      const s_network_session_peer *p = m->get_peer(i);
      bool skip = g_network_configuration.perform_nat_check;
-     if (skip && p->properties.nat_type == 3)
+     if (skip && p->properties.peer_nat_type == 3)
          continue;
  if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_host_downstream_bandwidth_bps &&
      p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_host_upstream_bandwidth_bps
-     && p->properties.connectivity.peer_connectivity_mask == m->get_peer_valid_mask())
+     && p->properties.peer_connectivity.peer_to_peer_connectivity_mask == m->get_peer_valid_mask())
  {
      if (p->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.good_host_downstream_bandwidth_bps &&
          p->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.good_host_upstream_bandwidth_bps)
@@ -575,7 +575,7 @@ bool player_configuration_client_decode(
             (from_client->repeated_play_coefficient == -1 ||
                 (from_client->repeated_play_coefficient >= 0 && from_client->repeated_play_coefficient <= 100));
     if (from_client->global_statistics.valid)
-        success = success && from_client->global_statistics.highest_skill >= 1 && from_client->global_statistics.highest_skill <= 50;
+        success = success && from_client->global_statistics.highest_skill_attained >= 1 && from_client->global_statistics.highest_skill_attained <= 50;
     return success;
 }
 
@@ -714,7 +714,7 @@ static __forceinline void network_game_definitions_player_configuration_client_e
             packet->write_integer("global-stats-experience-base", player_configuration_from_client->global_statistics.experience_base, 17);
             packet->write_signed_integer("global-stats-experience-penalty", player_configuration_from_client->global_statistics.experience_penalty, 18);
         }
-        packet->write_integer("global-stats-highest-skill", player_configuration_from_client->global_statistics.highest_skill, 6);
+        packet->write_integer("global-stats-highest-skill", player_configuration_from_client->global_statistics.highest_skill_attained, 6);
     }
     if (encoding_type == _player_configuration_encoding_full)
     {
@@ -844,7 +844,7 @@ __assume(packet != 0);
             packet->write_integer("skill-maximum", gather_party->preferences.maximum_skill_level, 6);
         }
         network_matchmaking_session_properties_encode(packet, &gather_party->session_properties);
-        packet->write_integer("gather-seconds", gather_party->gather_seconds, 13);
+        packet->write_integer("gather-seconds", gather_party->gather_time_seconds, 13);
     }
 }
 

@@ -7,7 +7,7 @@ struct s_network_team_picker_player
 {
     long squad_index;
     long peer_index;
-    long skill_level;
+    long skill;
 };
 
 #endif // NETWORKING_NETWORK_TEAM_PICKER_PLAYER_TYPES_H

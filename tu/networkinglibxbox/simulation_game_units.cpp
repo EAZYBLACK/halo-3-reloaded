@@ -178,14 +178,14 @@ struct s_simulation_unit_throw_initiate_event_data {
     long grenade_definition_index;
 };
 struct s_simulation_unit_melee_initiate_event_data {
-    short melee_type;
-    short prediction_type;
+    short player_melee_type;
+    short melee_prediction_type;
 };
 struct s_simulation_unit_board_vehicle_event_data {
     long boarding_seat_index;
 };
 struct s_simulation_unit_enter_vehicle_event_data {
-    long seat_index;
+    long parent_seat_index;
 };
 struct s_simulation_vehicle_trick_event_data {
     long vehicle_trick_type;
@@ -202,15 +202,15 @@ struct s_simulation_unit_throw_release_event_data {
     real_vector3d aiming_vector;
     bool target_valid;
     long target_gamestate_index;
-    long entity_index;
+    long target_entity_index;
     long target_model_index;
-    real_vector3d lead_vector;
+    real_vector3d target_lead_vector;
 };
 struct s_simulation_unit_equipment_use_event_data {
     long equipment_definition_index;
 };
 struct s_simulation_unit_creation_data : s_simulation_object_creation_data {
-    s_player_appearance appearance;
+    s_player_appearance player_appearance;
     long variant_name;
     long team_index;
 };
@@ -532,10 +532,10 @@ void c_simulation_unit_entity_definition::build_object_creation_data(long object
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(object_index, 8195);
     memset(unit_creation, 0, sizeof(*unit_creation));
     object_build_creation_data(object_index, unit_creation);
-    player_appearance_initialize(&unit_creation->appearance);
+    player_appearance_initialize(&unit_creation->player_appearance);
     if (unit->unit.player_index != -1) {
         const player_datum *player = player_get(unit->unit.player_index);
-        unit_creation->appearance = player->configuration.client.appearance;
+        unit_creation->player_appearance = player->configuration.client.appearance;
     } else {
         const _object_definition *model = (const _object_definition *)tag_get('obje', unit->object.definition_index);
         if (unit->object.variant_index != -1 && model->model.index != -1) {
@@ -917,7 +917,7 @@ void c_simulation_unit_throw_release_event_definition::prepare_event_data_for_ga
     s_simulation_unit_throw_release_event_data *grenade = (s_simulation_unit_throw_release_event_data *)payload;
     grenade->target_gamestate_index = -1;
     if (grenade->target_valid)
-        grenade->target_gamestate_index = simulation_entity_get_gamestate_index(grenade->entity_index);
+        grenade->target_gamestate_index = simulation_entity_get_gamestate_index(grenade->target_entity_index);
 }
 
 long c_simulation_unit_melee_damage_event_definition::payload_size()
@@ -945,8 +945,8 @@ void c_simulation_unit_melee_initiate_event_definition::write_description_to_str
 void c_simulation_unit_melee_initiate_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
 {
     const s_simulation_unit_melee_initiate_event_data *event_data = (const s_simulation_unit_melee_initiate_event_data *)payload;
-    packet->write_integer("melee-type", event_data->melee_type, 2);
-    packet->write_integer("prediction-type", event_data->prediction_type, 2);
+    packet->write_integer("melee-type", event_data->player_melee_type, 2);
+    packet->write_integer("prediction-type", event_data->melee_prediction_type, 2);
 }
 
 // 0x432bd8
@@ -954,10 +954,10 @@ bool c_simulation_unit_melee_initiate_event_definition::event_payload_decode(lon
 {
     s_simulation_unit_melee_initiate_event_data *event_data = (s_simulation_unit_melee_initiate_event_data *)payload;
     bool result = true;
-    event_data->melee_type = (short)packet->read_integer("melee-type", 2);
-    event_data->prediction_type = (short)packet->read_integer("prediction-type", 2);
-    result = result && event_data->melee_type > 0 && event_data->melee_type < 4;
-    result = result && event_data->prediction_type >= 0 && event_data->prediction_type < 3;
+    event_data->player_melee_type = (short)packet->read_integer("melee-type", 2);
+    event_data->melee_prediction_type = (short)packet->read_integer("prediction-type", 2);
+    result = result && event_data->player_melee_type > 0 && event_data->player_melee_type < 4;
+    result = result && event_data->melee_prediction_type >= 0 && event_data->melee_prediction_type < 3;
     return result;
 }
 
@@ -1155,7 +1155,7 @@ bool c_simulation_unit_entity_definition::entity_creation_decode(long creation_d
 {
     s_simulation_unit_creation_data *data = (s_simulation_unit_creation_data *)creation_data;
     bool object_valid = object_creation_decode(data, packet, flag);
-    bool appearance_valid = player_appearance_decode(packet, &data->appearance, _player_configuration_encoding_full);
+    bool appearance_valid = player_appearance_decode(packet, &data->player_appearance, _player_configuration_encoding_full);
     unsigned char *buffer = (unsigned char *)&data->variant_name;
     unsigned __int64 value = bitstream_read_window_bits(packet, 32) << 32;
     unsigned long bytes = 4;
@@ -1182,7 +1182,7 @@ void c_simulation_unit_entity_definition::entity_creation_encode(long creation_d
 {
     const s_simulation_unit_creation_data *data = (const s_simulation_unit_creation_data *)creation_data;
     object_creation_encode(data, packet, quantize);
-    player_appearance_encode(packet, &data->appearance, _player_configuration_encoding_full);
+    player_appearance_encode(packet, &data->player_appearance, _player_configuration_encoding_full);
     packet->write_raw_data("variant-name", &data->variant_name, 32);
     packet->write_bool("team-valid", data->team_index != -1);
     if (data->team_index != -1)
@@ -1279,16 +1279,16 @@ bool c_simulation_unit_enter_vehicle_event_definition::apply_game_event(long ref
             !parent->object.m_damage_flags.test(_object_dead_bit)) {
             unit_definition *parent_definition =
                 (unit_definition *)tag_get('unit', parent->object.definition_index);
-            if (event_data->seat_index >= 0 &&
-                event_data->seat_index < parent_definition->seats.count() &&
-                unit_can_enter_seat(unit_index, parent_index, (short)event_data->seat_index, &occupant_index, &can_enter, 0)) {
+            if (event_data->parent_seat_index >= 0 &&
+                event_data->parent_seat_index < parent_definition->seats.count() &&
+                unit_can_enter_seat(unit_index, parent_index, (short)event_data->parent_seat_index, &occupant_index, &can_enter, 0)) {
                 if (distance_squared3d(&unit->object.bounding_center, &parent->object.bounding_center) < 16.0f) {
                     action_request request;
                     memset(&request, 0, sizeof(request));
                     memset(&request, 0, sizeof(request));
                     request.type = 17;
                     request.unit_index = parent_index;
-                    request.seat_index = (short)event_data->seat_index;
+                    request.seat_index = (short)event_data->parent_seat_index;
                     result = action_submit(unit_index, (const action_request *)&request);
                 }
             }
@@ -1321,7 +1321,7 @@ void c_simulation_unit_melee_damage_event_definition::event_payload_encode(long 
             packet->write_integer("instanced-geometry-instance-index", event_data->instanced_geometry_instance_index, 12);
         packet->write_integer("surface-index", event_data->surface_index, 17);
     }
-    packet->write_integer("material-index", event_data->material_index + 1, 8);
+    packet->write_integer("material-index", event_data->global_material_index + 1, 8);
     packet->write_integer("global-material-index", event_data->object_material_index + 1, 6);
     packet->write_integer("scale", quantize_real(event_data->scale, 0.0f, k_simulation_game_units_quantize_maximum, 8, false, false), 8);
     packet->m_potential_bit_position += 8;
@@ -1402,14 +1402,14 @@ void c_simulation_unit_throw_release_event_definition::event_payload_encode(long
     packet->write_bool("target-valid", event_data->target_valid);
     if (event_data->target_valid) {
         if (quantize) {
-            replication_entity_index_encode(packet, event_data->entity_index);
+            replication_entity_index_encode(packet, event_data->target_entity_index);
         } else {
             packet->write_integer("target-gamestate-index", event_data->target_gamestate_index, 32);
         }
         packet->write_bool("target-model-valid", event_data->target_model_index != -1);
         if (event_data->target_model_index != -1)
             packet->write_integer("model-target", event_data->target_model_index, 5);
-        packet->write_vector("lead-vector", &event_data->lead_vector, 0.01f, 15.0f, 8);
+        packet->write_vector("lead-vector", &event_data->target_lead_vector, 0.01f, 15.0f, 8);
     }
 }
 
@@ -1438,9 +1438,9 @@ bool c_simulation_unit_throw_release_event_definition::apply_game_event(long ref
                 long target_object_index = simulation_gamestate_entity_get_object_index(event_data->target_gamestate_index);
                 if (target_object_index != -1) {
                     ::aim_assist_get_target_position(target_object_index, event_data->target_model_index, &target_position);
-                    aim_direction.i = target_position.x + event_data->lead_vector.i - event_data->aiming_origin.x;
-                    aim_direction.j = target_position.y + event_data->lead_vector.j - event_data->aiming_origin.y;
-                    aim_direction.k = target_position.z + event_data->lead_vector.k - event_data->aiming_origin.z;
+                    aim_direction.i = target_position.x + event_data->target_lead_vector.i - event_data->aiming_origin.x;
+                    aim_direction.j = target_position.y + event_data->target_lead_vector.j - event_data->aiming_origin.y;
+                    aim_direction.k = target_position.z + event_data->target_lead_vector.k - event_data->aiming_origin.z;
                     aim_valid = normalize3d(&aim_direction) > 0.0f;
                 }
             }
@@ -1506,7 +1506,7 @@ bool c_simulation_unit_melee_damage_event_definition::event_payload_decode(long 
         event_data->instanced_geometry_instance_index = -1;
         event_data->surface_index = -1;
     }
-    event_data->material_index = packet->read_integer("material-index", 8) - 1;
+    event_data->global_material_index = packet->read_integer("material-index", 8) - 1;
     event_data->object_material_index = packet->read_integer("global-material-index", 6) - 1;
     event_data->scale = dequantize_real(packet->read_integer("scale", 8), 0.0f, k_simulation_game_units_quantize_maximum, 8, false);
     event_data->damage_reporting_info = (unsigned char)packet->read_integer("damage-reporting-info", 8);
@@ -1538,7 +1538,7 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
         long minimum_recovery_ticks = game_seconds_to_ticks_round(0.2f);
         if (unit->unit.player_index != -1)
             melee_recovery_ticks = player_get(unit->unit.player_index)->melee_suppression_timer;
-        if (!unit->object.m_damage_flags.test(_object_dead_bit) && event_data->prediction_type != 1) {
+        if (!unit->object.m_damage_flags.test(_object_dead_bit) && event_data->melee_prediction_type != 1) {
             bool predicted = false;
             if (game_globals->options.game_simulation == 4)
                 predicted = true;
@@ -1558,8 +1558,8 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
                 simulation_game_units_interrupt_action(unit_index, 64);
                 memset(&request, 0, sizeof(request));
                 request.type = 60;
-                request.melee_player.melee_player_type = event_data->melee_type;
-                request.melee_player.melee_prediction_type = event_data->prediction_type;
+                request.melee_player.melee_player_type = event_data->player_melee_type;
+                request.melee_player.melee_prediction_type = event_data->melee_prediction_type;
                 request.melee_player.ignore_melee_suppression_timer = true;
                 request.melee_player.target_unit_override = true;
                 request.melee_player.target_unit_index = target_index;
@@ -1576,7 +1576,7 @@ bool c_simulation_unit_melee_initiate_event_definition::apply_game_event(long re
 void c_simulation_unit_melee_clang_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
 {
     const s_simulation_unit_melee_clang_event_data *event_data = (const s_simulation_unit_melee_clang_event_data *)payload;
-    simulation_write_definition_index("clang-effect-index", packet, event_data->definition_index);
+    simulation_write_definition_index("clang-effect-index", packet, event_data->clang_effect_index);
     simulation_write_quantized_position(packet, &event_data->position, 12, false, 0);
     packet->write_integer("direction", quantize_unit_vector3d(&event_data->forward), 19);
 }
@@ -1585,7 +1585,7 @@ void c_simulation_unit_melee_clang_event_definition::event_payload_encode(long p
 bool c_simulation_unit_melee_clang_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_unit_melee_clang_event_data *event_data = (s_simulation_unit_melee_clang_event_data *)payload;
-    event_data->definition_index = simulation_read_definition_index("definition-index", packet);
+    event_data->clang_effect_index = simulation_read_definition_index("definition-index", packet);
     ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
     long direction = packet->read_integer("direction", 19);
     bitstream_read_unit_vector(direction, &event_data->forward);
@@ -1597,7 +1597,7 @@ bool c_simulation_unit_melee_clang_event_definition::apply_game_event(long refer
 {
     const s_simulation_unit_melee_clang_event_data *event_data = (const s_simulation_unit_melee_clang_event_data *)payload;
     bool result = false;
-    long definition_index = event_data->definition_index;
+    long definition_index = event_data->clang_effect_index;
     if (tag_try_and_get_unsafe('effe', definition_index)) {
         effect_new_from_point_vector(definition_index, &event_data->position, &event_data->forward, global_up3d, 1, 1, NULL, NULL);
         result = true;
@@ -1997,7 +1997,7 @@ bool c_simulation_unit_throw_release_event_definition::event_payload_decode(long
         event_data->target_valid = packet->read_bool("target-valid");
         if (event_data->target_valid) {
             if (quantize) {
-                replication_entity_index_decode(packet, &event_data->entity_index);
+                replication_entity_index_decode(packet, &event_data->target_entity_index);
             } else {
                 event_data->target_gamestate_index = (long)packet->read_integer("target-gamestate-index", 32);
             }
@@ -2006,9 +2006,9 @@ bool c_simulation_unit_throw_release_event_definition::event_payload_decode(long
             } else {
                 event_data->target_model_index = -1;
             }
-            packet->read_vector("lead-vector", &event_data->lead_vector, 0.01f, 15.0f, 8);
+            packet->read_vector("lead-vector", &event_data->target_lead_vector, 0.01f, 15.0f, 8);
         } else {
-            event_data->entity_index = -1;
+            event_data->target_entity_index = -1;
             event_data->target_gamestate_index = -1;
             event_data->target_model_index = -1;
         }
@@ -2293,7 +2293,7 @@ bool c_simulation_unit_melee_damage_event_definition::apply_game_event(long refe
     unsigned char reporting_info = event_data->damage_reporting_info;
     if ((unsigned long)(reporting_info & ~3) >= 244)
         reporting_info = reporting_info & 3;
-    short event_material = event_data->material_index;
+    short event_material = event_data->global_material_index;
     if (event_material != -1) {
         if (event_material >= 0 && event_material < global_game_globals->material_count)
             material_index = event_material;
@@ -2440,12 +2440,12 @@ long c_simulation_unit_entity_definition::create_object(long creation_data_size,
         long player_index = simulation_game_units_player_index_from_absolute_index(state->player_absolute_index);
         real_rgb_color change_colors[4];
         bool use_change_colors;
-        game_engine_get_change_colors(player_index, &creation->appearance, (e_game_team)creation->team_index, change_colors, &use_change_colors);
+        game_engine_get_change_colors(player_index, &creation->player_appearance, (e_game_team)creation->team_index, change_colors, &use_change_colors);
         if (use_change_colors) {
             placement.change_color_override_mask |= 15;
             memcpy(placement.change_color_overrides, change_colors, sizeof(change_colors));
         }
-        model_customization_get_overrides_for_placement(&creation->appearance, &placement);
+        model_customization_get_overrides_for_placement(&creation->player_appearance, &placement);
         placement.variant_name = creation->variant_name;
         object_index = object_create_object(creation, state, update_mask, &placement);
         if (object_index != -1) {
@@ -2885,7 +2885,7 @@ void c_simulation_unit_enter_vehicle_event_definition::event_payload_encode(long
     c_bitstream *packet, bool quantize)
 {
     const s_simulation_unit_enter_vehicle_event_data *event_data = (const s_simulation_unit_enter_vehicle_event_data *)payload;
-    packet->write_integer("seat-index", event_data->seat_index, 6);
+    packet->write_integer("seat-index", event_data->parent_seat_index, 6);
 }
 
 // @address 0x4482c8 ?event_payload_decode@c_simulation_unit_enter_vehicle_event_definition@@UAA_NJPAXPAVc_bitstream@@_N@Z
@@ -2893,7 +2893,7 @@ bool c_simulation_unit_enter_vehicle_event_definition::event_payload_decode(long
     c_bitstream *packet, bool quantize)
 {
     s_simulation_unit_enter_vehicle_event_data *event_data = (s_simulation_unit_enter_vehicle_event_data *)payload;
-    event_data->seat_index = packet->read_integer("seat-index", 6);
+    event_data->parent_seat_index = packet->read_integer("seat-index", 6);
     return true;
 }
 

@@ -282,10 +282,10 @@ bool actor_dialogue_prop_event(long actor_index,short event,long prop_ref_index,
 // the shared clump_actor_iterator_next (zero levels, needed by behavior.cpp) moves its registers.
 static __forceinline actor_datum *prop_dialogue_actor_iterator_next(clump_actor_iterator *iterator) {
  actor_datum *actor=0;
- if(iterator->next_actor_index!=-1) {
-  actor=datum_get<actor_datum>(tls_actor_data(),iterator->next_actor_index);
-  iterator->actor_index=iterator->next_actor_index;
-  iterator->next_actor_index=actor->clump_next_actor_index;
+ if(iterator->next_index!=-1) {
+  actor=datum_get<actor_datum>(tls_actor_data(),iterator->next_index);
+  iterator->index=iterator->next_index;
+  iterator->next_index=actor->clump_next_actor_index;
  }
  return actor;
 }
@@ -304,7 +304,7 @@ void clump_dialogue_update(long clump_index) {
  clump_actor_iterator_new(&actors,datum_get<clump_datum>(tls_clump_data(),clump_index));
  while(actor_datum *actor=prop_dialogue_actor_iterator_next(&actors)) {
   actor_prop_ref_iterator refs;
-  actor_prop_ref_iterator_new(&refs,actors.actor_index);
+  actor_prop_ref_iterator_new(&refs,actors.index);
   while(prop_ref_datum *ref=actor_prop_ref_iterator_next(&refs)) {
    if(ref->dialogue_ticks && --ref->dialogue_ticks==0) {
     ref->flags.set(_prop_ref_process_event_bit,true);
@@ -325,7 +325,7 @@ void clump_dialogue_update(long clump_index) {
   while(actor_datum *actor=prop_dialogue_actor_iterator_next(&actors)) {
    if(actor->unit_index!=-1) {
     actor_prop_ref_iterator refs;
-    actor_prop_ref_iterator_new(&refs,actors.actor_index);
+    actor_prop_ref_iterator_new(&refs,actors.index);
     while(prop_ref_datum *ref=actor_prop_ref_iterator_next(&refs)) {
      if(ref->dialogue_event==event && clump_dialogue_event_allowed(clump_index,ref->prop_index,false,(e_prop_dialogue_event)ref->dialogue_event,0,0)) {
       ai_information_data information={0};
@@ -363,13 +363,13 @@ void clump_dialogue_update(long clump_index) {
   long character_index=actor->character_index;
   while(character_index!=-1) {
    character_definition *character=TAG_GET('char',character_definition,character_index);
-   if(character->vocalization_properties.count>0) { dialogue=(float *)character->vocalization_properties.address; break; }
+   if(character->vocalization.count>0) { dialogue=(float *)character->vocalization.address; break; }
    character_index=character->parent_reference.index;
   }
   float probability=0.1f;
   if(dialogue && !(dialogue[0]<0.1f)) probability=dialogue[0];
   actor_prop_ref_iterator refs;
-  actor_prop_ref_iterator_new(&refs,actors.actor_index);
+  actor_prop_ref_iterator_new(&refs,actors.index);
   while(prop_ref_datum *ref=actor_prop_ref_iterator_next(&refs)) {
    if(ref->flags.test(_prop_ref_process_event_bit)) {
     bool clear=true;

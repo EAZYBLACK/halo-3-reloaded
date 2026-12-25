@@ -34,8 +34,8 @@ struct s_list_widget_definition
 
 struct s_list_widget_block
 {
-    s_gui_tag_reference list_widget_template;
-    s_list_widget_definition definition;
+    s_gui_tag_reference widget_template_reference;
+    s_list_widget_definition override_definition;
 
     s_list_widget_block();
 };
@@ -50,6 +50,6 @@ typedef char list_widget_items_offset[(offsetof(s_list_widget_definition, items)
 typedef char list_widget_previous_offset[(offsetof(s_list_widget_definition, previous) == 0x50) ? 1 : -1];
 typedef char list_widget_next_offset[(offsetof(s_list_widget_definition, next) == 0x60) ? 1 : -1];
 typedef char list_widget_block_size[(sizeof(s_list_widget_block) == 0x80) ? 1 : -1];
-typedef char list_widget_block_definition_offset[(offsetof(s_list_widget_block, definition) == 0x10) ? 1 : -1];
+typedef char list_widget_block_override_definition_offset[(offsetof(s_list_widget_block, override_definition) == 0x10) ? 1 : -1];
 
 #endif // INTERFACE_LIST_WIDGET_DEFINITION_H

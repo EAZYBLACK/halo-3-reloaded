@@ -85,10 +85,10 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *minimum, floa
             if (iterator.next()) {
                 const cache_file_tag_instance *tags = global_tag_instances;
                 do {
-                    object_datum *unit = object_get(iterator.m_passenger_index);
+                    object_datum *unit = object_get(iterator.m_passenger_unit_index);
                     if (unit->identifier_type)
                         continue;
-                    long weapon_index = biped_get_current_weapon(iterator.m_passenger_index);
+                    long weapon_index = biped_get_current_weapon(iterator.m_passenger_unit_index);
                     if (weapon_index == -1)
                         continue;
                     long owner_index = ((unit_datum *)unit)->unit.actor_index;
@@ -102,10 +102,10 @@ bool combat_range_get_actor_weapon_bounds(long actor_index, float *minimum, floa
                     if (!properties)
                         continue;
                     bool gunner = false;
-                    if (iterator.m_seat_index != -1 && iterator.m_parent_index != -1) {
-                        object_datum *vehicle = headers[datum_index_to_absolute_index(iterator.m_parent_index)].datum;
+                    if (iterator.m_passenger_seat_index != -1 && iterator.m_passenger_parent_unit_index != -1) {
+                        object_datum *vehicle = headers[datum_index_to_absolute_index(iterator.m_passenger_parent_unit_index)].datum;
                         unit_definition *definition = (unit_definition *)tags[datum_index_to_absolute_index(vehicle->definition_index)].definition;
-                        gunner = (((unit_seat *)definition->seats.address)[iterator.m_seat_index].flags >> 3) & 1;
+                        gunner = (((unit_seat *)definition->seats.address)[iterator.m_passenger_seat_index].flags >> 3) & 1;
                     }
                     if (!best || (gunner && !found_gunner) || best->maximum_range > properties->maximum_range)
                         best = properties;
@@ -169,7 +169,7 @@ __forceinline void c_combat_range::get_constraints(short standing, float *minimu
 {
     float constraint_maximum = k_real_max;
     float constraint_minimum = 0.0f;
-    if (standing == 3 && m_leader_valid) {
+    if (standing == 3 && m_leader_constraints_valid) {
         constraint_minimum = m_leader_constraints_min;
         constraint_maximum = m_leader_constraints_max;
     } else if (m_constraints_valid) {
@@ -191,7 +191,7 @@ __forceinline void c_combat_range::set_leader_constraints(float minimum, float m
 {
     m_leader_constraints_min = minimum;
     m_leader_constraints_max = maximum;
-    m_leader_valid = true;
+    m_leader_constraints_valid = true;
 }
 
 
@@ -207,8 +207,8 @@ void c_combat_range::add_actor(long actor_index)
     float bounds[2];
     if ((!properties || !(properties->flags & 0x100)) && actor_get_weapon_bounds(actor_index, 0, &bounds[0], &bounds[1], 0)) {
         float maximum = 4.0f;
-        if (properties && properties->leader_distance > 0.0f)
-            maximum = properties->leader_distance;
+        if (properties && properties->combat_max_dist_from_leader > 0.0f)
+            maximum = properties->combat_max_dist_from_leader;
         if (m_max_leader_dist > maximum)
             maximum = m_max_leader_dist;
         m_max_leader_dist = maximum;
@@ -249,8 +249,8 @@ bool c_combat_range::place_actor(long actor_index)
             case 2:
                 if (m_leader_index != -1) {
                     float weapon_range = k_combat_range_leader_distance;
-                    if (properties && properties->leader_distance > 0.0f)
-                        weapon_range = properties->leader_distance;
+                    if (properties && properties->combat_max_dist_from_leader > 0.0f)
+                        weapon_range = properties->combat_max_dist_from_leader;
                     float leader_minimum;
                     float leader_maximum;
                     combat_range_get_actor_weapon_bounds(m_leader_index, &leader_minimum, &leader_maximum, 0);
@@ -344,12 +344,12 @@ bool c_combat_range::set_constraints_from_task(short objective_index, short task
             zone_definition *zone = combat_range_zone_get(area->zone_index);
             area_definition *definition = combat_range_zone_area_get(zone, area->area_index);
             short firing_position = definition->starting_index;
-            long end = firing_position + definition->firing_position_count;
+            long end = firing_position + definition->count;
             for (; firing_position < end; ++firing_position) {
-                if (firing_position >= 0 && firing_position < zone->firing_positions.count) {
+                if (firing_position >= 0 && firing_position < zone->firing_points.count) {
                     real_point3d position;
                     ::ai_point_get_position(
-                        (::c_ai_point3d const *)&((firing_position_definition *)zone->firing_positions.address)[firing_position],
+                        (::c_ai_point3d const *)&((firing_position_definition *)zone->firing_points.address)[firing_position],
                         &position);
                     float dx = m_target_point.x - position.x;
                     dy = m_target_point.y - position.y;

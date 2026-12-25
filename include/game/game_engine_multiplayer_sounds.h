@@ -18,7 +18,7 @@ struct s_queued_multiplayer_sound
 
 struct s_recent_sound_event
 {
-    long event_hash;
+    long hash;
     long sound_indices[4];
     long event_time;
 };

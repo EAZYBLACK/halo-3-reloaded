@@ -148,7 +148,7 @@ enum
 struct s_bink_prediction_message
 {
     c_static_string<256> bink_path;
-    long index;
+    long tag_index;
     long state;
     bool mask_load_times;
     unsigned long flags;

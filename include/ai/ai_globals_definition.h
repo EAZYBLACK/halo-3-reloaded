@@ -7,9 +7,9 @@
 
 struct s_ai_globals_gravemind_definition
 {
-    float minimum_retreat_time;
+    float min_retreat_time;
     float ideal_retreat_time;
-    float maximum_retreat_time;
+    float max_retreat_time;
 };
 
 // AI damage scales, danger weights, movement limits and resurrection settings in the globals tag.

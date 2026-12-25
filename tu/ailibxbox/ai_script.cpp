@@ -149,11 +149,11 @@ static __forceinline void ai_script_squad_group_squad_iterator_new(squad_group_s
     squad_group_datum *group = datum_get<squad_group_datum>(g_ai_squad_group_data, index);
     iterator->last_squad_index = -1;
     iterator->squad_index = -1;
-    iterator->current_group = group;
-    iterator->root_squad_group = group;
-    for (long parent = group->first_group_child_index; parent != -1; parent = iterator->current_group->first_group_child_index)
-        iterator->current_group = datum_get<squad_group_datum>(g_ai_squad_group_data, parent);
-    iterator->next_squad_index = iterator->current_group->first_leaf_child_index;
+    iterator->cur_group = group;
+    iterator->root_group = group;
+    for (long parent = group->first_group_child_index; parent != -1; parent = iterator->cur_group->first_group_child_index)
+        iterator->cur_group = datum_get<squad_group_datum>(g_ai_squad_group_data, parent);
+    iterator->next_squad_index = iterator->cur_group->first_leaf_child_index;
 }
 
 namespace {
@@ -259,9 +259,9 @@ long ai_index_get_actor(long ai_index)
                 squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
                     &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
                 short fire_team_index = (short)((ai_index >> 8) & 0xff);
-                if (fire_team_index >= 0 && fire_team_index < squad->fire_team_block.count) {
+                if (fire_team_index >= 0 && fire_team_index < squad->fire_teams.count) {
                     fire_team_definition *fire_team = (fire_team_definition *)tag_block_get_element_with_size(
-                        &squad->fire_team_block, fire_team_index, sizeof(fire_team_definition));
+                        &squad->fire_teams, fire_team_index, sizeof(fire_team_definition));
                     short starting_location_index = (short)(ai_index & 0xff);
                     if (starting_location_index >= 0 && starting_location_index < fire_team->starting_locations.count) {
                         actor_starting_location_definition *starting_location = (actor_starting_location_definition *)tag_block_get_element_with_size(
@@ -376,7 +376,7 @@ __forceinline short ai_play_line_on_object_for_team(long object, long line, shor
     s_machine_identifier machine;
     user_interface_build_local_machine_and_players(&machine, &count, players);
     for (long i = 0; i < count; i++) {
-        if (players[i].configuration.host.team == team) {
+        if (players[i].configuration_data.host.team == team) {
             found = true;
             break;
         }
@@ -457,9 +457,9 @@ long ai_index_get_vehicle(long ai_index)
             squad_definition *definition = (squad_definition *)tag_block_get_element_with_size(
                 &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
             short team_index=(short)((ai_index>>8)&0xff);
-            if(team_index>=0 && team_index<definition->fire_team_block.count)
+            if(team_index>=0 && team_index<definition->fire_teams.count)
             {
-                fire_team_definition *team=(fire_team_definition*)tag_block_get_element_with_size(&definition->fire_team_block,
+                fire_team_definition *team=(fire_team_definition*)tag_block_get_element_with_size(&definition->fire_teams,
                     team_index, sizeof(fire_team_definition));
                 short location_index=(short)(ai_index&0xff);
                 if(location_index>=0 && location_index<team->starting_locations.count)
@@ -558,7 +558,7 @@ void ai_index_squad_iterator_new(long ai_index, struct ai_index_squad_iterator *
             long squad_group_index = ai_index & 0xffff;
             if (squad_group_index >= 0 && squad_group_index < global_scenario->ai_squad_groups.count) {
                 iterator->squad_group_index = squad_group_index;
-                ai_script_squad_group_squad_iterator_new(&iterator->squad_group_iterator, iterator->squad_group_index);
+                ai_script_squad_group_squad_iterator_new(&iterator->iterator, iterator->squad_group_index);
             }
             break;
         }
@@ -602,8 +602,8 @@ squad_datum *ai_index_squad_iterator_next(ai_index_squad_iterator *iterator)
     iterator->squad_index = NONE;
     if (iterator->squad_group_index != NONE)
     {
-        current_squad = squad_group_squad_iterator_next(&iterator->squad_group_iterator);
-        iterator->squad_index = iterator->squad_group_iterator.squad_index;
+        current_squad = squad_group_squad_iterator_next(&iterator->iterator);
+        iterator->squad_index = iterator->iterator.squad_index;
     }
     else
     {
@@ -694,10 +694,10 @@ void ai_scripting_attach_unit(long unit_index, long ai_index)
         {
             squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
                 &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
-            if (squad->fire_team_block.count > 0)
+            if (squad->fire_teams.count > 0)
             {
                 fire_team_definition *location = (fire_team_definition *)tag_block_get_element_with_size(
-                    &squad->fire_team_block, 0, sizeof(fire_team_definition));
+                    &squad->fire_teams, 0, sizeof(fire_team_definition));
                 if (location->character != -1)
                 {
                     s_tag_reference *character = (s_tag_reference *)tag_block_get_element_with_size(
@@ -1046,7 +1046,7 @@ extern "C" void ai_scripting_flood_disperse(int ai_index, int objective_index)
                 pureform->morph.pending_form_priority = 1;
                 pureform->morph.pending_form_is_default = true;
                 pureform->morph.pending_form_propagate = false;
-                pureform->morph.current_form = 2;
+                pureform->morph.default_form = 2;
             }
             actor_morph_impl(iterator.actor_index, _pureform_stalker, false, true);
         } else if (type == 9) {
@@ -1603,7 +1603,7 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                         for (short actor_index = 0; actor_index < num_actors; actor_index++) {
                             actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_indices[actor_index])];
                             if (!TEST_BIT(assigned_actors[actor_index >> 5], actor_index & 31)) {
-                                float dist_sq = ai_script_points_distance_squared3d(&actor->position.body, &seat_origin);
+                                float dist_sq = ai_script_points_distance_squared3d(&actor->position.body_position, &seat_origin);
                                 min_distance_sq = dist_sq <= min_distance_sq ? dist_sq : min_distance_sq;
                             }
                         }
@@ -1623,8 +1623,8 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                             unit_datum *unit = (unit_datum *)object_get_and_verify_type(actor->unit_index, 0x2003);
                             const c_animation_manager *animation_manager =
                                 (const c_animation_manager *)((const char *)unit + unit->object.animation.offset);
-                            long weapon_class = animation_manager->m_current_goal.weapon_class;
-                            long weapon_type = animation_manager->m_current_goal.weapon_type;
+                            long weapon_class = animation_manager->m_goal_settings.weapon_class;
+                            long weapon_type = animation_manager->m_goal_settings.weapon_type;
                             long graph_index = animation_manager->m_graph_tag_index;
                             if (last_weapon_class != weapon_class || last_weapon_type != weapon_type || last_graph_index != graph_index) {
                                 for (short seat_index = 0; seat_index < num_seats; seat_index++) {
@@ -1691,7 +1691,7 @@ short ai_assign_actors_to_seats(const long *actor_indices, short num_actors, con
                             TEST_BIT(valid_seats[actor_index][best_seat_index >> 5], best_seat_index & 31)) {
                             if (ai_vehicle_desirable(actor_indices[actor_index], best_root_unit_index, false, false)) {
                                 actor_datum *actor = &((actor_datum *)actor_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(actor_indices[actor_index])];
-                                float distance = ai_script_points_distance3d(&actor->position.body, &seat_origin);
+                                float distance = ai_script_points_distance3d(&actor->position.body_position, &seat_origin);
                                 float score = ai_unit_get_seat_score(actor_indices[actor_index],
                                     best_unit_index,
                                         best_unit_seat_index,
@@ -1913,7 +1913,7 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
         actor_datum *actor;
         ai_index_actor_iterator_new(ai_index, &iterator);
         while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
-            teleport_add_vectors3d(&sum, &actor->position.body, &sum);
+            teleport_add_vectors3d(&sum, &actor->position.body_position, &sum);
             count++;
         }
         if (count > 0) {
@@ -1927,9 +1927,9 @@ extern "C" void ai_scripting_teleport(long ai_index, long point_ref)
             while ((actor = ai_index_actor_iterator_next(&iterator)) != 0) {
                 if (actor->unit_index != -1) {
                     real_point3d destination;
-                    destination.x = actor->position.body.x + offset.i;
-                    destination.y = actor->position.body.y + offset.j;
-                    destination.z = actor->position.body.z + offset.k;
+                    destination.x = actor->position.body_position.x + offset.i;
+                    destination.y = actor->position.body_position.y + offset.j;
+                    destination.z = actor->position.body_position.z + offset.k;
                     long object_index = teleport_object_get_ultimate_parent(actor->unit_index);
                     object_set_position_direct(object_index, &destination, 0, 0, 0, false);
                     object_reset(object_index);
@@ -1974,7 +1974,7 @@ void ai_scripting_renew(long ai_index) {
             unit->object.body_vitality = unit->object.maximum_body_vitality > 0.0f ? 1.0f : 0.0f;
             unit->object.shield_vitality = unit->object.maximum_shield_vitality > 0.0f ? 1.0f : 0.0f;
             if (properties) {
-                short desired_count = random_range(TLS_RANDOM_SEED, properties->minimum_count, (short)(properties->grenades_upper_bound + 1));
+                short desired_count = random_range(TLS_RANDOM_SEED, properties->grenades_lower_bound, (short)(properties->grenades_upper_bound + 1));
                 short current_count = script_grenade_count(actor->unit_index, script_grenade_type(actor->unit_index));
                 if (current_count < desired_count) script_add_grenades(actor->unit_index,
                     properties->grenade_type,
@@ -2226,9 +2226,9 @@ void ai_scripting_place_internal(long ai_index, bool force)
                 squad_definition *definition = (squad_definition *)tag_block_get_element_with_size(
                     &global_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squad_definition));
                 short spawn_index = (short)((ai_index >> 8) & 255);
-                if (spawn_index >= 0 && spawn_index < definition->fire_team_block.count) {
+                if (spawn_index >= 0 && spawn_index < definition->fire_teams.count) {
                     fire_team_definition *spawn_definition = (fire_team_definition *)tag_block_get_element_with_size(
-                        &definition->fire_team_block, spawn_index, sizeof(fire_team_definition));
+                        &definition->fire_teams, spawn_index, sizeof(fire_team_definition));
                     short location = (short)(ai_index & 255);
                     if (location >= 0 && location < spawn_definition->starting_locations.count) {
                         ::squad_create(squad_index, spawn_index, location, 1, false, true, force);
@@ -2423,7 +2423,7 @@ extern "C" void squads_test_activation()
                     while (squad_area_iterator_next(&area_iterator) != NONE && !active) {
                         scenario *scenario = (struct scenario *)global_scenario;
                         zone_definition *zone = &((zone_definition *)scenario->ai_zones.address)[(unsigned short)area_iterator.zone_index];
-                        short structure_bsp_index = zone->structure_bsp_index;
+                        short structure_bsp_index = zone->runtime_structure_bsp_reference_index;
                         if (structure_bsp_index != NONE && global_structure_bsp_is_active(structure_bsp_index)) {
                             area_definition *area = &((area_definition *)zone->areas.address)[area_iterator.area_index];
                             const unsigned long *cluster_bits = pvs->bit_vectors[structure_bsp_index].get_bits_direct();

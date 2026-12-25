@@ -76,7 +76,7 @@ c_gui_roster_data::c_gui_roster_data(e_controller_index controller_index) :
     m_matchmaking_last_known_good_extra_slots_searching(0),
     m_matchmaking_last_known_good_extra_slots_found(0),
     m_player_count(0),
-    m_driving_controler(controller_index),
+    m_driving_controller(controller_index),
     m_pause_updating(false)
 {
     memset(m_players, 0, sizeof(m_players));
@@ -846,7 +846,7 @@ void c_gui_squad_roster_data::update()
                 user_interface_session_get_player_identifier(player_index),
                 user_interface_session_get_player_data(player_index),
                 controller_index,
-                c_gui_roster_data::get_voice_for_player(m_driving_controler, player_index),
+                c_gui_roster_data::get_voice_for_player(m_driving_controller, player_index),
                 special_status,
                 user_interface_networking_should_show_skill(),
                 matchmaking);

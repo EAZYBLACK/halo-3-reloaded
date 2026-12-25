@@ -37,7 +37,7 @@ unsigned long sound_pitch_range_get_runtime_permutation_flags(const s_cache_file
     sound_globals_reference *reference = global_game_globals->sound_globals.count()
         ? global_game_globals->sound_globals.begin() : 0;
     const sound_class_definition *sound_class =
-        &TAG_GET('sncl', sound_classes, reference->sound_classes.index)->classes[definition->sound_class];
+        &TAG_GET('sncl', sound_classes, reference->sound_classes.index)->classes[definition->class_index];
     if (!sound_class->is_deterministic() && sound_pitch_range_get_permutation_count(range) > 1) {
         unsigned long byte_count = (sound_pitch_range_get_permutation_count(range) + 7u) / 8;
         const void *flag_data = tag_block_get_range_with_size(
@@ -58,7 +58,7 @@ void sound_pitch_range_set_runtime_permutation_flags(
     sound_globals_reference *reference = global_game_globals->sound_globals.count()
         ? global_game_globals->sound_globals.begin() : 0;
     const sound_class_definition *sound_class =
-        &TAG_GET('sncl', sound_classes, reference->sound_classes.index)->classes[definition->sound_class];
+        &TAG_GET('sncl', sound_classes, reference->sound_classes.index)->classes[definition->class_index];
     if (!sound_class->is_deterministic() && sound_pitch_range_get_permutation_count(range)>1) {
         unsigned long byte_count=(sound_pitch_range_get_permutation_count(range)+7u)/8;
         void *flag_data=tag_block_get_range_with_size(
@@ -94,7 +94,7 @@ void cache_file_sound_definitions_initialize_for_new_map() {
 
 const s_platform_sound_playback_definition *sound_definition_try_and_get_platform_playback(s_cache_file_sound_definition *definition)
 {
-    if (definition->platform_playback_index == -1)
+    if (definition->custom_playback_index == -1)
         return 0;
-    return &g_sound_cache_file_gestalt.data->platform_playbacks[definition->platform_playback_index];
+    return &g_sound_cache_file_gestalt.data->platform_playbacks[definition->custom_playback_index];
 }

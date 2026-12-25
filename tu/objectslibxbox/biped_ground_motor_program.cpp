@@ -193,7 +193,7 @@ static __forceinline long biped_ground_motor_program_get(long index)
 {
     biped_datum *object = biped_ground_unit_get(index);
     biped_ground_program_state *state = (biped_ground_program_state *)biped_ground_block_get(index, &object->unit.motor_offset);
-    return state->motor.program;
+    return state->motor.m_program_type;
 }
 
 // @address 0x3982c0 ?biped_ground_takeoff_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
@@ -545,8 +545,8 @@ long biped_ground_get_desired_mode(long object_index)
     {
         bool done = false;
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-        long weapon_class = animation->m_current_goal.weapon_class;
-        long weapon_type = animation->m_current_goal.weapon_type;
+        long weapon_class = animation->m_goal_settings.weapon_class;
+        long weapon_type = animation->m_goal_settings.weapon_type;
     
         if (crouch)
         {
@@ -705,7 +705,7 @@ bool biped_ground_update_moving(long object_index, s_animation_control_data *ani
                 else
                     state->idle_ticks++;
                 if (game_time_globals->tick_length * (float)state->idle_ticks < 0.1f)
-                    animation_control_data->state_desired = manager->m_current_goal.state;
+                    animation_control_data->state_desired = manager->m_goal_settings.state;
             }
             state->last_desired_biped_state = get_biped_state_index_from_string((c_animation_manager *)manager, animation_state);
         }
@@ -956,9 +956,9 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
         {
             bool climbing = false;
             bool melee = false;
-            if (animation_manager->m_current_goal.mode == _string_id_asleep)
+            if (animation_manager->m_goal_settings.mode == _string_id_asleep)
                 climbing = true;
-            else if (animation_manager->m_current_goal.mode == _string_id_flaming)
+            else if (animation_manager->m_goal_settings.mode == _string_id_flaming)
                 melee = true;
             if (!climbing)
             {
@@ -980,9 +980,9 @@ bool biped_ground_update_turning(long object_index, s_animation_control_data *an
                 bool turning_left = facing_cross > 0.0f;
                 if (facing_dot < -0.9f)
                 {
-                    if (animation_manager->m_current_goal.state == _string_id_turn_right)
+                    if (animation_manager->m_goal_settings.state == _string_id_turn_right)
                         turning_left = true;
-                    else if (animation_manager->m_current_goal.state == _string_id_turn_left)
+                    else if (animation_manager->m_goal_settings.state == _string_id_turn_left)
                         turning_left = false;
                 }
                 if ((signed char)state->state == 1 || biped_ground_test_physics_flag(definition->flags, 0))
@@ -1256,15 +1256,15 @@ void biped_landing_animation(long object_index, s_animation_control_data *animat
 
     bool cinematic_in_progress = false;
     if (cinematic_globals)
-        cinematic_in_progress = cinematic_globals->in_progress;
+        cinematic_in_progress = cinematic_globals->cinematic_in_progress;
 
     if (!cinematic_in_progress && (motor_state->landing_recovery_counter == 1 || first))
         biped_make_footstep(object_index, effect_type, _contact_point_both_feet, k_biped_ground_maximum_throttle);
 
     if ((unsigned short)motor_state->landing != 0xffff)
     {
-        if (((c_animation_manager *)((char *)biped + biped->object.animation.offset))->m_current_goal.state == 77
-            || ((c_animation_manager *)((char *)biped + biped->object.animation.offset))->m_current_goal.state == _string_id_leap_land)
+        if (((c_animation_manager *)((char *)biped + biped->object.animation.offset))->m_goal_settings.state == 77
+            || ((c_animation_manager *)((char *)biped + biped->object.animation.offset))->m_goal_settings.state == _string_id_leap_land)
         {
             biped_datum *unit = biped_ground_unit_get(object_index);
             if (((c_animation_manager *)((char *)unit + unit->object.animation.offset))->find_goal(226, 226, 226, 712, 0))
@@ -1346,7 +1346,7 @@ void biped_try_to_make_footsteps(long biped_index)
     if (!loud)
     {
         c_animation_manager *manager = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-        if (manager->m_current_goal.state == _string_id_turn_left || manager->m_current_goal.state == _string_id_turn_right)
+        if (manager->m_goal_settings.state == _string_id_turn_left || manager->m_goal_settings.state == _string_id_turn_right)
         {
             if (((c_animation_manager *)manager)->get_authored_state_time() == 0.0f)
                 animate = true;
@@ -1606,8 +1606,8 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
         s_state_changes_requested changes;
         if (!current_settings.compare_settings(settings, &changes))
         {
-            if ((changes.goals.test(_new_mode) || changes.goals.test(_new_state))
-                && current_settings.transition.m_animation_id.valid())
+            if ((changes.goal_flags.test(_new_mode) || changes.goal_flags.test(_new_state))
+                && current_settings.transition.m_primary_animation_id.valid())
             {
                 const s_animation_goal_settings *previous_goal = animation_manager->get_previous_goal();
                 if (current_settings.transition.m_playback_ratio < 0.75f)
@@ -1618,9 +1618,9 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
                         && previous_goal->state != NONE)
                     {
                         long frame_delay;
-                        settings.transition.m_animation_id = animation_manager->locate_transition_animation(
+                        settings.transition.m_primary_animation_id = animation_manager->locate_transition_animation(
                             previous_goal->mode, previous_goal->state, settings.goal.mode, settings.goal.state, &frame_delay);
-                        if (settings.transition.m_animation_id.valid())
+                        if (settings.transition.m_primary_animation_id.valid())
                         {
                             settings.transition.m_playback_ratio = current_settings.transition.m_playback_ratio;
                             settings.transition.m_playback_flags.set_unsafe(21);
@@ -1640,12 +1640,12 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
                     && previous_goal->weapon_class == settings.goal.weapon_class
                     && previous_goal->weapon_type == settings.goal.weapon_type
                     && previous_goal->state == settings.goal.state
-                    && settings.transition.m_animation_id.valid())
+                    && settings.transition.m_primary_animation_id.valid())
                 {
                     settings.transition.m_playback_ratio = PIN(1.0f - current_settings.transition.m_playback_ratio, 0.0f, 1.0f);
                 }
             }
-            if (changes.goals.test(_new_state) && (unsigned short)biped_ground_state_get(biped)->landing != 0xffff)
+            if (changes.goal_flags.test(_new_state) && (unsigned short)biped_ground_state_get(biped)->landing != 0xffff)
                 settings.interpolation_time = 0.13333334f;
         }
         else

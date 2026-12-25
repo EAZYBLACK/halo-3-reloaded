@@ -95,7 +95,7 @@ static void bot_profile_fill_statistics(s_player_configuration_from_client *cfg)
     cfg->global_statistics.valid = true;
     cfg->global_statistics.experience_base = bot_profile_pin(s.experience_base, 0, 0x1ffff);
     cfg->global_statistics.experience_penalty = bot_profile_pin(s.experience_penalty, -0x1ffff, 0x1ffff);
-    cfg->global_statistics.highest_skill = bot_profile_pin(s.highest_skill, 1, 50);
+    cfg->global_statistics.highest_skill_attained = bot_profile_pin(s.highest_skill, 1, 50);
 
     s_queried_player_displayed_statistics &d = cfg->displayed_statistics;
     // a bot that has not played: "first played" is when it was first seen here, and stays so
@@ -119,7 +119,7 @@ static void bot_profile_fill_statistics(s_player_configuration_from_client *cfg)
         h.valid = true;
         h.hopper_identifier = playlist;
         bot_profile_rating(cfg->xuid, &h.mu, &h.sigma); // as network_leaderboard_build_user_stats: 3 and 1 if none
-        h.old_skill = bot_profile_pin(s.playlist_skill, 1, 50); // port_bot_profiles_get gave 0s if none in it yet
+        h.old_displayed_skill = bot_profile_pin(s.playlist_skill, 1, 50); // port_bot_profiles_get gave 0s if none in it yet
         h.games_played = bot_profile_pin(s.playlist_played, 0, 0x1ffff);
         h.games_completed = bot_profile_pin(s.playlist_completed, 0, 0x1ffff);
         h.games_won = bot_profile_pin(s.playlist_won, 0, 0x1ffff);
@@ -350,8 +350,8 @@ static void bot_profiles_session_update(c_network_session *session)
             char line[160];
             csnzprintf(line, sizeof(line), "mp-bots: profile %s exp=%ld penalty=%ld highest=%ld view=%u skill=%ld played=%ld\n",
                 k_bot_personas[bot_profile_persona_of(cfg.xuid)].name, cfg.global_statistics.experience_base,
-                cfg.global_statistics.experience_penalty, cfg.global_statistics.highest_skill, view,
-                (long)cfg.hopper_statistics.old_skill,
+                cfg.global_statistics.experience_penalty, cfg.global_statistics.highest_skill_attained, view,
+                (long)cfg.hopper_statistics.old_displayed_skill,
                 cfg.displayed_statistics.matchmade_ranked_games_played + cfg.displayed_statistics.matchmade_unranked_games_played);
             bot_log(line);
             csnzprintf(line, sizeof(line), "mp-bots: profile %s rating mu=%ld/1000 sigma=%ld/1000\n",

@@ -3,9 +3,9 @@
 
 struct s_game_results_team_data
 {
-    bool team_exists;
+    bool exists;
     signed char standing;
-    short final_score;
+    short score;
 };
 
 __declspec(align(8)) struct s_game_results_teams

@@ -384,9 +384,9 @@ e_life_cycle_state_transition_type c_life_cycle_state_handler_matchmaking_start:
             s_find_and_assemble_data request = {};
             if (m_start_mode == 1)
             {
-                request.force_desperation = true;
-                request.initial_sessions_found_count = m_entry_data.initial_desperation_sessions_found_count;
-                request.initial_session_search_count = m_entry_data.initial_session_search_count;
+                request.force_seeker_to_desperation = true;
+                request.initial_desperation_sessions_found_count = m_entry_data.initial_desperation_sessions_found_count;
+                request.initial_desperation_session_search_count = m_entry_data.initial_session_search_count;
             }
             manager->request_state_change(_life_cycle_state_matchmaking_find_and_assemble_match, sizeof(request), &request);
             result = _life_cycle_state_transition_change;

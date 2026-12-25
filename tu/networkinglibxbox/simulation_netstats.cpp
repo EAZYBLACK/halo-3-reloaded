@@ -269,7 +269,7 @@ void peer_name(long observer_index, char *name, long size)
         const c_network_session_membership *membership = session->get_session_membership();
         long peer_index = membership->get_peer_from_observer_channel(observer_index);
         if (peer_index != -1) {
-            const wchar_t *wide = membership->get_peer(peer_index)->properties.name;
+            const wchar_t *wide = membership->get_peer(peer_index)->properties.peer_name;
             long n = 0;
             for (; n < size - 1 && n < 16 && wide[n]; ++n)
                 name[n] = wide[n] >= 0x20 && wide[n] < 0x7f && wide[n] != ' ' ? (char)wide[n] : '_';

@@ -9,14 +9,14 @@
 // Elements of s_game_results_incremental_update (game/game_results_incremental_update.h).
 struct s_game_results_player_data_update
 {
-    bool exists;
-    bool has_definition;
-    s_game_results_player_data definition;
+    bool valid;
+    bool data_valid;
+    s_game_results_player_data data;
 };
 struct s_game_results_team_data_update
 {
-    bool exists;
-    bool has_identifier;
+    bool valid;
+    bool data_valid;
     union
     {
         unsigned char identifier[4];
@@ -64,7 +64,7 @@ struct s_game_results_machine_data_update
 };
 
 typedef char game_results_packet_player_size[(sizeof(s_game_results_player_data_update) == 0x138) ? 1 : -1];
-typedef char game_results_packet_player_definition_offset[(offsetof(s_game_results_player_data_update, definition) == 8) ? 1 : -1];
+typedef char game_results_packet_player_data_offset[(offsetof(s_game_results_player_data_update, data) == 8) ? 1 : -1];
 typedef char game_results_packet_team_size[(sizeof(s_game_results_team_data_update) == 6) ? 1 : -1];
 typedef char game_results_packet_player_statistics_58_offset[
     (offsetof(s_game_results_statistics_update, statistics_58) == 0x6a) ? 1 : -1];

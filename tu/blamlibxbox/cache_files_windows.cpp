@@ -506,7 +506,7 @@ c_static_string<256> canonical_path;
 canonicalize_map_path(path,&canonical_path);
 for(unsigned long i=0;i<8;i++) {
 s_failed_map *failed_map=&xenon_game_state_globals.failed_maps[i];
-if(strcmp(canonical_path.m_string,failed_map->name.m_string)==0) { result=failed_map; break; }
+if(strcmp(canonical_path.m_string,failed_map->map_name.m_string)==0) { result=failed_map; break; }
 }
 return result;
 }
@@ -526,7 +526,7 @@ void cache_file_map_has_failed(const char *path, long load_action)
         s_failed_map *candidate = xenon_game_state_globals.failed_maps;
         do
         {
-            if (candidate->name.m_string[0] == 0)
+            if (candidate->map_name.m_string[0] == 0)
             {
                 failed_map = candidate;
                 break;
@@ -542,12 +542,12 @@ void cache_file_map_has_failed(const char *path, long load_action)
         if (!failed_map)
             return;
 
-        failed_map->name = canonical_path;
-        failed_map->failure_count = 0;
+        failed_map->map_name = canonical_path;
+        failed_map->count = 0;
     }
 
     failed_map->time_in_milliseconds = GetTickCount();
-    failed_map->failure_count++;
+    failed_map->count++;
     find_failed_map(path);
 }
 
@@ -1390,7 +1390,7 @@ static __forceinline long cache_files_windows_failure_count(const char *path)
     s_failed_map *failed_map = find_failed_map(path);
     long failure_count = 0;
     if (failed_map != 0)
-        failure_count = failed_map->failure_count;
+        failure_count = failed_map->count;
     return failure_count;
 }
 
@@ -1941,7 +1941,7 @@ extern "C" void cache_files_copy_do_work(void)
         return;
 
     s_failed_map *failed_map = find_failed_map(request->name.m_string);
-    bool failed_too_often = failed_map && failed_map->failure_count >= 3;
+    bool failed_too_often = failed_map && failed_map->count >= 3;
     if (!failed_too_often && cache_files_get_file_status(request->name.m_string) != 3)
     {
         long level = request->level;

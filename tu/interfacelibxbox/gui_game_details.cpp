@@ -564,7 +564,7 @@ void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
     if (view->session_class == 2) {
       short frame_count = 0;
       c_gui_bitmap_widget *frame = static_cast<c_gui_bitmap_widget *>(widget);
-      bitmap_group *definition = (bitmap_group *)tag_get('bitm', frame->m_definition.bitmap_definition_index);
+      bitmap_group *definition = (bitmap_group *)tag_get('bitm', frame->m_definition.bitmap_reference_index);
       if (definition) {
         long count = definition->sequences.count ? ((bitmap_group_sequence *)definition->sequences.address)->sprites.count : definition->bitmaps.count;
         frame_count = (short)count;
@@ -945,7 +945,7 @@ extern "C" bool parse_xml_lobby_delaying_player(void *, wchar_t *buffer, long si
 // 0x49a680 c_gui_game_details::create_list_widget
 c_gui_list_widget *c_gui_game_details::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.widget_identifier == _game_details_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _game_details_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(false, false);
@@ -1084,7 +1084,7 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
                         &details->session_key);
                     transition_out_with_transition_type(0, _screen_transition_normal);
                 } else {
-                    ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                    ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
                 }
                 handled = 1;
                 break;

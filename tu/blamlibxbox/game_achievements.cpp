@@ -81,7 +81,7 @@ bool game_conditions_allow_achievement(long player_index, e_achievement achievem
             do {
                 if (matchmaking) {
                     bool hopper_valid = user_interface_matchmaking_get_hopper_information(hopper_identifier, &hopper);
-                    ranked = hopper.ranked;
+                    ranked = hopper.is_ranked;
                     if (hopper_valid)
                         break;
                 }

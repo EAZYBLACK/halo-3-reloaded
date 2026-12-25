@@ -239,7 +239,7 @@ void c_juggernaut_engine::emit_game_start_event(long player_index) const
     if (!game_simulation::game_is_predicted()) {
         event.event_type = 8;
         event.event = 0;
-        event.identifier = -1;
+        event.event_identifier = -1;
         event.event_quantity = 0;
         event.audience_player_index = player_index;
         event.cause_player_index = -1;
@@ -316,7 +316,7 @@ static __forceinline void juggernaut_initialize_event(s_game_engine_event_data *
 {
     event->event_type = type;
     event->event = event_type;
-    event->identifier = -1;
+    event->event_identifier = -1;
     event->audience_player_index = -1;
     event->cause_player_index = -1;
     event->cause_team_index = -1;
@@ -348,12 +348,12 @@ void c_juggernaut_engine::submit_nav_points(long user_index, long target_player_
         s_chud_navpoint navpoint;
         navpoint.flags = 1;
         navpoint.navpoint_text[0] = 0;
-        navpoint.type = 2;
-        navpoint.icon = 4;
+        navpoint.arrow_type = 2;
+        navpoint.icon_type = 4;
         navpoint.color_type = !player_is_juggernaut(player_index);
         navpoint.navpoint_identifier = 0;
         navpoint.alpha = 1.0f;
-        area->get_center(&navpoint.position);
+        area->get_center(&navpoint.position_worldspace);
         juggernaut_chud_submit_navpoint(user_index, &navpoint);
     }
 }
@@ -364,10 +364,10 @@ bool c_juggernaut_engine::build_player_nav_point(long user_index, long player_in
     bool result = c_game_engine::build_player_nav_point(user_index, player_index, target_player_index, target, navpoint);
     if (result && player_is_juggernaut(player_index) && juggernaut_player_get(player_index)->unit_index != -1)
     {
-        navpoint->icon = 3;
-        if (navpoint->type == -1)
+        navpoint->icon_type = 3;
+        if (navpoint->arrow_type == -1)
         {
-            navpoint->type = 1;
+            navpoint->arrow_type = 1;
         }
         navpoint->flags |= 1;
     }

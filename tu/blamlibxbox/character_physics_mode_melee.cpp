@@ -364,7 +364,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
         {
             m_flags.set(_limited_travel_bit, limited_travel);
             m_initial_target_velocity_dot_vector = melee_update_dot(velocity, &new_direction);
-            m_target = new_target;
+            m_target_position = new_target;
             m_target_vector = new_direction;
             m_target_velocity = *velocity;
             m_target_distance = distance;
@@ -393,7 +393,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                     &physics_output->new_velocity);
                 point_from_line3d(
                     &physics_output->new_velocity, &new_direction, speed, &physics_output->new_velocity);
-                m_target = new_target;
+                m_target_position = new_target;
                 m_target_vector = new_direction;
                 m_target_velocity = *velocity;
                 m_target_distance = distance;
@@ -472,8 +472,8 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                         relative_minimum = zero;
                     m_flags.set_unsafe(phase_flags.get_unsafe() | 64);
                     m_deceleration_end_speed_per_tick = minimum_speed <= relative_minimum ? minimum_speed : relative_minimum;
-                    m_deceleration = (length - m_deceleration_end_speed_per_tick) * (1.0f / 3.0f);
-                    if (m_deceleration <= 0.0001f)
+                    m_deceleration_per_tick = (length - m_deceleration_end_speed_per_tick) * (1.0f / 3.0f);
+                    if (m_deceleration_per_tick <= 0.0001f)
                         m_flags.set(_finished_decelerating_bit, true);
                 }
                 if (m_flags.test(_finished_decelerating_bit))
@@ -483,7 +483,7 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                     m_time_to_target = 0;
                     m_flags.set(_finished_decelerating_bit, true);
                 }
-                else if (length - m_deceleration < m_deceleration_end_speed_per_tick)
+                else if (length - m_deceleration_per_tick < m_deceleration_end_speed_per_tick)
                 {
                     m_time_to_target = 0;
                     m_flags.set(_finished_decelerating_bit, true);
@@ -492,8 +492,8 @@ void c_character_physics_mode_melee_datum::update_internal(s_character_physics_u
                 }
                 else
                 {
-                    point_from_line3d(&displacement, &unit_displacement, -m_deceleration, &displacement);
-                    m_time_to_target = melee_update_round((float)floor(length / m_deceleration - 0.5f));
+                    point_from_line3d(&displacement, &unit_displacement, -m_deceleration_per_tick, &displacement);
+                    m_time_to_target = melee_update_round((float)floor(length / m_deceleration_per_tick - 0.5f));
                 }
             }
         }

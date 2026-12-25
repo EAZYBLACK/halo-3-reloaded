@@ -11,12 +11,12 @@ struct s_indirect_cache_file_location
 {
  long file_index;
  unsigned long offset;
- unsigned long size;
+ unsigned long valid_size;
 };
 
 STATIC_ASSERT(sizeof(s_indirect_cache_file_location) == 0xc, indirect_cache_file_location_size);
 STATIC_ASSERT(offsetof(s_indirect_cache_file_location, offset) == 4, indirect_cache_file_location_offset);
-STATIC_ASSERT(offsetof(s_indirect_cache_file_location, size) == 8, indirect_cache_file_location_size_offset);
+STATIC_ASSERT(offsetof(s_indirect_cache_file_location, valid_size) == 8, indirect_cache_file_location_size_offset);
 
 // March runtime manager implements this location-atlas interface.
 class c_indirect_cache_file_location_atlas

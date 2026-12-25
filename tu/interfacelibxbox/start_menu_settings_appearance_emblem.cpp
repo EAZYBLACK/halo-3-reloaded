@@ -50,12 +50,12 @@ static __forceinline s_emblem_info get_emblem_info(const c_player_profile_interf
     return profile->m_appearance.emblem_info;
 }
 static __forceinline bool emblem_foreground_is_alternate(const s_emblem_info *info) {
-    bool result = (info->flags & 1) != 0;
+    bool result = (info->emblem_info_flags & 1) != 0;
     return result;
 }
 static __forceinline void emblem_foreground_set_alternate(s_emblem_info *info, bool alternate) {
-    if (alternate) info->flags |= 1;
-    else info->flags &= ~1;
+    if (alternate) info->emblem_info_flags |= 1;
+    else info->emblem_info_flags &= ~1;
 }
 }
 // @address 0x4d3ec0 ?post_initialize@c_start_menu_settings_appearance_emblem@@UAAXXZ
@@ -68,8 +68,8 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
     c_gui_widget *foreground_list = get_child_widget(_gui_list_widget, _emblem_foreground_list);
     c_gui_widget *background_list = get_child_widget(_gui_list_widget, _emblem_background_list);
     if (foreground_list != 0 && background_list != 0) {
-        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(0x10327, emblem.foreground, true);
-        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(0x10327, emblem.background, true);
+        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(0x10327, emblem.foreground_emblem_index, true);
+        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(0x10327, emblem.background_emblem_index, true);
     }
 }
 // @address 0x4d3f88 ?update@c_start_menu_settings_appearance_emblem@@UAAXK@Z
@@ -118,8 +118,8 @@ bool c_start_menu_settings_appearance_emblem::handle_list_item_chosen(
         if (data->get_integer_value(element, 0x10327, &image)) {
             bool valid = image >= 0;
             if (valid) {
-                if (foreground) info.foreground = (unsigned char)image;
-                else info.background = (unsigned char)image;
+                if (foreground) info.foreground_emblem_index = (unsigned char)image;
+                else info.background_emblem_index = (unsigned char)image;
                 profile->set_emblem_info(&info, true);
             }
         }

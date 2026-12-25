@@ -54,7 +54,7 @@ c_editor_director::c_editor_director(long user_index) : c_director(user_index)
     camera->set_lock_in_xy_plane(true);
     camera->set_collision(false);
     m_unit_focus = -1;
-    m_scripted = false;
+    m_is_scripted = false;
     m_use_roll = false;
 }
 

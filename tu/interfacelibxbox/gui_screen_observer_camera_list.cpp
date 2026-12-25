@@ -81,15 +81,15 @@ bool c_camera_list_datasource::initialize(long name, long player_index)
 void c_camera_list_datasource::populate(long player_index)
 {
     long team_index = player_get_team_index(player_index);
-    m_cameras.clear();
+    m_camera_entries.clear();
     s_camera_entry entry;
     c_player_in_game_iterator iterator;
     iterator.begin();
     while (iterator.next()) {
         long player_team_index = player_get_team_index(iterator.get_index());
         if (player_team_index == team_index) {
-            entry.datum_index = iterator.get_index();
-            m_cameras.push_back(entry);
+            entry.index = iterator.get_index();
+            m_camera_entries.push_back(entry);
         }
     }
 }
@@ -104,8 +104,8 @@ void c_camera_list_datasource::get_column_names(long *const column_names, long *
 bool c_camera_list_datasource::get_element(long element_handle, void *element, long element_size)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_cameras.count()) {
-        memcpy(element, &m_cameras[element_handle], sizeof(s_camera_entry));
+    if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
+        memcpy(element, &m_camera_entries[element_handle], sizeof(s_camera_entry));
         result = true;
     }
     return result;
@@ -114,11 +114,11 @@ bool c_camera_list_datasource::get_element(long element_handle, void *element, l
 bool c_camera_list_datasource::get_integer_value(long element_handle, long column_name, long *value)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_cameras.count()) {
+    if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
         switch (column_name) {
         case _camera_column_player_color:
-            if (m_cameras[element_handle].type == _camera_type_player && m_cameras[element_handle].datum_index != NONE) {
-                player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_cameras[element_handle].datum_index);
+            if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
+                player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
                     *value = player->configuration.client.appearance.primary_color;
                     result = true;
@@ -126,8 +126,8 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long colum
             }
             break;
         case _camera_column_team:
-            if (m_cameras[element_handle].type == _camera_type_player && m_cameras[element_handle].datum_index != NONE) {
-                player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_cameras[element_handle].datum_index);
+            if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
+                player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
                     *value = player->configuration.host.team_index;
                     result = true;
@@ -142,9 +142,9 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long colum
 bool c_camera_list_datasource::get_text_value(long element_handle, long column_name, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_cameras.count()) {
-        if (m_cameras[element_handle].type == _camera_type_player) {
-            long player_index = m_cameras[element_handle].datum_index;
+    if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
+        if (m_camera_entries[element_handle].type == _camera_type_player) {
+            long player_index = m_camera_entries[element_handle].index;
             if (datum_try_and_get(tls_player_data(), player_index)) {
                 buffer->set(observer_camera_list_player_get(player_index)->configuration.host.name);
                 result = true;
@@ -157,9 +157,9 @@ bool c_camera_list_datasource::get_text_value(long element_handle, long column_n
 bool c_camera_list_datasource::get_player_appearance(long element_handle, s_player_appearance *appearance)
 {
     bool result = false;
-    if (element_handle >= 0 && element_handle < m_cameras.count()) {
-        if (m_cameras[element_handle].type == _camera_type_player) {
-            player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_cameras[element_handle].datum_index);
+    if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
+        if (m_camera_entries[element_handle].type == _camera_type_player) {
+            player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
             if (player) {
                 *appearance = player->configuration.client.appearance;
                 result = true;
@@ -171,7 +171,7 @@ bool c_camera_list_datasource::get_player_appearance(long element_handle, s_play
 
 long c_camera_list_datasource::get_current_item_count_internal()
 {
-    return m_cameras.count();
+    return m_camera_entries.count();
 }
 
 bool c_gui_property_value_datasource::get_integer_value(long element_handle, long column_name, long *value)
@@ -207,8 +207,8 @@ void c_observer_camera_list_screen::initialize_datasource()
             if (player_index != -1) {
                 long camera_index = -1;
                 c_camera_list_datasource *list = m_camera_list_datasource;
-                for (long index = 0; index < list->m_cameras.count(); index++) {
-                    if (list->m_cameras[index].datum_index == player_index && list->m_cameras[index].type == _camera_type_player) {
+                for (long index = 0; index < list->m_camera_entries.count(); index++) {
+                    if (list->m_camera_entries[index].index == player_index && list->m_camera_entries[index].type == _camera_type_player) {
                         camera_index = index;
                         break;
                     }

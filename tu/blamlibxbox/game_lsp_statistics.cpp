@@ -146,8 +146,8 @@ struct s_lsp_campaign_chunk
 
     __forceinline s_lsp_campaign_chunk()
     {
-        header.major_version = 1;
-        header.minor_version = 1;
+        header.version_major = 1;
+        header.version_minor = 1;
         header.chunk_type = 'gmop';
         header.chunk_size = sizeof(*this);
     }
@@ -167,14 +167,14 @@ struct s_blf_chunk_campaign_metagame_globals
 
     __forceinline s_blf_chunk_campaign_metagame_globals()
     {
-        s_campaign_metagame_damage_event *event = &globals.events[0];
+        s_campaign_metagame_damage_event *event = &globals.damage_stack[0];
         long events_remaining = 255;
         do {
             event->flags = 0;
             event++;
         } while (--events_remaining >= 0);
-        header.major_version = 1;
-        header.minor_version = 1;
+        header.version_major = 1;
+        header.version_minor = 1;
         header.chunk_type = 'cmrp';
         header.chunk_size = sizeof(*this);
     }
@@ -671,8 +671,8 @@ static __forceinline void game_lsp_statistics_fill_teams(s_blffile_webstats_mult
 {
     for (long i = 0; i < 16; i++)
     {
-        out->teams.data.elements[i].team_exists = in->teams.team[i].team_exists;
-        out->teams.data.elements[i].final_score = in->teams.team[i].final_score;
+        out->teams.data.elements[i].exists = in->teams.team[i].exists;
+        out->teams.data.elements[i].score = in->teams.team[i].score;
         out->teams.data.elements[i].standing = in->teams.team[i].standing;
     }
 }

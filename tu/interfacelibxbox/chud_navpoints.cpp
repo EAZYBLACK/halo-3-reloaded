@@ -62,7 +62,7 @@ void c_chud_navpoint_manager::submit_scripted_navpoints(long user_index)
     long player_index = player_index_from_user_index_render(user_index);
     if (player_index != -1) {
         for (long scripted_navpoint_index = 0; scripted_navpoint_index < scripted_navpoint_count; scripted_navpoint_index++) {
-            long cutscene_flag_index = scripted_navpoint_cutscene_flag_indices[scripted_navpoint_index];
+            long cutscene_flag_index = m_scripted_navpoints[scripted_navpoint_index];
             if (cutscene_flag_index != -1) {
                 const scenario_cutscene_flag *cutscene_flag =
                     &global_scenario->cutscene_flags[cutscene_flag_index];
@@ -70,10 +70,10 @@ void c_chud_navpoint_manager::submit_scripted_navpoints(long user_index)
 
                 s_chud_navpoint navpoint;
                 const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-                point_from_line3d(position, &up, scripted_navpoint_offsets[scripted_navpoint_index], &navpoint.position);
+                point_from_line3d(position, &up, m_scripted_navpoint_vertical_offsets[scripted_navpoint_index], &navpoint.position_worldspace);
                 navpoint.navpoint_identifier = scripted_navpoint_index;
-                navpoint.type = 2;
-                navpoint.icon = -1;
+                navpoint.arrow_type = 2;
+                navpoint.icon_type = -1;
                 navpoint.color_type = 0;
                 navpoint.flags = 193;
                 navpoint.alpha = 1.0f;
@@ -97,10 +97,10 @@ void c_chud_navpoint_manager::submit_navpoint(s_chud_navpoint *navpoint)
   c_chud_navpoint_manager::s_managed_navpoint *entry;
 
   for (entryIndex = 0; entryIndex < 20; entryIndex++) {
-    if (manager->navpoints[entryIndex].valid && manager->navpoints[entryIndex].navpoint_identifier == navpoint->navpoint_identifier) {
+    if (manager->m_managed_navpoints[entryIndex].valid && manager->m_managed_navpoints[entryIndex].navpoint_identifier == navpoint->navpoint_identifier) {
       if (entryIndex != -1) {
-        memcpy(&manager->navpoints[entryIndex], navpoint, sizeof(*navpoint));
-        manager->navpoints[entryIndex].last_valid_tick = tls_game_time_globals()->time;
+        memcpy(&manager->m_managed_navpoints[entryIndex], navpoint, sizeof(*navpoint));
+        manager->m_managed_navpoints[entryIndex].last_valid_tick = tls_game_time_globals()->time;
         return;
       }
       break;
@@ -111,12 +111,12 @@ void c_chud_navpoint_manager::submit_navpoint(s_chud_navpoint *navpoint)
   oldestTime = timeGlobals->time;
   int newIndex = -1;
   for (entryIndex = 0; entryIndex < 20; entryIndex++) {
-    if (!manager->navpoints[entryIndex].valid) {
+    if (!manager->m_managed_navpoints[entryIndex].valid) {
       newIndex = entryIndex;
       break;
     }
-    if (manager->navpoints[entryIndex].last_valid_tick < oldestTime) {
-      oldestTime = manager->navpoints[entryIndex].last_valid_tick;
+    if (manager->m_managed_navpoints[entryIndex].last_valid_tick < oldestTime) {
+      oldestTime = manager->m_managed_navpoints[entryIndex].last_valid_tick;
       oldestIndex = entryIndex;
     }
   }
@@ -127,7 +127,7 @@ void c_chud_navpoint_manager::submit_navpoint(s_chud_navpoint *navpoint)
       manager->named_player_managed_navpoint_index = -1;
     }
   }
-  entry = &manager->navpoints[newIndex];
+  entry = &manager->m_managed_navpoints[newIndex];
   memcpy(entry, navpoint, sizeof(*navpoint));
   entry->flash_type = -1;
   entry->valid = true;
@@ -144,7 +144,7 @@ long c_chud_navpoint_manager::determine_distanced_navpoint(long user_index)
     long closestIndex = -1;
     float closestAngle = maximumAngle;
     for (long index = 0; index < 20; index++) {
-        c_chud_navpoint_manager::s_managed_navpoint *entry = &navpoints[index];
+        c_chud_navpoint_manager::s_managed_navpoint *entry = &m_managed_navpoints[index];
         if (entry->valid && ((long)entry->flags & 128) != 0) {
             real_vector3d direction;
             vector_from_points3d(&cameraPosition, &entry->position_worldspace, &direction);
@@ -179,12 +179,12 @@ void c_infection_engine::submit_nav_points(long user_index, long target_player_i
             s_chud_navpoint navpoint;
             navpoint.flags = 1;
             navpoint.navpoint_identifier = 0;
-            navpoint.type = 2;
-            navpoint.icon = 4;
+            navpoint.arrow_type = 2;
+            navpoint.icon_type = 4;
             navpoint.color_type = 0;
             navpoint.alpha = 1.0f;
             navpoint.navpoint_text[0] = 0;
-            selected_area->get_center(&navpoint.position);
+            selected_area->get_center(&navpoint.position_worldspace);
             if (user_index >= 0 && user_index < 4)
                 chud_persistent_user_data()[user_index].m_navpoint_manager.submit_navpoint(&navpoint);
         }
@@ -202,10 +202,10 @@ extern "C" void chud_deactivate_team_nav_point_with_flag(short user_index, short
     if (user_index != -1) {
       if (navpoint_id != -1) {
         for (long index = 0; index < list->scripted_navpoint_count; index++) {
-          if ((short)list->scripted_navpoint_cutscene_flag_indices[index] == navpoint_id) {
+          if ((short)list->m_scripted_navpoints[index] == navpoint_id) {
             if (index + 1 < list->scripted_navpoint_count) {
-              list->scripted_navpoint_cutscene_flag_indices[index] = list->scripted_navpoint_cutscene_flag_indices[list->scripted_navpoint_count - 1];
-              list->scripted_navpoint_offsets[index] = list->scripted_navpoint_offsets[list->scripted_navpoint_count - 1];
+              list->m_scripted_navpoints[index] = list->m_scripted_navpoints[list->scripted_navpoint_count - 1];
+              list->m_scripted_navpoint_vertical_offsets[index] = list->m_scripted_navpoint_vertical_offsets[list->scripted_navpoint_count - 1];
             }
             list->scripted_navpoint_count = list->scripted_navpoint_count - 1;
           }
@@ -311,16 +311,16 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
         long team = (*datum_get<player_datum>(tls_player_data(), player_index)).configuration.host.team_index;
         long waypoint_index = 0;
         while (players.next()) {
-            long other_player_index = players.m_iterator.m_iterator.index;
+            long other_player_index = players.m_player_iterator.m_iterator.index;
             if (other_player_index != player_index) {
-                player_datum *player = players.m_iterator.m_datum;
+                player_datum *player = players.m_player_iterator.m_datum;
                 if (team == player->configuration.host.team_index) {
                     bool valid = false;
                     s_chud_navpoint navpoint;
                     navpoint.alpha = 1.0f;
                     navpoint.navpoint_identifier = other_player_index;
-                    navpoint.type = 0;
-                    navpoint.icon = -1;
+                    navpoint.arrow_type = 0;
+                    navpoint.icon_type = -1;
                     navpoint.color_type = 0;
                     navpoint.navpoint_text[0] = 0;
                     s_player_navpoint_data *waypoint = &c_chud_manager::x_persistent_global_data->m_campaign_player_navpoint_data[waypoint_index];
@@ -329,9 +329,9 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                     ustrnzcpy_inline(name.get_buffer(), player->configuration.client.appearance.service_tag, 4);
                     ustrnzcpy(navpoint.navpoint_text, name.get_string(), 4);
                     if (player->unit_index != -1) {
-                        unit_get_head_position(player->unit_index, &navpoint.position);
+                        unit_get_head_position(player->unit_index, &navpoint.position_worldspace);
                         const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-            point_from_line3d(&navpoint.position, &up, 0.075f, &navpoint.position);
+            point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
                         valid = true;
                         if (voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)other_player_index)) {
                             navpoint.flags |= 16;
@@ -344,17 +344,17 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
                         }
                     } else {
                         if (waypoint->last_living_location_valid && waypoint->total_time_to_respawn_in_ticks) {
-                            navpoint.position = waypoint->last_living_location;
+                            navpoint.position_worldspace = waypoint->last_living_location;
                             valid = true;
                         } else if (player->dead_unit_index != -1 &&
                             game_time_get() - ((unit_datum *)object_get(player->dead_unit_index))->unit.time_of_death < game_seconds_to_ticks_integer(3))
                             {
-                            unit_get_head_position(player->dead_unit_index, &navpoint.position);
+                            unit_get_head_position(player->dead_unit_index, &navpoint.position_worldspace);
                             const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-                            point_from_line3d(&navpoint.position, &up, 0.075f, &navpoint.position);
+                            point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
                             valid = true;
                         }
-                        navpoint.icon = 1;
+                        navpoint.icon_type = 1;
                         navpoint.color_type = 3;
                     }
                     if (valid) manager->submit_navpoint(&navpoint);
@@ -366,14 +366,14 @@ extern "C" void chud_navpoint_manager_submit_campaign_navpoints(c_chud_navpoint_
             s_chud_navpoint navpoint;
             navpoint.alpha = 1.0f;
             navpoint.navpoint_identifier = manager->cached_arbiter_unit_index;
-            navpoint.type = 0;
-            navpoint.icon = -1;
+            navpoint.arrow_type = 0;
+            navpoint.icon_type = -1;
             navpoint.color_type = 0;
             navpoint.flags = 0;
             navpoint.navpoint_text[0] = 0;
-            unit_get_head_position(manager->cached_arbiter_unit_index, &navpoint.position);
+            unit_get_head_position(manager->cached_arbiter_unit_index, &navpoint.position_worldspace);
             const real_vector3d up = { 0.0f, 0.0f, 1.0f };
-                        point_from_line3d(&navpoint.position, &up, 0.075f, &navpoint.position);
+                        point_from_line3d(&navpoint.position_worldspace, &up, 0.075f, &navpoint.position_worldspace);
             manager->submit_navpoint(&navpoint);
         }
     }
@@ -426,7 +426,7 @@ void c_chud_navpoint_manager::update(long user_index)
     long first = -1;
     if (target != -1) {
         long scan_index = 0;
-        c_chud_navpoint_manager::s_managed_navpoint *scan = navpoints;
+        c_chud_navpoint_manager::s_managed_navpoint *scan = m_managed_navpoints;
         do {
             if (scan->valid && ((long)scan->flags & 0x20) != 0) {
                 first = scan_index;
@@ -442,7 +442,7 @@ void c_chud_navpoint_manager::update(long user_index)
     float label_fade_out_fast_time = 0.5f;
     float label_fade_out_slow_time = 0.25f;
     for (long i = 0; i < 20; i++) {
-        c_chud_navpoint_manager::s_managed_navpoint *entry = &navpoints[i];
+        c_chud_navpoint_manager::s_managed_navpoint *entry = &m_managed_navpoints[i];
         const float &entry_z = entry->position_worldspace.z;
         if (entry->valid) {
             bool fresh = game_time - entry->last_valid_tick <= 0;
@@ -515,9 +515,9 @@ void c_chud_navpoint_manager::update(long user_index)
                     float dx = camera->x - entry->position_worldspace.x;
                     float dz = camera->z - entry_z;
                     double dist_feet = (double)(__fsqrts(dx * dx + dz * dz + dy * dy) * 3.048f);
-                    usnzprintf(distance_text, 10, L"%.1fm", dist_feet);
-                    float width = chud_get_string_width(6, distance_text);
-                    distance_width = width;
+                    usnzprintf(m_distanced_text, 10, L"%.1fm", dist_feet);
+                    float width = chud_get_string_width(6, m_distanced_text);
+                    m_distanced_text_width = width;
                     if (distanced_theta == 0.0f)
                         distanced_managed_navpoint_index = -1.0f;
                 }

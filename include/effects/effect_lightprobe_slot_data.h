@@ -11,7 +11,7 @@ extern __declspec(thread) s_data_array *g_effect_lightprobe_slot_data;
 
 struct s_effect_lightprobe {
     c_flags_no_init<long, unsigned char, 2> flags;
-    s_geometry_sample sample;
+    s_geometry_sample m_geometry_sample;
 };
 
 #endif // EFFECTS_EFFECT_LIGHTPROBE_SLOT_DATA_H

@@ -26,7 +26,7 @@ typedef char pursuit_position_size[(sizeof(s_pursuit_position) == 0x18) ? 1 : -1
 typedef char pursuit_position_sector_ref_offset[(offsetof(s_pursuit_position, sector_ref) == 4) ? 1 : -1];
 typedef char pursuit_position_point_offset[(offsetof(s_pursuit_position, position) == 8) ? 1 : -1];
 
-struct joint_invitation_iterator { long actor_index; short index; short behavior_index; bool checking_clump; };
+struct joint_invitation_iterator { long actor_index; short invitation_index; short behavior_index; bool checking_clump; };
 
 struct participant_entry { long actor_index; unsigned short status; short joint_priority; float grade; };
 
@@ -97,7 +97,7 @@ typedef char joint_state_second_point_offset[(offsetof(joint_state_datum, format
 class c_flee_state_data : public c_behavior_state
 {
 public:
-    firing_position_ref firing_position;
+    firing_position_ref flee_firing_position_index;
     long flee_actor_index;
     short flee_ticks;
     short vocalization_ticks;
@@ -111,7 +111,7 @@ public:
 };
 
 typedef char flee_state_size[(sizeof(c_flee_state_data) == 0x38) ? 1 : -1];
-typedef char flee_state_position_offset[(offsetof(c_flee_state_data, firing_position) == 0x24) ? 1 : -1];
+typedef char flee_state_position_offset[(offsetof(c_flee_state_data, flee_firing_position_index) == 0x24) ? 1 : -1];
 typedef char flee_state_flee_actor_index_offset[(offsetof(c_flee_state_data, flee_actor_index) == 0x28) ? 1 : -1];
 typedef char flee_state_exposure_offset[(offsetof(c_flee_state_data, forced_flee_ticks) == 0x30) ? 1 : -1];
 typedef char flee_state_resolved_offset[(offsetof(c_flee_state_data, initialized) == 0x37) ? 1 : -1];

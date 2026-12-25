@@ -232,7 +232,7 @@ bool parse_xml_lobby_matchmaking_hopper_population(void *context, wchar_t *buffe
     long population;
     if (statistics)
     {
-        population = statistics->hopper_population;
+        population = statistics->current_hopper_population;
         if (population < 0)
             population = 0;
     }
@@ -254,7 +254,7 @@ bool parse_xml_lobby_matchmaking_total_population(void *context, wchar_t *buffer
     long population;
     if (statistics)
     {
-        population = statistics->total_population;
+        population = statistics->total_online_population;
         if (population < 0)
             population = 0;
     }
@@ -315,7 +315,7 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
         s_hopper_information visibility;
         if (::user_interface_matchmaking_get_hopper_information(current_hopper, &visibility) != 0) {
             if (visible_widget)
-                visible_widget->set_visible(visibility.ranked);
+                visible_widget->set_visible(visibility.is_ranked);
             if (count_widget)
                 ((c_gui_bitmap_widget *)count_widget)->set_sprite_frame(visibility.image_index);
         }
@@ -353,8 +353,8 @@ void c_gui_screen_pregame_lobby_matchmaking::update_population()
         &hopper_id,
         &m_hopper_statistics);
     statistics = get_hopper_statistics();
-    total_population_valid = (unsigned char)(statistics && statistics->total_population > 0);
-    hopper_population_valid = (unsigned char)(statistics && statistics->hopper_population > 0);
+    total_population_valid = (unsigned char)(statistics && statistics->total_online_population > 0);
+    hopper_population_valid = (unsigned char)(statistics && statistics->current_hopper_population > 0);
 
     int no_hopper_visible = (unsigned char)hopper_loaded && !(unsigned char)hopper_population_valid;
     int hopper_visible = (unsigned char)hopper_loaded && (unsigned char)hopper_population_valid;

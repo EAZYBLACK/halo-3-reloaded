@@ -10,7 +10,7 @@ struct s_perlin_state {
     short random_offset_total_ticks;
     short random_offset_ticks;
     real_point3d random_offset;
-    real_point3d previous;
+    real_point3d previous_random_offset;
 };
 
 void perlin_state_update(s_perlin_state *state, float magnitude, float minimum_period, float maximum_period, bool planar, real_point3d *offset);
@@ -27,7 +27,7 @@ extern "C" void flocks_update(void);
 struct creature_datum;
 struct flock_boid_iterator {
     long next_boid_index;
-    long current_object_index;
+    long boid_index;
 };
 
 creature_datum *flock_boid_iterator_next(flock_boid_iterator *iterator);

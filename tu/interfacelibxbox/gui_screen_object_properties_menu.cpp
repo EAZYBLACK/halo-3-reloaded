@@ -108,7 +108,7 @@ bool c_sandbox_object_properties_items_datasource::get_text_value(long element_h
                 s_variant_object_datum object;
                 tls_game_engine_globals()->runtime_map_variant.get_variant_object_datum(
                     this->screen->map_variant_index, &object);
-                s_variant_multiplayer_object_properties_definition *properties = &object.properties;
+                s_variant_multiplayer_object_properties_definition *properties = &object.multiplayer_game_object_properties;
                 switch (property_name)
                 {
                 case _object_properties_string_respawn_rate:
@@ -214,7 +214,7 @@ extern "C" long object_properties_find_category(s_tag_block *block, long definit
 
 bool c_gui_property_value_datasource::get_element(long index, void *element, long element_size)
 {
-    memcpy(element, &options[index].string_id, sizeof(options[index].string_id));
+    memcpy(element, &m_possible_options[index].string_id, sizeof(m_possible_options[index].string_id));
     return true;
 }
 
@@ -247,10 +247,10 @@ bool c_gui_property_value_datasource::get_text_value(long element_handle, long v
     }
     else if (value_name == _object_properties_string_name && element_handle >= 0 && element_handle < number_of_possible_options)
     {
-        if (options[element_handle].string_id_value)
-            gui_screen_object_properties_menu_sandbox_get_string(options[element_handle].string_id_value, value);
+        if (m_possible_options[element_handle].string_id_value)
+            gui_screen_object_properties_menu_sandbox_get_string(m_possible_options[element_handle].string_id_value, value);
         else
-            value->print(L"%d", options[element_handle].string_id);
+            value->print(L"%d", m_possible_options[element_handle].string_id);
         result = true;
     }
     return result;
@@ -263,7 +263,7 @@ bool c_gui_property_value_datasource::get_string_id_value(long index, long type,
     {
         if (index >= 0 && index < number_of_possible_options)
         {
-            *value = options[index].string_id_value;
+            *value = m_possible_options[index].string_id_value;
             result = true;
         }
     }
@@ -282,10 +282,10 @@ bool c_gui_property_value_datasource::initialize(long name)
         const s_object_properties_tag_block_definition *properties = get_sandbox_object_property_values();
         if (properties)
         {
-            for (short i = 0; i < properties->properties.count(); ++i)
+            for (short i = 0; i < properties->property_values.count(); ++i)
             {
-                const s_object_property_definition *property = &properties->properties[i];
-                if (property->property_name == property_name)
+                const s_object_property_definition *property = &properties->property_values[i];
+                if (property->property_name == m_property)
                 {
                     if (property->allowed_values.count() == 2)
                     {
@@ -293,9 +293,9 @@ bool c_gui_property_value_datasource::initialize(long name)
                         if (value_pair->type == _text_value_pair_parameter_real)
                         {
                             use_real_mode = true;
-                            range_min = (float)value_pair->value;
+                            range_min = (float)value_pair->integer_value;
                             value_pair = &property->allowed_values[1];
-                            range_max = (float)value_pair->value;
+                            range_max = (float)value_pair->integer_value;
                         }
                     }
                     if (!use_real_mode)
@@ -306,9 +306,9 @@ bool c_gui_property_value_datasource::initialize(long name)
                             if (value_pair)
                             {
                                 long index = number_of_possible_options++;
-                                s_property_integer_string_id_pair &pair = options[index];
+                                s_property_integer_string_id_pair &pair = m_possible_options[index];
                                 /* the record's pair type is {value, string_id}; this unit's option is {string_id, value} */
-                                pair.string_id = value_pair->value;
+                                pair.string_id = value_pair->integer_value;
                                 pair.string_id_value = value_pair->text_label;
                             }
                         }
@@ -326,7 +326,7 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
     if (fields)
     {
         fields->clear_disabled_elements();
-        switch ((signed char)variant_object->properties.cached_object_type)
+        switch ((signed char)variant_object->multiplayer_game_object_properties.cached_object_type)
         {
         case _multiplayer_object_type_none:
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
@@ -386,7 +386,7 @@ void c_sandbox_object_properties_screen_widget::show_only_necessary_fields(const
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_on_map_at_start);
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_teleporter_channel);
             fields->set_disabled_element(_object_properties_string_name, _object_properties_string_spare_clips);
-            long shape = variant_object->properties.boundary_shape;
+            long shape = variant_object->multiplayer_game_object_properties.boundary_shape;
             if (shape != _multiplayer_object_boundary_shape_sphere)
             {
                 if (shape != _multiplayer_object_boundary_shape_cylinder)
@@ -596,7 +596,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
             {
                 s_variant_object_datum object;
                 game_engine_get_runtime_map_variant()->get_variant_object_datum(map_variant_index, &object);
-                const s_variant_multiplayer_object_properties_definition *properties = &object.properties;
+                const s_variant_multiplayer_object_properties_definition *properties = &object.multiplayer_game_object_properties;
                 long value_index;
                 switch (property_name)
                 {
@@ -654,7 +654,7 @@ bool c_sandbox_object_properties_screen_widget::handle_list_item_chosen(const c_
         long value_index = item->get_element_handle();
         s_variant_object_datum object;
         game_engine_get_runtime_map_variant()->get_variant_object_datum(map_variant_index, &object);
-        s_variant_multiplayer_object_properties_definition *properties = &object.properties;
+        s_variant_multiplayer_object_properties_definition *properties = &object.multiplayer_game_object_properties;
         long name = property_name;
         switch (name)
         {

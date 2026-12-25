@@ -245,7 +245,7 @@ extern "C" void object_early_mover_update(long object_index, long early_mover_in
             union { collision_model_instance instance; collision_model_bsp_iterator iterator; } scratch;
             if (::collision_model_instance_new(&scratch.instance, object_index)) {
                 collision_model_bsp_iterator_new(
-                    &scratch.iterator, scratch.instance.model, scratch.instance.collision_model, scratch.instance.region_permutations);
+                    &scratch.iterator, scratch.instance.model, scratch.instance.collision_model, scratch.instance.region_permutation_indices);
                 while (collision_model_bsp_iterator_next(&scratch.iterator)) {
                     if ((unsigned char)scratch.iterator.bsp_reference == node_index) {
                         if (mover->bsp_count < 8) {
@@ -492,9 +492,9 @@ bool object_early_mover_get_obb(long early_mover_array_index, s_object_early_mov
     object_datum *object = object_get(object_index);
     _object_definition *definition = (_object_definition *)TAG_GET(0, _object_definition, object->definition_index);
     bool result = false;
-    if (definition->early_mover_obb.count != 0) {
+    if (definition->early_mover_obb_definition_block.count != 0) {
         s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
-        s_object_early_mover_obb_definition *entry = (s_object_early_mover_obb_definition *)definition->early_mover_obb.address;
+        s_object_early_mover_obb_definition *entry = (s_object_early_mover_obb_definition *)definition->early_mover_obb_definition_block.address;
         real_matrix4x3 transform;
         object_get_world_matrix(object_index, &transform);
         for (long node_index = 0; node_index < model->nodes.count; node_index++) {
@@ -852,7 +852,7 @@ bool object_move_in_early_mover_local_space(long index, real_vector3d *mover_vel
                                             early_mover_bsp_block *bsp=&bsps[(key>>8)&255];
                                             if (bsp3d_test_point((const bsp3d *)&bsp->bsp, 0,
                                                     matrix4x3_inverse_transform_point(
-                                                        &((real_matrix4x3 *)instance.node_matrices)[key & 255], &moved.position, &local)) ==
+                                                        &((real_matrix4x3 *)instance.matrices)[key & 255], &moved.position, &local)) ==
                                                 -1)
                                             {
                                                 object_early_movers_point_from_line(&moved.position, &collision_object->projectile.hit_normal,

@@ -723,7 +723,7 @@ extern "C" void service_record_identity_from_player_configuration(s_service_reco
     identity->name[15] = 0;
     identity->appearance = configuration->client.appearance;
     identity->campaign_progress = configuration->client.campaign_difficulty_completed;
-    identity->highest_skill = configuration->client.global_statistics.highest_skill;
+    identity->highest_skill = configuration->client.global_statistics.highest_skill_attained;
     identity->experience = configuration->host.calculated_statistics.experience > 0 ? configuration->host.calculated_statistics.experience : 0;
     identity->experience_base = configuration->client.global_statistics.experience_base > 0 ? configuration->client.global_statistics.experience_base : 0;
     identity->rank = (e_experience_rank)configuration->host.calculated_statistics.rank;

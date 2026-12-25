@@ -127,54 +127,54 @@ bool visibility_volume_build(const visibility_projection *projection, long index
         visibility_projections_and_volumes_set_point(&volume->world_vertices[2], scaled.x1, scaled.y1, -projection->far_distance);
         matrix4x3_transform_points(&projection->basis_to_world, 4, volume->world_vertices, volume->world_vertices);
         volume->world_vertices[4] = projection->basis_to_world.position;
-        volume->bounds = k_null_rectangle3d_storage;
-        visibility_projections_and_volumes_enclose(&volume->bounds, 5, volume->world_vertices);
+        volume->world_bounds = k_null_rectangle3d_storage;
+        visibility_projections_and_volumes_enclose(&volume->world_bounds, 5, volume->world_vertices);
         float minus_one = visibility_projections_and_volumes_minus_one;
-        float zero = visibility_projections_and_volumes_first_normal(&volume->planes[0].normal, minus_one, -volume_rectangle.x0);
-        normalize3d(&volume->planes[0].normal);
-        volume->planes[0].distance = zero;
-        matrix4x3_transform_plane(&projection->basis_to_world, &volume->planes[0], &volume->planes[0]);
+        float zero = visibility_projections_and_volumes_first_normal(&volume->world_planes[0].normal, minus_one, -volume_rectangle.x0);
+        normalize3d(&volume->world_planes[0].normal);
+        volume->world_planes[0].distance = zero;
+        matrix4x3_transform_plane(&projection->basis_to_world, &volume->world_planes[0], &volume->world_planes[0]);
         float one = real_constant_pool_one();
-        set_real_vector3d(&volume->planes[1].normal, one, zero, volume_rectangle.x1);
-        normalize3d(&volume->planes[1].normal);
-        volume->planes[1].distance = zero;
-        matrix4x3_transform_plane(&projection->basis_to_world, &volume->planes[1], &volume->planes[1]);
-        set_real_vector3d(&volume->planes[2].normal, zero, minus_one, -volume_rectangle.y0);
-        normalize3d(&volume->planes[2].normal);
-        volume->planes[2].distance = zero;
-        matrix4x3_transform_plane(&projection->basis_to_world, &volume->planes[2], &volume->planes[2]);
-        set_real_vector3d(&volume->planes[3].normal, zero, one, volume_rectangle.y1);
-        normalize3d(&volume->planes[3].normal);
-        volume->planes[3].distance = zero;
-        matrix4x3_transform_plane(&projection->basis_to_world, &volume->planes[3], &volume->planes[3]);
+        set_real_vector3d(&volume->world_planes[1].normal, one, zero, volume_rectangle.x1);
+        normalize3d(&volume->world_planes[1].normal);
+        volume->world_planes[1].distance = zero;
+        matrix4x3_transform_plane(&projection->basis_to_world, &volume->world_planes[1], &volume->world_planes[1]);
+        set_real_vector3d(&volume->world_planes[2].normal, zero, minus_one, -volume_rectangle.y0);
+        normalize3d(&volume->world_planes[2].normal);
+        volume->world_planes[2].distance = zero;
+        matrix4x3_transform_plane(&projection->basis_to_world, &volume->world_planes[2], &volume->world_planes[2]);
+        set_real_vector3d(&volume->world_planes[3].normal, zero, one, volume_rectangle.y1);
+        normalize3d(&volume->world_planes[3].normal);
+        volume->world_planes[3].distance = zero;
+        matrix4x3_transform_plane(&projection->basis_to_world, &volume->world_planes[3], &volume->world_planes[3]);
         if (projection->near_bounded_flag)
         {
-            volume->planes[4].normal.i = -projection->near_plane.normal.i;
-            volume->planes[4].normal.j = -projection->near_plane.normal.j;
-            volume->planes[4].normal.k = -projection->near_plane.normal.k;
-            volume->planes[4].distance = -projection->near_plane.distance;
+            volume->world_planes[4].normal.i = -projection->near_plane.normal.i;
+            volume->world_planes[4].normal.j = -projection->near_plane.normal.j;
+            volume->world_planes[4].normal.k = -projection->near_plane.normal.k;
+            volume->world_planes[4].distance = -projection->near_plane.distance;
         }
         else
         {
-            set_real_vector3d(&volume->planes[4].normal, zero, zero, one);
-            volume->planes[4].distance = zero;
-            matrix4x3_transform_plane(&projection->basis_to_world, &volume->planes[4], &volume->planes[4]);
+            set_real_vector3d(&volume->world_planes[4].normal, zero, zero, one);
+            volume->world_planes[4].distance = zero;
+            matrix4x3_transform_plane(&projection->basis_to_world, &volume->world_planes[4], &volume->world_planes[4]);
         }
-        set_real_vector3d(&volume->planes[5].normal, zero, zero, minus_one);
-        volume->planes[5].distance = projection->far_distance;
-        matrix4x3_transform_plane(&projection->basis_to_world, &volume->planes[5], &volume->planes[5]);
+        set_real_vector3d(&volume->world_planes[5].normal, zero, zero, minus_one);
+        volume->world_planes[5].distance = projection->far_distance;
+        matrix4x3_transform_plane(&projection->basis_to_world, &volume->world_planes[5], &volume->world_planes[5]);
         visibility_projections_and_volumes_difference(&volume->world_vertices[4], &volume->world_vertices[0], &volume->world_edge_vectors[0]);
         visibility_projections_and_volumes_difference(&volume->world_vertices[4], &volume->world_vertices[1], &volume->world_edge_vectors[1]);
         visibility_projections_and_volumes_difference(&volume->world_vertices[4], &volume->world_vertices[2], &volume->world_edge_vectors[2]);
         visibility_projections_and_volumes_difference(&volume->world_vertices[4], &volume->world_vertices[3], &volume->world_edge_vectors[3]);
         for (long plane_index = 0; plane_index < 6; ++plane_index)
         {
-            const real_plane3d *plane = &volume->planes[plane_index];
-            const real_vector3d *normal = &(volume->planes[plane_index]).normal;
+            const real_plane3d *plane = &volume->world_planes[plane_index];
+            const real_vector3d *normal = &(volume->world_planes[plane_index]).normal;
             real_point3d plane_point;
-            visibility_projections_and_volumes_plane_point_result(normal, (volume->planes[plane_index]).distance, &plane_point);
-            __vector4 packed = visibility_projections_and_volumes_vector_set(volume->planes[plane_index].normal.i,
-                volume->planes[plane_index].normal.j, volume->planes[plane_index].normal.k,
+            visibility_projections_and_volumes_plane_point_result(normal, (volume->world_planes[plane_index]).distance, &plane_point);
+            __vector4 packed = visibility_projections_and_volumes_vector_set(volume->world_planes[plane_index].normal.i,
+                volume->world_planes[plane_index].normal.j, volume->world_planes[plane_index].normal.k,
                 -visibility_projections_and_volumes_point_dot(&plane_point, normal));
             volume->vector_planes[plane_index] = packed;
         }
@@ -195,9 +195,9 @@ bool visibility_region_test_sphere(const s_visibility_region *region, long clust
     bool inside = false;
     for (long group = 0; group < region->projection_count; ++group)
     {
-        for (long index = 0; index < cluster->volume_count[group] && !inside; ++index)
+        for (long index = 0; index < cluster->volume_counts[group] && !inside; ++index)
         {
-            long absolute_index = cluster->first_volume[group] + index;
+            long absolute_index = cluster->first_volume_indices[group] + index;
             const visibility_volume *volume = &region->volumes[absolute_index];
             __dcbt(0, &region->volumes[absolute_index + 1]);
             long test = visibility_volume_test_sphere_planes(volume->vector_planes, center, radius);

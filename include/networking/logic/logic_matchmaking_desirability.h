@@ -16,15 +16,15 @@ struct s_matchmaking_session_player_properties
 struct s_matchmaking_session_properties
 {
     unsigned short hopper_identifier;
-    bool ranked;
+    bool hopper_ranked;
     long player_count;
     unsigned long player_valid_flags[1];
     s_matchmaking_session_player_properties players[16];
-    long average_skill_level;
+    long average_adjusted_skill_level;
     long maximum_skill_level;
     long minimum_adjusted_skill_level;
     float average_mu;
-    long average_experience;
+    long average_experience_rank;
     union { unsigned long party_needed_mask; c_flags_no_init<long, unsigned long, 32> party_needed_flags; };
     union { unsigned long party_can_join_mask; c_flags_no_init<long, unsigned long, 32> party_can_join_flags; };
     long good_host_count;
@@ -32,7 +32,7 @@ struct s_matchmaking_session_properties
     long gamer_zone;
     long gamer_region;
     long language;
-    long worst_nat_type;
+    long nat_type;
     union { unsigned char composition_flags; c_flags_no_init<long, unsigned char, 8> flags; };
 };
 
@@ -45,15 +45,15 @@ struct s_matchmaking_search_party_preferences
 
 struct s_matchmaking_gather_party_properties
 {
-    long gather_seconds;
+    long gather_time_seconds;
     s_matchmaking_search_party_preferences preferences;
     s_matchmaking_session_properties session_properties;
 };
 
 struct s_matchmaking_search_party_properties
 {
-    long seconds;
-    long latency;
+    long searching_time_seconds;
+    long connection_latency_ms;
     s_matchmaking_search_party_preferences preferences;
     s_matchmaking_session_properties session_properties;
 };

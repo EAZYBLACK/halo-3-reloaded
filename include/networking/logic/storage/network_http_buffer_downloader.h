@@ -17,7 +17,7 @@ extern "C" void http_buffer_downloader_update_cache_submit(c_http_buffer_downloa
 class c_url_string
 {
 public:
-    __forceinline c_url_string() : m_service_type(0), m_cachable_type(0), m_lifetime_seconds(600), m_request_type(0) {}
+    __forceinline c_url_string() : m_service_type(0), m_cachable_type(0), m_untracked_cache_lifetime_seconds(600), m_request_type(0) {}
     c_url_string(const char *url, bool cachable);
     void set(const c_url_string *url);
     const char *get_string() const;
@@ -27,10 +27,10 @@ public:
     e_online_lsp_service_type get_service_type() const;
     void set_service_type(e_online_lsp_service_type service_type);
     long get_untracked_cache_lifetime_seconds() const;
-    c_static_string<256> m_string;
+    c_static_string<256> m_url_string;
     long m_service_type;
     long m_cachable_type;
-    long m_lifetime_seconds;
+    long m_untracked_cache_lifetime_seconds;
     long m_request_type;
 };
 
@@ -91,7 +91,7 @@ public:
     c_url_string m_url;
     bool m_use_specified_hash;
     s_network_http_request_hash m_hash;
-    c_http_post_source m_post_source;
+    c_http_post_source m_http_post_source;
     bool m_http_post_source_set;                 // (post source is set)
     c_static_string<1024> m_extra_headers;
     long m_internal_status;
@@ -102,7 +102,7 @@ public:
     long m_download_buffer_count;
     long m_automatic_retry_mode;
     long m_next_retry_backoff_milliseconds;
-    long m_next_retry_time;
+    long m_next_retry_milliseconds;
     long m_attempt_index;
 };
 
@@ -123,7 +123,7 @@ private:
 
 typedef char http_buffer_downloader_size_check[(sizeof(void *) != 4 || ((sizeof(c_http_buffer_downloader) == 0x690) )) ? 1 : -1];
 typedef char http_buffer_downloader_hash_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_hash) == 0x115) )) ? 1 : -1];
-typedef char http_buffer_downloader_post_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_post_source) == 0x12c) )) ? 1 : -1];
+typedef char http_buffer_downloader_post_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_http_post_source) == 0x12c) )) ? 1 : -1];
 typedef char http_buffer_downloader_headers_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_extra_headers) == 0x265) )) ? 1 : -1];
 typedef char http_buffer_downloader_status_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_internal_status) == 0x668) )) ? 1 : -1];
 typedef char http_buffer_downloader_capacity_offset_check[(sizeof(void *) != 4 || ((offsetof(c_http_buffer_downloader, m_download_buffer_length) == 0x678) )) ? 1 : -1];

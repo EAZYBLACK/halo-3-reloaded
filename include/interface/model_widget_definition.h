@@ -28,8 +28,8 @@ struct s_model_widget_definition
 
 struct s_model_widget_block
 {
-    s_tag_reference model_widget_template;
-    s_model_widget_definition definition;
+    s_tag_reference widget_template_reference;
+    s_model_widget_definition override_definition;
 };
 
 typedef char model_widget_definition_size[(sizeof(s_model_widget_definition) == 0x38) ? 1 : -1];

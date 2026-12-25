@@ -18,7 +18,7 @@ long bsp2d_test_point(const bsp2d *bsp, const real_point2d *point, long index)
     {
         const bsp2d_node *node = &bsp->nodes[index & 0x7fff];
         float distance = plane2d_distance_to_point(&node->plane, point);
-        index = node->children[distance >= 0.0f];
+        index = node->child_indices[distance >= 0.0f];
     }
     return index != -1 ? (index & 0x7fff) : -1;
 }

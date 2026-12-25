@@ -15,7 +15,7 @@ class c_http_stream;
 struct s_netdebug_upload_task
 {
     bool active;
-    c_static_string<256> stream_name;
+    c_static_string<256> custom_directory;
     void (*update_routine)(long, long);
     void (*completion_routine)(bool, void *);
     void *args;

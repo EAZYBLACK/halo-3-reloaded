@@ -517,12 +517,12 @@ bool c_draw_string::parse_string_new(e_font_id font, const utf32 *string, s_pars
 {
     memset(parse_state, 0, sizeof(s_parse_string_state));
     parse_state->string = string;
-    parse_state->font = font;
-    parse_state->previous_font = parse_state->font;
+    parse_state->current_font = font;
+    parse_state->previous_font = parse_state->current_font;
     get_color(&parse_state->base_color);
-    parse_state->color = *draw_string_global_real_argb_white;
-    parse_state->justification = get_justification();
-    parse_state->previous_justification = parse_state->justification;
+    parse_state->modifier_color = *draw_string_global_real_argb_white;
+    parse_state->current_justification = get_justification();
+    parse_state->previous_justification = parse_state->current_justification;
     return recache_font_header();
 }
 
@@ -593,22 +593,22 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
             token = _parse_token_style;
             break;
         case _utf32_justification_left_character:
-            parse_state->previous_justification = parse_state->justification;
-            parse_state->justification = _text_justification_left;
+            parse_state->previous_justification = parse_state->current_justification;
+            parse_state->current_justification = _text_justification_left;
             token = _parse_token_justification;
             break;
         case _utf32_justification_right_character:
-            parse_state->previous_justification = parse_state->justification;
-            parse_state->justification = _text_justification_right;
+            parse_state->previous_justification = parse_state->current_justification;
+            parse_state->current_justification = _text_justification_right;
             token = _parse_token_justification;
             break;
         case _utf32_justification_center_character:
-            parse_state->previous_justification = parse_state->justification;
-            parse_state->justification = _text_justification_center;
+            parse_state->previous_justification = parse_state->current_justification;
+            parse_state->current_justification = _text_justification_center;
             token = _parse_token_justification;
             break;
         case _utf32_justification_restore_character:
-            parse_state->justification = parse_state->previous_justification;
+            parse_state->current_justification = parse_state->previous_justification;
             token = _parse_token_justification;
             break;
         case _utf32_font_change_character:
@@ -618,20 +618,20 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
             const utf32 *sequence = &parse_state->string[parse_state->string_index - 1];
             if (draw_string_utf32_get_font_change_character_sequence(sequence, &sequence_length, &font))
             {
-                parse_state->previous_font = parse_state->font;
-                parse_state->font = font;
+                parse_state->previous_font = parse_state->current_font;
+                parse_state->current_font = font;
                 parse_state->string_index += sequence_length - 1;
                 token = _parse_token_font;
             }
             else
             {
-                parse_state->can_break_line = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
+                parse_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
                 token = _parse_token_character;
             }
             break;
         }
         case _utf32_font_restore_character:
-            parse_state->font = parse_state->previous_font;
+            parse_state->current_font = parse_state->previous_font;
             token = _parse_token_font;
             break;
         case _utf32_color_change_character:
@@ -641,19 +641,19 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
             const utf32 *sequence = &parse_state->string[parse_state->string_index - 1];
             if (draw_string_utf32_get_color_change_character_sequence(sequence, &sequence_length, &color))
             {
-                pixel32_to_real_argb_color(color, &parse_state->color);
+                pixel32_to_real_argb_color(color, &parse_state->modifier_color);
                 parse_state->string_index += sequence_length - 1;
                 token = _parse_token_color;
             }
             else
             {
-                parse_state->can_break_line = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
+                parse_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
                 token = _parse_token_character;
             }
             break;
         }
         case _utf32_color_restore_character:
-            parse_state->color = *draw_string_global_real_argb_white;
+            parse_state->modifier_color = *draw_string_global_real_argb_white;
             token = _parse_token_color;
             break;
         case '\r':
@@ -668,7 +668,7 @@ void c_draw_string::parse_string(s_parse_string_state *parse_state)
             token = _parse_token_end;
             break;
         default:
-            parse_state->can_break_line = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
+            parse_state->can_line_break_before_current_character = m_flags.test(_text_flag_wrap_horizontally) ? utf32_can_line_break(parse_state->character, character) : false;
             token = _parse_token_character;
             break;
         }
@@ -734,7 +734,7 @@ c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
                 float advance = scale * character->character_width;
                 float width = scale * character->character_width;
 #endif
-                if (parse_state->can_break_line)
+                if (parse_state->can_line_break_before_current_character)
                 {
                     break_index = line_index;
                     break_width = line_width;
@@ -929,8 +929,8 @@ void c_draw_string::draw_partial(c_font_cache_base *font_cache, s_parse_string_s
                 {
                     float tx = 0.0f;
                     float ty = 0.0f;
-                    float width = (float)font_character->width;
-                    float height = (float)font_character->height;
+                    float width = (float)font_character->bitmap_width;
+                    float height = (float)font_character->bitmap_height;
                     long glyph_code = parse_state->character.character;
 #if !defined(_XBOX) || defined(__clang__)
                     s_port_hd_text_spacing hd;
@@ -982,7 +982,7 @@ void c_draw_string::draw_partial(c_font_cache_base *font_cache, s_parse_string_s
                         else
                         {
                             real_argb_color color;
-                            draw_string_real_argb_colors_multiply(&parse_state->base_color, &parse_state->color, &color);
+                            draw_string_real_argb_colors_multiply(&parse_state->base_color, &parse_state->modifier_color, &color);
                             unsigned long pixel = real_argb_color_to_pixel32(&color);
                             unsigned long shadow_pixel = real_argb_color_to_pixel32(&m_shadow_color);
                             if (draw_string_utf32_ismonochrome(parse_state->character))

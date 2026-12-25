@@ -5,13 +5,13 @@
 #include "sound/game_sound_definitions.h"
 
 struct s_sound_surround_mix_definition {
-    real_decibel front;
-    real_decibel rear;
+    real_decibel front_surround_mix;
+    real_decibel rear_surround_mix;
 };
 
 struct s_sound_center_mix_definition {
-    real_decibel front;
-    real_decibel center;
+    real_decibel front_speaker_gain_db;
+    real_decibel center_speaker_gain_db;
 };
 
 struct s_sound_global_mix_configuration {

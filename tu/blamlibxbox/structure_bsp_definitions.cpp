@@ -77,11 +77,11 @@ extern "C" bool ai_get_active_clusters(long index, unsigned long *bit_vector, lo
         iterator.m_iterator.data = tls_actor_data();
         actor_datum *actor = actor_iterator_next(&iterator);
         while (actor != 0) {
-            if (actor->position.location.cluster_reference.bsp_index != -1 &&
-                actor->position.location.cluster_reference.bsp_index == index &&
-                actor->position.location.cluster_reference.cluster_index < count) {
-                bit_vector[actor->position.location.cluster_reference.cluster_index >> 5] |=
-                    result << (actor->position.location.cluster_reference.cluster_index & 31);
+            if (actor->position.body_location.cluster_reference.bsp_index != -1 &&
+                actor->position.body_location.cluster_reference.bsp_index == index &&
+                actor->position.body_location.cluster_reference.cluster_index < count) {
+                bit_vector[actor->position.body_location.cluster_reference.cluster_index >> 5] |=
+                    result << (actor->position.body_location.cluster_reference.cluster_index & 31);
             }
             actor = actor_iterator_next(&iterator);
         }

@@ -279,11 +279,11 @@ typedef char weapons_create_projectile_flags_offset[(sizeof(void *) != 4 || ((of
 typedef char weapons_create_projectile_parent_offset[(sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, ignore_object_index) == 0x174))) ? 1 : -1];
 typedef char weapons_create_projectile_weapon_offset[(sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, weapon_index) == 0x184))) ? 1 : -1];
 typedef char weapons_create_projectile_collision_object_offset[
-    (sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, collision_object) == 0x188))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, simulation_collision_object_index) == 0x188))) ? 1 : -1];
 typedef char weapons_create_projectile_collision_node_offset[
-    (sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, collision_node) == 0x18c))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, simulation_collision_object_node_index) == 0x18c))) ? 1 : -1];
 typedef char weapons_create_projectile_collision_position_offset[
-    (sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, collision_position) == 0x190))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, simulation_collision_object_position) == 0x190))) ? 1 : -1];
 typedef char weapons_create_projectile_damage_offset[(sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, damage_scale) == 0x1d8))) ? 1 : -1];
 typedef char weapons_create_projectile_shot_offset[(sizeof(void *) != 4 || ((offsetof(weapons_create_projectile, shot_id) == 0x1f4))) ? 1 : -1];
 
@@ -2665,9 +2665,9 @@ bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
             const weapon_first_person_interface_definition *interface_definition =
                 weapon_definition_get_first_person_interface_by_character(
                     (const weapon_definition *)definition, player_get_character_type(unit->unit.player_index));
-            if (interface_definition && interface_definition->first_person_animations.index != -1) {
+            if (interface_definition && interface_definition->animations.index != -1) {
                 c_animation_manager manager;
-                if (manager.reset_graph(interface_definition->first_person_animations.index, -1, true)) {
+                if (manager.reset_graph(interface_definition->animations.index, -1, true)) {
                     long impulse = 226;
                     unit_datum *owner = (unit_datum *)weapon_get(weapon->item.inventory_unit_index);
                     bool dual_wielding = false;
@@ -2677,7 +2677,7 @@ bool weapon_setup_first_person_emulation(long weapon_index, long animation_name)
                         impulse = 486;
                     c_animation_id animation_id = manager.find_impulse_or_state_animation_id(impulse, 226, animation_name);
                     if (animation_id.m_animation_index >= 0) {
-                        weapon->first_person_emulation.animation_graph_index = interface_definition->first_person_animations.index;
+                        weapon->first_person_emulation.animation_graph_index = interface_definition->animations.index;
                         weapon->first_person_emulation.animation_id = animation_id;
                         weapon->first_person_emulation.animation_time = 0.0f;
                         weapon->first_person_emulation.state_name = animation_name;
@@ -4685,9 +4685,9 @@ void weapon_barrel_fire(long weapon_index, short barrel_index, bool force)
                 iterator.begin(parent_index);
                 while (iterator.next())
                 {
-                    if (iterator.passenger_index != control_unit_index &&
-                        ((unit_datum *)weapon_get(iterator.passenger_index))->unit.player_index != -1)
-                        unit_create_reflexive_damage(iterator.passenger_index, rider_damage_effect_index, 1.0f);
+                    if (iterator.m_passenger_unit_index != control_unit_index &&
+                        ((unit_datum *)weapon_get(iterator.m_passenger_unit_index))->unit.player_index != -1)
+                        unit_create_reflexive_damage(iterator.m_passenger_unit_index, rider_damage_effect_index, 1.0f);
                 }
             }
         }
@@ -5297,7 +5297,7 @@ void weapon_barrel_create_projectiles(
                       const s_predicted_weapon_fire_data *prediction = predicted_fire_data;
                       do
                       {
-                        if (prediction->impact_valid && prediction->projectile_id == projectile_number)
+                        if (prediction->impact_position_valid && prediction->projectile_creation_id == projectile_number)
                         {
                             vector_from_points3d(&placement.position, &prediction->impact_position, &placement.forward);
                             weapons_create_normalize3d(&placement.forward);
@@ -5418,7 +5418,7 @@ void weapon_barrel_create_projectiles(
                             for (long prediction_index = 0; prediction_index < predicted_fire_count; prediction_index++)
                             {
                                 const s_predicted_weapon_fire_data *prediction = &predicted_fire_data[prediction_index];
-                                if (prediction->conical_valid && prediction->projectile_id == projectile_number)
+                                if (prediction->conical_random_seed_valid && prediction->projectile_creation_id == projectile_number)
                                 {
                                     initial_seed = prediction->conical_random_seed;
                                     initial_seed_valid = true;
@@ -5434,11 +5434,11 @@ void weapon_barrel_create_projectiles(
                                 valid_result = NULL;
                             else
                             {
-                                memset(&result.impact_valid, 0, sizeof(result) - sizeof(result.projectile_id));
-                                result.projectile_id = projectile_number;
+                                memset(&result.impact_data_valid, 0, sizeof(result) - sizeof(result.projectile_creation_id));
+                                result.projectile_creation_id = projectile_number;
                                 if (actual_seed_valid)
                                 {
-                                    weapons_create_mark_result(&result.conical_valid);
+                                    weapons_create_mark_result(&result.conical_data_valid);
                                     result.conical_random_seed = actual_seed;
                                 }
                                 if (barrel_definition->prediction_type == 2)
@@ -5449,11 +5449,11 @@ void weapon_barrel_create_projectiles(
                                         projectile_definition->conical_projection.count == 0 &&
                                         bit_test(projectile->flags.m_storage, 11) && bit_test(projectile->flags.m_storage, 13))
                                     {
-                                        long hit_object_index = projectile->collision_object;
+                                        long hit_object_index = projectile->simulation_collision_object_index;
                                         object_datum *hit_object = (object_datum *)weapon_get(hit_object_index);
                                         if (hit_object->gamestate_index != NONE)
                                         {
-                                          long node_index = projectile->collision_node;
+                                          long node_index = projectile->simulation_collision_object_node_index;
                                           long node_count = hit_object->node_matrices.size / sizeof(real_matrix4x3);
                                           if (VALID_INDEX(node_index, node_count))
                                           {
@@ -5461,15 +5461,15 @@ void weapon_barrel_create_projectiles(
                                                 (const real_matrix4x3 *)((unsigned char *)hit_object + hit_object->node_matrices.offset);
                                             real_matrix4x3 inverse;
                                             matrix4x3_inverse(&node_matrices[node_index], &inverse);
-                                            matrix4x3_transform_point(&inverse, &projectile->collision_position, &result.impact_position);
+                                            matrix4x3_transform_point(&inverse, &projectile->simulation_collision_object_position, &result.impact_position);
                                             result.impact_node_index = node_index;
                                             result.impact_object_index = hit_object_index;
-                                            weapons_create_mark_result(&result.impact_valid);
+                                            weapons_create_mark_result(&result.impact_data_valid);
                                           }
                                         }
                                     }
                                 }
-                                valid_result = result.impact_valid || result.conical_valid ? &result : NULL;
+                                valid_result = result.impact_data_valid || result.conical_data_valid ? &result : NULL;
                             }
                             if (valid_result)
                             {

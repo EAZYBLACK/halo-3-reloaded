@@ -310,7 +310,7 @@ __forceinline void c_online_files_active_transfer_tracker::update()
         {
         case _tracker_state_none:
             if (!m_need_refresh)
-                m_need_refresh = m_signed_in_users_watcher.have_users_changed();
+                m_need_refresh = m_users_watcher.have_users_changed();
             if (m_need_refresh)
             {
                 start_enumerate_files();
@@ -319,11 +319,11 @@ __forceinline void c_online_files_active_transfer_tracker::update()
             }
             break;
         case 1:
-            if (online_files_synchronized_get(&m_task_done))
+            if (online_files_synchronized_get(&m_current_async_task_signal))
             {
-                m_task_id = -1;
+                m_current_async_task_id = -1;
                 m_state = _tracker_state_none;
-                if (!online_files_synchronized_get(&m_enumeration_done))
+                if (!online_files_synchronized_get(&m_current_async_task_success))
                     m_need_refresh = true;
             }
             break;
@@ -364,7 +364,7 @@ static __forceinline int csstrnicmp(const char *first, const char *second, unsig
 }
 __forceinline void c_online_files_active_transfer_tracker::sort_transfers()
 {
-    qsort(m_transfers, m_transfer_count, sizeof(m_transfers[0]), work_item_tracker_sort_proc);
+    qsort(m_active_transfers, m_active_transfer_count, sizeof(m_active_transfers[0]), work_item_tracker_sort_proc);
 }
 
 static __forceinline unsigned int string_length(const char *string, unsigned int maximum)
@@ -697,7 +697,7 @@ void c_online_file_manager::enqueue_for_transfer(e_queued_work_item_type type, c
         memcpy(work_item.server_identifier, hash, sizeof(work_item.server_identifier));
     work_item.user_xuid = owner_xuid;
     work_item.share_identifier = requester_xuid;
-    work_item.slot = slot;
+    work_item.slot_index = slot;
     m_enqueuer.enqueue(&work_item);
 }
 
@@ -912,8 +912,8 @@ void c_online_file_manager::setup_task(s_work_item_transfer_task *task)
     task->source_file_open = 0;
     task->destination_file_open = 0;
     task->content_item_index = -1;
-    task->controler_index = -1;
-    task->succeeded = &manager->m_current_async_task_success;
+    task->controller_index = -1;
+    task->success = &manager->m_current_async_task_success;
     task->cancelled = &manager->m_current_async_task_cancelled;
     task->transfer_tracker = (char *)&manager->m_active_transfer_tracker;
     task->failure_was_fatal = &manager->m_current_async_task_failure_was_fatal;
@@ -1079,7 +1079,7 @@ void c_online_file_manager::start_decompressing_file(const s_queued_work_item_st
     task.decompress_file.transfer.queued_file = &m_state_data.compression.queued_file;
     task.decompress_file.transfer.source_file = &m_state_data.compression.transfer_file;
     task.decompress_file.transfer.destination_file = &m_state_data.compression.decompressed_file;
-    task.decompress_file.transfer.controler_index = -1;
+    task.decompress_file.transfer.controller_index = -1;
     task.decompress_file.bytes_decompressed = 0;
     task.decompress_file.source_handle = -1;
     task.decompress_file.destination_handle = -1;
@@ -1174,12 +1174,12 @@ void c_online_files_active_transfer_tracker::start_enumerate_files()
     memset(&task, 0, sizeof(task));
     task.enumerate_transfers.tracker = this;
     task.enumerate_transfers.success = &m_transfers_list_changed;
-    task.enumerate_transfers.done = &m_enumeration_done;
+    task.enumerate_transfers.done = &m_current_async_task_success;
     m_transfers_list_changed = false;
-    online_files_synchronized_set(&m_task_done, 0);
-    online_files_synchronized_set(&m_enumeration_done, 0);
-    m_task_id = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_online_files, async_do_enumerate_files,
-        (c_synchronized_long *)&m_task_done, true);
+    online_files_synchronized_set(&m_current_async_task_signal, 0);
+    online_files_synchronized_set(&m_current_async_task_success, 0);
+    m_current_async_task_id = ::async_task_add_ex(_async_priority_important_non_blocking, &task, _async_category_online_files, async_do_enumerate_files,
+        (c_synchronized_long *)&m_current_async_task_signal, true);
     m_state = 1;
 }
 
@@ -1239,18 +1239,18 @@ void c_online_files_active_transfer_tracker::set_transfers(
 {
     long matching_count = 0;
     s_queued_work_item_status_tracker old_transfers[16];
-    memcpy(old_transfers, m_transfers, m_transfer_count * sizeof(old_transfers[0]));
-    long old_count = m_transfer_count;
-    memcpy(m_transfers, new_transfers, new_count * sizeof(new_transfers[0]));
-    m_transfer_count = new_count;
-    for (long index = 0; index < m_transfer_count; ++index)
+    memcpy(old_transfers, m_active_transfers, m_active_transfer_count * sizeof(old_transfers[0]));
+    long old_count = m_active_transfer_count;
+    memcpy(m_active_transfers, new_transfers, new_count * sizeof(new_transfers[0]));
+    m_active_transfer_count = new_count;
+    for (long index = 0; index < m_active_transfer_count; ++index)
     {
         for (long old_index = 0; old_index < old_count; ++old_index)
         {
-            if (csstrnicmp(m_transfers[index].filename, old_transfers[old_index].filename, 16) == 0)
+            if (csstrnicmp(m_active_transfers[index].filename, old_transfers[old_index].filename, 16) == 0)
             {
-                m_transfers[index].status.status_state = old_transfers[old_index].status.status_state;
-                m_transfers[index].status.progress = old_transfers[old_index].status.progress;
+                m_active_transfers[index].status.status_state = old_transfers[old_index].status.status_state;
+                m_active_transfers[index].status.progress_ratio = old_transfers[old_index].status.progress_ratio;
                 ++matching_count;
                 break;
             }
@@ -1269,17 +1269,17 @@ void c_online_files_active_transfer_tracker::update_transfer_status(const char *
     c_critical_section_scope lock(29, 1000, &lock_acquired);
     if (lock_acquired)
     {
-        for (long index = 0; index < m_transfer_count; ++index)
+        for (long index = 0; index < m_active_transfer_count; ++index)
         {
             char transfer_filename[256];
-            strncpy(transfer_filename, m_transfers[index].filename, 256);
+            strncpy(transfer_filename, m_active_transfers[index].filename, 256);
             transfer_filename[255] = 0;
             if (strncmp(transfer_filename, filename, 256) == 0)
             {
-                if (index >= 0 && index < m_transfer_count)
+                if (index >= 0 && index < m_active_transfer_count)
                 {
-                    m_transfers[index].status.status_state = state;
-                    m_transfers[index].status.progress = progress;
+                    m_active_transfers[index].status.status_state = state;
+                    m_active_transfers[index].status.progress_ratio = progress;
                 }
                 break;
             }
@@ -1297,7 +1297,7 @@ bool c_online_files_active_transfer_tracker::get_transfer_status(long transfer_i
     c_critical_section_scope lock(29);
     if (transfer_index >= 0 && transfer_index < 16)
     {
-        *status = m_transfers[transfer_index].status;
+        *status = m_active_transfers[transfer_index].status;
         if (transfer_index != 0)
         {
             switch (status->status_state)
@@ -1316,7 +1316,7 @@ bool c_online_files_active_transfer_tracker::get_transfer_status(long transfer_i
             default:
                 break;
             }
-            status->progress = 0.0f;
+            status->progress_ratio = 0.0f;
         }
         result = true;
     }
@@ -1333,9 +1333,9 @@ bool c_online_files_active_transfer_tracker::get_transfer_status_by_slot(unsigne
 {
     bool result = false;
     internal_critical_section_enter(29);
-    for (long index = 0; index < m_transfer_count; index++)
+    for (long index = 0; index < m_active_transfer_count; index++)
     {
-        if (m_transfers[index].status.share_identifier == owner_xuid && m_transfers[index].status.slot == slot)
+        if (m_active_transfers[index].status.share_identifier == owner_xuid && m_active_transfers[index].status.slot_index == slot)
         {
             result = get_transfer_status(index, status);
             break;
@@ -1354,7 +1354,7 @@ void c_online_files_enumerator::stop()
         c_network_http_request_queue *queue = c_network_http_request_queue::get(_network_http_request_queue_type_optional);
         queue->cancel_request(m_request_cookie);
         m_request_cookie = 0;
-        m_xuid = 0;
+        m_user_xuid = 0;
         m_share_xuid = 0;
         m_request_result = 3;
         m_quota_bytes = 0;
@@ -1374,7 +1374,7 @@ void c_online_files_enumerator::update()
             url.m_string[0] = 0;
             // TU2 (12070): the URL carries the title id first
             const char *title_id = online_url_get_title_id();
-            url.print("/gameapi/FilesGetCatalog.ashx?title=%s&userId=%016I64x&shareId=%016I64x&locale=%s", title_id, m_xuid, m_share_xuid, get_current_language_suffix(0));
+            url.print("/gameapi/FilesGetCatalog.ashx?title=%s&userId=%016I64x&shareId=%016I64x&locale=%s", title_id, m_user_xuid, m_share_xuid, get_current_language_suffix(0));
             c_network_http_request_description description(url.m_string, _http_request_type_get);
             c_network_http_request_queue *queue = c_network_http_request_queue::get(_network_http_request_queue_type_optional);
             m_request_cookie = queue->start_request_into_buffer(_online_lsp_service_type_mass_storage, &description, m_request_buffer, sizeof(m_request_buffer));
@@ -1590,8 +1590,8 @@ bool get_work_item_status_from_queued_file(s_file_reference *reference, s_queued
                         ? _queued_work_item_status_state_upload_queued
                         : _queued_work_item_status_state_download_queued;
                     status->share_identifier = item.share_identifier;
-                    status->slot = item.slot;
-                    status->progress = 0.0f;
+                    status->slot_index = item.slot_index;
+                    status->progress_ratio = 0.0f;
                     char name[256];
                     file_reference_get_name(reference, 4, name, sizeof(name));
                     base_filename.set(name);
@@ -1649,7 +1649,7 @@ extern "C" void clean_up_task(s_work_item_transfer_task *task)
     }
     if (task->content_item_index != -1)
     {
-        content_catalogue_content_item_unmount(&content_catalogues().catalogues[task->controler_index], task->content_item_index, false);
+        content_catalogue_content_item_unmount(&content_catalogues().catalogues[task->controller_index], task->content_item_index, false);
         task->content_item_index = -1;
     }
 }
@@ -1775,14 +1775,14 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
             {
                 if (read_queued_file(task->compress_file.transfer.queued_file, task->compress_file.work_item))
                 {
-                    task->compress_file.transfer.controler_index = ::get_controller_index_from_xuid(
+                    task->compress_file.transfer.controller_index = ::get_controller_index_from_xuid(
                         task->compress_file.work_item->description.task_owner);
                     file_reference_create_from_path(
                         task->compress_file.transfer.source_file, task->compress_file.work_item->name, false);
-                    if (task->compress_file.transfer.controler_index >= 0 && task->compress_file.transfer.controler_index < 4)
+                    if (task->compress_file.transfer.controller_index >= 0 && task->compress_file.transfer.controller_index < 4)
                     {
                         task->compress_file.transfer.content_item_index = content_catalogue_content_item_try_and_get_from_file_reference(
-                            &content_catalogues().catalogues[task->compress_file.transfer.controler_index], task->compress_file.transfer.source_file);
+                            &content_catalogues().catalogues[task->compress_file.transfer.controller_index], task->compress_file.transfer.source_file);
                         if (task->compress_file.transfer.content_item_index != -1)
                         {
                             task->compress_file.state = 1;
@@ -1797,7 +1797,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
     }
     else if (task->compress_file.state == 1)
     {
-        c_content_catalogue *catalogue = &content_catalogues().catalogues[task->compress_file.transfer.controler_index];
+        c_content_catalogue *catalogue = &content_catalogues().catalogues[task->compress_file.transfer.controller_index];
         if (content_catalogue_has_pending_tasks(catalogue))
             success = true;
         else if (content_catalogue_content_item_mount(catalogue, task->compress_file.transfer.content_item_index, false))
@@ -1810,7 +1810,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
     {
         if (!cancelled)
         {
-            if (content_catalogue_has_pending_tasks(&content_catalogues().catalogues[task->compress_file.transfer.controler_index]))
+            if (content_catalogue_has_pending_tasks(&content_catalogues().catalogues[task->compress_file.transfer.controller_index]))
                 success = true;
             else
             {
@@ -2014,7 +2014,7 @@ e_async_completion c_online_file_manager::async_do_compression(s_async_task *tas
             ->update_transfer_status(filename.m_string, _queued_work_item_status_state_upload_queued, 0.0f);
         *task->compress_file.transfer.failure_was_fatal = 1;
     }
-    online_files_compress_set_truth(task->compress_file.transfer.succeeded, success && finished);
+    online_files_compress_set_truth(task->compress_file.transfer.success, success && finished);
     return (e_async_completion)(finished || !success || cancelled);
 }
 
@@ -2078,7 +2078,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
                         url.print("/gameapi/FilesNewUpload.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d"
                             "&uniqueId=%016I64x&fileType=%d&uncompressedSize=%d&compressedSize=%d",
                             online_url_get_title_id(), upload->work_item->user_xuid,
-                            upload->work_item->share_identifier, upload->work_item->slot, metadata.unique_id, metadata.file_type,
+                            upload->work_item->share_identifier, upload->work_item->slot_index, metadata.unique_id, metadata.file_type,
                             metadata.size_in_bytes, size);
                         c_network_http_request_description description(url.m_string, _http_request_type_get);
                         upload->request_id = c_network_http_request_queue::get(_network_http_request_queue_type_optional)
@@ -2159,7 +2159,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
                         url.print(
                             "/gameapi/FilesGetUploadProgress.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s",
                             online_url_get_title_id(), upload->work_item->user_xuid, upload->work_item->share_identifier,
-                            upload->work_item->slot, upload->work_item->server_identifier);
+                            upload->work_item->slot_index, upload->work_item->server_identifier);
                         c_network_http_request_description description(url.m_string, _http_request_type_get);
                         upload->request_id = c_network_http_request_queue::get(_network_http_request_queue_type_optional)
                                                  ->start_request_into_buffer(
@@ -2230,7 +2230,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
             slot.m_string[0] = 0;
             owner.print("%016I64x", upload->work_item->user_xuid);
             requester.print("%016I64x", upload->work_item->share_identifier);
-            slot.print("%d", upload->work_item->slot);
+            slot.print("%d", upload->work_item->slot_index);
             online_files_upload_headers(upload)->m_string[0] = 0;
             // TU2 (12070): a "title" header goes first
             online_files_upload_headers(upload)->append_print( "%s: \"%s\"\r\n", "title",
@@ -2323,7 +2323,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
         clean_up_task(&upload->transfer);
     if (finished || (!success && *upload->transfer.failure_was_fatal != 0))
         file_delete(upload->transfer.queued_file);
-    online_files_compress_set_truth(upload->transfer.succeeded, success && finished);
+    online_files_compress_set_truth(upload->transfer.success, success && finished);
     if (success && finished)
     {
         s_saved_game_item_metadata *metadata = &upload->work_item->description.metadata;
@@ -2398,7 +2398,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
                                 url.print("/gameapi/FilesStageForDownload.ashx?title=%s&userId=%016I64x&shareId=%016I64x&slot=%d&serverId=%s"
                                     "&startPosition=%d&fromAutoQueue=%d&preview=%d",
                                     online_url_get_title_id(), download->work_item->user_xuid, download->work_item->share_identifier,
-                                    download->work_item->slot, download->work_item->server_identifier, download->flags,
+                                    download->work_item->slot_index, download->work_item->server_identifier, download->flags,
                                     download->work_item->from_auto_queue != 0, 0);
                                 c_network_http_request_description description(url.m_string, _http_request_type_get);
                                 download->request_id = c_network_http_request_queue::get(_network_http_request_queue_type_optional)
@@ -2471,7 +2471,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
                 url[255] = 0;
                 owner_id.print("%016I64x", download->work_item->user_xuid);
                 share_id.print("%016I64x", download->work_item->share_identifier);
-                slot.print("%d", download->work_item->slot);
+                slot.print("%d", download->work_item->slot_index);
                 online_files_download_headers(download)->m_string[0] = 0;
                 // TU2 (12070): a "title" header goes first
                 online_files_download_headers(download)->append_print("%s: \"%s\"\r\n",
@@ -2573,7 +2573,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
         if (file_exists(download->transfer.destination_file))
             file_delete(download->transfer.destination_file);
     }
-    online_files_compress_set_truth(download->transfer.succeeded, success && finished);
+    online_files_compress_set_truth(download->transfer.success, success && finished);
     return (e_async_completion)(finished || !success || cancelled);
 }
 
@@ -2893,7 +2893,7 @@ bool c_online_files_enumerator::process_request_result()
     success &= parser.read_long("SlotCount: ", &slot_count);
     success &= parser.read_long("VisibleSlots: ", &visible_slots);
     success &= parser.read_long("SubscriptionHash: ", &subscription_hash);
-    success &= online_file_game_api_parser_read_wstring(&parser, "Message: ", &m_message);
+    success &= online_file_game_api_parser_read_wstring(&parser, "Message: ", &m_custom_message_text);
 
     for (long slot_number = 0; slot_number < slot_count; slot_number++)
     {
@@ -3029,7 +3029,7 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_enumerator(c_
     ((c_online_files_enumerator *)&file_share_screen->m_transfer)->update();
     if (file_share_screen->m_transfer.started && file_share_screen->m_transfer.m_request_cookie == 0)
     {
-        wchar_t *custom_message = file_share_screen->m_transfer.m_message.m_string;
+        wchar_t *custom_message = file_share_screen->m_transfer.m_custom_message_text.m_string;
         if ((unsigned char)gui_start_menu_hq_service_record_file_share_file_share_is_owned_by_current_user((void *)file_share_screen) != 0
             && file_share_screen->m_transfer.m_visible_slots > 0)
         {
@@ -3129,11 +3129,11 @@ c_online_file_manager::c_online_file_manager() :
     m_active_transfer_tracker.m_file_share_changed_dirty_token = 1;
     m_active_transfer_tracker.m_need_refresh = false;
     m_active_transfer_tracker.m_state = _tracker_state_none;
-    m_active_transfer_tracker.m_task_id = -1;
-    m_active_transfer_tracker.m_task_done = 0;
-    m_active_transfer_tracker.m_enumeration_done = 0;
-    m_active_transfer_tracker.m_signed_in_users_watcher.watched_state = 0;
-    memset(m_active_transfer_tracker.m_signed_in_users_watcher.player_ids, 0, sizeof(m_active_transfer_tracker.m_signed_in_users_watcher.player_ids));
+    m_active_transfer_tracker.m_current_async_task_id = -1;
+    m_active_transfer_tracker.m_current_async_task_signal = 0;
+    m_active_transfer_tracker.m_current_async_task_success = 0;
+    m_active_transfer_tracker.m_users_watcher.watched_state = 0;
+    memset(m_active_transfer_tracker.m_users_watcher.player_ids, 0, sizeof(m_active_transfer_tracker.m_users_watcher.player_ids));
     writer.m_write_buffer = 0;
     writer.m_write_buffer_size = 0;
     writer.m_write_buffer_count = 0;
@@ -3141,9 +3141,9 @@ c_online_file_manager::c_online_file_manager() :
 
 __forceinline void c_critical_section_scope::release()
 {
-    if (m_locked && m_critical_section != -1)
-        online_files_critical_section_leave(m_critical_section);
-    m_locked = false;
+    if (m_lock_entered && m_critical_section_index != -1)
+        online_files_critical_section_leave(m_critical_section_index);
+    m_lock_entered = false;
 }
 // @address 0x3ce678 ?async_do_enumerate_and_or_cleanup_files@c_online_file_manager@@CA?AW4e_async_completion@@PAUs_async_task@@@Z
 e_async_completion c_online_file_manager::async_do_enumerate_and_or_cleanup_files(s_async_task *task)
@@ -3270,18 +3270,18 @@ void c_online_files_enqueuer::update(bool *changed)
             if (m_enqueue_queue[index].type == _queued_work_item_type_none)
                 continue;
             c_online_files_active_transfer_tracker *tracker = &c_online_file_manager::get()->m_active_transfer_tracker;
-            if (tracker->m_transfer_count < 16)
+            if (tracker->m_active_transfer_count < 16)
             {
                 s_queued_work_item_status status;
                 s_async_task task;
                 bool duplicate = false;
-                for (long transfer = 0; transfer < tracker->m_transfer_count; ++transfer)
+                for (long transfer = 0; transfer < tracker->m_active_transfer_count; ++transfer)
                 {
                     if (tracker->get_transfer_status(transfer, &status))
                     {
                         const s_queued_work_item *item = &m_enqueue_queue[index];
                         if (status.type == item->type && status.share_identifier == item->share_identifier &&
-                            status.slot == item->slot && status.description.task_owner == item->description.task_owner)
+                            status.slot_index == item->slot_index && status.description.task_owner == item->description.task_owner)
                         {
                             duplicate = true;
                             break;
@@ -3420,10 +3420,10 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                         task->decompress_file.transfer.source_file_open = 1;
                         if (file_get_size(task->decompress_file.transfer.source_file, &task->decompress_file.source_size))
                         {
-                            task->decompress_file.transfer.controler_index = ::get_controller_index_from_xuid(
+                            task->decompress_file.transfer.controller_index = ::get_controller_index_from_xuid(
                                 task->decompress_file.work_item->description.task_owner);
-                            long controller_index = task->decompress_file.transfer.controler_index;
-                            if (task->decompress_file.transfer.controler_index >= 0 && task->decompress_file.transfer.controler_index < 4)
+                            long controller_index = task->decompress_file.transfer.controller_index;
+                            if (task->decompress_file.transfer.controller_index >= 0 && task->decompress_file.transfer.controller_index < 4)
                             {
                                 s_queued_work_item *item = task->decompress_file.work_item;
                                 e_saved_game_file_type file_type = (e_saved_game_file_type)item->description.metadata.file_type;
@@ -3439,9 +3439,9 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                                     item = task->decompress_file.work_item;
                                     if (!online_files_decompression_keep_name(item->description.overwrite_if_needed != 0, exists))
                                         saved_game_files_uniquify_name(
-                                            task->decompress_file.transfer.controler_index, item->description.metadata.file_type,
+                                            task->decompress_file.transfer.controller_index, item->description.metadata.file_type,
                                                 item->description.metadata.display_name, 16);
-                                    created = saved_game_files_create_saved_game_file_reference(task->decompress_file.transfer.controler_index, content_type,
+                                    created = saved_game_files_create_saved_game_file_reference(task->decompress_file.transfer.controller_index, content_type,
                                         task->decompress_file.work_item->description.metadata.display_name, filename,
                                         task->decompress_file.transfer.destination_file, &task->decompress_file.transfer.content_item_index);
                                 }
@@ -3463,7 +3463,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     {
         if (!cancelled)
         {
-            c_content_catalogue *catalogue = &content_catalogues().catalogues[task->decompress_file.transfer.controler_index];
+            c_content_catalogue *catalogue = &content_catalogues().catalogues[task->decompress_file.transfer.controller_index];
             if (content_catalogue_has_pending_tasks(catalogue))
                 success = true;
             else if (task->decompress_file.transfer.content_item_index != -1 &&
@@ -3478,7 +3478,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     {
         if (!cancelled)
         {
-            if (content_catalogue_has_pending_tasks(&content_catalogues().catalogues[task->decompress_file.transfer.controler_index]))
+            if (content_catalogue_has_pending_tasks(&content_catalogues().catalogues[task->decompress_file.transfer.controller_index]))
                 success = true;
             else
             {
@@ -3500,12 +3500,12 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
             if (task->decompress_file.source_size - task->decompress_file.transfer.source_file->position >= sizeof(header) &&
                 file_read(task->decompress_file.transfer.source_file, sizeof(header), true, &header))
             {
-                if (header.chunk_type == '_eof' && header.major_version == 1)
+                if (header.chunk_type == '_eof' && header.version_major == 1)
                 {
                     task->decompress_file.state = 5;
                     success = true;
                 }
-                else if (header.chunk_type == 'chdr' && header.major_version == 9)
+                else if (header.chunk_type == 'chdr' && header.version_major == 9)
                 {
                     s_blf_chunk_content_header content_header;
                     memset(&content_header, 0, sizeof(content_header));
@@ -3514,7 +3514,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                         file_read(task->decompress_file.transfer.source_file, 252, true, &content_header.build_major))
                     {
                         const wchar_t *display_name = task->decompress_file.work_item->description.metadata.display_name;
-                        c_content_catalogue *catalogue = &content_catalogues().catalogues[task->decompress_file.transfer.controler_index];
+                        c_content_catalogue *catalogue = &content_catalogues().catalogues[task->decompress_file.transfer.controller_index];
                         if (wcsncmp(content_header.metadata.display_name, display_name, 16))
                         {
                             online_files_decompression_copy_name(content_header.metadata.display_name,
@@ -3536,7 +3536,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                 }
                 else
                 {
-                    bool compressed = header.chunk_type == '_cmp' && header.major_version == 1;
+                    bool compressed = header.chunk_type == '_cmp' && header.version_major == 1;
                     if (!compressed)
                     {
                         if (file_write(task->decompress_file.transfer.destination_file, sizeof(header), &header))
@@ -3642,7 +3642,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
     if (!success || finished)
     {
         if (task->decompress_file.transfer.content_item_index != -1 && !success)
-            content_catalogue_content_item_delete(&content_catalogues().catalogues[task->decompress_file.transfer.controler_index],
+            content_catalogue_content_item_delete(&content_catalogues().catalogues[task->decompress_file.transfer.controller_index],
                 task->decompress_file.transfer.content_item_index, true);
         if (finished || (!success && !cancelled))
         {
@@ -3665,7 +3665,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
             ->update_transfer_status(filename.m_string, _queued_work_item_status_state_download_queued, 0.0f);
         *task->decompress_file.transfer.failure_was_fatal = 1;
     }
-    online_files_compress_set_truth(task->decompress_file.transfer.succeeded, success && finished);
+    online_files_compress_set_truth(task->decompress_file.transfer.success, success && finished);
     if (success && finished)
     {
         s_saved_game_item_metadata *metadata = &task->decompress_file.work_item->description.metadata;

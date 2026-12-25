@@ -228,7 +228,7 @@ static __forceinline void push_heap(unsigned __int64 *first, int hole, int top, 
     first[hole] = value;
 }
 
-void c_tag_resource_page_table_control_interface::pin_page(long handle) { m_table->pin_page(handle); }
+void c_tag_resource_page_table_control_interface::pin_page(long handle) { m_page_table->pin_page(handle); }
 
 extern "C" void tag_resource_paging_controller_reset(
     c_tag_resource_cache_controller *controller, c_tag_resource_page_table_control_interface *control_interface)
@@ -238,10 +238,10 @@ extern "C" void tag_resource_paging_controller_reset(
         controller->m_prediction_can_occur = 1;
         controller->m_usage_frame_index = (controller->m_usage_frame_index + 1) & 0x7fffffff;
         controller->m_demanded_deferred_resources.clear();
-        control_interface->m_table->m_pinned_pages_flags.clear();
+        control_interface->m_page_table->m_pinned_pages_flags.clear();
         controller->m_any_deferred_demands_pending = 1;
         controller->m_update_since_demand_frame_counter = 0;
-        lruv_idle(controller->m_resource_page_table->m_table->m_resource_page_lruv_cache.m_lruv_cache);
+        lruv_idle(controller->m_resource_page_table->m_page_table->m_resource_page_lruv_cache.m_lruv_cache);
     }
 }
 
@@ -516,7 +516,7 @@ extern "C" void tag_resource_page_handle_lruv_delete(void *context, long handle,
     c_tag_resource_page_table::lruv_delete_tag_resource_page_thunk(context, handle, release);
 }
 
-void c_tag_resource_page_table_control_interface::unpin_page(long handle) { m_table->unpin_page(handle); }
+void c_tag_resource_page_table_control_interface::unpin_page(long handle) { m_page_table->unpin_page(handle); }
 
 namespace {
 static __forceinline unsigned long resource_align_up(unsigned long value, long alignment_bits)
@@ -809,12 +809,12 @@ void _Adjust_heap(Iterator first, Difference hole, Difference bottom, Value valu
 
 static __forceinline bool tag_resource_cache_paging_handle_is_optional(long handle)
 {
-    return c_tag_resource_cache_internal_handle(handle).optional;
+    return c_tag_resource_cache_internal_handle(handle).m_is_optional;
 }
 
 static __forceinline long tag_resource_cache_paging_handle_get_external_handle(long handle)
 {
-    return c_tag_resource_cache_internal_handle(handle).external;
+    return c_tag_resource_cache_internal_handle(handle).m_external_resource_handle;
 }
 
 
@@ -827,7 +827,7 @@ void c_tag_resource_address_cache::dispose_resource_address(long handle, void *a
     else
         { s_cached_resource_state *s = m_cached_access_datums.begin() + index; s->required_address = 0; }
     long bit = handle & 0xffff;
-    m_required_resources.m_flags[bit >> 5] &= ~(1 << (bit & 31));
+    m_required_resource_addresses.m_bit_storage[bit >> 5] &= ~(1 << (bit & 31));
 }
 
 // @address 0x2c4e08 ?initialize@s_tag_resource_paging_stream@@UAA_N_K@Z
@@ -1032,7 +1032,7 @@ void c_tag_resource_page_table::initialize_for_new_map(unsigned long maximum_pag
     data_make_valid(m_pages);
     data_make_valid(m_async_requests);
     m_async_requests_idle = true;
-    m_page_table_control_interface.m_table = this;
+    m_page_table_control_interface.m_page_table = this;
 }
 
 // 0x2aba70
@@ -1142,7 +1142,7 @@ extern "C" void tag_resource_page_table_mark_valid_page_internal(
             long resource_handle =
                 map->m_resource_handle_storage.begin()[((s_page_resource_reference_range *)map->page_resource_references->data)[index].first_resource_handle_index +
                     resource_index];
-            c_wrapped_flags *ready = (c_wrapped_flags *)&owner->m_cache_controller.m_pages_ready_resources.m_storage;
+            c_wrapped_flags *ready = (c_wrapped_flags *)&owner->m_cache_controller.m_pages_ready_resources.m_bit_storage;
             ready->set(resource_handle & 0xffff, true);
         }
     }
@@ -1270,7 +1270,7 @@ __forceinline void c_tag_resource_page_table::set_page_reservation(long handle, 
 // @address 0x2c2560 ?set_page_reservation@c_tag_resource_page_table_control_interface@@QAAXJW4e_tag_resource_page_reservation@@@Z
 void c_tag_resource_page_table_control_interface::set_page_reservation(long handle, e_tag_resource_page_reservation reservation)
 {
-    m_table->set_page_reservation(handle, reservation);
+    m_page_table->set_page_reservation(handle, reservation);
 }
 
 // 0x2acdf8

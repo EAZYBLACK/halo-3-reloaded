@@ -719,7 +719,7 @@ static hs_global_external s_hs_global_external_records[1261] = {
     { _hs_type_boolean, 0 },
     { _hs_type_boolean, 0 },
     { _hs_type_boolean, 0 },
-    { _hs_type_real, &g_camera_globals.field_of_view_scale },
+    { _hs_type_real, &g_camera_globals.camera_field_of_view_scale },
     { _hs_type_real, 0 },
     { _hs_type_real, 0 },
     { _hs_type_real, 0 },

@@ -11,7 +11,7 @@ enum e_network_join_refuse_reason;
 struct s_network_message_join_refuse
 {
     s_transport_secure_identifier session_id;
-    e_network_join_refuse_reason reason;
+    e_network_join_refuse_reason join_refuse_reason;
 };
 
 struct s_network_message_peer_establish
@@ -27,7 +27,7 @@ struct s_network_message_peer_establish
 struct s_network_message_session_boot
 {
     s_transport_secure_identifier session_id;
-    long reason;
+    long boot_reason;
 };
 
 typedef char network_message_join_refuse_size[(sizeof(s_network_message_join_refuse) == 12) ? 1 : -1];
@@ -37,8 +37,8 @@ typedef char network_message_peer_establish_address[(offsetof(s_network_message_
 struct s_network_message_time_synchronize
 {
     s_transport_secure_identifier session_id;
-    unsigned long client_timestamp[2];
-    unsigned long authority_timestamp[2];
+    unsigned long client_timestamps[2];
+    unsigned long authority_timestamps[2];
     long synchronization_stage;
 };
 

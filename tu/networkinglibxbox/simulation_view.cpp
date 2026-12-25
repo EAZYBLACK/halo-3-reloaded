@@ -220,11 +220,11 @@ static __forceinline bool simulation_view_game_results_recording()
 }
 static __forceinline c_replication_event_manager *simulation_view_get_event_manager(c_simulation_world *world)
 {
-    return &world->m_distributed_world->m_replication_event_manager;
+    return &world->m_distributed_world->m_event_manager;
 }
 static __forceinline c_replication_entity_manager *simulation_view_get_entity_manager(c_simulation_world *world)
 {
-    return &world->m_distributed_world->m_replication_entity_manager;
+    return &world->m_distributed_world->m_entity_manager;
 }
 static __forceinline void simulation_view_deregister_telemetry_provider(s_simulation_replication_scheduler *scheduler)
 {
@@ -259,7 +259,7 @@ static __forceinline bool simulation_view_player_is_in_game(const c_simulation_w
         if (simulation_view_player_exists(player))
         {
             s_player_identifier player_identifier;
-            player_identifier = player->m_identifier;
+            player_identifier = player->m_player_identifier;
             if (memcmp(identifier, &player_identifier, sizeof(player_identifier)) == 0 &&
                 world->m_watcher->get_player_is_in_game(absolute_index, identifier))
                 result = true;
@@ -617,7 +617,7 @@ bool c_simulation_view::handle_synchronous_actions(
                     c_simulation_player *player = simulation_world_find_player_by_machine(world, &m_machine_identifier, player_index);
                     if (player && player->m_player_type == 3)
                     {
-                        player->m_last_action = actions[player_index];
+                        player->m_current_action = actions[player_index];
                         player->m_action_test_flags = checksum;
                         player->m_current_action_time = tls_game_time_globals()->time;
                     }
@@ -655,12 +655,12 @@ void c_simulation_view::dispatch_synchronous_actions(unsigned long action_mask, 
         memset(&message, 0, sizeof(message));
         message.action_number = m_action_number;
         m_action_number++;
-        message.update_number = update_number;
+        message.current_update_number = update_number;
         message.valid_user_mask = action_mask;
         for (long player_index = 0; player_index < 4; ++player_index)
         {
             if (action_mask & (1 << player_index))
-                memcpy(&message.actions[player_index], &actions[player_index], sizeof(player_action));
+                memcpy(&message.user_actions[player_index], &actions[player_index], sizeof(player_action));
         }
         message.action_test_flags = checksum;
         send_message(_network_message_type_synchronous_actions, sizeof(message), &message, true);
@@ -722,8 +722,8 @@ void c_simulation_view::update_view_activation_state(void)
         {
             c_simulation_view *authority = 0;
             s_simulation_world_view_iterator iterator;
-            iterator.type_mask = 10;
-            iterator.index = 0;
+            iterator.view_type_mask = 10;
+            iterator.next_world_view_index = 0;
             world->iterator_next(&iterator, &authority);
             if (this == authority)
             {
@@ -741,8 +741,8 @@ void c_simulation_view::update_view_activation_state(void)
         {
             c_simulation_view *authority = 0;
             s_simulation_world_view_iterator iterator;
-            iterator.type_mask = 10;
-            iterator.index = 0;
+            iterator.view_type_mask = 10;
+            iterator.next_world_view_index = 0;
             world->iterator_next(&iterator, &authority);
             if (this == authority && world->m_world_state == 3)
                 world->update_client_join_progress();
@@ -750,8 +750,8 @@ void c_simulation_view::update_view_activation_state(void)
         {
             c_simulation_view *authority = 0;
             s_simulation_world_view_iterator iterator;
-            iterator.type_mask = 10;
-            iterator.index = 0;
+            iterator.view_type_mask = 10;
+            iterator.next_world_view_index = 0;
             world->iterator_next(&iterator, &authority);
             if (this == authority && world->m_world_state == 4 && !simulation_active && this->m_establishment_mode == 4)
                 world->change_state_joining(0);
@@ -817,7 +817,7 @@ bool c_simulation_view::handle_synchronous_gamestate(const s_network_message_syn
     bool success = false;
     if (game_state_globals.simulation_started)
     {
-        switch (message->chunk_type)
+        switch (message->message_type)
         {
         case 0:
             if (m_world->m_world_state == 3 && m_synchronous_catchup_buffer_offset == -1)
@@ -1021,7 +1021,7 @@ extern "C" unsigned char simulation_view_distributed_join_in_progress(c_simulati
     if (view->m_distributed_view->m_entity_view.m_replicating)
     {
         long entity_index = -1;
-        c_replication_entity_manager *manager = &view->m_world->m_distributed_world->m_replication_entity_manager;
+        c_replication_entity_manager *manager = &view->m_world->m_distributed_world->m_entity_manager;
         c_simulation_entity_database *database = &view->m_world->m_distributed_world->m_entity_database;
         while ((entity_index = simulation_view_next_active_entity(&view->m_distributed_view->m_entity_view, entity_index)) != -1)
         {

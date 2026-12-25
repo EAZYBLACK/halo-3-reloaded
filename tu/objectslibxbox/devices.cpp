@@ -927,7 +927,7 @@ static __forceinline s_portal_reference devices_door_portal_reference_get(long z
     s_portal_reference result;
     short bsp_part = (short)(bsp_index << 10);
     const s_scenario_bsp_machine_door_mapping *mappings = (const s_scenario_bsp_machine_door_mapping *)
-        devices_portal_zones_get()[devices_portal_sets_get()[zone_set_index].pvs_index].machine_door_mappings.address;
+        devices_portal_zones_get()[devices_portal_sets_get()[zone_set_index].zone_set_pvs_index].machine_door_mappings.address;
     result.value = (short)((((const short *)mappings[bsp_index].machine_door_portal_references.address)[portal_index] &
                                1023) |
         bsp_part);

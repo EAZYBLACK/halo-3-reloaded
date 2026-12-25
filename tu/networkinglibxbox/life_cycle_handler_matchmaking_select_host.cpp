@@ -66,7 +66,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::exit(c_life_cycle_state
     c_life_cycle_state_manager *owner = get_manager();
     c_network_session *context = owner->get_active_squad_session();
     if (context->is_host()) {
-        unsigned long start_time = this->start_time;
+        unsigned long start_time = this->m_select_host_start_time;
         c_matchmaking_quality *state = owner->get_matchmaking_quality();
         state->set_host_selection_time((long)(select_host_system_milliseconds() - start_time) / 1000);
         if (next->get_state() != _life_cycle_state_matchmaking_prepare_map) {
@@ -122,7 +122,7 @@ void c_life_cycle_state_handler_matchmaking_select_host::enter(c_life_cycle_stat
         time = g_network_time_globals.time_locked_timestamp;
     else
         time = GetTickCount();
-    this->start_time = time;
+    this->m_select_host_start_time = time;
     this->attempted_delegation = false;
     this->flags = 0;
     network_group_session_set_disable_host_election(3);

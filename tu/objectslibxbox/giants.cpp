@@ -114,25 +114,25 @@ public:
     __forceinline void setup(const s_buckling_workspace *map, long x, long y)
     {
         m_workspace = map;
-        m_x_position = x;
-        m_y_position = y;
+        m_xpos = x;
+        m_ypos = y;
     }
     __forceinline bool valid() const
     {
-        return m_workspace && m_x_position >= 0 && m_x_position < m_workspace->width && m_y_position >= 0 && m_y_position < m_workspace->height;
+        return m_workspace && m_xpos >= 0 && m_xpos < m_workspace->width && m_ypos >= 0 && m_ypos < m_workspace->height;
     }
-    __forceinline const real_point3d *get_point_const() const { return &m_workspace->points[m_y_position][m_x_position]; }
+    __forceinline const real_point3d *get_point_const() const { return &m_workspace->points[m_ypos][m_xpos]; }
     __forceinline bool next()
     {
         bool result = valid();
         if (result)
         {
-            m_x_position++;
-            if (m_x_position >= m_workspace->width)
+            m_xpos++;
+            if (m_xpos >= m_workspace->width)
             {
-                m_x_position = 0;
-                m_y_position++;
-                if (m_y_position >= m_workspace->height)
+                m_xpos = 0;
+                m_ypos++;
+                if (m_ypos >= m_workspace->height)
                     result = false;
             }
         }
@@ -140,7 +140,7 @@ public:
     }
 private:
     const s_buckling_workspace *m_workspace;
-    long m_x_position, m_y_position;
+    long m_xpos, m_ypos;
 };
 }
 
@@ -428,7 +428,7 @@ void giant_update_foot_tracking(long giant_index)
             {
                 const c_model_animation_graph *graph =
                     (const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index);
-                foot->state = graph->find_foot_tracking_default_state(foot_index, manager->m_current_goal.mode);
+                foot->state = graph->find_foot_tracking_default_state(foot_index, manager->m_goal_settings.mode);
                 foot->target_scale = 1.0f;
                 foot->target_frame_index = (short)(long)manager->m_state_channel.m_frame_position;
             }
@@ -543,7 +543,7 @@ extern "C" long giant_waiting_to_buckle_or_buckling(long giant_index)
     long flag = static_cast<volatile unsigned long &>(giant->giant_flags) & 1;
     long value = giant_get_variant_animation_state(giant_index);
     const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
-    return (animation->m_current_goal.state == value) ? 1 : flag;
+    return (animation->m_goal_settings.state == value) ? 1 : flag;
 }
 
 class c_animation_manager;
@@ -568,7 +568,7 @@ void giant_preprocess_node_orientations(long giant_index, const c_static_flags<2
     if (*(long *)((char *)giant + giant->unit.motor_state.offset) != 11 && flag_test(giant->giant_flags, 1L))
     {
         const c_animation_manager *animation = (const c_animation_manager *)((const char *)giant + giant->object.animation.offset);
-        if (animation->m_current_goal.state == giant_get_variant_animation_state(giant_index) &&
+        if (animation->m_goal_settings.state == giant_get_variant_animation_state(giant_index) &&
             giant->node_index >= 0 && giant->node_index < node_count &&
             (!node_flags || node_flags->test(giant->node_index)))
         {
@@ -726,7 +726,7 @@ void giant_adjust_node_matrices(long giant_index, long node_index, real_matrix4x
         c_animation_manager *manager = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
         const c_model_animation_graph *graph = (const c_model_animation_graph *)tag_get(0, manager->m_graph_tag_index);
         float elevation_ratio = 1.0f;
-        const c_interpolator_control *elevation_control = &manager->m_interpolator;
+        const c_interpolator_control *elevation_control = &manager->m_animation_node_interpolator;
         if (giant->custom_animation_recovery_time > 0.0f && elevation_control->enabled())
             elevation_ratio = elevation_control->get_ratio();
         giant_update_foot_tracking(giant_index);
@@ -986,7 +986,7 @@ void giant_setup_buckling_parameters(long giant_index)
     // match: 0x3761c8: tag definition is non-null, folding the variant check below
     __assume(definition != 0);
     const giant_buckle_parameters *variant = &definition->variants[giant->buckling_type];
-    if (!variant || animation_manager->m_current_goal.state != variant->buckle_animation)
+    if (!variant || animation_manager->m_goal_settings.state != variant->buckle_animation)
         return;
 
     giant->buckling_depth = 1.0f;
@@ -1239,7 +1239,7 @@ void giant_find_pathfinding_location(
             giant->pathfinding_bsp_reference = collision.bsp_reference;
             if (collision.surface_index != -1)
                 giant->pathfinding_sector = collision_surface_get_sector((short)collision.structure_bsp_index, collision.surface_index,
-                    collision.instance_index, collision.object_index, collision.bsp_reference, &collision.point);
+                    collision.instanced_geometry_instance_index, collision.object_index, collision.bsp_reference, &collision.point);
             else
             {
                 giant->pathfinding_sector.clear();

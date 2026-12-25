@@ -669,8 +669,8 @@ static __forceinline void simulation_game_damage_section_response_fire_from_simu
         else
         {
             s_damage_response_data context;
-            context.section_ref = 0;
-            memset(&context.damage_info, 0, sizeof(context) - sizeof(context.section_ref));
+            context.model_material = 0;
+            memset(&context.damage_info, 0, sizeof(context) - sizeof(context.model_material));
             damage_section_response_fire(damage_info, object_index, &damage_owner, 0, damage_section_index, response_index, &context);
         }
     }

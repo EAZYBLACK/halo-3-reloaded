@@ -146,7 +146,7 @@ struct s_havok_vehicle_physics_instance
     s_havok_vehicle_physics_definition *physics;
     real_matrix4x3 world_matrix;
     real_matrix3x3 inertia_tensor;
-    real_point3d center_of_mass;
+    real_point3d world_center_of_mass;
     float mass;
     float wheel_total_frictional_torque;
     real_vector3d throttle;
@@ -179,7 +179,7 @@ typedef char havok_vehicle_physics_world_matrix_offset[
 typedef char havok_vehicle_physics_inertia_tensor_offset[
     (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, inertia_tensor) == 0x3c) ? 1 : -1];
 typedef char havok_vehicle_physics_center_of_mass_offset[
-    (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, center_of_mass) == 0x60) ? 1 : -1];
+    (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, world_center_of_mass) == 0x60) ? 1 : -1];
 typedef char havok_vehicle_physics_mass_offset[
     (sizeof(void *) != 4 || offsetof(s_havok_vehicle_physics_instance, mass) == 0x6c) ? 1 : -1];
 typedef char havok_vehicle_physics_load_torque_offset[

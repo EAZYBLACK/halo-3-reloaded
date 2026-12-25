@@ -36,7 +36,7 @@ private:
     s_life_cycle_handler_in_match_flags m_flags;
     unsigned long m_match_start_time;
     __int64 m_match_game_instance;
-    bool m_simulation_aborted;
+    bool m_handled_simulation_abort;
     unsigned long m_simulation_aborted_timestamp;
 };
 

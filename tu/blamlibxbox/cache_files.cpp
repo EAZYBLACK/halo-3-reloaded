@@ -848,11 +848,11 @@ static void scenario_tags_apply_sound_fixes(long game_globals_index, long scenar
         if (unit_index == -1)
             continue;
         _object_definition *unit = (_object_definition *)tag_get('obje', unit_index);
-        if (unit->melee_sound.index == -1)
+        if (unit->melee_sound_reference.index == -1)
             continue;
-        s_cache_file_sound_definition *melee_sound = (s_cache_file_sound_definition *)tag_get('snd!', unit->melee_sound.index);
-        if (melee_sound->sound_class == 42)
-            melee_sound->sound_class = 16;
+        s_cache_file_sound_definition *melee_sound = (s_cache_file_sound_definition *)tag_get('snd!', unit->melee_sound_reference.index);
+        if (melee_sound->class_index == 42)
+            melee_sound->class_index = 16;
     }
 }
 

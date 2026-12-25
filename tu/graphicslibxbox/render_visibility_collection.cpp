@@ -130,7 +130,7 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
         float shield_fraction = render_visibility_collection_saturate((object->shield_vitality - k_visibility_one) * 0.2f);
         info->shader_extern_info->overshield_amount = (unsigned char)(shield_fraction * 255.0f);
         float damage_fraction = render_visibility_collection_saturate(object->current_shield_damage);
-        info->shader_extern_info->shield_damage = (unsigned char)(damage_fraction * 255.0f);
+        info->shader_extern_info->current_shield_damage = (unsigned char)(damage_fraction * 255.0f);
         const long &equipment_index = OBJECT_GET(object_index, unit_datum, _object_mask_unit)->unit.equipment_object_index;
         if (equipment_index != -1)
         {
@@ -146,7 +146,7 @@ extern "C" void render_visibility_compute_object_state(long object_index, s_rend
     {
         info->shader_extern_info->active_camo_amount = 0;
         info->shader_extern_info->overshield_amount = 0;
-        info->shader_extern_info->shield_damage = 0;
+        info->shader_extern_info->current_shield_damage = 0;
         info->shader_extern_info->tron_amount = 0;
     }
     info->shader_extern_info->bounding_sphere.i = object->bounding_center.x;

@@ -95,16 +95,16 @@ void collision_features_from_polygon(short point_count, const real_point3d *poin
         prism->material_index = user6;
         prism->plane = *plane;
         prism->height = value;
-        prism->projection = projection_from_vector3d(&prism->plane.normal);
-        prism->sign = projection_sign_from_vector3d(&prism->plane.normal, prism->projection);
-        prism->count = point_count;
-        for (short i = 0; i < prism->count; i++)
-            project_point3d(&points[i], prism->projection, prism->sign, &prism->points[i]);
+        prism->projection_axis = projection_from_vector3d(&prism->plane.normal);
+        prism->projection_sign = projection_sign_from_vector3d(&prism->plane.normal, prism->projection_axis);
+        prism->point_count = point_count;
+        for (short i = 0; i < prism->point_count; i++)
+            project_point3d(&points[i], prism->projection_axis, prism->projection_sign, &prism->points[i]);
         if (height > 0.0f && plane->normal.k < 0.0f) {
             prism->plane.distance -= height * prism->plane.normal.k;
-            if (prism->projection != 2) {
-                short component = global_projection3d_mappings[prism->projection][prism->sign][1] - 2 == 0;
-                for (short i = 0; i < prism->count; i++)
+            if (prism->projection_axis != 2) {
+                short component = global_projection3d_mappings[prism->projection_axis][prism->projection_sign][1] - 2 == 0;
+                for (short i = 0; i < prism->point_count; i++)
                     prism->points[i].n[component] -= height;
             }
         }
@@ -564,11 +564,11 @@ extern "C" void collision_features_from_line(const real_point3d *point, const re
                 set_real_vector3d(&prism->plane.normal, perpendicular.i, perpendicular.j, 0.0f);
                 prism->plane.distance = distance;
                 prism->height = height;
-                prism->projection = collision_features_from_line_projection_from_vector3d(&prism->plane.normal);
-                prism->sign = collision_features_from_line_projection_sign_from_vector3d(&prism->plane.normal, prism->projection);
-                prism->count = 4;
-                for (short point_index = 0; point_index < prism->count; point_index++)
-                    collision_features_from_line_project_point3d(&points[point_index], prism->projection, prism->sign, &prism->points[point_index]);
+                prism->projection_axis = collision_features_from_line_projection_from_vector3d(&prism->plane.normal);
+                prism->projection_sign = collision_features_from_line_projection_sign_from_vector3d(&prism->plane.normal, prism->projection_axis);
+                prism->point_count = 4;
+                for (short point_index = 0; point_index < prism->point_count; point_index++)
+                    collision_features_from_line_project_point3d(&points[point_index], prism->projection_axis, prism->projection_sign, &prism->points[point_index]);
             }
 
             real_point3d temporary = points[1];
@@ -588,11 +588,11 @@ extern "C" void collision_features_from_line(const real_point3d *point, const re
                 set_real_vector3d(&prism->plane.normal, -perpendicular.i, -perpendicular.j, 0.0f);
                 prism->plane.distance = -distance;
                 prism->height = height;
-                prism->projection = collision_features_from_line_projection_from_vector3d(&prism->plane.normal);
-                prism->sign = collision_features_from_line_projection_sign_from_vector3d(&prism->plane.normal, prism->projection);
-                prism->count = 4;
-                for (short point_index = 0; point_index < prism->count; point_index++)
-                    collision_features_from_line_project_point3d(&points[point_index], prism->projection, prism->sign, &prism->points[point_index]);
+                prism->projection_axis = collision_features_from_line_projection_from_vector3d(&prism->plane.normal);
+                prism->projection_sign = collision_features_from_line_projection_sign_from_vector3d(&prism->plane.normal, prism->projection_axis);
+                prism->point_count = 4;
+                for (short point_index = 0; point_index < prism->point_count; point_index++)
+                    collision_features_from_line_project_point3d(&points[point_index], prism->projection_axis, prism->projection_sign, &prism->points[point_index]);
             }
         }
     }
@@ -603,17 +603,17 @@ extern "C" void collision_features_from_edge(const collision_bsp *bsp, long edge
     float height, long object_index, unsigned long flags, long instance_index, collision_feature_list *features)
 {
     const collision_edge *edge = &((const collision_edge *)bsp->edges.address)[edge_index];
-    const collision_surface *left = &((const collision_surface *)bsp->surfaces.address)[edge->surfaces[0]];
-    const collision_surface *right = &((const collision_surface *)bsp->surfaces.address)[edge->surfaces[1]];
-    if (left->plane != right->plane) {
-        const real_point3d *start = &((const collision_vertex *)bsp->vertices.address)[edge->vertices[0]].point;
-        const real_point3d *end = &((const collision_vertex *)bsp->vertices.address)[edge->vertices[1]].point;
-        long left_plane_index = left->plane & 0x7fff;
-        long right_plane_index = right->plane & 0x7fff;
+    const collision_surface *left = &((const collision_surface *)bsp->surfaces.address)[edge->surface_indices[0]];
+    const collision_surface *right = &((const collision_surface *)bsp->surfaces.address)[edge->surface_indices[1]];
+    if (left->plane_designator != right->plane_designator) {
+        const real_point3d *start = &((const collision_vertex *)bsp->vertices.address)[edge->vertex_indices[0]].point;
+        const real_point3d *end = &((const collision_vertex *)bsp->vertices.address)[edge->vertex_indices[1]].point;
+        long left_plane_index = left->plane_designator & 0x7fff;
+        long right_plane_index = right->plane_designator & 0x7fff;
         const real_plane3d *left_plane = &((const real_plane3d *)bsp->planes.address)[left_plane_index];
         const real_plane3d *right_plane = &((const real_plane3d *)bsp->planes.address)[right_plane_index];
-        bool left_flipped = (left->plane & 0x8000) != 0;
-        bool right_flipped = (right->plane & 0x8000) != 0;
+        bool left_flipped = (left->plane_designator & 0x8000) != 0;
+        bool right_flipped = (right->plane_designator & 0x8000) != 0;
         real_vector3d direction;
         vector_from_points3d(start, end, &direction);
         if (left_plane_index == right_plane_index ||
@@ -622,8 +622,8 @@ extern "C" void collision_features_from_edge(const collision_bsp *bsp, long edge
             real_point3d transformed_start;
             const real_vector3d *line = matrix ? matrix4x3_transform_vector(matrix, &direction, &direction) : &direction;
             const real_point3d *point = matrix ? matrix4x3_transform_point(matrix, start, &transformed_start) : start;
-            collision_features_from_line(point, line, radius, height, object_index, flags, instance_index, edge->surfaces[0], left->flags,
-                (unsigned char)left->breakable_surface_set_index, left->material, features);
+            collision_features_from_line(point, line, radius, height, object_index, flags, instance_index, edge->surface_indices[0], left->flags,
+                (unsigned char)left->breakable_surface_set_index, left->material_index, features);
         }
     }
 }
@@ -631,14 +631,14 @@ extern "C" void collision_features_from_edge(const collision_bsp *bsp, long edge
 static __forceinline short collision_features_surface_polygon(const collision_bsp *bsp, long surface_index, real_point3d *points)
 {
     const collision_surface *surface = &((const collision_surface *)bsp->surfaces.address)[surface_index];
-    long first_edge = (unsigned short)surface->first_edge;
+    long first_edge = (unsigned short)surface->first_edge_index;
     long edge_index = first_edge;
     short count = 0;
     do {
         const collision_edge *edge = &((const collision_edge *)bsp->edges.address)[edge_index];
-        long side = edge->surfaces[1] == surface_index;
-        points[count++] = ((const collision_vertex *)bsp->vertices.address)[edge->vertices[side]].point;
-        edge_index = (unsigned short)edge->edges[side];
+        long side = edge->surface_indices[1] == surface_index;
+        points[count++] = ((const collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]].point;
+        edge_index = (unsigned short)edge->edge_indices[side];
     } while (edge_index != first_edge);
     return count;
 }
@@ -688,14 +688,14 @@ extern "C" void collision_features_from_surface(const collision_bsp *bsp, long s
     real_point3d points[8];
     short count = collision_features_surface_polygon(bsp, surface_index, points);
     real_plane3d plane;
-    collision_features_get_plane(bsp, surface->plane, &plane);
+    collision_features_get_plane(bsp, surface->plane_designator, &plane);
     if (matrix) {
         for (short i = 0; i < count; i++)
             collision_features_transform_point(matrix, &points[i], &points[i]);
         collision_features_transform_plane(matrix, &plane, &plane);
     }
     collision_features_from_polygon(count, points, &plane, radius, height, object_index, flags, instance_index, surface_index,
-        surface->flags, (unsigned char)surface->breakable_surface_set_index, surface->material, features);
+        surface->flags, (unsigned char)surface->breakable_surface_set_index, surface->material_index, features);
 }
 
 static __forceinline s_structure_bsp_resources *collision_features_structure_bsp_resources_get(structure_bsp *bsp)
@@ -726,7 +726,7 @@ bool structure_bsp_edge_is_active(long structure_bsp_index, long edge_index)
     structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
     collision_bsp *collision = (collision_bsp *)collision_features_structure_bsp_resources_get(bsp)->collision_bsp;
     collision_edge *edge = &((collision_edge *)collision->edges.address)[edge_index];
-    const short *surfaces = &edge->surfaces[0];
+    const short *surfaces = &edge->surface_indices[0];
     bool active = false;
     for (unsigned long side = 0; side < 2; side++) {
         short surface_index = surfaces[side];
@@ -743,9 +743,9 @@ bool structure_bsp_vertex_is_active(long structure_bsp_index, long vertex_index)
 {
     structure_bsp *bsp = global_structure_bsp_get(structure_bsp_index);
     collision_bsp *collision = (collision_bsp *)collision_features_structure_bsp_resources_get(bsp)->collision_bsp;
-    unsigned short edge_index = ((const collision_vertex *)collision->vertices.address)[vertex_index].first_edge;
+    unsigned short edge_index = ((const collision_vertex *)collision->vertices.address)[vertex_index].first_edge_index;
     collision_edge *edge = &((collision_edge *)collision->edges.address)[edge_index];
-    long next_edge = edge->vertices[0] == vertex_index ? (unsigned short)edge->edges[0] : (unsigned short)edge->edges[1];
+    long next_edge = edge->vertex_indices[0] == vertex_index ? (unsigned short)edge->edge_indices[0] : (unsigned short)edge->edge_indices[1];
     bool active = false;
     if (structure_bsp_edge_is_active(structure_bsp_index, edge_index) || next_edge != -1 && structure_bsp_edge_is_active(structure_bsp_index, next_edge))
         active = true;
@@ -816,12 +816,12 @@ static __forceinline void collision_features_from_vertex(const collision_bsp *bs
     float radius, float height, long object_index, unsigned long flags, long instance_index, collision_feature_list *features)
 {
     const collision_vertex *vertex = &((const collision_vertex *)bsp->vertices.address)[vertex_index];
-    long surface_index = ((const collision_edge *)bsp->edges.address)[(unsigned short)vertex->first_edge].surfaces[0];
+    long surface_index = ((const collision_edge *)bsp->edges.address)[(unsigned short)vertex->first_edge_index].surface_indices[0];
     const collision_surface *surface = &((const collision_surface *)bsp->surfaces.address)[surface_index];
     real_point3d transformed_point;
     const real_point3d *point = matrix ? collision_features_transform_point(matrix, &vertex->point, &transformed_point) : &vertex->point;
     collision_features_from_point(point, radius, height, object_index, flags, instance_index, surface_index, surface->flags,
-        (unsigned char)surface->breakable_surface_set_index, surface->material, features);
+        (unsigned char)surface->breakable_surface_set_index, surface->material_index, features);
 }
 
 // @address 0x2aae80 ?collision_bsp_get_features_in_sphere@@YAXPBUcollision_bsp@@PBUcollision_bsp_test_sphere_result@@PBUreal_matrix4x3@@MMJKJJPAUcollision_feature_list@@@Z
@@ -930,12 +930,12 @@ extern "C" bool collision_prism_test_vector(
     real_vector3d projected_vector;
     point_from_line3d(vector, &prism->plane.normal, -dot, &projected_vector);
     real_point2d point2;
-    project_point3d(&projected_point, prism->projection, prism->sign, &point2);
+    project_point3d(&projected_point, prism->projection_axis, prism->projection_sign, &point2);
     real_vector2d vector2;
-    project_vector3d(&projected_vector, prism->projection, prism->sign, &vector2);
-    for (long i = 0; i < prism->count; i++) {
+    project_vector3d(&projected_vector, prism->projection_axis, prism->projection_sign, &vector2);
+    for (long i = 0; i < prism->point_count; i++) {
         const real_point2d *a = &prism->points[i];
-        const real_point2d *b = &prism->points[i + 1 < prism->count ? i + 1 : 0];
+        const real_point2d *b = &prism->points[i + 1 < prism->point_count ? i + 1 : 0];
         real_vector2d edge, offset;
         vector_from_points2d(a, b, &edge);
         vector_from_points2d(a, &point2, &offset);
@@ -982,7 +982,7 @@ bool collision_features_test_vector(struct collision_feature_list const *list, u
     short best_index = -1;
     real_plane3d best_plane;
     for (short type = 0; type < 3; type++) {
-        for (short index = 0; index < list->counts[type]; index++) {
+        for (short index = 0; index < list->count[type]; index++) {
             float t;
             real_plane3d plane;
             if ((type == 0 && collision_sphere_test_vector(&list->spheres[index], point, vector, &t, &plane)) ||

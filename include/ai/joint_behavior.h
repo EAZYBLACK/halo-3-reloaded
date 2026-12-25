@@ -76,7 +76,7 @@ public:
               joint_primitive_behavior_deactivate, layer, joint_primitive_behavior_perform, joint_primitive_behavior_control,
               0, 0, 0, 0, 0, 0, clear_state),
           activate(activate), deactivate(deactivate), debug(0), perform(perform), joint_control(control), select_actors(count),
-          joint_type(type), minimum_participants(minimum), maximum_participants(maximum), wait_seconds(weight)
+          joint_type(type), min_participants(minimum), max_participants(maximum), wait_seconds(weight)
     {
         joint = true;
     }
@@ -91,7 +91,7 @@ public:
               joint_primitive_behavior_deactivate, layer, joint_primitive_behavior_perform, joint_primitive_behavior_control,
               on_delete, flush_prop, handle_delete, flush_structure, flush_positions, joint_primitive_behavior_debug, clear_state),
           activate(activate), deactivate(deactivate), debug(debug), perform(perform), joint_control(control), select_actors(count),
-          joint_type(type), minimum_participants(minimum), maximum_participants(maximum), wait_seconds(weight)
+          joint_type(type), min_participants(minimum), max_participants(maximum), wait_seconds(weight)
     {
         joint = true;
     }
@@ -103,8 +103,8 @@ public:
     notify_proc joint_control;
     select_proc select_actors;
     e_joint_type joint_type;
-    short minimum_participants;
-    short maximum_participants;
+    short min_participants;
+    short max_participants;
     float wait_seconds;
 };
 
@@ -149,8 +149,8 @@ struct Joint_mutex_group : public Mutex_group
 
 typedef char joint_mutex_group_size_check[(sizeof(void *) != 4 || sizeof(Joint_mutex_group) == 0x70) ? 1 : -1];
 
-typedef char joint_mutex_group_flags_offset[(offsetof(Joint_mutex_group, flags) == 4) ? 1 : -1];
-typedef char joint_mutex_group_executing_nonce_offset[(offsetof(Joint_mutex_group, executing_nonce) == 0xc) ? 1 : -1];
+typedef char joint_mutex_group_condition_flags_offset[(offsetof(Joint_mutex_group, condition_flags) == 4) ? 1 : -1];
+typedef char joint_mutex_group_executing_offset[(offsetof(Joint_mutex_group, executing) == 0xc) ? 1 : -1];
 typedef char joint_mutex_group_children_offset[(sizeof(void *) != 4 || ((offsetof(Joint_mutex_group, children) == 0x4c))) ? 1 : -1];
 typedef char joint_mutex_group_disallowed_offset[(offsetof(Joint_mutex_group, disallowed) == 8) ? 1 : -1];
 typedef char joint_mutex_group_parent_offset[(sizeof(void *) != 4 || ((offsetof(Joint_mutex_group, parent) == 32))) ? 1 : -1];

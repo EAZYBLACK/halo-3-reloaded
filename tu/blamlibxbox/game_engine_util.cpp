@@ -215,7 +215,7 @@ void game_engine_send_event(s_game_engine_event_data *event_data)
 {
   if (!game_engine_util_simulation_is_predicted(tls_game_globals()->options.game_simulation)) {
     s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
-    event_data->identifier = globals->game_engine_event_identifier;
+    event_data->event_identifier = globals->game_engine_event_identifier;
     globals->game_engine_event_identifier = (globals->game_engine_event_identifier + 1) % 64;
     simulation_action_multiplayer_event(event_data);
     game_engine_handle_event(event_data, true);
@@ -235,7 +235,7 @@ short game_engine_get_multiplayer_weapon_selection_absolute_index(long name)
             s_multiplayer_universal_globals_definition *s = (s_multiplayer_universal_globals_definition *)m->universal.address;
             for (short index = 0; index < s->weapon_selection_count; ++index) {
                 s_multiplayer_weapon_selection *e = &s->weapon_selections[index];
-                if (e->name == name && e->weapon.index != -1) { result = index; break; }
+                if (e->weapon_name == name && e->weapon_reference.index != -1) { result = index; break; }
             }
         }
         break;
@@ -259,7 +259,7 @@ long game_engine_get_multiplayer_weapon_selection_name(short absolute_index)
                 (s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address;
             if (absolute_index >= 0 && absolute_index < weapon_selections->weapon_selection_count) {
                 s_multiplayer_weapon_selection *selection = &weapon_selections->weapon_selections[absolute_index];
-                result = selection->name;
+                result = selection->weapon_name;
             }
         }
     }
@@ -277,7 +277,7 @@ long game_engine_weapon_item_definition_index_from_absolute_weapons_selection_bl
             for (long attempt = 0; attempt < 100; attempt++) {
                 absolute_index = random_range(tls_random_seed(), 0, (short)weapon_selections->weapon_selection_count);
                 s_multiplayer_weapon_selection *selection = &weapon_selections->weapon_selections[absolute_index];
-                if (selection->weapon.index != -1 && selection->weight > 0.0f)
+                if (selection->weapon_reference.index != -1 && selection->random_weapon_set_weight > 0.0f)
                     break;
             }
         } else if (absolute_index == -1) {
@@ -287,7 +287,7 @@ long game_engine_weapon_item_definition_index_from_absolute_weapons_selection_bl
             if (profile) {
                 long weapon = profile->starting_weapons[weapon_set].weapon.index;
                 for (long index = 0; index < weapon_selections->weapon_selection_count; index++) {
-                    if (weapon_selections->weapon_selections[index].weapon.index == weapon) {
+                    if (weapon_selections->weapon_selections[index].weapon_reference.index == weapon) {
                         absolute_index = (short)index;
                         break;
                     }
@@ -296,8 +296,8 @@ long game_engine_weapon_item_definition_index_from_absolute_weapons_selection_bl
         }
         if (absolute_index >= 0 && absolute_index < weapon_selections->weapon_selection_count) {
             s_multiplayer_weapon_selection *selection = &weapon_selections->weapon_selections[absolute_index];
-            if (selection->weapon.index != -1)
-                result = selection->weapon.index;
+            if (selection->weapon_reference.index != -1)
+                result = selection->weapon_reference.index;
         }
     }
     return result;
@@ -313,11 +313,11 @@ long game_engine_get_game_object_definition_index(long type)
             switch (type) {
             // match: 0x261480: default __assume(0) omits the cmplwi type,5 / bgt default guard before the jump table
             default: __assume(0);
-            case 2: result = references->ball.index; break;
-            case 3: result = references->flag.index; break;
-            case 4: result = references->bomb.index; break;
-            case 5: result = references->vip_influence_area.index; break;
-            case 0: result = references->editor_biped.index; break;
+            case 2: result = references->ball_reference.index; break;
+            case 3: result = references->flag_reference.index; break;
+            case 4: result = references->assault_bomb_reference.index; break;
+            case 5: result = references->vip_influence_area_reference.index; break;
+            case 0: result = references->editor_biped_reference.index; break;
             case 1: result = references->editor_helper_reference.index; break;
             }
         }
@@ -474,7 +474,7 @@ void game_engine_award_medal(
     s_game_engine_event_data d;
     d.event_type = 1;
     d.event = word;
-    d.identifier = -1;
+    d.event_identifier = -1;
     d.audience_player_index = -1;
     d.cause_player_index = -1;
     d.cause_team_index = -1;

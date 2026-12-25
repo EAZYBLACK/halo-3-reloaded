@@ -334,11 +334,11 @@ bool player_look_get_user_vehicle_pitch_range(long user_index, long *vehicle_ind
         return false;
     s_unit_camera_info info;
     unit_get_camera_info(unit_index, &info);
-    if (info.camera == 0 || (info.camera->flags & 1) != 0 || info.unit_index == unit_index ||
-        (info.camera->pitch_range.upper == 0.0f && info.camera->pitch_range.lower == 0.0f))
+    if (info.unit_camera == 0 || (info.unit_camera->flags & 1) != 0 || info.unit_index == unit_index ||
+        (info.unit_camera->pitch_range.upper == 0.0f && info.unit_camera->pitch_range.lower == 0.0f))
         return false;
     *vehicle_index = info.unit_index;
-    *range = info.camera->pitch_range;
+    *range = info.unit_camera->pitch_range;
     return true;
 }
 #endif
@@ -417,7 +417,7 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
         result->ignore_object_count = 1;
         result->flags |= 0x20;
     }
-    if (camera_info.camera)
+    if (camera_info.unit_camera)
     {
         unit_datum *unit = OBJECT_GET(camera_info.unit_index, unit_datum, _object_mask_unit);
         if (mover_has_variable_camera_up(camera_info.unit_index))
@@ -445,8 +445,8 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             m_prefer_tight = tight;
         }
         float pitch = PIN(m_pitch_offset + angles.pitch, -1.5707964f, 1.5707964f);
-        float t = compute_t_from_pitch(camera_info.camera, pitch, tight);
-        camera_track_splut(camera_info.camera, t, &forward, &offset, tight);
+        float t = compute_t_from_pitch(camera_info.unit_camera, pitch, tight);
+        camera_track_splut(camera_info.unit_camera, t, &forward, &offset, tight);
         angles.yaw = m_yaw_offset + angles.yaw;
         angles.pitch = pitch;
         if (variable_up)
@@ -481,17 +481,17 @@ void c_following_camera::update(long user_index, float seconds, s_observer_comma
             generate_up_vector3d(&result->forward, &result->up);
         }
     }
-    if (camera_info.unit_index != -1 && camera_info.camera && camera_info.camera->camera_acceleration.count())
+    if (camera_info.unit_index != -1 && camera_info.unit_camera && camera_info.unit_camera->camera_acceleration.count())
     {
         real_vector3d *offset_vector = &m_acceleration_offset;
 #if !defined(_XBOX) || defined(__clang__)
         real_vector3d velocity;
         following_camera_display_velocity(user_index, camera_info.unit_index, &result->focus_velocity, &velocity);
         following_camera_update_acceleration(seconds, offset_vector, &result->forward, &result->up, &velocity,
-            camera_info.camera->camera_acceleration.begin());
+            camera_info.unit_camera->camera_acceleration.begin());
 #else
         following_camera_update_acceleration(seconds, offset_vector, &result->forward, &result->up, &result->focus_velocity,
-            camera_info.camera->camera_acceleration.begin());
+            camera_info.unit_camera->camera_acceleration.begin());
 #endif
         point_from_line3d(&result->focus_position, offset_vector, 1.0f, &result->focus_position);
     }

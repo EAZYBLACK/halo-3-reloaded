@@ -145,8 +145,8 @@ static __forceinline void render_texture_camera_structure_reset()
     g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
-    g_render_structure_globals.cached_definition_index = -1;
-    g_render_structure_globals.cached_instance_marker = -1;
+    g_render_structure_globals.last_instance_definition_index = -1;
+    g_render_structure_globals.last_structure_instance_index = -1;
 }
 static __forceinline void render_texture_camera_structure_push()
 {
@@ -513,6 +513,6 @@ void c_texture_camera_view::setup_camera(const s_observer_result *observer, long
     else
 #endif
     render_camera_build_projection(camera, &bounds, &rasterizer_projection, tls_render_texture_camera_globals()->aspect_ratio);
-    memcpy(&render_camera_state, camera, sizeof(render_camera));
-    memcpy(&render_projection_state, &rasterizer_projection, sizeof(render_projection));
+    memcpy(&m_render_camera, camera, sizeof(render_camera));
+    memcpy(&m_render_projection, &rasterizer_projection, sizeof(render_projection));
 }

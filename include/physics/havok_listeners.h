@@ -14,12 +14,12 @@ public:
     virtual phys_bool is_error_enabled(int id);
     virtual void enable_all_reports();
 
-    c_static_array<long, 16> disabled;
+    c_static_array<long, 16> m_additional_disabled_errors;
     long additional_disable_errors_count;
 };
 
 typedef char havok_size_c_havok_error[(sizeof(void *) != 4 || ((sizeof(c_havok_error) == 0x4c) )) ? 1 : -1];
-typedef char havok_offset_c_havok_error_disabled[(sizeof(void *) != 4 || (offsetof(c_havok_error, disabled) == 8)) ? 1 : -1];
+typedef char havok_offset_c_havok_error_m_additional_disabled_errors[(sizeof(void *) != 4 || (offsetof(c_havok_error, m_additional_disabled_errors) == 8)) ? 1 : -1];
 typedef char havok_offset_c_havok_error_additional_disable_errors_count[(sizeof(void *) != 4 || (offsetof(c_havok_error, additional_disable_errors_count) == 0x48)) ? 1 : -1];
 
 // Globals defined in tu/blamlibxbox/havok_listeners.cpp.

@@ -155,7 +155,7 @@ void portal_activation_door_portal_search_for_doors(void)
     int zone_set_index = global_zone_set_index;
     s_scenario_zone_set_visibility *visibility =
         &((s_scenario_zone_set_visibility *)global_scenario->zone_set_pvs.address)
-        [((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].pvs_index];
+        [((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].zone_set_pvs_index];
     portal_activation_clear_portals();
     int active_bsp_mask = (int)g_active_structure_bsp_mask;
     int bsp_index = 31 - _CountLeadingZeros(-active_bsp_mask & active_bsp_mask);

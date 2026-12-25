@@ -213,7 +213,7 @@ void simulation_queue_player_event_insert(e_simulation_queue_player_event_type t
         switch (type)
         {
         case _simulation_queue_player_event_active:
-            packet.write_bool("active", data->active);
+            packet.write_bool("active", data->active_in_game);
             break;
         case _simulation_queue_player_event_respawn_target:
             packet.write_integer("respawn_target_absolute_player_index", data->respawn_target_absolute_player_index + 1, 5);

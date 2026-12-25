@@ -10,7 +10,7 @@ struct s_oriented_bounding_box
     union
     {
         float extents[3];
-        real_vector3d half_extents;
+        real_vector3d m_extents;
     };
 };
 
@@ -31,7 +31,7 @@ public:
 };
 
 typedef char lightmap_shadows_box_size[(sizeof(s_oriented_bounding_box) == 0x40) ? 1 : -1];
-typedef char lightmap_shadows_box_extents_offset[(offsetof(s_oriented_bounding_box, half_extents) == 0x34) ? 1 : -1];
+typedef char lightmap_shadows_box_extents_offset[(offsetof(s_oriented_bounding_box, m_extents) == 0x34) ? 1 : -1];
 typedef char lightmap_shadows_view_box_offset[(sizeof(void *) != 4 || ((offsetof(c_lightmap_shadows_view, m_projection_bounds) == 0x298))) ? 1 : -1];
 typedef char lightmap_shadows_view_size[(sizeof(void *) != 4 || ((sizeof(c_lightmap_shadows_view) == 0x2d8))) ? 1 : -1];
 

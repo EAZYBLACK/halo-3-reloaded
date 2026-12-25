@@ -10,24 +10,24 @@
 class c_read_write_lock
 {
 public:
-    __forceinline c_read_write_lock() : m_section(section_none), m_semaphore(semaphore_none), m_max_count(-1) {}
+    __forceinline c_read_write_lock() : m_write_lock(section_none), m_read_lock(semaphore_none), m_max_readers(-1) {}
     __forceinline ~c_read_write_lock()
     {
-        m_section = section_none;
-        m_semaphore = semaphore_none;
-        m_max_count = -1;
+        m_write_lock = section_none;
+        m_read_lock = semaphore_none;
+        m_max_readers = -1;
     }
 
     void setup(e_critical_sections section, e_synchronization_semaphore semaphore);
-    __forceinline void read_lock() { internal_semaphore_take(m_semaphore); }
-    __forceinline void read_unlock() { internal_semaphore_release(m_semaphore); }
+    __forceinline void read_lock() { internal_semaphore_take(m_read_lock); }
+    __forceinline void read_unlock() { internal_semaphore_release(m_read_lock); }
     void write_lock();
     void write_unlock();
 
 private:
-    e_critical_sections m_section;
-    e_synchronization_semaphore m_semaphore;
-    long m_max_count;
+    e_critical_sections m_write_lock;
+    e_synchronization_semaphore m_read_lock;
+    long m_max_readers;
 };
 
 typedef char read_write_lock_size[(sizeof(long) != 4 || (sizeof(c_read_write_lock) == 12)) ? 1 : -1];

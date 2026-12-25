@@ -431,7 +431,7 @@ void c_network_link::process_all_channels(void)
     if (channel_count != 0)
     {
         c_network_link *link = g_network_link;
-        long first_channel_index = link->m_first_channel_index % channel_count;
+        long first_channel_index = link->m_next_first_channel_index % channel_count;
         long channel_index = first_channel_index;
         bool advance = false;
         do
@@ -442,7 +442,7 @@ void c_network_link::process_all_channels(void)
         } while (channel_index != first_channel_index);
 
         if (advance == true)
-            ++link->m_first_channel_index;
+            ++link->m_next_first_channel_index;
     }
 }
 

@@ -141,8 +141,8 @@ bool c_simulation_vehicle_entity_definition::entity_update_decode(
     if (packet->read_bool("auto-trigger-exists"))
     {
         state->auto_turret_enabled = packet->read_bool("auto-turret-enabled");
-        state->auto_primary_trigger = packet->read_bool("auto-primary-trigger");
-        state->auto_secondary_trigger = packet->read_bool("auto-secondary-trigger");
+        state->auto_turret_primary_trigger = packet->read_bool("auto-primary-trigger");
+        state->auto_turret_secondary_trigger = packet->read_bool("auto-secondary-trigger");
         *update_mask |= 0x4000;
     }
     if (packet->read_bool("auto-aiming-exists"))
@@ -198,8 +198,8 @@ bool c_simulation_vehicle_entity_definition::entity_update_encode(bool initial_u
    if (helper.write_component_header(14, "auto-trigger-exists"))
    {
     packet->write_bool("auto-turret-enabled", state->auto_turret_enabled);
-    packet->write_bool("auto-primary-trigger", state->auto_primary_trigger);
-    packet->write_bool("auto-secondary-trigger", state->auto_secondary_trigger);
+    packet->write_bool("auto-primary-trigger", state->auto_turret_primary_trigger);
+    packet->write_bool("auto-secondary-trigger", state->auto_turret_secondary_trigger);
    }
    helper.finish_component();
    if (helper.write_component_header(15, "auto-aiming-exists"))
@@ -233,13 +233,13 @@ unsigned long c_simulation_vehicle_entity_definition::handle_object_update(
   bool auto_turret_enabled = (vehicle_flags >> 7) & 1;
   bool auto_primary_trigger = (vehicle_flags >> 8) & 1;
   bool auto_secondary_trigger = (vehicle_flags >> 9) & 1;
-  if (state->auto_turret_enabled != auto_turret_enabled || state->auto_primary_trigger != auto_primary_trigger ||
-      state->auto_secondary_trigger != auto_secondary_trigger)
+  if (state->auto_turret_enabled != auto_turret_enabled || state->auto_turret_primary_trigger != auto_primary_trigger ||
+      state->auto_turret_secondary_trigger != auto_secondary_trigger)
   {
    result |= 0x4000;
    state->auto_turret_enabled = auto_turret_enabled;
-   state->auto_primary_trigger = auto_primary_trigger;
-   state->auto_secondary_trigger = auto_secondary_trigger;
+   state->auto_turret_primary_trigger = auto_primary_trigger;
+   state->auto_turret_secondary_trigger = auto_secondary_trigger;
   }
  }
  if ((update_mask & 0x8000) != 0)
@@ -303,11 +303,11 @@ void c_simulation_vehicle_entity_definition::apply_object_update(long object_ind
    object->vehicle.flags |= 128;
   else
    object->vehicle.flags &= ~128;
-  if (state->auto_primary_trigger != 0)
+  if (state->auto_turret_primary_trigger != 0)
    object->vehicle.flags |= 0x100;
   else
    object->vehicle.flags &= ~0x100;
-  if (state->auto_secondary_trigger != 0)
+  if (state->auto_turret_secondary_trigger != 0)
    object->vehicle.flags |= 0x200;
   else
    object->vehicle.flags &= ~0x200;

@@ -41,8 +41,8 @@ static __forceinline c_simulation_view *simulation_players_get_authority_view(co
 {
     c_simulation_view *view = 0;
     s_simulation_world_view_iterator iterator;
-    iterator.type_mask = 10;
-    iterator.index = 0;
+    iterator.view_type_mask = 10;
+    iterator.next_world_view_index = 0;
     world->iterator_next(&iterator, &view);
     return view;
 }
@@ -57,7 +57,7 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
     case 5: {
         c_simulation_view *view;
         if (simulation_players_is_authority(m_world))
-            view = m_world->get_client_view_by_machine_identifier(&m_machine_identifier);
+            view = m_world->get_client_view_by_machine_identifier(&m_player_machine_identifier);
         else
             view = simulation_players_get_authority_view(m_world);
         if (view) {
@@ -67,7 +67,7 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
                 if (control->retrieve_motion(m_player_index, &motion)) {
                     player_action simulated_action;
                     simulation_game_reconstruct_simulated_action(&motion, &simulated_action);
-                    m_last_action = simulated_action;
+                    m_current_action = simulated_action;
                     m_action_test_flags = 0;
                     m_current_action_time = game_time_get();
                 }
@@ -81,9 +81,9 @@ bool c_simulation_player::generate_action(player_action *action, unsigned long *
     if (m_player_type != 2 && m_current_action_time != -1) {
         float timeout = g_network_configuration.simulation_action_persist_time;
         if (game_ticks_to_seconds((float)(game_time_get() - m_current_action_time)) < timeout &&
-            player_action_valid(&m_last_action))
+            player_action_valid(&m_current_action))
         {
-            *action = m_last_action;
+            *action = m_current_action;
             *flags = m_action_test_flags;
             result = true;
         }
@@ -97,7 +97,7 @@ bool c_simulation_player::generate_prediction(s_player_prediction *prediction)
     long control_index = m_player_index;
     if (m_player_type == 4)
     {
-        c_simulation_view *view = m_world->get_client_view_by_machine_identifier(&m_machine_identifier);
+        c_simulation_view *view = m_world->get_client_view_by_machine_identifier(&m_player_machine_identifier);
         if (view)
         {
             c_replication_control_view *control = &view->m_distributed_view->m_control_view;
@@ -228,8 +228,8 @@ void simulation_player_collection_apply_update(s_player_collection *collection, 
             }
         }
         player->machine_identifier = update->machine_identifier;
-        player->user_index = update->machine_user_index;
-        player->controller_index = update->machine_controller_index;
+        player->user_index = update->user_index;
+        player->controller_index = update->controller_index;
         player->configuration_data = update->player_data;
         break;
     case 4:
@@ -338,7 +338,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *update
     bool valid = false;
     long machine_index = -1;
     if (update->player_left_game ||
-        (update->machine_user_index >= 0 && update->machine_user_index < 4 && update->machine_controller_index >= 0 && update->machine_controller_index < 4))
+        (update->user_index >= 0 && update->user_index < 4 && update->controller_index >= 0 && update->controller_index < 4))
         valid = true;
     if (valid && !update->player_left_game) {
         players_global_data *machine_globals = tls_players_globals();
@@ -374,7 +374,7 @@ bool simulation_player_update_apply_added(const simulation_player_update *update
         while (iterator.next()) {
             player_datum *datum = iterator.get_datum();
             if ((short)datum->machine_index == machine_index && (short)iterator.get_index() != update->player_index) {
-                if (datum->machine_user_index == update->machine_user_index || datum->machine_controller_index == update->machine_controller_index) {
+                if (datum->machine_user_index == update->user_index || datum->machine_controller_index == update->controller_index) {
                     valid = false;
                     break;
                 }
@@ -386,26 +386,26 @@ bool simulation_player_update_apply_added(const simulation_player_update *update
         game_player_options options;
         memset(&options, 0, sizeof(options));
         options.valid = true;
-        options.left_game = update->player_left_game;
+        options.player_left_game = update->player_left_game;
         if (!update->player_left_game) {
             options.machine_identifier = update->machine_identifier;
-            options.user_index = (short)update->machine_user_index;
-            options.controller_index = update->machine_controller_index;
+            options.user_index = (short)update->user_index;
+            options.controller_index = update->controller_index;
         } else {
             options.user_index = -1;
             options.controller_index = -1;
         }
         options.player_identifier = update->player_identifier;
-        memcpy(&options.configuration, &update->player_data, sizeof(options.configuration));
+        memcpy(&options.configuration_data, &update->player_data, sizeof(options.configuration_data));
         if (game_globals->options.multiplayer_variant.flags & 1) {
-            if (options.configuration.host.team_index > 0) {
-                if (options.configuration.host.team_index >= 7)
-                    options.configuration.host.team_index = 7;
+            if (options.configuration_data.host.team_index > 0) {
+                if (options.configuration_data.host.team_index >= 7)
+                    options.configuration_data.host.team_index = 7;
             } else {
-                options.configuration.host.team_index = 0;
+                options.configuration_data.host.team_index = 0;
             }
         } else {
-            options.configuration.host.team_index = update->player_index;
+            options.configuration_data.host.team_index = update->player_index;
         }
         if (!player) {
             if (player_new(update->player_index, &options, update->player_joined_in_progress) != -1)
@@ -458,10 +458,10 @@ void c_simulation_world::distributed_authority_dispatch_player_actions(unsigned 
             continue;
         long control_index = m_players[player_index].m_player_index;
         s_machine_identifier machine_identifier;
-        memcpy(&machine_identifier, &player->m_machine_identifier, sizeof(machine_identifier));
+        memcpy(&machine_identifier, &player->m_player_machine_identifier, sizeof(machine_identifier));
         s_simulation_world_view_iterator iterator;
-        iterator.type_mask = 16;
-        iterator.index = 0;
+        iterator.view_type_mask = 16;
+        iterator.next_world_view_index = 0;
         c_simulation_view *view;
         while (iterator_next(&iterator, &view)) {
             s_machine_identifier view_machine_identifier;

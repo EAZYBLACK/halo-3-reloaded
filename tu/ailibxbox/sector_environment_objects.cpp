@@ -214,7 +214,7 @@ short pathfinding_object_get_object_ref_index(long object_index, short node_inde
         }
         if (block && node_index >= 0 && node_index < block->count()) {
             s_scenario_object_reference *reference = TAG_BLOCK_GET_ELEMENT(block, node_index, s_scenario_object_reference);
-            result = reference->index;
+            result = reference->scenario_object_index;
         }
     }
     return result;

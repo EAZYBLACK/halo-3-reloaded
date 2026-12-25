@@ -30,7 +30,7 @@ struct s_shader_extern_info
     bool tron_amount;
     unsigned char active_camo_amount;
     unsigned char overshield_amount;
-    unsigned char shield_damage;
+    unsigned char current_shield_damage;
     real_vector4d bounding_sphere;
 };
 

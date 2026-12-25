@@ -90,7 +90,7 @@ bool character_physics_flying_update_turning(long object_index, const s_characte
             slowdown = 0.0f;
         }
     }
-    float blend = slowdown * definition->bank_apply_time + (1.0f - slowdown) * definition->bank_decay_time;
+    float blend = slowdown * definition->flying_bank_apply_time + (1.0f - slowdown) * definition->flying_bank_decay_time;
     float ticks = character_physics_game_seconds_to_ticks_real(blend);
     if (ticks > 0.0f)
         *p5 = (target - current) / ticks + current;

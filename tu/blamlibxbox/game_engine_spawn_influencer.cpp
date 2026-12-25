@@ -177,7 +177,7 @@ static __forceinline bool game_engine_spawn_influencer_game_options_valid()
 void game_engine_spawn_influencers_build_collection_for_player(long player_index, s_dynamic_spawn_influencer_collection *collection)
 {
     player_datum *player = (player_datum *)(tls_player_data()->data + (player_index & 0xffff) * sizeof(player_datum));
-    collection->player_index = (short)player_index;
+    collection->absolute_player_index = (short)player_index;
     collection->count = 0;
     game_engine_spawn_influencers_add_user_placed_influence(player_index, collection);
     if (game_engine_spawn_influencer_current_engine_inline())
@@ -318,7 +318,7 @@ void game_engine_spawn_influencer_record_player_death(long player_index)
                 ::object_get_world_matrix(player->unit_index, &matrix);
                 memmove(&game_engine_globals->dead_player_records[1], &game_engine_globals->dead_player_records[0], 63 * sizeof(s_dead_player_info));
                 game_engine_globals->dead_player_records[0].player_index = player_index;
-                game_engine_globals->dead_player_records[0].time = game_time_get();
+                game_engine_globals->dead_player_records[0].time_of_death = game_time_get();
                 game_engine_globals->dead_player_records[0].location = matrix.position;
             }
         }
@@ -915,7 +915,7 @@ void game_engine_spawn_influencers_add_dead_teammate_influence(long player_index
         float current_time = (float)game_time_get() * tick_length;
         for (int index = 0; index < 64 && game_engine_globals->dead_player_records[index].player_index != -1; index++)
         {
-            if ((float)game_engine_globals->dead_player_records[index].time * game_tick_length() < current_time - duration)
+            if ((float)game_engine_globals->dead_player_records[index].time_of_death * game_tick_length() < current_time - duration)
             {
                 game_engine_globals->dead_player_records[index].player_index = -1;
                 break;
@@ -1189,7 +1189,7 @@ const s_weapon_spawn_influence *game_engine_weapon_spawn_influence_try_and_get(l
         for (long index = 0; index < global_scenario->weapon_spawn_influencers.count(); index++)
         {
             const s_weapon_spawn_influence *influence = &global_scenario->weapon_spawn_influencers[index];
-            if (influence->weapon.index == object->object.definition_index)
+            if (influence->weapon_tag.index == object->object.definition_index)
             {
                 result = influence;
                 break;
@@ -1204,7 +1204,7 @@ const s_weapon_spawn_influence *game_engine_weapon_spawn_influence_try_and_get(l
             for (long index = 0; index < constants->weapon_selections.count(); index++)
             {
                 const s_weapon_spawn_influence *influence = &constants->weapon_selections[index];
-                if (influence->weapon.index == object->object.definition_index)
+                if (influence->weapon_tag.index == object->object.definition_index)
                 {
                     result = influence;
                     break;
@@ -1285,7 +1285,7 @@ const s_vehicle_spawn_influence *game_engine_vehicle_spawn_influence_try_and_get
             influence = global_scenario->vehicle_spawn_influencers.begin();
             for (; index < global_scenario->vehicle_spawn_influencers.count(); ++index, ++influence)
             {
-            if (influence->vehicle.index == definition_index)
+            if (influence->vehicle_tag.index == definition_index)
             {
                 result = influence;
                 break;
@@ -1305,7 +1305,7 @@ const s_vehicle_spawn_influence *game_engine_vehicle_spawn_influence_try_and_get
                 influence = constants->vehicle_selections.begin();
                 for (; index < constants->vehicle_selections.count(); ++index, ++influence)
                 {
-                if (influence->vehicle.index == definition_index)
+                if (influence->vehicle_tag.index == definition_index)
                 {
                     result = influence;
                     break;
@@ -1338,7 +1338,7 @@ const s_projectile_spawn_influence *game_engine_projectile_spawn_influence_try_a
         for (long index = 0; index < map->projectile_spawn_influencers.count(); index++)
         {
             const s_projectile_spawn_influence *influence = &map->projectile_spawn_influencers[index];
-            if (influence->projectile.index == object->object.definition_index)
+            if (influence->projectile_tag.index == object->object.definition_index)
             {
                 result = influence;
                 break;
@@ -1353,7 +1353,7 @@ const s_projectile_spawn_influence *game_engine_projectile_spawn_influence_try_a
             for (long index = 0; index < constants->projectile_selections.count(); index++)
             {
                 const s_projectile_spawn_influence *selection = &constants->projectile_selections[index];
-                if (selection->projectile.index == object->object.definition_index)
+                if (selection->projectile_tag.index == object->object.definition_index)
                 {
                     result = selection;
                     break;
@@ -1375,7 +1375,7 @@ const s_equipment_spawn_influence *game_engine_equipment_spawn_influence_try_and
         for (long index = 0; index < global_scenario->equipment_spawn_influencers.count(); index++)
         {
             const s_equipment_spawn_influence *influence = &global_scenario->equipment_spawn_influencers[index];
-            if (influence->equipment.index == object->object.definition_index)
+            if (influence->equipment_tag.index == object->object.definition_index)
             {
                 result = influence;
                 break;
@@ -1390,7 +1390,7 @@ const s_equipment_spawn_influence *game_engine_equipment_spawn_influence_try_and
             for (long index = 0; index < constants->equipment_selections.count(); index++)
             {
                 const s_equipment_spawn_influence *influence = &constants->equipment_selections[index];
-                if (influence->equipment.index == object->object.definition_index)
+                if (influence->equipment_tag.index == object->object.definition_index)
                 {
                     result = influence;
                     break;
@@ -1566,23 +1566,23 @@ bool game_engine_build_respawn_zone_influencer(long object_index, s_dynamic_spaw
         {
         case 1:
             influencer->shape = 4;
-            influencer->inner_radius = geometry.width;
+            influencer->inner_radius = geometry.width_or_radius;
             result = true;
             break;
         case 2:
             influencer->shape = 0;
             memcpy(&influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
-            influencer->inner_radius = geometry.width;
-            influencer->outer_radius = geometry.width;
-            influencer->height = (float)fabs(geometry.neg_height) + geometry.height;
+            influencer->inner_radius = geometry.width_or_radius;
+            influencer->outer_radius = geometry.width_or_radius;
+            influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
             result = true;
             break;
         case 3:
             influencer->shape = 3;
             memcpy(&influencer->transform, &geometry.boundary_transform, sizeof(geometry.boundary_transform));
-            influencer->inner_radius = geometry.width;
+            influencer->inner_radius = geometry.width_or_radius;
             influencer->outer_radius = geometry.box_length;
-            influencer->height = (float)fabs(geometry.neg_height) + geometry.height;
+            influencer->height = (float)fabs(geometry.negative_height) + geometry.positive_height;
             result = true;
             break;
         }

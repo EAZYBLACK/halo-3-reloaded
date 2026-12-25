@@ -16,7 +16,7 @@ long scenario_zone_set_structure_bsp_cluster_visible_sky_index_get(
     const s_scenario_zone_set *zone_set =
         &((const s_scenario_zone_set *)scenario_definition->zone_sets.address)[zone_set_index];
     const s_scenario_zone_set_visibility *pvs =
-        &((const s_scenario_zone_set_visibility *)scenario_definition->zone_set_pvs.address)[zone_set->pvs_index];
+        &((const s_scenario_zone_set_visibility *)scenario_definition->zone_set_pvs.address)[zone_set->zone_set_pvs_index];
     long pvs_bsp_index = count_bits(
         zone_set->bsp_zone_flags & (unsigned long)((1i64 << structure_bsp_index) - 1));
     const s_scenario_zone_set_structure_bsp_pvs *bsp_pvs =

@@ -45,8 +45,8 @@ enum e_camera_column {
 };
 
 struct s_camera_entry {
-    __forceinline s_camera_entry() : datum_index(-1), type(_camera_type_player) {}
-    long datum_index;
+    __forceinline s_camera_entry() : index(-1), type(_camera_type_player) {}
+    long index;
     long type;
 };
 
@@ -63,7 +63,7 @@ public:
 protected:
     virtual long get_current_item_count_internal();
 public:
-    c_static_stack<s_camera_entry, 20> m_cameras;
+    c_static_stack<s_camera_entry, 20> m_camera_entries;
 };
 
 #include "interface/gui_property_value_datasource.h"

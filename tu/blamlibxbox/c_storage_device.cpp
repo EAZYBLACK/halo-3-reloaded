@@ -122,7 +122,7 @@ void c_storage_device::storage_device_selection_succeeded(unsigned long return_r
         // that live outside the map directory
         for (long index = 0; index < NUMBEROF(xenon_game_state_globals.failed_maps); index++) {
             s_failed_map *failed_map = &xenon_game_state_globals.failed_maps[index];
-            if (cache_files_windows_is_external_map_path(failed_map->name.m_string))
+            if (cache_files_windows_is_external_map_path(failed_map->map_name.m_string))
                 memset(failed_map, 0, sizeof(*failed_map));
         }
     }

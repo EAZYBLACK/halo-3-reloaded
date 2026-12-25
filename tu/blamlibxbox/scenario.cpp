@@ -108,7 +108,7 @@ unsigned long g_touched_cinematic_zone_mask;
 static __forceinline long global_scenario_index_get() { return global_scenario_index; }
 static __forceinline bool scenario_zone_set_pvs_row_test(long scenario_index, const s_scenario_pvs_row *row, s_cluster_reference reference)
 {
-    return (row->vectors[reference.bsp_index][reference.cluster_index >> 5] & (1 << (reference.cluster_index & 31))) != 0;
+    return (row->bit_vectors[reference.bsp_index][reference.cluster_index >> 5] & (1 << (reference.cluster_index & 31))) != 0;
 }
 
 static __forceinline s_cluster_reference cluster_reference_from_leaf(long structure_bsp_index, long leaf_index)
@@ -280,7 +280,7 @@ static __forceinline unsigned long scenario_zone_set_bsp_active_mask_get(long zo
 }
 static __forceinline unsigned long scenario_zone_set_designer_zone_required_mask_get(long zone_set_index)
 {
-    return zone_set_index != NONE ? scenario_zone_set_get(zone_set_index)->designer_zone_required_mask : 0;
+    return zone_set_index != NONE ? scenario_zone_set_get(zone_set_index)->required_designer_zone_flags : 0;
 }
 
 // @address 0x127e38 scenario_zone_set_is_active
@@ -574,8 +574,8 @@ extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *__restrict out)
     {
         s_scenario_zone_set *entry = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[index];
         out->active_bsp_mask = g_active_structure_bsp_mask;
-        out->pending_designer_zone_mask = entry->designer_zone_required_mask | out->active_designer_zone_mask;
-        out->pending_cinematic_zone_mask = entry->cinematic_zones & ~g_touched_cinematic_zone_mask;
+        out->pending_designer_zone_mask = entry->required_designer_zone_flags | out->active_designer_zone_mask;
+        out->pending_cinematic_zone_mask = entry->cinematic_zone_flags & ~g_touched_cinematic_zone_mask;
         out->pending_bsp_zone_mask = entry->bsp_zone_flags;
     }
     else
@@ -590,9 +590,9 @@ extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *__restrict out)
 // @address 0x1a9fd0 ?scenario_game_states_match@@YA_NPBUs_scenario_game_state@@0@Z
 bool scenario_game_states_match(const s_scenario_game_state *a, const s_scenario_game_state *b)
 {
-    return a->flags == b->flags && a->zone_set_index == b->zone_set_index && a->active_structure_bsp_mask == b->active_structure_bsp_mask &&
-        a->active_designer_zone_mask == b->active_designer_zone_mask && a->touched_structure_bsp_mask ==
-            b->touched_structure_bsp_mask && a->active_cinematic_zone_mask == b->active_cinematic_zone_mask &&
+    return a->flags == b->flags && a->zone_set_index == b->zone_set_index && a->active_bsp_mask == b->active_bsp_mask &&
+        a->designer_zone_mask == b->designer_zone_mask && a->touched_bsp_mask ==
+            b->touched_bsp_mask && a->cinematic_zone_mask == b->cinematic_zone_mask &&
         a->touched_cinematic_zone_mask == b->touched_cinematic_zone_mask;
 }
 
@@ -610,9 +610,9 @@ extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, 
         {
             s_cinematic_scene_reference *scene_reference = (s_cinematic_scene_reference *)tag_block_get_element_with_size(
                 &cinematic->scenes, scene_index, sizeof(s_cinematic_scene_reference));
-            if (scene_reference->scene.index != NONE)
+            if (scene_reference->scene_reference.index != NONE)
             {
-                s_cinematic_scene *scene = (s_cinematic_scene *)tag_get('cisc', scene_reference->scene.index);
+                s_cinematic_scene *scene = (s_cinematic_scene *)tag_get('cisc', scene_reference->scene_reference.index);
                 if (shot_index >= 0 && shot_index < scene->shots.count)
                 {
                     hs_cinematic_shot *shot = (hs_cinematic_shot *)tag_block_get_element_with_size(&scene->shots, shot_index,
@@ -744,7 +744,7 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
 
 static __forceinline unsigned long scenario_zone_set_designer_zone_forbidden_mask_get(long zone_set_index)
 {
-    return zone_set_index != NONE ? scenario_zone_set_get(zone_set_index)->designer_zone_forbidden_mask : 0;
+    return zone_set_index != NONE ? scenario_zone_set_get(zone_set_index)->forbidden_designer_zone_flags : 0;
 }
 
 
@@ -788,7 +788,7 @@ extern "C" bool scenario_switch_zone_set_internal(long zone_set_index, bool unkn
 }
 
 static __forceinline unsigned long scenario_game_state_structure_bsp_mask_get(const s_scenario_game_state *s) { return
-    s->active_structure_bsp_mask; }
+    s->active_bsp_mask; }
 
 // @address 0x1a9ed0 scenario_prepare_for_game_state_revert
 extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_state *p0)
@@ -797,10 +797,10 @@ extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_sta
     bool result = false;
     local.flags = 1;
     local.zone_set_index = global_zone_set_index;
-    local.active_structure_bsp_mask = g_active_structure_bsp_mask;
-    local.active_designer_zone_mask = g_active_designer_zone_mask;
-    local.touched_structure_bsp_mask = g_touched_structure_bsp_mask;
-    local.active_cinematic_zone_mask = g_active_cinematic_zone_mask;
+    local.active_bsp_mask = g_active_structure_bsp_mask;
+    local.designer_zone_mask = g_active_designer_zone_mask;
+    local.touched_bsp_mask = g_touched_structure_bsp_mask;
+    local.cinematic_zone_mask = g_active_cinematic_zone_mask;
     local.touched_cinematic_zone_mask = g_touched_cinematic_zone_mask;
     if (scenario_game_states_match(p0, &local)) {
         result = true;
@@ -808,12 +808,12 @@ extern "C" bool scenario_prepare_for_game_state_revert(const s_scenario_game_sta
         game_globals_storage *globals = game_globals;
         const unsigned long *zone_masks = &globals->active_designer_zone_mask;
         s_scenario_zone_change state;
-        state.new_designer_zone_mask = p0->active_designer_zone_mask;
-        state.new_cinematic_zone_mask = p0->active_cinematic_zone_mask;
+        state.new_designer_zone_mask = p0->designer_zone_mask;
+        state.new_cinematic_zone_mask = p0->cinematic_zone_mask;
         state.original_designer_zone_mask = zone_masks[0];
         state.original_cinematic_zone_mask = zone_masks[1];
         if (scenario_modify_zone_activation_internal(p0->zone_set_index, globals->active_structure_bsp_mask,
-                scenario_game_state_structure_bsp_mask_get(p0), p0->touched_structure_bsp_mask, &state,
+                scenario_game_state_structure_bsp_mask_get(p0), p0->touched_bsp_mask, &state,
                     p0->touched_cinematic_zone_mask, false))
             result = true;
     }
@@ -932,8 +932,8 @@ void scenario_tags_fixup()
                         } while (k < sbsp->clusters.count);
                     }
                     s_structure_physics *mopp = &sbsp->structure_physics;
-                    havok_mopp_code_definitions_fixup(&mopp->mopp_code_block);
-                    havok_mopp_code_definitions_fixup(&mopp->breakable_surfaces_mopp_code_block);
+                    havok_mopp_code_definitions_fixup(&mopp->mopp_code);
+                    havok_mopp_code_definitions_fixup(&mopp->breakable_surface_mopp_code);
                     continue;
                 } else {
                     const c_rasterizer_pixel_shader *pixl = (const c_rasterizer_pixel_shader *)tag_get('pixl', index);

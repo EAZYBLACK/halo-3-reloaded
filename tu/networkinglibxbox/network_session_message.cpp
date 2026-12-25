@@ -146,13 +146,13 @@ bool c_network_session::handle_time_synchronize(
                 if (network_message_time_synchronize->synchronization_stage == 1) {
                     // match: 0x459668: volatile keeps 1 r11 load + subf/add before stbx; plain splits 3 ways, swaps r10/r11
                     int first = (int)((const volatile s_network_message_time_synchronize *)network_message_time_synchronize)
-                                    ->authority_timestamp[0] -
+                                    ->authority_timestamps[0] -
                         // match: 0x459668: volatile keeps 1 r11 load + subf/add before stbx; plain splits 3 ways, swaps r10/r11
-                        (int)((const volatile s_network_message_time_synchronize *)network_message_time_synchronize)->client_timestamp[0];
+                        (int)((const volatile s_network_message_time_synchronize *)network_message_time_synchronize)->client_timestamps[0];
                     // match: 0x459668: volatile keeps 1 r11 load + subf/add before stbx; plain splits 3 ways, swaps r10/r11
                     int second = (int)((const volatile s_network_message_time_synchronize *)network_message_time_synchronize)
-                                     ->authority_timestamp[1] -
-                        (int)network_message_time_synchronize->client_timestamp[1];
+                                     ->authority_timestamps[1] -
+                        (int)network_message_time_synchronize->client_timestamps[1];
                     int offset = (first + second) / 2;
                     time_set(offset);
                     m_time_synchronization_end_time = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
@@ -203,7 +203,7 @@ bool c_network_session::handle_session_boot(const transport_address *incoming_ad
         }
         else
         {
-            user_interface_networking_notify_booted_from_session(m_session_type, (e_network_session_boot_reason)message->reason);
+            user_interface_networking_notify_booted_from_session(m_session_type, (e_network_session_boot_reason)message->boot_reason);
             initiate_leave_protocol(false);
         }
         result = true;
@@ -866,7 +866,7 @@ bool c_network_session::handle_player_add(c_network_channel *network_channel, co
                         network_message_player_add->player_update_number,
                         (::e_controller_index)network_message_player_add->controller_index,
                         &network_message_player_add->player_data_from_client,
-                        network_message_player_add->voice);
+                        network_message_player_add->player_voice_settings);
                 }
                 else
                 {
@@ -988,8 +988,8 @@ bool c_network_session::handle_player_properties(c_network_channel *channel, con
                     player = m_session_membership.m_shared_network_membership.peers[peer].user_player_indices[player_index];
                     if (player != -1)
                     {
-                        membership->set_player_properties(player, message->update_number, (e_controller_index)message->controller_index,
-                            &message->player_data_from_client, message->voice);
+                        membership->set_player_properties(player, message->player_update_number, (e_controller_index)message->controller_index,
+                            &message->player_data_from_client, message->player_voice_settings);
                         result = true;
                     }
                 }

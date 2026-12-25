@@ -66,14 +66,14 @@ void c_gui_group_widget::initialize(const s_group_widget_block *group_widget_blo
     if (group_widget_block != 0)
     {
         bool require_nonzero_bounds = false;
-        if (group_widget_block->group_widget_template.index != -1)
+        if (group_widget_block->widget_template_reference.index != -1)
         {
             const s_group_widget_definition *template_definition = (const s_group_widget_definition *)tag_get(
-                'grup', group_widget_block->group_widget_template.index);
+                'grup', group_widget_block->widget_template_reference.index);
             add_definition_fields(template_definition, require_nonzero_bounds);
             require_nonzero_bounds = true;
         }
-        add_definition_fields(&group_widget_block->definition, require_nonzero_bounds);
+        add_definition_fields(&group_widget_block->override_definition, require_nonzero_bounds);
     }
     if (create_children)
         create_and_add_children_from_definition();
@@ -84,32 +84,32 @@ void c_gui_group_widget::initialize(const s_group_widget_block *group_widget_blo
 void c_gui_group_widget::create_and_add_children_from_definition()
 {
     c_gui_widget *widget = this;
-    for (long list_widget_index = 0; list_widget_index < m_definition.list_widgets.count; list_widget_index++)
+    for (long list_widget_index = 0; list_widget_index < m_definition.list_blocks.count; list_widget_index++)
     {
-        s_list_widget_block *list_widget_block = &((s_list_widget_block *)m_definition.list_widgets.address)[list_widget_index];
-        bool is_submenu = (list_widget_block->definition.core.flags & 8) != 0;
-        if ((list_widget_block->definition.core.flags & 2) == 0 && list_widget_block->list_widget_template.index != -1)
+        s_list_widget_block *list_widget_block = &((s_list_widget_block *)m_definition.list_blocks.address)[list_widget_index];
+        bool is_submenu = (list_widget_block->override_definition.core.flags & 8) != 0;
+        if ((list_widget_block->override_definition.core.flags & 2) == 0 && list_widget_block->widget_template_reference.index != -1)
         {
-            s_list_widget_definition *template_definition = (s_list_widget_definition *)tag_get('lst3', list_widget_block->list_widget_template.index);
+            s_list_widget_definition *template_definition = (s_list_widget_definition *)tag_get('lst3', list_widget_block->widget_template_reference.index);
             is_submenu |= (template_definition->core.flags & 8) != 0;
         }
         if (!is_submenu)
             group_widget_create_and_add_child_list_widget(widget, list_widget_block);
     }
-    for (long text_widget_index = 0; text_widget_index < m_definition.text_widgets.count; text_widget_index++)
+    for (long text_widget_index = 0; text_widget_index < m_definition.text_blocks.count; text_widget_index++)
     {
-        const s_text_widget_block *text_widget = &((const s_text_widget_block *)m_definition.text_widgets.address)[text_widget_index];
+        const s_text_widget_block *text_widget = &((const s_text_widget_block *)m_definition.text_blocks.address)[text_widget_index];
         widget->create_and_add_child_text_widget((const s_text_widget_block *)text_widget);
     }
-    for (long bitmap_widget_index = 0; bitmap_widget_index < m_definition.bitmap_widgets.count; bitmap_widget_index++)
+    for (long bitmap_widget_index = 0; bitmap_widget_index < m_definition.bitmap_blocks.count; bitmap_widget_index++)
     {
-        const s_bitmap_widget_block *bitmap_widget = &((const s_bitmap_widget_block *)m_definition.bitmap_widgets.address)[bitmap_widget_index];
+        const s_bitmap_widget_block *bitmap_widget = &((const s_bitmap_widget_block *)m_definition.bitmap_blocks.address)[bitmap_widget_index];
         widget->create_and_add_child_bitmap_widget((const s_bitmap_widget_block *)bitmap_widget);
     }
     c_gui_group_widget *self = this;
-    for (int model_widget_index = 0; model_widget_index < self->m_definition.model_widgets.count; model_widget_index++)
+    for (int model_widget_index = 0; model_widget_index < self->m_definition.model_blocks.count; model_widget_index++)
     {
-        const s_model_widget_block *model_widget_block = &((const s_model_widget_block *)self->m_definition.model_widgets.address)[model_widget_index];
+        const s_model_widget_block *model_widget_block = &((const s_model_widget_block *)self->m_definition.model_blocks.address)[model_widget_index];
         c_gui_model_widget *model_widget = widget->create_model_widget(model_widget_block);
         if (model_widget == 0)
             continue;
@@ -130,19 +130,19 @@ bool c_gui_group_widget::contains_submenu_control_definition(long submenu_name,
     bool found = false;
     if (submenu_name != -1 && submenu_name != 0)
     {
-        for (long index = 0; index < m_definition.list_widgets.count; ++index)
+        for (long index = 0; index < m_definition.list_blocks.count; ++index)
         {
-            s_list_widget_block *list_widget = &((s_list_widget_block *)m_definition.list_widgets.address)[index];
-            bool is_submenu = (list_widget->definition.core.flags & 8) != 0;
+            s_list_widget_block *list_widget = &((s_list_widget_block *)m_definition.list_blocks.address)[index];
+            bool is_submenu = (list_widget->override_definition.core.flags & 8) != 0;
             s_list_widget_definition *referenced_definition = 0;
-            if ((list_widget->definition.core.flags & 2) == 0 && list_widget->list_widget_template.index != -1)
+            if ((list_widget->override_definition.core.flags & 2) == 0 && list_widget->widget_template_reference.index != -1)
             {
                 s_list_widget_definition *template_definition = static_cast<s_list_widget_definition *>(
-                    tag_get('lst3', list_widget->list_widget_template.index));
+                    tag_get('lst3', list_widget->widget_template_reference.index));
                 is_submenu |= (template_definition->core.flags & 8) != 0;
             }
-            if (is_submenu && (list_widget->definition.core.widget_identifier == submenu_name ||
-                ((list_widget->definition.core.widget_identifier == -1 || list_widget->definition.core.widget_identifier == 0) &&
+            if (is_submenu && (list_widget->override_definition.core.widget_identifier == submenu_name ||
+                ((list_widget->override_definition.core.widget_identifier == -1 || list_widget->override_definition.core.widget_identifier == 0) &&
                  referenced_definition != 0 && referenced_definition->core.widget_identifier == submenu_name)))
             {
                 *submenu_definition = *list_widget;
@@ -161,20 +161,20 @@ bool c_gui_group_widget::contains_submenu_control_definition(long submenu_name,
 // @address 0x4fb328 ?initialize@c_gui_button_key_widget@@UAAXPBUs_button_key_block@@_N@Z
 void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_block, bool create_children)
 {
-    if (button_key_block && button_key_block->button_key_template.index != -1)
+    if (button_key_block && button_key_block->button_key_reference.index != -1)
     {
         const s_button_key_definition *definition =
-            (const s_button_key_definition *)global_tag_instances[(unsigned short)button_key_block->button_key_template.index].definition;
+            (const s_button_key_definition *)global_tag_instances[(unsigned short)button_key_block->button_key_reference.index].definition;
         real_rectangle2d authored_bounds;
         get_parent()->get_authored_bounds(&authored_bounds);
         c_gui_widget::add_definition_fields(m_type, (const s_core_widget_definition *)definition,
             &m_definition, &authored_bounds, false);
         if (definition->text_widgets.count > 0 && definition->text_widgets.address)
-            m_definition.text_widgets = definition->text_widgets;
+            m_definition.text_blocks = definition->text_widgets;
         if (definition->bitmap_widgets.count > 0 && definition->bitmap_widgets.address)
-            m_definition.bitmap_widgets = definition->bitmap_widgets;
+            m_definition.bitmap_blocks = definition->bitmap_widgets;
         if (definition->string_list.index != -1 && definition->string_list.index != 0)
-            m_definition.string_list_index = definition->string_list.index;
+            m_definition.string_list_tag_reference_index = definition->string_list.index;
     }
     if (create_children)
         create_and_add_children_from_definition();
@@ -185,9 +185,9 @@ void c_gui_button_key_widget::initialize(const s_button_key_block *button_key_bl
 bool c_gui_button_key_widget::get_string_by_string_id(long string_identifier, c_static_wchar_string<1024> *buffer)
 {
     bool result = false;
-    if (string_identifier != 0 && string_identifier != -1 && m_definition.string_list_index != -1)
+    if (string_identifier != 0 && string_identifier != -1 && m_definition.string_list_tag_reference_index != -1)
     {
-        string_list_get_interface_string(m_definition.string_list_index, string_identifier, buffer);
+        string_list_get_interface_string(m_definition.string_list_tag_reference_index, string_identifier, buffer);
 #if !defined(_XBOX) || defined(__clang__)
         if (string_identifier == _main_menu_string_main_menu_offline ||
             string_identifier == _main_menu_string_main_menu_online) {
@@ -204,16 +204,16 @@ bool c_gui_button_key_widget::get_string_by_string_id(long string_identifier, c_
 
 // March 0x83715ca8: the base constructor, each block zero-filled, the string list -1, then each block emptied.
 s_runtime_group_widget_definition::s_runtime_group_widget_definition()
-    : list_widgets(), text_widgets(), bitmap_widgets(), model_widgets(), string_list_index(-1)
+    : list_blocks(), text_blocks(), bitmap_blocks(), model_blocks(), string_list_tag_reference_index(-1)
 {
-    list_widgets.count = 0;
-    list_widgets.address = 0;
-    text_widgets.count = 0;
-    text_widgets.address = 0;
-    bitmap_widgets.count = 0;
-    bitmap_widgets.address = 0;
-    model_widgets.count = 0;
-    model_widgets.address = 0;
+    list_blocks.count = 0;
+    list_blocks.address = 0;
+    text_blocks.count = 0;
+    text_blocks.address = 0;
+    bitmap_blocks.count = 0;
+    bitmap_blocks.address = 0;
+    model_blocks.count = 0;
+    model_blocks.address = 0;
 }
 
 // @address 0x4fc160 ?add_definition_fields@c_gui_list_widget@@QAAXPBUs_list_widget_definition@@_N@Z
@@ -225,11 +225,11 @@ void c_gui_list_widget::add_definition_fields(const s_list_widget_definition *de
         &m_definition, &parent_bounds, use_defaults);
     if (definition->datasource != -1 && definition->datasource != 0)
     {
-        m_datasource_name = m_definition.datasource = definition->datasource;
+        m_datasource_name = m_definition.datasource_name = definition->datasource;
     }
     if (definition->skin.index != -1 && definition->skin.index != 0)
     {
-        m_definition.skin_index = definition->skin.index;
+        m_definition.gui_skin_reference_index = definition->skin.index;
     }
     if (definition->rows != 0)
     {

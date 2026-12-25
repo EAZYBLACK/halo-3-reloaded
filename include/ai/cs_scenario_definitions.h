@@ -18,7 +18,7 @@ struct cs_point
 {
     char name[32];
     c_ai_point3d position;                        // point, reference frame, structure bsp
-    c_sector_ref sector;                          // ai_atoms.cpp tests it with valid() before moving to the point
+    c_sector_ref sector_ref;                          // ai_atoms.cpp tests it with valid() before moving to the point
     real_euler_angles2d facing;                   // vector3d_from_euler_angles2d(&facing) in cs_start_custom_animation_internal
 };
 

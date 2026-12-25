@@ -12,8 +12,8 @@ bool tag_d3d_vertex_buffer_fixup(s_tag_interop *value, c_tag_interop_verifier *v
 {
     s_render_vertex_buffer_descriptor *vertex_buffer = (s_render_vertex_buffer_descriptor *)(void *)value->descriptor;
     s_tag_d3d_vertex_buffer *d3d_buffer = (s_tag_d3d_vertex_buffer *)value->address;
-    long vertex_data_size = vertex_buffer->vertices.size;
-    void *vertex_data = tag_data_get_pointer(&vertex_buffer->vertices, 0, vertex_data_size);
+    long vertex_data_size = vertex_buffer->vertex_data.size;
+    void *vertex_data = tag_data_get_pointer(&vertex_buffer->vertex_data, 0, vertex_data_size);
     XGSetVertexBufferHeader(vertex_data_size, 4, D3DPOOL_DEFAULT, 0, &d3d_buffer->xenon_vertex_buffer);
     XGOffsetResourceAddress(&d3d_buffer->xenon_vertex_buffer, vertex_data);
     d3d_buffer->rebuild((c_rasterizer_vertex_buffer::e_vertex_buffer_declaration)vertex_buffer->declaration,
@@ -26,8 +26,8 @@ bool tag_d3d_index_buffer_fixup(s_tag_interop *value, c_tag_interop_verifier *ve
 {
     s_render_index_buffer_descriptor *index_buffer = (s_render_index_buffer_descriptor *)(void *)value->descriptor;
     s_tag_d3d_index_buffer *d3d_buffer = (s_tag_d3d_index_buffer *)value->address;
-    unsigned long index_data_size = index_buffer->indices.size;
-    void *index_data = index_buffer->indices.address;
+    unsigned long index_data_size = index_buffer->index_data.size;
+    void *index_data = index_buffer->index_data.address;
     XGSetIndexBufferHeader(index_data_size, 4, (D3DFORMAT)1, D3DPOOL_DEFAULT, 0, &d3d_buffer->xenon_index_buffer);
     XGOffsetResourceAddress(&d3d_buffer->xenon_index_buffer, index_data);
     d3d_buffer->rebuild(index_buffer->primitive_type, index_data_size >> 1, &d3d_buffer->xenon_index_buffer);

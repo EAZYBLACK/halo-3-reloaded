@@ -4,18 +4,18 @@
 class c_tag_resource_cache_internal_handle
 {
 public:
-    bool optional;
-    long external;
+    bool m_is_optional;
+    long m_external_resource_handle;
 
     __forceinline c_tag_resource_cache_internal_handle(long handle)
     {
         unsigned short salt = (unsigned short)(handle >> 16);
-        optional = (salt & 0x8000) != 0;
+        m_is_optional = (salt & 0x8000) != 0;
         unsigned short external_salt = (unsigned short)~salt;
         external_salt |= 0x8000;
         unsigned long absolute_index = handle & 0xffff;
         absolute_index /= 2;
-        external = (external_salt << 16) | absolute_index;
+        m_external_resource_handle = (external_salt << 16) | absolute_index;
     }
 };
 

@@ -21,7 +21,7 @@ public:
 
     real_point3d m_falling_camera_position;            // the body's last camera position once it fell to its death
     real_euler_angles2d m_orientation;
-    float m_focus_distance;
+    float m_distance;
     float m_field_of_view;
     float m_timer;                       // seconds since the camera took over
     long m_player_index;

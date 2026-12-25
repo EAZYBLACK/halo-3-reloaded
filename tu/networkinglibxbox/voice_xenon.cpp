@@ -511,7 +511,7 @@ bool voice_set_speaker_volume(long player_index, const s_voice_speaker_volume *v
         XAUDIOCHANNELVOLUMEENTRY channel_volumes[6];
         for (long channel_index = 0; channel_index < 6; ++channel_index) {
             channel_volumes[channel_index].EntryIndex = (unsigned char)channel_index;
-            channel_volumes[channel_index].Volume = volume->channels[channel_index];
+            channel_volumes[channel_index].Volume = volume->channel_volumes[channel_index];
         }
         XAUDIOCHANNELVOLUME channel_volume;
         channel_volume.EntryCount = 6;
@@ -566,10 +566,10 @@ void voice_interface_set_voice_repeater(void) {
                     {
                         if (membership->is_peer_valid(peer_index)) {
                             const s_network_session_peer *peer = membership->get_peer(peer_index);
-                            if (local_peer_index != peer_index && peer->properties.nat_type != 3 &&
+                            if (local_peer_index != peer_index && peer->properties.peer_nat_type != 3 &&
                                 peer->properties.peer_estimated_downstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_downstream_bandwidth_bps &&
                                 peer->properties.peer_estimated_upstream_bandwidth_bps >= g_network_configuration.minimum_voice_repeater_upstream_bandwidth_bps) {
-                                if (peer->properties.connectivity.peer_connectivity_mask == membership->get_peer_valid_mask() &&
+                                if (peer->properties.peer_connectivity.peer_to_peer_connectivity_mask == membership->get_peer_valid_mask() &&
                                     peer->properties.peer_estimated_upstream_bandwidth_bps > best_upstream_bandwidth) {
                                     repeater_peer_index = peer_index;
                                     best_upstream_bandwidth = peer->properties.peer_estimated_upstream_bandwidth_bps;
@@ -851,7 +851,7 @@ void voice_interface_update_from_session_membership(void) {
     if (voice_xenon_get_active_session(&session) && membership && voice_get_session_peer_indices(&local_peer_index, &host_peer_index)) {
         g_voice_interface_globals.local_peer_index = local_peer_index;
         g_voice_interface_globals.host_peer_index = host_peer_index;
-        g_voice_interface_globals.local_peer_connectivity_mask = membership->get_peer(local_peer_index)->properties.connectivity.peer_connectivity_mask;
+        g_voice_interface_globals.local_peer_connectivity_mask = membership->get_peer(local_peer_index)->properties.peer_connectivity.peer_to_peer_connectivity_mask;
         g_voice_interface_globals.local_peer_connectivity_mask &= ~(1 << local_peer_index);
         for (long observer_channel = 0; observer_channel < 32; ++observer_channel)
             g_voice_interface_globals.observer_channel_peer_indices[observer_channel] = membership->get_peer_from_observer_channel(observer_channel);
@@ -905,12 +905,12 @@ extern "C" bool voice_interface_register_local_player(unsigned int controller_to
 bool voice_interface_unregister_remote_player(long player_index) {
     bool result = false;
     s_voice_speaker_volume speaker_volume;
-    speaker_volume.channels[0] = 0.0f;
-    speaker_volume.channels[1] = 0.0f;
-    speaker_volume.channels[2] = 0.0f;
-    speaker_volume.channels[3] = 0.0f;
-    speaker_volume.channels[4] = 0.0f;
-    speaker_volume.channels[5] = 0.0f;
+    speaker_volume.channel_volumes[0] = 0.0f;
+    speaker_volume.channel_volumes[1] = 0.0f;
+    speaker_volume.channel_volumes[2] = 0.0f;
+    speaker_volume.channel_volumes[3] = 0.0f;
+    speaker_volume.channel_volumes[4] = 0.0f;
+    speaker_volume.channel_volumes[5] = 0.0f;
     unsigned __int64 xuid = (__int64)player_index | 0xBEEFCAFE00000000ui64;
     voice_set_speaker_volume(player_index, &speaker_volume);
     if (g_voice_engine.unregister_remote_talker(xuid)) result = true;

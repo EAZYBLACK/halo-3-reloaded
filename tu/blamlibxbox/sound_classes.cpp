@@ -68,8 +68,8 @@ extern "C" unsigned char sound_class_is_valid(unsigned int index)
     if (valid)
     {
         const sound_class_definition *entry = &TAG_GET('sncl', sound_classes, holder->sound_classes.index)->classes[index];
-        bool ok = entry->maximum_sounds_per_tag <= 16;
-        ok = ok && entry->maximum_sounds_per_object <= 16;
+        bool ok = entry->maximum_number_per_definition <= 16;
+        ok = ok && entry->maximum_number_per_object <= 16;
         ok = ok && (entry->internal_flags & 1) != 0;
         return ok;
     }
@@ -140,7 +140,7 @@ extern "C" void sound_class_update_ui_gain_suppression(short sound_class_index)
         return;
 
     const sound_class_definition *definition = sound_class_get(sound_class_index);
-    if (definition->flags & 1)
+    if (definition->external_flags & 1)
         return;
 
     sound_class_datum *datum = &sound_class_data()[sound_class_index];

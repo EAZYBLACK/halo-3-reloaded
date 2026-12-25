@@ -60,7 +60,7 @@ short behavior_scared_by_leader_next(long actor_index, c_behavior_state *behavio
     } else {
         actor_datum *leader = datum_get<actor_datum>(tls_actor_data(), joint_state->scared_actor_index);
         real_vector3d direction;
-        vector_from_points3d(&actor->position.body, &leader->position.body, &direction);
+        vector_from_points3d(&actor->position.body_position, &leader->position.body_position, &direction);
         direction.k = 0.0f;
         normalize3d(&direction);
         if (dot_product3d(&actor->facing_vector, &direction) > 0.8 &&
@@ -178,11 +178,11 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
             while ((candidate = clump_actor_iterator_next(&iterator)) != 0) {
                 if (candidate == actor || candidate->type != 0)
                     continue;
-                float distance = distance3d(&actor->position.body, &candidate->position.body);
+                float distance = distance3d(&actor->position.body_position, &candidate->position.body_position);
                 if (distance >= 1.0f || distance >= best_distance)
                     continue;
                 best_distance = distance;
-                nearest_index = iterator.actor_index;
+                nearest_index = iterator.index;
             }
             if (nearest_index != -1) {
                 result = joint_new(actor_index, 193, (c_joint_behavior_data *)behavior_state);
@@ -199,7 +199,7 @@ long behavior_scared_by_leader_activate(long actor_index, c_behavior_state *beha
     } else if (actor->type == 0) {
         joint_invitation_iterator iterator;
         iterator.actor_index = actor_index;
-        iterator.index = (short)result;
+        iterator.invitation_index = (short)result;
         iterator.behavior_index = 193;
         iterator.checking_clump = false;
         invitation_data *invitation = joint_invitation_iterator_next(&iterator);

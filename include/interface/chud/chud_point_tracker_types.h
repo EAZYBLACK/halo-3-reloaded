@@ -22,7 +22,7 @@ public:
     real_point2d m_position_screenspace;
     real_point2d m_position_virtual;
     float m_offscreen_amount;
-    bool m_behind;
+    bool m_behind_camera;
     float m_behind_camera_yaw_sign;
 };
 

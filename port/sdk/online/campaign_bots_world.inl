@@ -44,23 +44,23 @@ static void bot_posts_refresh(void)
     const zone_definition *zones = (const zone_definition *)level->ai_zones.address;
     for (long z = 0; zones && z < level->ai_zones.count && g_post_count < BOT_POST_MAX; z++) {
         const zone_definition &zone = zones[z];
-        const firing_position_definition *positions = (const firing_position_definition *)zone.firing_positions.address;
-        for (long i = 0; positions && i < zone.firing_positions.count && g_post_count < BOT_POST_MAX; i++) {
+        const firing_position_definition *positions = (const firing_position_definition *)zone.firing_points.address;
+        for (long i = 0; positions && i < zone.firing_points.count && g_post_count < BOT_POST_MAX; i++) {
             const firing_position_definition &position = positions[i];
             // As the AI takes them (consider_firing_position): on its map (a cluster and a sector to walk to), in a
             // part of the level that is loaded, and not fixed to something that moves.
             if ((short)position.cluster_index == -1)
                 continue;
-            const short bsp = position.sector.structure_bsp_index;
+            const short bsp = position.sector.m_bsp_index;
             if (bsp < 0 || bsp > 15 || position.sector.sector_index == 0xffff)
                 continue;
             if ((g_active_structure_bsp_mask & (1ul << bsp)) == 0)
                 continue;
-            if (position.attachment_index != -1)
+            if (position.position.attachment_index != -1)
                 continue;
             s_bot_post &post = g_posts[g_post_count++];
-            ai_point_get_position(&position.point, &post.point);
-            post.place.point = position.point;
+            ai_point_get_position(&position.position, &post.point);
+            post.place.point = position.position;
             post.place.sector = position.sector;
             post.place.world = post.point;
             post.flags = position.flags;

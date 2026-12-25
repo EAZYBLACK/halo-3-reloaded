@@ -20,8 +20,8 @@ public:
     bool parse_xml_text(const wchar_t *text, wchar_t *output, long capacity, bool *overflowed, long id);
     bool parse_magic_character(wchar_t character, wchar_t *text, long capacity);
 
-    long m_count;
-    s_parser_entry m_parsers[256];
+    long m_tag_parser_count;
+    s_parser_entry m_tag_parsers[256];
 };
 
 extern c_user_interface_text_parse_manager g_parse_manager;

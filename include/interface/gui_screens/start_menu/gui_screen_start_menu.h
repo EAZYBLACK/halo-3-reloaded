@@ -23,12 +23,12 @@ class c_controller_input_message;
 
 struct s_start_menu_breadcrumb
 {
-    long screen;
+    long screen_id;
     long element_handle;
 
-    __forceinline s_start_menu_breadcrumb() : screen(-1), element_handle(-1) {}
-    __forceinline s_start_menu_breadcrumb(long screen_name, long item_index) : screen(screen_name), element_handle(item_index) {}
-    __forceinline void reset() { screen = -1; element_handle = -1; }
+    __forceinline s_start_menu_breadcrumb() : screen_id(-1), element_handle(-1) {}
+    __forceinline s_start_menu_breadcrumb(long screen_name, long item_index) : screen_id(screen_name), element_handle(item_index) {}
+    __forceinline void reset() { screen_id = -1; element_handle = -1; }
 };
 
 class c_start_menu_screen_widget : public c_gui_screen_widget {

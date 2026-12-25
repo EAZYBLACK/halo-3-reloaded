@@ -1300,7 +1300,7 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
             export_d3d_buffer->Address, export_d3d_buffer->Size / 4, 0, 7, 36, 2);
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 130, stream_constant.c, 1);
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 135, g_water_memexport_stream_constants->n, 1);
-        const render_camera *camera = &c_player_view::get_current()->render_camera_state;
+        const render_camera *camera = &c_player_view::get_current()->m_render_camera;
 #if defined(_XBOX) && !defined(__clang__)
         render_water_set_vertex_shader_constant_f(g_rasterizer_device, 132, camera->position.n, 1);
         c_rasterizer::set_vertex_shader_constant(133, 1, (const real_vector4d *)camera->forward.n);

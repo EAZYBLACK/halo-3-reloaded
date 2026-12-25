@@ -156,7 +156,7 @@ void actor_find_pathfinding_location(long actor_index)
     if (!actor->pathfinding_location_valid)
     {
         actor->pathfinding_location_valid = true;
-        actor->pathfinding_point.set(&actor->position.body);
+        actor->pathfinding_point.set(&actor->position.body_position);
         actor->sector_ref.clear();
         if (actor->flying)
         {

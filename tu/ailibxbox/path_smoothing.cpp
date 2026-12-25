@@ -51,7 +51,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
     long current_link_index = link_index;
     while (valid)
     {
-        sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->links, current_link_index, sector_link);
+        sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, current_link_index, sector_link);
         bool forward = !(link->sectors[0] == NONE || link->sectors[0] == 0xffff) &&
                        ((pathfinding_get_sector(data, link->sectors[0])->flags & 1) ||
                            (allow_flagged && (pathfinding_get_sector(data, link->sectors[0])->flags & 0x8000))) &&
@@ -85,8 +85,8 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
         else
         {
             real_point2d p0, p1;
-            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->vertices, vertex0, real_point3d), projection, sign, &p0);
-            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->vertices, vertex1, real_point3d), projection, sign, &p1);
+            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex0, real_point3d), projection, sign, &p0);
+            project_point3d(TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex1, real_point3d), projection, sign, &p1);
             real_vector2d edge;
             vector_from_points2d(&p0, &p1, &edge);
             real_vector2d normal;
@@ -120,7 +120,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
             vertex_index = link->vertices[0];
         if (vertex_index == target_vertex)
         {
-            const real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&data->vertices, vertex_index, real_point3d);
+            const real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, vertex_index, real_point3d);
             set_real_point3d(turning_point, vertex->n[global_projection3d_mappings[projection][sign][0]],
                 vertex->n[global_projection3d_mappings[projection][sign][1]], vertex->n[global_projection3d_mappings[projection][sign][2]]);
             return true;
@@ -149,13 +149,13 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
                 pathfinding_hint *hint = &((pathfinding_hint *)data->hints.address)[link->hint_index];
                 if (hint->type == 0)
                 {
-                    sector_link *other = TAG_BLOCK_GET_ELEMENT(&data->links, hint->link_index, sector_link);
+                    sector_link *other = TAG_BLOCK_GET_ELEMENT(&data->sector_links, hint->link_index, sector_link);
                     if (other->sectors[0] == current_sector || other->sectors[1] == current_sector)
                     {
                         bool side = other->sectors[0] == current_sector;
                         current_sector = other->sectors[side];
                         current_link_index = runtime_cw_link(data, other->links[side], current_sector);
-                        link = TAG_BLOCK_GET_ELEMENT(&data->links, current_link_index, sector_link);
+                        link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, current_link_index, sector_link);
                         long other_sector = link->sectors[0] == current_sector ? link->sectors[1] : link->sectors[0];
                         if (!(other_sector == NONE || other_sector == 0xffff))
                         {
@@ -177,7 +177,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
                         structure_bsp_index = seam_structure_bsp_index;
                         data = pathfinding_data_get(seam_structure_bsp_index);
                         current_link_index = seam_link_index;
-                        link = TAG_BLOCK_GET_ELEMENT(&data->links, current_link_index, sector_link);
+                        link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, current_link_index, sector_link);
                         crossed = true;
                     }
                 }
@@ -221,7 +221,7 @@ bool find_turning_point(short structure_bsp_index, const real_point3d *point, fl
                 valid = false;
                 break;
             }
-            link = TAG_BLOCK_GET_ELEMENT(&data->links, current_link_index, sector_link);
+            link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, current_link_index, sector_link);
             if (current_link_index == first_link_index)
             {
                 valid = false;
@@ -363,7 +363,7 @@ bool choose_turning_point(const real_point3d *start, const real_point3d *left, c
 
 static __forceinline bool path_smoothing_process_step(const path_step *step)
 {
-    return step->type == NONE && step->sector.valid();
+    return step->type == NONE && step->sector_ref.valid();
 }
 
 // @address 0xde028 ?path_smooth@@YAXPAUpath_state@@FPBUpath_step@@PAFPAU2@PA_N@Z
@@ -379,7 +379,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
         bool finished = false;
         real_point3d current_point = *state->input.start_point.get_point();
         short current_reference_frame = state->input.start_point.reference_frame();
-        c_sector_ref current_sector_ref = raw_steps->sector;
+        c_sector_ref current_sector_ref = raw_steps->sector_ref;
 
         while (raw_step_index < raw_step_count)
         {
@@ -409,8 +409,8 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
             {
                 collision = true;
                 collision_step_index = raw_step_index;
-                collision_structure_bsp_index = raw_steps->sector.structure_bsp_index;
-                hint_ref = raw_steps[raw_step_index].hint;
+                collision_structure_bsp_index = raw_steps->sector_ref.m_bsp_index;
+                hint_ref = raw_steps[raw_step_index].hint_ref;
                 hint_type = raw_steps[raw_step_index].type;
             }
             else
@@ -442,7 +442,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     }
                     else
                     {
-                        pathfinding_sector *step_sector = pathfinding_get_sector(raw_steps[step_index].sector);
+                        pathfinding_sector *step_sector = pathfinding_get_sector(raw_steps[step_index].sector_ref);
                         step_passable = (step_sector->flags & sector_flags) != 0;
                     }
                     if (!step_passable)
@@ -463,7 +463,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     float distance = normalize3d(&direction);
                     if (distance > 0.0f &&
                         pathfinding_test_pill2d(false, 0, NONE, projection, projection_sign, &current_point, current_sector_ref,
-                            raw_steps[test_step_index].sector, &direction, radius, distance, false, test_step_index == raw_step_count - 1,
+                            raw_steps[test_step_index].sector_ref, &direction, radius, distance, false, test_step_index == raw_step_count - 1,
                             false, &state->error, &pill_result))
                     {
                         collision_step_index = test_step_index;
@@ -523,7 +523,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                                 c_sector_ref new_sector_ref = collision_result.sector_ref;
                                 path_collision_result final_collision_result;
                                 if (!pathfinding_test_line(&new_point, new_sector_ref, raw_steps[collision_step_index].point.get_point(),
-                                        raw_steps[collision_step_index].sector, &state->error, &final_collision_result))
+                                        raw_steps[collision_step_index].sector_ref, &state->error, &final_collision_result))
                                 {
                                     current_sector_ref = new_sector_ref;
                                     current_point = new_point;
@@ -542,7 +542,7 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     if (collision_step_index == 0 || collision_step_index == raw_step_index)
                     {
                         current_point = *raw_steps[collision_step_index].point.get_point();
-                        current_sector_ref = raw_steps[collision_step_index].sector;
+                        current_sector_ref = raw_steps[collision_step_index].sector_ref;
                         current_reference_frame = raw_steps[collision_step_index].point.reference_frame();
                         collision_step_index = raw_step_index + 1;
                     }
@@ -550,24 +550,24 @@ void path_smooth(path_state *state, short raw_step_count, const path_step *raw_s
                     {
                         current_point = *raw_steps[collision_step_index - 1].point.get_point();
                         current_reference_frame = raw_steps[collision_step_index - 1].point.reference_frame();
-                        current_sector_ref = raw_steps[collision_step_index - 1].sector;
+                        current_sector_ref = raw_steps[collision_step_index - 1].sector_ref;
                     }
                 }
 
                 path_step *smoothed_step = &smoothed_steps[smoothed_step_index];
                 smoothed_step_index++;
-                smoothed_step->sector = current_sector_ref;
+                smoothed_step->sector_ref = current_sector_ref;
                 smoothed_step->point.set(&current_point, current_reference_frame);
                 smoothed_step->flags = raw_steps[raw_step_index].flags;
                 if (hint_type != NONE)
                 {
                     smoothed_step->type = raw_steps[raw_step_index].type;
-                    smoothed_step->hint = hint_ref;
+                    smoothed_step->hint_ref = hint_ref;
                 }
                 else
                 {
                     smoothed_step->type = NONE;
-                    smoothed_step->hint.clear();
+                    smoothed_step->hint_ref.clear();
                 }
 
                 if (smoothed_step_index >= 4)

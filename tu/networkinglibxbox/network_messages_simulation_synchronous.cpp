@@ -117,12 +117,12 @@ void network_message_synchronous_actions_encode(c_bitstream *stream, long messag
 {
     const s_network_message_synchronous_actions *message = (const s_network_message_synchronous_actions *)message_data;
     stream->write_integer("action-number", message->action_number, 32);
-    stream->write_integer("current-update-number", message->update_number + 1, 32);
+    stream->write_integer("current-update-number", message->current_update_number + 1, 32);
     stream->write_integer("user-flags", message->valid_user_mask, 4);
     for (long action_index = 0; action_index < 4; action_index++)
     {
         if (((1 << action_index) & message->valid_user_mask) != 0)
-            player_action_encode(stream, (const player_action *)&message->actions[action_index]);
+            player_action_encode(stream, (const player_action *)&message->user_actions[action_index]);
     }
     stream->write_integer("action-test-flags", message->action_test_flags, 27);
 }
@@ -133,17 +133,17 @@ bool network_message_synchronous_actions_decode(c_bitstream *stream, long messag
     s_network_message_synchronous_actions *message = (s_network_message_synchronous_actions *)message_storage;
     bool success = true;
     message->action_number = stream->read_integer("action-number", 32);
-    message->update_number = stream->read_integer("current-update-number", 32) - 1;
+    message->current_update_number = stream->read_integer("current-update-number", 32) - 1;
     message->valid_user_mask = stream->read_integer("user-flags", 4);
     for (long action_index = 0; action_index < 4; action_index++)
     {
         if (((1 << action_index) & message->valid_user_mask) != 0)
-            success = success && player_action_decode(stream, (player_action *)&message->actions[action_index]);
+            success = success && player_action_decode(stream, (player_action *)&message->user_actions[action_index]);
     }
     message->action_test_flags = stream->read_integer("action-test-flags", 27);
     success = success && !stream->error_occurred();
     success = success && message->action_number >= 0;
-    success = success && message->update_number >= -1;
+    success = success && message->current_update_number >= -1;
     return success;
 }
 
@@ -189,7 +189,7 @@ bool c_network_message_synchronous_actions::compare(long message_storage_size, v
     if (first_message->valid_user_mask == second_message->valid_user_mask) {
         for (long i = 0; i < 4; i++) {
             if (((1 << i) & first_message->valid_user_mask) != 0) {
-                result = result && player_action_compare((const player_action *)&first_message->actions[i], (player_action *)&second_message->actions[i]);
+                result = result && player_action_compare((const player_action *)&first_message->user_actions[i], (player_action *)&second_message->user_actions[i]);
             }
         }
         return result;
@@ -281,7 +281,7 @@ bool network_message_synchronous_update_decode(c_bitstream *stream, long message
     game_globals_storage *game = tls_game_globals();
     if (game != 0 && game->game_in_progress != 0 && game->initializing == 0 && game->map_active != 0)
         game_ready = true;
-    if (game_ready || main_game_globals.reset_in_progress != 0)
+    if (game_ready || main_game_globals.map_reset_in_progress != 0)
     {
         if (!(game_is_playback() && game->options.game_mode == 2 && game->active_structure_bsp_mask == 0))
         {

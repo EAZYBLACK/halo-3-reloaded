@@ -68,8 +68,8 @@ void c_particle_collision_event::initialize(
     normalize3d_with_default(&forward, global_down3d);
     m_material_type = material_type;
     m_collision_point = *position;
-    m_forward = forward;
-    m_normal = *normal;
+    m_collision_forward = forward;
+    m_collision_normal = *normal;
 }
 
 
@@ -163,7 +163,7 @@ void c_particle_controller::update_particles_physics(
             rotational_drag = MIN(MAX(rotational_drag, 0.0f), 1.0f);
             particle->m_velocity.k -= g_physics_constants->gravity * parameters[0] * dt;
             scale_vector3d(&particle->m_velocity, 1.0f - drag, &particle->m_velocity);
-            particle->m_rotational_velocity *= 1.0f - rotational_drag;
+            particle->m_angular_velocity *= 1.0f - rotational_drag;
         }
     }
 }
@@ -328,7 +328,7 @@ void c_particle_controller::update_particles_wind(
             float wind = periodic_function_evaluate(10, (float)tls_game_time_globals()->time * tls_game_time_globals()->tick_length + dt * parameters[1]);
             wind -= 0.5f;
             wind *= dt;
-            particle->m_rotational_velocity += wind * parameters[2];
+            particle->m_angular_velocity += wind * parameters[2];
             real_vector3d wind_direction;
             real_vector3d velocity_change;
             scale_vector3d(&wind_direction, wind * parameters[0], &velocity_change);
@@ -422,11 +422,11 @@ void c_particle_controller::update_particles_collider(
                             particle->m_position.x = collision.point.x + collision.plane.n.i * 0.005f;
                             particle->m_position.y = collision.point.y + collision.plane.n.j * 0.005f;
                             particle->m_position.z = collision.point.z + collision.plane.n.k * 0.005f;
-                            collision_event.initialize(&particle->m_position, &particle->m_velocity, &collision.plane.n, collision.global_material);
+                            collision_event.initialize(&particle->m_position, &particle->m_velocity, &collision.plane.n, collision.global_material_type);
                             particle->m_velocity.i = perpendicular.i * elasticity - parallel.i * friction;
                             particle->m_velocity.j = perpendicular.j * elasticity - parallel.j * friction;
                             particle->m_velocity.k = perpendicular.k * elasticity - parallel.k * friction;
-                            particle->m_rotational_velocity *= elasticity;
+                            particle->m_angular_velocity *= elasticity;
                             if (!TEST_BIT(particle->m_flags, 4)) {
                                 if (system->get_particle_system_definition()->get_camera_mode() != 1 && definition->get_has_collision_effect())
                                     particle_play_attachments(particle, 1, -1, &collision_event, &state_list);

@@ -322,12 +322,12 @@ void c_live_service_qos_manager::update()
 
     if (!self->flags.test(1) && !self->flags.test(0) && online_is_connected_to_live())
     {
-        unsigned long last_attempt = self->last_attempt;
+        unsigned long last_attempt = self->m_last_attempt_time;
         if (!last_attempt || (long)(network_time_get() - last_attempt) >= 2000)
         {
-            self->qos_index = transport_qos_service_new(&qos);
-            self->last_attempt = network_time_get();
-            if (self->qos_index == -1)
+            self->m_live_service_qos_index = transport_qos_service_new(&qos);
+            self->m_last_attempt_time = network_time_get();
+            if (self->m_live_service_qos_index == -1)
                 self->flags.set(2, true);
             else
                 self->flags.set(0, true);
@@ -335,7 +335,7 @@ void c_live_service_qos_manager::update()
     }
     if (self->flags.test(0))
     {
-        long qos_index = self->qos_index;
+        long qos_index = self->m_live_service_qos_index;
         if (transport_qos_is_complete(qos_index))
         {
             if (transport_qos_get_result(qos_index, 0, &self->live_service_qos))
@@ -358,8 +358,8 @@ void c_live_service_qos_manager::update()
             {
                 self->flags.set(2, true);
             }
-            transport_qos_delete(self->qos_index);
-            self->qos_index = -1;
+            transport_qos_delete(self->m_live_service_qos_index);
+            self->m_live_service_qos_index = -1;
             self->flags.set(0, false);
         }
     }

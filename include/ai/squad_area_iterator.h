@@ -9,10 +9,10 @@ struct squad_area_iterator {
     short iterator_type;
     short squad_index;
     short area_index;
-    short next_index;
+    short next_area_index;
     short area_ref_index;
     short zone_index;
-    short type_flags;
+    short area_type_flags;
     short area_type;
     long pureform_type;
     bool goal_points_only;

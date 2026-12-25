@@ -360,9 +360,9 @@ void parse_squad_leader_string(long, e_utf32, c_static_wchar_string<1024> *strin
     {
         const s_player_configuration *player_data = ::user_interface_squad_get_player_data(leader_player_index);
         if (player_data != 0)
-            g_last_known_session_state.squad_leader_name.set(player_data->host.name);
+            g_last_known_session_state.leader_name.set(player_data->host.name);
     }
-    string->set(g_last_known_session_state.squad_leader_name.get_string());
+    string->set(g_last_known_session_state.leader_name.get_string());
 }
 
 // 0x493ce8
@@ -399,8 +399,8 @@ void parse_network_game_player_count(long, e_utf32, c_static_wchar_string<1024> 
     network_group_session_get_membership(0, 0, 0, 0, 0, 0, 0, (long *)&count, 0, 0);
     long player_count = maximum(user_interface_squad_get_player_count(), (long)count);
     if (player_count > 0)
-        g_last_known_session_state.last_player_count = player_count < 16 ? player_count : 16;
-    user_interface_global_string_get(strings[g_last_known_session_state.last_player_count], reinterpret_cast<unsigned short *>(string->m_string));
+        g_last_known_session_state.player_count = player_count < 16 ? player_count : 16;
+    user_interface_global_string_get(strings[g_last_known_session_state.player_count], reinterpret_cast<unsigned short *>(string->m_string));
 }
 
 bool online_user_get_gamertag(long controller_index, c_static_wchar_string<16> *gamertag)
@@ -464,11 +464,11 @@ bool c_user_interface_text_parse_manager::parse_magic_character(wchar_t characte
     bool result = false;
     wchar_t replacement[1024];
     replacement[0] = 0;
-    for (long parser_index = 0; parser_index < g_parse_manager.m_count; ++parser_index)
+    for (long parser_index = 0; parser_index < g_parse_manager.m_tag_parser_count; ++parser_index)
     {
-        if (g_parse_manager.m_parsers[parser_index].parser->get_magic_character() == character)
+        if (g_parse_manager.m_tag_parsers[parser_index].parser->get_magic_character() == character)
         {
-            if (static_cast<c_magic_string_game_tag_parser *>(g_parse_manager.m_parsers[parser_index].parser)->get_magic_string(replacement, 1024))
+            if (static_cast<c_magic_string_game_tag_parser *>(g_parse_manager.m_tag_parsers[parser_index].parser)->get_magic_string(replacement, 1024))
             {
                 long replacement_length = user_interface_text_ustrnlen(replacement, 1024);
                 long text_length = user_interface_text_ustrnlen(text, capacity);

@@ -13,7 +13,7 @@ struct platform_sound_listener_properties
     real_point3d position;
     real_vector3d forward;
     real_vector3d up;
-    real_vector3d velocity;
+    real_vector3d translational_velocity;
     long reverb_count;
     const s_platform_sound_listener_reverb *reverbs;
 };
@@ -21,7 +21,7 @@ struct platform_sound_listener_properties
 typedef char platform_sound_listener_properties_size[
     (sizeof(void *) != 4 || sizeof(platform_sound_listener_properties) == 0x38) ? 1 : -1];
 typedef char platform_sound_listener_properties_velocity_offset[
-    (offsetof(platform_sound_listener_properties, velocity) == 0x24) ? 1 : -1];
+    (offsetof(platform_sound_listener_properties, translational_velocity) == 0x24) ? 1 : -1];
 typedef char platform_sound_listener_properties_reverbs_offset[
     (sizeof(void *) != 4 || offsetof(platform_sound_listener_properties, reverbs) == 0x34) ? 1 : -1];
 

@@ -177,7 +177,7 @@ static void bot_control_discover_pads(long now_tick)
             int kind = _bot_pad_none;
             float val = 0.0f;
             long interval = 3600L;
-            if (bot_classify_power_pad(def, o.properties.spawn_time_in_seconds, &kind, &val, &interval))
+            if (bot_classify_power_pad(def, o.multiplayer_game_object_properties.spawn_time_in_seconds, &kind, &val, &interval))
                 bot_control_add_pad(def, o.position, kind, val, interval);
         }
     }

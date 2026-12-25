@@ -298,7 +298,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
                 if (!get_search_party_properties(&properties)) {
                     life_cycle_handler_matchmaking_find_match_notify_join_failed(&m_seeker, &m_session.description, 2);
                 } else {
-                    properties.latency = m_session.qos_status.ping_msec_median;
+                    properties.connection_latency_ms = m_session.qos_status.ping_msec_median;
                     life_cycle_handler_matchmaking_find_match_begin_join(&m_session.description.secure_identifier,
                         &m_session.description.secure_address, &m_session.description.secure_key, &properties);
                     m_update_flags.m_storage |= 2;

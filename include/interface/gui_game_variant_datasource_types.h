@@ -77,7 +77,7 @@ protected:
     virtual long get_current_item_count_internal();
     static long get_game_engine_sort_order(c_gui_data *datasource, long game_engine_type);
     c_static_wchar_string<48> m_recent_item_name;
-    c_static_wchar_string<256> m_description;
+    c_static_wchar_string<256> m_recent_item_description;
     c_static_wchar_string<48> m_file_share_name;
     c_static_wchar_string<256> m_file_share_description;
 public:
@@ -92,7 +92,7 @@ public:
     };
 protected:
     c_static_array<s_game_variant_category, 11> m_game_variants;
-    long m_item_count;
+    long m_game_engine_count;
 };
 
 #endif

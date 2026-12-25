@@ -54,7 +54,7 @@ struct s_gui_tag_reference {
 };
 
 union gui_real_rectangle2d {
-    real_point2d points[4];
+    real_point2d vertex[4];
 
     static void transform_real_point3d(real_point3d *point, const rectangle2d *rectangle);
     gui_real_rectangle2d *rotate_about_local_point(const real_point2d *origin, float angle, float aspect);

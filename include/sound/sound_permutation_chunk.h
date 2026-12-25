@@ -7,7 +7,7 @@ struct s_sound_permutation_chunk
 {
     long file_offset_internal;
     long designator;
-    long cache_index;
+    long cache_block_index;
     unsigned long xma2_source_buffer_sample_start;
     unsigned long xma2_source_buffer_sample_end;
 

@@ -51,16 +51,16 @@ struct swarm_scatter_state : public c_behavior_state { bool scattering; char pad
 static __forceinline void swarm_clump_actor_iterator_new(clump_actor_iterator *iterator, long index)
 {
     clump_datum *clump = datum_get<clump_datum>(tls_clump_data(), index);
-    iterator->next_actor_index = clump->first_actor_index;
+    iterator->next_index = clump->first_actor_index;
 }
 static __forceinline actor_datum *swarm_clump_actor_iterator_next(clump_actor_iterator *iterator)
 {
     actor_datum *result = 0;
-    if (iterator->next_actor_index != -1)
+    if (iterator->next_index != -1)
     {
-        result = datum_get<actor_datum>(tls_actor_data(), iterator->next_actor_index);
-        iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->clump_next_actor_index;
+        result = datum_get<actor_datum>(tls_actor_data(), iterator->next_index);
+        iterator->index = iterator->next_index;
+        iterator->next_index = result->clump_next_actor_index;
     }
     return result;
 }
@@ -72,7 +72,7 @@ short behavior_swarm_scatter_get_desire(long actor_index, const s_behavior_input
  character_swarm_properties *properties=::character_definition_swarm_multi_properties_get(actor_index);
  if(properties) {
   swarm_datum *swarm=datum_get<swarm_datum>(tls_swarm_data(), datum_get<actor_datum>(tls_actor_data(), actor_index)->swarm_index);
-  if(swarm->death_count>properties->scatter_killed_count) result=3;
+  if(swarm->death_count>properties->scatter_num_killed) result=3;
   else if(_rotl(datum_get<actor_datum>(tls_actor_data(), actor_index)->stimulus_flags,12)&1) result=3;
  }
  return result;
@@ -91,7 +91,7 @@ static __forceinline void swarm_behavior_creature_iterator_new(long index, swarm
 {
     swarm_datum *s = datum_get<swarm_datum>(tls_swarm_data(), index);
     i->next_creature_index = s->first_swarm_creature_index;
-    i->current_object_index = -1;
+    i->creature_index = -1;
 }
 static __forceinline swarm_creature_state *swarm_behavior_creature_state_get(creature_datum *creature)
 {
@@ -183,7 +183,7 @@ bool support_attackers(long actor_index,float threshold)
   while((other=swarm_clump_actor_iterator_next(&iterator))!=0) {
    if(other!=actor && !other->swarm && other->target_prop_index!=-1) {
     prop_ref_datum *other_prop=datum_get<prop_ref_datum>(tls_prop_ref_data(), other->target_prop_index);
-    if(other_prop->prop_index==prop->prop_index && swarm_actor_executing(iterator.actor_index,25) && other_prop->distance<threshold) result=true;
+    if(other_prop->prop_index==prop->prop_index && swarm_actor_executing(iterator.index,25) && other_prop->distance<threshold) result=true;
    }
   }
  }
@@ -259,7 +259,7 @@ short infect_get_impulse(long actor_index, c_behavior_state *)
     object_marker marker;
     bool up;
     if((prop->flags&32)==0 && ai_resurrect_get_marker(prop_ref->object_index,&marker,&up)) {
-     float distance=distance_squared3d(&actor->position.body,&marker.matrix.position);
+     float distance=distance_squared3d(&actor->position.body_position,&marker.matrix.position);
      if(distance<best_distance) { best_distance=distance; best_prop_ref=prop_iterator.index; best_up=up; }
     }
    }
@@ -280,9 +280,9 @@ short infect_get_impulse(long actor_index, c_behavior_state *)
         !(bool)((creature->creature.flags >> 5) & 1))
     {
      real_point3d creature_origin;
-     object_get_origin(creature_iterator.current_object_index,&creature_origin);
+     object_get_origin(creature_iterator.creature_index,&creature_origin);
      float distance=distance_squared3d(&creature_origin,&origin);
-     if(distance<best_object_distance) { best_object_distance=distance; best_object=creature_iterator.current_object_index; }
+     if(distance<best_object_distance) { best_object_distance=distance; best_object=creature_iterator.creature_index; }
     }
    }
    if(best_object!=-1) {

@@ -120,10 +120,10 @@ long c_simulation_generic_garbage_entity_definition::create_object(
 void c_simulation_object_entity_definition::object_entity_rotate_indices(const s_simulation_entity *entity)
 {
     s_simulation_generic_state_data *state = (s_simulation_generic_state_data *)entity->state_data;
-    int entity_index = state->object.parent_entity_index;
+    int entity_index = state->object_state.parent_entity_index;
     if (entity_index == -1)
         return;
-    state->object.parent_entity_index = ((((int)((unsigned int)entity_index >> 28) + 1) % 16) << 28) | (entity_index & 0x3ff);
+    state->object_state.parent_entity_index = ((((int)((unsigned int)entity_index >> 28) + 1) % 16) << 28) | (entity_index & 0x3ff);
 }
 
 // 0x4344e0
@@ -225,13 +225,13 @@ bool c_simulation_generic_entity_definition::entity_update_encode(bool initial_u
         {
             if (helper.write_component_header(14, k_simulation_generic_rigid_body_transforms_name))
             {
-                packet->write_integer("rigid-body-mask", state->mask, 8);
+                packet->write_integer("rigid-body-mask", state->rigid_body_mask, 8);
                 for (long i = 0; i < 8; i++)
                 {
-                    if (state->mask & (1 << i))
+                    if (state->rigid_body_mask & (1 << i))
                     {
-                        packet->write_axes(k_simulation_generic_rigid_body_axes_name, &state->transforms[i].forward, &state->transforms[i].up);
-                        simulation_write_quantized_position(packet, &state->transforms[i].position, 16, false, 0);
+                        packet->write_axes(k_simulation_generic_rigid_body_axes_name, &state->rigid_body_transforms[i].forward, &state->rigid_body_transforms[i].up);
+                        simulation_write_quantized_position(packet, &state->rigid_body_transforms[i].position, 16, false, 0);
                     }
                 }
             }
@@ -254,12 +254,12 @@ bool c_simulation_generic_entity_definition::entity_update_decode(
         initial_update, update_mask, (s_simulation_object_state_data *)state, packet, unknown);
     if (packet->read_bool("rigid-body-transforms-exists"))
     {
-        state->mask = packet->read_integer("rigid-body-mask", 8);
+        state->rigid_body_mask = packet->read_integer("rigid-body-mask", 8);
         for (long index = 0; index < 8; ++index)
         {
-            if (state->mask & (1 << index))
+            if (state->rigid_body_mask & (1 << index))
             {
-                real_matrix4x3 *transform = &state->transforms[index];
+                real_matrix4x3 *transform = &state->rigid_body_transforms[index];
                 real_vector3d forward, up;
                 transform->scale = 1.0f;
                 packet->read_axes(k_simulation_generic_rigid_body_axes_name, &forward, &up);
@@ -283,15 +283,15 @@ bool c_simulation_generic_entity_definition::entity_state_lossy_compare(void *fi
     bool valid = (unsigned char)c_simulation_object_entity_definition::object_state_compare(
         (s_simulation_object_state_data *)first,
         (s_simulation_object_state_data *)second) != 0
-        && first->mask == second->mask;
+        && first->rigid_body_mask == second->rigid_body_mask;
     if (valid)
     {
         for (long index = 0; index < 8; index++)
         {
-            if ((((1 << index) & first->mask)) != 0)
+            if ((((1 << index) & first->rigid_body_mask)) != 0)
             {
-                real_matrix4x3 *first_transform = &first->transforms[index];
-                real_matrix4x3 *second_transform = &second->transforms[index];
+                real_matrix4x3 *first_transform = &first->rigid_body_transforms[index];
+                real_matrix4x3 *second_transform = &second->rigid_body_transforms[index];
                 bool axes_equal = (unsigned char)valid != 0 && c_bitstream::compare_axes(
                     &first_transform->forward,
                     &first_transform->up,
@@ -361,10 +361,10 @@ unsigned long c_simulation_generic_entity_definition::handle_object_update(long 
                     ((c_havok_component *)component)->get_rigid_body_transform(i, &transforms[i]);
             }
         }
-        if (rigid_body_mask && (rigid_body_mask != state->mask || memcmp(transforms, state->transforms, sizeof(transforms))))
+        if (rigid_body_mask && (rigid_body_mask != state->rigid_body_mask || memcmp(transforms, state->rigid_body_transforms, sizeof(transforms))))
         {
-            state->mask = rigid_body_mask;
-            memcpy(state->transforms, transforms, sizeof(transforms));
+            state->rigid_body_mask = rigid_body_mask;
+            memcpy(state->rigid_body_transforms, transforms, sizeof(transforms));
             result |= 0x4000;
         }
     }
@@ -384,16 +384,16 @@ void c_simulation_generic_entity_definition::apply_object_update(long object_ind
     {
         object_activate(object_index);
         unsigned long rigid_body_mask = simulation_generic_entity_definition_object_get_rigid_body_mask(object_index);
-        if (rigid_body_mask != 0 && rigid_body_mask == state->mask)
+        if (rigid_body_mask != 0 && rigid_body_mask == state->rigid_body_mask)
         {
             object_datum *object = (object_datum *)object_get_and_verify_type(object_index, ~0);
             c_havok_component *component = (c_havok_component *)c_havok_component_get(object->havok_component_index);
             bool transforms_changed = false;
             for (unsigned long rigid_body_index = 0; rigid_body_index < 8; rigid_body_index++)
             {
-                if (state->mask & (1 << rigid_body_index))
+                if (state->rigid_body_mask & (1 << rigid_body_index))
                 {
-                    const real_matrix4x3 *desired = (const real_matrix4x3 *)&state->transforms[rigid_body_index];
+                    const real_matrix4x3 *desired = (const real_matrix4x3 *)&state->rigid_body_transforms[rigid_body_index];
                     real_matrix4x3 current;
                     component->get_rigid_body_transform(rigid_body_index, &current);
                     bool position_changed = distance_squared3d(&current.position, &desired->position) > 0.5f * 0.5f;

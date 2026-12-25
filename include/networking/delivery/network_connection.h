@@ -15,7 +15,7 @@ public:
     ~c_network_connection();
     virtual bool connection_lost(e_network_channel_closure_reason *reason) const;
     bool allocated() const { return m_allocated; }
-    void deallocate() { m_allocated = false; m_name = NULL; }
+    void deallocate() { m_allocated = false; m_channel_name = NULL; }
 private:
     __forceinline void update_packet_events()
     {
@@ -28,9 +28,9 @@ public:
     struct s_connection_incoming_packet { unsigned short flags; };
     struct s_connection_outgoing_packet
     {
-        unsigned long timestamp;
+        unsigned long send_timestamp;
         long size_on_wire;
-        long round_trip_time;
+        long round_trip_msec;
         unsigned short unretired_window_size;
         unsigned short flags;
     };
@@ -57,20 +57,20 @@ private:
 public:
     long get_safe_sequence_range_remaining() const
     {
-        long range_used = m_outgoing_window.newest_sequence_number() - m_highest_acknowledged_sequence_number;
+        long range_used = m_outgoing_window.newest_sequence_number() - m_highest_outgoing_acknowledged_sequence_number;
         return 128 - range_used;
     }
 public:
     bool m_allocated;
     bool m_connection_lost;
-    const char *m_name;
+    const char *m_channel_name;
     c_sliding_window m_incoming_window;
     c_sliding_window m_outgoing_window;
-    long m_last_retired_outgoing_sequence_number;
+    long m_outgoing_retired_sequence_number;
     long m_outgoing_window_size_bytes;
-    s_connection_incoming_packet m_incoming_packets[128];
-    s_connection_outgoing_packet m_outgoing_packets[128];
-    long m_highest_acknowledged_sequence_number;
+    s_connection_incoming_packet m_incoming_packet_storage[128];
+    s_connection_outgoing_packet m_outgoing_packet_storage[128];
+    long m_highest_outgoing_acknowledged_sequence_number;
     long m_highest_incoming_acknowledged_sequence_number;
     long m_highest_incoming_known_retired_sequence_number;
     bool m_incoming_window_fully_retired;

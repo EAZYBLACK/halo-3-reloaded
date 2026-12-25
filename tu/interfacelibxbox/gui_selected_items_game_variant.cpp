@@ -199,14 +199,14 @@ long game_engine_tag_defined_variant_get_default_variant_count(e_game_engine_typ
     const s_game_engine_settings_definition *settings = game_engine_settings_try_and_get();
     if (settings) {
         switch (game_engine_type) {
-        case _game_engine_type_ctf: result = settings->ctf.count; break;
-        case _game_engine_type_slayer: result = settings->slayer.count; break;
-        case _game_engine_type_oddball: result = settings->oddball.count; break;
+        case _game_engine_type_ctf: result = settings->ctf_definitions.count; break;
+        case _game_engine_type_slayer: result = settings->slayer_definitions.count; break;
+        case _game_engine_type_oddball: result = settings->oddball_definitions.count; break;
         case _game_engine_type_koth: result = settings->king_definitions.count; break;
-        case _game_engine_type_sandbox: result = settings->sandbox.count; break;
+        case _game_engine_type_sandbox: result = settings->sandbox_definitions.count; break;
         case _game_engine_type_vip: result = settings->vip_definitions.count; break;
         case _game_engine_type_jugg: result = settings->juggernaut_definitions.count; break;
-        case _game_engine_type_terries: result = settings->territories.count; break;
+        case _game_engine_type_terries: result = settings->territories_definitions.count; break;
         case _game_engine_type_assault: result = settings->assault_definitions.count; break;
         case _game_engine_type_zombiez: result = settings->infection_definitions.count; break;
         }
@@ -252,31 +252,31 @@ bool c_gui_game_variant_category_datasource::initialize(long name)
 {
     m_name = name;
     c_gui_data *global_datasource = interface_get_global_datasource(502);
-    m_item_count = 0;
+    m_game_engine_count = 0;
     if (global_datasource)
     {
         m_game_variants[0].special_item_type = 0;
         s_game_variant_category *categories = m_game_variants.m_storage;
-        m_game_variants[m_item_count].game_engine_type = 0;
-        m_game_variants[m_item_count].title.set(m_recent_item_name.m_string);
-        ((c_static_wchar_string<256> *)m_game_variants[m_item_count].description)->set(m_description.m_string);
-        m_game_variants[m_item_count].sort_order = -2;
-        ++m_item_count;
+        m_game_variants[m_game_engine_count].game_engine_type = 0;
+        m_game_variants[m_game_engine_count].title.set(m_recent_item_name.m_string);
+        ((c_static_wchar_string<256> *)m_game_variants[m_game_engine_count].description)->set(m_recent_item_description.m_string);
+        m_game_variants[m_game_engine_count].sort_order = -2;
+        ++m_game_engine_count;
         if (g_utility_drive_mounted)
         {
-            m_game_variants[m_item_count].special_item_type = 1;
-            m_game_variants[m_item_count].game_engine_type = 0;
-            m_game_variants[m_item_count].title.set(m_file_share_name.m_string);
-            ((c_static_wchar_string<256> *)m_game_variants[m_item_count].description)->set(m_file_share_description.m_string);
-            m_game_variants[m_item_count].sort_order = -1;
-            ++m_item_count;
+            m_game_variants[m_game_engine_count].special_item_type = 1;
+            m_game_variants[m_game_engine_count].game_engine_type = 0;
+            m_game_variants[m_game_engine_count].title.set(m_file_share_name.m_string);
+            ((c_static_wchar_string<256> *)m_game_variants[m_game_engine_count].description)->set(m_file_share_description.m_string);
+            m_game_variants[m_game_engine_count].sort_order = -1;
+            ++m_game_engine_count;
         }
         for (long game_engine_type = 0; game_engine_type < 11; ++game_engine_type)
         {
             if (game_engine_type != 0 && game_engine_type != 5)
                 add_game_engine(global_datasource, (e_game_engine_type)game_engine_type);
         }
-        qsort(categories, m_item_count, sizeof(s_game_variant_category), game_variant_category_sort_proc);
+        qsort(categories, m_game_engine_count, sizeof(s_game_variant_category), game_variant_category_sort_proc);
     }
     return true;
 }
@@ -311,13 +311,13 @@ void c_gui_game_variant_category_datasource::add_game_engine(c_gui_data *gui_dat
     variant.get_active_variant()->get_game_engine_description(&description);
     if (name.length() > 0 && game_engine_tag_defined_variant_get_default_variant_count(game_engine_type) > 0)
     {
-        m_game_variants[m_item_count].special_item_type = 2;
-        m_game_variants[m_item_count].game_engine_type = game_engine_type;
-        m_game_variants[m_item_count].title.set(name.m_string);
-        ((c_static_wchar_string<256> *)m_game_variants[m_item_count].description)->set(description.m_string);
-        s_game_variant_category *category = &m_game_variants[m_item_count];
+        m_game_variants[m_game_engine_count].special_item_type = 2;
+        m_game_variants[m_game_engine_count].game_engine_type = game_engine_type;
+        m_game_variants[m_game_engine_count].title.set(name.m_string);
+        ((c_static_wchar_string<256> *)m_game_variants[m_game_engine_count].description)->set(description.m_string);
+        s_game_variant_category *category = &m_game_variants[m_game_engine_count];
         category->sort_order = get_game_engine_sort_order(gui_data, game_engine_type);
-        ++m_item_count;
+        ++m_game_engine_count;
     }
 }
 
@@ -344,14 +344,14 @@ long c_gui_game_variant_category_datasource::get_game_engine_sort_order(c_gui_da
 // 0x4ed5d8
 long c_gui_game_variant_category_datasource::get_current_item_count_internal()
 {
-    return m_item_count;
+    return m_game_engine_count;
 }
 
 // 0x4ed5e0
 bool c_gui_game_variant_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value)
 {
     bool found = false;
-    if (element_handle >= 0 && element_handle < m_item_count) {
+    if (element_handle >= 0 && element_handle < m_game_engine_count) {
         switch (value_name) {
         case _string_id_title:
             value->set(m_game_variants[element_handle].title);
@@ -371,7 +371,7 @@ bool c_gui_game_variant_category_datasource::get_integer_value(long element_hand
 {
     bool valid = false;
     *value = -1;
-    if (element_handle >= 0 && element_handle < m_item_count) {
+    if (element_handle >= 0 && element_handle < m_game_engine_count) {
         switch (value_name) {
         case _string_id_category:
             *value = m_game_variants[element_handle].game_engine_type;

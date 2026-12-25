@@ -65,7 +65,7 @@ void c_slayer_engine::emit_game_start_event(long player_index) const
     s_game_engine_event_data event;
     event.event_type = 2;
     event.event = 0;
-    event.identifier = -1;
+    event.event_identifier = -1;
     event.event_quantity = 0;
     event.audience_player_index = player_index;
     event.cause_player_index = -1;

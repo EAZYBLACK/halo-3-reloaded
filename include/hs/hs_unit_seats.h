@@ -13,7 +13,7 @@ enum e_unit_seat_occupancy_type;
 // tests the 64 seat bits at +4. March 2007 names the type (hs_compile.obj s_hs_unit_seat_mapping::s_hs_unit_seat_mapping).
 struct s_hs_unit_seat_mapping
 {
-    long unit_definition_tag_index;
+    long unit_definition_index;
     c_static_flags_no_init<64> unit_seats;
 };
 typedef char hs_unit_seats_size_unit_seat_mapping[(sizeof(s_hs_unit_seat_mapping) == 12) ? 1 : -1];

@@ -76,7 +76,7 @@ static __forceinline unsigned long bitmap_xenon_cache_builder_pixel_offset(const
 }
 static __forceinline void bitmap_xenon_cache_builder_decode_block_alpha4(const unsigned char *block,S3TC_COLOR *color,short u,short v) {
     HaloS3TC::DecodeBlockRGB__single_pixel(&((const HaloS3TC::S3TCBlockAlpha4 *)block)->rgb,color,u,v,false);
-    unsigned char alpha=(unsigned char)((((const HaloS3TC::S3TCBlockAlpha4 *)block)->alpha[v]>>(unsigned short)(u*4))&15);
+    unsigned char alpha=(unsigned char)((((const HaloS3TC::S3TCBlockAlpha4 *)block)->alphabm[v]>>(unsigned short)(u*4))&15);
     color->alpha=(unsigned char)((alpha<<4)|alpha);
 }
 #if !defined(_XBOX) || defined(__clang__)

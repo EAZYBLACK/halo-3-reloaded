@@ -141,14 +141,14 @@ bool ai_vehicle_occupied_by_enemy(long vehicle_index, e_game_team team)
     c_multi_unit_passenger_iterator iterator;
     iterator.begin(vehicle_index);
     while (iterator.next()) {
-        vehicle_datum *passenger = ai_vehicle_unit_get(iterator.m_passenger_index);
+        vehicle_datum *passenger = ai_vehicle_unit_get(iterator.m_passenger_unit_index);
         if ((passenger->unit.actor_index != -1 || passenger->unit.player_index != -1)
             && (unsigned char)game_team_is_enemy((e_game_team)passenger->unit.team, team)) {
             short seat_index = passenger->unit.parent_seat_index;
-            vehicle_datum *parent = ai_vehicle_unit_get(iterator.m_parent_index);
+            vehicle_datum *parent = ai_vehicle_unit_get(iterator.m_passenger_parent_unit_index);
             const unit_definition *definition = ai_vehicle_definition_get(parent->object.definition_index);
             if (seat_index >= 0 && seat_index < definition->seats.s_tag_block::count) {
-                const unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.m_seat_index];
+                const unit_seat *seat = &((unit_seat *)definition->seats.address)[iterator.m_passenger_seat_index];
                 if (!ai_vehicle_flag_test(seat->flags, 11)) {
                     result = true;
                     break;
@@ -566,7 +566,7 @@ extern "C" bool ai_vehicle_find_seat(long actor_index, long unit_index, unit_sea
             info->within_range = true;
             info->entry_facing = actor->facing_vector;
             info->could_fake = true;
-            info->entry_point = actor->position.body;
+            info->entry_point = actor->position.body_position;
             info->seat_index = unit->unit.parent_seat_index;
             info->unit_index = unit->object.parent_object_index;
             result = true;
@@ -908,7 +908,7 @@ unsigned char ai_vehicle_enterable(unsigned short actor_index, int vehicle_index
         real_point3d origin;
         real_vector3d delta;
         object_get_origin(vehicle_index, &origin);
-        if (magnitude_squared3d(ai_vehicles_vector_from_points3d_swapped(&actor->position.body, &origin, &delta)) > radius * radius) {
+        if (magnitude_squared3d(ai_vehicles_vector_from_points3d_swapped(&actor->position.body_position, &origin, &delta)) > radius * radius) {
             result = 0;
         } else {
             object_datum *object = object_header_get(vehicle_index)->datum;
@@ -1059,13 +1059,13 @@ bool ai_vehicle_evaluate_seat(long actor_index, long unit_index, short seat_inde
             bool reserved = ai_vehicle_get_num_reservations(root, (e_game_team)actor->team_index, false) > ((short &)actor->attached_seat_index_unsigned != -1);
             float preference = ai_unit_get_seat_preference(unit_index, seat_index, reserved || disallowed, reserved, false);
             if (use_3d) {
-                float y = entrance.y - actor->position.body.y;
-                float z = entrance.z - actor->position.body.z;
-                float x = entrance.x - actor->position.body.x;
+                float y = entrance.y - actor->position.body_position.y;
+                float z = entrance.z - actor->position.body_position.z;
+                float x = entrance.x - actor->position.body_position.x;
                 distance = sqrtf(x * x + (z * z + y * y));
             } else {
-                float x = entrance.x - actor->position.body.x;
-                float y = entrance.y - actor->position.body.y;
+                float x = entrance.x - actor->position.body_position.x;
+                float y = entrance.y - actor->position.body_position.y;
                 distance = sqrtf(y * y + x * x);
             }
             score = ai_unit_get_seat_score(actor_index, unit_index, seat_index, distance, false);
@@ -1150,7 +1150,7 @@ void ai_player_handle_seat_exit(long player_index, long vehicle_index, short sea
             c_multi_unit_passenger_iterator iterator;
             iterator.begin(vehicle_index);
             while (iterator.next()) {
-                long actor_index = ai_vehicle_unit_get(iterator.m_passenger_index)->unit.actor_index;
+                long actor_index = ai_vehicle_unit_get(iterator.m_passenger_unit_index)->unit.actor_index;
                 if (actor_index != -1) {
                     actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), actor_index);
                     actor->player_index_interested_unsigned = player_slot;

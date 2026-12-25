@@ -7,9 +7,9 @@
 // Layout used by c_havok_component::save_rigid_body_state and restore_rigid_body_state.
 struct s_havok_component_rigid_body_state
 {
-    c_static_flags<64> valid_rigid_bodies;
-    real_matrix4x3 transforms[64];
-    real_vector3d linear_velocities[64];
+    c_static_flags<64> m_valid_bitvector;
+    real_matrix4x3 initial_rigid_body_transforms[64];
+    real_vector3d initial_rigid_body_linear_velocities[64];
     real_vector3d initial_rigid_body_angluar_velocities[64];
 };
 

@@ -58,12 +58,12 @@ public:
         else
             m_flags &= ~1;
     }
-    __forceinline bool access_valid() const { return m_button_locked_index == -1 || m_button_locked_index == m_button_index; }
+    __forceinline bool access_valid() const { return m_button_locked_index == -1 || m_button_locked_index == m_button_accessor_index; }
     signed char access_context() const { return m_button_locked_index; }
     void set_access_context(signed char context) { m_button_locked_index = context; }
     __forceinline void update(unsigned short milliseconds, unsigned short frames, unsigned char amount)
     {
-        m_down_milliseconds = milliseconds;
+        m_down_msec = milliseconds;
         m_down_frames = (unsigned char)frames;
         m_down_amount = (float)amount / 255.0f;
         if (!m_down_frames && latched())
@@ -89,10 +89,10 @@ public:
     {
         unsigned short result = 0;
         if (!latched() && access_valid())
-            result = m_down_milliseconds;
+            result = m_down_msec;
         return result;
     }
-    void set_access(long action) { m_button_index = (signed char)action; }
+    void set_access(long action) { m_button_accessor_index = (signed char)action; }
     void lock()
     {
         if (access_valid() && m_button_locked_index != -1)
@@ -104,7 +104,7 @@ public:
     void unlock_to_access()
     {
         if (access_valid())
-            m_button_locked_index = m_button_index;
+            m_button_locked_index = m_button_accessor_index;
     }
     void set_locked()
     {
@@ -114,13 +114,13 @@ public:
             m_flags |= 1;
         }
     }
-    void set_unlocked() { m_button_locked_index = m_button_index; }
+    void set_unlocked() { m_button_locked_index = m_button_accessor_index; }
 
-    unsigned short m_down_milliseconds;
+    unsigned short m_down_msec;
     unsigned char m_down_frames;
     unsigned char m_flags;
     float m_down_amount;
-    signed char m_button_index;
+    signed char m_button_accessor_index;
     signed char m_button_locked_index;
 };
 

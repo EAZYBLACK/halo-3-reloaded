@@ -119,23 +119,23 @@ void c_animation_manager::reset_facial_animation_channels()
     if ((unsigned long)board_index > 2)
         return;
     c_mixing_board_definition *board = &g_mixing_board_definition_list[board_index];
-    if (board == 0 || board->component_types[4].count <= 0)
+    if (board == 0 || board->m_component_data[4].count <= 0)
         return;
     c_animation_manager *mixing_board = this + 1;
     c_facial_animation_channel *component = (c_facial_animation_channel *)
-        ((char *)mixing_board + board->component_types[4].offset);
+        ((char *)mixing_board + board->m_component_data[4].offset);
     if (component == 0)
         return;
 
     c_base_channel_settings settings;
     settings.m_impulse_name = 0x3d0;
     settings.m_graph_index = this->m_graph_tag_index;
-    settings.m_animation_id = aiming_channel_find_facial_animation_overlay(this);
+    settings.m_primary_animation_id = aiming_channel_find_facial_animation_overlay(this);
     settings.m_playback_flags.clear();
-    settings.m_location = _animation_location_none;
+    settings.m_graph_location = _animation_location_none;
 
     component->initialize();
-    if (settings.m_graph_index != -1 && settings.m_animation_id.valid()) {
+    if (settings.m_graph_index != -1 && settings.m_primary_animation_id.valid()) {
         const c_model_animation_graph *definition = (const c_model_animation_graph *)
             global_tag_instances[datum_index_to_absolute_index(this->m_graph_tag_index)].definition;
         c_animation_id animation_1 = definition->find_animation(0x4a2);

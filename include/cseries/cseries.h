@@ -82,7 +82,7 @@ enum {
 #include "cseries/language_types.h"
 
 struct csstrtok_data {
-    char *next;
+    char *next_string;
 };
 
 static __forceinline unsigned int csstrnlen(const char *string, unsigned int size) {

@@ -168,8 +168,8 @@ short game_engine_notify_shot_fired(long player_index, unsigned char flags)
         long time = game_time_get();
         for (long shot_index = 0; shot_index < 8; ++shot_index)
         {
-            long age = time - player->shots[shot_index].time;
-            if (player->shots[shot_index].identifier == 0xffff)
+            long age = time - player->shots[shot_index].game_time;
+            if ((unsigned short)player->shots[shot_index].shot_id == 0xffff)
             {
                 selected_shot = shot_index;
                 break;
@@ -186,9 +186,9 @@ short game_engine_notify_shot_fired(long player_index, unsigned char flags)
             }
         }
         result = notifications_next_shot_identifier();
-        player->shots[selected_shot].identifier = result;
+        player->shots[selected_shot].shot_id = result;
         player->shots[selected_shot].damage_reporting_info = flags;
-        player->shots[selected_shot].time = time;
+        player->shots[selected_shot].game_time = time;
     }
     return result;
 }
@@ -226,9 +226,9 @@ static __forceinline void notifications_events_notify_player_deleted(long player
     {
         s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
         if (queued_event->flags.test(0) && !queued_event->flags.test(1) &&
-            (queued_event->event.audience_player_index == player_index ||
-             queued_event->event.cause_player_index == player_index ||
-             queued_event->event.effect_player_index == player_index))
+            (queued_event->event_data.audience_player_index == player_index ||
+             queued_event->event_data.cause_player_index == player_index ||
+             queued_event->event_data.effect_player_index == player_index))
         {
             queued_event->flags.set(0, false);
         }
@@ -262,12 +262,12 @@ static __forceinline void notifications_events_player_changed_indices(long old_p
         s_game_engine_queued_event *queued_event = &((s_game_engine_globals *)game_engine_globals)->game_engine_event_queue[event_index];
         if ((queued_event->flags.get_unsafe() & 1) != 0 && (queued_event->flags.get_unsafe() & 2) == 0)
         {
-            if (queued_event->event.audience_player_index == old_player_index)
-                queued_event->event.audience_player_index = new_player_index;
-            if (queued_event->event.cause_player_index == old_player_index)
-                queued_event->event.cause_player_index = new_player_index;
-            if (queued_event->event.effect_player_index == old_player_index)
-                queued_event->event.effect_player_index = new_player_index;
+            if (queued_event->event_data.audience_player_index == old_player_index)
+                queued_event->event_data.audience_player_index = new_player_index;
+            if (queued_event->event_data.cause_player_index == old_player_index)
+                queued_event->event_data.cause_player_index = new_player_index;
+            if (queued_event->event_data.effect_player_index == old_player_index)
+                queued_event->event_data.effect_player_index = new_player_index;
         }
     }
 }
@@ -329,7 +329,7 @@ static __forceinline long notifications_inherit_respawn_ticks(long player_index,
     iterator.begin();
     while (iterator.next())
     {
-        player_datum *other = (player_datum *)iterator.m_iterator.m_datum;
+        player_datum *other = (player_datum *)iterator.m_player_iterator.m_datum;
         if (other->respawn_timer > 0 &&
             !current_game_engine()->team_is_enemy((e_game_team)other->configuration.host.team,
             (e_game_team)player->configuration.host.team))
@@ -410,7 +410,7 @@ void game_engine_player_changed_teams(long player_index, e_game_team team, e_gam
             s_game_engine_event_data event;
             event.event_type = 0;
             event.event = 24;
-            event.identifier = -1;
+            event.event_identifier = -1;
             event.audience_player_index = -1;
             event.cause_player_index = -1;
             event.cause_team_index = -1;
@@ -448,7 +448,7 @@ void game_engine_player_rejoined(long player_index)
             s_game_engine_event_data event;
             event.event_type = 0;
             event.event = 25;
-            event.identifier = -1;
+            event.event_identifier = -1;
             event.audience_player_index = -1;
             event.cause_player_index = -1;
             event.cause_team_index = -1;
@@ -537,8 +537,8 @@ void game_engine_multiplayer_weapon_register(long weapon_index, short multiplaye
             ::simulation_action_object_update(weapon_index, 0x80000);
             tracker->weapon_index = weapon_index;
             tracker->multiplayer_weapon_identifier = multiplayer_weapon_identifier;
-            tracker->carrier_unit_index = -1;
-            tracker->carrier_player_index = -1;
+            tracker->owner_unit_index = -1;
+            tracker->owner_player_index = -1;
             const c_game_engine *engine = current_game_engine();
             engine->multiplayer_weapon_register(weapon_index);
             if (weapon->item.inventory_unit_index != -1)
@@ -555,7 +555,7 @@ void game_engine_multiplayer_weapon_deregister(long weapon_index)
     {
         weapon_datum *weapon = inventory_object_get(weapon_index);
         s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-        if (tracker->carrier_unit_index != -1)
+        if (tracker->owner_unit_index != -1)
             game_engine_multiplayer_weapon_drop_internal(weapon_index, weapon->item.inventory_unit_index);
         const c_game_engine *engine = game_engine_get();
         engine->multiplayer_weapon_deregister(weapon_index);
@@ -579,8 +579,8 @@ void game_engine_multiplayer_weapon_picked_up(long weapon_index, long unit_index
         weapon_datum *weapon = inventory_object_get(weapon_index);
         unit_datum *unit = (unit_datum *)inventory_object_get(unit_index);
         s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-        tracker->carrier_unit_index = unit_index;
-        tracker->carrier_player_index = unit->unit.player_index;
+        tracker->owner_unit_index = unit_index;
+        tracker->owner_player_index = unit->unit.player_index;
         weapon->weapon_flags.set(7, true);
         game_engine_get()->multiplayer_weapon_picked_up(weapon_index, unit_index);
     }
@@ -600,8 +600,8 @@ void item_update_player_inventory(long weapon_index)
     if ((1 << ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(weapon_index)].object_type) & 4) {
         if ((unsigned char)((weapon->weapon_flags.get_unsafe() >> 6) & 1) && game_engine_get()) {
             s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get_internal(weapon_index);
-            if (tracker->carrier_unit_index != -1)
-                tracker->carrier_player_index = ((unit_datum *)inventory_object_get(tracker->carrier_unit_index))->unit.player_index;
+            if (tracker->owner_unit_index != -1)
+                tracker->owner_player_index = ((unit_datum *)inventory_object_get(tracker->owner_unit_index))->unit.player_index;
         }
     }
 }
@@ -612,7 +612,7 @@ static __forceinline void notifications_event_initialize(long type, long event, 
 {
     data->event_type = type;
     data->event = event;
-    data->identifier = -1;
+    data->event_identifier = -1;
     data->audience_player_index = -1;
     data->cause_player_index = -1;
     data->cause_team_index = -1;

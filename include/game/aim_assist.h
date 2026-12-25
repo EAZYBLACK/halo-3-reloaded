@@ -26,17 +26,17 @@ struct aim_assist_parameters
 struct s_aim_assist_target
 {
     long object_index;
-    long model_target;
+    long model_target_index;
     real_point3d position;
     real_vector3d velocity;
     float radius;
     real_vector3d cone_axis;
     float cone_angle;
-    bool friendly;
+    bool friendly_target;
     real_vector3d vector;
     real_vector3d direction;
     float distance, angle, primary_autoaim_level, secondary_autoaim_level, magnetism_level;
-    long flags;
+    long lock_on_flags;
     float lock_on_distance;
 };
 

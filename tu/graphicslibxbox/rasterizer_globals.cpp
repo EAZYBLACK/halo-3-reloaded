@@ -73,7 +73,7 @@ void rasterizer_globals_initialize(void)
 // @address 0x45f700 ?rasterizer_globals_vblank_callback@@YAXK@Z
 void rasterizer_globals_vblank_callback(unsigned long swap_index)
 {
-    long previous_swap_index = rasterizer_globals.swap_index.set(swap_index);
+    long previous_swap_index = rasterizer_globals.most_recent_swap_index.set(swap_index);
     rasterizer_globals.vblank_index.increment();
     SetEvent(g_synch_globals.events[3].handle);
     SetEvent(g_synch_globals.events[4].handle);

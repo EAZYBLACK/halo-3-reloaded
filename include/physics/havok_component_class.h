@@ -336,8 +336,8 @@ public:
     s_physics_model_constraint_reference get_physics_model_constraint_reference(long index) {
         c_constraint *constraint = &m_component_constraints[index];
         s_physics_model_constraint_reference result;
-        result.type = (short)constraint->get_constraint_type();
-        result.index = (short)constraint->get_constraint_type_index();
+        result.constraint_type = (short)constraint->get_constraint_type();
+        result.constraint_type_index = (short)constraint->get_constraint_type_index();
         return result;
     }
     long get_constraint_impact_datum_index(long index) { return m_component_constraints[index].get_constraint_impact_datum_index(); }

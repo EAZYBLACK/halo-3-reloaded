@@ -110,7 +110,7 @@ extern "C" void c_gui_bitmap_widget_clip_points_to_bounds(real_point2d *points, 
 
 // @address 0x5000a8 ??0c_gui_bitmap_widget@@QAA@XZ
 c_gui_bitmap_widget::c_gui_bitmap_widget() :
-    c_gui_widget(_gui_bitmap_widget), m_override_bitmap_index(-1), m_override_sprite_frame(-1), m_sequence_override(-1), m_definition()
+    c_gui_widget(_gui_bitmap_widget), m_override_sprite_bitmap_index(-1), m_override_sprite_frame(-1), m_override_sprite_sequence(-1), m_definition()
 {
 }
 
@@ -124,13 +124,13 @@ void c_gui_bitmap_widget::initialize(const struct s_bitmap_widget_block *bitmap_
         robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds(&parent_bounds);
         s_runtime_bitmap_widget_definition *definition = &m_definition;
         bool replace = false;
-        if (block->bitmap_widget_template.index != -1)
+        if (block->widget_template_reference.index != -1)
         {
-            add_definition_fields((const s_bitmap_widget_definition *)tag_get('bmp3', block->bitmap_widget_template.index),
+            add_definition_fields((const s_bitmap_widget_definition *)tag_get('bmp3', block->widget_template_reference.index),
                 definition, &parent_bounds, replace);
             replace = true;
         }
-        add_definition_fields(&block->definition, definition, &parent_bounds, replace);
+        add_definition_fields(&block->override_definition, definition, &parent_bounds, replace);
         m_name = m_definition.widget_identifier;
     }
     c_gui_widget::initialize();
@@ -155,14 +155,14 @@ real_rectangle2d *c_gui_bitmap_widget::get_current_bounds(real_rectangle2d *boun
             float height_scale = 1.0f;
             real_vector2d dimensions_scale = c_gui_bitmap_widget_authoring_to_target_dimensions_scaling();
             real_vector2d aspect_scale = interface_get_authoring_aspect_conversion_scaling(interface_get_closest_authored_ui_aspect_ratio());
-            if (m_definition.bitmap_definition_index != -1 &&
+            if (m_definition.bitmap_reference_index != -1 &&
                 (unsigned short)m_animated_state.bitmap_sprite_sequence != 0xffff &&
                 (unsigned short)m_animated_state.bitmap_sprite_frame != 0xffff)
             {
-                const bitmap_group *group = (const bitmap_group *)tag_get('bitm', m_definition.bitmap_definition_index);
+                const bitmap_group *group = (const bitmap_group *)tag_get('bitm', m_definition.bitmap_reference_index);
                 if (group != 0 && group->sequences.count > 0)
                 {
-                    real_rectangle2d *sprite_bounds = bitmap_group_get_sprite_bounds_from_sequence(m_definition.bitmap_definition_index,
+                    real_rectangle2d *sprite_bounds = bitmap_group_get_sprite_bounds_from_sequence(m_definition.bitmap_reference_index,
                         m_animated_state.bitmap_sprite_sequence, m_animated_state.bitmap_sprite_frame);
                     if (sprite_bounds != 0)
                     {
@@ -187,8 +187,8 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
     unsigned int flags = get_core_definition()->flags;
     bool bitmap_from_data = (flags >> 6) & 1;
     bool sequence_from_data = (flags >> 7) & 1;
-    if (m_sequence_override != -1)
-        m_animated_state.bitmap_sprite_sequence = (short)m_sequence_override;
+    if (m_override_sprite_sequence != -1)
+        m_animated_state.bitmap_sprite_sequence = (short)m_override_sprite_sequence;
     if (m_override_sprite_frame != -1)
     {
         m_animated_state.bitmap_sprite_frame = (short)m_override_sprite_frame;
@@ -281,7 +281,7 @@ void c_gui_bitmap_widget::add_definition_fields(const s_bitmap_widget_definition
 {
     c_gui_widget::add_definition_fields(_gui_bitmap_widget, &source_definition->core, dest_definition, positioning_bounds, replace);
     if (source_definition->bitmap.index != -1 && source_definition->bitmap.index != 0)
-        dest_definition->bitmap_definition_index = source_definition->bitmap.index;
+        dest_definition->bitmap_reference_index = source_definition->bitmap.index;
     if (source_definition->shader.index != -1 && source_definition->shader.index != 0)
         dest_definition->explicit_shader_reference_index = source_definition->shader.index;
     short blend_method = (short)source_definition->render_blend_mode;
@@ -300,14 +300,14 @@ void c_gui_bitmap_widget::add_definition_fields(const s_bitmap_widget_definition
 const bitmap_data *c_gui_bitmap_widget::get_current_bitmap() const
 {
     const bitmap_data *bitmap = 0;
-    long bitmap_index = m_definition.bitmap_definition_index;
-    if (m_override_bitmap_index != -1)
-        bitmap_index = m_override_bitmap_index;
+    long bitmap_index = m_definition.bitmap_reference_index;
+    if (m_override_sprite_bitmap_index != -1)
+        bitmap_index = m_override_sprite_bitmap_index;
     if (bitmap_index != -1)
     {
         long sequence_index = get_animated_state()->bitmap_sprite_sequence;
         long frame_index = get_animated_state()->bitmap_sprite_frame;
-        const bitmap_group *group = (const bitmap_group *)tag_get('bitm', m_definition.bitmap_definition_index);
+        const bitmap_group *group = (const bitmap_group *)tag_get('bitm', m_definition.bitmap_reference_index);
         if (group)
         {
             if (sequence_index >= 0 &&
@@ -316,7 +316,7 @@ const bitmap_data *c_gui_bitmap_widget::get_current_bitmap() const
                 if (frame_index >= 0 &&
                     frame_index <
                         ((const bitmap_group_sequence *)group->sequences.address)[sequence_index].sprites.count)
-                    bitmap = bitmap_group_get_bitmap_from_sequence(m_definition.bitmap_definition_index,
+                    bitmap = bitmap_group_get_bitmap_from_sequence(m_definition.bitmap_reference_index,
                         sequence_index, frame_index);
             }
             else if (frame_index >= 0 &&
@@ -393,9 +393,9 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
         bitmap_render_data->flags |= 0x80;
     else
         bitmap_render_data->flags &= ~0x80;
-    long bitmap_definition_index = m_override_bitmap_index;
+    long bitmap_definition_index = m_override_sprite_bitmap_index;
     if (bitmap_definition_index == -1)
-        bitmap_definition_index = m_definition.bitmap_definition_index;
+        bitmap_definition_index = m_definition.bitmap_reference_index;
     bitmap_render_data->bitmap_definition_index = bitmap_definition_index;
     if (!scaled)
     {
@@ -497,16 +497,16 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
 static __forceinline float c_gui_bitmap_widget_quad_width(const gui_real_rectangle2d *bounds)
 {
     real_vector2d edge;
-    edge.i = bounds->points[2].x - bounds->points[0].x;
-    edge.j = bounds->points[2].y - bounds->points[0].y;
+    edge.i = bounds->vertex[2].x - bounds->vertex[0].x;
+    edge.j = bounds->vertex[2].y - bounds->vertex[0].y;
     return sqrtf(edge.i * edge.i + edge.j * edge.j);
 }
 
 static __forceinline float c_gui_bitmap_widget_quad_height(const gui_real_rectangle2d *bounds)
 {
     real_vector2d edge;
-    edge.i = bounds->points[1].x - bounds->points[0].x;
-    edge.j = bounds->points[1].y - bounds->points[0].y;
+    edge.i = bounds->vertex[1].x - bounds->vertex[0].x;
+    edge.j = bounds->vertex[1].y - bounds->vertex[0].y;
     return sqrtf(edge.i * edge.i + edge.j * edge.j);
 }
 
@@ -533,8 +533,8 @@ static __forceinline void c_gui_bitmap_widget_offset_bounds(unsigned long remain
     {
         for (unsigned long corner = 0; corner < remaining_corners; ++corner)
         {
-            bounds->points[corner].x += origin->x;
-            bounds->points[corner].y += origin->y;
+            bounds->vertex[corner].x += origin->x;
+            bounds->vertex[corner].y += origin->y;
         }
     }
 }
@@ -568,7 +568,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             const float canvas_y0 = canvas.top;
             const float canvas_y1 = canvas.top + canvas.height;
             const float tol = 12.0f * canvas.scale;
-            const real_point2d *p = effective_bounds.points;
+            const real_point2d *p = effective_bounds.vertex;
             const bool axis_aligned =
                 fabsf(p[0].y - p[2].y) < 2.0f && fabsf(p[1].y - p[3].y) < 2.0f &&
                 fabsf(p[0].x - p[1].x) < 2.0f && fabsf(p[2].x - p[3].x) < 2.0f;
@@ -576,13 +576,13 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             {
                 if (canvas_y0 > 0.5f && p[0].y > 0.0f && p[0].y <= canvas_y0 + tol)
                 {
-                    effective_bounds.points[0].y = 0.0f;
-                    effective_bounds.points[2].y = 0.0f;
+                    effective_bounds.vertex[0].y = 0.0f;
+                    effective_bounds.vertex[2].y = 0.0f;
                 }
                 if (canvas_y1 < win_h - 0.5f && p[1].y < win_h && p[1].y >= canvas_y1 - tol)
                 {
-                    effective_bounds.points[1].y = win_h;
-                    effective_bounds.points[3].y = win_h;
+                    effective_bounds.vertex[1].y = win_h;
+                    effective_bounds.vertex[3].y = win_h;
                 }
                 // Full-size quads also occur in sliding panes. Extend a backdrop
                 // into the wings only while its projected quad covers the canvas.
@@ -594,16 +594,16 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                     full_bleed = true;
                     const float x0 = p[0].x < 0.0f ? p[0].x : 0.0f;
                     const float x1 = p[2].x > win_w ? p[2].x : win_w;
-                    effective_bounds.points[0].x = x0;
-                    effective_bounds.points[1].x = x0;
-                    effective_bounds.points[2].x = x1;
-                    effective_bounds.points[3].x = x1;
+                    effective_bounds.vertex[0].x = x0;
+                    effective_bounds.vertex[1].x = x0;
+                    effective_bounds.vertex[2].x = x1;
+                    effective_bounds.vertex[3].x = x1;
                 }
             }
         }
 #endif
-        short display_width = (short)c_rasterizer::render_globals.width;
-        short display_height = (short)c_rasterizer::render_globals.height;
+        short display_width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        short display_height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         rasterizer_get_is_widescreen();
         float screen_width = (float)display_width;
         float screen_height = (float)display_height;
@@ -646,10 +646,10 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             {
                 float inverse_width = 1.0f / (float)(window_bounds->x1 - window_bounds->x0);
                 float inverse_height = 1.0f / (float)(window_bounds->y1 - window_bounds->y0);
-                u0 = (effective_bounds.points[0].x + 0.5f) * inverse_width;
-                texture_top = (effective_bounds.points[2].y + 0.5f) * inverse_height;
-                u1 = (effective_bounds.points[3].x + 0.5f) * inverse_width;
-                texture_bottom = (effective_bounds.points[3].y + 0.5f) * inverse_height;
+                u0 = (effective_bounds.vertex[0].x + 0.5f) * inverse_width;
+                texture_top = (effective_bounds.vertex[2].y + 0.5f) * inverse_height;
+                u1 = (effective_bounds.vertex[3].x + 0.5f) * inverse_width;
+                texture_bottom = (effective_bounds.vertex[3].y + 0.5f) * inverse_height;
                 const s_user_interface_shared_globals *globals = user_interface_shared_tag_globals_try_and_get();
                 float blur_x = globals ? globals->horizontal_blur_factor : c_gui_bitmap_widget_default_blur;
                 float blur_y = globals ? globals->vertical_blur_factor : c_gui_bitmap_widget_default_blur;
@@ -667,8 +667,8 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                 (bool)((render_data->flags >> 4) & 1) ? emblem_set_render_constants_from_user_interface((const emblem_info *)&render_data->emblem) : false;
             if (valid_emblem)
             {
-                bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.background, &texture);
-                secondary_bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.foreground, &secondary_texture);
+                bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.background_emblem_index, &texture);
+                secondary_bitmap = get_bitmap_and_hardware_format(render_data->bitmap_definition_index, 0, render_data->emblem.foreground_emblem_index, &secondary_texture);
                 shader_index = 63;
             }
         }
@@ -700,8 +700,8 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                 u1 = 1.0f;
                 texture_bottom = 1.0f;
                 flipped = false;
-                const float box_w = effective_bounds.points[2].x - effective_bounds.points[0].x;
-                const float box_h = effective_bounds.points[1].y - effective_bounds.points[0].y;
+                const float box_w = effective_bounds.vertex[2].x - effective_bounds.vertex[0].x;
+                const float box_h = effective_bounds.vertex[1].y - effective_bounds.vertex[0].y;
                 const float logo_aspect = 2.0f; // 512x256
                 if (box_w > 0.0f && box_h > 0.0f)
                 {
@@ -710,19 +710,19 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                     {
                         const float fit_w = box_h * logo_aspect;
                         const float dx = (box_w - fit_w) * 0.5f;
-                        effective_bounds.points[0].x += dx;
-                        effective_bounds.points[1].x += dx;
-                        effective_bounds.points[2].x -= dx;
-                        effective_bounds.points[3].x -= dx;
+                        effective_bounds.vertex[0].x += dx;
+                        effective_bounds.vertex[1].x += dx;
+                        effective_bounds.vertex[2].x -= dx;
+                        effective_bounds.vertex[3].x -= dx;
                     }
                     else if (box_aspect < logo_aspect)
                     {
                         const float fit_h = box_w / logo_aspect;
                         const float dy = (box_h - fit_h) * 0.5f;
-                        effective_bounds.points[0].y += dy;
-                        effective_bounds.points[2].y += dy;
-                        effective_bounds.points[1].y -= dy;
-                        effective_bounds.points[3].y -= dy;
+                        effective_bounds.vertex[0].y += dy;
+                        effective_bounds.vertex[2].y += dy;
+                        effective_bounds.vertex[1].y -= dy;
+                        effective_bounds.vertex[3].y -= dy;
                     }
                 }
             }
@@ -771,20 +771,20 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             vertices[0].color = vertices[1].color = vertices[2].color = vertices[3].color = render_data->argb_tint;
             vertices[0].u = render_data->texture_uv_offset.x + u0;
             vertices[0].v = render_data->texture_uv_offset.y + texture_top;
-            vertices[0].x = bounds.points[0].x;
-            vertices[0].y = bounds.points[0].y;
+            vertices[0].x = bounds.vertex[0].x;
+            vertices[0].y = bounds.vertex[0].y;
             vertices[flipped ? 3 : 1].u = render_data->texture_uv_offset.x + u1;
             vertices[flipped ? 3 : 1].v = render_data->texture_uv_offset.y + texture_top;
-            vertices[1].x = bounds.points[2].x;
-            vertices[1].y = bounds.points[2].y;
+            vertices[1].x = bounds.vertex[2].x;
+            vertices[1].y = bounds.vertex[2].y;
             vertices[2].u = render_data->texture_uv_offset.x + u1;
             vertices[2].v = render_data->texture_uv_offset.y + texture_bottom;
-            vertices[2].x = bounds.points[3].x;
-            vertices[2].y = bounds.points[3].y;
+            vertices[2].x = bounds.vertex[3].x;
+            vertices[2].y = bounds.vertex[3].y;
             vertices[flipped ? 1 : 3].u = render_data->texture_uv_offset.x + u0;
             vertices[flipped ? 1 : 3].v = render_data->texture_uv_offset.y + texture_bottom;
-            vertices[3].x = bounds.points[1].x;
-            vertices[3].y = bounds.points[1].y;
+            vertices[3].x = bounds.vertex[1].x;
+            vertices[3].y = bounds.vertex[1].y;
             calculate_aspect_ratio_scaling();
             real_vector2d scale = g_interface_aspect_ratio_scaling;
             rasterizer_scale_screen_vertices(vertices, 4, &scale);

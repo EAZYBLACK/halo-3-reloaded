@@ -208,7 +208,7 @@ class phys_dispatcher;
 
 struct s_havok_simulation_island_cleanup_globals
 {
-    bool cleanup_required;
+    bool simulation_island_requiring_cleanup;
 };
 
 // @address 0xf24db0 ?g_havok_simulation_island_cleanup_globals@@3Us_havok_simulation_island_cleanup_globals@@A
@@ -239,7 +239,7 @@ inline void havok_shapes_unlock_environment_null_shapes()
 }
 inline void havok_simulation_island_cleanup_resources()
 {
-    if (g_havok_simulation_island_cleanup_globals.cleanup_required && !havok_garbage_collection_locked())
+    if (g_havok_simulation_island_cleanup_globals.simulation_island_requiring_cleanup && !havok_garbage_collection_locked())
     {
         bool cleaned_up_island = false;
         havok_garbage_collection_lock(true);
@@ -252,7 +252,7 @@ inline void havok_simulation_island_cleanup_resources()
             }
         }
         havok_garbage_collection_lock(false);
-        g_havok_simulation_island_cleanup_globals.cleanup_required = false;
+        g_havok_simulation_island_cleanup_globals.simulation_island_requiring_cleanup = false;
     }
 }
 
@@ -522,7 +522,7 @@ void havok_build_environment_surface_mopp(long structure_bsp_index)
 {
     c_environment_surface_shape *surface_shape = new c_environment_surface_shape(structure_bsp_index, -1);
     c_environment_mopp_bv_tree_shape *mopp_shape = new c_environment_mopp_bv_tree_shape(surface_shape,
-        (const phys_bvh_bytecode *)global_structure_bsp_get(surface_shape->m_structure_bsp_index)->structure_physics.mopp_code_block.address);
+        (const phys_bvh_bytecode *)global_structure_bsp_get(surface_shape->m_structure_bsp_index)->structure_physics.mopp_code.address);
     mopp_shape->set_user_data(k_environement_body_user_data);
     phys_rigid_body_desc rigid_body_info;
     rigid_body_info.m_proxy_shape = mopp_shape;
@@ -575,7 +575,7 @@ void c_world_shape_penetration_collector::add_proxy_pair(const phys_collision_pr
             if (shape->get_type_id() != 30) {
                 phys_ulong property = shape->m_user_data;
                 if (property != 0 && (property < 1 || property > 16)) {
-                    invalid = ((const s_physics_model_primitive *)property)->phantom_index != -1;
+                    invalid = ((const s_physics_model_primitive *)property)->phantom_block_index != -1;
                 }
             }
             if (!invalid && (havok_component_to_ignore == -1 || havok_component_to_ignore != body_component)) {
@@ -893,7 +893,7 @@ void havok_dispose_from_old_structure_bsp_internal(unsigned long structure_bsp_i
     havok_dispose_memory_allocator_unlock();
     if (!garbage_collection_was_locked)
         havok_garbage_collection_lock(false);
-    g_havok_simulation_island_cleanup_globals.cleanup_required = false;
+    g_havok_simulation_island_cleanup_globals.simulation_island_requiring_cleanup = false;
     g_havok_runtime_pool_cache.initialized = false;
     g_havok_monitor_globals.can_modify_state--;
 }

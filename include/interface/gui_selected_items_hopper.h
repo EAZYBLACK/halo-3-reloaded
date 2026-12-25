@@ -41,11 +41,11 @@ protected:
     virtual long get_current_item_count_internal();
 public:
     s_gui_hopper_category_entry m_categories[12];
-    long m_item_count;
+    long m_hopper_category_count;
 };
 typedef char hopper_category_entry_size[(sizeof(s_gui_hopper_category_entry) == 0x248) ? 1 : -1];
 typedef char hopper_category_entries_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_hopper_category_datasource, m_categories) == 0x10c) )) ? 1 : -1];
-typedef char hopper_category_count_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_hopper_category_datasource, m_item_count) == 0x1c6c) )) ? 1 : -1];
+typedef char hopper_category_count_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_hopper_category_datasource, m_hopper_category_count) == 0x1c6c) )) ? 1 : -1];
 
 class c_gui_hopper_selected_item : public c_gui_simple_selected_item
 {

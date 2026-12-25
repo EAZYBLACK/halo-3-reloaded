@@ -149,7 +149,7 @@ static __forceinline void simulation_game_projectiles_object_prepare_state(unsig
 static __forceinline long simulation_game_projectiles_effect_required_bits(const s_simulation_projectile_effect_event_data *payload)
 {
     long bits = 72;
-    if ((payload->flags & 4) != 0)
+    if ((payload->projectile_effect_flags & 4) != 0)
     {
         bits += 28;
         if (payload->location_valid)
@@ -230,7 +230,7 @@ long c_simulation_vehicle_entity_definition::create_object(long p1, const void *
   {
     ::c_simulation_object_entity_definition::object_setup_placement_data((s_simulation_object_creation_data const *)p2,
         (s_simulation_object_state_data const *)p5, (unsigned long *)(p3), &local);
-    local.variant_name = ((const s_simulation_projectile_creation_data *)p2)->owner_player_index;
+    local.variant_name = ((const s_simulation_projectile_creation_data *)p2)->owner_player_absolute_index;
     result = object_create_object(
         (s_simulation_object_creation_data const *)p2, (s_simulation_object_state_data const *)p5, (unsigned long *)(p3),
         &local);
@@ -347,11 +347,11 @@ void c_simulation_projectile_entity_definition::build_object_creation_data(long 
     memset(data, 0, sizeof(*data));
     object_build_creation_data(object_index, &data->object_creation);
     if (projectile->object.damage_owner.player_index != -1)
-        data->owner_player_index = datum_index_to_absolute_index(projectile->object.damage_owner.player_index);
+        data->owner_player_absolute_index = datum_index_to_absolute_index(projectile->object.damage_owner.player_index);
     else
-        data->owner_player_index = -1;
+        data->owner_player_absolute_index = -1;
     data->target_entity_index = -1;
-    data->target_model_target_index = -1;
+    data->target_entity_model_target_index = -1;
     if (simulation_game_projectiles_targeting_valid((const s_projectile_targeting_data *)&projectile->projectile.object_index))
     {
         projectile_datum *target = simulation_game_projectiles_build_datum(projectile->projectile.object_index);
@@ -362,7 +362,7 @@ void c_simulation_projectile_entity_definition::build_object_creation_data(long 
             entity_index = simulation_game_projectiles_gamestate_entity_index(gamestate_index);
         }
         data->target_entity_index = entity_index;
-        data->target_model_target_index = projectile->projectile.model_target_index;
+        data->target_entity_model_target_index = projectile->projectile.model_target_index;
     }
     data->tracer = (projectile->projectile.flags.m_storage & (1 << 1)) != 0;
     data->disable_deceleration = (projectile->projectile.flags.m_storage & (1 << 8)) != 0;
@@ -429,8 +429,8 @@ long c_simulation_projectile_entity_definition::creation_minimum_required_bits(
     target_bits = 14;
   else
     target_bits = 0;
-  return simulation_game_projectiles_object_creation_required_bits() + 1 + 4 * (creation_data->owner_player_index != -1) + 1 + target_bits +
-    (creation_data->target_entity_index != -1 ? (creation_data->target_model_target_index != -1 ? 5 : 0) + 1 : 0) + 2;
+  return simulation_game_projectiles_object_creation_required_bits() + 1 + 4 * (creation_data->owner_player_absolute_index != -1) + 1 + target_bits +
+    (creation_data->target_entity_index != -1 ? (creation_data->target_entity_model_target_index != -1 ? 5 : 0) + 1 : 0) + 2;
 }
 
 extern "C" {
@@ -454,9 +454,9 @@ void c_simulation_projectile_entity_definition::entity_creation_encode(long crea
 {
   const s_simulation_projectile_creation_data *data = (const s_simulation_projectile_creation_data *)creation_data;
   c_simulation_object_entity_definition::object_creation_encode((const s_simulation_object_creation_data *)creation_data, packet, final_update);
-  packet->write_bool("owner-player-index", data->owner_player_index != -1);
-  if (data->owner_player_index != -1)
-    packet->write_integer("owner-player-index", data->owner_player_index, 4);
+  packet->write_bool("owner-player-index", data->owner_player_absolute_index != -1);
+  if (data->owner_player_absolute_index != -1)
+    packet->write_integer("owner-player-index", data->owner_player_absolute_index, 4);
   bool target_exists = false;
   if (final_update) {
     packet->write_bool("target-entity-index", data->target_entity_index != -1);
@@ -472,9 +472,9 @@ void c_simulation_projectile_entity_definition::entity_creation_encode(long crea
     }
   }
   if (target_exists) {
-    packet->write_bool("target-model-target-index", data->target_model_target_index != -1);
-    if (data->target_model_target_index != -1)
-      packet->write_integer("target-model-target-index", data->target_model_target_index, 5);
+    packet->write_bool("target-model-target-index", data->target_entity_model_target_index != -1);
+    if (data->target_entity_model_target_index != -1)
+      packet->write_integer("target-model-target-index", data->target_entity_model_target_index, 5);
   }
   packet->write_bool("tracer", data->tracer);
   packet->write_bool("disable-deceleration", data->disable_deceleration);
@@ -487,10 +487,10 @@ bool c_simulation_projectile_entity_definition::entity_creation_decode(long crea
   success = c_simulation_object_entity_definition::object_creation_decode(
                 (s_simulation_object_creation_data *)creation_data, packet, final_update) && success;
   if (packet->read_bool("owner-player-valid")) {
-    decoded->owner_player_index = packet->read_integer("owner-player-index", 4);
-    success = success && decoded->owner_player_index >= 0 && decoded->owner_player_index < 16;
+    decoded->owner_player_absolute_index = packet->read_integer("owner-player-index", 4);
+    success = success && decoded->owner_player_absolute_index >= 0 && decoded->owner_player_absolute_index < 16;
   } else {
-    decoded->owner_player_index = -1;
+    decoded->owner_player_absolute_index = -1;
   }
   if (packet->read_bool("target-valid")) {
     if (final_update) {
@@ -500,13 +500,13 @@ bool c_simulation_projectile_entity_definition::entity_creation_decode(long crea
       decoded->target_gamestate_index = packet->read_integer("target-gamestate-index", 32);
     }
     if (packet->read_bool("target-model-target-valid"))
-      decoded->target_model_target_index = packet->read_integer("target-model-target-index", 5);
+      decoded->target_entity_model_target_index = packet->read_integer("target-model-target-index", 5);
     else
-      decoded->target_model_target_index = -1;
+      decoded->target_entity_model_target_index = -1;
   } else {
     decoded->target_entity_index = -1;
     decoded->target_gamestate_index = -1;
-    decoded->target_model_target_index = -1;
+    decoded->target_entity_model_target_index = -1;
   }
   decoded->tracer = packet->read_bool("tracer");
   decoded->disable_deceleration = packet->read_bool("disable-deceleration");
@@ -586,7 +586,7 @@ long c_simulation_projectile_effect_event_definition::minimum_required_bits(cons
 {
     const s_simulation_projectile_effect_event_data *q = (const s_simulation_projectile_effect_event_data *)p->get_payload_data();
     int result = 72;
-    if ((q->flags & 4) != 0) {
+    if ((q->projectile_effect_flags & 4) != 0) {
         unsigned char f = q->location_valid;
         result = 100;
         if (f != 0)
@@ -617,7 +617,7 @@ static __forceinline void simulation_game_projectiles_sound_detonation_effect(lo
         scenario_location_from_point(&location, position);
         spatial.sound.position = *position;
         sound_location_set_forward(&spatial.sound, forward);
-        spatial.sound.velocity = *global_zero_vector3d;
+        spatial.sound.translational_velocity = *global_zero_vector3d;
         spatial.location = location;
         unattached_impulse_sound_new(definition->detonation_sound.index, &spatial.sound, 1.0f);
     }
@@ -642,28 +642,28 @@ bool c_simulation_projectile_effect_event_definition::apply_game_event(long refe
     const long *gamestate_indices, long payload_size, const void *payload)
 {
     const s_simulation_projectile_effect_event_data *event_data = (const s_simulation_projectile_effect_event_data *)payload;
-    if (event_data->flags != 0 && event_data->definition_index != -1 && tag_try_and_get_unsafe(0x70726f6a, event_data->definition_index))
+    if (event_data->projectile_effect_flags != 0 && event_data->projectile_definition_index != -1 && tag_try_and_get_unsafe(0x70726f6a, event_data->projectile_definition_index))
     {
         s_location effect_location;
         location_invalidate(&effect_location);
         bool location_valid = false;
-        if ((event_data->flags & 1) != 0 || (event_data->flags & 2) != 0 || (event_data->flags & 4) != 0)
+        if ((event_data->projectile_effect_flags & 1) != 0 || (event_data->projectile_effect_flags & 2) != 0 || (event_data->projectile_effect_flags & 4) != 0)
         {
             if (event_data->location_valid)
                 simulation_game_projectiles_location_set(&effect_location, 0, event_data->cluster_index, 0);
             if (!event_data->location_valid || simulation_game_projectiles_location_valid(&effect_location))
                 location_valid = true;
         }
-        if (((event_data->flags & 1) != 0 || (event_data->flags & 2) != 0) && location_valid)
-            projectile_detonation_effect(event_data->definition_index, &event_data->position, &event_data->forward, 0, 0, 0,
-                (event_data->flags & 2) != 0, (event_data->flags & 16) != 0, &effect_location, 0);
-        if ((event_data->flags & 8) != 0)
-            simulation_game_projectiles_sound_detonation_effect(event_data->definition_index, &event_data->position, &event_data->forward);
-        if ((event_data->flags & 4) != 0)
+        if (((event_data->projectile_effect_flags & 1) != 0 || (event_data->projectile_effect_flags & 2) != 0) && location_valid)
+            projectile_detonation_effect(event_data->projectile_definition_index, &event_data->position, &event_data->forward, 0, 0, 0,
+                (event_data->projectile_effect_flags & 2) != 0, (event_data->projectile_effect_flags & 16) != 0, &effect_location, 0);
+        if ((event_data->projectile_effect_flags & 8) != 0)
+            simulation_game_projectiles_sound_detonation_effect(event_data->projectile_definition_index, &event_data->position, &event_data->forward);
+        if ((event_data->projectile_effect_flags & 4) != 0)
         {
             c_global_material_type material = simulation_game_projectiles_material_from_index((short)event_data->material_index);
             if ((event_data->material_index == -1 || material.m_index != -1) && location_valid)
-                projectile_material_detonation_effect(event_data->definition_index, &event_data->position, &event_data->forward, 0, material,
+                projectile_material_detonation_effect(event_data->projectile_definition_index, &event_data->position, &event_data->forward, 0, material,
                     &event_data->material_normal, &effect_location);
         }
     }
@@ -693,7 +693,7 @@ void c_simulation_projectile_attached_event_definition::event_payload_encode(lon
   packet->write_bool("attached-to-object", event_data->attached_to_object);
   if (event_data->attached_to_object)
   {
-    packet->write_integer("node-index", event_data->node_index, 8);
+    packet->write_integer("node-index", event_data->parent_node_index, 8);
     packet->write_integer("position-encoding-type", event_data->position_encoding_type, 1);
     simulation_write_quantized_node_space_position(
         packet, &event_data->position, (e_simulation_node_space_encoding_type)event_data->position_encoding_type, 13);
@@ -713,13 +713,13 @@ bool c_simulation_projectile_attached_event_definition::event_payload_decode(lon
     event_data->attached_to_object = packet->read_bool("attached-to-object");
     if (event_data->attached_to_object)
     {
-        event_data->node_index = packet->read_integer("node-index", 8);
+        event_data->parent_node_index = packet->read_integer("node-index", 8);
         event_data->position_encoding_type = packet->read_integer("position-encoding-type", 1);
         simulation_read_quantized_node_space_position(packet, &event_data->position, event_data->position_encoding_type, 13);
     }
     else
     {
-        event_data->node_index = -1;
+        event_data->parent_node_index = -1;
         event_data->position_encoding_type = 0;
         ::simulation_read_quantized_position(packet, &event_data->position, 13, 0);
     }
@@ -767,12 +767,12 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
     {
         c_simulation_object_entity_definition::object_setup_placement_data((const s_simulation_object_creation_data *)creation_data,
             (const s_simulation_object_state_data *)state_data, flags, &placement);
-        if (creation->owner_player_index != -1)
+        if (creation->owner_player_absolute_index != -1)
         {
-            player_datum *player = simulation_game_projectiles_player_try_and_get_absolute(player_data, creation->owner_player_index);
+            player_datum *player = simulation_game_projectiles_player_try_and_get_absolute(player_data, creation->owner_player_absolute_index);
             if (player)
             {
-                long player_index = simulation_game_projectiles_player_index_from_absolute(player_data, creation->owner_player_index);
+                long player_index = simulation_game_projectiles_player_index_from_absolute(player_data, creation->owner_player_absolute_index);
                 placement.creator_object_index = player->unit_index;
                 placement.creator_player_index = player_index;
                 placement.creator_team_index = player->configuration.host.team_index;
@@ -793,7 +793,7 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
                 {
                     s_projectile_targeting_data targeting_data;
                     targeting_data.object_index = target_object_index;
-                    targeting_data.model_target_index = (short)creation->target_model_target_index;
+                    targeting_data.model_target_index = (short)creation->target_entity_model_target_index;
                     memcpy(&((projectile_datum *)object_get_and_verify_type(result, 32))->projectile.object_index,
     &targeting_data,
     sizeof(targeting_data));
@@ -810,11 +810,11 @@ long c_simulation_projectile_entity_definition::create_object(long creation_data
 void c_simulation_projectile_effect_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
 {
   const s_simulation_projectile_effect_event_data *event_data = (const s_simulation_projectile_effect_event_data *)payload;
-  packet->write_integer("projectile-effect-flag", event_data->flags, 5);
-  simulation_write_definition_index("projectile-definition-index", packet, event_data->definition_index);
+  packet->write_integer("projectile-effect-flag", event_data->projectile_effect_flags, 5);
+  simulation_write_definition_index("projectile-definition-index", packet, event_data->projectile_definition_index);
   simulation_write_quantized_position(packet, &event_data->position, 12, true, 0);
   packet->write_unit_vector("forward", &event_data->forward);
-  if (event_data->flags & 4)
+  if (event_data->projectile_effect_flags & 4)
   {
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_unit_vector("material-normal", &event_data->material_normal);
@@ -827,11 +827,11 @@ void c_simulation_projectile_effect_event_definition::event_payload_encode(long 
 bool c_simulation_projectile_effect_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_projectile_effect_event_data *event_data = (s_simulation_projectile_effect_event_data *)payload;
-    event_data->flags = packet->read_integer("projectile-effect-flag", 5);
-    event_data->definition_index = simulation_read_definition_index("projectile-definition-index", packet);
+    event_data->projectile_effect_flags = packet->read_integer("projectile-effect-flag", 5);
+    event_data->projectile_definition_index = simulation_read_definition_index("projectile-definition-index", packet);
     ::simulation_read_quantized_position(packet, &event_data->position, 12, 0);
     packet->read_unit_vector("forward", &event_data->forward);
-    if ((event_data->flags & 4) != 0)
+    if ((event_data->projectile_effect_flags & 4) != 0)
     {
         event_data->material_index = packet->read_integer("material-index", 8) - 1;
         packet->read_unit_vector("material-normal", &event_data->material_normal);
@@ -874,24 +874,24 @@ bool c_simulation_projectile_attached_event_definition::apply_game_event(
         if (data->location[0] == 255)
             location = 0;
         if (!(data->attached_to_object && parent_index == -1)
-            && !(data->attached_to_object && data->node_index == -1)
-            && !(!data->attached_to_object && data->node_index != -1)) {
+            && !(data->attached_to_object && data->parent_node_index == -1)
+            && !(!data->attached_to_object && data->parent_node_index != -1)) {
             real_point3d position = data->position;
             bool valid = true;
-            if (data->attached_to_object && data->node_index != -1) {
+            if (data->attached_to_object && data->parent_node_index != -1) {
                 long node_count = 0;
                 real_matrix4x3 *matrices = simulation_game_projectiles_object_node_matrices(parent_index, &node_count);
-                if (data->node_index < 0 || data->node_index >= node_count)
+                if (data->parent_node_index < 0 || data->parent_node_index >= node_count)
                     valid = false;
                 else
-                    matrix4x3_transform_point(&matrices[data->node_index], &data->position, &position);
+                    matrix4x3_transform_point(&matrices[data->parent_node_index], &data->position, &position);
             }
             if (valid && data->attached_to_object) {
                 if (!projectile_can_attach(projectile_index, parent_index))
                     valid = false;
             }
             if (valid) {
-                projectile_attach(projectile_index, parent_index, (short)data->node_index, &position, location, true);
+                projectile_attach(projectile_index, parent_index, (short)data->parent_node_index, &position, location, true);
                 result = true;
             }
         }
@@ -925,7 +925,7 @@ void c_simulation_projectile_impact_effect_event_definition::write_description_t
 void c_simulation_projectile_impact_effect_event_definition::event_payload_encode(long payload_size, const void *payload, c_bitstream *packet, bool quantize)
 {
     const s_simulation_projectile_impact_effect_event_data *event_data = (const s_simulation_projectile_impact_effect_event_data *)payload;
-    simulation_write_definition_index("projectile-definition-index", packet, event_data->definition_index);
+    simulation_write_definition_index("projectile-definition-index", packet, event_data->projectile_definition_index);
 #if defined(_XBOX) && !defined(__clang__)
     const float *bounds = &real_constant_pool_zero_array()[-200];
     float maximum = bounds[0];
@@ -935,10 +935,10 @@ void c_simulation_projectile_impact_effect_event_definition::event_payload_encod
     float minimum = 0.0f;
 #endif
     packet->write_quantized_real("material-effect-scale", event_data->material_effect_scale, minimum, maximum, 7, true, false);
-    packet->write_quantized_real("material-effect-error", event_data->error, minimum, maximum, 7, true, false);
+    packet->write_quantized_real("material-effect-error", event_data->material_effect_error, minimum, maximum, 7, true, false);
     packet->write_unit_vector("impact-direction-normal", &event_data->impact_direction_normal);
     simulation_write_quantized_position(packet, &event_data->collision_point, 12, true, 0);
-    packet->write_unit_vector("collision-plane-normal", &event_data->normal);
+    packet->write_unit_vector("collision-plane-normal", &event_data->collision_plane_normal);
     packet->write_integer("material-index", event_data->material_index + 1, 8);
     packet->write_bool("generated-from-impact", event_data->generated_from_impact);
 }
@@ -947,7 +947,7 @@ void c_simulation_projectile_impact_effect_event_definition::event_payload_encod
 bool c_simulation_projectile_impact_effect_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_projectile_impact_effect_event_data *event_data = (s_simulation_projectile_impact_effect_event_data *)payload;
-    event_data->definition_index = simulation_read_definition_index("projectile-definition-index", packet);
+    event_data->projectile_definition_index = simulation_read_definition_index("projectile-definition-index", packet);
 #if defined(_XBOX) && !defined(__clang__)
     float minimum = real_constant_pool_zero_array()[0];
     float maximum = real_constant_pool_zero_array()[-200];
@@ -956,10 +956,10 @@ bool c_simulation_projectile_impact_effect_event_definition::event_payload_decod
     float maximum = 1.0f;
 #endif
     event_data->material_effect_scale = packet->read_quantized_real("material-effect-scale", minimum, maximum, 7, true);
-    event_data->error = packet->read_quantized_real("material-effect-error", minimum, maximum, 7, true);
+    event_data->material_effect_error = packet->read_quantized_real("material-effect-error", minimum, maximum, 7, true);
     packet->read_unit_vector("impact-direction-normal", &event_data->impact_direction_normal);
     ::simulation_read_quantized_position(packet, &event_data->collision_point, 12, 0);
-    packet->read_unit_vector("collision-plane-normal", &event_data->normal);
+    packet->read_unit_vector("collision-plane-normal", &event_data->collision_plane_normal);
     event_data->material_index = packet->read_integer("material-index", 8) - 1;
     event_data->generated_from_impact = packet->read_bool("generated-from-impact");
     return true;
@@ -970,17 +970,17 @@ bool c_simulation_projectile_impact_effect_event_definition::apply_game_event(
     long reference_gamestate_count, const long *gamestate_indices, long payload_size, const void *payload)
 {
   const s_simulation_projectile_impact_effect_event_data *event_data = (const s_simulation_projectile_impact_effect_event_data *)payload;
-  if (event_data->definition_index == -1 || tag_try_and_get_unsafe(0x70726f6a, event_data->definition_index) == 0)
+  if (event_data->projectile_definition_index == -1 || tag_try_and_get_unsafe(0x70726f6a, event_data->projectile_definition_index) == 0)
     return true;
   if (event_data->material_effect_scale < 0.0f || event_data->material_effect_scale > 1.0f)
     return true;
-  if (event_data->error < 0.0f || event_data->error > 1.0f)
+  if (event_data->material_effect_error < 0.0f || event_data->material_effect_error > 1.0f)
     return true;
   c_global_material_type material = simulation_game_projectiles_material_from_index(event_data->material_index);
   if (event_data->material_index != -1 && material.m_index == -1)
     return true;
-  projectile_impact_detonation_effect(event_data->definition_index, event_data->material_effect_scale, event_data->error, &event_data->impact_direction_normal,
-      &event_data->collision_point, &event_data->normal, material, false, -1, -1, false, event_data->generated_from_impact);
+  projectile_impact_detonation_effect(event_data->projectile_definition_index, event_data->material_effect_scale, event_data->material_effect_error, &event_data->impact_direction_normal,
+      &event_data->collision_point, &event_data->collision_plane_normal, material, false, -1, -1, false, event_data->generated_from_impact);
   return true;
 }
 
@@ -1123,14 +1123,14 @@ bool c_simulation_projectile_supercombine_request_event_definition::apply_game_e
     long attached_object_index = -1;
     if (gamestate_indices[0] != -1)
         attached_object_index = simulation_gamestate_entity_get_object_index(gamestate_indices[0]);
-    if (attached_object_index != -1 && event_data->definition_index != -1 && tag_try_and_get_unsafe(0x70726f6a, event_data->definition_index))
+    if (attached_object_index != -1 && event_data->projectile_definition_index != -1 && tag_try_and_get_unsafe(0x70726f6a, event_data->projectile_definition_index))
     {
-        projectile_definition *definition = TAG_GET(0x70726f6a, projectile_definition, event_data->definition_index);
+        projectile_definition *definition = TAG_GET(0x70726f6a, projectile_definition, event_data->projectile_definition_index);
         if (simulation_game_projectiles_definition_test(definition->targeting_flags, 3))
         {
             long projectile_index = -1;
             long attached_count = projectile_count_attached_to_object_for_supercombine(
-                attached_object_index, event_data->definition_index, &projectile_index, 0);
+                attached_object_index, event_data->projectile_definition_index, &projectile_index, 0);
             if (attached_count > 0 && projectile_index != -1)
             {
                 float ratio = (float)attached_count / (float)definition->super_detonation_projectile_count;

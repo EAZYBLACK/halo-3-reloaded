@@ -26,11 +26,11 @@ namespace hit_registration
         bool found = false;
         float nearest = 1.0f;
         collision_model_bsp_iterator it;
-        collision_model_bsp_iterator_new(&it, instance->model, instance->collision_model, instance->region_permutations);
+        collision_model_bsp_iterator_new(&it, instance->model, instance->collision_model, instance->region_permutation_indices);
         while (collision_model_bsp_iterator_next(&it))
         {
             const unsigned long node = it.bsp_reference & 255;
-            const real_matrix4x3 *matrix = &instance->node_matrices[node];
+            const real_matrix4x3 *matrix = &instance->matrices[node];
             real_point3d local_tip;
             matrix4x3_inverse_transform_point(matrix, tip, &local_tip);
             if (bsp3d_test_point((const bsp3d *)it.bsp, 0, &local_tip) != -1)

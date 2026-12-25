@@ -55,13 +55,13 @@ static __forceinline s_cache_sound_datum *sound_cache_get_datum(long block_index
 extern "C" void sound_cache_sound_finished(s_sound_permutation_chunk *sound_permutation_chunk)
 {
     s_sound_cache_globals *globals = &g_sound_cache_globals;
-    s_cache_sound_datum *cache_sound = sound_cache_get_datum(sound_permutation_chunk->cache_index);
+    s_cache_sound_datum *cache_sound = sound_cache_get_datum(sound_permutation_chunk->cache_block_index);
     cache_sound->software_reference_count--;
-    if (!sound_cache_is_block_locked(0, sound_permutation_chunk->cache_index)) {
+    if (!sound_cache_is_block_locked(0, sound_permutation_chunk->cache_block_index)) {
         long io_status = cache_sound->io_marker.io_status;
         __lwsync();
         if (io_status == 0) {
-            lruv_block_delete(globals->cache, sound_permutation_chunk->cache_index, false);
+            lruv_block_delete(globals->cache, sound_permutation_chunk->cache_block_index, false);
         }
     }
 }
@@ -87,11 +87,11 @@ unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutat
     unsigned long result = 0;
     bool reference = (request & 2) != 0;
     bool pending = false;
-    if (chunk->file_offset_internal != -1 && chunk->cache_index == -1 && definition_index != -1 && (request & 1) != 0)
+    if (chunk->file_offset_internal != -1 && chunk->cache_block_index == -1 && definition_index != -1 && (request & 1) != 0)
         sound_cache_start_loading_sound(definition_index, chunk, &pending);
-    if (chunk->cache_index != -1) {
-        lruv_block_touch(g_sound_cache_globals.cache, chunk->cache_index);
-        s_cache_sound_datum *cache_sound = sound_cache_get_datum(chunk->cache_index);
+    if (chunk->cache_block_index != -1) {
+        lruv_block_touch(g_sound_cache_globals.cache, chunk->cache_block_index);
+        s_cache_sound_datum *cache_sound = sound_cache_get_datum(chunk->cache_block_index);
         if (xbox_sound_cache_sound_available(cache_sound))
             result |= 2;
         if (xbox_sound_cache_sound_io_pending(cache_sound))
@@ -101,7 +101,7 @@ unsigned long _sound_cache_sound_request(long definition_index, s_sound_permutat
             result |= 4;
         }
     }
-    if ((result & 2) == 0 && (result & 8) == 0 && chunk->cache_index != -1)
+    if ((result & 2) == 0 && (result & 8) == 0 && chunk->cache_block_index != -1)
         result |= 1;
     if (pending)
         result |= 8;
@@ -141,8 +141,8 @@ static __forceinline bool xbox_sound_cache_sound_locked(long block_index)
 }
 static __forceinline void xbox_sound_cache_sound_delete(s_sound_permutation_chunk *sound)
 {
-    if (sound->cache_index != -1)
-        lruv_block_delete(g_sound_cache_globals.cache, sound->cache_index, false);
+    if (sound->cache_block_index != -1)
+        lruv_block_delete(g_sound_cache_globals.cache, sound->cache_block_index, false);
 }
 
 // ?sound_cache_flush_all_sound_guaranteed@@YAXXZ
@@ -192,7 +192,7 @@ extern "C" bool sound_cache_is_block_locked(void *client_data, long block_index)
 void sound_cache_delete_block_proc(void *client_data, long block_index, bool purge)
 {
     s_cache_sound_datum *cache_sound = sound_cache_get_datum(block_index);
-    cache_sound->sound->cache_index = -1;
+    cache_sound->sound->cache_block_index = -1;
     s_sound_cache_globals *globals = &g_sound_cache_globals;
     ::datum_delete(globals->sounds, block_index);
 }
@@ -336,7 +336,7 @@ extern "C" void sound_cache_start_loading_sound(long sound_index, s_sound_permut
         void *block_address = (char *)globals->buffer_address + lruv_get_block_address(globals->cache, block_index);
         datum_new_at_index(globals->sounds, block_index);
         s_cache_sound_datum *cache_sound = sound_cache_get_datum(block_index);
-        chunk->cache_index = block_index;
+        chunk->cache_block_index = block_index;
         xbox_sound_cache_datum_tag_index(cache_sound) = sound_index;
         const cache_file_tag_instance *instance = &global_tag_instances[datum_index_to_absolute_index(sound_index)];
         cache_sound->sound = chunk;

@@ -12,11 +12,11 @@ struct physics_model_material;
 
 struct s_physics_model_powered_chain
 {
-    s_tag_block nodes;
+    s_tag_block nodes_block;
     s_tag_block constraints_block;
 };
 
-struct s_physics_model_motor_reference { short motor_type; short motor_index; };
+struct s_physics_model_motor_reference { short motor_type; short motor_type_index; };
 
 struct s_physics_model_powered_chain_link
 {
@@ -35,9 +35,9 @@ struct s_physics_model_node_constraint_edge
 {
     c_global_material_type runtime_material_type_a;
     c_global_material_type runtime_material_type_b;
-    short node_a;
-    short node_b;
-    s_tag_block constraints;
+    short node_index_a;
+    short node_index_b;
+    s_tag_block constraint_references;
     long material_name_a;
     long material_name_b;
 };
@@ -59,8 +59,8 @@ struct s_physics_model_limited_hinge_constraint
     // Reserved bytes in the serialized constraint record.
     char pad74[4];
     float limit_friction;
-    float min_angle;
-    float max_angle;
+    float limit_min_angle;
+    float limit_max_angle;
 };
 
 struct s_physics_model_ragdoll_constraint
@@ -102,8 +102,8 @@ struct s_physics_model_node
     long name;
     unsigned short flags;
     short parent_node_index;
-    short sibling_node_index;
-    short child_node_index;
+    short next_sibling_node_index;
+    short first_child_node_index;
 };
 
 struct s_physics_model_phantom

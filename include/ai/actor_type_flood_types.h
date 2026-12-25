@@ -12,10 +12,10 @@ struct character_general_properties {
     unsigned short type;
     short rank;
     short combat_positioning;
-    float leader_distance;
+    float combat_max_dist_from_leader;
     float absolute_max_dist_from_leader;
     float scariness;
-    short grenade_type;
+    short default_grenade_type;
     short behavior_tree_root;
 };
 
@@ -34,7 +34,7 @@ typedef char style_definition_movement_offset[(offsetof(style_definition, specia
 
 typedef char behavior_flags_definition_behavior_flags_offset[(offsetof(style_definition, behavior_flags) == 0x28) ? 1 : -1];
 
-typedef char character_general_leader_distance_offset[(offsetof(character_general_properties, leader_distance) == 0xc) ? 1 : -1];
+typedef char character_general_combat_max_dist_from_leader_offset[(offsetof(character_general_properties, combat_max_dist_from_leader) == 0xc) ? 1 : -1];
 
 typedef char character_general_scariness_offset[(offsetof(character_general_properties, scariness) == 0x14) ? 1 : -1];
 

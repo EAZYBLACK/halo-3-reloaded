@@ -25,12 +25,12 @@
 // @address 0xfd7c0 ?setup_channel_base@c_channel_base@@IAA_NPBVc_base_channel_settings@@@Z
 bool c_channel_base::setup_channel_base(const c_base_channel_settings *settings) {
     clear();
-    if (settings && settings->m_graph_index != -1 && settings->m_graph_index != 0 && settings->m_animation_id.valid()) {
+    if (settings && settings->m_graph_index != -1 && settings->m_graph_index != 0 && settings->m_primary_animation_id.valid()) {
         m_graph_index = settings->m_graph_index;
-        m_animation_id = settings->m_animation_id;
+        m_animation_id = settings->m_primary_animation_id;
         m_playback_flags = settings->m_playback_flags;
         m_impulse_name = settings->m_impulse_name;
-        m_location = settings->m_location;
+        m_graph_location = settings->m_graph_location;
         if (m_impulse_name == -1) {
             const c_model_animation *animation = get_animation();
             if (animation)
@@ -91,9 +91,9 @@ void c_channel_base::get_keyframe_translation(float p1, unsigned short p2, short
     c_animation_data animation_data;
     if (animation_definitions_try_and_get_data(this, &animation_data)) {
         const s_animation_codec_header *codec_header =
-            (const s_animation_codec_header *)(animation_data.m_data + animation_data.m_sizes->m_default_data_size);
+            (const s_animation_codec_header *)(animation_data.m_data + animation_data.m_data_sizes->m_default_data);
         real_orientation orientation;
-        g_codec_descriptions[codec_header->codec_type].decompress_translation(
+        g_codec_descriptions[codec_header->compression_type].decompress_translation(
             codec_header, (short)p2, 0, 0, 0.0f, 0.0f, &orientation);
         *p4 = orientation.translation;
     } else {

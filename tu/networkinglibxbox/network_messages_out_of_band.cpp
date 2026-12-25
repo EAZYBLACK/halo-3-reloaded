@@ -23,16 +23,16 @@ void c_network_message_ping::encode(c_bitstream *packet, long message_storage_si
 {
     const s_network_message_ping *message = (const s_network_message_ping *)message_storage;
     packet->write_integer("id", message->unique_identifier, 16);
-    packet->write_integer("timestamp", message->timestamp, 32);
-    packet->write_bool("request_qos", message->request_qos);
+    packet->write_integer("timestamp", message->origin_timestamp, 32);
+    packet->write_bool("request_qos", message->request_permission_to_qos);
 }
 
 bool c_network_message_ping::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_ping *message = (s_network_message_ping *)message_storage;
     message->unique_identifier = (unsigned short)packet->read_integer("id", 16);
-    message->timestamp = packet->read_integer("timestamp", 32);
-    message->request_qos = packet->read_bool("request_qos");
+    message->origin_timestamp = packet->read_integer("timestamp", 32);
+    message->request_permission_to_qos = packet->read_bool("request_qos");
     bool success = !packet->error_occurred();
     return success;
 }
@@ -41,7 +41,7 @@ void c_network_message_pong::encode(c_bitstream *packet, long message_storage_si
 {
     const s_network_message_pong *message = (const s_network_message_pong *)message_storage;
     packet->write_integer("id", message->unique_identifier, 16);
-    packet->write_integer("timestamp", message->timestamp, 32);
+    packet->write_integer("timestamp", message->origin_timestamp, 32);
     packet->write_integer("qos_response", message->qos_response, 2);
 }
 
@@ -49,7 +49,7 @@ bool c_network_message_pong::decode(c_bitstream *packet, long message_storage_si
 {
     s_network_message_pong *message = (s_network_message_pong *)message_storage;
     message->unique_identifier = (unsigned short)packet->read_integer("id", 16);
-    message->timestamp = packet->read_integer("timestamp", 32);
+    message->origin_timestamp = packet->read_integer("timestamp", 32);
     message->qos_response = packet->read_integer("qos_response", 2);
     bool success = !packet->error_occurred();
     success = success && message->qos_response >= 0 && message->qos_response < 3;
@@ -59,14 +59,14 @@ bool c_network_message_pong::decode(c_bitstream *packet, long message_storage_si
 void c_network_message_broadcast_search::encode(c_bitstream *packet, long message_storage_size, const void *message_storage)
 {
     const s_network_message_broadcast_search *message = (const s_network_message_broadcast_search *)message_storage;
-    packet->write_integer("protocol", message->protocol, 16);
+    packet->write_integer("protocol", message->protocol_version, 16);
     packet->write_raw_data("nonce", &message->search_nonce, 64);
 }
 
 bool c_network_message_broadcast_search::decode(c_bitstream *packet, long message_storage_size, void *message_storage)
 {
     s_network_message_broadcast_search *message = (s_network_message_broadcast_search *)message_storage;
-    message->protocol = (unsigned short)packet->read_integer("protocol", 16);
+    message->protocol_version = (unsigned short)packet->read_integer("protocol", 16);
     packet->read_raw_data("nonce", &message->search_nonce, 64);
     bool success = !packet->error_occurred();
     return success;

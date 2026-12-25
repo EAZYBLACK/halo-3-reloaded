@@ -106,8 +106,8 @@ public:
     c_synchronized_long m_current_channel_count[5];
     rectangle2d m_last_known_viewport_bounds[5];
     long m_had_ui_frames_ago[4];
-    long m_script_thread_index;
-    float m_fade; // sound fade interpolation
+    long m_hs_thread_index;
+    float m_fade_amount; // sound fade interpolation
     bool m_fade_in;
     bool m_fade_out_and_quit_campaign;
 };
@@ -115,7 +115,7 @@ public:
 typedef char window_manager_size[(sizeof(void *) != 4 || ((sizeof(c_window_manager) == 0x128) )) ? 1 : -1];
 typedef char window_manager_screens_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_channels) == 0x8) )) ? 1 : -1];
 typedef char window_manager_count_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_current_channel_count) == 0xd0) )) ? 1 : -1];
-typedef char window_manager_fade_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_fade) == 0x120) )) ? 1 : -1];
+typedef char window_manager_fade_offset[(sizeof(void *) != 4 || ((offsetof(c_window_manager, m_fade_amount) == 0x120) )) ? 1 : -1];
 
 extern "C" c_window_manager g_window_manager;
 

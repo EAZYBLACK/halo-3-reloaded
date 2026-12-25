@@ -19,7 +19,7 @@ enum e_network_storage_queue_task_result
 
 struct s_network_storage_file_header
 {
-    unsigned long checksum;
+    unsigned long network_storage_crc_value;
 };
 
 // Incremented when notify_task_completed cannot build default data, before retrying.

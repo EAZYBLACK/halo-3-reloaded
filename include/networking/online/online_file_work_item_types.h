@@ -24,8 +24,8 @@ struct s_queued_work_item_status
     long priority;
     long status_state;
     unsigned __int64 share_identifier;
-    long slot;
-    float progress;
+    long slot_index;
+    float progress_ratio;
 };
 
 struct s_queued_work_item_status_tracker

@@ -17,10 +17,10 @@ public:
     s_tag_reference definition;
     s_tag_block options;
     s_tag_block parameters;
-    s_tag_block postprocess;
+    s_tag_block m_postprocess_definition;
     unsigned short flags;
     unsigned char sort_layer;
-    long atmosphere_index;
+    long m_custom_setting_index;
 
     inline long get_selected_option(short category) const
     {
@@ -30,7 +30,7 @@ public:
     }
     __forceinline const s_render_method_postprocess_definition *get_postprocess_definition() const
     {
-        return (const s_render_method_postprocess_definition *)postprocess.address;
+        return (const s_render_method_postprocess_definition *)m_postprocess_definition.address;
     }
     __forceinline unsigned char get_sort_layer() const { return sort_layer; }
     static __forceinline const c_render_method *get(long index)
@@ -42,9 +42,9 @@ public:
 };
 
 typedef char render_method_size[(sizeof(c_render_method) == 0x3c) ? 1 : -1];
-typedef char render_method_postprocess_offset[(offsetof(c_render_method, postprocess) == 0x28) ? 1 : -1];
+typedef char render_method_m_postprocess_definition_offset[(offsetof(c_render_method, m_postprocess_definition) == 0x28) ? 1 : -1];
 typedef char render_method_flags_offset[(offsetof(c_render_method, flags) == 0x34) ? 1 : -1];
 typedef char render_method_sort_layer_offset[(offsetof(c_render_method, sort_layer) == 0x36) ? 1 : -1];
-typedef char render_method_atmosphere_offset[(offsetof(c_render_method, atmosphere_index) == 0x38) ? 1 : -1];
+typedef char render_method_atmosphere_offset[(offsetof(c_render_method, m_custom_setting_index) == 0x38) ? 1 : -1];
 
 #endif // RENDER_METHODS_RENDER_METHOD_H

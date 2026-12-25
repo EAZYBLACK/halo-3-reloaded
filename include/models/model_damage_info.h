@@ -8,7 +8,7 @@
 struct s_region_transition {
     long region_name;
     short new_state;
-    short region;
+    short runtime_region_index;
 };
 struct s_instantaneous_damage_response {
     short response_type;

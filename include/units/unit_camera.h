@@ -48,9 +48,9 @@ struct s_unit_camera_info
 {
     long unit_index;
     short seat_index;
-    const s_unit_camera *camera;
+    const s_unit_camera *unit_camera;
     real_point3d unit_origin;
-    long weapon_index;
+    long support_weapon_index;
 };
 
 typedef char unit_camera_acceleration_size[(sizeof(s_unit_camera_acceleration) == 76) ? 1 : -1];

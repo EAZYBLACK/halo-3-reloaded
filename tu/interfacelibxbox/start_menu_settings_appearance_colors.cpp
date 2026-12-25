@@ -166,11 +166,11 @@ void c_start_menu_settings_appearance_colors::set_color_values_from_profile()
             start_menu_settings_appearance_colors_set_focused_item(
                 this, _appearance_color_tertiary, profile->m_appearance.tertiary_change_color);
             start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_primary,
-                s_emblem_info(profile->m_appearance.emblem_info).primary_color);
+                s_emblem_info(profile->m_appearance.emblem_info).primary_color_index);
             start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_secondary,
-                s_emblem_info(profile->m_appearance.emblem_info).secondary_color);
+                s_emblem_info(profile->m_appearance.emblem_info).secondary_color_index);
             start_menu_settings_appearance_colors_set_focused_item(this, _appearance_color_emblem_background,
-                s_emblem_info(profile->m_appearance.emblem_info).background_color);
+                s_emblem_info(profile->m_appearance.emblem_info).background_color_index);
         }
     }
 }
@@ -538,15 +538,15 @@ bool c_start_menu_settings_appearance_colors::handle_controller_input_message(co
                 case _appearance_color_secondary: if (color >= 0) profile->set_secondary_change_color(color, true); break;
                 case _appearance_color_tertiary: if (color >= 0) profile->set_tertiary_change_color(color, true); break;
                 case _appearance_color_emblem_primary:
-                    emblem.primary_color = (signed char)color;
+                    emblem.primary_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
                 case _appearance_color_emblem_secondary:
-                    emblem.secondary_color = (signed char)color;
+                    emblem.secondary_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
                 case _appearance_color_emblem_background:
-                    emblem.background_color = (signed char)color;
+                    emblem.background_color_index = (signed char)color;
                     profile->set_emblem_info(&emblem, true);
                     break;
                 }

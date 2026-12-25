@@ -25,7 +25,7 @@ struct s_campaign_armaments_player {
 };
 
 struct s_campaign_armaments {
-    s_campaign_armaments_player players[4];
+    s_campaign_armaments_player player_armaments[4];
 };
 
 // The hopper a matchmade game was started from (life_cycle_handler_in_match builds it from the session's hopper
@@ -34,11 +34,11 @@ struct s_game_matchmaking_options {
     unsigned short hopper_identifier;                       // (copied only for matchmade games)
     unsigned char xlast_index;                              // (in_game rejects >= 32: 1 << k_xlast_index_bits)
     bool hopper_ranked;                                         // (game_results: hopper_ranked)
-    bool is_team_game;                                      // (game_results: hopper_team_based)
+    bool team_game;                                      // (game_results: hopper_team_based)
     wchar_t hopper_name[32];
-    long trueskill_draw_probability;
-    float trueskill_beta_performance_variation;
-    float trueskill_tau_dynamics_factor;
+    long draw_probability;
+    float beta;
+    float tau;
     long experience_base_increment;                                        // (life_cycle_handler_in_game: rejects < 0)
     long experience_penalty_decrement;                                      // (life_cycle_handler_in_game: rejects < 0)
 };
@@ -47,9 +47,9 @@ struct s_game_matchmaking_options {
 // life_cycle_state_handler_in_game_begin_load_map; name from the Halo Online build).
 struct game_machine_options {
     unsigned long machine_valid_mask;
-    s_machine_identifier machines[16];
+    s_machine_identifier machine_identifiers[16];
     bool local_machine_exists;
-    s_machine_identifier local_machine;
+    s_machine_identifier local_machine_identifier;
 };
 
 struct game_options {

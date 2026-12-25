@@ -175,14 +175,14 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         alphas.instance_alpha = 255;
         alphas.shadow_alpha = 255;
         alphas.model_alpha = 255;
-        const unsigned long &payload_flags = payload->flags;
+        const unsigned long &payload_flags = payload->object_visibility_cull_flags;
         bool cached_alpha = !TEST_BIT(payload_flags, 1);
         bool result = object_is_visible(object_index, cluster_index, &lit, &shadow, &visible, &fully_contained, payload);
         __dcbt(0, object_get(object_index));
-        if (!TEST_BIT(payload->flags, 1) && get_collection_type() == _visibility_collection_type_camera && !result && shadow && visible)
+        if (!TEST_BIT(payload->object_visibility_cull_flags, 1) && get_collection_type() == _visibility_collection_type_camera && !result && shadow && visible)
         {
             render_object_calculate_lod_transparency(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
-                payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
+                payload->object_type, TEST_BIT(payload->object_visibility_cull_flags, 2), cached_alpha, &alphas);
             const unsigned long &shadow_alpha = alphas.shadow_alpha;
             result = shadow_alpha != 0 && visibility_collection_objects_is_object_shadow_visible(object_index);
             lit = false;
@@ -191,7 +191,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
         {
             if (get_collection_type() == _visibility_collection_type_camera && lit)
                 render_object_calculate_lod_transparency(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
-                    payload->object_type, TEST_BIT(payload->flags, 2), cached_alpha, &alphas);
+                    payload->object_type, TEST_BIT(payload->object_visibility_cull_flags, 2), cached_alpha, &alphas);
             if (alphas.model_alpha != 0)
             {
                 bool add = get_collection_type() == _visibility_collection_type_camera ||
@@ -254,7 +254,7 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
     }
     const s_visibility_region_build *region = m_input;
     const s_visibility_region *const &shadow_region = region;
-    bool shadow_flag = ((unsigned int)~payload->flags >> 1) & 1;
+    bool shadow_flag = ((unsigned int)~payload->object_visibility_cull_flags >> 1) & 1;
     // match: 0x169600: rotating the field directly moves the first center word from r27 to r28.
     const unsigned long &region_type = (unsigned long)region->collection_type;
     // match: 0x169600: bypassing this binding makes sphere_is_visible receive shadow from r25.
@@ -484,7 +484,7 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
                 object_index != -1;
                 object_index = cluster_get_next_collideable_object_and_payload(&iterator, &payload))
             {
-                if (!TEST_BIT(payload->flags, 0))
+                if (!TEST_BIT(payload->object_visibility_cull_flags, 0))
                 {
                     visibility_collection_objects_prefetch_memory(
                         tls_object_header_data()->data, sizeof(s_object_header) * datum_index_to_absolute_index(object_index));
@@ -495,7 +495,7 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
                 object_index != -1;
                 object_index = cluster_get_next_noncollideable_object_and_payload(&iterator, &payload))
             {
-                if (!TEST_BIT(payload->flags, 0))
+                if (!TEST_BIT(payload->object_visibility_cull_flags, 0))
                 {
                     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, -1);
                     bool sky_object = object->object_identifier.get_source() == 4;

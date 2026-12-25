@@ -640,12 +640,12 @@ void character_physics_update_input_datum_initialize_flying(
     input->sub_initialized = true;
     float throttle = 1.0f - MIN(character_physics_magnitude(&input->throttle), 1.0f);
     float acceleration = 1.0f;
-    if (definition->flying.crouch_velocity_modifier > 0.0f)
+    if (definition->flying.flying_crouch_velocity_modifier > 0.0f)
     {
         if (boost == 1.0f)
-            acceleration = definition->flying.crouch_velocity_modifier;
+            acceleration = definition->flying.flying_crouch_velocity_modifier;
         else if (boost > 0.0f)
-            acceleration = 1.0f + boost * (definition->flying.crouch_velocity_modifier - 1.0f);
+            acceleration = 1.0f + boost * (definition->flying.flying_crouch_velocity_modifier - 1.0f);
     }
     acceleration *= input->boost_power;
     real_vector3d acceleration_scale;
@@ -653,7 +653,7 @@ void character_physics_update_input_datum_initialize_flying(
     acceleration_scale.j = acceleration * input->movement_scale * definition->flying.flying_sidestep_velocity;
     acceleration_scale.k = acceleration * input->movement_scale * definition->flying.flying_sidestep_velocity;
     input->acceleration_maximum = acceleration * input->movement_scale *
-        ((1.0f - throttle) * definition->flying.acceleration + throttle * definition->flying.deceleration);
+        ((1.0f - throttle) * definition->flying.flying_acceleration + throttle * definition->flying.flying_deceleration);
     input->airborne_acceleration_maximum = input->acceleration_maximum;
     input->desired_movement_speed.i = input->throttle.i * acceleration_scale.i;
     input->desired_movement_speed.j = input->throttle.j * acceleration_scale.j;

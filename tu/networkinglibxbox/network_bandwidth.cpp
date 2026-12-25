@@ -82,12 +82,12 @@ long network_bandwidth_get_estimated_maximum_machine_capacity_of_bandwidth(long 
 // 0x3dcba8
 void network_bandwidth_notify_live_service_qos_measurement(const s_transport_qos_result *transport_qos_result)
 {
-  s_network_bandwidth_persistent_data *history = network_bandwidth_globals.history;
+  s_network_bandwidth_persistent_data *history = network_bandwidth_globals.data;
   if (history) {
     if (history->qos_sample_count >= 8) {
       history->qos_sample_count = 7;
       memmove(history->qos_sample_bps, history->qos_sample_bps + 1, sizeof(history->qos_sample_bps) - sizeof(history->qos_sample_bps[0]));
-      history = network_bandwidth_globals.history;
+      history = network_bandwidth_globals.data;
     }
     history->qos_sample_bps[history->qos_sample_count] = transport_qos_result->bandwidth_upstream_bps;
     history->qos_sample_count++;
@@ -96,7 +96,7 @@ void network_bandwidth_notify_live_service_qos_measurement(const s_transport_qos
         (int64)transport_qos_result->bandwidth_upstream_bps >
             (int64)network_bandwidth_globals.estimated_bps + (int64)network_bandwidth_globals.configuration->bandwidth_dispute_threshold_bps)
     {
-      network_bandwidth_globals.history->bandwidth_dispute_count++;
+      network_bandwidth_globals.data->bandwidth_dispute_count++;
       ::network_bandwidth_update_estimate();
     }
   }
@@ -172,20 +172,20 @@ void network_bandwidth_tracking_end(void)
   long second;
   float ratio;
   if (network_bandwidth_globals.tracking_bandwidth) {
-    if (network_bandwidth_sample_get(network_bandwidth_globals.observer, &ratio, &first, &second) && network_bandwidth_globals.history) {
+    if (network_bandwidth_sample_get(network_bandwidth_globals.observer, &ratio, &first, &second) && network_bandwidth_globals.data) {
       long start = network_bandwidth_globals.tracking_start_timestamp;
       bool due = (long)((unsigned long)network_bandwidth_system_time() - (unsigned long)start) >= network_bandwidth_globals.configuration->bandwidth_tracking_minimum_duration_msec;
       bool low = ratio < network_bandwidth_globals.configuration->bandwidth_tracking_maximum_satiation;
       if (due && !low && (first < network_bandwidth_globals.estimated_bps || second < network_bandwidth_globals.estimated_bps))
         due = false;
       if (due) {
-        s_network_bandwidth_persistent_data *history = network_bandwidth_globals.history;
+        s_network_bandwidth_persistent_data *history = network_bandwidth_globals.data;
         if (history->bandwidth_measurement_count >= 8) {
           history->bandwidth_measurement_count = 7;
           memmove(history->bandwidth_measurement_successful_bps, history->bandwidth_measurement_successful_bps + 1, sizeof(history->bandwidth_measurement_successful_bps) - sizeof(history->bandwidth_measurement_successful_bps[0]));
-          memmove(network_bandwidth_globals.history->bandwidth_measurement_unsafe_bps, network_bandwidth_globals.history->bandwidth_measurement_unsafe_bps + 1,
-              network_bandwidth_globals.history->bandwidth_measurement_count * 4);
-          history = network_bandwidth_globals.history;
+          memmove(network_bandwidth_globals.data->bandwidth_measurement_unsafe_bps, network_bandwidth_globals.data->bandwidth_measurement_unsafe_bps + 1,
+              network_bandwidth_globals.data->bandwidth_measurement_count * 4);
+          history = network_bandwidth_globals.data;
         }
         history->bandwidth_measurement_successful_bps[history->bandwidth_measurement_count] = first;
         history->bandwidth_measurement_unsafe_bps[history->bandwidth_measurement_count] = second;
@@ -219,22 +219,22 @@ void network_bandwidth_update_estimate(void)
   long capacity = 16;
   long bandwidth = -1;
   bool estimated = false;
-  if (network_bandwidth_globals.history && network_bandwidth_globals.online_environment) {
+  if (network_bandwidth_globals.data && network_bandwidth_globals.online_environment) {
     long good = 0, unsafe = 0, qos = 0;
-    if (network_bandwidth_globals.history->bandwidth_measurement_count >= network_bandwidth_globals.configuration->bandwidth_minimum_measurement_count) {
-      good = network_bandwidth_compute_average(network_bandwidth_globals.history->bandwidth_measurement_count, network_bandwidth_globals.history->bandwidth_measurement_successful_bps);
-      unsafe = network_bandwidth_compute_average(network_bandwidth_globals.history->bandwidth_measurement_count, network_bandwidth_globals.history->bandwidth_measurement_unsafe_bps);
+    if (network_bandwidth_globals.data->bandwidth_measurement_count >= network_bandwidth_globals.configuration->bandwidth_minimum_measurement_count) {
+      good = network_bandwidth_compute_average(network_bandwidth_globals.data->bandwidth_measurement_count, network_bandwidth_globals.data->bandwidth_measurement_successful_bps);
+      unsafe = network_bandwidth_compute_average(network_bandwidth_globals.data->bandwidth_measurement_count, network_bandwidth_globals.data->bandwidth_measurement_unsafe_bps);
     }
-    if (network_bandwidth_globals.history->qos_sample_count > 0)
-      qos = network_bandwidth_compute_average(network_bandwidth_globals.history->qos_sample_count, network_bandwidth_globals.history->qos_sample_bps);
+    if (network_bandwidth_globals.data->qos_sample_count > 0)
+      qos = network_bandwidth_compute_average(network_bandwidth_globals.data->qos_sample_count, network_bandwidth_globals.data->qos_sample_bps);
     if (good > 0) {
       int64 safe_unsafe = (int64)unsafe - (int64)network_bandwidth_globals.configuration->bandwidth_safety_margin_bps;
       long safe_unsafe_bps = safe_unsafe > 0x7fffffff ? 0x7fffffff : (long)safe_unsafe;
       bandwidth = (good <= safe_unsafe_bps ? good : safe_unsafe_bps);
       bandwidth = MAX(bandwidth, network_bandwidth_globals.configuration->bandwidth_minimum_known_good_bps);
       estimated = true;
-      if (qos > bandwidth && network_bandwidth_globals.history->bandwidth_dispute_count > network_bandwidth_globals.configuration->bandwidth_dispute_minimum_count) {
-        long excess = network_bandwidth_globals.history->bandwidth_dispute_count - network_bandwidth_globals.configuration->bandwidth_dispute_minimum_count;
+      if (qos > bandwidth && network_bandwidth_globals.data->bandwidth_dispute_count > network_bandwidth_globals.configuration->bandwidth_dispute_minimum_count) {
+        long excess = network_bandwidth_globals.data->bandwidth_dispute_count - network_bandwidth_globals.configuration->bandwidth_dispute_minimum_count;
         int64 disputed_64 = (int64)bandwidth + (int64)excess * (int64)network_bandwidth_globals.configuration->bandwidth_dispute_increase_bps;
         long disputed = disputed_64 > (int64)qos ? qos : (disputed_64 > 0x7fffffff ? 0x7fffffff : (long)disputed_64);
         bandwidth = disputed;

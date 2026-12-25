@@ -73,18 +73,18 @@ public:
     {
         m_graph_index = -1;
         m_impulse_name = -1;
-        m_animation_id.clear();
+        m_primary_animation_id.clear();
         m_playback_flags.clear();
-        m_location = _animation_location_none;
+        m_graph_location = _animation_location_none;
     }
     // Returns which base settings differ from another channel's settings.
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> compare_base_settings(const c_base_channel_settings &other) const;
 
     long m_graph_index;                                                          // graph tag index
     long m_impulse_name;
-    c_animation_id m_animation_id;
+    c_animation_id m_primary_animation_id;
     c_flags<e_animation_playback_flag_bits, unsigned short, 16> m_playback_flags;
-    c_enum<e_animation_graph_location, char, 0, 7> m_location;
+    c_enum<e_animation_graph_location, char, 0, 7> m_graph_location;
 };
 typedef char channel_base_settings_size[(sizeof(c_base_channel_settings) == 16) ? 1 : -1];
 
@@ -108,7 +108,7 @@ public:
         m_impulse_name = -1;
         m_animation_id.clear();
         m_playback_flags.clear();
-        m_location = _animation_location_none;
+        m_graph_location = _animation_location_none;
     }
 
     // Starts unparented and enabled, with cleared channel settings (`marchbody class c_channel_base`).
@@ -174,7 +174,7 @@ public:
     long m_impulse_name;
     c_animation_id m_animation_id;
     c_flags<e_animation_playback_flag_bits, unsigned short, 16> m_playback_flags;
-    c_enum<e_animation_graph_location, char, 0, 7> m_location;
+    c_enum<e_animation_graph_location, char, 0, 7> m_graph_location;
     char m_parent_slider_index;                                                  // NONE when unparented
     c_enum<e_mixing_board_parent_slider_type, unsigned char, 0, 3> m_parent_slider_type;
     char m_initialized;  // whether the channel is enabled

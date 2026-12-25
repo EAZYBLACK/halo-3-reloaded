@@ -259,7 +259,7 @@ extern "C" bool structure_seams_connected_edge_get(long bsp_index, long edge_ind
     s_structure_bsp_resources *resources = structure_seams_resources_get(&bsp->resource);
     bool result = false;
     collision_edge *edge = &((collision_edge *)resources->collision_bsp->edges.address)[edge_index];
-    if (edge->surfaces[0] != -1 && edge->surfaces[1] != -1) {
+    if (edge->surface_indices[0] != -1 && edge->surface_indices[1] != -1) {
         s_structure_seam_edge_mapping *edge_mapping = &bsp->edge_to_seam_edge[edge_index];
         short seam_index = edge_mapping->seam_index;
         if (seam_index != -1) {

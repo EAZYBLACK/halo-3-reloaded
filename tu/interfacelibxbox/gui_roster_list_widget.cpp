@@ -26,34 +26,34 @@
 
 c_gui_roster_list_widget::c_gui_roster_list_widget(bool game_roster_is_local_party, bool is_team_game)
 {
-    m_game_roster_is_local_party = game_roster_is_local_party;
-    m_team_game = false;
+    m_game_roster_is_local_party_internal = game_roster_is_local_party;
+    m_is_team_game_internal = false;
     m_show_party_bar_internal = false;
     for (long i = 0; i < 16; i = i + 1)
     {
-        m_teams[i].temporary_team_change_active = false;
-        m_teams[i].desired_team = -1;
-        m_teams[i].set_time = 0;
-        m_teams[i].lying_end_time = 0;
+        m_temporary_team[i].temporary_team_change_active = false;
+        m_temporary_team[i].desired_team = -1;
+        m_temporary_team[i].set_time = 0;
+        m_temporary_team[i].lying_end_time = 0;
     }
 }
 
 __forceinline void c_gui_roster_list_widget::update_team_mode()
 {
-    if (m_game_roster_is_local_party)
+    if (m_game_roster_is_local_party_internal)
     {
-        m_team_game = user_interface_networking_should_show_teams();
+        m_is_team_game_internal = user_interface_networking_should_show_teams();
         m_team_switching_enabled = user_interface_networking_should_allow_team_switching();
     }
     if (!m_team_switching_enabled)
     {
         for (long team_index = 0; team_index < 16; team_index++)
         {
-            if (m_teams[team_index].temporary_team_change_active)
+            if (m_temporary_team[team_index].temporary_team_change_active)
             {
-                m_teams[team_index].temporary_team_change_active = false;
-                m_teams[team_index].set_time = 0;
-                m_teams[team_index].lying_end_time = 0;
+                m_temporary_team[team_index].temporary_team_change_active = false;
+                m_temporary_team[team_index].set_time = 0;
+                m_temporary_team[team_index].lying_end_time = 0;
             }
         }
     }
@@ -244,7 +244,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
 
                 if (team_game)
                 {
-                    bool team_valid = team_index != -1 && m_teams[team_index].temporary_team_change_active;
+                    bool team_valid = team_index != -1 && m_temporary_team[team_index].temporary_team_change_active;
                     if (team_valid)
                     {
                         c_static_wchar_string<1024> team_text;
@@ -253,7 +253,7 @@ void c_gui_roster_list_widget::update(unsigned long current_milliseconds)
                         wchar_t team_suffix[2] = { 0xe105, 0 };
                         team_text.append(team_prefix);
                         team_text.append(L" ");
-                        game_engine_get_team_name(m_teams[team_index].desired_team, &team_name);
+                        game_engine_get_team_name(m_temporary_team[team_index].desired_team, &team_name);
                         team_text.append(team_name.get_string());
                         team_text.append(L" ");
                         team_text.append(team_suffix);
@@ -308,17 +308,17 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
             data->get_integer_value(element_handle, 0x10000 + 295, &base_color))
         {
             bool player_present = player_missing == 0;
-            bool team_game = m_team_game;
+            bool team_game = m_is_team_game_internal;
             long team_color = -1;
             base_color_bitmap->set_visible(player_present);
             rank_bitmap->set_visible(player_present);
             party_bitmap->set_visible(player_present && m_show_party_bar_internal && party_index > 0);
             if (team_game)
             {
-                bool team_active = team_index != -1 && (m_teams[team_index].temporary_team_change_active || m_teams[team_index].lying_end_time >= current_milliseconds);
+                bool team_active = team_index != -1 && (m_temporary_team[team_index].temporary_team_change_active || m_temporary_team[team_index].lying_end_time >= current_milliseconds);
                 if (team_active)
                 {
-                    team_color = m_teams[team_index].desired_team;
+                    team_color = m_temporary_team[team_index].desired_team;
                 }
                 else
                 {
@@ -345,7 +345,7 @@ void c_gui_roster_list_widget::update_render_state(unsigned long current_millise
             }
 #endif
             tint_widget_to_change_color(service_tag_text, color, team_game);
-            party_bitmap->m_sequence_override = party_index - 1;
+            party_bitmap->m_override_sprite_sequence = party_index - 1;
         }
     }
 }

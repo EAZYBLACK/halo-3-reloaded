@@ -436,7 +436,7 @@ static __forceinline void clear_action_context(s_player_action_context *context)
 {
     memset(context, 0, sizeof(*context));
     clear_interaction(&context->interaction);
-    context->melee_target_unit = NONE;
+    context->melee_target_unit_index = NONE;
 }
 }
 void player_action_clear(player_action *action)
@@ -499,10 +499,10 @@ bool players_test_targeting_bounds(s_aim_assist_targeting_result *record)
 
 bool c_player_in_game_iterator::next()
 {
-    m_iterator.m_datum = (player_datum *)::data_iterator_next(&m_iterator.m_iterator);
-    while (m_iterator.m_datum && TEST_BIT(m_iterator.m_datum->flags, 1))
-        m_iterator.m_datum = (player_datum *)::data_iterator_next(&m_iterator.m_iterator);
-    return m_iterator.m_datum != 0;
+    m_player_iterator.m_datum = (player_datum *)::data_iterator_next(&m_player_iterator.m_iterator);
+    while (m_player_iterator.m_datum && TEST_BIT(m_player_iterator.m_datum->flags, 1))
+        m_player_iterator.m_datum = (player_datum *)::data_iterator_next(&m_player_iterator.m_iterator);
+    return m_player_iterator.m_datum != 0;
 }
 bool players_joined_in_progress_and_waiting_to_respawn(void)
 {
@@ -533,9 +533,9 @@ void player_force_spawn(long player_index)
 void players_update_for_checkpoint(void)
 {
     c_player_in_game_iterator iterator;
-    iterator.m_iterator.m_iterator.absolute_index = NONE;
-    iterator.m_iterator.m_iterator.index = NONE;
-    iterator.m_iterator.m_iterator.data = player_data;
+    iterator.m_player_iterator.m_iterator.absolute_index = NONE;
+    iterator.m_player_iterator.m_iterator.index = NONE;
+    iterator.m_player_iterator.m_iterator.data = player_data;
     while (iterator.next()) {
         player_datum *player = iterator.get_datum();
         if (TEST_BIT(player->flags, 13))
@@ -565,7 +565,7 @@ int players_get_active_user_count(void)
     bool in_progress = false;
     s_cinematic_globals_definition *cinematic = (s_cinematic_globals_definition *)cinematic_globals;
     if (cinematic != 0)
-      in_progress = cinematic->in_progress;
+      in_progress = cinematic->cinematic_in_progress;
     if (!in_progress && players_globals->reading_terminal == 0) {
       short count = player_mapping_globals->active_output_user_count;
 #if !defined(_XBOX) || defined(__clang__)
@@ -749,7 +749,7 @@ static __forceinline void players_copy_vector3d(real_vector3d *to, const real_ve
 void players_initialize_for_new_map(void)
 {
     players_global_data *globals;
-    if (main_game_globals.reset_in_progress) {
+    if (main_game_globals.map_reset_in_progress) {
         globals = players_globals;
         memset(globals->disabled_zone_set_switch_trigger_volume_bytes, 0, sizeof(globals->disabled_zone_set_switch_trigger_volume_bytes));
         globals->terminals_read = 0;
@@ -777,7 +777,7 @@ void players_initialize_for_new_map(void)
 
 void players_dispose_from_old_map(void)
 {
-    if (!main_game_globals.reset_in_progress) {
+    if (!main_game_globals.map_reset_in_progress) {
         player_data->valid = false;
         ::ai_players_reset();
         players_globals->players_in_game_count = 0;
@@ -1132,9 +1132,9 @@ void players_build_persistent_player_options(game_options *options)
 {
     players_global_data *globals = players_globals;
     options->machines.machine_valid_mask = globals->machine_valid_mask;
-    memcpy(options->machines.machines, globals->machine_identifiers, sizeof(options->machines.machines));
+    memcpy(options->machines.machine_identifiers, globals->machine_identifiers, sizeof(options->machines.machine_identifiers));
     options->machines.local_machine_exists = globals->local_machine_exists;
-    options->machines.local_machine = globals->local_machine_identifier;
+    options->machines.local_machine_identifier = globals->local_machine_identifier;
     long player_count = 0;
     memset(options->players, 0, sizeof(options->players));
     c_player_data_iterator<player_datum> iterator;
@@ -1145,12 +1145,12 @@ void players_build_persistent_player_options(game_options *options)
             game_player_options *player_options = &options->players[player_count];
             player_count++;
             player_options->valid = true;
-            player_options->left_game = TEST_BIT(player->flags, 1);
+            player_options->player_left_game = TEST_BIT(player->flags, 1);
             player_options->player_identifier = player->player_identifier;
             player_options->machine_identifier = player->machine;
             player_options->user_index = player->machine_user_index;
             player_options->controller_index = player->machine_controller_index;
-            player_options->configuration = player->configuration;
+            player_options->configuration_data = player->configuration;
         } else {
             break;
         }
@@ -1524,7 +1524,7 @@ void players_death_status_calculate(unsigned char * __restrict a, unsigned char 
 static __forceinline const s_machine_identifier *players_local_machine_identifier()
 {
     s_game_options *options = &game_globals->options;
-    return &options->machines.local_machine;
+    return &options->machines.local_machine_identifier;
 }
 
 // @address 0x293858 player_is_film_recorder
@@ -1825,10 +1825,10 @@ bool players_is_zone_loading_required(const s_scenario_game_state *zone_state, l
     const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index];
     bool result = true;
     if (zone_state->zone_set_index == zone_set_index ||
-        (players_mask_contains(zone_state->active_structure_bsp_mask, zone_set->bsp_zone_flags) &&
-        players_mask_contains(zone_state->active_designer_zone_mask, zone_state->active_designer_zone_mask & ~(zone_set_index != NONE ?
-            zone_set->designer_zone_forbidden_mask : 0)) &&
-        players_mask_contains(zone_state->touched_cinematic_zone_mask, zone_set->cinematic_zones)))
+        (players_mask_contains(zone_state->active_bsp_mask, zone_set->bsp_zone_flags) &&
+        players_mask_contains(zone_state->designer_zone_mask, zone_state->designer_zone_mask & ~(zone_set_index != NONE ?
+            zone_set->forbidden_designer_zone_flags : 0)) &&
+        players_mask_contains(zone_state->touched_cinematic_zone_mask, zone_set->cinematic_zone_flags)))
         result = false;
     return result;
 }
@@ -1951,7 +1951,7 @@ void player_set_unit_index(long player_index, long unit_index)
     player_mapping_set_player_unit(player_index, unit_index);
     unit_dialogue_set_variant(unit_index, player->configuration.client.appearance.flags & 1);
     if (current_game_engine() != 0)
-        next->object.shield_vitality = player->player_traits.m_shield_vitality_traits.get_maximum_shield_vitality();
+        next->object.shield_vitality = player->player_traits.m_shield_vitality.get_maximum_shield_vitality();
     if (game_globals->options.game_mode == 2) {
         player->melee_suppression_timer = 2;
         player->grenade_suppression_timer = 2;
@@ -1969,7 +1969,7 @@ void players_store_persistent_campaign_data_on_game_won(s_campaign_armaments *ar
         if (player_count >= 4)
             break;
         player_datum *player = iterator.get_datum();
-        s_campaign_armaments_player *armaments_player = &armaments->players[player_count++];
+        s_campaign_armaments_player *armaments_player = &armaments->player_armaments[player_count++];
         long unit_index = player->unit_index;
         if (unit_index != NONE && armaments_player) {
             unit_datum *unit = (unit_datum *)object_get(unit_index);
@@ -2204,20 +2204,20 @@ bool zone_set_switches_compatible(long transition_index, long source_index, long
     scenario *scenario_definition = global_scenario;
     if (transition_index != NONE) {
         short zone_set_index =
-            ((s_scenario_zone_set_switch_trigger_volume *)scenario_definition->zone_set_switch_trigger_volumes.address)[transition_index].begin_zone_set;
+            ((s_scenario_zone_set_switch_trigger_volume *)scenario_definition->zone_set_switch_trigger_volumes.address)[transition_index].begin_zone_set_index;
         s_scenario_game_state zone_state;
         zone_state.flags = 1;
         zone_state.zone_set_index = global_zone_set_index;
-        zone_state.active_structure_bsp_mask = g_active_structure_bsp_mask;
-        zone_state.active_designer_zone_mask = g_active_designer_zone_mask;
-        zone_state.touched_structure_bsp_mask = g_touched_structure_bsp_mask;
-        zone_state.active_cinematic_zone_mask = g_active_cinematic_zone_mask;
+        zone_state.active_bsp_mask = g_active_structure_bsp_mask;
+        zone_state.designer_zone_mask = g_active_designer_zone_mask;
+        zone_state.touched_bsp_mask = g_touched_structure_bsp_mask;
+        zone_state.cinematic_zone_mask = g_active_cinematic_zone_mask;
         zone_state.touched_cinematic_zone_mask = g_touched_cinematic_zone_mask;
         if (!players_is_zone_loading_required(&zone_state, zone_set_index))
             result = true;
     } else if (previous_index != NONE) {
-        if (((s_scenario_zone_set_switch_trigger_volume *)scenario_definition->zone_set_switch_trigger_volumes.address)[previous_index].commit_zone_set ==
-            ((s_scenario_zone_set_switch_trigger_volume *)scenario_definition->zone_set_switch_trigger_volumes.address)[source_index].commit_zone_set)
+        if (((s_scenario_zone_set_switch_trigger_volume *)scenario_definition->zone_set_switch_trigger_volumes.address)[previous_index].commit_zone_set_index ==
+            ((s_scenario_zone_set_switch_trigger_volume *)scenario_definition->zone_set_switch_trigger_volumes.address)[source_index].commit_zone_set_index)
             result = true;
     } else {
         result = false;
@@ -2248,7 +2248,7 @@ void players_update_activation(void)
                     if (queue_event) {
                         s_simulation_queue_player_event_data data;
                         memset(&data.respawn_target_absolute_player_index, 0, sizeof(data.respawn_target_absolute_player_index));
-                        data.active = active;
+                        data.active_in_game = active;
                         simulation_queue_player_event_insert(_simulation_queue_player_event_active, iterator.iterator.index, &data);
                     } else {
                         if (active) p->flags = flags | 1; else p->flags = flags & ~1;
@@ -2733,11 +2733,11 @@ extern "C" bool player_consider_vehicle_interaction(long player_index, long obje
             iterator.begin(object_index);
             if (iterator.next()) {
                 do {
-                    long passenger_index = iterator.m_passenger_index;
+                    long passenger_index = iterator.m_passenger_unit_index;
                     if (TEST_BIT(1 << object_get_type(passenger_index), 0)
                         && game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)((unit_datum
                             *)object_get(passenger_index))->unit.team)) {
-                        context->melee_target_unit = biped_calculate_better_melee_target(player->unit_index, passenger_index, context->melee_target_unit);
+                        context->melee_target_unit_index = biped_calculate_better_melee_target(player->unit_index, passenger_index, context->melee_target_unit_index);
                     }
                 } while (iterator.next());
             }
@@ -2781,7 +2781,7 @@ static __forceinline long players_camera_current_weapon(long index)
     return result;
 }
 void unit_get_camera_info(long index,s_unit_camera_info *out){
- out->unit_index=index;out->seat_index=-1;out->camera=0;out->weapon_index=-1;
+ out->unit_index=index;out->seat_index=-1;out->unit_camera=0;out->support_weapon_index=-1;
  if(index!=-1){
   unit_datum *u=players_camera_object_get(index,8195);
   unit_get_camera_position(index,&out->unit_origin);
@@ -2789,16 +2789,16 @@ void unit_get_camera_info(long index,s_unit_camera_info *out){
    unit_datum *parent=players_camera_object_get(u->object.parent_object_index,8195);
    unit_definition *definition=(unit_definition*)tag_get('unit',parent->object.definition_index);
    unit_seat *seat=&definition->seats[u->unit.parent_seat_index];
-   out->unit_index=u->object.parent_object_index;out->camera=&seat->camera;out->seat_index=u->unit.parent_seat_index;
+   out->unit_index=u->object.parent_object_index;out->unit_camera=&seat->camera;out->seat_index=u->unit.parent_seat_index;
    if(((unsigned char)((seat->flags>>4)&1)) && ((unsigned char)((seat->flags>>2)&1)))object_get_center_of_mass(out->unit_index,&out->unit_origin);
-  }else{unit_definition *definition=(unit_definition*)tag_get('unit',u->object.definition_index);out->camera=&definition->camera;}
+  }else{unit_definition *definition=(unit_definition*)tag_get('unit',u->object.definition_index);out->unit_camera=&definition->camera;}
   long weapon=players_camera_current_weapon(out->unit_index);
   if (weapon != -1)
   {
       unit_datum *w = players_camera_object_get(weapon, 4);
       weapon_definition *definition = (weapon_definition *)tag_get('weap', w->object.definition_index);
       if ((unsigned char)((definition->flags >> 13) & 1))
-          out->weapon_index = weapon;
+          out->support_weapon_index = weapon;
   }
  }
 }
@@ -2912,18 +2912,18 @@ extern "C" bool player_find_zone_set_switches(long object_index, long *__restric
         zone_state.flags = 1;
         long zone_set_index = global_zone_set_index;
         zone_state.zone_set_index = zone_set_index;
-        zone_state.active_structure_bsp_mask = g_active_structure_bsp_mask;
-        zone_state.active_designer_zone_mask = g_active_designer_zone_mask;
-        zone_state.touched_structure_bsp_mask = g_touched_structure_bsp_mask;
-        zone_state.active_cinematic_zone_mask = g_active_cinematic_zone_mask;
+        zone_state.active_bsp_mask = g_active_structure_bsp_mask;
+        zone_state.designer_zone_mask = g_active_designer_zone_mask;
+        zone_state.touched_bsp_mask = g_touched_structure_bsp_mask;
+        zone_state.cinematic_zone_mask = g_active_cinematic_zone_mask;
         zone_state.touched_cinematic_zone_mask = g_touched_cinematic_zone_mask;
         for (long index = 0; index < definition->zone_set_switch_trigger_volumes.count; index++) {
             if (players_transition_enabled(index)) {
                 s_scenario_zone_set_switch_trigger_volume *entry =
                     &((s_scenario_zone_set_switch_trigger_volume *)definition->zone_set_switch_trigger_volumes.address)[index];
-                const short &volume = entry->trigger_volume;
+                const short &volume = entry->trigger_volume_index;
                 if (volume != NONE) {
-                    short destination_zone = entry->commit_zone_set;
+                    short destination_zone = entry->commit_zone_set_index;
                     if (destination_zone != NONE) {
                         if (destination_zone != zone_set_index || !scenario_zone_set_is_active(destination_zone)) {
                             if (scenario_trigger_volume_test_object(volume, object_index)) {
@@ -2932,9 +2932,9 @@ extern "C" bool player_find_zone_set_switches(long object_index, long *__restric
                             }
                         }
                     }
-                    short next_zone = entry->begin_zone_set;
+                    short next_zone = entry->begin_zone_set_index;
                     if (next_zone != NONE && players_is_zone_loading_required(&zone_state, next_zone) &&
-                        scenario_trigger_volume_test_object(entry->trigger_volume, object_index))
+                        scenario_trigger_volume_test_object(entry->trigger_volume_index, object_index))
                         transition = index;
                 }
             }
@@ -2981,7 +2981,7 @@ void player_update_invisibility(long player_index)
         player->active_camo_duration_seconds))
         disable = true;
     if (game_globals->options.game_mode == 2 && game_engine_running()) {
-        player = player_get(player_index); switch (player->player_traits.m_appearance_traits.m_active_camo) {
+        player = player_get(player_index); switch (player->player_traits.m_appearance.m_active_camo_setting) {
         case 1: disable |= active; break;
         case 2: enable = !active || held; maximum = 0.5f; disable = false; break;
         case 3: enable = !active || held; maximum = 0.67f; disable = false; break;
@@ -3607,7 +3607,7 @@ static __forceinline void players_remap_collect_local_options(const game_player_
 {
     if (!local_player->valid)
         return;
-    if (local_player->left_game)
+    if (local_player->player_left_game)
         return;
     long user_index = local_player->user_index;
     long controller_index = local_player->controller_index;
@@ -3703,7 +3703,7 @@ extern "C" void players_remap_local_machine(s_machine_identifier *local_machine_
             header.value = (const s_remap_local_header *)&local_player->user_index;
             // match: 0x1ef960: a pointer value folds the controller load at 0x1dfed4 into 2(r11) and sinks the identity address past left_game.
             const s_remap_local_identity *const &identity = &header.value->identity;
-            if (!local_player->left_game)
+            if (!local_player->player_left_game)
             {
                 header.user_index = local_player->user_index;
                 const s_remap_local_identity *const &copy_identity = &header.value->identity;
@@ -3976,7 +3976,7 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
 {
     player_datum *player = player_get(player_index);
     long machine_index = NONE;
-    if (!options->left_game) {
+    if (!options->player_left_game) {
         players_global_data *globals = players_globals;
         for (long i = 0; i < 16; i++) {
             if ((globals->machine_valid_mask & (1 << i)) != 0 &&
@@ -4033,11 +4033,11 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
     player->time_of_death = NONE;
     {
         c_player_traits *traits = &player->player_traits;
-        traits->m_shield_vitality_traits.initialize();
-        traits->m_weapon_traits.initialize();
-        traits->m_movement_traits.initialize();
-        traits->m_appearance_traits.initialize();
-        traits->m_sensor_traits.initialize();
+        traits->m_shield_vitality.initialize();
+        traits->m_weapons.initialize();
+        traits->m_movement.initialize();
+        traits->m_appearance.initialize();
+        traits->m_sensors.initialize();
     }
     memset(player->powerup_pickup_time, 0, sizeof(player->powerup_pickup_time));
     if (new_player)
@@ -4048,7 +4048,7 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
     player->last_evicted_vehicle_index = NONE;
     player->last_evicted_vehicle_game_time = 0;
     for (unsigned long i = 0; i < sizeof(player->shots) / sizeof(player->shots[0]); ++i)
-        player->shots[i].signed_identifier = NONE;
+        player->shots[i].shot_id = NONE;
     player->campaign_player_slot = NONE;
     if (game_globals->options.game_mode == 1) {
         unsigned long used_slots = 0;
@@ -4068,7 +4068,7 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
             }
         }
     }
-    player_set_configuration(player_index, &options->configuration);
+    player_set_configuration(player_index, &options->configuration_data);
     if (player->machine_index != NONE) {
         players_global_data *globals = players_globals;
         if (player->machine_index == globals->local_machine_index) {
@@ -4082,7 +4082,7 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
                         break;
                     }
                 }
-                if (first_local_player && !options->left_game)
+                if (first_local_player && !options->player_left_game)
                     players_rebuild_user_mapping(1);
             } else {
                 player_mapping_set_input_user(player_index, options->user_index);
@@ -4091,7 +4091,7 @@ void player_reset(long player_index, bool new_player, bool initial_spawn, const 
             }
         }
     }
-    if (options->left_game) {
+    if (options->player_left_game) {
         player->flags |= 2;
         player->left_game_time = game_time_globals->time;
     }
@@ -4103,7 +4103,7 @@ long player_new(long player_array_index, const game_player_options *options, boo
     long player_index = datum_new_at_absolute_index(player_data, player_array_index);
     if (player_index != NONE) {
         player_reset(player_index, true, initial_spawn, options);
-        if (!options->left_game) {
+        if (!options->player_left_game) {
             players_globals->players_in_game_count++;
             simulation_player_joined_game(player_index);
             ai_player_state_create(player_index);
@@ -4140,7 +4140,7 @@ void players_detach_from_map()
             options.user_index = player->machine_user_index;
             options.controller_index = player->machine_controller_index;
             options.player_identifier = player->player_identifier;
-            memcpy(&options.configuration, &player->desired_configuration, sizeof(options.configuration));
+            memcpy(&options.configuration_data, &player->desired_configuration, sizeof(options.configuration_data));
             long player_index = iterator.get_index();
             player_leave_game_internal(player_index);
             player_reset(player_index, false, false, (const game_player_options *)&options);
@@ -4254,7 +4254,7 @@ extern "C" void player_examine_nearby_item(long player_index, long object_index)
         if (game_get_grenade_type_index_from_item_defintion(definition_index) != NONE) {
             bool can_pickup;
             if (game_globals->options.game_mode == 2)
-                can_pickup = player->player_traits.m_weapon_traits.m_weapon_pickup != 2;
+                can_pickup = player->player_traits.m_weapons.m_weapon_pickup_setting != 2;
             else
                 can_pickup = true;
             if (can_pickup) {
@@ -4353,7 +4353,7 @@ extern "C" bool player_consider_biped_interaction(long player_index, long biped_
     {
         if (game_team_is_enemy((e_game_team)player->configuration.host.team_index, (e_game_team)biped->unit.team))
         {
-            context->melee_target_unit = biped_calculate_better_melee_target(player->unit_index, biped_index, context->melee_target_unit);
+            context->melee_target_unit_index = biped_calculate_better_melee_target(player->unit_index, biped_index, context->melee_target_unit_index);
         }
         else if (biped_can_trade_weapon_with_player(player_index, biped_index))
         {
@@ -4584,8 +4584,8 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         PD_EVENT(PD_SPEED, slot, pd_scaled(v.i, 100), pd_scaled(v.j, 100), pd_scaled(v.k, 100));
         PD_EVENT(PD_CONTROL, slot, pd_scaled(action->throttle.i, 1000), pd_scaled(action->throttle.j, 1000),
                  (unit_index & 0xffff) | (motion_local ? 0x10000 : 0x20000));
-        PD_EVENT(PD_TRAIT, slot, pd_scaled(player->player_traits.m_movement_traits.get_speed(), 1000),
-                 pd_scaled(player->player_traits.m_movement_traits.get_gravity(), 1000), unit->unit.parent_seat_index);
+        PD_EVENT(PD_TRAIT, slot, pd_scaled(player->player_traits.m_movement.get_speed(), 1000),
+                 pd_scaled(player->player_traits.m_movement.get_gravity(), 1000), unit->unit.parent_seat_index);
     }
 #endif
 #if !defined(_XBOX) || defined(__clang__)
@@ -4751,7 +4751,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
             if (lunge && target_index != NONE) {
                 request_target_index = target_index;
             } else {
-                long object_index = action->action_context.melee_target_unit;
+                long object_index = action->action_context.melee_target_unit_index;
                 if (object_try_and_get_unsafe_and_verify_type(object_index, 0x1003))
                     request_target_index = object_index;
             }
@@ -4827,7 +4827,7 @@ void player_submit_actions(long player_index, long unit_index, player_action *ac
         bool hard_ping = false;
         unit_datum *animation_unit = ((unit_datum *)object_get(unit_index));
         c_animation_manager *animation = (c_animation_manager *)((char *)animation_unit + animation_unit->object.animation.offset);
-        if (FLAG_TEST(animation->m_flags, 6) && animation->m_current_goal.state == 0x94)
+        if (FLAG_TEST(animation->m_flags, 6) && animation->m_goal_settings.state == 0x94)
             hard_ping = true;
         bool interrupted = FLAG_TEST(action_buttons, 28) | FLAG_TEST(action_buttons, 19) | FLAG_TEST(action_buttons, 18)
             | FLAG_TEST(action_buttons, 5) | FLAG_TEST(action_buttons, 4) | FLAG_TEST(action_buttons, 0) | hard_ping;
@@ -5080,7 +5080,7 @@ void players_update_before_game(const simulation_update *update)
         (cinematic_can_skip() || players_update_bink_playing())) {
         simulation_campaign_state_record_cutscene_skip();
         cinematic_globals->cinematic_fade_out_in_progress = true;
-        cinematic_globals->start_time = game_time_globals->time;
+        cinematic_globals->cinematic_fade_out_start_time = game_time_globals->time;
         cinematic_globals->cinematic_fade_out_stop_time = game_time_globals->time + 10;
     }
 #endif
@@ -5106,7 +5106,7 @@ void players_update_before_game(const simulation_update *update)
                         simulation_campaign_state_record_cutscene_skip();
 #endif
                         cinematic_globals->cinematic_fade_out_in_progress = true;
-                        cinematic_globals->start_time = game_time_globals->time;
+                        cinematic_globals->cinematic_fade_out_start_time = game_time_globals->time;
                         cinematic_globals->cinematic_fade_out_stop_time = game_time_globals->time + 10;
                     }
                     s_event datamine;
@@ -5318,7 +5318,7 @@ void players_update_after_game(const struct simulation_update *)
         players_global_data_get()->zone_set_switch_player_index = teleport_player_index;
         players_global_data_get()->zone_set_switch_previous_zone_set_index = global_zone_set_index;
         players_calculate_safe_position(teleport_player_index, &players_global_data_get()->switching_player_position, &players_global_data_get()->switching_player_facing_vector);
-        main_switch_zone_set(zone_transition->commit_zone_set);
+        main_switch_zone_set(zone_transition->commit_zone_set_index);
         players_global_data_get()->force_player_positions_initialize = true;
     } else if (transition != NONE) {
         s_scenario_zone_set_switch_trigger_volume *zone_transition =
@@ -5337,7 +5337,7 @@ void players_update_after_game(const struct simulation_update *)
             if (bsp3d_test_point(global_bsp3d_get(bsp_index), 0, &center) != NONE)
                 bsp_mask |= 1 << bsp_index;
         }
-        long zone_set_index = zone_transition->begin_zone_set;
+        long zone_set_index = zone_transition->begin_zone_set_index;
         unsigned long zone_set_mask = zone_set_index != NONE ? ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].bsp_zone_flags : 0;
         if ((zone_set_mask & bsp_mask) != 0) {
             main_prepare_for_switch_zone_set(zone_set_index);
@@ -7275,7 +7275,7 @@ bool player_spawn(long player_index, const real_point3d *position, const float *
                     iterator.begin(player_data);
                     while (iterator.next() && ordinal < 4) {
                         if (iterator.iterator.index == player_index) {
-                            const s_campaign_armaments_player *persistent = &game_globals->options.campaign_armaments.players[ordinal];
+                            const s_campaign_armaments_player *persistent = &game_globals->options.campaign_armaments.player_armaments[ordinal];
                             if (persistent && players_arm_unit_from_persistent_campaign_data(persistent, unit_index))
                                 armed = true;
                             break;
@@ -7344,7 +7344,7 @@ static __forceinline bool players_coop_cinematic_in_progress()
     bool result = false;
     s_cinematic_globals_definition *cinematic = (s_cinematic_globals_definition *)cinematic_globals;
     if (cinematic)
-        result = cinematic->in_progress;
+        result = cinematic->cinematic_in_progress;
     return result;
 }
 static __forceinline e_vehicle_type players_coop_vehicle_get_type(long object_index)

@@ -48,7 +48,7 @@ struct s_network_session_matchmaking_hopper_list
     long hopper_load_status;
     long session_membership_version;
     unsigned long visible_category_mask;
-    long category_count;
+    long custom_category_count;
     s_network_session_matchmaking_hopper_custom_category hopper_categories[4];
     long hopper_count;
     s_network_session_matchmaking_hopper_for_list hoppers[32];
@@ -81,15 +81,15 @@ struct s_network_session_matchmaking_hopper
     bool veto_allowed;
     bool rematch_allowed;
     bool team_game;
-    long trueskill_draw_probability;
-    float trueskill_beta_performance_variation;
-    float trueskill_tau_dynamics_factor;
+    long draw_probability;
+    float beta;
+    float tau;
     long experience_base_increment;
     long experience_penalty_decrement;
     bool require_hosts_on_multiple_teams;
     unsigned long selection_time;
     long maximum_party_size;
-    long rematch_timer;
+    long rematch_countdown_timer;
     long repeated_opponents_to_consider_for_penalty;
     long repeated_opponents_experience_threshold;
     long repeated_opponents_skill_throttle_start;
@@ -129,14 +129,14 @@ struct s_replicated_life_cycle_matchmaking_progress_configuring_match
     long countdown_timer;
     long current_veto_count;
     long max_veto_count;
-    long game_map_index;
-    bool load_failure_encountered;
+    long current_game_map_index;
+    bool encountered_load_failure;
 };
 
 struct s_replicated_life_cycle_progress_post_match
 {
     bool countdown_running;                         // March encode "countdown-running"
-    long countdown;                                 // March encode "countdown"
+    long countdown_timer;                                 // March encode "countdown"
 };
 
 struct s_replicated_life_cycle_matchmaking_progress
@@ -144,8 +144,8 @@ struct s_replicated_life_cycle_matchmaking_progress
     long progress_type;                                      // March "progress-type"
     union
     {
-        s_replicated_life_cycle_matchmaking_progress_searching_for_match searching_for_match;
-        s_replicated_life_cycle_matchmaking_progress_assembling_match assembling_match;
+        s_replicated_life_cycle_matchmaking_progress_searching_for_match searching;
+        s_replicated_life_cycle_matchmaking_progress_assembling_match assembling;
         s_replicated_life_cycle_matchmaking_progress_configuring_match configuring_match;
         s_replicated_life_cycle_progress_post_match post_match;
     };
@@ -169,8 +169,8 @@ typedef char replicated_life_cycle_matchmaking_progress_search_criteria_size_che
     == 36) ? 1 : -1];
 struct s_matchmaking_single_hopper_statistics
 {
-    long total_population;                          // user_interface_matchmaking.cpp, gui_screen_pregame_lobby_matchmaking.cpp
-    long hopper_population;                         // the postgame lobby shows it as the hopper's player count
+    long total_online_population;                          // user_interface_matchmaking.cpp, gui_screen_pregame_lobby_matchmaking.cpp
+    long current_hopper_population;                         // the postgame lobby shows it as the hopper's player count
 };
 
 #endif

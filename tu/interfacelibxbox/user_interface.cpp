@@ -325,7 +325,7 @@ bool g_eula_accepted = true;
 void c_user_interface_main_menu_music::update()
 {
   update_game_shell_music_state();
-  int value = m_game_shell_state;
+  int value = m_game_shell_music_state;
   if (!g_user_interface_main_menu_music_active)
     value = 0;
   bool flags_set = bink_globals.active && bink_globals.enabled;
@@ -339,7 +339,7 @@ void c_user_interface_main_menu_music::update()
   c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x100b6);
   if (screen != 0)
     value = 0;
-  m_requested_state = value;
+  m_next_music_state = value;
   change_state_update();
 }
 
@@ -348,7 +348,7 @@ void c_user_interface_main_menu_music::update()
 // @address 0x9e0a8 ?change_state_update@c_user_interface_main_menu_music@@AAAXXZ
 void c_user_interface_main_menu_music::change_state_update()
 {
-  if (m_current_state == m_requested_state)
+  if (m_music_state == m_next_music_state)
     return;
   int now = g_user_interface_globals.milliseconds.peek();
   if (m_last_music_state_set_time != 0)
@@ -357,7 +357,7 @@ void c_user_interface_main_menu_music::change_state_update()
     if (now - m_last_music_state_set_time <= delay)
       return;
   }
-  if (m_requested_state == 1)
+  if (m_next_music_state == 1)
   {
     const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
     if (globals != 0 && globals->main_menu_music.index != -1)
@@ -371,7 +371,7 @@ void c_user_interface_main_menu_music::change_state_update()
     m_msecs_when_stopped = (int)GetTickCount();
   }
   m_last_music_state_set_time = now;
-  m_current_state = m_requested_state;
+  m_music_state = m_next_music_state;
 }
 
 
@@ -380,7 +380,7 @@ void c_user_interface_main_menu_music::change_state_update()
 void c_user_interface_main_menu_music::update_game_shell_music_state()
 {
   if (global_scenario == 0 || global_scenario->type != 2) {
-    m_game_shell_state = 0;
+    m_game_shell_music_state = 0;
     return;
   }
   c_gui_screen_widget *screen = c_gui_location_manager::get_location_screen();
@@ -391,7 +391,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
   case 0:
     if (g_user_interface_globals.user_interface_shutdown_start_time != -1)
       return;
-    m_game_shell_state = 1;
+    m_game_shell_music_state = 1;
     return;
   case 1:
     break;
@@ -399,7 +399,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
   case 3:
   case 4:
   case 5:
-    m_game_shell_state = 0;
+    m_game_shell_music_state = 0;
     return;
   default:
     return;
@@ -413,7 +413,7 @@ void c_user_interface_main_menu_music::update_game_shell_music_state()
     any = true;
   if (!any)
     return;
-  m_game_shell_state = 0;
+  m_game_shell_music_state = 0;
 }
 
 
@@ -466,7 +466,7 @@ extern "C" void user_interface_dispose_from_old_map(void)
       while (g_window_manager.m_current_channel_count[window_index].peek() > 0)
         g_window_manager.dispose_screen(g_window_manager.m_channels[window_index][0]);
     }
-    g_window_manager.m_script_thread_index = -1;
+    g_window_manager.m_hs_thread_index = -1;
     font_cache_unlock(&lock);
   }
   g_user_interface_globals.music_manager.reset();
@@ -549,7 +549,7 @@ static __forceinline bool user_interface_unit_cinematic_in_progress()
 {
   bool result = false;
   if (cinematic_globals)
-    result = cinematic_globals->in_progress;
+    result = cinematic_globals->cinematic_in_progress;
   return result;
 }
 
@@ -679,7 +679,7 @@ void user_interface_initialize_for_new_map(void)
         g_gui_custom_bitmap_storage_manager.m_d3dx_scratch_buffer = user_interface_malloc_tracked(0xa00000, 0, 0);
     }
     zero = 0;
-    g_window_manager.m_fade = visibility_projections_and_volumes_zero;
+    g_window_manager.m_fade_amount = visibility_projections_and_volumes_zero;
     g_window_manager.m_fade_in = zero;
     g_window_manager.m_fade_out_and_quit_campaign = zero;
     // match: 0x485938: volatile pointer cast preserves memory access order
@@ -705,7 +705,7 @@ void user_interface_initialize(void)
     s_data_array *first_array;
     s_data_array *second_array;
     c_allocation_base *heap = (c_allocation_base *)&g_runtime_state_allocation;
-    memset(g_parse_manager.m_parsers, 0, sizeof(g_parse_manager.m_parsers));
+    memset(g_parse_manager.m_tag_parsers, 0, sizeof(g_parse_manager.m_tag_parsers));
     user_interface_register_global_text_parsers();
     g_message_globals.notification_handle = XNotifyCreateListener(111);
     XCustomRegisterDynamicActions();
@@ -874,8 +874,8 @@ extern "C" void user_interface_render(
             { 0.075f, 0xffffff00 },
             { 0.1f, 0xff00ff00 }
         };
-        short width = (short)c_rasterizer::render_globals.width;
-        short height = (short)c_rasterizer::render_globals.height;
+        short width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        short height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         for (unsigned long index = 0; index < NUMBEROF(safe_areas); index++)
         {
             point2d points[5];

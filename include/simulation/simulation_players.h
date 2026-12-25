@@ -36,8 +36,8 @@ struct simulation_player_update
     s_player_identifier player_identifier;
     long update_type;
     s_machine_identifier machine_identifier;
-    long machine_user_index;
-    long machine_controller_index;
+    long user_index;
+    long controller_index;
     bool player_left_game;
     bool player_joined_in_progress;
     s_player_configuration player_data;

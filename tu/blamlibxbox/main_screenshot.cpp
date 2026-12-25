@@ -102,19 +102,19 @@ extern "C" bool screenshot_render_engine_init_tiling_settings(s_screenshot_optio
     {
         if (!depth_of_field && !g_render_water_flag && !rasterizer_tiling_get_state()->use_half_size_tiles)
         {
-            options->tile_width = c_rasterizer::render_globals.width;
-            options->tile_height = c_rasterizer::render_globals.height;
+            options->tile_width = c_rasterizer::render_globals.k_render_resolution_x;
+            options->tile_height = c_rasterizer::render_globals.k_render_resolution_y;
         }
         else
         {
-            float ratio_x = (float)width / (float)c_rasterizer::render_globals.width;
-            float ratio_y = (float)height / (float)c_rasterizer::render_globals.height;
+            float ratio_x = (float)width / (float)c_rasterizer::render_globals.k_render_resolution_x;
+            float ratio_y = (float)height / (float)c_rasterizer::render_globals.k_render_resolution_y;
             long x = (long)(float)ceil(ratio_x * 20.0f);
             long y = (long)(float)ceil(ratio_y * 20.0f);
-            if (x * 4 > c_rasterizer::render_globals.width || y * 4 > c_rasterizer::render_globals.height)
+            if (x * 4 > c_rasterizer::render_globals.k_render_resolution_x || y * 4 > c_rasterizer::render_globals.k_render_resolution_y)
                 break;
-            options->tile_width = (long)(float)ceil((float)c_rasterizer::render_globals.width * 0.5f);
-            options->tile_height = (long)(float)ceil((float)c_rasterizer::render_globals.height * 0.5f);
+            options->tile_width = (long)(float)ceil((float)c_rasterizer::render_globals.k_render_resolution_x * 0.5f);
+            options->tile_height = (long)(float)ceil((float)c_rasterizer::render_globals.k_render_resolution_y * 0.5f);
         }
         options->tile_width &= -16;
         options->tile_height &= -16;
@@ -155,10 +155,10 @@ extern "C" bool screenshot_render_engine_build_camera_view(s_screenshot_options 
 {
     c_view *view = options->view;
     render_camera *camera = view->get_rasterizer_camera_modifiable();
-    memcpy(&view->render_camera_state, camera, sizeof(*camera));
+    memcpy(&view->m_render_camera, camera, sizeof(*camera));
     camera->enlarge_view = true;
-    camera->frustum_scale.x = (float)c_rasterizer::render_globals.width / (float)options->width;
-    camera->frustum_scale.y = (float)c_rasterizer::render_globals.height / (float)options->height;
+    camera->frustum_scale.x = (float)c_rasterizer::render_globals.k_render_resolution_x / (float)options->width;
+    camera->frustum_scale.y = (float)c_rasterizer::render_globals.k_render_resolution_y / (float)options->height;
     camera->enlarge_center.x = (((float)tile_x + 0.5f) * (float)options->tile_width / (float)options->width) * 2.0f - 1.0f;
     camera->enlarge_center.y = -((((float)tile_y + 0.5f) * (float)options->tile_height / (float)options->height) * 2.0f - 1.0f);
     memcpy(camera, camera, sizeof(*camera));
@@ -167,11 +167,11 @@ extern "C" bool screenshot_render_engine_build_camera_view(s_screenshot_options 
         render_camera_build_viewport_frustum_bounds(camera, &bounds);
         render_camera_build_projection(camera, &bounds, view->get_rasterizer_projection_modifiable(), 0.0f);
     }
-    memcpy(&options->view->render_projection_state, options->view->get_rasterizer_projection(), sizeof(render_projection));
-    g_tiled_render_x_scale = (float)options->width / (float)c_rasterizer::render_globals.width;
-    g_tiled_render_y_scale = (float)options->height / (float)c_rasterizer::render_globals.height;
-    g_tiled_render_x_offset = -((float)(options->tile_width * tile_x) - (float)(c_rasterizer::render_globals.width - options->tile_width) * 0.5f);
-    g_tiled_render_y_offset = -((float)(options->tile_height * tile_y) - (float)(c_rasterizer::render_globals.height - options->tile_height) * 0.5f);
+    memcpy(&options->view->m_render_projection, options->view->get_rasterizer_projection(), sizeof(render_projection));
+    g_tiled_render_x_scale = (float)options->width / (float)c_rasterizer::render_globals.k_render_resolution_x;
+    g_tiled_render_y_scale = (float)options->height / (float)c_rasterizer::render_globals.k_render_resolution_y;
+    g_tiled_render_x_offset = -((float)(options->tile_width * tile_x) - (float)(c_rasterizer::render_globals.k_render_resolution_x - options->tile_width) * 0.5f);
+    g_tiled_render_y_offset = -((float)(options->tile_height * tile_y) - (float)(c_rasterizer::render_globals.k_render_resolution_y - options->tile_height) * 0.5f);
     return true;
 }
 
@@ -212,8 +212,8 @@ extern "C" void screenshot_render_engine_composite_single_tile(s_screenshot_opti
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)50, 0, 0, 0, 0);
         float sigma = main_screenshot_blur_sigma() * 0.25f;
         float sigma_y;
-        float sigma_x = sigma * (float)options->width / (float)c_rasterizer::render_globals.width;
-        sigma_y = sigma * (float)options->height / (float)c_rasterizer::render_globals.height;
+        float sigma_x = sigma * (float)options->width / (float)c_rasterizer::render_globals.k_render_resolution_x;
+        sigma_y = sigma * (float)options->height / (float)c_rasterizer::render_globals.k_render_resolution_y;
 #if !defined(_XBOX) || defined(__clang__)
         screen_postprocess_gaussian_blur_arbitrary(sigma_x, sigma_y);
 #else
@@ -224,10 +224,10 @@ extern "C" void screenshot_render_engine_composite_single_tile(s_screenshot_opti
     volatile s_rasterizer_tiling_state *tiling = rasterizer_tiling_get_state();
     c_rasterizer::e_surface target = (c_rasterizer::e_surface)(tiling->skip_postprocess ? 9 : 12);
     real_rectangle2d bounds;
-    float render_width = (float)c_rasterizer::render_globals.width;
-    float render_height = (float)c_rasterizer::render_globals.height;
-    bounds.x0 = -((float)(options->tile_width * tile_x) - (float)(c_rasterizer::render_globals.width - options->tile_width) * 0.5f) / render_width;
-    bounds.y0 = -((float)(options->tile_height * tile_y) - (float)(c_rasterizer::render_globals.height - options->tile_height) * 0.5f) / render_height;
+    float render_width = (float)c_rasterizer::render_globals.k_render_resolution_x;
+    float render_height = (float)c_rasterizer::render_globals.k_render_resolution_y;
+    bounds.x0 = -((float)(options->tile_width * tile_x) - (float)(c_rasterizer::render_globals.k_render_resolution_x - options->tile_width) * 0.5f) / render_width;
+    bounds.y0 = -((float)(options->tile_height * tile_y) - (float)(c_rasterizer::render_globals.k_render_resolution_y - options->tile_height) * 0.5f) / render_height;
     bounds.x1 = bounds.x0 + (float)options->width / render_width;
     bounds.y1 = bounds.y0 + (float)options->height / render_height;
     hue_saturation_control_set_hue_saturaton_and_color_filters(g_hue_saturation_control_in_gamestate, options->hue_end - options->hue_start,

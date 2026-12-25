@@ -113,8 +113,8 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
         const long absolute_index = datum_index_to_absolute_index(cached.resource_handle);
         const auto &textures = cached.interleaved ? definition->interleaved_hardware_textures : definition->hardware_textures;
         const long resource_index = cached.interleaved ? cached.interleaved_resource_index : index;
-        if (absolute_index < render_cache->m_resource_handles.count() &&
-            render_cache->m_resource_handles[absolute_index] == cached.resource_handle &&
+        if (absolute_index < render_cache->m_cached_resource_handles.count() &&
+            render_cache->m_cached_resource_handles[absolute_index] == cached.resource_handle &&
             render_cache->m_cached_resources[absolute_index] == cached.block &&
             render_cache->m_cached_resource_snapshots[absolute_index] == cached.resident_page && cached.block->elements == cached.elements &&
             cached.interleaved == ((cached.bitmap->runtime_flags & 0x40) != 0) &&
@@ -145,7 +145,7 @@ inline unsigned char bitmap_group_get_xenon_hardware_format(long tag_index, long
     const auto &reference = ((const s_bitmap_hardware_resource *)textures.address)[resource_index];
     const long handle = reference.handle;
     const long absolute_index = datum_index_to_absolute_index(handle);
-    const long resident_handle = handle != -1 && render_cache ? render_cache->m_resource_handles[absolute_index] : -1;
+    const long resident_handle = handle != -1 && render_cache ? render_cache->m_cached_resource_handles[absolute_index] : -1;
     const auto *block = resident_handle != -1
         ? static_cast<const s_bitmap_hardware_texture_block *>(render_cache->m_cached_resources[absolute_index]) : nullptr;
     if (out_datum)

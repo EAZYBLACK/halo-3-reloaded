@@ -199,7 +199,7 @@ bool giant_update_movement_speed(long object_index)
     s_giant_definition *definition = giant_locomotion_tag_definition(g->object.definition_index);
     c_animation_manager *m = (c_animation_manager *)((char *)g + g->object.animation.offset);
     c_mixing_board_slider *s = m->get_mixing_board_slider(5);
-    long state = m->m_current_goal.state;
+    long state = m->m_goal_settings.state;
     bool result = false;
     if (giant_locomotion_is_locomotion(state) && !((const c_animation_manager *)m)->state_channel_finished())
     {
@@ -207,13 +207,13 @@ bool giant_update_movement_speed(long object_index)
         s_giant_locomotion_cycle c;
         if (giant_build_locomotion_cycle(object_index, &c) && c.state_animation == state && !(g->giant_flags & 1))
         {
-            if (s->m_target_position != 3)
+            if (s->m_slider_target != 3)
             {
                 float time = MAX(definition->acceleration_time, 0.0001f);
                 s->move_to_target(_slider_target_on, _movement_pattern_linear, time);
             }
         }
-        else if (s->m_target_position != 1)
+        else if (s->m_slider_target != 1)
         {
             float remaining = giant_locomotion_authored_duration(m) - ((const c_animation_manager *)m)->get_authored_state_time();
             float time = MAX(definition->deceleration_time, 0.0001f);
@@ -492,8 +492,8 @@ bool giant_scarab_update(long object_index, s_animation_control_data *control_da
     {
         s_animation_state_change_settings settings;
         s_state_changes_requested requested;
-        requested.goals.clear();
-        requested.transition.clear();
+        requested.goal_flags.clear();
+        requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
         result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;
@@ -515,7 +515,7 @@ bool giant_update_animation_desires(long object_index, s_animation_control_data 
     c_animation_manager *manager = (c_animation_manager *)((char *)giant + giant->object.animation.offset);
     c_mixing_board_slider *slider = manager->get_mixing_board_slider(5);
     bool result;
-    if (manager->m_current_goal.state != _string_id_idle
+    if (manager->m_goal_settings.state != _string_id_idle
         && ((!giant_locomotion_use_channel(manager) && !((const c_animation_manager *)manager)->state_channel_finished())
             || (unsigned short)giant->buckling_state != 0))
     {

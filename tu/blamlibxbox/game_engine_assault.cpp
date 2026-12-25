@@ -128,7 +128,7 @@ long c_ctf_engine::get_object_definition_index() const
         if (instance->definition != 0)
         {
             const s_multiplayer_globals_definition *definition = (const s_multiplayer_globals_definition *)instance->definition;
-            result = ((const s_multiplayer_runtime_globals_definition *)definition->runtime.address)->flag.index;
+            result = ((const s_multiplayer_runtime_globals_definition *)definition->runtime.address)->flag_reference.index;
         }
     }
     return result;
@@ -166,7 +166,7 @@ long c_assault_engine::get_object_definition_index() const
         if (instance->definition != 0)
         {
             const s_multiplayer_globals_definition *definition = (const s_multiplayer_globals_definition *)instance->definition;
-            result = ((const s_multiplayer_runtime_globals_definition *)definition->runtime.address)->bomb.index;
+            result = ((const s_multiplayer_runtime_globals_definition *)definition->runtime.address)->assault_bomb_reference.index;
         }
     }
     return result;
@@ -268,7 +268,7 @@ void c_assault_engine::emit_object_returned_event(long object_index, bool droppe
         mode = (dropped == 0) + 3;
     request.event = mode;
     request.effect_team_index = object_index;
-    request.identifier = -1;
+    request.event_identifier = -1;
     request.event_type = 10;
     request.audience_player_index = -1;
     request.cause_player_index = -1;
@@ -284,9 +284,9 @@ bool c_assault_engine::build_player_nav_point(long user_index, long player_index
 {
     bool result = c_game_engine::build_player_nav_point(user_index, player_index, target_player_index, target, navpoint);
     if (result && assault_player_has_bomb(player_index)) {
-        navpoint->icon = 5;
-        if (navpoint->type == -1)
-            navpoint->type = 1;
+        navpoint->icon_type = 5;
+        if (navpoint->arrow_type == -1)
+            navpoint->arrow_type = 1;
         navpoint->flags = navpoint->flags | 1;
     }
     return result;
@@ -328,9 +328,9 @@ void c_assault_engine::build_simulation_baseline(long state_data_size, void *sta
     s_assault_engine_state_data *data = (s_assault_engine_state_data *)state_data;
     memset(data, 0, sizeof(*data));
     build_global_baseline((s_game_engine_state_data *)data);
-    data->defensive_team = ctf_get_initial_defensive_team_index();
+    data->defensive_team_index = ctf_get_initial_defensive_team_index();
     memset(data->bomb_reset_timers, -1, sizeof(data->bomb_reset_timers));
-    memset(data->player_that_placed_bombs, -1, sizeof(data->player_that_placed_bombs));
+    memset(data->absolute_player_that_placed_bomb, -1, sizeof(data->absolute_player_that_placed_bomb));
 }
 
 // @address 0x2b3d50 ?build_simulation_update@c_assault_engine@@UBAXPAKJPAX@Z
@@ -342,9 +342,9 @@ void c_assault_engine::build_simulation_update(unsigned long *flags, long state_
     build_global_update(*flags & 0x3f, &changed, (s_game_engine_state_data *)state_data);
   if ((*flags & 0x40) != 0) {
     long value = ((s_game_engine_globals *)tls_game_engine_globals())->defensive_team;
-    if (cache->defensive_team != value) {
+    if (cache->defensive_team_index != value) {
       changed |= 0x40;
-      cache->defensive_team = value;
+      cache->defensive_team_index = value;
     }
   }
   if ((*flags & 0x2000) != 0) {
@@ -374,9 +374,9 @@ void c_assault_engine::build_simulation_update(unsigned long *flags, long state_
   if ((*flags & 0x4000) != 0) {
     for (unsigned int i = 0; i < 9; i++) {
       unsigned char value = ((s_game_engine_globals *)tls_game_engine_globals())->bomb_weapon_flags[i];
-      if (cache->bomb_weapon_flags[i] != value) {
+      if (cache->bomb_flags[i] != value) {
         changed |= 0x4000;
-        cache->bomb_weapon_flags[i] = value;
+        cache->bomb_flags[i] = value;
       }
     }
   }
@@ -385,9 +385,9 @@ void c_assault_engine::build_simulation_update(unsigned long *flags, long state_
       long handle = ((s_game_engine_globals *)tls_game_engine_globals())->player_that_placed_bombs[i];
       if (handle != -1)
         handle &= 0xffff;
-      if ((long)cache->player_that_placed_bombs[i] != handle) {
+      if ((long)cache->absolute_player_that_placed_bomb[i] != handle) {
         changed |= 0x8000;
-        cache->player_that_placed_bombs[i] = handle;
+        cache->absolute_player_that_placed_bomb[i] = handle;
       }
     }
   }
@@ -429,8 +429,8 @@ bool c_assault_engine::apply_simulation_update(unsigned long update_mask, long s
     if (base_mask)
         success = success && apply_global_update(base_mask, (const s_game_engine_state_data *)state);
     if (update_mask & 0x40) {
-        if (assault_object_globals()->defensive_team != state->defensive_team)
-            side_switch_ctf_switch_sides((e_game_team)state->defensive_team);
+        if (assault_object_globals()->defensive_team != state->defensive_team_index)
+            side_switch_ctf_switch_sides((e_game_team)state->defensive_team_index);
     }
     if (update_mask & 0x2000) {
         for (long i = 0; i < 9; i++)
@@ -442,14 +442,14 @@ bool c_assault_engine::apply_simulation_update(unsigned long update_mask, long s
     }
     if (update_mask & 0x4000) {
         for (long i = 0; i < 9; i++)
-            assault_object_globals()->bomb_weapon_flags[i] = state->bomb_weapon_flags[i];
+            assault_object_globals()->bomb_weapon_flags[i] = state->bomb_flags[i];
     }
     if (update_mask & 0x8000) {
         for (long i = 0; i < 9; i++) {
-            void *player = assault_datum_try_and_get_absolute(player_data, state->player_that_placed_bombs[i]);
+            void *player = assault_datum_try_and_get_absolute(player_data, state->absolute_player_that_placed_bomb[i]);
             long player_index = -1;
             if (player)
-                player_index = assault_datum_absolute_index_to_index(player_data, state->player_that_placed_bombs[i]);
+                player_index = assault_datum_absolute_index_to_index(player_data, state->absolute_player_that_placed_bomb[i]);
             assault_object_globals()->player_that_placed_bombs[i] = player_index;
         }
     }
@@ -605,7 +605,7 @@ static __forceinline void assault_event_initialize(long type, long index, s_game
 {
     event->event_type = type;
     event->event = index;
-    event->identifier = -1;
+    event->event_identifier = -1;
     event->audience_player_index = -1;
     event->cause_player_index = -1;
     event->cause_team_index = -1;
@@ -737,29 +737,29 @@ static __forceinline const c_game_variant *game_powerups_current_game_variant()
 
 static __forceinline void game_powerups_player_traits_clear(c_player_traits *traits)
 {
-    traits->m_shield_vitality_traits.m_damage_resistance = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_shield_recharge_rate = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_vampirism = _vampirism_percentage_setting_unchanged;
-    traits->m_shield_vitality_traits.m_headshot_immunity = _headshot_immunity_setting_unchanged;
-    traits->m_shield_vitality_traits.m_shield_multiplier = _shield_multiplier_setting_unchanged;
-    memset(traits->m_shield_vitality_traits.m_padding, 0, sizeof(traits->m_shield_vitality_traits.m_padding));
-    traits->m_weapon_traits.m_damage_modifier = _damage_modifier_percentage_setting_unchanged;
-    traits->m_weapon_traits.m_initial_primary_weapon = -2;
-    traits->m_weapon_traits.m_initial_secondary_weapon = -2;
-    traits->m_weapon_traits.m_grenade_count = _grenade_count_setting_unchanged;
-    traits->m_weapon_traits.m_recharging_grenades = _recharging_grenades_setting_unchanged;
-    traits->m_weapon_traits.m_infinite_ammo = _infinite_ammo_setting_unchanged;
-    traits->m_weapon_traits.m_weapon_pickup = _weapon_pickup_setting_unchanged;
-    traits->m_movement_traits.m_speed = _player_speed_setting_unchanged;
-    traits->m_movement_traits.m_gravity = _player_gravity_setting_unchanged;
-    traits->m_movement_traits.m_vehicle_usage = _vehicle_usage_setting_unchanged;
-    traits->m_movement_traits.m_padding = 0;
-    traits->m_appearance_traits.m_active_camo = _active_camo_setting_unchanged;
-    traits->m_appearance_traits.m_waypoint = _waypoint_setting_unchanged;
-    traits->m_appearance_traits.m_aura = _aura_setting_unchanged;
-    traits->m_appearance_traits.m_forced_change_color = _forced_change_color_setting_unchanged;
-    traits->m_sensor_traits.m_motion_tracker = _motion_tracker_setting_unchanged;
-    traits->m_sensor_traits.m_motion_tracker_range = _motion_tracker_range_setting_unchanged;
+    traits->m_shield_vitality.m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
+    traits->m_shield_vitality.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
+    traits->m_shield_vitality.m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
+    traits->m_shield_vitality.m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
+    traits->m_shield_vitality.m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
+    memset(traits->m_shield_vitality.m_padding, 0, sizeof(traits->m_shield_vitality.m_padding));
+    traits->m_weapons.m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+    traits->m_weapons.m_initial_primary_weapon_absolute_index = -2;
+    traits->m_weapons.m_initial_secondary_weapon_absolute_index = -2;
+    traits->m_weapons.m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
+    traits->m_weapons.m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
+    traits->m_weapons.m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
+    traits->m_weapons.m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
+    traits->m_movement.m_speed_setting = _player_speed_setting_unchanged;
+    traits->m_movement.m_gravity_setting = _player_gravity_setting_unchanged;
+    traits->m_movement.m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
+    traits->m_movement.m_padding = 0;
+    traits->m_appearance.m_active_camo_setting = _active_camo_setting_unchanged;
+    traits->m_appearance.m_waypoint_setting = _waypoint_setting_unchanged;
+    traits->m_appearance.m_aura_setting = _aura_setting_unchanged;
+    traits->m_appearance.m_forced_change_color_setting = _forced_change_color_setting_unchanged;
+    traits->m_sensors.m_motion_tracker_setting = _motion_tracker_setting_unchanged;
+    traits->m_sensors.m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
 }
 
 void game_get_powerup_traits(e_multiplayer_powerup_flavor flavor, c_player_traits *powerup_traits)
@@ -949,9 +949,9 @@ bool c_assault_engine::verify_state() const
     bool result = ensure_all_flags_exist();
     for (long team_index = 0; team_index < 8; team_index++) {
         const s_multiplayer_weapon_tracker *weapon = game_engine_multiplayer_weapon_get((short)team_index);
-        if (weapon && weapon->weapon_index != -1 && weapon->carrier_player_index != -1 && weapon->carrier_unit_index != -1 &&
-            assault_player_get(weapon->carrier_player_index)->configuration.host.team_index != team_index)
-            action_submit_event(weapon->carrier_unit_index, 46);
+        if (weapon && weapon->weapon_index != -1 && weapon->owner_player_index != -1 && weapon->owner_unit_index != -1 &&
+            assault_player_get(weapon->owner_player_index)->configuration.host.team_index != team_index)
+            action_submit_event(weapon->owner_unit_index, 46);
     }
     return result;
 }
@@ -1055,13 +1055,13 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
     long variant_value = g_assault_variant->m_bomb_reset_time;
     if ((unsigned int)type <= 8)
     {
-        bool has_carrier = object_tracker->carrier_player_index + 1 != 0;
+        bool has_carrier = object_tracker->owner_player_index + 1 != 0;
         bool flag_bit0_clear = (assault_shared_globals()->bomb_weapon_flags[type] & 1) == 0;
         bool armed = (assault_shared_globals()->bomb_weapon_flags[type] & 4) != 0;
         if (!assault_game_is_predicted())
         {
             if (has_carrier)
-                game_results_insert_carry_event(object_tracker->carrier_player_index, _game_results_event_carry_type_assault, object_tracker->multiplayer_weapon_identifier);
+                game_results_insert_carry_event(object_tracker->owner_player_index, _game_results_event_carry_type_assault, object_tracker->multiplayer_weapon_identifier);
             if (!armed)
             {
                 if (has_carrier || flag_bit0_clear)
@@ -1090,7 +1090,7 @@ bool c_assault_engine::update_object(const s_multiplayer_weapon_tracker *object_
                     if (result && !assault_weapon_test_object_flag(object, 8) && object->item.object.parent_node_index == -1)
                         result = false;
                 }
-                if ((has_carrier && !player_in_enemy_area(object_tracker->carrier_player_index, 0)) || !has_carrier)
+                if ((has_carrier && !player_in_enemy_area(object_tracker->owner_player_index, 0)) || !has_carrier)
                 {
                     if (assault_shared_globals()->bomb_arming_timers[type] > 0)
                     {
@@ -1175,7 +1175,7 @@ static __forceinline void assault_chud_submit_navpoint(long user_index, s_chud_n
 
 static __forceinline bool assault_weapon_tracker_dropped(const s_multiplayer_weapon_tracker *tracker)
 {
-    return tracker->carrier_player_index == NONE;
+    return tracker->owner_player_index == NONE;
 }
 static __forceinline bool assault_bomb_armed(const s_game_engine_globals *globals, long bomb_index)
 {
@@ -1244,12 +1244,12 @@ void c_assault_engine::submit_nav_points(long user_index, long target_player_ind
                                 s_chud_navpoint navpoint;
                                 navpoint.navpoint_identifier = area->get_object_index();
                                 navpoint.flags = 193;
-                                navpoint.type = 2;
-                                navpoint.icon = NONE;
+                                navpoint.arrow_type = 2;
+                                navpoint.icon_type = NONE;
                                 navpoint.color_type = !assault_player_has_bomb(player_index);
                                 navpoint.alpha = 1.0f;
                                 navpoint.navpoint_text[0] = 0;
-                                navpoint.position = center;
+                                navpoint.position_worldspace = center;
                                 assault_chud_submit_navpoint(user_index, &navpoint);
                             }
                         }
@@ -1379,7 +1379,7 @@ extern "C" void show_effect(long weapon_index, long effect_index, long sound_ind
         object_get_origin(weapon_index, &origin);
         s_damage_owner owner = *assault_object_get_damage_owner(weapon_index);
         s_effect_vector vectors[5];
-        vectors[0].point = vectors[1].point = vectors[2].point = vectors[3].point = vectors[4].point = origin;
+        vectors[0].position = vectors[1].position = vectors[2].position = vectors[3].position = vectors[4].position = origin;
         vectors[0].forward = up;
         vectors[1].forward = *global_down3d;
         vectors[2].forward = up;
@@ -1387,11 +1387,11 @@ extern "C" void show_effect(long weapon_index, long effect_index, long sound_ind
         vectors[3].forward.j = -up.j;
         vectors[3].forward.k = -up.k;
         vectors[4].forward = up;
-        vectors[0].marker_name = _string_id_forward;
-        vectors[1].marker_name = _string_id_gravity;
-        vectors[2].marker_name = _string_id_up;
-        vectors[3].marker_name = _string_id_backward;
-        vectors[4].marker_name = _string_id_root;
+        vectors[0].name = _string_id_forward;
+        vectors[1].name = _string_id_gravity;
+        vectors[2].name = _string_id_up;
+        vectors[3].name = _string_id_backward;
+        vectors[4].name = _string_id_root;
         effect_new_unattached_from_markers_lite(effect_index, &owner, 0, 5, vectors, 0, 0, _effect_deterministic);
         simulation_action_weapon_effect(weapon_index, &origin, effect_type);
         if (sound_index != -1)

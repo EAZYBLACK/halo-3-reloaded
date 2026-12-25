@@ -270,7 +270,7 @@ void actor_add_prop_ref(long actor_index, long prop_ref_index)
     prop_ref->actor_index = actor_index;
     real_point3d origin;
     object_get_origin(prop_ref->object_index, &origin);
-    prop_ref->distance = actor_prop_ref_distance(&origin, &actor->position.body);
+    prop_ref->distance = actor_prop_ref_distance(&origin, &actor->position.body_position);
 }
 
 
@@ -402,7 +402,7 @@ void clump_delete(long clump_index)
     clump_actor_iterator actor_iterator;
     clump_actor_iterator_new(&actor_iterator, clump_index);
     while (clump_actor_iterator_next(&actor_iterator)) {
-        clump_remove_actor(clump_index, actor_iterator.actor_index);
+        clump_remove_actor(clump_index, actor_iterator.index);
     }
     for (short i = 0; i < 10; ++i) {
         invitation_data *invitation = &clump->invitations[i];
@@ -845,15 +845,15 @@ static __forceinline real_point3d *clump_position_scale(const real_point3d *a,fl
  out->x=scale*a->x; out->y=scale*a->y; out->z=scale*a->z; return out;
 }
 static __forceinline void clump_position_get_actor_position(long index,real_point3d *out) {
- *out=actor_get(index)->position.body;
+ *out=actor_get(index)->position.body_position;
 }
 static __forceinline void clump_position_iterator_new(clump_actor_iterator *it,long index) {
- it->next_actor_index=((clump_datum *)clump_data->data)[datum_index_to_absolute_index(index)].first_actor_index;
+ it->next_index=((clump_datum *)clump_data->data)[datum_index_to_absolute_index(index)].first_actor_index;
 }
 static __forceinline actor_datum *clump_position_iterator_next(clump_actor_iterator *it) {
  actor_datum *result=0;
- if(it->next_actor_index!=-1) {
-  result=actor_get(it->next_actor_index); it->actor_index=it->next_actor_index; it->next_actor_index=result->clump_next_actor_index;
+ if(it->next_index!=-1) {
+  result=actor_get(it->next_index); it->index=it->next_index; it->next_index=result->clump_next_actor_index;
  }
  return result;
 }
@@ -867,7 +867,7 @@ void clump_update_position(long index) {
  real_point3d position;
  actor_datum *actor;
  while((actor=clump_position_iterator_next(&it))!=0) {
-  clump_position_get_actor_position(it.actor_index,&position);
+  clump_position_get_actor_position(it.index,&position);
   clump_position_add(&position,&clump->position,&clump->position);
   clump->num_members++;
  }
@@ -917,7 +917,7 @@ static __forceinline swarm_creature_state *clump_deleted_swarm_block_get(creatur
     return object->creature.ai_state_type == 0 ? (swarm_creature_state *)((char *)object + object->creature.ai_state_storage.offset) : 0;
 }
 static __forceinline void clump_deleted_swarm_iterator_new(swarm_creature_iterator *iterator, long swarm_index) {
-    iterator->current_object_index = -1;
+    iterator->creature_index = -1;
     iterator->next_creature_index = datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_swarm_creature_index;
 }
 static __forceinline void clump_deleted_clump_iterator_new(clump_actor_cursor *cursor) {
@@ -953,8 +953,8 @@ void clump_handle_deleted_object(long deleted_object_index)
                 swarm_creature_iterator iterator;
                 clump_deleted_swarm_iterator_new(&iterator, swarm_index);
                 while (swarm_creature_iterator_next(&iterator)) {
-                    if (iterator.current_object_index != deleted_object_index) {
-                        replacement_index = iterator.current_object_index;
+                    if (iterator.creature_index != deleted_object_index) {
+                        replacement_index = iterator.creature_index;
                         break;
                     }
                 }
@@ -1125,11 +1125,11 @@ float clump_consider_object(long object_index,long clump_index,long prop_index,t
       long swarm_index=state->member_swarm_index;
       if(swarm_index!=-1) {
        swarm_creature_iterator iterator;
-       iterator.current_object_index=-1;
+       iterator.creature_index=-1;
        iterator.next_creature_index=datum_get<swarm_datum>(g_swarm_data, swarm_index)->first_swarm_creature_index;
        while(swarm_creature_iterator_next(&iterator)) {
         s_object_marker_globals *markers=&OBJECT_MARKER_GLOBALS[g_registered_thread_index-1];
-        markers->marks[datum_index_to_absolute_index(iterator.current_object_index)]=markers->marker_magic_number;
+        markers->marks[datum_index_to_absolute_index(iterator.creature_index)]=markers->marker_magic_number;
        }
       }
      }
@@ -1251,7 +1251,7 @@ static __forceinline creature_datum *clump_perception_swarm_iterator_next(swarm_
     if (iterator->next_creature_index != -1)
     {
         creature = (creature_datum *)datum_get<s_object_header>(object_header_data, iterator->next_creature_index)->object;
-        iterator->current_object_index = iterator->next_creature_index;
+        iterator->creature_index = iterator->next_creature_index;
         swarm_creature_state *link;
         if (creature->creature.ai_state_type == 0 && (link = (swarm_creature_state *)((char *)creature +
             creature->creature.ai_state_storage.offset)) != 0)
@@ -1305,10 +1305,10 @@ void clump_perception_update(long index)
     float max_distance = 50.0f;
     clump_actor_iterator actor_iterator;
     actor_datum *actor;
-    actor_iterator.next_actor_index = clump->first_actor_index;
+    actor_iterator.next_index = clump->first_actor_index;
     while ((actor = clump_actor_iterator_next(&actor_iterator)) != 0)
     {
-        character_perception_properties *properties = actor_perception_properties_get((int)actor_iterator.actor_index);
+        character_perception_properties *properties = actor_perception_properties_get((int)actor_iterator.index);
         if (properties && properties->maximum_vision_distance > max_distance)
             max_distance = properties->maximum_vision_distance;
     }
@@ -1327,13 +1327,13 @@ void clump_perception_update(long index)
     clump_actor_iterator_new(&actor_iterator, index);
     while ((actor = clump_actor_iterator_next(&actor_iterator)) != 0)
     {
-        if ((unsigned char)actor->position.location.cluster_reference.bsp_index != 0xFF)
+        if ((unsigned char)actor->position.body_location.cluster_reference.bsp_index != 0xFF)
         {
-            structure_bsp_compute_cluster_active_pvs(actor->position.location.cluster_reference, &cluster_pvs);
+            structure_bsp_compute_cluster_active_pvs(actor->position.body_location.cluster_reference, &cluster_pvs);
             game_clusters_or(&cluster_pvs, &active_pvs, &active_pvs);
         }
         else
-            memset(&actor->position.location, 0xFF, sizeof(actor->position.location));
+            memset(&actor->position.body_location, 0xFF, sizeof(actor->position.body_location));
     }
     clump_perception_object_marker_begin();
     s_object_marker_globals *markers = clump_perception_object_markers();
@@ -1345,7 +1345,7 @@ void clump_perception_update(long index)
             swarm_creature_iterator swarm_iterator;
             clump_perception_swarm_iterator_new(&swarm_iterator, actor->swarm_index);
             while (clump_perception_swarm_iterator_next(&swarm_iterator))
-                clump_perception_object_mark(markers, swarm_iterator.current_object_index);
+                clump_perception_object_mark(markers, swarm_iterator.creature_index);
         }
         else
             clump_perception_object_mark(markers, actor->unit_index);
@@ -1469,7 +1469,7 @@ void clump_add_prop(long clump_index, long prop_index)
         if (prop_ref_index != -1)
         {
             clump_prop_ref_attach(prop_index, prop_ref_index);
-            actor_add_prop_ref(iterator.actor_index, prop_ref_index);
+            actor_add_prop_ref(iterator.index, prop_ref_index);
         }
     }
 }
@@ -1622,7 +1622,7 @@ static __forceinline clump_datum *clump_membership_get(long clump_index)
 }
 static __forceinline void clump_membership_get_actor_position(long actor_index, real_point3d *position)
 {
-    *position = actor_get(actor_index)->position.body;
+    *position = actor_get(actor_index)->position.body_position;
 }
 static __forceinline bool clump_membership_actor_can_join(clump_datum *clump, actor_datum *actor)
 {
@@ -1756,9 +1756,9 @@ static __forceinline actor_datum *clump_berserk_actor_get(long index) {
 }
 
 static __forceinline float clump_berserk_distance(const actor_datum *actor, const real_point3d *point) {
-    float dy = actor->position.body.y - point->y;
-    float dz = actor->position.body.z - point->z;
-    float dx = actor->position.body.x - point->x;
+    float dy = actor->position.body_position.y - point->y;
+    float dz = actor->position.body_position.z - point->z;
+    float dx = actor->position.body_position.x - point->x;
     return dx * dx + (dz * dz + dy * dy);
 }
 }
@@ -1783,14 +1783,14 @@ static __forceinline void clump_bs_reset(long index) {
     clump->fought_flags=0;
 }
 
-static __forceinline void clump_bs_iterator_new(clump_actor_iterator *iterator, long index) { iterator->next_actor_index =
+static __forceinline void clump_bs_iterator_new(clump_actor_iterator *iterator, long index) { iterator->next_index =
     ((clump_datum *)clump_bs_get(index))->first_actor_index; }
 static __forceinline actor_datum *clump_bs_iterator_next(clump_actor_iterator *iterator) {
     actor_datum *result=0;
-    if (iterator->next_actor_index != -1) {
-        result = datum_get<actor_datum>(actor_data, iterator->next_actor_index);
-        iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->clump_next_actor_index;
+    if (iterator->next_index != -1) {
+        result = datum_get<actor_datum>(actor_data, iterator->next_index);
+        iterator->index = iterator->next_index;
+        iterator->next_index = result->clump_next_actor_index;
     }
     return result;
 }
@@ -1888,7 +1888,7 @@ void cull_dead_clumps()
             clump_actor_iterator actors;
             clump_actor_iterator_new(&actors, clump);
             while (clump_actor_iterator_next(&actors))
-                { long value = actors.actor_index; actor_indices[count++] = value; }
+                { long value = actors.index; actor_indices[count++] = value; }
             for (short i = 0; i < count; ++i) {
                 long index = actor_indices[i];
                 actor_datum *actor = clump_dead_actor_try_get(index);
@@ -1902,7 +1902,7 @@ void cull_dead_clumps()
                         if (players.get_datum()->unit_index == -1) continue;
                         real_point3d point;
                         object_get_origin(players.get_datum()->unit_index, &point);
-                        float x = point.x-actor->position.body.x, y = point.y-actor->position.body.y, z = point.z-actor->position.body.z;
+                        float x = point.x-actor->position.body_position.x, y = point.y-actor->position.body_position.y, z = point.z-actor->position.body_position.z;
                         if ((x*x + z*z) + y*y < 225.0f) { nearby = true; break; }
                     }
                     if (!nearby && actor->unit_index != -1) nearby = object_visible_to_any_player(actor->unit_index);
@@ -1919,7 +1919,7 @@ void cull_dead_clumps()
                         passengers.begin(vehicle);
                         while (passengers.next()) {
                             object_datum *unit =
-                                (object_datum *)datum_get<s_object_header>(object_header_data, passengers.m_passenger_index)
+                                (object_datum *)datum_get<s_object_header>(object_header_data, passengers.m_passenger_unit_index)
                                     ->datum;
                             if (unit->object_type == 0) { remove = false; break; }
                         }
@@ -1937,7 +1937,7 @@ static __forceinline bool clump_state_has_active_actor(const clump_datum *clump)
 {
     bool result = false;
     clump_actor_iterator iterator;
-    iterator.next_actor_index = clump->first_actor_index;
+    iterator.next_index = clump->first_actor_index;
     actor_datum *actor;
     while ((actor = clump_actor_iterator_next(&iterator)) != 0)
     {
@@ -2084,7 +2084,7 @@ static __forceinline float clump_charge_square(const real_vector3d *v) { return 
 static __forceinline float clump_charge_distance(const actor_datum *actor, const real_point3d *point)
 {
     real_vector3d delta;
-    clump_charge_subtract(&actor->position.body, point, &delta);
+    clump_charge_subtract(&actor->position.body_position, point, &delta);
     return clump_charge_square(&delta);
 }
 static __forceinline bool clump_charge_zero_closer(const long &count)
@@ -2094,10 +2094,10 @@ static __forceinline bool clump_charge_zero_closer(const long &count)
 // match: 0x571ac8: the member walk indexes the actor array base loaded once at entry.
 static __forceinline actor_datum *clump_berserk_iterator_next(clump_actor_iterator *iterator, actor_datum *actors) {
     actor_datum *result=0;
-    if(iterator->next_actor_index != -1) {
-        result=&actors[(unsigned short)iterator->next_actor_index];
-        iterator->actor_index=iterator->next_actor_index;
-        iterator->next_actor_index=result->clump_next_actor_index;
+    if(iterator->next_index != -1) {
+        result=&actors[(unsigned short)iterator->next_index];
+        iterator->index=iterator->next_index;
+        iterator->next_index=result->clump_next_actor_index;
     }
     return result;
 }
@@ -2114,7 +2114,7 @@ static __forceinline bool clump_charge_roll()
     *seed = product + 1013904223;
     return 1.5259022e-5f * (float)(*seed >> 16) < 0.7f;
 }
-static __forceinline void clump_berserk_iterator_new(clump_actor_iterator *iterator, clump_datum *clump) { iterator->next_actor_index
+static __forceinline void clump_berserk_iterator_new(clump_actor_iterator *iterator, clump_datum *clump) { iterator->next_index
     = clump->first_actor_index; }
 // @address 0x571ac8 clump_actor_berserk_allowed
 extern "C" bool clump_actor_berserk_allowed(long clump_index, long actor_index, long target_index)
@@ -2152,8 +2152,8 @@ extern "C" bool clump_actor_berserk_allowed(long clump_index, long actor_index, 
         const short &narrowed_count = (short)next_count;
         count = narrowed_count;
         if (member->berserk && ++flagged >= maximum) break;
-        if (!actor_has_ranged_weapon(iterator.actor_index)) ++no_weapon;
-        if (target && iterator.actor_index != source_index && distance > clump_charge_distance(member, target)) {
+        if (!actor_has_ranged_weapon(iterator.index)) ++no_weapon;
+        if (target && iterator.index != source_index && distance > clump_charge_distance(member, target)) {
             const long &next_closer = closer + 1;
             closer = (short)next_closer;
         }
@@ -2223,7 +2223,7 @@ static __forceinline creature_datum *clump_absorb_creature_next(swarm_creature_i
     if (iterator->next_creature_index != -1) {
         s_data_array *const &data=object_header_data;
         result=(creature_datum *)datum_get<s_object_header>(data, iterator->next_creature_index)->datum;
-        iterator->current_object_index = iterator->next_creature_index;
+        iterator->creature_index = iterator->next_creature_index;
         swarm_creature_state *block = clump_absorb_block(result);
         iterator->next_creature_index = block ? block->next_swarm_creature_index : -1;
     }
@@ -2252,7 +2252,7 @@ static __forceinline void clump_absorb_mark_destination(long destination_index)
                 swarm_creature_iterator creatures;
                 creatures.next_creature_index = swarm->first_swarm_creature_index;
                 while (clump_absorb_creature_next(&creatures))
-                    clump_absorb_mark_with(marker, creatures.current_object_index);
+                    clump_absorb_mark_with(marker, creatures.creature_index);
                 single = false;
             }
         }

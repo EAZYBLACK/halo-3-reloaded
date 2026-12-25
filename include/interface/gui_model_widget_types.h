@@ -75,8 +75,8 @@ public:
     s_runtime_model_widget_definition m_definition;
     s_player_appearance m_player_appearance;
     long m_team_index;
-    float m_yaw;
-    float m_zoom;
+    float m_yaw_degrees;
+    float m_zoom_factor;
 };
 
 typedef char runtime_model_widget_definition_size[(sizeof(void *) != 4 || sizeof(s_runtime_model_widget_definition) == 0xac) ? 1 : -1];
@@ -87,7 +87,7 @@ typedef char model_widget_elements_offset[(sizeof(void *) != 4
 typedef char model_widget_appearance_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_model_widget, m_player_appearance) == 0x174) )) ? 1 : -1];
 typedef char model_widget_choice_offset[(sizeof(void *) != 4
     || ((offsetof(c_gui_model_widget, m_player_appearance) + offsetof(s_player_appearance, player_model_choice) == 0x178) )) ? 1 : -1];
-typedef char model_widget_yaw_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_model_widget, m_yaw) == 0x198) )) ? 1 : -1];
+typedef char model_widget_yaw_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_model_widget, m_yaw_degrees) == 0x198) )) ? 1 : -1];
 typedef char model_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_model_widget) == 0x1a0) )) ? 1 : -1];
 
 #endif // INTERFACE_GUI_MODEL_WIDGET_TYPES_H

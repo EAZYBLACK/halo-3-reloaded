@@ -270,10 +270,10 @@ void actor_stimulus_prop_acknowledged(long actor_index, long prop_ref_index, boo
         actor_stimulus_prop_sighted(actor_index, prop_ref_index, new_prop);
     if (prop_ref->type == 1 && new_prop && (prop_ref->flags.m_storage & 1)) {
         character_perception_properties *perception = actor_perception_properties_get(actor_index);
-        if (perception && (prop_ref->distance < perception->surprise_distance || actor->combat_status == 0)) {
+        if (perception && (prop_ref->distance < perception->first_acknowledgement_surprise_distance || actor->combat_status == 0)) {
             prop_state *state = prop_state_get(prop_ref);
             real_vector3d direction;
-            vector_from_points3d(&actor->position.body, &state->body_position, &direction);
+            vector_from_points3d(&actor->position.body_position, &state->body_position, &direction);
             actor_stimulus_surprise(actor_index, 1, prop_ref_index, &direction);
         }
     }
@@ -392,7 +392,7 @@ void actor_stimulus_tracking_or_locking(long actor_index, long object_index, sho
         actor_stimulus_projectile_definition *definition = actor_stimulus_projectile_definition_get(projectile->definition_index);
         actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
         real_vector3d displacement;
-        vector_from_points3d(&actor->position.body, &projectile->relative_position, &displacement);
+        vector_from_points3d(&actor->position.body_position, &projectile->relative_position, &displacement);
         float distance = sqrtf(displacement.i * displacement.i +
             (displacement.j * displacement.j + displacement.k * displacement.k));
         bool interesting;
@@ -412,9 +412,9 @@ void actor_stimulus_tracking_or_locking(long actor_index, long object_index, sho
             memset(&actor->danger_zone, 0, sizeof(actor->danger_zone));
             actor->danger_zone.danger_type = 2;
             actor->danger_zone.object_index = object_index;
-            actor->danger_zone.radius = actor_stimulus_one;
+            actor->danger_zone.danger_radius = actor_stimulus_one;
             actor->danger_zone.hostility = 0;
-            actor->danger_zone.prop_ref_index = NONE;
+            actor->danger_zone.pref_index = NONE;
             if (projectile->damage_owner.object_index != NONE) {
                 unit_datum *source = (unit_datum *)object_try_and_get_and_verify_type(projectile->damage_owner.object_index, NONE);
                 if (source && ((1 << source->object.type) & 0x1003)) {
@@ -548,7 +548,7 @@ void actor_stimulus_prop_just_killed(long actor_index, long prop_ref_index, long
         if (prop_ref_index != NONE)
             ::prop_perceive(actor_index, datum_get<prop_ref_datum>(prop_ref_data, prop_ref_index)->object_index, 3,
                 _prop_stimulus_shooting, (short)game_seconds_to_ticks_round(1.0f), NONE, NONE, NONE);
-        if (distance_squared3d(&killed->position.body, &actor->position.body) < 64.0f) {
+        if (distance_squared3d(&killed->position.body_position, &actor->position.body_position) < 64.0f) {
             if (actor->squad_index != NONE && squad_get_leader((short)actor->squad_index) == killed_actor_index)
                 stimulus_register(actor_index, _behavior_stimulus_leader_killed, 1, 3);
             else if (killed->type == actor->type)

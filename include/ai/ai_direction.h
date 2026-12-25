@@ -18,11 +18,11 @@ public:
         long m_object_index;
         real_vector3d vector;
         real_point3d point;
-        c_ai_point3d m_point;
+        c_ai_point3d m_ai_point;
     };
 
     // valid(): March 82ecbf70.
-    __forceinline void clear() { direction_type = -1; m_point.set((const real_point3d *)global_forward3d); } // Reset to invalid, facing forward.
+    __forceinline void clear() { direction_type = -1; m_ai_point.set((const real_point3d *)global_forward3d); } // Reset to invalid, facing forward.
     __forceinline bool valid() { return direction_type != -1; }
     void flush_object(long object_index);
     bool get(long actor_index, e_ai_direction_mode mode, const real_point3d *point, real_vector3d *direction, bool *valid, real_point3d *result);
@@ -31,7 +31,7 @@ public:
     __forceinline void to_prop(long index) { direction_type = 1; object_index = index; }
     __forceinline void to_target() { direction_type = 2; }
     __forceinline void to_point(const real_point3d *p) { direction_type = 3; point = *p; }
-    __forceinline void set_point(const real_point3d *p) { m_type = 3; m_point.point = *p; }
+    __forceinline void set_point(const real_point3d *p) { m_type = 3; m_ai_point.point = *p; }
     __forceinline void to_vector(const real_vector3d *v) { direction_type = 5; vector = *v; }
     __forceinline void to_danger() { direction_type = 6; }
     __forceinline void to_object(long index) { direction_type = 7; object_index = index; }

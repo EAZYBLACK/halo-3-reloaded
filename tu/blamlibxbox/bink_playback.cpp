@@ -185,7 +185,7 @@ static __forceinline bool bink_predicting_movie(const char *path, long index)
     long match = 0;
     if (bink_prediction_active()) {
         if ((long)(bink_globals.message.flags & 0x1000) != 0)
-            match = bink_globals.message.index == index;
+            match = bink_globals.message.tag_index == index;
         else
             match = bink_globals.message.bink_path.is_equal(path);
     }
@@ -509,7 +509,7 @@ extern "C" bool predict_bink_movie_fullpath(const char *path, long index, unsign
         success = true;
         c_static_string<256> name(path);
         bink_globals.message.bink_path = name;
-        bink_globals.message.index = index;
+        bink_globals.message.tag_index = index;
         bink_globals.message.mask_load_times = bink_globals.recording_enabled && (flags & 128) != 0;
         bink_globals.message.state = 1;
         bink_globals.message.flags = flags;
@@ -1037,7 +1037,7 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink
         globals->movie_tag_index = -1;
         globals->movie_data = 0;
         if ((long)(message->flags & 0x1000) != 0) {
-            long index = message->index;
+            long index = message->tag_index;
             if (index != -1) {
                 s_bink_tag_definition *definition = (s_bink_tag_definition *)tag_get(0, index);
                 if (definition) {
@@ -1333,14 +1333,14 @@ extern "C" void bink_playback_render_rect(const rectangle2d *rect)
             vertices[i].color = -1;
         }
         bink_playback_bind_frame_textures(frame);
-        short width = (short)c_rasterizer::render_globals.width;
-        short height = (short)c_rasterizer::render_globals.height;
+        short width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        short height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         short display_width;
         short display_height;
         if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         {
-            display_width = (short)c_rasterizer::render_globals.width;
-            display_height = (short)c_rasterizer::render_globals.height;
+            display_width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            display_height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         }
         else
         {
@@ -1398,8 +1398,8 @@ extern "C" void bink_draw_frame(void)
         skip = true;
     if (skip)
         return;
-    short display_width = (short)c_rasterizer::render_globals.width;
-    short display_height = (short)c_rasterizer::render_globals.height;
+    short display_width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+    short display_height = (short)c_rasterizer::render_globals.k_render_resolution_y;
     float scaled_width;
     float scaled_height;
     if (TEST_BIT(control_flags, 4)) {
@@ -1475,7 +1475,7 @@ static __forceinline bool bink_playback_resource_present(const c_tag_resource_ca
 {
     bool present = false;
     if (handle != -1)
-        present = table->m_resource_handles.begin()[datum_index_to_absolute_index(handle)] + 1 != 0;
+        present = table->m_cached_resource_handles.begin()[datum_index_to_absolute_index(handle)] + 1 != 0;
     return present;
 }
 

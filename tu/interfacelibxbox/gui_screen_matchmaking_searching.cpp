@@ -828,7 +828,7 @@ void c_gui_screen_matchmaking_searching::dispose()
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_matchmaking_searching@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_matchmaking_searching::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.widget_identifier == _matchmaking_searching_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _matchmaking_searching_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -900,7 +900,7 @@ bool c_gui_screen_matchmaking_searching::handle_list_item_chosen(
                 }
             }
             else {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
             }
         }
         handled = true;

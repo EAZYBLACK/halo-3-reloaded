@@ -367,8 +367,8 @@ void c_player_profile_interface::set_spartan_program_best_milestone(e_experience
 void c_player_profile_interface::set_spartan_program_best_rank(long index, short hopper_identifier, long rank_grade, bool dirty)
 {
     s_hopper_best_rank *entry = &m_multiplayer.spartan_program_best_rank[index];
-    dirty_or(dirty && ((unsigned short)entry->hopper_identifier != (unsigned short)hopper_identifier || entry->best_rank_index != rank_grade));
-    entry->hopper_identifier = hopper_identifier;
+    dirty_or(dirty && ((unsigned short)entry->hopper_id != (unsigned short)hopper_identifier || entry->best_rank_index != rank_grade));
+    entry->hopper_id = hopper_identifier;
     entry->best_rank_index = rank_grade;
 }
 
@@ -438,11 +438,11 @@ void c_player_profile_interface::set_player_model_choice(e_player_model_choice c
 
 void c_player_profile_interface::set_emblem_info(const s_emblem_info *info, bool dirty)
 {
-    if (info->foreground >= 0 && info->foreground < 80 &&
-        info->background >= 0 && info->background < 48 &&
-        info->primary_color >= 0 && info->primary_color < k_profile_color_limit &&
-        info->secondary_color >= 0 && info->secondary_color < k_profile_color_limit &&
-        info->background_color >= 0 && info->background_color < k_profile_color_limit)
+    if (info->foreground_emblem_index >= 0 && info->foreground_emblem_index < 80 &&
+        info->background_emblem_index >= 0 && info->background_emblem_index < 48 &&
+        info->primary_color_index >= 0 && info->primary_color_index < k_profile_color_limit &&
+        info->secondary_color_index >= 0 && info->secondary_color_index < k_profile_color_limit &&
+        info->background_color_index >= 0 && info->background_color_index < k_profile_color_limit)
     {
         dirty_or(dirty && memcmp(info, &m_appearance.emblem_info, sizeof(s_emblem_info)) != 0);
         m_appearance.emblem_info = *info;
@@ -832,12 +832,12 @@ void c_player_profile_interface::initialize_to_default_settings()
 
     s_emblem_info emblem;
     memset(&emblem, 0, sizeof(emblem));
-    emblem.foreground = rand() % 80;
-    emblem.background = rand() % 48;
-    emblem.primary_color = 27;
-    emblem.secondary_color = 10;
-    emblem.background_color = 2;
-    emblem.flags = 0;
+    emblem.foreground_emblem_index = rand() % 80;
+    emblem.background_emblem_index = rand() % 48;
+    emblem.primary_color_index = 27;
+    emblem.secondary_color_index = 10;
+    emblem.background_color_index = 2;
+    emblem.emblem_info_flags = 0;
     set_emblem_info(&emblem, false);
 
     memset((long *)m_appearance.model_area_selections, 0, sizeof(m_appearance.model_area_selections));

@@ -932,7 +932,7 @@ void c_simulation_weapon_pickup_event_definition::write_description_to_string(c_
 void c_simulation_weapon_pickup_event_definition::event_payload_encode(long payload_size, void const *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_weapon_pickup_event_data const *data = (s_simulation_weapon_pickup_event_data const *)payload;
-    s_unit_weapon_set const *weapon_set = &data->weapon_set;
+    s_unit_weapon_set const *weapon_set = &data->current_weapon_set;
     packet->write_integer("weapon-set-identifier", weapon_set->set_identifier + 1, 5);
     packet->write_integer("primary-weapon-index", weapon_set->weapon_indices[0] + 1, 3);
     packet->write_integer("secondary-weapon-index", weapon_set->weapon_indices[1] + 1, 3);
@@ -944,7 +944,7 @@ void c_simulation_weapon_pickup_event_definition::event_payload_encode(long payl
 bool c_simulation_weapon_pickup_event_definition::event_payload_decode(long payload_size, void *payload, c_bitstream *packet, bool quantize)
 {
     s_simulation_weapon_pickup_event_data *data = (s_simulation_weapon_pickup_event_data *)payload;
-    s_unit_weapon_set *weapon_set = &data->weapon_set;
+    s_unit_weapon_set *weapon_set = &data->current_weapon_set;
     bool valid = true;
     weapon_set->set_identifier = packet->read_integer("weapon-set-identifier", 5) - 1;
     weapon_set->weapon_indices[0] = packet->read_integer("primary-weapon-index", 3) - 1;
@@ -1026,7 +1026,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
             bool dead = (unit->object.damage_flags >> 2) & 1;
             if (!dead && weapon->ignore_object_index != unit_index && weapon->inventory_state == 0)
             {
-                if (memcmp(&unit->unit.current_weapon_set, &data->weapon_set, sizeof(s_unit_weapon_set)) == 0)
+                if (memcmp(&unit->unit.current_weapon_set, &data->current_weapon_set, sizeof(s_unit_weapon_set)) == 0)
                 {
                     bool primary;
                     long weapon_set_index;
@@ -1058,7 +1058,7 @@ bool c_simulation_weapon_pickup_event_definition::apply_game_event(long event_in
                         bool readied_or_support = definition_must_be_readied || definition_is_support_weapon;
                         bool must_be_readied = readied_or_support
                             && unit->object.parent_object_index == NONE;
-                        if (data->weapon_set.weapon_indices[primary ? 1 : 0] != NONE)
+                        if (data->current_weapon_set.weapon_indices[primary ? 1 : 0] != NONE)
                             weapon_class = 486;
                         if (unit_animation_test_weapon(unit_index, 226, weapon_class, definition->weapon_name, must_be_readied))
                         {
@@ -1250,7 +1250,7 @@ void c_simulation_weapon_entity_definition::write_creation_description_to_string
 bool c_simulation_projectile_entity_definition::build_baseline_state_data(long, void const *creation_data, long, void *state_data)
 {
     bool built = false;
-    memset(state_data, 0, offsetof(s_simulation_item_state_data, equipment_creator_player_index));
+    memset(state_data, 0, offsetof(s_simulation_item_state_data, equipment_creator_absolute_player_index));
     if (c_simulation_object_entity_definition::object_build_baseline_state_data(
             (const s_simulation_object_creation_data *)creation_data, (s_simulation_object_state_data *)state_data))
     {
@@ -1317,7 +1317,7 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long event_in
             if (effect_index != -1)
             {
                 s_effect_vector vectors[5];
-                vectors[0].point = vectors[1].point = vectors[2].point = vectors[3].point = vectors[4].point = data->position;
+                vectors[0].position = vectors[1].position = vectors[2].position = vectors[3].position = vectors[4].position = data->position;
                 vectors[0].forward = *global_up3d;
                 vectors[1].forward = *global_down3d;
                 vectors[2].forward = *global_up3d;
@@ -1325,11 +1325,11 @@ bool c_simulation_weapon_effect_event_definition::apply_game_event(long event_in
                 vectors[3].forward.j = -0.0f;
                 vectors[3].forward.k = -1.0f;
                 vectors[4].forward = *global_up3d;
-                vectors[0].marker_name = _string_id_forward;
-                vectors[1].marker_name = _string_id_gravity;
-                vectors[2].marker_name = _string_id_up;
-                vectors[3].marker_name = _string_id_backward;
-                vectors[4].marker_name = _string_id_root;
+                vectors[0].name = _string_id_forward;
+                vectors[1].name = _string_id_gravity;
+                vectors[2].name = _string_id_up;
+                vectors[3].name = _string_id_backward;
+                vectors[4].name = _string_id_root;
                 s_effect_creation_data creation_data;
                 creation_data.flags = 0;
                 effect_creation_data_initialize(&creation_data);
@@ -1481,7 +1481,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                                 {
                                                     matrix4x3_transform_point(&node_matrices[projectile->impact_node_index],
                                                         &projectile->impact_position, &predicted->impact_position);
-                                                    predicted->impact_valid = true;
+                                                    predicted->impact_position_valid = true;
                                                 }
                                             }
                                         }
@@ -1489,11 +1489,11 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                     if (projectile->conical_data_valid)
                                     {
                                         predicted->conical_random_seed = projectile->conical_random_seed;
-                                        predicted->conical_valid = true;
+                                        predicted->conical_random_seed_valid = true;
                                     }
-                                    if (predicted->impact_valid || predicted->conical_valid)
+                                    if (predicted->impact_position_valid || predicted->conical_random_seed_valid)
                                     {
-                                        predicted->projectile_id = projectile->projectile_creation_id;
+                                        predicted->projectile_creation_id = projectile->projectile_creation_id;
                                         ++predicted_fire_count;
                                     }
                                 }

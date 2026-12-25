@@ -67,7 +67,7 @@ float vehicle_get_torque_from_torque_curve_definition(
    if (real_abs(curve->max_torque) > 0.001f) {
     float multiplier = curve->max_torque;
     float fraction = (slope * rpm + intercept) / multiplier;
-    if (fraction >= 0.0f && fraction <= 1.0f) fraction = vehicle_engine_power(fraction, curve->exponent);
+    if (fraction >= 0.0f && fraction <= 1.0f) fraction = vehicle_engine_power(fraction, curve->past_peak_torque_exponent);
     result = fraction * multiplier;
    } else result = 0.0f;
   } else result = 0.0f;
@@ -199,7 +199,7 @@ void vehicle_engine_update(long object_index, s_vehicle_engine *engine, const s_
   } else {
    engine->engine_angular_velocity = engine->engine_angular_velocity * 0.95f;
   }
-  if (shifted && engine_definition->shift_sound.index != -1)
-   object_impulse_sound_new(object_index, engine_definition->shift_sound.index, -1, global_origin3d, global_forward3d, 1.0f);
+  if (shifted && engine_definition->gear_shift_sound.index != -1)
+   object_impulse_sound_new(object_index, engine_definition->gear_shift_sound.index, -1, global_origin3d, global_forward3d, 1.0f);
  }
 }

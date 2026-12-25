@@ -84,7 +84,7 @@ __declspec(thread) void *g_observer_gamestate_globals;
 }
 __declspec(thread) s_observer_globals *g_observer_globals;
 struct s_observer_gamestate_globals {
-    unsigned long active_structure_bsp_mask;
+    unsigned long active_structure_bsp_index_mask;
     s_cluster_reference cluster_references[4];
 };
 
@@ -161,11 +161,11 @@ static __forceinline long players_first_active_user()
 
 extern "C" c_critical_section_scope *critical_section_scope_construct(c_critical_section_scope *scope, long critical_section)
 {
-    scope->m_critical_section = critical_section;
-    scope->m_locked = false;
-    if (scope->m_critical_section != -1)
-        internal_critical_section_enter(scope->m_critical_section);
-    scope->m_locked = true;
+    scope->m_critical_section_index = critical_section;
+    scope->m_lock_entered = false;
+    if (scope->m_critical_section_index != -1)
+        internal_critical_section_enter(scope->m_critical_section_index);
+    scope->m_lock_entered = true;
     return scope;
 }
 
@@ -371,7 +371,7 @@ void observer_initialize_before_saved_game(long game_state)
     bool before_saved_game = (game_state & 8) == 0;
     if (before_saved_game) {
         s_observer_gamestate_globals *gamestate = (s_observer_gamestate_globals *)g_observer_gamestate_globals;
-        gamestate->active_structure_bsp_mask = g_active_structure_bsp_mask;
+        gamestate->active_structure_bsp_index_mask = g_active_structure_bsp_mask;
         for (long user_index = 0; user_index < 4; ++user_index) {
             cluster_reference_invalidate(&gamestate->cluster_references[user_index]);
             if (players_user_is_active(user_index)) {
@@ -417,7 +417,7 @@ void observer_initialize_for_new_structure_bsp(unsigned long structure_bsp_index
     }
     bool cinematic_in_progress = false;
     if (cinematic_globals)
-        cinematic_in_progress = cinematic_globals->in_progress;
+        cinematic_in_progress = cinematic_globals->cinematic_in_progress;
     if (!cinematic_in_progress && game_time_globals->time > 0)
         g_observer_globals->bsp_lightmap_block_requested_for_next_tick = true;
 }
@@ -475,7 +475,7 @@ extern "C" bool observer_collision_test_with_t(long user_index, const real_point
     collision_result *line_collision = &line_collision_storage;
 #endif
     bool result = false;
-    line_collision->global_material.m_index = -1;
+    line_collision->global_material_type.m_index = -1;
     s_collision_test_flags flags = observer_collision_flags_get(user_index);
     if (collision_test_line(flags, point0, point1, first_ignore_object_index, second_ignore_object_index, line_collision)) {
         *fraction = line_collision->fraction;
@@ -753,7 +753,7 @@ void observer_initialize_for_new_map()
         observer_clear((s_observer *)observer_get(user_index));
     observer_clear_global_update_list();
     s_observer_gamestate_globals *gamestate = (s_observer_gamestate_globals *)g_observer_gamestate_globals;
-    gamestate->active_structure_bsp_mask = 0;
+    gamestate->active_structure_bsp_index_mask = 0;
     for (long user_index = 0; user_index < 4; ++user_index)
         cluster_reference_invalidate(&gamestate->cluster_references[user_index]);
 }

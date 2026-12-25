@@ -12,11 +12,11 @@ class c_bitstream;
 
 struct s_simulation_item_state_data
 {
-    s_simulation_object_state_data object;
+    s_simulation_object_state_data object_state;
     union { bool at_rest; unsigned char at_rest_byte; };
     union { bool equipment_deployed; unsigned char equipment_deployed_byte; };
     union { bool equipment_activated; unsigned char equipment_activated_byte; };
-    short equipment_creator_player_index;
+    short equipment_creator_absolute_player_index;
 };
 typedef char simulation_item_state_size[(sizeof(s_simulation_item_state_data) == 168) ? 1 : -1];
 

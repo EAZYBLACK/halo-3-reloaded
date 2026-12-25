@@ -69,15 +69,15 @@ struct s_chud_widget_base
     unsigned char base_flags;
     unsigned char sort_layer;
     c_typed_tag_block<state> state_data;
-    s_tag_block placement;
-    s_tag_block animations;
+    s_tag_block placement_data;
+    s_tag_block animation_data;
     s_tag_block render_data;
 
     long compute_state_duration_msec(long state, bool looping);
 };
 
 typedef char chud_widget_base_size[(sizeof(s_chud_widget_base) == 0x38) ? 1 : -1];
-typedef char chud_widget_base_animation_offset[(offsetof(s_chud_widget_base, animations) == 0x20) ? 1 : -1];
+typedef char chud_widget_base_animation_offset[(offsetof(s_chud_widget_base, animation_data) == 0x20) ? 1 : -1];
 
 struct s_chud_bitmap_widget
 {

@@ -63,7 +63,7 @@ void c_dead_camera::set_target(long target)
 {
 	this->m_field_of_view = g_observer_default_field_of_view;
 	this->m_target_object_index = target;
-	this->m_focus_distance = g_camera_globals.dead_camera_final_distance;
+	this->m_distance = g_camera_globals.dead_camera_final_distance;
 	this->m_timer = 0.0f;
 	this->m_unit_fell_to_death = false;
 	float pitch;
@@ -140,7 +140,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 			}
 			else
 			{
-				command->focus_distance = this->m_focus_distance;
+				command->focus_distance = this->m_distance;
 				object_datum *target = object_get(this->m_target_object_index);
 				real_matrix4x3 *nodes = (real_matrix4x3 *)object_header_block_get(target, &target->node_matrices);
 				command->focus_position = nodes->position;
@@ -161,18 +161,18 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				}
 				vector3d_from_euler_angles2d(&command->forward, &this->m_orientation);
 				generate_up_vector3d(&command->forward, &command->up);
-				command->focus_distance = this->m_focus_distance;
+				command->focus_distance = this->m_distance;
 				if (tls_game_globals()->game_lost)
 				{
 					float t = this->m_timer * 0.16666667f;
 					float maximum_distance = g_camera_globals.dead_camera_final_distance * 5.0f;
 					float clamped = t < 1.0f ? t : 1.0f;
 					float p = (float)pow((double)clamped, 0.5);
-					float next = ((1.0f - p) * 0.9f + p * 0.25f) * dt + this->m_focus_distance;
-					this->m_focus_distance = next;
+					float next = ((1.0f - p) * 0.9f + p * 0.25f) * dt + this->m_distance;
+					this->m_distance = next;
 					if (next > maximum_distance)
 						next = maximum_distance;
-					this->m_focus_distance = next;
+					this->m_distance = next;
 				}
 				command->horizontal_field_of_view = this->m_field_of_view;
 				// Point view of the shared zero vector; s_observer_command unions velocity the same way.
@@ -187,7 +187,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				command->parameter_flags[0] = 3;
 				if (this->m_timer == 0.0f)
 				{
-					command->focus_distance = g_camera_globals.dead_camera_initial_focus_distance;
+					command->focus_distance = g_camera_globals.dead_camera_initial_distance;
 					command->parameter_timers[3] = 0.0f;
 					command->parameter_flags[3] = 3;
 				}

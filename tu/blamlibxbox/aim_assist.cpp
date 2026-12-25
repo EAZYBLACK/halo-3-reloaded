@@ -114,7 +114,7 @@ struct s_aim_assist_control_result
 
 static __forceinline void unit_passenger_iterator_new(long index,unit_passenger_iterator *iterator) {
  unit_datum *unit=(unit_datum *)object_get_and_verify_type(index,8195);
- iterator->unit_index=index; iterator->passenger_index=-1; iterator->seat_index=-1; iterator->next_object_index=unit->object.first_child_object_index;
+ iterator->unit_index=index; iterator->passenger_unit_index=-1; iterator->passenger_seat_index=-1; iterator->next_child_index=unit->object.first_child_object_index;
 }
 static __forceinline bool game_team_is_friendly(long a, long b)
 {
@@ -228,10 +228,10 @@ void aim_assist_targeting_encode(c_bitstream *bitstream, const s_aim_assist_targ
 #if defined(_XBOX) && !defined(__clang__)
             // match: 0xb2a08: 15.0f is read at +0x9c0 off the r29 pool base the zero loads share
             // (a literal drops r29 and shrinks the frame)
-            bitstream->write_vector("lead-vector", &aim_assist->lead_vector, k_real_hundredth_storage,
+            bitstream->write_vector("lead-vector", &aim_assist->target_lead_vector, k_real_hundredth_storage,
                 k_real_constant_pool_one[624], 8);
 #else
-            bitstream->write_vector("lead-vector", &aim_assist->lead_vector, k_real_hundredth_storage, 15.0f, 8);
+            bitstream->write_vector("lead-vector", &aim_assist->target_lead_vector, k_real_hundredth_storage, 15.0f, 8);
 #endif
         bitstream->write_integer("target-object", aim_assist->object_index, 32);
         if (aim_assist->object_index != -1)
@@ -452,10 +452,10 @@ extern "C" bool aim_assist_teamless_vehicle_has_passenger(long vehicle_index,lon
  unit_passenger_iterator iterator;
  unit_passenger_iterator_new(vehicle_index,&iterator);
  while(::unit_passenger_iterator_next(&iterator)!=0) {
-  unit_datum *passenger=(unit_datum *)object_get_and_verify_type(iterator.passenger_index,8195);
-  if(iterator.seat_index!=-1) {
-   if(game_team_is_friendly(team,passenger->unit.team) && iterator.seat_index!=-1) {
-    unit_seat *s=(unit_seat*)tag_block_get_element_with_size(&vehicle_definition->seats,iterator.seat_index,sizeof(unit_seat));
+  unit_datum *passenger=(unit_datum *)object_get_and_verify_type(iterator.passenger_unit_index,8195);
+  if(iterator.passenger_seat_index!=-1) {
+   if(game_team_is_friendly(team,passenger->unit.team) && iterator.passenger_seat_index!=-1) {
+    unit_seat *s=(unit_seat*)tag_block_get_element_with_size(&vehicle_definition->seats,iterator.passenger_seat_index,sizeof(unit_seat));
     if(!aim_assist_seat_flag_test(s, 11)) { result=true; *friendly_passenger=true; break; }
    } else result=true;
   }
@@ -483,7 +483,7 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
     if (eligible) {
         unsigned long weapon_flags = parameters->weapon_flags;
         if ((weapon_flags & (1 << 3)) || (weapon_flags & (1 << 5))) {
-            if (target->flags & 1) {
+            if (target->lock_on_flags & 1) {
                 float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->lock_on_distance;
                 if (tracking_range < target->distance)
                     eligible = false;
@@ -491,14 +491,14 @@ bool aim_assist_evaluate_target(const aim_assist_parameters *parameters, float s
                 eligible = false;
             }
         }
-        if (target->flags & 2) {
+        if (target->lock_on_flags & 2) {
             float tracking_range = target->lock_on_distance != 0.0f ? target->lock_on_distance : parameters->lock_on_distance;
             if (tracking_range < target->distance)
-                target->flags &= ~2;
+                target->lock_on_flags &= ~2;
         }
     }
     if (eligible) {
-        if (!target->friendly) {
+        if (!target->friendly_target) {
             float distance = target->distance;
             float angle = target->angle;
             target->primary_autoaim_level = compute_composite_attenuation(
@@ -565,13 +565,13 @@ int compare_targets(const void *first, const void *second)
     {
         if ((g_aim_assist_parameters->weapon_flags & 32))
         {
-            if (!(a->flags & 1)) first_score -= 0.5f;
-            if (!(b->flags & 1)) second_score -= 0.5f;
+            if (!(a->lock_on_flags & 1)) first_score -= 0.5f;
+            if (!(b->lock_on_flags & 1)) second_score -= 0.5f;
         }
         if ((g_aim_assist_parameters->weapon_flags & 16))
         {
-            if (!(a->flags & 2)) first_score -= 0.5f;
-            if (!(b->flags & 2)) second_score -= 0.5f;
+            if (!(a->lock_on_flags & 2)) first_score -= 0.5f;
+            if (!(b->lock_on_flags & 2)) second_score -= 0.5f;
         }
     }
 
@@ -585,8 +585,8 @@ int compare_targets(const void *first, const void *second)
     if (a->distance > b->distance) return 1;
     if (a->angle < b->angle) return -1;
     if (a->angle > b->angle) return 1;
-    if (!a->friendly && b->friendly) return -1;
-    if (a->friendly && !b->friendly) return 1;
+    if (!a->friendly_target && b->friendly_target) return -1;
+    if (a->friendly_target && !b->friendly_target) return 1;
     return static_cast<unsigned short>(a->object_index) - static_cast<unsigned short>(b->object_index);
 }
 
@@ -610,7 +610,7 @@ bool aim_assist_clear_line_of_sight(const real_point3d *source_point, const real
     }
     collision_result line_collision;
     // match: 0x28ba08: share invalid-material initialization with the root sentinel.
-    int destination_root_index = line_collision.global_material.m_index = -1;
+    int destination_root_index = line_collision.global_material_type.m_index = -1;
     while (walk_object_index != -1)
     {
         destination_root_index = walk_object_index;
@@ -1133,7 +1133,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
             real_point3d target_point;
             real_point3d led_target_point;
             aim_assist_get_target_position(targeting->object_index, targeting->model_target, &target_point);
-            point_from_line3d(&target_point, &targeting->lead_vector, 1.0f, &led_target_point);
+            point_from_line3d(&target_point, &targeting->target_lead_vector, 1.0f, &led_target_point);
             vector_from_points3d(&camera_position, &led_target_point, &camera_forward);
             normalize3d(&camera_forward);
         }
@@ -1144,7 +1144,7 @@ bool player_aim_projectile(long player_index, const s_aim_assist_targeting_resul
         s_aim_assist_target target;
         if (aim_assist_from_targeting(&parameters, &camera_position, &camera_forward, source_object_index,
                 unit_ignore_object_index_get(player->unit_index), (e_game_team)player->configuration.host.team_index, targeting, &target) &&
-            !target.friendly)
+            !target.friendly_target)
         {
             vector_from_points3d(position, &target.position, &seek_direction);
             if (normalize3d(&seek_direction) == 0.0f)
@@ -1353,10 +1353,10 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
                 out_aim_assist_control->yaw = 0.0f;
                 out_aim_assist_control->pitch = 0.0f;
             }
-            if (out_aim_assist_targeting->primary_autoaim_level > 0.0f || out_aim_assist_targeting->secondary_autoaim_level > 0.0f || target.friendly)
+            if (out_aim_assist_targeting->primary_autoaim_level > 0.0f || out_aim_assist_targeting->secondary_autoaim_level > 0.0f || target.friendly_target)
             {
                 out_aim_assist_targeting->object_index = target.object_index;
-                out_aim_assist_targeting->model_target = target.model_target;
+                out_aim_assist_targeting->model_target = target.model_target_index;
             }
             if (out_aim_assist_targeting->object_index != -1)
             {
@@ -1383,7 +1383,7 @@ extern "C" void player_aim_assist(long input_user_index, c_flags<e_aim_assist_fl
                     vector_from_points3d(&target_position, &intersection, &lead_vector);
                     if (!(square_root(magnitude_squared3d(&lead_vector)) > aim_assist_maximum_lead_distance))
                     {
-                        out_aim_assist_targeting->lead_vector = lead_vector;
+                        out_aim_assist_targeting->target_lead_vector = lead_vector;
                         out_aim_assist_targeting->flags |= 4;
                     }
                 }
@@ -1430,9 +1430,9 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *input_param
     object_datum *object = (object_datum *)object_get_and_verify_type(object_index, _object_mask_all);
     bool result = false;
     target->object_index = object_index;
-    target->model_target = model_target_index;
+    target->model_target_index = model_target_index;
     target->lock_on_distance = 0.0f;
-    target->flags = 0;
+    target->lock_on_flags = 0;
     object_get_velocities(object_index, &target->velocity, 0);
     if (model_target_index == -1)
     {
@@ -1440,13 +1440,13 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *input_param
         {
             biped_definition *definition = (biped_definition *)tag_get('bipd', object->definition_index);
             if (definition->autoaim_flags & 1)
-                target->flags |= 1;
+                target->lock_on_flags |= 1;
             else
-                target->flags &= ~1;
+                target->lock_on_flags &= ~1;
             if ((definition->autoaim_flags & 2) == 0 && (definition->autoaim_flags & 4) == 0)
-                target->flags &= ~2;
+                target->lock_on_flags &= ~2;
             else
-                target->flags |= 2;
+                target->lock_on_flags |= 2;
             target->lock_on_distance = definition->lock_on_distance;
             target->radius = object->bounding_radius;
             target->cone_angle = 0.0f;
@@ -1467,13 +1467,13 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *input_param
             sphere_compute_autoaim_target(&matrix->position, model_target->radius_or_width, point, vector, &target->position);
         }
         if (model_target->flags & 1)
-            target->flags |= 1;
+            target->lock_on_flags |= 1;
         else
-            target->flags &= ~1;
+            target->lock_on_flags &= ~1;
         if ((model_target->flags & 2) == 0 && (model_target->flags & 0x10) == 0)
-            target->flags &= ~2;
+            target->lock_on_flags &= ~2;
         else
-            target->flags |= 2;
+            target->lock_on_flags |= 2;
         target->lock_on_distance = model_target->lock_on_distance;
         target->radius = model_target->radius_or_width;
         target->cone_angle = model_target->cone_angle;
@@ -1486,7 +1486,7 @@ extern "C" bool aim_assist_build_target(const aim_assist_parameters *input_param
         vector_from_points3d(point, &target->position, &target->vector);
         target->direction = target->vector;
         target->distance = normalize3d(&target->direction);
-        target->friendly = friendly;
+        target->friendly_target = friendly;
         float cosine = dot_product3d(&target->direction, vector);
         target->angle = (float)acos(PIN(PIN(cosine, -1.0f, 1.0f), -1.0f, 1.0f));
     }

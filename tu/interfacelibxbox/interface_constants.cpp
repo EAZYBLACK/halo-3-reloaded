@@ -89,8 +89,8 @@ e_authored_ui_aspect_ratio interface_get_closest_authored_ui_aspect_ratio(void)
     short height;
     if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
-        width = (short)c_rasterizer::render_globals.width;
-        height = (short)c_rasterizer::render_globals.height;
+        width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        height = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -107,8 +107,8 @@ static __forceinline int interface_constants_get_current_display_settings(point2
     int mode = rasterizer_get_is_widescreen()->fIsWideScreen;
     if (mode != 0)
     {
-        dimensions->x = (short)c_rasterizer::render_globals.width;
-        dimensions->y = (short)c_rasterizer::render_globals.height;
+        dimensions->x = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        dimensions->y = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -131,8 +131,8 @@ void calculate_aspect_ratio_scaling(void)
         point2d render;
         point2d display;
 
-        render.x = (short)c_rasterizer::render_globals.width;
-        render.y = (short)c_rasterizer::render_globals.height;
+        render.x = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        render.y = (short)c_rasterizer::render_globals.k_render_resolution_y;
         interface_constants_get_current_display_settings(&display);
 
         if (display.x != g_interface_display_width || display.y != g_interface_display_height || render.x != g_interface_render_width ||
@@ -166,8 +166,8 @@ void calculate_authoring_to_target_dimensions_scaling(void)
     // with the 3D background full width. draw_string scales its glyphs by it too (its display glyph scale).
     if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
     {
-        const short width = (short)c_rasterizer::render_globals.width;
-        const short height = (short)c_rasterizer::render_globals.height;
+        const short width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        const short height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         if (width != g_interface_authoring_target_width || height != g_interface_authoring_target_height)
         {
             g_interface_authoring_target_width = width;
@@ -192,8 +192,8 @@ void calculate_authoring_to_target_dimensions_scaling(void)
         short tr9;
         if (rasterizer_get_is_widescreen()->fIsWideScreen != 0)
         {
-            tr10 = (short)c_rasterizer::render_globals.width;
-            tr9 = (short)c_rasterizer::render_globals.height;
+            tr10 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            tr9 = (short)c_rasterizer::render_globals.k_render_resolution_y;
         }
         else
         {

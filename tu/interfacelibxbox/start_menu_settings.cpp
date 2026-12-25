@@ -542,7 +542,7 @@ bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
                         {
                             if (slot->m_list_item_index == -1)
                             {
-                                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
                             }
                             else
                             {
@@ -949,7 +949,7 @@ static void start_menu_settings_add_reset_slot(c_gui_list_widget *list)
     const s_tag_block &slots = list->m_definition.list_items;
     long count = slots.count;
     if (count < 2 || list->get_item_count(true) != count ||
-        list->get_data()->get_current_item_count() <= count || list->m_definition.skin_index == NONE)
+        list->get_data()->get_current_item_count() <= count || list->m_definition.gui_skin_reference_index == NONE)
         return;
     const s_list_item_widget_block *rows = (const s_list_item_widget_block *)slots.address;
     s_list_item_widget_block extra = rows[count - 1];
@@ -965,7 +965,7 @@ static void start_menu_settings_add_reset_slot(c_gui_list_widget *list)
         gui_widget_add_child_widget(list, item);
         item->set_list_item_index(count);
         item->initialize(&extra);
-        const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.skin_index);
+        const s_gui_skin_definition *skin = (const s_gui_skin_definition *)tag_get('skn3', list->m_definition.gui_skin_reference_index);
         item->create_and_add_children_from_skin_definition(skin, item->m_definition.animation_collection_reference_index,
             (short)item->get_core_definition()->render_depth_bias);
     }

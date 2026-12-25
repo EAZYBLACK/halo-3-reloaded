@@ -232,7 +232,7 @@ void actor_player_update_vehicle_interest(long actor_index)
                 real_point3d origin;
                 object_get_origin(player->unit_index, &origin);
                 real_vector3d direction;
-                vector_from_points3d(&origin, &actor->position.body, &direction);
+                vector_from_points3d(&origin, &actor->position.body_position, &direction);
                 float distance = normalize3d(&direction);
                 bool boarding = (short &)actor->player_index_interested_unsigned == state_index && actor->player_interested_ticks > minimum_ticks;
                 still_boarding = true;
@@ -351,8 +351,8 @@ void actor_player_looking_update(long actor_index)
                 if (tag_index != -1) {
                     do {
                         character_definition *definition = (character_definition *)tag_get(0, tag_index);
-                        if (definition->vocalization_properties.count > 0) {
-                            float *timings = (float *)definition->vocalization_properties.address;
+                        if (definition->vocalization.count > 0) {
+                            float *timings = (float *)definition->vocalization.address;
                             if (timings != 0) {
                                 float rate_f = (float)TLS_GAME_TIME_GLOBALS->ticks_per_second;
                                 wait_a = (short)(int)(timings[1] * rate_f + AI_REAL_CONSTANTS[0]);
@@ -504,7 +504,7 @@ extern "C" void ai_player_state_update()
                     if (actor->unit_index == -1)
                         continue;
                     real_vector3d direction;
-                    vector_from_points3d(&camera, &actor->position.body, &direction);
+                    vector_from_points3d(&camera, &actor->position.body_position, &direction);
                     float distance = sqrtf(magnitude_squared3d(&direction));
                     if (fabsf(distance) < ai_player_epsilon)
                         continue;

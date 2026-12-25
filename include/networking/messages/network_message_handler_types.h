@@ -4,15 +4,15 @@
 #include "simulation/player_action.h"
 
 struct s_network_message_synchronous_gamestate {
-    unsigned char chunk_type;
+    unsigned char message_type;
     long chunk_offset;
     long chunk_size;
 };
 struct s_network_message_synchronous_actions {
     long action_number;
-    long update_number;
+    long current_update_number;
     unsigned long valid_user_mask;
-    player_action actions[4];
+    player_action user_actions[4];
     unsigned long action_test_flags;
 };
 typedef char synchronous_actions_size[(sizeof(s_network_message_synchronous_actions) == 480) ? 1 : -1];

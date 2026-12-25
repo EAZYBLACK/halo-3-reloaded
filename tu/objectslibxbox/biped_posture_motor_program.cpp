@@ -90,9 +90,9 @@ e_motor_result external_biped_posture_submit(long object_index,const c_motor_req
                     result=_motor_immediate;
                     mover_datum *object=posture_object_datum_get(object_index);
                     c_animation_manager *animation=(c_animation_manager*)((char*)object+object->object.animation.offset);
-                    animation->m_interpolator.m_seconds_elapsed=biped_posture_disabled_interpolation_time;
-                    animation->m_interpolator.m_flags=0;
-                    animation->m_interpolator.m_seconds_total=biped_posture_disabled_interpolation_time;
+                    animation->m_animation_node_interpolator.m_seconds_elapsed=biped_posture_disabled_interpolation_time;
+                    animation->m_animation_node_interpolator.m_flags=0;
+                    animation->m_animation_node_interpolator.m_seconds_total=biped_posture_disabled_interpolation_time;
                     object_wake(object_index);
                 }
             }
@@ -174,8 +174,8 @@ bool biped_posture_update(long object_index, struct s_animation_control_data *co
         s_animation_state_change_settings settings;
         s_state_changes_requested requested;
         settings.flags.clear();
-        requested.goals.clear();
-        requested.transition.clear();
+        requested.goal_flags.clear();
+        requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
         updated = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | updated;

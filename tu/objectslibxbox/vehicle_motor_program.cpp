@@ -189,7 +189,7 @@ e_motor_result unit_phase_submit(long object_index, const c_motor_request *reque
 bool unit_phase_update(long object_index, c_motor_task *motor_task)
 {
     vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
-    return vehicle_motor_program_state_get(datum)->program == 12;
+    return vehicle_motor_program_state_get(datum)->m_program_type == 12;
 }
 
 
@@ -491,14 +491,14 @@ bool update_suspension(long object_index, bool update)
             unsigned char old_byte = vehicle->vehicle.smoothed_suspension[index];
             float old_value = old_byte == 255 ? 1.0f : (float)old_byte * (1.0f / 255.0f);
             object_marker marker;
-            long marker_name = iterator.marker;
+            long marker_name = iterator.marker_name;
             if (internal_object_get_markers_by_string_id(object_index, marker_name, &marker, 1, false) == 1 && marker_name != 0) {
                 bool damaged = false;
                 for (long i = 0; i < definition->havok_vehicle_physics.friction_points.count; ++i) {
                     s_havok_vehicle_friction_point_definition *friction = &((s_havok_vehicle_friction_point_definition
                         *)definition->havok_vehicle_physics.friction_points.address)[i];
-                    if (friction->region_name == iterator.region && friction->destroyed_runtime_region_index != NONE) {
-                        if (regions[friction->destroyed_runtime_region_index].state >= friction->destroyed_model_state)
+                    if (friction->region_name == iterator.region_name && friction->destroyed_runtime_region_index != NONE) {
+                        if (regions[friction->destroyed_runtime_region_index].region_state >= friction->destroyed_model_state)
                             damaged = true;
                         break;
                     }
@@ -1008,9 +1008,9 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                         component->move_aabb_phantom(&matrix, &aabb);
                         update_suspension(vehicle_index, false);
                         c_animation_manager *animation = vehicle_motor_program_animation_get(vehicle_motor_program_update_get(vehicle_index));
-                        animation->m_interpolator.m_seconds_elapsed = 0.0f;
-                        animation->m_interpolator.m_flags = 0;
-                        animation->m_interpolator.m_seconds_total = 0.0f;
+                        animation->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+                        animation->m_animation_node_interpolator.m_flags = 0;
+                        animation->m_animation_node_interpolator.m_seconds_total = 0.0f;
                         object_wake(vehicle_index);
                     }
                 }
@@ -1057,7 +1057,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                     c_multi_unit_passenger_iterator iterator;
                     iterator.begin(vehicle_index);
                     while (iterator.next()) {
-                        if (bit_test(vehicle_motor_program_update_get(iterator.passenger_index)->unit.unit_flags, 9)) {
+                        if (bit_test(vehicle_motor_program_update_get(iterator.m_passenger_unit_index)->unit.unit_flags, 9)) {
                             invulnerable = true;
                             break;
                         }
@@ -1065,7 +1065,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
                     if (!invulnerable) {
                         iterator.begin(vehicle_index);
                         while (iterator.next()) {
-                            long passenger_index = iterator.passenger_index;
+                            long passenger_index = iterator.m_passenger_unit_index;
                             object_datum *passenger = object_get(passenger_index);
                             if ((FLAG(passenger->object_type) & 1) && !bit_test(passenger->damage_flags, 8)) {
                                 s_damage_data damage;
@@ -1142,7 +1142,7 @@ bool vehicle_program_update(long vehicle_index, s_animation_control_data *contro
     c_animation_manager *manager = (c_animation_manager *)vehicle_motor_program_animation_get(animation_object);
     if (vehicle_motor_program_animation_active(manager)) {
         c_animation_manager *animation = vehicle_motor_program_animation_get(animation_object);
-        if (!bit_test(animation->m_flags, 6) || animation->m_current_goal.state != 12)
+        if (!bit_test(animation->m_flags, 6) || animation->m_goal_settings.state != 12)
             requires_motion = true;
     }
     if (requires_motion) {

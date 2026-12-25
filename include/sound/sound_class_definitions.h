@@ -19,11 +19,11 @@ struct s_sound_class_ducker
 
 struct sound_class_definition
 {
-    short maximum_sounds_per_tag;
-    short maximum_sounds_per_object;
+    short maximum_number_per_definition;
+    short maximum_number_per_object;
     long preemption_time;
     unsigned short internal_flags;
-    unsigned short flags;                       // bit 5: deterministic
+    unsigned short external_flags;                       // bit 5: deterministic
     short priority;
     short cache_miss_mode;
     union
@@ -37,7 +37,7 @@ struct sound_class_definition
         float alternate[4];
     };
     real_decibel speaker_gain_db;
-    float silence_distance;
+    float inner_silence_distance;
     float attack_distance;
     float minimum_distance;
     float maximum_distance;
@@ -45,18 +45,18 @@ struct sound_class_definition
     real_decibel gain_upper_bound_db;
     s_sound_class_ducker duckers[3];
     float cortana_gravemind_occlusion_factor;
-    float doppler;
+    float doppler_factor;
     signed char stereo_playback_type;
     float transmission_multiplier;
     float obstruction_maximum_bend;
     float occlusion_maximum_bend;
     float reserved94;
 
-    __forceinline bool loop_fade_out_linear() const { return (flags & (1 << 10)) != 0; }
+    __forceinline bool loop_fade_out_linear() const { return (external_flags & (1 << 10)) != 0; }
 
     __forceinline bool is_deterministic() const
     {
-        unsigned char result = (flags >> 5) & 1;
+        unsigned char result = (external_flags >> 5) & 1;
         return result;
     }
 };
@@ -64,13 +64,13 @@ struct sound_class_definition
 typedef char sound_class_scale_gain_offset[(offsetof(sound_class_definition, gain_lower_bound_db) == 0x44) ? 1 : -1];
 typedef char sound_class_cortana_gravemind_occlusion_factor_offset[(offsetof(sound_class_definition, cortana_gravemind_occlusion_factor) == 0x7c) ? 1 : -1];
 typedef char sound_class_occlusion_maximum_bend_offset[(offsetof(sound_class_definition, occlusion_maximum_bend) == 0x90) ? 1 : -1];
-typedef char sound_class_silence_offset[(offsetof(sound_class_definition, silence_distance) == 0x34) ? 1 : -1];
+typedef char sound_class_silence_offset[(offsetof(sound_class_definition, inner_silence_distance) == 0x34) ? 1 : -1];
 typedef char sound_class_minimum_offset[(offsetof(sound_class_definition, minimum_distance) == 0x3c) ? 1 : -1];
 typedef char sound_class_maximum_offset[(offsetof(sound_class_definition, maximum_distance) == 0x40) ? 1 : -1];
 typedef char sound_class_definition_size[(sizeof(sound_class_definition) == 0x98) ? 1 : -1];
 typedef char sound_class_ducker_size[(sizeof(s_sound_class_ducker) == 16) ? 1 : -1];
 typedef char sound_class_duckers_offset[(offsetof(sound_class_definition, duckers) == 0x4c) ? 1 : -1];
-typedef char sound_class_doppler_offset[(offsetof(sound_class_definition, doppler) == 0x80) ? 1 : -1];
+typedef char sound_class_doppler_factor_offset[(offsetof(sound_class_definition, doppler_factor) == 0x80) ? 1 : -1];
 typedef char sound_class_transmission_offset[(offsetof(sound_class_definition, transmission_multiplier) == 0x88) ? 1 : -1];
 
 #endif // SOUND_SOUND_CLASS_DEFINITIONS_H

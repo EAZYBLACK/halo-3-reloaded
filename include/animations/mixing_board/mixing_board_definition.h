@@ -8,7 +8,7 @@
 class c_animation_manager;
 
 // March g_mixing_board_component_sizes (get_component_offset's assert, mixing_board_definition.cpp:114):
-// the size of one component of each type, indexed like component_types.
+// the size of one component of each type, indexed like m_component_data.
 extern "C" long g_mixing_board_component_sizes[5];
 
 // The layout of one kind of mixing board (biped, vehicle, ...): March asserts in
@@ -23,8 +23,8 @@ extern "C" long g_mixing_board_component_sizes[5];
 class c_mixing_board_definition
 {
 public:
-    long get_component_type_count(long component_type) const { return component_types[component_type].count; }
-    long get_component_type_offset(long component_type) const { return component_types[component_type].offset; }
+    long get_component_type_count(long component_type) const { return m_component_data[component_type].count; }
+    long get_component_type_offset(long component_type) const { return m_component_data[component_type].offset; }
     static long get_component_size(long component_type) { return g_mixing_board_component_sizes[component_type]; }
     long get_total_size() const { return total_size; }
     // Byte offset of one component: the type base offset plus the index times the per-type size.
@@ -36,15 +36,15 @@ public:
     const char *name;
     long total_size;
     void (*setup_function)(c_animation_manager *manager);
-    void (*reset_interpolators)(long object_index);
-    void (*locate_auxilary_animations)(long object_index);
-    c_mixing_board_component_data component_types[5];
+    void (*reset_interpolators_function)(long object_index);
+    void (*locate_auxilary_animations_function)(long object_index);
+    c_mixing_board_component_data m_component_data[5];
     const char *component_names[5][12];
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)
 typedef char mixing_board_definition_size[(sizeof(void *) != 4 || (sizeof(c_mixing_board_definition) == 300)) ? 1 : -1];
-typedef char mixing_board_definition_components_offset[(sizeof(void *) != 4 || (offsetof(c_mixing_board_definition, component_types) == 0x14)) ? 1 : -1];
+typedef char mixing_board_definition_components_offset[(sizeof(void *) != 4 || (offsetof(c_mixing_board_definition, m_component_data) == 0x14)) ? 1 : -1];
 #endif
 
 // The mixing board definitions, one per board type.

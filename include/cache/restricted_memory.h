@@ -169,7 +169,7 @@ public:
 
         // internal_lock_mirror always blocks on the section, including during an overwrite.
         s_mirror_slot &slot = m_mirrors[m_mirror_read_position.peek() % m_mirror_count];
-        void *address = slot.section->try_and_lock();
+        void *address = slot.restricted_section->try_and_lock();
         if (!address)
             return 0;
 
@@ -182,7 +182,7 @@ public:
         }
 
         m_mirror_read_in_progress.set(0);
-        slot.section->unlock();
+        slot.restricted_section->unlock();
         return 0;
     }
     void unlock_mirror() { unlock_mirror_internal(true); }
@@ -223,7 +223,7 @@ private:
         c_interlocked_long valid;
         c_synchronized_long readable_flag;
         c_synchronized_long writable_flag;
-        c_restricted_section *section;
+        c_restricted_section *restricted_section;
         s_mirror_slot() : valid(0), readable_flag(0), writable_flag(0) {}
         ~s_mirror_slot() {}
     };

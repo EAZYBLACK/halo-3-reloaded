@@ -43,9 +43,9 @@ struct s_work_item_transfer_task {
     s_file_reference *destination_file;
     char source_file_open;
     char destination_file_open;
-    long controler_index;
+    long controller_index;
     long content_item_index;
-    long *succeeded;
+    long *success;
     long *cancelled;
     bool *failure_was_fatal;
     char *transfer_tracker;

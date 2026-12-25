@@ -799,8 +799,8 @@ extern "C" s_action_definition *g_action_definitions[k_action_count] = {
 
 c_motor_program_definition *c_motor_program_state::definition_get()
 {
-    if (program != _motor_program_none)
-        return g_program_definition[program];
+    if (m_program_type != _motor_program_none)
+        return g_program_definition[m_program_type];
     else
         return 0;
 }
@@ -839,8 +839,8 @@ bool c_motor_program_state::set_program(long object_index, e_motor_program new_p
     bool result = true;
 #ifdef HALO3_64BIT
     const unsigned long k_program_count = sizeof(g_program_definition) / sizeof(g_program_definition[0]);
-    if (program != _motor_program_none && (unsigned long)program < k_program_count) {
-        c_motor_program_definition *definition = g_program_definition[program];
+    if (m_program_type != _motor_program_none && (unsigned long)m_program_type < k_program_count) {
+        c_motor_program_definition *definition = g_program_definition[m_program_type];
         if (definition && definition->deactivate)
             definition->deactivate(object_index);
     }
@@ -849,19 +849,19 @@ bool c_motor_program_state::set_program(long object_index, e_motor_program new_p
     if (object == 0 || object->motor_state.size <= 0)
         return false;
     c_motor_program_state *target = (c_motor_program_state *)object_header_block_get(object, &object->motor_state);
-    target->program = new_program;
+    target->m_program_type = new_program;
     if (new_program != _motor_program_none && (unsigned long)new_program < k_program_count) {
         c_motor_program_definition *definition = g_program_definition[new_program];
         if (definition && definition->activate)
             result = definition->activate(object_index);
     }
 #else
-    if (program != _motor_program_none) {
-        c_motor_program_definition *definition = g_program_definition[program];
+    if (m_program_type != _motor_program_none) {
+        c_motor_program_definition *definition = g_program_definition[m_program_type];
         if (definition->deactivate)
             definition->deactivate(object_index);
     }
-    program = new_program;
+    m_program_type = new_program;
     if (new_program != _motor_program_none) {
         c_motor_program_definition *definition = g_program_definition[new_program];
         if (definition->activate)

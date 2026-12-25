@@ -11,7 +11,7 @@
 struct __declspec(align(4)) s_game_engine_state_data
 {
     unsigned short initial_teams;
-    unsigned short valid_designators;
+    unsigned short valid_team_designators;
     unsigned short valid_teams;
     unsigned short active_teams;
     unsigned short ever_active_teams;
@@ -19,7 +19,7 @@ struct __declspec(align(4)) s_game_engine_state_data
     signed char shared_team_lives[8];
     unsigned char current_state;
     bool game_finished;
-    short current_round;
+    short round_index;
     short round_timer;
 };
 
@@ -262,7 +262,7 @@ public:
     virtual void write_update_description_to_string(const s_simulation_entity *entity, const s_entity_update_data *update_data, long buffer_size, char *buffer);
 };
 
-struct s_juggernaut_engine_state_data { s_game_engine_state_data globals; short juggernaut_player; unsigned char juggernaut_timer; bool visited_zone; };
+struct s_juggernaut_engine_state_data { s_game_engine_state_data global_state; short juggernaut_absolute_player_index; unsigned char juggernaut_delay_seconds; bool juggernaut_has_visited_zone; };
 
 extern "C" {
 extern const char k_juggernaut_player_component_name[], k_juggernaut_timer_component_name[], k_juggernaut_visited_zone_component_name[];
@@ -270,7 +270,7 @@ extern const char k_juggernaut_player_component_name[], k_juggernaut_timer_compo
 
 struct s_king_engine_state_data
 {
-    s_game_engine_state_data globals;
+    s_game_engine_state_data global_state;
     short hill_timer;
     unsigned short players_in_hill;
 };
@@ -282,10 +282,10 @@ extern const char k_king_hill_timer_component_name[];
 
 struct s_vip_engine_state_data
 {
-    s_game_engine_state_data globals;
-    short team_vip[8];
-    unsigned char zone_data[12];
-    long defending_team;
+    s_game_engine_state_data global_state;
+    short team_vip_absolute_player_index[8];
+    unsigned char team_has_visited_zone[12];
+    long defending_team_index;
 };
 
 extern "C" {
@@ -296,32 +296,32 @@ extern const char k_vip_defending_team_component_name[];
 
 struct s_oddball_engine_state_data
 {
-    s_game_engine_state_data globals;
-    c_static_array<long, 5> spawn_timers;
-    c_static_array<real_point3d, 5> spawn_positions;
-    c_static_array<short, 5> reset_timers;
+    s_game_engine_state_data global_state;
+    c_static_array<long, 5> ball_spawn_timer;
+    c_static_array<real_point3d, 5> ball_spawn_position;
+    c_static_array<short, 5> ball_reset_timer;
     c_static_array<short, 5> ball_owner_player_absolute_index;
-    c_static_array<char, 5> ball_seconds;
+    c_static_array<char, 5> ball_second_count;
 };
 
 struct s_territories_engine_state_data : s_game_engine_state_data
 {
-    long territory_controller_team[8];
+    long territory_controlling_team_designator[8];
     unsigned char territory_capture_time[8][8];
     char territory_state[8];
-    long defending_team;
-    long sudden_death_time;
-    long grace_period_time;
+    long defending_team_index;
+    long sudden_death_time_left;
+    long grace_period_time_left;
 };
 
 struct s_assault_engine_state_data
 {
-    s_game_engine_state_data globals;
-    long defensive_team;
+    s_game_engine_state_data global_state;
+    long defensive_team_index;
     short bomb_reset_timers[9];
     short bomb_arming_timers[9];
-    unsigned char bomb_weapon_flags[9];
-    long player_that_placed_bombs[9];
+    unsigned char bomb_flags[9];
+    long absolute_player_that_placed_bomb[9];
     unsigned short helper_flags;
 };
 
@@ -342,7 +342,7 @@ struct s_ctf_engine_state_data
 
 struct s_infection_engine_state_data
 {
-    s_game_engine_state_data globals;
+    s_game_engine_state_data global_state;
     unsigned short zombie_bitvector;
     unsigned short first_zombie_bitvector;
     long safe_haven_timer;

@@ -297,9 +297,9 @@ void game_state_shell_gobble_first_physical_allocation(void)
 static __forceinline void game_state_initialize_scenario(s_game_state_scenario *scenario)
 {
     scenario->scenario_game_state.flags = 1;
-    scenario->scenario_game_state.active_designer_zone_mask = 0;
-    scenario->scenario_game_state.touched_structure_bsp_mask = 0;
-    scenario->scenario_game_state.active_cinematic_zone_mask = 0;
+    scenario->scenario_game_state.designer_zone_mask = 0;
+    scenario->scenario_game_state.touched_bsp_mask = 0;
+    scenario->scenario_game_state.cinematic_zone_mask = 0;
     scenario->scenario_game_state.touched_cinematic_zone_mask = 0;
     scenario->scenario_game_state.zone_set_index = -1;
 }
@@ -402,10 +402,10 @@ void game_state_initialize_for_new_structure_bsp(unsigned long bsp_index)
     s_scenario_game_state * __restrict state = &game_state_current_header()->scenario.scenario_game_state;
     state->flags = 1;
     state->zone_set_index = global_zone_set_index;
-    state->active_structure_bsp_mask = g_active_structure_bsp_mask;
-    state->active_designer_zone_mask = g_active_designer_zone_mask;
-    state->touched_structure_bsp_mask = g_touched_structure_bsp_mask;
-    state->active_cinematic_zone_mask = g_active_cinematic_zone_mask;
+    state->active_bsp_mask = g_active_structure_bsp_mask;
+    state->designer_zone_mask = g_active_designer_zone_mask;
+    state->touched_bsp_mask = g_touched_structure_bsp_mask;
+    state->cinematic_zone_mask = g_active_cinematic_zone_mask;
     state->touched_cinematic_zone_mask = g_touched_cinematic_zone_mask;
 }
 
@@ -415,10 +415,10 @@ void game_state_initialize_for_new_designer_zone_set(const s_game_non_bsp_zone_s
     s_scenario_game_state * __restrict state = &game_state_current_header()->scenario.scenario_game_state;
     state->flags = 1;
     state->zone_set_index = global_zone_set_index;
-    state->active_structure_bsp_mask = g_active_structure_bsp_mask;
-    state->active_designer_zone_mask = g_active_designer_zone_mask;
-    state->touched_structure_bsp_mask = g_touched_structure_bsp_mask;
-    state->active_cinematic_zone_mask = g_active_cinematic_zone_mask;
+    state->active_bsp_mask = g_active_structure_bsp_mask;
+    state->designer_zone_mask = g_active_designer_zone_mask;
+    state->touched_bsp_mask = g_touched_structure_bsp_mask;
+    state->cinematic_zone_mask = g_active_cinematic_zone_mask;
     state->touched_cinematic_zone_mask = g_touched_cinematic_zone_mask;
 }
 
@@ -1433,7 +1433,7 @@ extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_pro
             if (user_director->get_type() == 1) {
                 s_director_globals *g = tls_director_globals();
                 c_saved_film_director *director = static_cast<c_saved_film_director *>(g->directors[user].get_director());
-                director->m_speed_controled_by_trigger = false;
+                director->m_speed_controlled_by_trigger = false;
                 float f0 = -g_camera_globals.saved_film_rewind_fade_in_time;
                 g->transition = f0;
                 g->transition_remaining = f0;
@@ -1596,10 +1596,10 @@ extern "C" unsigned char game_state_header_prepare_to_load(s_game_state_header *
         s_game_state_scenario *scenario = &game_state_current_header()->scenario;
         scenario->scenario_game_state.flags = 1;
         scenario->scenario_game_state.zone_set_index = zone_set;
-        scenario->scenario_game_state.active_structure_bsp_mask = active_bsps;
-        scenario->scenario_game_state.active_designer_zone_mask = non_bsp;
-        scenario->scenario_game_state.touched_structure_bsp_mask = touched;
-        scenario->scenario_game_state.active_cinematic_zone_mask = designer;
+        scenario->scenario_game_state.active_bsp_mask = active_bsps;
+        scenario->scenario_game_state.designer_zone_mask = non_bsp;
+        scenario->scenario_game_state.touched_bsp_mask = touched;
+        scenario->scenario_game_state.cinematic_zone_mask = designer;
         scenario->scenario_game_state.touched_cinematic_zone_mask = cinematic;
     }
     return loaded;
@@ -1629,13 +1629,13 @@ static void game_state_replace_machine(s_machine_identifier *machine, const s_ma
 static void game_state_move_solo_options(game_options *options, const game_player_options *from, const game_player_options *to)
 {
     for (long i = 0; i < 16; i++) {
-        game_state_replace_machine(&options->machines.machines[i], &from->machine_identifier, &to->machine_identifier);
+        game_state_replace_machine(&options->machines.machine_identifiers[i], &from->machine_identifier, &to->machine_identifier);
         if (options->players[i].valid) {
             game_state_replace_machine(&options->players[i].machine_identifier, &from->machine_identifier, &to->machine_identifier);
             options->players[i].player_identifier = to->player_identifier;
         }
     }
-    game_state_replace_machine(&options->machines.local_machine, &from->machine_identifier, &to->machine_identifier);
+    game_state_replace_machine(&options->machines.local_machine_identifier, &from->machine_identifier, &to->machine_identifier);
 }
 
 static void game_state_move_solo_save_to_player(const game_player_options *local_player)
@@ -1656,7 +1656,7 @@ static void game_state_move_solo_save_to_player(const game_player_options *local
     }
     for (long i = 0; i < 4; i++) {
         // Campaign scoring finds the player's score by the identifier.
-        unsigned char *scored_player = g_campaign_metagame_runtime_globals->players[i].identifier;
+        unsigned char *scored_player = g_campaign_metagame_runtime_globals->stats[i].identifier;
         if (memcmp(scored_player, &saved_player.player_identifier, sizeof(s_player_identifier)) == 0)
             memcpy(scored_player, &local_player->player_identifier, sizeof(s_player_identifier));
     }
@@ -1818,10 +1818,10 @@ extern "C" void game_state_process_pending_changes()
     }
     if (main_game_globals.map_change_pending) {
         if (main_game_globals.map_change_pending_unload) {
-            if (main_game_globals.status != 6)
+            if (main_game_globals.game_loaded_status != 6)
                 main_game_change_immediate(0);
         } else {
-            main_game_change_immediate(&main_game_globals.options);
+            main_game_change_immediate(&main_game_globals.pending_game_options);
         }
         main_game_globals.map_change_pending = false;
         main_game_globals.map_change_pending_unload = false;

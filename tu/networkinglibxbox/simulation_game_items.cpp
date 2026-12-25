@@ -75,7 +75,7 @@ bool c_simulation_item_entity_definition::build_baseline_state_data(long creatio
         state->at_rest = false;
         state->equipment_deployed = false;
         state->equipment_activated = false;
-        state->equipment_creator_player_index = -1;
+        state->equipment_creator_absolute_player_index = -1;
         result = true;
     }
     return result;
@@ -152,7 +152,7 @@ bool c_simulation_item_entity_definition::item_update_encode(bool initial_update
                 packet->write_bool("equipment-activated", state->equipment_activated);
             helper.finish_component();
             if (helper.write_component_header(17, "equipment-creator-exists"))
-                packet->write_integer("equipment-creator", state->equipment_creator_player_index + 1, 5);
+                packet->write_integer("equipment-creator", state->equipment_creator_absolute_player_index + 1, 5);
             helper.finish_component();
             helper.finish_update(updated_mask);
             result = true;
@@ -187,10 +187,10 @@ bool simulation_item_entity_definition_item_update_decode(c_simulation_item_enti
     }
     if (packet->read_bool("equipment-creator-exists"))
     {
-        state->equipment_creator_player_index = packet->read_integer("equipment-creator", 5) - 1;
+        state->equipment_creator_absolute_player_index = packet->read_integer("equipment-creator", 5) - 1;
         *update_mask |= 0x20000;
-        if (state->equipment_creator_player_index != -1
-            && (state->equipment_creator_player_index < 0 || state->equipment_creator_player_index >= 16))
+        if (state->equipment_creator_absolute_player_index != -1
+            && (state->equipment_creator_absolute_player_index < 0 || state->equipment_creator_absolute_player_index >= 16))
             valid = false;
     }
     bool decoded = valid && object_valid;
@@ -269,8 +269,8 @@ unsigned long c_simulation_item_entity_definition::handle_object_update(long obj
             if (equipment_index != -1)
                 inventory_index = (short)equipment_index;
         }
-        if (inventory_index != state->equipment_creator_player_index) {
-            state->equipment_creator_player_index = inventory_index;
+        if (inventory_index != state->equipment_creator_absolute_player_index) {
+            state->equipment_creator_absolute_player_index = inventory_index;
             return result | 0x20000;
         }
     }
@@ -301,7 +301,7 @@ void c_simulation_item_entity_definition::apply_object_update(long object_index,
         if ((update_mask & 0x10000) != 0 && state->equipment_activated)
             ((equipment_datum *)object)->last_use_time = game_time_get();
         if ((update_mask & 0x20000) != 0) {
-            long player_index = state->equipment_creator_player_index;
+            long player_index = state->equipment_creator_absolute_player_index;
             s_damage_owner owner = k_damage_owner_unknown;
             if (player_index != -1) {
                 s_data_array *players = tls_player_data();

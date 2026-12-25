@@ -30,7 +30,7 @@ bool c_network_session_parameter_map_variant::set(const c_map_variant *variant)
             result = true;
         } else {
             m_data.valid = true;
-            if (variant->version != 12) {
+            if (variant->m_map_variant_version != 12) {
                 c_map_variant temporary;
                 e_campaign_id campaign_id;
                 e_map_id map_id;

@@ -139,7 +139,7 @@ s_recent_sound_event *get_sound_event(const s_game_engine_event_data *event)
     long oldest_elapsed_time = -1;
     bool new_event = true;
     for (long index = 0; index < 4; ++index) {
-        if (g_game_engine_multiplayer_sound_queue.saved_events[index].event_hash == hash &&
+        if (g_game_engine_multiplayer_sound_queue.saved_events[index].hash == hash &&
             current_time - g_game_engine_multiplayer_sound_queue.saved_events[index].event_time < lifetime) {
             event_index = index;
             new_event = false;
@@ -154,7 +154,7 @@ s_recent_sound_event *get_sound_event(const s_game_engine_event_data *event)
     }
     g_game_engine_multiplayer_sound_queue.saved_events[event_index].event_time = current_time;
     if (new_event) {
-        g_game_engine_multiplayer_sound_queue.saved_events[event_index].event_hash = hash;
+        g_game_engine_multiplayer_sound_queue.saved_events[event_index].hash = hash;
         memset(g_game_engine_multiplayer_sound_queue.saved_events[event_index].sound_indices, -1,
             sizeof(g_game_engine_multiplayer_sound_queue.saved_events[event_index].sound_indices));
     }

@@ -198,7 +198,7 @@ extern "C" void simulation_world_build_player_actions(c_simulation_world *world,
             // In a bot simulation run (HALO3_BOT_SIM, port/tools/botsim) the bot AI plays for the host too, so a
             // match runs with nobody at the controls.
             bool bot_driven = world->is_authority() &&
-                port_is_virtual_bot_player_id(&world->m_players[player_index].m_identifier);
+                port_is_virtual_bot_player_id(&world->m_players[player_index].m_player_identifier);
             bool sim_driven = !bot_driven && world->is_authority() && port_bot_sim_enabled();
             if (bot_driven || sim_driven)
             {
@@ -231,7 +231,7 @@ extern "C" void simulation_world_build_player_actions(c_simulation_world *world,
             s_player_prediction *prediction = &update->player_prediction[player_index];
             if (player->generate_prediction(prediction))
             {
-                prediction->predicted_gamestate_index = simulation_entity_get_gamestate_index(prediction->entity);
+                prediction->predicted_gamestate_index = simulation_entity_get_gamestate_index(prediction->predicted_entity_index);
                 update->valid_player_prediction_mask |= 1 << player_index;
             }
         }
@@ -356,8 +356,8 @@ static __forceinline bool simulation_world_exists(const c_simulation_world *worl
 }
 static __forceinline void simulation_world_iterator_begin(s_simulation_world_view_iterator *iterator, unsigned int mask)
 {
-    iterator->type_mask = mask;
-    iterator->index = 0;
+    iterator->view_type_mask = mask;
+    iterator->next_world_view_index = 0;
 }
 static __forceinline c_simulation_view *simulation_world_get_view_by_channel(c_simulation_world *world, c_network_channel *channel)
 {
@@ -377,7 +377,7 @@ static __forceinline c_simulation_view *simulation_world_get_view_by_channel(c_s
 
 static __forceinline bool simulation_dispose_main_game_reset_in_progress()
 {
-    return main_game_globals.reset_in_progress;
+    return main_game_globals.map_reset_in_progress;
 }
 // @address 0x3b5430 ?simulation_dispose_from_old_map@@YAXXZ
 void simulation_dispose_from_old_map()
@@ -512,7 +512,7 @@ void simulation_stop(void)
 {
     if (g_simulation_globals.initialized) {
         c_simulation_world *world = (c_simulation_world *)g_simulation_globals.world;
-        if (world->m_attached_to_map && !g_simulation_globals.reset_in_progress && !main_game_globals.reset_in_progress) {
+        if (world->m_attached_to_map && !g_simulation_globals.reset_in_progress && !main_game_globals.map_reset_in_progress) {
             world->remove_all_views();
             world->m_attached_to_map = false;
         }
@@ -1055,7 +1055,7 @@ void simulation_update_out_of_sync(void)
   c_network_session *session = 0;
   if (simulation_update_abort_check_squad_session(&session)) {
     const c_network_session_parameters *parameters = (const c_network_session_parameters *)session->m_session_parameters;
-    if (parameters->m_parameters.synchronous_out_of_sync.get_allowed() && parameters->m_parameters.synchronous_out_of_sync.get()->report_out_of_sync)
+    if (parameters->m_parameters.synchronous_out_of_sync.get_allowed() && parameters->m_parameters.synchronous_out_of_sync.get()->out_of_sync)
       update = true;
   }
   if (update) {
@@ -1398,7 +1398,7 @@ void simulation_apply_before_game(const struct simulation_update *update)
 {
 #if !defined(_XBOX) || defined(__clang__)
     if (port_diag_enabled() && ((update->update_number % 30) == 0 || update->machine_update_valid))
-        PD_EVENT(PD_PREDICTION, update->update_number, update->valid_player_mask, update->valid_player_prediction_mask, update->game_simulation_queue.count);
+        PD_EVENT(PD_PREDICTION, update->update_number, update->valid_player_mask, update->valid_player_prediction_mask, update->game_simulation_queue.m_queued_count);
 #endif
     const long *unit_indices = update->actor_unit_indices;
     long actor_index = 0;
@@ -1421,7 +1421,7 @@ void simulation_apply_before_game(const struct simulation_update *update)
     c_simulation_world::apply_simulation_queue(&update->bookkeeping_simulation_queue);
     const c_simulation_queue *simulation = &update->game_simulation_queue;
     long lock_token = 0;
-    if (simulation->initialized && simulation->count > 0) {
+    if (simulation->initialized && simulation->m_queued_count > 0) {
         if ((((unsigned short)update->flags) & 1) == 0) {
             if (!game_is_playback())
                 lock_token = tag_resources_lock_game();

@@ -203,10 +203,10 @@ s_tag_block *actor_get_patrol_block(long actor_index, short *patrol_point_count)
     {
         squad_definition *squad = (squad_definition *)tag_block_get_element_with_size(
             &global_scenario_get()->ai_squads, actor->squad_index & 0xffff, sizeof(squad_definition));
-        if (actor->fire_team_index >= 0 && actor->fire_team_index < squad->fire_team_block.count)
+        if (actor->fire_team_index >= 0 && actor->fire_team_index < squad->fire_teams.count)
         {
             fire_team_definition *cell = (fire_team_definition *)tag_block_get_element_with_size(
-                &squad->fire_team_block, actor->fire_team_index, sizeof(fire_team_definition));
+                &squad->fire_teams, actor->fire_team_index, sizeof(fire_team_definition));
             if (actor->starting_location_activity)
             {
                 if (actor->starting_location_index >= 0 && actor->starting_location_index < cell->starting_locations.count)

@@ -351,7 +351,7 @@ extern "C" e_motor_result climbing_ping_task_submit(long object_index, const c_m
     {
         object_datum *object = &biped_climb_biped_get(object_index)->object;
         const biped_definition *definition = TAG_GET('bipd', const biped_definition, object->definition_index);
-        float height = definition->physics.radius;
+        float height = definition->physics.collision_radius;
         object_get_origin(object_index, &position);
         point_from_line3d(&position, &up, height, &position);
         point_from_line3d(&position, global_down3d, height, &position);

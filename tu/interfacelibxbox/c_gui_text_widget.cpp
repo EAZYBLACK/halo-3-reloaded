@@ -88,9 +88,9 @@ static __forceinline void c_gui_text_widget_set_animated_state_baseline_base(s_a
     set_real_point3d(&baseline->position, 0.0f, 0.0f, 0.0f);
     set_real_vector2d(&baseline->scale, 1.0f, 1.0f);
     set_real_point2d(&baseline->local_scale_origin, 0.0f, 0.0f);
-    baseline->rotation_angle = 0.0f;
-    baseline->rotation_sine = 0.0f;
-    baseline->rotation_cosine = 1.0f;
+    baseline->rotation_angle_radians = 0.0f;
+    baseline->sine_rotation_angle = 0.0f;
+    baseline->cosine_rotation_angle = 1.0f;
     set_real_point2d(&baseline->local_rotation_origin, 0.0f, 0.0f);
     set_real_point2d(&baseline->texture_uv, 0.0f, 0.0f);
     baseline->bitmap_sprite_sequence = 0;
@@ -114,14 +114,14 @@ void c_gui_text_widget::initialize(const struct s_text_widget_block *text_widget
         robust_pointer_get_repaired_value(&m_parent)->get_authored_bounds(&parent_bounds);
         s_runtime_text_widget_definition *definition = &this->definition;
         bool replace = false;
-        if (block->text_widget_template.index != -1)
+        if (block->widget_template_reference.index != -1)
         {
-            long template_index = datum_index_to_absolute_index(block->text_widget_template.index);
+            long template_index = datum_index_to_absolute_index(block->widget_template_reference.index);
             add_definition_fields((const s_text_widget_definition *)global_tag_instances[template_index].definition, definition, &parent_bounds,
                 replace);
             replace = true;
         }
-        add_definition_fields(&block->definition, definition, &parent_bounds, replace);
+        add_definition_fields(&block->override_definition, definition, &parent_bounds, replace);
         user_interface_precache_common_characters(this->definition.font);
     }
     m_name = this->definition.core.widget_identifier;
@@ -168,8 +168,8 @@ void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_p
     float *out_scale)
 {
     s_runtime_core_widget_definition *core_definition = get_core_definition();
-    float origin_dx = x - core_definition->current_bounds.x0;
-    float origin_dy = y - core_definition->current_bounds.y0;
+    float origin_dx = x - core_definition->runtime_bounds.x0;
+    float origin_dy = y - core_definition->runtime_bounds.y0;
     gui_real_rectangle2d bounds;
     get_unprojected_bounds(&bounds, true, true, false);
     origin.x += origin_dx;
@@ -180,10 +180,10 @@ void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_p
     max_point.z = z;
     float average = (scale_x + scale_y) * 0.5f;
     c_user_interface_text *text_source = get_text_internal();
-    min_point.x = text_source->layout_origin.x + bounds.points[0].x;
-    min_point.y = text_source->layout_origin.y + bounds.points[0].y;
-    max_point.x = text_source->layout_origin.x + bounds.points[3].x;
-    max_point.y = text_source->layout_origin.y + bounds.points[3].y;
+    min_point.x = text_source->layout_origin.x + bounds.vertex[0].x;
+    min_point.y = text_source->layout_origin.y + bounds.vertex[0].y;
+    max_point.x = text_source->layout_origin.x + bounds.vertex[3].x;
+    max_point.y = text_source->layout_origin.y + bounds.vertex[3].y;
     gui_real_rectangle2d::transform_real_point3d(&min_point, rectangle);
     gui_real_rectangle2d::transform_real_point3d(&max_point, rectangle);
 
@@ -192,7 +192,7 @@ void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_p
     flat_bounds.x1 = max_point.x;
     flat_bounds.y0 = min_point.y;
     flat_bounds.y1 = max_point.y;
-    float width = bounds.points[3].x - bounds.points[0].x;
+    float width = bounds.vertex[3].x - bounds.vertex[0].x;
     float scale;
     if (width > 0.0f)
         scale = (flat_bounds.x1 - flat_bounds.x0) / width;
@@ -200,8 +200,8 @@ void c_gui_text_widget::compute_text_bounds(const rectangle2d *rectangle, real_p
         scale = 1.0f;
     scale *= average;
 
-    set_real_point3d(&min_point, bounds.points[0].x, bounds.points[0].y, z);
-    set_real_point3d(&max_point, bounds.points[3].x, bounds.points[3].y, z);
+    set_real_point3d(&min_point, bounds.vertex[0].x, bounds.vertex[0].y, z);
+    set_real_point3d(&max_point, bounds.vertex[3].x, bounds.vertex[3].y, z);
     gui_real_rectangle2d::transform_real_point3d(&min_point, rectangle);
     gui_real_rectangle2d::transform_real_point3d(&max_point, rectangle);
 
@@ -270,7 +270,7 @@ real_argb_color *c_gui_text_widget::get_cumulative_color_tint(real_argb_color *c
 void c_gui_text_widget::set_text_internal(const wchar_t *text, const s_text_source_data *source_data, bool force)
 {
     bool changed = false;
-    if (source_data->type != text_source.type)
+    if (source_data->type != m_text_source_data.type)
     {
         changed = true;
     }
@@ -284,11 +284,11 @@ void c_gui_text_widget::set_text_internal(const wchar_t *text, const s_text_sour
             changed = true;
             break;
         case 1:
-            changed = source_data->name != text_source.name;
+            changed = source_data->name != m_text_source_data.name;
             break;
         case 2:
-            changed = source_data->name != text_source.name ||
-                source_data->element_handle != text_source.element_handle ||
+            changed = source_data->name != m_text_source_data.name ||
+                source_data->element_handle != m_text_source_data.element_handle ||
                 wcscmp(text, get_text_internal()->get_string()) != 0;
             break;
         default:
@@ -316,7 +316,7 @@ void c_gui_text_widget::set_text_internal(const wchar_t *text, const s_text_sour
                 definition.core.flags |= 0x200000;
             else
                 definition.core.flags &= ~0x200000;
-            text_source = *source_data;
+            m_text_source_data = *source_data;
         }
     }
 }
@@ -515,8 +515,8 @@ bool c_gui_text_widget::get_text_bounds(c_font_cache_base *font_cache, rectangle
     if (video_mode->fIsWideScreen != 0)
     {
         screen_bounds.x0 = 0;
-        screen_bounds.x1 = (short)c_rasterizer::render_globals.width;
-        screen_bounds.y1 = (short)c_rasterizer::render_globals.height;
+        screen_bounds.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        screen_bounds.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -548,7 +548,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
 {
     c_gui_widget::assemble_render_data(render_data, window_bounds, local_controller_index, a, b, c);
     real_argb_color color;
-    bool use_debug_color = (m_controller_mask & (1 << 5)) != 0;
+    bool use_debug_color = (m_flags & (1 << 5)) != 0;
     if (use_debug_color)
     {
         const real_argb_color *selected_color;
@@ -625,7 +625,7 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     text = get_text_internal();
     text_render_data->align_vertically = text->get_align_vertically();
     text_render_data->tab_stop_count = 16;
-    text_render_data->rotation_angle_radians = m_animated_state.rotation_angle;
+    text_render_data->rotation_angle_radians = m_animated_state.rotation_angle_radians;
     get_text_internal()->get_tab_stops(text_render_data->tab_stops, &text_render_data->tab_stop_count);
     compute_text_bounds(window_bounds, m_animated_state.local_rotation_origin, m_animated_state.position.x,
         m_animated_state.position.y, m_animated_state.position.z,
@@ -642,8 +642,8 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
     // the footer's background, so fit the resolved glyphs with matching side insets.
     c_gui_widget *parent = get_parent();
     if (parent && parent->m_type == _gui_button_key_widget &&
-        (text_source.name == _main_menu_string_main_menu_online ||
-            text_source.name == _main_menu_string_main_menu_offline))
+        (m_text_source_data.name == _main_menu_string_main_menu_online ||
+            m_text_source_data.name == _main_menu_string_main_menu_offline))
     {
         auto *screen = get_parent_screen();
         if (screen && screen->m_name == _main_menu_string_main_menu)
@@ -657,8 +657,8 @@ void c_gui_text_widget::assemble_render_data(s_gui_widget_render_data *render_da
                 gui_real_rectangle2d panel_bounds;
                 panel->get_unprojected_bounds(&panel_bounds, true, true, false);
                 const float panel_z = panel->get_animated_state()->position.z;
-                const auto &left = panel_bounds.points[0];
-                const auto &right = panel_bounds.points[3];
+                const auto &left = panel_bounds.vertex[0];
+                const auto &right = panel_bounds.vertex[3];
                 real_point3d panel_left = { left.x, left.y, panel_z };
                 real_point3d panel_right = { right.x, right.y, panel_z };
                 gui_real_rectangle2d::transform_real_point3d(&panel_left, window_bounds);

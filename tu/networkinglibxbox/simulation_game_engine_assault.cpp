@@ -113,7 +113,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool i
         if (helper.make_room_for_update(packet, maximum_bits, 6, 10, update_mask & 0xffc0))
         {
             if (helper.write_component_header(6, "defensive-team-exists"))
-                packet->write_integer("defensive-team", state->defensive_team + 1, 4);
+                packet->write_integer("defensive-team", state->defensive_team_index + 1, 4);
             helper.finish_component();
 
             if (helper.write_component_header(13, "bomb-reset-timers"))
@@ -142,9 +142,9 @@ bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool i
             {
                 for (long flag_index = 0; flag_index < 9; ++flag_index)
                 {
-                    packet->write_bool("bomb-weapon-flag-exists", state->bomb_weapon_flags[flag_index] != 0);
-                    if (state->bomb_weapon_flags[flag_index] != 0)
-                        packet->write_integer("bomb-weapon-flag", state->bomb_weapon_flags[flag_index], 3);
+                    packet->write_bool("bomb-weapon-flag-exists", state->bomb_flags[flag_index] != 0);
+                    if (state->bomb_flags[flag_index] != 0)
+                        packet->write_integer("bomb-weapon-flag", state->bomb_flags[flag_index], 3);
                 }
             }
             helper.finish_component();
@@ -152,7 +152,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_encode(bool i
             if (helper.write_component_header(15, "player-that-placed-bombs"))
             {
                 for (long player_index = 0; player_index < 9; ++player_index)
-                    packet->write_integer("player-that-placed-bomb", state->player_that_placed_bombs[player_index] + 1, 5);
+                    packet->write_integer("player-that-placed-bomb", state->absolute_player_that_placed_bomb[player_index] + 1, 5);
             }
             helper.finish_component();
 
@@ -187,7 +187,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
     if (packet->read_bool("defensive-team-exists"))
     {
         long defensive_team = packet->read_integer("defensive-team", 4) - 1;
-        state->defensive_team = defensive_team;
+        state->defensive_team_index = defensive_team;
         if (defensive_team != -1)
         {
             success = (success && defensive_team >= 0) ? (defensive_team < 8) : 0;
@@ -237,11 +237,11 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
         {
             if (packet->read_bool("bomb-weapon-flag-exists"))
             {
-                state->bomb_weapon_flags[flag_index] = (unsigned char)packet->read_integer("bomb-weapon-flag", 3);
+                state->bomb_flags[flag_index] = (unsigned char)packet->read_integer("bomb-weapon-flag", 3);
             }
             else
             {
-                state->bomb_weapon_flags[flag_index] = 0;
+                state->bomb_flags[flag_index] = 0;
             }
         }
         mask |= 0x4000;
@@ -251,7 +251,7 @@ bool c_simulation_assault_engine_globals_definition::entity_update_decode(
     {
         for (long player_index = 0; player_index < 9; ++player_index)
         {
-            state->player_that_placed_bombs[player_index] = packet->read_integer("player-that-placed-bomb", 5) - 1;
+            state->absolute_player_that_placed_bomb[player_index] = packet->read_integer("player-that-placed-bomb", 5) - 1;
         }
         mask |= 0x8000;
     }

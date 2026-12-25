@@ -377,7 +377,7 @@ void c_gui_screen_scoreboard::set_scoreboard_mode(e_scoreboard_mode scoreboard_m
  }
  if (data != 0) {
   m_scoreboard_mode = scoreboard_mode;
-  ((c_gui_scoreboard_data *)data)->m_scoreboard_mode = scoreboard_mode;
+  ((c_gui_scoreboard_data *)data)->m_current_scoreboard_mode = scoreboard_mode;
  }
 }
 
@@ -602,7 +602,7 @@ bool c_gui_screen_scoreboard::select_player_in_scoreboard(e_controller_index con
                 }
             }
         } else {
-            ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+            ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
         }
     }
     return result;
@@ -796,12 +796,12 @@ static void scoreboard_make_mark_widget(c_gui_bitmap_widget *mark, c_gui_bitmap_
     mark->m_definition = emblem->m_definition;
     mark->m_definition.widget_identifier = mark_name;
     const s_runtime_core_widget_definition *column = name->get_core_definition();
-    real_rectangle2d &current = mark->m_definition.current_bounds;
+    real_rectangle2d &current = mark->m_definition.runtime_bounds;
     real_rectangle2d &authored = mark->m_definition.authored_bounds;
     const float width = current.x1 - current.x0;
-    const float dx = column->current_bounds.x1 - width * 1.25f - current.x0;
+    const float dx = column->runtime_bounds.x1 - width * 1.25f - current.x0;
     const float authored_dx = dx * (column->authored_bounds.x1 - column->authored_bounds.x0) /
-        (column->current_bounds.x1 - column->current_bounds.x0);
+        (column->runtime_bounds.x1 - column->runtime_bounds.x0);
     current.x0 += dx;
     current.x1 += dx;
     authored.x0 += authored_dx;
@@ -813,12 +813,12 @@ bool c_gui_screen_scoreboard::try_and_get_render_data_emblem_info(c_gui_widget *
     if (widget->get_name() != _scoreboard_string_observer)
         return false;
     memset(emblem_info, 0, sizeof(*emblem_info));
-    emblem_info->foreground = k_scoreboard_mark_emblem;
-    emblem_info->background = 0;
-    emblem_info->flags = 0; // as a player's emblem: with these colours only the logo shows (set bits draw a square)
-    emblem_info->primary_color = -1; // not a player colour: white (player_profile_get_rgb_color)
-    emblem_info->secondary_color = -1;
-    emblem_info->background_color = -1;
+    emblem_info->foreground_emblem_index = k_scoreboard_mark_emblem;
+    emblem_info->background_emblem_index = 0;
+    emblem_info->emblem_info_flags = 0; // as a player's emblem: with these colours only the logo shows (set bits draw a square)
+    emblem_info->primary_color_index = -1; // not a player colour: white (player_profile_get_rgb_color)
+    emblem_info->secondary_color_index = -1;
+    emblem_info->background_color_index = -1;
 #if !defined(_XBOX) || defined(__clang__)
     // The Bungie.net mark uses the emblem shader, independent of the row's text tint.
     c_gui_data *data = gui_screen_scoreboard_find_data(this, _string_id_scoreboard);
@@ -828,7 +828,7 @@ bool c_gui_screen_scoreboard::try_and_get_render_data_emblem_info(c_gui_widget *
         index == k_zombie &&
         data->get_integer_value(element, _scoreboard_column_has_teams, &team_color) &&
         !(team_color && game_engine_has_teams())) {
-        emblem_info->primary_color = emblem_info->secondary_color = emblem_info->background_color = k_player_black;
+        emblem_info->primary_color_index = emblem_info->secondary_color_index = emblem_info->background_color_index = k_player_black;
     }
 #endif
     return true;
@@ -893,7 +893,7 @@ void c_gui_screen_scoreboard::update_player_list()
                 team_color->set_visible(team_row);
                 gui_widget_set_use_alternate_ambient_state(item, player_row && alternate_state != 0);
                 rank->set_visible(rank_frame != -1);
-                long last_frame = gui_screen_scoreboard_frame_count(((c_gui_bitmap_widget *)rank)->m_definition.bitmap_definition_index) - 1;
+                long last_frame = gui_screen_scoreboard_frame_count(((c_gui_bitmap_widget *)rank)->m_definition.bitmap_reference_index) - 1;
                 gui_screen_scoreboard_set_frame(rank, scoreboard_minimum(rank_frame, last_frame));
                 if (state == 2) {
                     voice->set_visible(true);
@@ -1378,7 +1378,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
 // @address 0x4a5698 ?update@c_gui_scoreboard_data@@UAAXXZ
 void c_gui_scoreboard_data::update()
 {
-    long mode = m_scoreboard_mode;
+    long mode = m_current_scoreboard_mode;
     if (mode == 1 || mode == 2)
         update_for_scoreboard_mode(false, gui_screen_scoreboard_should_show_score(mode));
     else if (mode == c_gui_screen_scoreboard::_scoreboard_mode_session_playing || mode == c_gui_screen_scoreboard::_scoreboard_mode_session_film)

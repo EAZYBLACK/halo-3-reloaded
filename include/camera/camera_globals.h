@@ -8,15 +8,15 @@
 // cameras read it every update. Names follow what each reader does with the value.
 struct s_camera_globals
 {
-    float field_of_view_scale;                  // flying camera
-    float yaw_scale;                            // flying camera look input
-    float pitch_scale;
-    float forward_scale;                        // flying and orbiting camera movement input
-    float side_scale;
-    float up_scale;
+    float camera_field_of_view_scale;                  // flying camera
+    float camera_yaw_scale;                            // flying camera look input
+    float camera_pitch_scale;
+    float camera_forward_scale;                        // flying and orbiting camera movement input
+    float camera_side_scale;
+    float camera_up_scale;
     float dead_camera_transition_time;          // dead camera: transition timer = this - time dead
-    float falling_death_transition_time;
-    float dead_camera_initial_focus_distance;   // dead camera focus distance on its first update
+    float dead_camera_falling_death_transition_time;
+    float dead_camera_initial_distance;   // dead camera focus distance on its first update
     float dead_camera_final_distance;           // dead camera focus distance; grows to five times this
     float dead_camera_z_offset;                   // dead camera height above the body's root node
     float dead_camera_maximum_elevation;       // the killer-tracking pitch stays above -this
@@ -24,10 +24,10 @@ struct s_camera_globals
     float dead_camera_time_in_seconds;                   // observer director: seconds below dead_camera_minimum_falling_velocity
     float dead_camera_minimum_falling_velocity;
     float flying_camera_maximum_boost_speed;                          // flying and orbiting camera speed boost
-    float boost_time;                           // flying camera: seconds to reach boost_scale
-    short boost_function;                       // flying camera: transition function over boost_time
-    float flying_camera_field_of_view;          // degrees, while locked in the xy plane
-    float flying_camera_look_scale;             // look scale while locked in the xy plane
+    float flying_camera_time_to_maximum_boost;                           // flying camera: seconds to reach boost_scale
+    short flying_camera_boost_transition_function;                       // flying camera: transition function over boost_time
+    float flying_camera_zoomed_field_of_view;          // degrees, while locked in the xy plane
+    float flying_camera_zoomed_look_speed_scale;             // look scale while locked in the xy plane
     float flying_camera_bounding_sphere_radius;                     // flying camera collision and soft ceiling sphere
     float flying_camera_movement_delay;
     float flying_camera_zoom_transition_time;         // timer of observer command parameter 4
@@ -47,8 +47,8 @@ struct s_camera_globals
 };
 
 typedef char camera_globals_size[(sizeof(s_camera_globals) == 0x90) ? 1 : -1];
-typedef char camera_globals_boost_function_offset[(offsetof(s_camera_globals, boost_function) == 0x44) ? 1 : -1];
-typedef char camera_globals_flying_fov_offset[(offsetof(s_camera_globals, flying_camera_field_of_view) == 0x48) ? 1 : -1];
+typedef char camera_globals_flying_camera_boost_transition_function_offset[(offsetof(s_camera_globals, flying_camera_boost_transition_function) == 0x44) ? 1 : -1];
+typedef char camera_globals_flying_fov_offset[(offsetof(s_camera_globals, flying_camera_zoomed_field_of_view) == 0x48) ? 1 : -1];
 typedef char camera_globals_flying_camera_vertical_transition_function_offset[(offsetof(s_camera_globals, flying_camera_vertical_transition_function) == 0x60) ? 1 : -1];
 typedef char camera_globals_orbiting_minimum_offset[(offsetof(s_camera_globals, orbiting_camera_minimum_distance) == 0x64) ? 1 : -1];
 typedef char camera_globals_saved_film_speed_offset[(offsetof(s_camera_globals, saved_film_director_max_playback_speed) == 0x7c) ? 1 : -1];

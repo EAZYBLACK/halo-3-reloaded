@@ -510,7 +510,7 @@ void publish_waiting_gamestate()
 
 extern "C" void main_game_launch_default(void)
 {
-    if (main_game_globals.status != 2 && main_game_globals.status != 6)
+    if (main_game_globals.game_loaded_status != 2 && main_game_globals.game_loaded_status != 6)
     {
         game_options options;
         if (main_game_globals.map_change_pending == 0)
@@ -916,8 +916,8 @@ extern "C" void main_activate_designer_zone(int bit_index)
     unsigned int required_bits;
     if (global_zone_set_index != -1) {
         const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index];
-        forbidden_bits = zone_set->designer_zone_forbidden_mask;
-        required_bits = zone_set->designer_zone_required_mask;
+        forbidden_bits = zone_set->forbidden_designer_zone_flags;
+        required_bits = zone_set->required_designer_zone_flags;
     } else {
         forbidden_bits = 0;
         required_bits = 0;
@@ -951,14 +951,14 @@ extern "C" void main_activate_cinematic_zone_for_debugging(int bit_index)
     unsigned int cinematic_zone_mask;
     if (global_zone_set_index != -1) {
         const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index];
-        cinematic_zone_mask = zone_set->cinematic_zones;
+        cinematic_zone_mask = zone_set->cinematic_zone_flags;
     } else {
         cinematic_zone_mask = 0;
     }
     if (((1U << bit_index) & cinematic_zone_mask) == 0) {
         for (int i = 0; i < global_scenario->zone_sets.count; i++) {
             const s_scenario_zone_set *zone_set = &((s_scenario_zone_set *)global_scenario->zone_sets.address)[i];
-            if ((zone_set->cinematic_zones & (1U << bit_index)) != 0) {
+            if ((zone_set->cinematic_zone_flags & (1U << bit_index)) != 0) {
                 main_switch_zone_set(i);
                 break;
             }
@@ -1472,13 +1472,13 @@ extern "C" void main_crash_initialize_upload(void)
         globals->last_milliseconds = tick;
         if (!globals->disable_callbacks)
         {
-            if (globals->custom_callbacks.progress_update_proc != NULL)
+            if (globals->custom_callbacks.update_proc != NULL)
             {
-                globals->custom_callbacks.progress_update_proc(globals->description, 0, 0, globals->custom_callbacks.user_data);
+                globals->custom_callbacks.update_proc(globals->description, 0, 0, globals->custom_callbacks.user_data);
             }
-            else if (globals->default_callbacks.progress_update_proc != NULL)
+            else if (globals->default_callbacks.update_proc != NULL)
             {
-                globals->default_callbacks.progress_update_proc(globals->description, 0, 0, globals->default_callbacks.user_data);
+                globals->default_callbacks.update_proc(globals->description, 0, 0, globals->default_callbacks.user_data);
             }
         }
     }
@@ -2184,7 +2184,7 @@ void c_spartan_program_handler::update_ranks()
             long rank_grade = (entry->player_stats.rank << 2) | entry->player_stats.grade;
             const s_hopper_best_rank *saved = &player_profile->m_multiplayer.spartan_program_best_rank[entry->xlast_index];
             long saved_rank_grade = saved->best_rank_index;
-            if ((unsigned short)saved->hopper_identifier != entry->hopper_id) {
+            if ((unsigned short)saved->hopper_id != entry->hopper_id) {
                 player_profile->set_spartan_program_best_rank(entry->xlast_index, entry->hopper_id, 0, true);
                 saved_rank_grade = 0;
             }
@@ -2687,9 +2687,9 @@ void main_loop_exit()
 static __forceinline void main_loop_loading_initialize()
 {
     progress_callbacks callbacks = {};
-    callbacks.progress_new_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
-    callbacks.progress_update_proc = (void (*)(const char *, const char *, long, void *))main_loading_update_progress;
-    callbacks.progress_done_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
+    callbacks.new_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
+    callbacks.update_proc = (void (*)(const char *, const char *, long, void *))main_loading_update_progress;
+    callbacks.done_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
     main_globals.startup_sequence_performed = false;
     g_loading_progress.active = false;
     progress_globals.default_callbacks = callbacks;
@@ -2700,8 +2700,8 @@ static __forceinline void main_loop_time_initialize()
         "globals", 64, 0);
     unsigned long now = GetTickCount();
     s_main_time_globals *globals = g_main_time_globals;
-    globals->milliseconds = now;
-    __int64 *timing = &globals->vblank_index;
+    globals->last_milliseconds = now;
+    __int64 *timing = &globals->last_vblank_index;
     timing[0] = 0;
     timing[1] = 0;
     timing[2] = 0;
@@ -3195,7 +3195,7 @@ void main_loop()
         }
 #if !defined(_XBOX) || defined(__clang__)
         // Unload only at a stable frame boundary accepted by the map manager.
-        long status = main_game_globals.status;
+        long status = main_game_globals.game_loaded_status;
         if ((status == 0 || status == 2 || status == 5 || status == 6) && port_begin_game_exit())
             main_globals.exit_game = 1;
 #endif
@@ -4025,7 +4025,7 @@ static const char *main_exception_thread_name(unsigned long thread_id)
     const char *name = "unknown thread";
     for (unsigned long thread_index = 0; thread_index < 9; thread_index++)
     {
-        if (g_thread_globals.thread_ids[thread_index] == thread_id)
+        if (g_thread_globals.thread_id[thread_index] == thread_id)
         {
             name = main_exception_registered_thread_name(thread_index);
             break;

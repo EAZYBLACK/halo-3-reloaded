@@ -357,13 +357,13 @@ void c_rasterizer::set_DAC_LUT_curve()
     D3DGAMMARAMP ramp;
     D3DPWLGAMMA pwl;
     g_rasterizer_lut_desired.m_display_brightness = global_preferences_get_brightness_setting();
-    bool same = g_rasterizer_lut_desired.m_type == g_rasterizer_lut_current.m_type &&
+    bool same = g_rasterizer_lut_desired.m_buffer_gamma_curve == g_rasterizer_lut_current.m_buffer_gamma_curve &&
         g_rasterizer_lut_desired.m_buffer_gamma == g_rasterizer_lut_current.m_buffer_gamma &&
-        g_rasterizer_lut_desired.m_gamma == g_rasterizer_lut_current.m_gamma &&
+        g_rasterizer_lut_desired.m_screen_gamma == g_rasterizer_lut_current.m_screen_gamma &&
         g_rasterizer_lut_desired.m_display_brightness == g_rasterizer_lut_current.m_display_brightness &&
-        g_rasterizer_lut_desired.m_black.red == g_rasterizer_lut_current.m_black.red &&
-        g_rasterizer_lut_desired.m_black.green == g_rasterizer_lut_current.m_black.green &&
-        g_rasterizer_lut_desired.m_black.blue == g_rasterizer_lut_current.m_black.blue &&
+        g_rasterizer_lut_desired.m_black_level.red == g_rasterizer_lut_current.m_black_level.red &&
+        g_rasterizer_lut_desired.m_black_level.green == g_rasterizer_lut_current.m_black_level.green &&
+        g_rasterizer_lut_desired.m_black_level.blue == g_rasterizer_lut_current.m_black_level.blue &&
         g_rasterizer_lut_desired.m_color_balance.red == g_rasterizer_lut_current.m_color_balance.red &&
         g_rasterizer_lut_desired.m_color_balance.green == g_rasterizer_lut_current.m_color_balance.green &&
         g_rasterizer_lut_desired.m_color_balance.blue == g_rasterizer_lut_current.m_color_balance.blue;
@@ -509,15 +509,15 @@ static bool rasterizer_xenon_main_get_screen_size(long *width, long *height)
 static void rasterizer_xenon_main_initialize_screen_size(void)
 {
     const bool custom =
-        rasterizer_xenon_main_get_screen_size(&c_rasterizer::render_globals.width, &c_rasterizer::render_globals.height);
+        rasterizer_xenon_main_get_screen_size(&c_rasterizer::render_globals.k_render_resolution_x, &c_rasterizer::render_globals.k_render_resolution_y);
     unsigned int shadow_res = port_config_shadow_resolution();
     if (shadow_res != 512u && shadow_res != 1024u && shadow_res != 2048u)
         shadow_res = 512u;
-    c_rasterizer::render_globals.shadow_size = (long)shadow_res;
+    c_rasterizer::render_globals.k_shadow_resolution = (long)shadow_res;
     rasterizer_render_targets_update_tiling_settings();
     char text[96];
-    csnzprintf(text, sizeof(text), "port: rasterizer: rendering at %ldx%ld%s\n", c_rasterizer::render_globals.width,
-        c_rasterizer::render_globals.height, custom ? " (custom resolution)" : " (native)");
+    csnzprintf(text, sizeof(text), "port: rasterizer: rendering at %ldx%ld%s\n", c_rasterizer::render_globals.k_render_resolution_x,
+        c_rasterizer::render_globals.k_render_resolution_y, custom ? " (custom resolution)" : " (native)");
     port_write_error(text);
 }
 
@@ -532,11 +532,11 @@ static void rasterizer_xenon_main_check_live_resolution(D3DDevice *device)
     s_last_res_revision = revision;
     long new_w = 0, new_h = 0;
     const bool custom = rasterizer_xenon_main_get_screen_size(&new_w, &new_h);
-    if (new_w == c_rasterizer::render_globals.width && new_h == c_rasterizer::render_globals.height)
+    if (new_w == c_rasterizer::render_globals.k_render_resolution_x && new_h == c_rasterizer::render_globals.k_render_resolution_y)
         return;
     rasterizer_main_release_surfaces_for_resize();
-    c_rasterizer::render_globals.width = new_w;
-    c_rasterizer::render_globals.height = new_h;
+    c_rasterizer::render_globals.k_render_resolution_x = new_w;
+    c_rasterizer::render_globals.k_render_resolution_y = new_h;
     rasterizer_render_targets_update_tiling_settings();
     D3DPRESENT_PARAMETERS parameters;
     get_presentation_parameters((presentation_parameters *)&parameters);
@@ -549,8 +549,8 @@ static void rasterizer_xenon_main_check_live_resolution(D3DDevice *device)
     g_rasterizer_xenon_memory.reset();
     g_rasterizer_lut_current.m_buffer_gamma = 0.0f;
     char text[96];
-    csnzprintf(text, sizeof(text), "port: rasterizer: rendering at %ldx%ld%s\n", c_rasterizer::render_globals.width,
-        c_rasterizer::render_globals.height, custom ? " (custom resolution)" : " (native)");
+    csnzprintf(text, sizeof(text), "port: rasterizer: rendering at %ldx%ld%s\n", c_rasterizer::render_globals.k_render_resolution_x,
+        c_rasterizer::render_globals.k_render_resolution_y, custom ? " (custom resolution)" : " (native)");
     port_write_error(text);
 }
 #endif
@@ -816,7 +816,7 @@ void c_rasterizer::resolve_surface_tiled(e_surface surface_index, long source_re
     long resolve_target = source_render_target;
     if (force_samples || source_render_target == 4)
         resolve_target |= samples << 4;
-    unsigned long flags = (surface->description.resolve_exponent_bias << 26) | resolve_target;
+    unsigned long flags = (surface->description.m_resolve_exp_bias << 26) | resolve_target;
     long tile_count = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::g_screen_resolution,
         c_rasterizer::g_tiling_configuration)->k_tile_count;
     const D3DRECT *rects = rasterizer_xenon_main_get_tiling_settings(c_rasterizer::g_screen_resolution,
@@ -1085,15 +1085,15 @@ void c_rasterizer::update_tiling_configuration()
             parameters.BackBufferHeight = height;
             parameters.VideoScalerParameters.ScalerSourceRect.x2 = width;
             parameters.VideoScalerParameters.ScalerSourceRect.y2 = height;
-            c_rasterizer::render_globals.width = width;
-            c_rasterizer::render_globals.height = height;
+            c_rasterizer::render_globals.k_render_resolution_x = width;
+            c_rasterizer::render_globals.k_render_resolution_y = height;
 #else
             parameters.BackBufferWidth = 1152;
             parameters.BackBufferHeight = 640;
             parameters.VideoScalerParameters.ScalerSourceRect.x2 = 1152;
             parameters.VideoScalerParameters.ScalerSourceRect.y2 = 640;
-            c_rasterizer::render_globals.width = 1152;
-            c_rasterizer::render_globals.height = 640;
+            c_rasterizer::render_globals.k_render_resolution_x = 1152;
+            c_rasterizer::render_globals.k_render_resolution_y = 640;
 #endif
         }
         g_device->Reset(&parameters);
@@ -1114,12 +1114,12 @@ static void rasterizer_tag_shell_surfaces()
     const int roles[] = { 2, 3, 8, 13, 14, 17, 18, 19 };
     for (int role : roles) {
         c_render_surface_group &group = g_rasterizer_surface_groups[role];
-        if (!group.surfaces || !group.count)
+        if (!group.surfaces || !group.m_count_specializations)
             continue;
         c_render_surface *view = group.get_specialized_surface((c_rasterizer::e_surface)role);
-        const int views = (group.description.specialization_flags & 8) ? 4 : 1;
+        const int views = (group.m_group_desc.specialization_flags & 8) ? 4 : 1;
         view -= (view - group.surfaces) % views;
-        if (view < group.surfaces || view - group.surfaces + views > group.count)
+        if (view < group.surfaces || view - group.surfaces + views > group.m_count_specializations)
             continue;
         for (int i = 0; i < views; ++i)
             port_d3d_shell_surface(role, view[i].surface, (D3DBaseTexture *)&view[i].texture);
@@ -1168,8 +1168,8 @@ void c_rasterizer::begin_tiling()
     {
         real_vector4d offset = { 0.0f };
         c_rasterizer::g_device->SetPixelShaderConstantF(108, offset.n, 1);
-        float width = (float)rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)19)->description.width;
-        float height = (float)rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)19)->description.height;
+        float width = (float)rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)19)->description.m_texture_width;
+        float height = (float)rasterizer_xenon_main_get_render_surface((c_rasterizer::e_surface)19)->description.m_texture_height;
         real_vector4d scale;
         scale.x = 1.0f / width;
         scale.y = 1.0f / height;

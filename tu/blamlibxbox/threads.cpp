@@ -121,7 +121,7 @@ extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
         long mirror_index = 0;
         if (mirror_count > 0) {
             do {
-                c_restricted_section *section = region->m_mirrors[mirror_index].section;
+                c_restricted_section *section = region->m_mirrors[mirror_index].restricted_section;
                 if (section != 0 && (section->m_internal_flags & 1) != 0) {
                     if (threads_section_owned_by_current_thread(section)) {
                         if (mirror_index == current_slot)
@@ -232,15 +232,15 @@ void initialize_thread_management()
 {
     SetThreadName(GetCurrentThreadId(), "MAIN_THREAD");
     for (int thread_index = 0; thread_index < 9; thread_index++) {
-        g_thread_globals.handles[thread_index] = (void *)-1;
+        g_thread_globals.thread_handle[thread_index] = (void *)-1;
         g_thread_crashed[thread_index].set(0);
         g_thread_should_exit[thread_index].set(0);
     }
-    g_thread_globals.handles[0] = (void *)-1;
+    g_thread_globals.thread_handle[0] = (void *)-1;
     set_current_thread_index(1);
-    g_thread_globals.thread_ids[0] = -1;
-    g_thread_globals.handles[1] = (void *)-2;
-    g_thread_globals.thread_ids[1] = GetCurrentThreadId();
+    g_thread_globals.thread_id[0] = -1;
+    g_thread_globals.thread_handle[1] = (void *)-2;
+    g_thread_globals.thread_id[1] = GetCurrentThreadId();
     g_thread_system_initialized.set(1);
 }
 
@@ -278,7 +278,7 @@ void thread_set_priority(long thread_index, e_thread_priority priority)
         // match: 0x1c6338: without this the switch gains a cmplwi-6/bgt range check, a 0x60 frame, and bl+epilogue instead of the tail call
         __assume(0);
     }
-    SetThreadPriority((HANDLE)g_thread_globals.handles[thread_index], native_priority);
+    SetThreadPriority((HANDLE)g_thread_globals.thread_handle[thread_index], native_priority);
 }
 
 // @address 0x1c63e0 ?start_thread@@YAXJ@Z
@@ -292,11 +292,11 @@ void start_thread(long thread_index)
             (LPTHREAD_START_ROUTINE)initialize_thread,
             reinterpret_cast<void *>(static_cast<intptr_t>(thread_index)), 0, (unsigned long *)&thread_id);
         const char *name = k_thread_default_definitions[thread_index].name;
-        g_thread_globals.handles[thread_index] = handle;
-        g_thread_globals.thread_ids[thread_index] = thread_id;
-        g_thread_globals.thread_parameters[thread_index] = 0;
-        SetThreadName(g_thread_globals.thread_ids[thread_index], name);
-        XSetThreadProcessor((HANDLE)g_thread_globals.handles[thread_index], k_thread_default_definitions[thread_index].processor_index);
+        g_thread_globals.thread_handle[thread_index] = handle;
+        g_thread_globals.thread_id[thread_index] = thread_id;
+        g_thread_globals.thread_user_data[thread_index] = 0;
+        SetThreadName(g_thread_globals.thread_id[thread_index], name);
+        XSetThreadProcessor((HANDLE)g_thread_globals.thread_handle[thread_index], k_thread_default_definitions[thread_index].processor_index);
         thread_set_priority(thread_index, priority_default);
     }
 }
@@ -305,7 +305,7 @@ void start_thread(long thread_index)
 bool wait_for_thread_to_exit(long thread_index, unsigned long timeout_in_milliseconds)
 {
     g_thread_should_exit[thread_index].set(1);
-    void *handle = (void *)g_thread_globals.handles[thread_index];
+    void *handle = (void *)g_thread_globals.thread_handle[thread_index];
     if (timeout_in_milliseconds != 0xFFFFFFFFUL)
         return wait_for_single_object_internal(handle, timeout_in_milliseconds);
     if (handle != 0) {
@@ -336,7 +336,7 @@ __forceinline const char *get_thread_name_from_thread_id(unsigned long thread_id
     const char *name = "unknown thread";
     for (unsigned long thread_index = 0; thread_index < 9; thread_index++)
     {
-        if (g_thread_globals.thread_ids[thread_index] == thread_id)
+        if (g_thread_globals.thread_id[thread_index] == thread_id)
         {
             name = get_registered_thread_name(thread_index);
             break;

@@ -120,7 +120,7 @@ extern "C" void saved_film_manager_set_director_state(s_saved_film_manager_user_
             director->force_set_camera_mode(state->camera_mode, 0.0f);
             long camera_index = state->desired_camera_mode;
             director->m_watched_player_index = -1;
-            director->m_camera_mode = camera_index;
+            director->m_desired_camera_mode = camera_index;
             director->get_camera()->set_target(-1);
             c_camera *camera = director->get_camera();
             long absolute_index = saved_player->camera_target_player_absolute_index;
@@ -219,7 +219,7 @@ void saved_film_manager_perform_revert(void *finished_flag)
             g_director_globals->directors[user_index].get_director()->get_type() == 1)
         {
             s_director_globals *globals = g_director_globals;
-            static_cast<c_saved_film_director *>(globals->directors[user_index].get_director())->m_speed_controled_by_trigger = false;
+            static_cast<c_saved_film_director *>(globals->directors[user_index].get_director())->m_speed_controlled_by_trigger = false;
             float value = -g_camera_globals.saved_film_rewind_fade_in_time;
             globals->transition = value;
             globals->transition_remaining = value;

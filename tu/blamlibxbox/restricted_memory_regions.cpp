@@ -55,7 +55,7 @@ bool c_restricted_memory::mirror_locked_for_current_thread()
     if (m_mirror_count > 0)
     {
         long mirror_index = m_mirror_read_position.peek() % m_mirror_count;
-        result = m_mirrors[mirror_index].section->locked_for_current_thread();
+        result = m_mirrors[mirror_index].restricted_section->locked_for_current_thread();
     }
     return result;
 }

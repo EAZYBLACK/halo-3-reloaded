@@ -1537,7 +1537,7 @@ void simulation_campaign_state_apply()
             // Only the fade: the map reset that follows the host's checkpoint load clears it.
             if (!history) {
                 cinematic_globals->cinematic_fade_out_in_progress = true;
-                cinematic_globals->start_time = game_time_get();
+                cinematic_globals->cinematic_fade_out_start_time = game_time_get();
                 cinematic_globals->cinematic_fade_out_stop_time = 0x7fffffff;
             }
             break;

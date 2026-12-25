@@ -35,7 +35,7 @@ struct flock_datum {
   short spew_threshold;
   short spew_source_index;
   short active_sources;
-  short used_source_mask;
+  short used_sources;
   unsigned short threatening_players;
   real_point3d danger_point;
   float danger_scale;

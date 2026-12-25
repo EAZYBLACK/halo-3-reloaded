@@ -12,12 +12,12 @@ public:
     template<class T> __forceinline float evaluate(const T *states) const
     {
         if (m_flags & 0x20)
-            return m_constant;
-        float value = m_function.evaluate_scalar(states->get_state_value(m_input), states->get_state_value(m_range));
-        long modifier_input = m_modifier_input;
+            return m_constant_value;
+        float value = m_function.evaluate_scalar(states->get_state_value(m_input_index), states->get_state_value(m_range_input_index));
+        long modifier_input = m_output_modifier_input_index;
         if (modifier_input != -1)
         {
-            switch (m_modifier)
+            switch (m_output_modifier_type)
             {
             case 1: value += states->get_state_value(modifier_input); break;
             case 2: value *= states->get_state_value(modifier_input); break;
@@ -32,12 +32,12 @@ public:
     }
     template<class T> static bool property_value_is_initialized(const T *value) { return *reinterpret_cast<const long *>(value) != -1; }
 protected:
-    unsigned char m_input;
-    unsigned char m_range;
-    unsigned char m_modifier;
-    unsigned char m_modifier_input;
+    unsigned char m_input_index;
+    unsigned char m_range_input_index;
+    unsigned char m_output_modifier_type;
+    unsigned char m_output_modifier_input_index;
     c_function_definition m_function;
-    float m_constant;
+    float m_constant_value;
     unsigned char m_flags;
 };
 

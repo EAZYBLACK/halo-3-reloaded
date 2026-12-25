@@ -146,14 +146,14 @@ struct view {
 class c_fixed_memory_rockall_heap : public c_rockall_heap {
 public:
     __forceinline c_fixed_memory_rockall_heap(void *memory, long size) {
-        m_rockall_front_end = new c_fixed_memory_rockall_frontend(memory, size, &free_page_count, true, true);
+        m_rockall_front_end = new c_fixed_memory_rockall_frontend(memory, size, &m_allocated_page_count_tracker, true, true);
         m_extant_allocation_count = 0;
         m_is_debug_heap = false;
     }
     static __forceinline void *operator new(size_t size) {
         return RtlAllocateHeap(GetProcessHeap(), 0, size);
     }
-    long free_page_count;
+    long m_allocated_page_count_tracker;
 };
 
 const char *c_network_connection::get_client_name() const { return 0; }
@@ -169,7 +169,7 @@ bool c_network_channel_simulation_gatekeeper::has_data_to_transmit(bool *) const
 long c_network_channel_simulation_gatekeeper::space_required_bits(long, long) { return 1; }
 long c_network_message_queue::space_required_bits(long, long) { return 2; }
 inline c_network_connection::c_network_connection() : m_incoming_window(128), m_outgoing_window(128) {
-    m_allocated = false; m_name = NULL;
+    m_allocated = false; m_channel_name = NULL;
 }
 inline c_network_connection::~c_network_connection() {
 }
@@ -426,8 +426,8 @@ const char *c_replication_scheduler::get_client_name() const {
 inline c_network_link::c_network_link()
 {
     m_initialized = false;
-    m_channel_identifier = 0;
-    m_first_channel_index = 0;
+    m_next_channel_identifier = 0;
+    m_next_first_channel_index = 0;
     m_endpoints_created = false;
     memset(m_endpoints, 0, sizeof(m_endpoints));
     m_out_of_band_consumer = 0;

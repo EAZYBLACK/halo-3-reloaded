@@ -90,7 +90,7 @@ public:
     {
         m_owner_xuid = owner_xuid;
         m_share_xuid = target_xuid;
-        m_slot = slot;
+        m_slot_index = slot;
         memcpy(&m_description, description, sizeof(m_description));
         memcpy(m_server_identifier, filename, sizeof(m_server_identifier));
     }
@@ -98,7 +98,7 @@ public:
 
     unsigned __int64 m_owner_xuid;
     unsigned __int64 m_share_xuid;
-    long m_slot;
+    long m_slot_index;
     char m_server_identifier[33];
     s_online_file_description m_description;
 };

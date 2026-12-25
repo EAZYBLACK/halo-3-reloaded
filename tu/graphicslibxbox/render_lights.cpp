@@ -356,8 +356,8 @@ bool c_lights_view::setup_shadow_camera_and_projection(light_state *state, light
         view->texture_projection_matrix[8] = dx*0.5f - 0.5f; view->texture_projection_matrix[9] = dy*-0.5f - 0.5f;
         view->texture_projection_matrix[12] = dx*distance*0.5f; view->texture_projection_matrix[13] = dy*distance*-0.5f;
     }
-    memcpy(&view->render_camera_state, camera, sizeof(view->render_camera_state));
-    memcpy(&view->render_projection_state, projection, sizeof(view->render_projection_state));
+    memcpy(&view->m_render_camera, camera, sizeof(view->m_render_camera));
+    memcpy(&view->m_render_projection, projection, sizeof(view->m_render_projection));
     result = true;
     }
     return result;
@@ -416,7 +416,7 @@ static __forceinline bool render_lights_cinematic_in_progress()
 {
     bool result = false;
     if (cinematic_globals)
-        result = cinematic_globals->in_progress;
+        result = cinematic_globals->cinematic_in_progress;
     return result;
 }
 
@@ -425,7 +425,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     const light_definition *definition = (const light_definition *)global_tag_instances[datum_index_to_absolute_index(light->definition_index)].definition;
-    long target = c_rasterizer::render_globals.shadow_size;
+    long target = c_rasterizer::render_globals.k_shadow_resolution;
     if (!setup_shadow_camera_and_projection(&light->state, geometry, target, target))
         return;
 
@@ -438,7 +438,7 @@ void c_lights_view::submit_visibility_and_render(long light_index, float scale, 
     if (shadows) {
         c_view::begin(this);
         render_setup_window((const render_camera *)&state->rasterizer_camera, (const render_projection *)&state->rasterizer_projection);
-        rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.shadow_size, c_rasterizer::render_globals.shadow_size);
+        rasterizer_setup_targets_shadow_generate(1, c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
         c_object_renderer::render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
         structure_renderer_render_shadows_generate((c_rasterizer::e_z_buffer_mode)4);
         c_rasterizer::resolve_surface((c_rasterizer::e_surface)2, 4, 0, 0, 0);

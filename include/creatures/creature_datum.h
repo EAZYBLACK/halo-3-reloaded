@@ -10,7 +10,7 @@
 // March creature_control_verify: control_flags, turning_speed, throttle, forward and up.
 struct s_creature_control_data {
     long animation_mode;
-    long animation;
+    long animation_state;
     unsigned short control_flags;
     signed char turning_speed;
     char pad0b;

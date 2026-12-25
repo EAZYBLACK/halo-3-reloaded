@@ -164,7 +164,7 @@ extern "C" bool network_search_begin(long controller)
   s_network_search_globals &g = network_search_globals.squads;
 #endif
   if (!g.available_sessions)
-    g.available_sessions = (session *)((c_allocation_base *)g.allocator)->allocate(sizeof(session) * g.maximum_sessions, "session_array");
+    g.available_sessions = (session *)((c_allocation_base *)g.available_sessions_allocator)->allocate(sizeof(session) * g.maximum_sessions, "session_array");
   if (g.available_sessions)
   {
     g.available_sessions_count = g.maximum_sessions;
@@ -207,7 +207,7 @@ void network_search_end()
   }
   if (g.available_sessions)
   {
-    ((c_allocation_base *)g.allocator)->deallocate(g.available_sessions);
+    ((c_allocation_base *)g.available_sessions_allocator)->deallocate(g.available_sessions);
     g.available_sessions = 0;
     g.available_sessions_count = 0;
   }

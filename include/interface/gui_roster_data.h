@@ -99,7 +99,7 @@ protected:
     long m_matchmaking_last_known_good_extra_slots_found;
     s_player_row m_players[16];
     long m_player_count;
-    e_controller_index m_driving_controler;
+    e_controller_index m_driving_controller;
     bool m_pause_updating;
 };
 

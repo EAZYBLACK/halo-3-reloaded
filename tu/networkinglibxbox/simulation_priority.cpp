@@ -55,7 +55,7 @@ enum
 
 static __forceinline const s_simulation_entity_update_configuration *network_configuration_get_entity_update_configuration(long entity_type)
 {
-    return &g_network_configuration.simulation_entities[entity_type].update;
+    return &g_network_configuration.simulation_entities[entity_type].update_configuration;
 }
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -121,7 +121,7 @@ float simulation_calculate_entity_update_priority(const s_simulation_entity *ent
     long entity_type = entity->entity_type;
     const s_simulation_entity_update_configuration *configuration = network_configuration_get_entity_update_configuration(entity_type);
     if (simulation_entity_is_equipment(entity))
-        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].update;
+        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].update_configuration;
 
     if (configuration->constant_priority > 0.0f)
         return configuration->constant_priority;
@@ -199,28 +199,28 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
         *relevance_out = -1.0f;
 
     long entity_type = entity->entity_type;
-    const s_simulation_entity_creation_configuration *configuration = &g_network_configuration.simulation_entities[entity_type].creation;
+    const s_simulation_entity_creation_configuration *configuration = &g_network_configuration.simulation_entities[entity_type].creation_configuration;
     if (simulation_entity_is_equipment(entity))
-        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].creation;
+        configuration = &g_network_configuration.simulation_entities[k_simulation_entity_type_count].creation_configuration;
 
     float priority = configuration->constant_priority;
     if (priority <= 0.0f)
     {
         float relevance = 0.0f;
-        float priority_range = configuration->maximum_priority - configuration->minimum_priority;
+        float priority_range = configuration->creation_maximum_priority - configuration->creation_minimum_priority;
         relevance = simulation_calculate_entity_relevance(1, &entity->entity_index, configuration->creation_zero_relevance_distance, telemetry, 0);
         if (relevance_out)
             *relevance_out = relevance;
-        priority = configuration->minimum_priority + priority_range * relevance;
+        priority = configuration->creation_minimum_priority + priority_range * relevance;
     }
 
 #if !defined(_XBOX) || defined(__clang__)
     // Passenger creation waits for the parent to be acknowledged by this view.
     if (entity_type == _simulation_entity_type_vehicle && entity->gamestate_index != -1 &&
-        campaign_carrier_priority() && priority < configuration->maximum_priority) {
+        campaign_carrier_priority() && priority < configuration->creation_maximum_priority) {
         const long index = simulation_gamestate_entity_get_object_index(entity->gamestate_index);
         if (index != -1 && object_header_get(index)->datum->first_child_object_index != -1)
-            priority = configuration->maximum_priority;
+            priority = configuration->creation_maximum_priority;
     }
 #endif
     if (entity_type == _simulation_entity_type_projectile && entity->gamestate_index != -1)
@@ -235,14 +235,14 @@ float simulation_calculate_entity_creation_priority(const s_simulation_entity *e
                 bool owner_in_view = false;
                 for (long player_index = 0; player_index < telemetry->number_of_players; player_index++)
                 {
-                    if (telemetry->players[player_index].player_absolute_index == owner_absolute_index)
+                    if (telemetry->players[player_index].absolute_player_index == owner_absolute_index)
                     {
                         owner_in_view = true;
                         break;
                     }
                 }
                 if (owner_in_view)
-                    priority = configuration->maximum_priority + 0.05f;
+                    priority = configuration->creation_maximum_priority + 0.05f;
             }
         }
     }

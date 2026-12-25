@@ -42,7 +42,7 @@ static void tag_resource_fixup_data_references(c_basic_buffer<void> data_to_fixu
     for (long index = 0; index < fixups.count(); index++)
     {
         const s_tag_resource_fixup_location &fixup = fixups[index];
-        uintptr_t *destination = data_to_fixup.get_as_type_from_offset<uintptr_t>(fixup.offset);
+        uintptr_t *destination = data_to_fixup.get_as_type_from_offset<uintptr_t>(fixup.address_offset);
         *destination = get_value_from_fixup(fixup.value, data, cache_data, optional_data);
     }
 }
@@ -70,11 +70,11 @@ const phys_shape *phys_single_shape_container::get_child_shape(unsigned int key,
 // @address 0x96ce8 ?allocate@c_tag_resource_fixup_aligned_allocator@@UAAPAXKK@Z
 void *c_tag_resource_fixup_aligned_allocator::allocate(unsigned long size, unsigned long alignment_bits)
 {
-    void *base = m_allocation_buffer.get_range(m_allocation_offset, 0);
+    void *base = m_allocation_buffer.get_range(m_next_allocation_offset, 0);
     void *aligned = align_pointer(base, alignment_bits);
-    unsigned long offset = m_allocation_offset + pointer_difference(base, aligned);
+    unsigned long offset = m_next_allocation_offset + pointer_difference(base, aligned);
     void *result = m_allocation_buffer.get_range(offset, size);
-    m_allocation_offset = offset + size;
+    m_next_allocation_offset = offset + size;
     return result;
 }
 // @address 0x233de8 ?deallocate@c_tag_resource_fixup_aligned_allocator@@UAAXPAXK@Z
@@ -109,14 +109,14 @@ static __forceinline bool tag_resource_internals_fixup_manually_for_cache(s_tag_
 // @address 0x96b48 ?tag_resource_fixup_interops@@YAXPAUs_tag_resource_interop_fixup_setup@@@Z
 void tag_resource_fixup_interops(s_tag_resource_interop_fixup_setup *setup)
 {
-    c_tag_resource_fixup_aligned_allocator allocator(setup->interop_data);
-    c_tag_resource_interop_verifier verifier(setup->control_data, setup->cache_data, setup->optional_data);
-    long interop_count = setup->interops.count();
+    c_tag_resource_fixup_aligned_allocator allocator(setup->interop_data_start);
+    c_tag_resource_interop_verifier verifier(setup->control_data, setup->cache_data_start, setup->optional_data_start);
+    long interop_count = setup->interop_locations.count();
     c_basic_buffer<void> control_data;
     for (long index = 0; index < interop_count; index++)
     {
         control_data = setup->control_data;
-        const s_tag_resource_interop_location *location = &setup->interops[index];
+        const s_tag_resource_interop_location *location = &setup->interop_locations[index];
         unsigned long fixup = location->interop_fixup;
         uintptr_t value = fixup & 0x1fffffff;
         s_tag_interop *interop;
@@ -194,12 +194,12 @@ void tag_resource_teardown_interops(s_tag_resource_interop_fixup_setup *setup)
         unsigned long size;
         tag_resource_internals_teardown_context() : control_data(c_basic_buffer<void>::_uninitialized) { }
     } context;
-    c_tag_resource_fixup_aligned_allocator allocator(setup->interop_data);
-    long interop_count = setup->interops.count();
+    c_tag_resource_fixup_aligned_allocator allocator(setup->interop_data_start);
+    long interop_count = setup->interop_locations.count();
     for (long index = 0; index < interop_count; index++)
     {
         context.control_data = setup->control_data;
-        const s_tag_resource_interop_location *location = &setup->interops[index];
+        const s_tag_resource_interop_location *location = &setup->interop_locations[index];
         tag_resource_internals_teardown_manually_for_cache(
             (s_tag_interop *)tag_resource_internals_get_address_from_fixup(location->interop_fixup, context.control_data, 0, 0),
             location->interop_type_index, (c_aligned_allocator *)&allocator, context.size);

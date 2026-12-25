@@ -44,7 +44,7 @@
 #include "render/render_camera_projection.h"
 
 struct s_per_mesh_mopp {
-    s_tag_data code;
+    s_tag_data mopp_code;
     s_tag_block mopp_reorder_table;
 };
 // @address 0x68e030 phys_bvh_float_aabb_vm_query_planes_opt
@@ -132,7 +132,7 @@ static __forceinline const visibility_cluster *visibility_collection_structure_v
 static __forceinline const visibility_volume *visibility_collection_structure_visibility_region_get_cluster_volume(
     const s_visibility_region *region, const visibility_cluster *cluster, long projection, long index)
 {
-    long volume_index = cluster->first_volume[projection] + index;
+    long volume_index = cluster->first_volume_indices[projection] + index;
     __dcbt(0, &region->volumes[volume_index + 1]);
     return &region->volumes[volume_index];
 }
@@ -383,7 +383,7 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
         s_per_mesh_mopp *mopp = (s_per_mesh_mopp *)tag_block_get_element_with_size(
             &geometry->per_mesh_mopp, cluster->mesh_index, sizeof(s_per_mesh_mopp));
 #ifdef HALO3_64BIT
-        const char *raw0 = (const char *)mopp->code.address;
+        const char *raw0 = (const char *)mopp->mopp_code.address;
         if (raw0) {
             long raw0_size = *(const int *)(raw0 + 0x24);
             long code_size = (raw0_size + 63) & ~15;
@@ -397,9 +397,9 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
             mopp_code = &mopp_code_storage;
         }
 #else
-        mopp_code = mopp_code_data_get(&mopp->code, 0);
+        mopp_code = mopp_code_data_get(&mopp->mopp_code, 0);
         long code_size = mopp_code_tag_data_size(mopp_code);
-        mopp_code = mopp_code_data_get(&mopp->code, code_size);
+        mopp_code = mopp_code_data_get(&mopp->mopp_code, code_size);
 #endif
     }
     if (mopp_code) {
@@ -408,11 +408,11 @@ void c_visibility_collection::generate_cluster_visible_parts(s_visible_clusters 
             if (visible->part_bitvector) {
                 if (m_input->collection_shape == 0) {
                     for (long projection_index = 0; projection_index < region->projection_count; projection_index++) {
-                        for (long volume_index = 0; volume_index < region_cluster->volume_count[projection_index]; volume_index++) {
+                        for (long volume_index = 0; volume_index < region_cluster->volume_counts[projection_index]; volume_index++) {
                             const visibility_volume *volume = visibility_collection_structure_visibility_region_get_cluster_volume(
                                 region, region_cluster, projection_index, volume_index);
                             for (long plane_index = 0; plane_index < 6; plane_index++) {
-                                real_plane3d plane = volume->planes[plane_index];
+                                real_plane3d plane = volume->world_planes[plane_index];
                                 planes[plane_index].set(plane.i, plane.j, plane.k, -plane.d);
                             }
                             phys_bvh_float_aabb_vm_query_planes_opt(mopp_code, &query, &subpart_partial_hits, &subpart_hits);
@@ -522,6 +522,6 @@ bool convert_part_keys_to_bitvector(const s_render_geometry *render_geometry, lo
 
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char visible_instances_subparts_offset[(offsetof(s_visible_instances, part_bitvector) == 12) ? 1 : -1];
-typedef char structure_globals_sequence_offset[(offsetof(s_structure_globals, cluster_marker_sequence) == 4) ? 1 : -1];
-typedef char structure_globals_instance_sequence_offset[(offsetof(s_structure_globals, instanced_geometry_marker_sequence) == 0x400c) ? 1 : -1];
+typedef char structure_globals_sequence_offset[(offsetof(s_structure_globals, cluster_marker) == 4) ? 1 : -1];
+typedef char structure_globals_instance_sequence_offset[(offsetof(s_structure_globals, instanced_geometry_marker) == 0x400c) ? 1 : -1];
 #endif

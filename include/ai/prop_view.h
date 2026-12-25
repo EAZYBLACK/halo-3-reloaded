@@ -13,7 +13,7 @@ struct pursuit_location
     unsigned short type;
     s_cluster_reference static_cluster_ref;
     c_sector_ref sector_ref;
-    c_ai_point3d point;
+    c_ai_point3d position;
 };
 
 // Per-actor perception, pursuit and orphan tracking for a prop.
@@ -55,7 +55,7 @@ typedef char prop_view_size[(sizeof(prop_view) == 0x8c) ? 1 : -1];
 typedef char pursuit_location_size[(sizeof(pursuit_location) == 0x18) ? 1 : -1];
 typedef char pursuit_location_cluster_offset[(offsetof(pursuit_location, static_cluster_ref) == 2) ? 1 : -1];
 typedef char pursuit_location_sector_offset[(offsetof(pursuit_location, sector_ref) == 4) ? 1 : -1];
-typedef char pursuit_location_point_offset[(offsetof(pursuit_location, point) == 8) ? 1 : -1];
+typedef char pursuit_location_position_offset[(offsetof(pursuit_location, position) == 8) ? 1 : -1];
 typedef char prop_view_unreachable_offset[(offsetof(prop_view, unreachable_time) == 0x38) ? 1 : -1];
 typedef char prop_view_search_stage_offset[(offsetof(prop_view, search_stage) == 0x4a) ? 1 : -1];
 typedef char prop_view_orphaned_time_offset[(offsetof(prop_view, orphaned_time) == 0x7c) ? 1 : -1];

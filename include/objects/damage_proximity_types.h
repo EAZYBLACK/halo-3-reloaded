@@ -21,7 +21,7 @@ struct c_aoe_damage_batchifier {
     damage_proximity_entry instances[128];
     long instance_count;
     long flush_batch_index;
-    float radius;
+    float m_flush_batch_search_radius;
     float flush_batch_falloff;
     float flush_batch_cutoff;
 };

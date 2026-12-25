@@ -45,10 +45,10 @@ public:
     class c_packet_record
     {
     public:
-        c_packet_record() : m_sequence_number(-1), m_events(0), m_next(0) {}
+        c_packet_record() : m_packet_sequence_number(-1), m_event_list(0), m_next(0) {}
 
-        long m_sequence_number;
-        c_event_record *m_events;
+        long m_packet_sequence_number;
+        c_event_record *m_event_list;
         c_packet_record *m_next;
 
         static void operator delete(void *pointer)

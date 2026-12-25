@@ -40,17 +40,17 @@ public:
     virtual bool reset();
     virtual long get_length();
     virtual bool at_end();
-    const c_http_post_source *get_source() const { return &m_post_source; }
+    const c_http_post_source *get_source() const { return &m_http_post_source; }
     void set_source(const c_http_post_source *source)
     {
-        m_post_source = *source;
+        m_http_post_source = *source;
         reset();
     }
 protected:
     virtual void build_headers();
     virtual bool verify_nescessary_state_is_set();
 private:
-    c_http_post_source m_post_source;
+    c_http_post_source m_http_post_source;
     c_static_string<256> m_mime_header;
     c_static_string<128> m_mime_footer;
     long m_http_header_length;

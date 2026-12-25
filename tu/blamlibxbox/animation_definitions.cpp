@@ -52,11 +52,11 @@ struct render_model_definition;
 #include "animations/animation_search_path_iterator.h"
 struct s_animation_blend_screen { long name; animation_aiming_screen_bounds bounds; };
 struct s_foot_tracking_member {
-    long foot_marker;
+    long foot_marker_name;
     real_bounds foot_ik_range;
-    long ankle_marker;
+    long ankle_marker_name;
     real_bounds ankle_ik_range;
-    short defaults;
+    short default_setting;
     short pad26;
 };
 struct s_mode_foot_tracking { short member; short defaults; };
@@ -111,7 +111,7 @@ static __forceinline const c_model_animation_graph *definition_get_child(const c
     return definition;
   c_model_animation_graph *result = 0;
   if (index < definition->m_inheritance_block.count) {
-    long tag_index = (*TAG_BLOCK_GET_ELEMENT(&definition->m_inheritance_block, index, s_animation_inheritence)).reference.index;
+    long tag_index = (*TAG_BLOCK_GET_ELEMENT(&definition->m_inheritance_block, index, s_animation_inheritence)).inherited_tag_reference.index;
     if (tag_index != -1)
       result = (c_model_animation_graph *)tag_get(0, tag_index);
   }
@@ -130,8 +130,8 @@ __forceinline const c_model_animation_graph *c_model_animation_graph::get_inheri
     const c_model_animation_graph *result = 0;
     if (index < m_inheritance_block.count) {
         const s_animation_inheritence *child = TAG_BLOCK_GET_ELEMENT(&m_inheritance_block, index, s_animation_inheritence);
-        if (child->reference.index != -1)
-            result = (const c_model_animation_graph *)tag_get(0, child->reference.index);
+        if (child->inherited_tag_reference.index != -1)
+            result = (const c_model_animation_graph *)tag_get(0, child->inherited_tag_reference.index);
     }
     return result;
 }
@@ -155,7 +155,7 @@ static __forceinline const s_animation_resource_data *animation_resource_get(lon
     // A rejected page can be awaiting a fresh read when the pose is requested.
     const long index = datum_index_to_absolute_index(handle);
     if (handle == -1 || !cache || index < 0 || index >= cache->m_cached_resources.count() ||
-        index >= cache->m_resource_handles.count() || cache->m_resource_handles[index] == -1)
+        index >= cache->m_cached_resource_handles.count() || cache->m_cached_resource_handles[index] == -1)
         return 0;
 #endif
     return static_cast<const s_animation_resource_data *>(cache->m_cached_resources[datum_index_to_absolute_index(handle)]);
@@ -222,15 +222,15 @@ unsigned long check_animation_frame_range_for_events(const c_model_animation_gra
     long total = a->frame_events.begin() ? a->frame_events.count() : 0;
     for (long i = 0; i < total; ++i) {
       const s_frame_event *event = a->frame_events.begin() + i;
-      float frame = (float)event->frame;
+      float frame = (float)event->frame_index;
       if (frame >= lower && frame < upper) {
-        mask |= 1 << event->type;
+        mask |= 1 << event->event_type;
         if (callback) {
           s_animation_range_event_data data;
           data.type = 0;
-          data.frame = event->frame;
+          data.frame = event->frame_index;
           data.u.key.index = (short)i;
-          data.u.key.type = event->type;
+          data.u.key.type = event->event_type;
           callback(&data, context);
         }
       }
@@ -345,11 +345,11 @@ bool c_model_animation_graph::get_local_animation_data(const c_model_animation *
 #if !defined(_XBOX) || defined(__clang__)
         // Check the actual member extent before forming section or flag pointers.
         const c_animation_data_sizes &s = member->data_sizes;
-        if (s.m_default_data_size < 0 || s.m_compressed_data_size < 0 || s.m_static_node_flags_data_size < 0 ||
-            s.m_animated_node_flags_data_size < 0 || s.m_movement_data_size < 0 || s.m_pill_offset_data_size < 0 ||
-            s.m_uncompressed_data_size != 0 ||
-            (long long)s.m_default_data_size + s.m_compressed_data_size + s.m_static_node_flags_data_size +
-                s.m_animated_node_flags_data_size + s.m_movement_data_size + s.m_pill_offset_data_size > member->animation_tag_data.size)
+        if (s.m_default_data < 0 || s.m_compressed_data < 0 || s.m_static_node_flags < 0 ||
+            s.m_animated_node_flags < 0 || s.m_movement_data < 0 || s.m_pill_offset_data < 0 ||
+            s.m_uncompressed_data != 0 ||
+            (long long)s.m_default_data + s.m_compressed_data + s.m_static_node_flags +
+                s.m_animated_node_flags + s.m_movement_data + s.m_pill_offset_data > member->animation_tag_data.size)
             return false;
 #endif
         out_data->setup((const unsigned char *)member->animation_tag_data.address, animation->node_count,
@@ -581,8 +581,8 @@ bool c_model_animation_graph::find_next_mode_ik_point(ik_point_iterator *iterato
         if (mode) {
             if (next_index < mode->m_ik_points.count) {
                 const s_ik_point *point = TAG_BLOCK_GET_ELEMENT(&mode->m_ik_points, next_index, s_ik_point);
-                iterator->marker = point->marker;
-                iterator->attach_to_marker = point->parent;
+                iterator->marker_name = point->marker;
+                iterator->attach_to_marker_name = point->parent;
                 iterator->index = (short)next_index;
                 return true;
             } else {
@@ -642,8 +642,8 @@ bool c_model_animation_graph::find_next_weapon_ik_point(ik_point_iterator *itera
         if (weapon_class) {
             if (next_index < weapon_class->m_ik_points.count) {
                 const s_ik_point *point = TAG_BLOCK_GET_ELEMENT(&weapon_class->m_ik_points, next_index, s_ik_point);
-                iterator->marker = point->marker;
-                iterator->attach_to_marker = point->parent;
+                iterator->marker_name = point->marker;
+                iterator->attach_to_marker_name = point->parent;
                 iterator->index = (short)next_index;
                 return true;
             } else {
@@ -782,8 +782,8 @@ c_animation_id c_model_animation_graph::find_damage_animation(long mode, long we
     for (long attempt = 0; !found && attempt < 2; ++attempt) {
         const c_animation_mode *mode = find_mode(search_mode);
         if (mode) {
-            for (long index = 0; !found && index < mode->m_foot_tracking.count; ++index) {
-                const s_mode_foot_tracking *entry = TAG_BLOCK_GET_ELEMENT(&mode->m_foot_tracking, index, s_mode_foot_tracking);
+            for (long index = 0; !found && index < mode->m_foot_tracking_defaults.count; ++index) {
+                const s_mode_foot_tracking *entry = TAG_BLOCK_GET_ELEMENT(&mode->m_foot_tracking_defaults, index, s_mode_foot_tracking);
                 if (entry->member == member_index) {
                     found = true;
                     defaults = entry->defaults;
@@ -794,7 +794,7 @@ c_animation_id c_model_animation_graph::find_damage_animation(long mode, long we
     }
     if (!found) {
         const s_foot_tracking_member *member = TAG_BLOCK_GET_ELEMENT(&m_foot_markers, member_index, s_foot_tracking_member);
-        defaults = member->defaults;
+        defaults = member->default_setting;
     }
     if (defaults == 1)
         result = _foot_tracking_on;
@@ -863,8 +863,8 @@ static __forceinline short animation_definitions_get_key_frame(const c_model_ani
         const s_frame_event *event = animation->frame_events.begin();
         do
         {
-            if (event->type == 0)
-                return event->frame;
+            if (event->event_type == 0)
+                return event->frame_index;
             ++index;
             ++event;
         } while (index < animation->frame_events.count());
@@ -893,14 +893,14 @@ extern "C" void animation_definitions_compute_movement_totals(
     const c_model_animation *animation = graph->get_animation(reference);
     c_animation_data data;
     data.m_data = 0;
-    data.m_sizes = 0;
+    data.m_data_sizes = 0;
     data.m_node_count = 0;
     data.m_movement_data_type = 0;
-    if (graph->get_animation_data(reference, &data) && data.m_sizes->contains_movement_data())
+    if (graph->get_animation_data(reference, &data) && data.m_data_sizes->contains_movement_data())
     {
-        const c_animation_data_sizes *sizes = data.m_sizes;
-        const float *movement = (const float *)(data.m_data + sizes->m_default_data_size + sizes->m_animated_node_flags_data_size +
-            sizes->m_compressed_data_size + sizes->m_static_node_flags_data_size);
+        const c_animation_data_sizes *sizes = data.m_data_sizes;
+        const float *movement = (const float *)(data.m_data + sizes->m_default_data + sizes->m_animated_node_flags +
+            sizes->m_compressed_data + sizes->m_static_node_flags);
         long key_frame = animation_definitions_get_key_frame(animation);
         switch ((signed char)animation->frame_info_type)
         {

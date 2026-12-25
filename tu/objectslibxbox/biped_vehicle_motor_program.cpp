@@ -180,8 +180,8 @@ bool biped_vehicle_update(long object_index, s_animation_control_data *control_d
     }
     s_animation_state_change_settings settings;
     settings.flags = 0;
-    requested.goals = 0;
-    requested.transition = 0;
+    requested.goal_flags = 0;
+    requested.transition_flags = 0;
     requested.state_flags = 0;
     motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
     return 0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent);

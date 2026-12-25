@@ -195,7 +195,7 @@ bool biped_calculate_crouch_velocity_delta(long biped_index, float *velocity_del
     if (!crouch_physics_flag_test(&definition->physics.flags, 1)
         && (motor_system_in_airborne_state(biped_index) || crouch_biped_is_running_invisible_crouched_uber_melee(biped_index))
         && crouch_delta != 0.0f) {
-        *velocity_delta = (definition->physics.height_standing - definition->physics.height_crouching) * (float)crouch_game_tick_rate() * crouch_delta;
+        *velocity_delta = (definition->physics.collision_height_standing - definition->physics.collision_height_crouching) * (float)crouch_game_tick_rate() * crouch_delta;
         result = true;
     }
     return result;
@@ -352,7 +352,7 @@ void biped_ground_plane_fix_transform_to_physics(long biped_index, real_matrix4x
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     if (biped->object.havok_component_index != -1 && biped->biped.physics.m_mode == 1) {
         biped_definition *definition = TAG_GET('bipd', biped_definition, biped->object.definition_index);
-        float offset = definition->physics.radius;
+        float offset = definition->physics.collision_radius;
         const real_vector3d *plane = biped->biped.physics.get_mode_ground()->get_ground_plane();
         const real_vector3d up = {0.0f, 0.0f, 1.0f};
         const real_vector3d forward = {1.0f, 0.0f, 0.0f};
@@ -557,7 +557,7 @@ static __forceinline void biped_clear_pathfinding_cache(long object_index)
     if (!motor_system_biped_input_test_flag(biped->object.physics_flags, 9)) {
         biped->biped.pathfinding_structure_index = -1;
         biped->biped.pathfinding_surface_index = -1;
-        biped->biped.pathfinding_sector.structure_bsp_index = -1;
+        biped->biped.pathfinding_sector.m_bsp_index = -1;
         biped->biped.pathfinding_sector.sector_index = -1;
         biped->biped.pathfinding_instanced_geometry_index = -1;
         biped->biped.pathfinding_object_index = -1;
@@ -826,7 +826,7 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
         !biped->biped.physics.get_mode_melee()->is_invisible_crouched_uber_melee_physics_initialized() && running_melee && !*crouching)
     {
         c_character_physics_mode_melee_datum *melee = biped->biped.physics.get_mode_melee();
-        float range = -(definition->physics.height_standing - definition->physics.height_crouching);
+        float range = -(definition->physics.collision_height_standing - definition->physics.collision_height_crouching);
         long exit_offset = (long)(range / (crouch_game_tick_length() * 0.15f) + 0.5f);
         havok_object_rebuild(biped_index, 0);
         melee->start_invisible_crouched_uber_melee(exit_offset);
@@ -834,12 +834,12 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
 
     float crouch_delta = biped_calculate_crouch_delta(biped_index);
     if (!crouch_physics_flag_test(&definition->physics.flags, 1) && (motor_system_in_airborne_state(biped_index) || running_melee))
-        output->new_velocity.k += (definition->physics.height_standing - definition->physics.height_crouching) * (float)crouch_game_tick_rate() * crouch_delta;
+        output->new_velocity.k += (definition->physics.collision_height_standing - definition->physics.collision_height_crouching) * (float)crouch_game_tick_rate() * crouch_delta;
 
     if (biped->object.parent_object_index == -1 && biped->unit.player_index != -1 && !crouch_physics_flag_test(&biped->object.damage_flags, 2) &&
         !motor_system_in_airborne_state(biped_index))
     {
-        float velocity = (definition->physics.height_standing - definition->physics.height_crouching) * (float)crouch_game_tick_rate() * crouch_delta;
+        float velocity = (definition->physics.collision_height_standing - definition->physics.collision_height_crouching) * (float)crouch_game_tick_rate() * crouch_delta;
         if (!(fabs(velocity - 0.0f) < k_motor_system_biped_crouch_epsilon))
         {
             const float search_radius = 0.4f;
@@ -971,7 +971,7 @@ static __forceinline void motor_system_biped_update_input_initialize_dead(s_char
     const c_character_physics_mode_dead_datum *mode,
     bool size_increase, bool size_reset)
 {
-    const real_vector3d *ground_plane = mode->m_contact_ticks ? &mode->m_resting_surface_normal : global_up3d;
+    const real_vector3d *ground_plane = mode->m_contact_with_ground_ticks ? &mode->m_resting_surface_normal : global_up3d;
     input->dead.resting_surface_normal = *ground_plane;
     input->dead.update_size = size_increase;
     input->dead.in_relaxation_state = size_reset;
@@ -1167,7 +1167,7 @@ void biped_initialize_character_physics_update_input(long biped_index, s_charact
         break;
     case c_character_physics_component::_mode_melee: {
         long target_index = motor_system_biped_update_input_word<0>(animation_owner->biped.physics.get_mode_melee()->get_target_unit_index());
-        float radius = definition->physics.radius;
+        float radius = definition->physics.collision_radius;
         union { real_point3d target_position; long target_position_words[3]; };
         target_position = origin;
         real_vector3d target_velocity = *global_zero_vector3d;
@@ -1331,7 +1331,7 @@ bool biped_can_melee_target_unit(long biped_index, long target_index)
             for (long i = 0; i < count; i++) {
                 collision_result collision;
                 real_vector3d direction;
-                collision.global_material.m_index = -1;
+                collision.global_material_type.m_index = -1;
                 direction.i = point.x - camera.x;
                 direction.j = point.y - camera.y;
                 direction.k = point.z - camera.z;
@@ -1359,7 +1359,7 @@ void biped_ground_plane_fix_transform_from_physics(long biped_index, real_matrix
         if (mode == c_character_physics_component::_mode_ground) {
             const real_vector3d *plane = biped->biped.physics.get_mode_ground()->get_ground_plane();
             biped_definition *definition = ((biped_definition *)tag_get(1651077220, biped->object.definition_index));
-            float offset = definition->physics.radius;
+            float offset = definition->physics.collision_radius;
             real_vector3d left;
             motor_system_biped_cross_product3d_inline(plane, &transform->forward, &left);
             if (normalize3d(&left) == 0.0f) {

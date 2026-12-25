@@ -12,15 +12,15 @@ public:
     long playback_label;
     long definition_index;
     float scale;
-    const s_game_sound_deterministic_permutation *deterministic;
+    const s_game_sound_deterministic_permutation *m_deterministic_permutation;
     __forceinline c_game_sound_impulse_parameters(long index, float value) {
         playback_label = -1;
         definition_index = index;
         scale = value;
-        deterministic = 0;
+        m_deterministic_permutation = 0;
     }
     __forceinline c_game_sound_impulse_parameters &set_deterministic_permutation(const s_game_sound_deterministic_permutation *value) {
-        deterministic = value;
+        m_deterministic_permutation = value;
         return *this;
     }
     __forceinline c_game_sound_impulse_parameters &set_playback_label(long label) {

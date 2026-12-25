@@ -421,10 +421,10 @@ void equipment_update(long equipment_index, long unit_index)
                             c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->activation_effect.index);
                             effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 1);
                         }
-                        if (elapsed + 1 == end_ticks && invincibility->end_effect.index != -1)
+                        if (elapsed + 1 == end_ticks && invincibility->ending_effect.index != -1)
                         {
                             long tag_storage;
-                            c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->end_effect.index);
+                            c_tag_index *tag = new (&tag_storage) c_tag_index(invincibility->ending_effect.index);
                             effect_new_from_object(*tag, 0, 0, unit_index, 0.0f, 0.0f, 0, 0, 1);
                         }
                         if (invincibility->ongoing_effect.index != -1)

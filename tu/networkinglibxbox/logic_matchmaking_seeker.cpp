@@ -116,7 +116,7 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
     m_game_type = 0;
     set_search_properties(session_properties, search_preference);
     unsigned long start_time = network_time_get();
-    bool force_desperation = search_start_parameters->force_desperation;
+    bool force_desperation = search_start_parameters->force_to_desperation;
     m_search_start_time = start_time;
     if (force_desperation)
     {
@@ -307,8 +307,8 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
 
     long skill_level_delta = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_initial_average_skill_range,
         g_network_configuration.search_stage_strict_skill_final_average_skill_range, g_network_configuration.search_stage_strict_skill_round_limit, step);
-    query->minimum_average_skill_level = PIN(m_session_properties.average_skill_level - skill_level_delta, 1, 50);
-    query->maximum_average_skill_level = PIN(m_session_properties.average_skill_level + skill_level_delta, 1, 50);
+    query->minimum_average_skill_level = PIN(m_session_properties.average_adjusted_skill_level - skill_level_delta, 1, 50);
+    query->maximum_average_skill_level = PIN(m_session_properties.average_adjusted_skill_level + skill_level_delta, 1, 50);
 
     real fraction = (real)step / (real)g_network_configuration.search_stage_strict_skill_round_limit;
     real mu_delta = interpolate_linear(g_network_configuration.search_stage_strict_skill_initial_mu_range, g_network_configuration.search_stage_strict_skill_final_mu_range, fraction);
@@ -332,8 +332,8 @@ void c_matchmaking_seeker::build_query_strict_skill(long step, s_matchmaking_ses
     {
         long experience_delta = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_initial_average_experience_rank_range, 13,
             g_network_configuration.search_stage_strict_skill_round_limit - 1, step);
-        query->minimum_average_experience = PIN(m_session_properties.average_experience - experience_delta, 0, 13);
-        query->maximum_average_experience = PIN(m_session_properties.average_experience + experience_delta, 0, 13);
+        query->minimum_average_experience = PIN(m_session_properties.average_experience_rank - experience_delta, 0, 13);
+        query->maximum_average_experience = PIN(m_session_properties.average_experience_rank + experience_delta, 0, 13);
     }
 }
 
@@ -668,11 +668,11 @@ void c_matchmaking_seeker::build_query_any(long step, s_matchmaking_session_sear
     else {
         long delta = long_interpolate_with_bounds(g_network_configuration.search_stage_strict_skill_final_average_skill_range,
             g_network_configuration.search_stage_any_final_average_skill_range, g_network_configuration.search_stage_any_round_limit - 1, step);
-        query->minimum_average_skill_level = (m_session_properties.average_skill_level - delta > 1 ? m_session_properties.average_skill_level - delta : 1) < 50
-            ? (m_session_properties.average_skill_level - delta > 1 ? m_session_properties.average_skill_level - delta : 1)
+        query->minimum_average_skill_level = (m_session_properties.average_adjusted_skill_level - delta > 1 ? m_session_properties.average_adjusted_skill_level - delta : 1) < 50
+            ? (m_session_properties.average_adjusted_skill_level - delta > 1 ? m_session_properties.average_adjusted_skill_level - delta : 1)
             : 50;
-        query->maximum_average_skill_level = (m_session_properties.average_skill_level + delta > 1 ? m_session_properties.average_skill_level + delta : 1) < 50
-            ? (m_session_properties.average_skill_level + delta > 1 ? m_session_properties.average_skill_level + delta : 1)
+        query->maximum_average_skill_level = (m_session_properties.average_adjusted_skill_level + delta > 1 ? m_session_properties.average_adjusted_skill_level + delta : 1) < 50
+            ? (m_session_properties.average_adjusted_skill_level + delta > 1 ? m_session_properties.average_adjusted_skill_level + delta : 1)
             : 50;
     }
 }

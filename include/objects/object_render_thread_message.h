@@ -4,7 +4,7 @@
 struct s_object_render_thread_message
 {
     long object_index;
-    short type;
+    short message_type;
     short message_param;
 };
 

@@ -31,9 +31,9 @@ __forceinline bool online_arbitration_initiate_registration(void *handle,unsigne
 
 bool network_arbitration_initiate(long index,unsigned __int64 nonce) {
  bool success=false;
- network_arbitration_globals.status=3;
- network_arbitration_globals.index=index;
+ network_arbitration_globals.arbitration_status=3;
+ network_arbitration_globals.arbitration_managed_session_index=index;
  void *handle;
- if(online_session_get_handle(index,&handle) && online_arbitration_initiate_registration(handle,nonce)) {network_arbitration_globals.status=1;success=true;}
+ if(online_session_get_handle(index,&handle) && online_arbitration_initiate_registration(handle,nonce)) {network_arbitration_globals.arbitration_status=1;success=true;}
  return success;
 }

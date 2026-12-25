@@ -384,26 +384,26 @@ extern "C" void player_control_update_machinima(void)
                 continue;
             first_modifier_slot = user_button_state->button_remap[_input_action_crouch];
             modifier_down_frames = 0;
-            user_button_state->abstract_gamepad_buttons[first_modifier_slot].m_button_index = 13;
+            user_button_state->abstract_gamepad_buttons[first_modifier_slot].m_button_accessor_index = 13;
             first_modifier_reload = user_button_state->button_remap[_input_action_crouch];
             first_modifier_button = &user_button_state->abstract_gamepad_buttons[first_modifier_reload];
             if (((unsigned int)(first_modifier_button->m_flags & 1) == 0))
             {
                 button_locked_by = first_modifier_button->m_button_locked_index;
-                button_access_allowed = !(!((button_locked_by == -1)) && ((button_locked_by != first_modifier_button->m_button_index)));
+                button_access_allowed = !(!((button_locked_by == -1)) && ((button_locked_by != first_modifier_button->m_button_accessor_index)));
                 if ((((unsigned char)button_access_allowed) != 0))
                     modifier_down_frames = first_modifier_button->m_down_frames;
             }
             if ((((unsigned char)modifier_down_frames) == 0))
                 continue;
             second_modifier_slot = user_button_state->button_remap[_input_action_zoom];
-            user_button_state->abstract_gamepad_buttons[second_modifier_slot].m_button_index = 14;
+            user_button_state->abstract_gamepad_buttons[second_modifier_slot].m_button_accessor_index = 14;
             second_modifier_reload = user_button_state->button_remap[_input_action_zoom];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->abstract_gamepad_buttons[second_modifier_reload])
                          ->down_frames()) == 0))
                 continue;
             first_toggle_slot = user_button_state->button_remap[_input_action_unknown22];
-            user_button_state->abstract_gamepad_buttons[first_toggle_slot].m_button_index = 22;
+            user_button_state->abstract_gamepad_buttons[first_toggle_slot].m_button_accessor_index = 22;
             first_toggle_reload = user_button_state->button_remap[_input_action_unknown22];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->abstract_gamepad_buttons[first_toggle_reload])
                          ->down_frames()) == 1))
@@ -413,7 +413,7 @@ extern "C" void player_control_update_machinima(void)
                 ::user_interface_play_sound(_ui_sound_dialog, -1);
             }
             second_toggle_slot = user_button_state->button_remap[_input_action_unknown23];
-            user_button_state->abstract_gamepad_buttons[second_toggle_slot].m_button_index = 23;
+            user_button_state->abstract_gamepad_buttons[second_toggle_slot].m_button_accessor_index = 23;
             second_toggle_reload = user_button_state->button_remap[_input_action_unknown23];
             if ((((unsigned char)((c_abstract_button *)&user_button_state->abstract_gamepad_buttons[second_toggle_reload])
                          ->down_frames()) != 1))
@@ -725,7 +725,7 @@ extern "C" void player_control_state_clear(s_player_control_state *action)
     memset(&action->action_context, 0, sizeof(action->action_context));
     memset(&action->action_context.interaction, 0, sizeof(action->action_context.interaction));
     action->action_context.interaction.object_index = -1;
-    action->action_context.melee_target_unit = -1;
+    action->action_context.melee_target_unit_index = -1;
 }
 
 // @address 0x227640 player_control_state_build_action
@@ -859,8 +859,8 @@ static __forceinline void player_control_simulation_process_input(unsigned long 
 static __forceinline void player_control_main_time_mark_input_collection_time()
 {
     __int64 milliseconds = GetTickCount();
-    milliseconds |= g_main_time_globals->milliseconds & 0xffffffff00000000ui64;
-    if (milliseconds < g_main_time_globals->milliseconds)
+    milliseconds |= g_main_time_globals->last_milliseconds & 0xffffffff00000000ui64;
+    if (milliseconds < g_main_time_globals->last_milliseconds)
         milliseconds += 1i64 << 32;
     g_main_time_globals->last_input_timestamp = milliseconds;
 }
@@ -908,7 +908,7 @@ static __forceinline bool player_control_unit_is_hard_pinging(unit_datum *unit)
 {
     bool result = false;
     c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->object.animation.offset);
-    if (flag_test((unsigned long)animation->m_flags, 6L) && animation->m_current_goal.state == 0x94)
+    if (flag_test((unsigned long)animation->m_flags, 6L) && animation->m_goal_settings.state == 0x94)
         result = true;
     return result;
 }
@@ -1295,7 +1295,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                     input->aim_assist_targeting.object_index = secondary.object_index;
                     input->aim_assist_targeting.model_index = secondary.model_index;
                     input->aim_assist_targeting.flags = secondary.flags;
-                    input->aim_assist_targeting.lead_vector = secondary.lead_vector;
+                    input->aim_assist_targeting.target_lead_vector = secondary.target_lead_vector;
                 }
             }
 
@@ -1502,7 +1502,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         {
             bool skip_allowed = false;
             if (cinematic_globals)
-                skip_allowed = cinematic_globals->in_progress;
+                skip_allowed = cinematic_globals->cinematic_in_progress;
             if (skip_allowed && skip.down_frames())
             {
                 if (cinematic_can_be_skipped())
@@ -1804,11 +1804,11 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     }
     while (state->state.desired_angles.yaw < 0.0f) state->state.desired_angles.yaw += two_pi;
     while (state->state.desired_angles.yaw > two_pi) state->state.desired_angles.yaw -= two_pi;
-    if (camera.camera) {
-        float neutral = camera.camera->pitch_auto_level;
-        if (camera.camera->pitch_range.upper != 0.0f || camera.camera->pitch_range.lower != 0.0f) {
-            lower = camera.camera->pitch_range.lower;
-            upper = camera.camera->pitch_range.upper;
+    if (camera.unit_camera) {
+        float neutral = camera.unit_camera->pitch_auto_level;
+        if (camera.unit_camera->pitch_range.upper != 0.0f || camera.unit_camera->pitch_range.lower != 0.0f) {
+            lower = camera.unit_camera->pitch_range.lower;
+            upper = camera.unit_camera->pitch_range.upper;
             lower = PIN(lower, -1.492256522f, 1.492256522f);
             upper = PIN(upper, -1.492256522f, 1.492256522f);
         }
@@ -1827,8 +1827,8 @@ static void player_control_modify_desired_angles_internal(long user_index, float
             else interpolate_scalar(&state->state.desired_angles.pitch, neutral, tuning->look_autolevel_scale * magnitude * error);
         }
     }
-    if (camera.weapon_index != -1) {
-        object_datum *weapon = object_get(camera.weapon_index);
+    if (camera.support_weapon_index != -1) {
+        object_datum *weapon = object_get(camera.support_weapon_index);
         if (weapon->definition_index != -1) {
             weapon_definition *definition =
                 (weapon_definition *)tag_get(0, weapon->definition_index);
@@ -1861,21 +1861,21 @@ static void player_control_modify_desired_angles_internal(long user_index, float
     interpolate_scalar_inline(&state->pitch_maximum, upper, inverse_ticks * two_pi);
     state->state.desired_angles.pitch = pitch_delta + state->state.desired_angles.pitch;
     state->state.desired_angles.pitch = PIN(state->state.desired_angles.pitch, state->pitch_minimum, state->pitch_maximum);
-    if (pitch_delta == 0.0f && camera.camera) {
-        float lower_soft = camera.camera->pitch_minimum_spring + lower, upper_soft = upper - camera.camera->pitch_maximum_spring;
+    if (pitch_delta == 0.0f && camera.unit_camera) {
+        float lower_soft = camera.unit_camera->pitch_minimum_spring + lower, upper_soft = upper - camera.unit_camera->pitch_maximum_spring;
         if (state->state.desired_angles.pitch < lower_soft) {
             float distance = fabsf(state->state.desired_angles.pitch-lower_soft)*0.63661975f;
-            float rate = game_time_globals->tick_length*camera.camera->spring_velocity;
+            float rate = game_time_globals->tick_length*camera.unit_camera->spring_velocity;
             interpolate_scalar(&state->state.desired_angles.pitch, lower_soft, distance*rate);
         }
         if (state->state.desired_angles.pitch > upper_soft) {
             float distance = fabsf(state->state.desired_angles.pitch-upper_soft)*0.63661975f;
-            float rate = game_time_globals->tick_length*camera.camera->spring_velocity;
+            float rate = game_time_globals->tick_length*camera.unit_camera->spring_velocity;
             interpolate_scalar(&state->state.desired_angles.pitch, upper_soft, distance*rate);
         }
     }
-    if (camera.camera && !(camera.camera->flags & 1) && state->unit_index != camera.unit_index &&
-        (camera.camera->pitch_range.upper != 0.0f || camera.camera->pitch_range.lower != 0.0f))
+    if (camera.unit_camera && !(camera.unit_camera->flags & 1) && state->unit_index != camera.unit_index &&
+        (camera.unit_camera->pitch_range.upper != 0.0f || camera.unit_camera->pitch_range.lower != 0.0f))
     {
         real_vector3d view;
         real_matrix4x3 basis;
@@ -1889,8 +1889,8 @@ static void player_control_modify_desired_angles_internal(long user_index, float
         matrix4x3_inverse_transform_vector(&basis, &view, &view);
         real_euler_angles2d local;
         euler_angles2d_from_vector3d(&local, &view);
-        if (local.pitch > camera.camera->pitch_range.upper || local.pitch < camera.camera->pitch_range.lower) {
-            local.pitch = PIN(local.pitch, camera.camera->pitch_range.lower, camera.camera->pitch_range.upper);
+        if (local.pitch > camera.unit_camera->pitch_range.upper || local.pitch < camera.unit_camera->pitch_range.lower) {
+            local.pitch = PIN(local.pitch, camera.unit_camera->pitch_range.lower, camera.unit_camera->pitch_range.upper);
             vector3d_from_euler_angles2d(&view, &local);
             matrix4x3_transform_vector(&basis, &view, &view);
             euler_angles2d_from_vector3d(&state->state.desired_angles, &view);
@@ -2140,7 +2140,7 @@ extern "C" void player_control_update_player(
 
         bool cinematic_active = false;
         if (cinematic_globals)
-            cinematic_active = cinematic_globals->in_progress;
+            cinematic_active = cinematic_globals->cinematic_in_progress;
         if (!cinematic_active &&
             tls_director_globals()->slots[input_user_index].perspective == 0 &&
             unit_index != -1 &&

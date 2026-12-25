@@ -97,8 +97,8 @@ struct s_object_broadphase
         };
     };
 #endif
-    c_static_array<c_object_broadphase_handle, 2048> handle_array;
-    c_object_broadphase_handle *handle_base;
+    c_static_array<c_object_broadphase_handle, 2048> handles;
+    c_object_broadphase_handle *node_handle_base;
     phys_axis_sweep::phys_sweep_marker markers[16];
     unsigned short overlapping_objects[16][2048];
     real_rectangle3d broadphase_bounds;
@@ -130,30 +130,30 @@ public:
         m_hit = false;
         // match: 0xaea78: copy the 64-bit filter as one aggregate so it is stored with one std.
         memcpy(&m_flags, &flags, sizeof(m_flags));
-        m_collision_model_flags = collision_model_flags;
+        m_bsp_flags = collision_model_flags;
         m_point = point;
         m_vector = vector;
         m_first_ignore_object_index = first_ignore_object_index;
         m_second_ignore_object_index = second_ignore_object_index;
-        m_ignore_index = ignore_index;
+        m_third_ignore_object_index = ignore_index;
         m_collision = collision;
         m_t_offset = min_t;
-        m_scale = 1.0f / ((max_t - min_t > 0.0001f) ? max_t - min_t : 0.0001f);
+        m_t_scale = 1.0f / ((max_t - min_t > 0.0001f) ? max_t - min_t : 0.0001f);
         m_broadphase_t = 1.0f;
     }
     bool m_hit;
 protected:
     virtual float add_broadphase_handle(const phys_broadphase_handle *broad_phase_handle, int cast_index);
     s_collision_test_flags m_flags;
-    unsigned long m_collision_model_flags;
+    unsigned long m_bsp_flags;
     const real_point3d *m_point;
     const real_vector3d *m_vector;
     long m_first_ignore_object_index;
     long m_second_ignore_object_index;
-    long m_ignore_index;
+    long m_third_ignore_object_index;
     collision_result *m_collision;
     float m_t_offset;
-    float m_scale;
+    float m_t_scale;
     float m_broadphase_t;
 };
 
@@ -243,7 +243,7 @@ void object_broadphase_set_handle_data(long object_index, const s_object_broadph
     s_object_broadphase *broadphase = object_broadphase_get();
     if (broadphase->objects_in_broadphase)
     {
-        broadphase->handle_array.m_storage[datum_index_to_absolute_index(object_index)].m_payload = *data;
+        broadphase->handles.m_storage[datum_index_to_absolute_index(object_index)].m_payload = *data;
     }
 }
 
@@ -258,7 +258,7 @@ void object_broadphase_update_object(long object_index)
         {
             phys_aabb aabb;
             object_calculate_broadphase_aabb(object_index, &aabb);
-            phys_broadphase_handle *handle = &object_broadphase_get()->handle_array.m_storage[datum_index_to_absolute_index(object_index)];
+            phys_broadphase_handle *handle = &object_broadphase_get()->handles.m_storage[datum_index_to_absolute_index(object_index)];
             phys_inline_array<phys_broadphase_handle_pair, 2048> added_pairs(0);
             phys_inline_array<phys_broadphase_handle_pair, 2048> removed_pairs(0);
             object_broadphase_get()->get_sweep()->update_aabbs(&handle, &aabb, 1, added_pairs, removed_pairs);
@@ -322,11 +322,11 @@ void object_broadphase_post_copy_fixup(void *allocation)
             phys_axis_sweep::phys_sweep_node &node = nodes[node_index];
             if (node_index != 0 && node.m_handle != 0 && !node.is_marker())
             {
-                size_t handle_offset = reinterpret_cast<char *>(node.m_handle) - reinterpret_cast<char *>(broadphase->handle_base);
-                node.m_handle = &broadphase->handle_array.m_storage[handle_offset / sizeof(c_object_broadphase_handle)];
+                size_t handle_offset = reinterpret_cast<char *>(node.m_handle) - reinterpret_cast<char *>(broadphase->node_handle_base);
+                node.m_handle = &broadphase->handles.m_storage[handle_offset / sizeof(c_object_broadphase_handle)];
             }
         }
-        broadphase->handle_base = broadphase->handle_array.m_storage;
+        broadphase->node_handle_base = broadphase->handles.m_storage;
     }
 }
 
@@ -348,7 +348,7 @@ void object_broadphase_add_object(long object_index, const s_object_broadphase_h
     {
         havok_memory_allocator_lock();
         {
-            c_object_broadphase_handle *handle = &object_broadphase_get()->handle_array.m_storage[datum_index_to_absolute_index(object_index)];
+            c_object_broadphase_handle *handle = &object_broadphase_get()->handles.m_storage[datum_index_to_absolute_index(object_index)];
             phys_aabb aabb;
             object_calculate_broadphase_aabb(object_index, &aabb);
             phys_inline_array<phys_broadphase_handle_pair, 2048> added_pairs(0);
@@ -367,7 +367,7 @@ void object_broadphase_remove_object(long object_index)
     {
         havok_memory_allocator_lock();
         {
-            c_object_broadphase_handle *handle = &object_broadphase_get()->handle_array.m_storage[datum_index_to_absolute_index(object_index)];
+            c_object_broadphase_handle *handle = &object_broadphase_get()->handles.m_storage[datum_index_to_absolute_index(object_index)];
             phys_inline_array<phys_broadphase_handle_pair, 2048> removed_pairs(0);
             object_broadphase_get()->get_sweep()->remove_broadphase_object(handle, removed_pairs);
             handle->clear();
@@ -437,14 +437,14 @@ float c_object_broadphase_ray_cast_callback::add_broadphase_handle(const phys_br
     if ((object_types & (1 << data->object_type)) != 0 &&
         (collision_compute_cull_flags(m_flags) & data->object_collision_cull_flags) == 0 &&
         fast_vector_intersects_sphere(m_point, m_vector, &data->bounding_sphere_center, data->bounding_sphere_radius) &&
-        ::object_test_vector_internal(handle->get_object_index(), false, m_flags, m_collision_model_flags, m_point, m_vector,
-            m_first_ignore_object_index, m_second_ignore_object_index, m_ignore_index, m_collision))
+        ::object_test_vector_internal(handle->get_object_index(), false, m_flags, m_bsp_flags, m_point, m_vector,
+            m_first_ignore_object_index, m_second_ignore_object_index, m_third_ignore_object_index, m_collision))
     {
         float fraction;
         if (TEST_BIT((unsigned short)(m_flags.collision_flags >> 16), 0))
             fraction = 0.0f;
         else
-            fraction = (m_collision->t - m_t_offset) * m_scale;
+            fraction = (m_collision->t - m_t_offset) * m_t_scale;
         m_hit = true;
         m_broadphase_t = fraction;
     }
@@ -573,10 +573,10 @@ void object_broadphase_initialize_for_new_structure_bsp(unsigned long activating
     object_broadphase_get()->initialized = true;
     new (object_broadphase_get()->get_sweep()) phys_axis_sweep(minimum, maximum, 16);
     g_object_broadphase_vtable_globals.sweep_vtable_pointer = *(void **)object_broadphase_get()->get_sweep();
-    c_object_broadphase_handle *handles = object_broadphase_get()->handle_array.m_storage;
-    for (long handle_index = 0; handle_index < object_broadphase_get()->handle_array.get_count(); ++handle_index)
-        object_broadphase_initialize_handle(&object_broadphase_get()->handle_array[handle_index]);
-    object_broadphase_get()->handle_base = handles;
+    c_object_broadphase_handle *handles = object_broadphase_get()->handles.m_storage;
+    for (long handle_index = 0; handle_index < object_broadphase_get()->handles.get_count(); ++handle_index)
+        object_broadphase_initialize_handle(&object_broadphase_get()->handles[handle_index]);
+    object_broadphase_get()->node_handle_base = handles;
     unsigned long nodes_old_count = object_broadphase_get()->get_sweep()->m_nodes.m_size;
     memcpy(object_broadphase_get()->nodes, object_broadphase_get()->get_sweep()->m_nodes.m_data, nodes_old_count * sizeof(phys_axis_sweep::phys_sweep_node));
     object_broadphase_get()->get_sweep()->m_nodes.clear_and_deallocate();

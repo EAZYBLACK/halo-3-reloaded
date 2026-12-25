@@ -28,8 +28,8 @@ struct hs_stack_frame {
     long expression_index;
     long script_index;
     hs_destination_pointer child_result;
-    short parameters_stack_offset;
-    short parent_stack_offset;
+    short parameters;
+    short parent;
     short size;
 };
 

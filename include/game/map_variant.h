@@ -51,7 +51,7 @@ struct s_variant_object_datum {
     real_vector3d forward;
     real_vector3d up;
     c_object_identifier spawn_attached_to;
-    s_variant_multiplayer_object_properties_definition properties;
+    s_variant_multiplayer_object_properties_definition multiplayer_game_object_properties;
 };
 
 struct s_variant_quota {
@@ -62,7 +62,7 @@ struct s_variant_quota {
         maximum_count = 0;
         placed_on_map = 0;
         maximum_allowed = 255;
-        price = -1.0f;
+        price_per_item = -1.0f;
     }
 
     long object_definition_index;
@@ -70,7 +70,7 @@ struct s_variant_quota {
     unsigned char maximum_count;
     unsigned char placed_on_map;
     unsigned char maximum_allowed;
-    float price;
+    float price_per_item;
 };
 
 class c_map_variant {
@@ -107,10 +107,7 @@ public:
             wchar_t name[16];
         };
     };
-    union {
-        short m_version;
-        unsigned short version;
-    };
+    short m_map_variant_version;
     union {
         short m_number_of_scenario_objects;
         short scenario_object_count;
@@ -124,7 +121,7 @@ public:
         long map_id;
         e_map_id m_map_id;
     };
-    real_rectangle3d m_bounds;
+    real_rectangle3d m_variant_scenario_bounds;
     union {
         long m_game_engine_subtype;
         long game_engine_subtype;

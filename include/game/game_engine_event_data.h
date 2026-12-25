@@ -11,7 +11,7 @@ struct s_game_engine_event_data
 {
     long event_type;
     long event;
-    long identifier;
+    long event_identifier;
     long audience_player_index;
     long cause_player_index;
     long cause_team_index;
@@ -28,7 +28,7 @@ static __forceinline void game_engine_initialize_event(long event_type, long typ
 {
     event_data->event_type = event_type;
     event_data->event = type;
-    event_data->identifier = -1;
+    event_data->event_identifier = -1;
     event_data->audience_player_index = -1;
     event_data->cause_player_index = -1;
     event_data->cause_team_index = -1;

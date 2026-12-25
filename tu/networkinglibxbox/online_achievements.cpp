@@ -311,7 +311,7 @@ static __forceinline bool achievement_game_suppressed()
 {
  bool result = false;
  if (cinematic_globals)
-  result = cinematic_globals->in_progress;
+  result = cinematic_globals->cinematic_in_progress;
  return result;
 }
 static __forceinline void achievement_write_initialize(c_achievement_write_overlapped_task *task, long controller, const s_launch_and_dlc_achievement_bit_vector *bits)

@@ -85,9 +85,9 @@ static __forceinline long remap_vehicle_definition(long definition_index, const 
     long result = definition_index;
     if (vehicle_set && definition_index != -1)
     {
-        for (long index = 0; index < vehicle_set->remaps.count; ++index)
+        for (long index = 0; index < vehicle_set->vehicle_remap_table.count; ++index)
         {
-            const s_multiplayer_vehicle_set_remap *remap = &((const s_multiplayer_vehicle_set_remap *)vehicle_set->remaps.address)[index];
+            const s_multiplayer_vehicle_set_remap *remap = &((const s_multiplayer_vehicle_set_remap *)vehicle_set->vehicle_remap_table.address)[index];
             long original_definition = multiplayer_universal_data_get_vehicle_selection_definition_index(remap->placed_object_name);
             if (original_definition == definition_index)
             {
@@ -222,7 +222,7 @@ void c_candy_spawner::initialize(long object_index)
     set_flag(3, properties->spawn_timer_type == 0);
     set_flag(2, properties->spawn_timer_type == 1);
     map_variant_index = object->map_variant_index;
-    last_spawned_object_index = object_index;
+    m_last_object_spawned_index = object_index;
     respawn_timer_seconds = 32767;
     s_variant_object_datum variant_object;
     long variant_object_index = map_variant_index;
@@ -382,7 +382,7 @@ bool c_candy_spawner::spawn_object(bool)
                         flags |= 4;
                         break;
                     }
-                    last_spawned_object_index = object_index;
+                    m_last_object_spawned_index = object_index;
                     map_variant_register_object(object_index, map_variant_index, 1);
                     candy_runtime_map_variant()->apply_multiplayer_properties(map_variant_index, object_index);
                     c_map_variant *map_variant = candy_runtime_map_variant();
@@ -415,7 +415,7 @@ extern "C" void game_engine_candy_monitor_delete_entry(int object_name)
     if (object_name == -1)
         return;
     long index = 0;
-    c_candy_spawner *entries = candy_monitor_manager_get()->spawners;
+    c_candy_spawner *entries = candy_monitor_manager_get()->m_candy_spawners;
     for (; index < 512; ++index)
     {
         if ((short)entries[index].map_variant_index == (short)object_name)
@@ -426,7 +426,7 @@ extern "C" void game_engine_candy_monitor_delete_entry(int object_name)
                 entry->flags = 0;
                 entry->respawn_timer_seconds = 0;
                 entry->map_variant_index = -1;
-                entry->last_spawned_object_index = -1;
+                entry->m_last_object_spawned_index = -1;
             }
             return;
         }
@@ -436,9 +436,9 @@ extern "C" void game_engine_candy_monitor_delete_entry(int object_name)
 void c_multiplayer_candy_monitor_manager::initialize_for_new_map()
 {
     for (long index = 0; index < 512; index++)
-        spawners[index].initialize();
+        m_candy_spawners[index].initialize();
     for (long index = 0; index < 512; index++)
-        monitors[index].initialize(-1);
+        m_candy_monitors[index].initialize(-1);
 }
 
 // @address 0x2855a8 ?dispose_from_old_round@c_multiplayer_candy_monitor_manager@@QAAXXZ
@@ -451,14 +451,14 @@ void c_multiplayer_candy_monitor_manager::dispose_from_old_round()
         {
             for (long i = 0; i < 512; i++)
             {
-                long object_index = monitors[i].object_index;
+                long object_index = m_candy_monitors[i].object_index;
                 if (object_index != -1)
                     object_delete(object_index);
-                volatile c_candy_monitor &monitor = monitors[i];
+                volatile c_candy_monitor &monitor = m_candy_monitors[i];
                 monitor.initialize(-1);
             }
             for (long i = 0; i < 512; i++)
-                spawners[i].initialize();
+                m_candy_spawners[i].initialize();
         }
     }
     else
@@ -475,12 +475,12 @@ void c_multiplayer_candy_monitor_manager::update()
         for (long index = 0; index < 512; ++index)
         {
             if (index % tick_rate == time % tick_rate)
-                spawners[index].update();
+                m_candy_spawners[index].update();
         }
         for (long index = 0; index < 512; ++index)
         {
             if (index % tick_rate == time % tick_rate)
-                monitors[index].update();
+                m_candy_monitors[index].update();
         }
     }
 }
@@ -492,8 +492,8 @@ void c_multiplayer_candy_monitor_manager::detach_object(long object_index)
         if (monitor)
             monitor->initialize(-1);
         for (long index = 0; index < 512; ++index) {
-            if (spawners[index].get_last_object_spawned_index() == object_index)
-                spawners[index].set_last_spawned_object_index(-1);
+            if (m_candy_spawners[index].get_last_object_spawned_index() == object_index)
+                m_candy_spawners[index].set_last_spawned_object_index(-1);
         }
     }
 }
@@ -611,7 +611,7 @@ void c_multiplayer_candy_monitor_manager::try_to_spawn_new_object(short variant_
     long definition_index = get_candy_monitor_object_definition_index(variant_index);
     for (long index = 0; index < 512; index++)
     {
-        c_candy_spawner *candidate = &spawners[index];
+        c_candy_spawner *candidate = &m_candy_spawners[index];
         if (candidate->monitoring_something() &&
             candidate->get_respawn_timer_seconds() < best_respawn_time &&
             get_candy_monitor_object_definition_index(candidate->get_map_variant_index()) == definition_index)
@@ -630,9 +630,9 @@ void c_multiplayer_candy_monitor_manager::try_to_spawn_new_object(short variant_
         {
             for (long index = 0; index < 512; index++)
             {
-                if (!spawners[index].monitoring_something())
+                if (!m_candy_spawners[index].monitoring_something())
                 {
-                    best_spawner = &spawners[index];
+                    best_spawner = &m_candy_spawners[index];
                     break;
                 }
             }
@@ -647,7 +647,7 @@ static __forceinline long game_engine_candy_monitor_definition_respawn_time(long
     if (definition_index != -1) {
         _object_definition *definition = (_object_definition *)tag_get('obje', definition_index);
         if (definition && definition->multiplayer_object.count() > 0)
-            return definition->multiplayer_object[0].spawn_time;
+            return definition->multiplayer_object[0].default_spawn_time_seconds;
     }
     return -1;
 }
@@ -656,7 +656,7 @@ static __forceinline long game_engine_candy_monitor_definition_abandonment_time(
     if (definition_index != -1) {
         _object_definition *definition = (_object_definition *)tag_get('obje', definition_index);
         if (definition && definition->multiplayer_object.count() > 0)
-            return (short)definition->multiplayer_object[0].abandon_time;
+            return (short)definition->multiplayer_object[0].default_abandoned_time_seconds;
     }
     return -1;
 }
@@ -755,7 +755,7 @@ long object_get_respawn_time_seconds(long variant_index)
     long definition_index = candy_monitor_manager_get()->get_candy_monitor_object_definition_index((short)variant_index);
     long seconds = game_engine_candy_monitor_definition_respawn_time(definition_index);
     if (!variant_object.flags.is_empty())
-        seconds = variant_object.properties.spawn_time_in_seconds;
+        seconds = variant_object.multiplayer_game_object_properties.spawn_time_in_seconds;
     else if (scenario_time > 0)
         seconds = scenario_time;
     else if (seconds <= 0)
@@ -1157,8 +1157,8 @@ void c_multiplayer_candy_monitor_manager::monitor_object(short quota_index, long
             delete_object = false;
         if (!spawner) {
             for (long index = 0; index < 512; index++) {
-                if (!spawners[index].monitoring_something()) {
-                    spawner = &spawners[index];
+                if (!m_candy_spawners[index].monitoring_something()) {
+                    spawner = &m_candy_spawners[index];
                     spawner->initialize(object_index);
                     break;
                 }
@@ -1168,8 +1168,8 @@ void c_multiplayer_candy_monitor_manager::monitor_object(short quota_index, long
         }
         c_candy_monitor *monitor = 0;
         for (long index = 0; index < 512; index++) {
-            if (monitors[index].get_spawned_object_index() == -1) {
-                monitor = &monitors[index];
+            if (m_candy_monitors[index].get_spawned_object_index() == -1) {
+                monitor = &m_candy_monitors[index];
                 break;
             }
         }

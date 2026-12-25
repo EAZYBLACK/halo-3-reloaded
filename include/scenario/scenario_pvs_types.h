@@ -17,13 +17,13 @@ struct s_scenario_cluster_pvs
 
 struct s_scenario_pvs_row
 {
-    c_static_array<unsigned long *, 16> vectors;
-    c_static_array<long, 16> counts;
+    c_static_array<unsigned long *, 16> bit_vectors;
+    c_static_array<long, 16> bit_vector_counts;
 };
 
 #if defined(_XBOX)
 typedef char scenario_pvs_row_size[(sizeof(void *) != 4 || ((sizeof(s_scenario_pvs_row) == 128) )) ? 1 : -1];
-typedef char scenario_pvs_row_counts_offset[(sizeof(void *) != 4 || ((offsetof(s_scenario_pvs_row, counts) == 64) )) ? 1 : -1];
+typedef char scenario_pvs_row_bit_vector_counts_offset[(sizeof(void *) != 4 || ((offsetof(s_scenario_pvs_row, bit_vector_counts) == 64) )) ? 1 : -1];
 #endif
 
 #endif // SCENARIO_SCENARIO_PVS_TYPES_H

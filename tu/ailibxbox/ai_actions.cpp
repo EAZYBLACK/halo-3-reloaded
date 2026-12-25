@@ -66,8 +66,8 @@
 // NB: actor_evade (0x54fa38) needs the DATUM_INDEX_TO_ABSOLUTE_INDEX macro form
 // from memory/data_types.h; datum_get/object_header_get break its bytes.
 typedef char ai_actions_manager_flags_offset[(offsetof(c_animation_manager, m_flags) == 0x80) ? 1 : -1];
-typedef char ai_actions_manager_state_offset[(offsetof(c_animation_manager, m_current_goal.state) == 0x90) ? 1 : -1];
-typedef char ai_actions_manager_interpolator_offset[(offsetof(c_animation_manager, m_interpolator) == 0x68) ? 1 : -1];
+typedef char ai_actions_manager_state_offset[(offsetof(c_animation_manager, m_goal_settings.state) == 0x90) ? 1 : -1];
+typedef char ai_actions_manager_interpolator_offset[(offsetof(c_animation_manager, m_animation_node_interpolator) == 0x68) ? 1 : -1];
 typedef char ai_actions_biped_reanimation_offset[(offsetof(biped_datum, biped.character_definition_index) == 0x6ac) ? 1 : -1];
 typedef char ai_actions_reanimation_character_offset[(offsetof(biped_definition, reanimation_character.index) == 0x458) ? 1 : -1];
 typedef char ai_actions_unit_resurrection_byte_offset[(offsetof(unit_datum, unit.weapon_drop_delay_ticks) == 0x240) ? 1 : -1];
@@ -219,7 +219,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
         break;
 
     case 4:
-        ai_point_get_position(&m_point, &target_point);
+        ai_point_get_position(&m_ai_point, &target_point);
         has_point = true;
         success = true;
         break;
@@ -281,7 +281,7 @@ bool c_ai_direction::get(long actor_index, e_ai_direction_mode mode, const real_
                 {
                 case 0:
                 case 1:
-                    origin = &actor->position.body;
+                    origin = &actor->position.body_position;
                     break;
                 case 2:
                 default:
@@ -371,7 +371,7 @@ bool c_ai_action::get_entry_point(long actor_index, const c_ai_point3d *point, c
         tmp_out = this->m_point;
         if (!ai_reference_frame_inverse_transform_point(this->m_point.location[0], &tmp_b, &tmp_out.point))
             break;
-        tmp_sector.structure_bsp_index = -1;
+        tmp_sector.m_bsp_index = -1;
         tmp_sector.sector_index = 0xffff;
         result = true;
         break;
@@ -460,7 +460,7 @@ extern "C" unsigned char actor_is_evading(unsigned short actor_index)
         unsigned char supports_action = (definition->m_flags >> 6) & 1;
         if (supports_action)
         {
-            long type = definition->m_current_goal.state;
+            long type = definition->m_goal_settings.state;
             if (type == 54 || type == 55 || type == 56 || type == 57)
                 result = true;
         }
@@ -732,7 +732,7 @@ e_ai_action_result c_ai_action::execute(long actor_index)
                 }
                 else
                 {
-                    request2.vectors.position = actor->position.body;
+                    request2.vectors.position = actor->position.body_position;
                     memcpy(&request2.vectors.velocity, &actor->facing_vector, sizeof(actor->facing_vector));
                 }
                 if (action_submit(actor->unit_index, &request2))
@@ -972,13 +972,13 @@ bool actor_evade(long actor_index)
         prop_state *state = prop_state_get(prop_ref);
 
         real_vector3d avoidance_vector;
-        vector_from_points3d(&actor->position.body, &state->body_position, &avoidance_vector);
+        vector_from_points3d(&actor->position.body_position, &state->body_position, &avoidance_vector);
 
         real_vector3d alignment_vector;
         if (ai_actions_mover_get_motor_program_state(actor->unit_index) != 4)
         {
             real_plane3d plane;
-            plane3d_from_point_and_normal(&plane, &actor->position.body, &unit->object.up);
+            plane3d_from_point_and_normal(&plane, &actor->position.body_position, &unit->object.up);
             ai_actions_project_vector_onto_plane3d(&avoidance_vector, &plane, &alignment_vector);
         }
         else
@@ -1062,12 +1062,12 @@ bool ai_handle_resurrection(long unit_index)
         {
             character_definition *character =
                 (character_definition *)tag_get(0, actor->character_index);
-            if (character->unit.index != -1 && character->unit.index != unit->object.definition_index)
+            if (character->unit_reference.index != -1 && character->unit_reference.index != unit->object.definition_index)
             {
                 object_placement_data placement;
                 long new_unit_index = -1;
                 long old_unit_index = unit_index;
-                object_placement_data_new(&placement, character->unit.index, -1, 0);
+                object_placement_data_new(&placement, character->unit_reference.index, -1, 0);
                 object_get_origin(old_unit_index, &placement.position);
                 object_get_orientation(old_unit_index, &placement.forward, &placement.up);
                 placement.variant_name = 0;
@@ -1081,9 +1081,9 @@ bool ai_handle_resurrection(long unit_index)
                     actor_impulse_submit(actor_index, 72, 0, 0);
                     unit_datum *new_unit = (unit_datum *)object_get(new_unit_index);
                     c_animation_manager *animation = (c_animation_manager *)object_header_block_get(new_unit, &new_unit->object.animation);
-                    animation->m_interpolator.m_seconds_elapsed = 0.0f;
-                    animation->m_interpolator.m_flags = 0;
-                    animation->m_interpolator.m_seconds_total = 0.0f;
+                    animation->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+                    animation->m_animation_node_interpolator.m_flags = 0;
+                    animation->m_animation_node_interpolator.m_seconds_total = 0.0f;
                     object_wake(new_unit_index);
                     object_compute_node_matrices(new_unit_index);
                     if (object_has_muffins(old_unit_index))
@@ -1100,12 +1100,12 @@ bool ai_handle_resurrection(long unit_index)
             long nearest_weapon_index = -1;
             long weapon_indices[8];
             short weapon_count = objects_in_sphere(
-                0, 4, &actor->position.location, &actor->position.head_position, k_ai_actions_resurrection_search_radius, weapon_indices, 8);
+                0, 4, &actor->position.body_location, &actor->position.head_position, k_ai_actions_resurrection_search_radius, weapon_indices, 8);
             for (short i = 0; i < weapon_count; i++)
             {
                 long weapon_index = weapon_indices[i];
                 unit_datum *weapon = (unit_datum *)object_get(weapon_index);
-                float distance = ai_actions_resurrection_distance3d(&actor->position.body, &weapon->object.relative_position);
+                float distance = ai_actions_resurrection_distance3d(&actor->position.body_position, &weapon->object.relative_position);
                 if (distance < nearest_distance)
                 {
                     nearest_distance = distance;
@@ -1116,10 +1116,10 @@ bool ai_handle_resurrection(long unit_index)
             {
                 character_vitality_properties *vitality =
                     character_definition_vitality_properties_get(actor->character_index);
-                if (vitality && vitality->resurrection_weapon.index != -1)
+                if (vitality && vitality->resurrect_weapon_reference.index != -1)
                 {
                     object_placement_data placement;
-                    object_placement_data_new(&placement, vitality->resurrection_weapon.index, unit_index, 0);
+                    object_placement_data_new(&placement, vitality->resurrect_weapon_reference.index, unit_index, 0);
                     nearest_weapon_index = object_new(&placement);
                 }
             }

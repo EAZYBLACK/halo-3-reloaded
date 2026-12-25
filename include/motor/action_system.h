@@ -39,7 +39,7 @@ struct s_action_definition
     bool (*update)(long object_index, e_action action);
     void (*action_event)(long object_index, e_action action, long event);
     void (*finished)(long object_index, e_action action);
-    void (*interrupted)(long object_index, e_action action);
+    void (*interrupt)(long object_index, e_action action);
 };
 
 #if defined(_M_PPCBE) || defined(_XBOX)

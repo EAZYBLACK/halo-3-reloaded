@@ -395,7 +395,7 @@ static __forceinline void game_engine_ctf_initialize_event(long event_type, long
 {
     event_data->event_type = event_type;
     event_data->event = type;
-    event_data->identifier = -1;
+    event_data->event_identifier = -1;
     event_data->audience_player_index = -1;
     event_data->cause_player_index = -1;
     event_data->cause_team_index = -1;
@@ -630,15 +630,15 @@ void c_ctf_engine::get_hud_interface_state(long player_index, game_engine_interf
     }
     tracker = game_engine_multiplayer_weapon_get((short)team);
     if (tracker) {
-        if (tracker->carrier_player_index != NONE)
+        if (tracker->owner_player_index != NONE)
             state->variant_custom_flags |= 2;
         else if (ctf_globals_get()->flag_weapon_flags[team] & 1)
             state->variant_custom_flags |= 4;
     }
     for (long identifier = 0; identifier < 9; identifier++) {
         const s_multiplayer_weapon_tracker *flag = game_engine_multiplayer_weapon_get((short)identifier);
-        if (flag && flag->carrier_player_index != NONE) {
-            player_datum *carrier = ctf_player_get(flag->carrier_player_index);
+        if (flag && flag->owner_player_index != NONE) {
+            player_datum *carrier = ctf_player_get(flag->owner_player_index);
             if (carrier && carrier->configuration.host.team_index == team) {
                 state->variant_custom_flags |= 1;
                 break;
@@ -657,11 +657,11 @@ bool c_ctf_engine::update_object(const s_multiplayer_weapon_tracker *tracker) co
     long identifier = weapon->multiplayer_weapon_identifier;
     bool reset = false;
     if ((unsigned long)identifier <= 8) {
-        bool carried = tracker->carrier_player_index != NONE;
+        bool carried = tracker->owner_player_index != NONE;
         bool at_home = (ctf_globals_get()->flag_weapon_flags[identifier] & 1) == 0;
         if (!game_engine_ctf_is_predicted()) {
             if (carried)
-                game_results_insert_carry_event(tracker->carrier_player_index, _game_results_event_carry_type_ctf, tracker->multiplayer_weapon_identifier);
+                game_results_insert_carry_event(tracker->owner_player_index, _game_results_event_carry_type_ctf, tracker->multiplayer_weapon_identifier);
             if (carried || at_home) {
                 if ((word)ctf_array_element(ctf_globals_get()->flag_reset_timer, identifier) != 0xffff) {
                     ctf_array_element(ctf_globals_get()->timeout_return_second_counter, identifier) = -1;
@@ -972,12 +972,12 @@ static __forceinline void ctf_engine_build_goal_nav_point(s_chud_navpoint *navpo
 {
     navpoint->navpoint_identifier = object_index;
     navpoint->flags = 193;
-    navpoint->type = 2;
-    navpoint->icon = -1;
+    navpoint->arrow_type = 2;
+    navpoint->icon_type = -1;
     navpoint->alpha = 1.0f;
     navpoint->color_type = !has_flag;
     navpoint->navpoint_text[0] = 0;
-    navpoint->position = *position;
+    navpoint->position_worldspace = *position;
 }
 
 // @address 0x2fb110 ?submit_nav_points@c_ctf_engine@@UBAXJJ@Z
@@ -1011,7 +1011,7 @@ void c_ctf_engine::submit_nav_points(long user_index, long target_player_index) 
         for (long team_index = 0; team_index < k_maximum_teams; ++team_index)
         {
             const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)team_index);
-            if (tracker != 0 && tracker->carrier_player_index == NONE)
+            if (tracker != 0 && tracker->owner_player_index == NONE)
             {
                 bool away = (ctf_globals_get()->flag_weapon_flags[team_index] & 1) == 0;
                 bool enemy_team = team_index != player->configuration.host.team_index;
@@ -1034,10 +1034,10 @@ bool c_ctf_engine::build_player_nav_point(long user_index, long player_index, lo
     bool result = c_game_engine::build_player_nav_point(user_index, player_index, target_player_index, target, navpoint);
     if (result && ctf_player_has_flag(player_index))
     {
-        navpoint->icon = 6;
-        if (navpoint->type == -1)
+        navpoint->icon_type = 6;
+        if (navpoint->arrow_type == -1)
         {
-            navpoint->type = 1;
+            navpoint->arrow_type = 1;
         }
         navpoint->flags |= 1;
     }
@@ -1392,12 +1392,12 @@ bool ctf_engine_build_flag_nav_point(s_chud_navpoint *navpoint, long object_inde
 {
     navpoint->flags = 193;
     navpoint->navpoint_identifier = object_index;
-    navpoint->type = 2;
-    navpoint->icon = carried ? 6 : 5;
+    navpoint->arrow_type = 2;
+    navpoint->icon_type = carried ? 6 : 5;
     navpoint->color_type = at_home ? 2 : (away ? 1 : 0);
     navpoint->alpha = 1.0f;
     navpoint->navpoint_text[0] = 0;
-    game_engine_ctf_item_get_position_even_if_in_inventory(object_index, &navpoint->position);
+    game_engine_ctf_item_get_position_even_if_in_inventory(object_index, &navpoint->position_worldspace);
     return true;
 }
 
@@ -1448,12 +1448,12 @@ bool c_ctf_engine::verify_state() const
     for (long flag_index = 0; flag_index < 9; flag_index++) {
         const s_multiplayer_weapon_tracker *tracker = game_engine_multiplayer_weapon_get((short)flag_index);
         if (tracker && tracker->weapon_index != NONE) {
-            if (tracker->carrier_player_index != NONE && tracker->carrier_unit_index != NONE &&
-                ctf_player_get(tracker->carrier_player_index)->configuration.host.team_index == flag_index)
-                action_submit_event(tracker->carrier_unit_index, 46);
+            if (tracker->owner_player_index != NONE && tracker->owner_unit_index != NONE &&
+                ctf_player_get(tracker->owner_player_index)->configuration.host.team_index == flag_index)
+                action_submit_event(tracker->owner_unit_index, 46);
             if (!TEST_BIT(ctf_globals_get()->flag_weapon_flags[flag_index], 0)) {
                 bool needs_update = false;
-                if (tracker->carrier_unit_index != NONE) {
+                if (tracker->owner_unit_index != NONE) {
                     needs_update = true;
                 } else {
                     long parent_index = ctf_object_get(tracker->weapon_index)->parent_object_index;

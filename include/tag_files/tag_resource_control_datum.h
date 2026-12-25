@@ -18,9 +18,9 @@ class c_tag_resource_cache_controller;
 class c_tag_resource_cache_control_datum_info
 {
 public:
-    c_tag_resource_cache_controller *m_controller;
-    __forceinline void initialize_for_new_map(c_tag_resource_cache_controller *controller) { m_controller = controller; }
-    __forceinline void dispose_from_old_map() { m_controller = 0; }
+    c_tag_resource_cache_controller *m_cache_controller;
+    __forceinline void initialize_for_new_map(c_tag_resource_cache_controller *controller) { m_cache_controller = controller; }
+    __forceinline void dispose_from_old_map() { m_cache_controller = 0; }
 };
 
 enum e_tag_resource_control_datum_state { _tag_resource_control_state_valid = 4 };
@@ -44,19 +44,19 @@ class c_tag_resource_control_datum {
 public:
     __forceinline c_tag_resource_control_datum(bool cache, long h, c_tag_resource_cache_control_datum_info *o,
         s_tag_resource_control_datum *d, c_resource_buffer_handler *f)
-        : handle(h), external_handle(c_tag_resource_cache_internal_handle(h).external),
-          is_optional(c_tag_resource_cache_internal_handle(h).optional), cache_enabled(cache), owner_info(o), resource_datum(d), handler(f) {}
-    int handle;
-    long external_handle;
+        : m_internal_resource_handle(h), m_external_resource_handle(c_tag_resource_cache_internal_handle(h).m_external_resource_handle),
+          is_optional(c_tag_resource_cache_internal_handle(h).m_is_optional), m_optional_caching_enabled(cache), m_datum_info(o), resource_datum(d), m_resource_datum_handler(f) {}
+    int m_internal_resource_handle;
+    long m_external_resource_handle;
     bool is_optional;
-    unsigned char cache_enabled;
-    c_tag_resource_cache_control_datum_info *owner_info;
+    unsigned char m_optional_caching_enabled;
+    c_tag_resource_cache_control_datum_info *m_datum_info;
     s_tag_resource_control_datum *resource_datum;
     void set_state(e_tag_resource_control_datum_state state);
     bool always_required() const;
-    __forceinline long get_absolute_internal_index() const { return handle & 0xffff; }
+    __forceinline long get_absolute_internal_index() const { return m_internal_resource_handle & 0xffff; }
     long get_page_reservation() const;
-    __forceinline long get_external_resource_handle() const { return external_handle; }
+    __forceinline long get_external_resource_handle() const { return m_external_resource_handle; }
     c_basic_buffer<void> get_cache_data();
     c_basic_buffer<void> try_to_get_optional_data();
     void *get_root_address();
@@ -70,7 +70,7 @@ public:
     {
         resource_datum->set_flag(bit, value);
     }
-    c_resource_buffer_handler *handler;
+    c_resource_buffer_handler *m_resource_datum_handler;
 };
 
 #endif

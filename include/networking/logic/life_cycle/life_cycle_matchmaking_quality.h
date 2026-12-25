@@ -10,8 +10,8 @@
 struct s_matchmaking_quality_address {
     in_addr ina;
     unsigned long ina_online;
-    unsigned short port_online;
-    unsigned char ab_online[20];
+    unsigned short wPortOnline;
+    unsigned char abOnline[20];
 };
 struct s_matchmaking_quality_qos_sample {
     s_matchmaking_quality_address address;

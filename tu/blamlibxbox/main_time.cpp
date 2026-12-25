@@ -57,8 +57,8 @@ static __forceinline __int64 rasterizer_get_vblank_index()
 static __forceinline __int64 main_time_get_absolute_milliseconds()
 {
     __int64 result = GetTickCount();
-    result |= g_main_time_globals->milliseconds & 0xffffffff00000000ui64;
-    if (result < g_main_time_globals->milliseconds)
+    result |= g_main_time_globals->last_milliseconds & 0xffffffff00000000ui64;
+    if (result < g_main_time_globals->last_milliseconds)
         result += 1i64 << 32;
     return result;
 }
@@ -76,8 +76,8 @@ static __forceinline long restricted_region_add_main_time_member(const char *nam
 extern "C" void main_time_mark_publishing_start_time(void)
 {
     __int64 milliseconds = GetTickCount();
-    milliseconds |= g_main_time_globals->milliseconds & 0xffffffff00000000ui64;
-    if (milliseconds < g_main_time_globals->milliseconds)
+    milliseconds |= g_main_time_globals->last_milliseconds & 0xffffffff00000000ui64;
+    if (milliseconds < g_main_time_globals->last_milliseconds)
         milliseconds += 1i64 << 32;
     g_main_time_globals->last_publish_start_timestamp = milliseconds;
 }
@@ -107,9 +107,9 @@ void main_time_globals_post_copy_update(void *allocation)
 void main_time_reset()
 {
     __int64 vblank_index = rasterizer_get_vblank_index();
-    g_main_time_globals->vblank_index = vblank_index;
-    g_main_time_globals->initial_vblank_index = vblank_index;
-    g_main_time_globals->target_vblank_index = vblank_index;
+    g_main_time_globals->last_vblank_index = vblank_index;
+    g_main_time_globals->last_initial_vblank_index = vblank_index;
+    g_main_time_globals->target_display_vblank_index = vblank_index;
     g_main_time_globals->last_input_timestamp = main_time_get_absolute_milliseconds();
 }
 
@@ -196,7 +196,7 @@ void __tls_set_g_game_save_globals_allocator(void *allocator)
 
 static __forceinline unsigned long main_time_swap_index_get()
 {
-    unsigned long result = rasterizer_globals.swap_index.value;
+    unsigned long result = rasterizer_globals.most_recent_swap_index.value;
     __lwsync();
     return result;
 }
@@ -249,7 +249,7 @@ bool main_time_wait_for_frame()
 {
     bool waited = false;
     while (port_d3d_frames_between_ticks() && main_time_is_throttled() &&
-        rasterizer_get_vblank_index() == g_main_time_globals->vblank_index) {
+        rasterizer_get_vblank_index() == g_main_time_globals->last_vblank_index) {
         publish_waiting_gamestate();
         void *event = g_synch_globals.events[3].handle;
         if (event)
@@ -267,14 +267,14 @@ float main_time_update()
 {
     unsigned long system_milliseconds = GetTickCount();
     s_main_time_globals *globals = g_main_time_globals;
-    __int64 last_milliseconds = globals->milliseconds;
+    __int64 last_milliseconds = globals->last_milliseconds;
     __int64 milliseconds = (last_milliseconds & 0xffffffff00000000ui64) | system_milliseconds;
     if (milliseconds < last_milliseconds)
         milliseconds += 0x100000000ui64;
     __int64 initial_vblank = rasterizer_get_vblank_index();
     __int64 vblank = initial_vblank;
     long game_time = game_in_progress_inline() ? tls_game_time_globals()->time : 0;
-    __int64 target_vblank = globals->vblank_index + 1;
+    __int64 target_vblank = globals->last_vblank_index + 1;
 #if !defined(_XBOX) || defined(__clang__)
     const unsigned long vblank_rate = port_d3d_vertical_blank_rate();
     float elapsed = 0.0f;
@@ -308,7 +308,7 @@ float main_time_update()
             if (now > s_last_counter)
                 elapsed = (float)((double)(now - s_last_counter) / (double)s_counter_frequency);
         } else {
-            float elapsed_vblanks = (float)(vblank - g_main_time_globals->vblank_index);
+            float elapsed_vblanks = (float)(vblank - g_main_time_globals->last_vblank_index);
             elapsed = elapsed_vblanks / (float)vblank_rate;
         }
         s_was_wall_clock = false;
@@ -326,7 +326,7 @@ float main_time_update()
             WaitForSingleObjectEx(event, 0xffffffff, 0);
         vblank = rasterizer_get_vblank_index();
     }
-    float elapsed_vblanks = (float)(vblank - g_main_time_globals->vblank_index);
+    float elapsed_vblanks = (float)(vblank - g_main_time_globals->last_vblank_index);
     float elapsed = elapsed_vblanks / (float)main_time_get_vblank_rate();
 #endif
     __int64 next_vblank = vblank;
@@ -342,11 +342,11 @@ float main_time_update()
         next_vblank += 2;
     elapsed = MAIN_TIME_MIN(MAIN_TIME_MAX(elapsed, 0.0f), 10.0f);
     s_main_time_globals *updated_globals = g_main_time_globals;
-    updated_globals->game_time = game_time;
-    updated_globals->milliseconds = milliseconds;
-    updated_globals->vblank_index = vblank;
-    updated_globals->target_vblank_index = next_vblank;
-    updated_globals->initial_vblank_index = initial_vblank;
+    updated_globals->last_game_time = game_time;
+    updated_globals->last_milliseconds = milliseconds;
+    updated_globals->last_vblank_index = vblank;
+    updated_globals->target_display_vblank_index = next_vblank;
+    updated_globals->last_initial_vblank_index = initial_vblank;
     return elapsed;
 }
 

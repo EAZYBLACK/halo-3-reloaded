@@ -501,8 +501,8 @@ void rasterizer_get_view_title_safe_pixel_bounds(rectangle2d *bounds, bool full_
     float fraction = 0.05f;
     if (rasterizer_get_is_widescreen()->fIsHiDef == 0) fraction = k_real_three_fortieths_storage;
     float complement = 1.0f - fraction;
-    float width = (float)(short)c_rasterizer::render_globals.width;
-    float height = (float)(short)c_rasterizer::render_globals.height;
+    float width = (float)(short)c_rasterizer::render_globals.k_render_resolution_x;
+    float height = (float)(short)c_rasterizer::render_globals.k_render_resolution_y;
 #if !defined(_XBOX) || defined(__clang__)
     // PC: the HUD, the closed captions and the split-screen views were made for 16:9 displays. On a wider one (21:9,
     // 32:9) the title-safe area is that of the centred 16:9 frame, so the HUD keeps its proportions (chud lays out
@@ -632,8 +632,8 @@ void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, 
     rectangle2d *render_bounds, rectangle2d *render_title_safe_bounds)
 {
     if (display_bounds) {
-        long width = c_rasterizer::render_globals.width;
-        long height = c_rasterizer::render_globals.height;
+        long width = c_rasterizer::render_globals.k_render_resolution_x;
+        long height = c_rasterizer::render_globals.k_render_resolution_y;
         display_bounds->y0 = 0;
         display_bounds->x0 = 0;
         display_bounds->x1 = (short)width;
@@ -646,8 +646,8 @@ void rasterizer_main_get_display_and_render_bounds(rectangle2d *display_bounds, 
         render_bounds->y0 = 0;
         if (wide) {
             render_bounds->x0 = 0;
-            render_bounds->x1 = (short)c_rasterizer::render_globals.width;
-            render_bounds->y1 = (short)c_rasterizer::render_globals.height;
+            render_bounds->x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            render_bounds->y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
         } else {
             render_bounds->x0 = 0;
             render_bounds->x1 = 640;

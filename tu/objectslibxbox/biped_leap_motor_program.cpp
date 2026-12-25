@@ -184,7 +184,7 @@ void leap_animation_update(long object_index, s_animation_control_data *control)
         control->primary_weight = cannonball * (biped_leap_animation_one - idle);
         control->secondary_weight = idle;
         const cache_file_tag_instance *tag_instances = global_tag_instances;
-        float offset = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.radius;
+        float offset = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.collision_radius;
         real_point3d top;
         point_from_line3d(&world.position, &world.up, offset, &top);
         real_matrix4x3 start = state->world_starting_matrix;
@@ -240,7 +240,7 @@ extern "C" bool leap_orientation_update(long biped_index)
     {
         real_matrix4x3 world_matrix;
         object_get_world_matrix(biped_index, &world_matrix);
-        float leap_scale = definition->physics.radius;
+        float leap_scale = definition->physics.collision_radius;
         float completion = compute_biped_leap_completion_ratio(leap, &world_matrix, leap_scale);
         float flight_ratio = PIN(completion * biped_leap_flight_path_scale, 0.0f, 1.0f);
         leap->flight_path_travel_ratio = flight_ratio;
@@ -291,7 +291,7 @@ void leaping_biped_ground_plane_fix_transform_to_physics(long object_index, real
     biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
     if (unit->object.havok_component_index == -1) return;
     if (unit->biped.physics.m_mode != c_character_physics_component::_mode_ground) return;
-    float offset = ((biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.radius;
+    float offset = ((biped_definition *)global_tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.collision_radius;
     project_world_matrix_to_up_vector(&global_identity4x3->up, matrix, matrix);
     point_from_line3d(&matrix->position, &unit->object.up, offset, &matrix->position);
     float back = -offset;
@@ -305,7 +305,7 @@ void leaping_biped_ground_plane_fix_transform_from_physics(long object_index, re
     if (unit->biped.physics.m_mode != c_character_physics_component::_mode_ground) return;
     const cache_file_tag_instance *tag_instances = global_tag_instances;
     biped_definition *definition = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition);
-    float offset = definition->physics.radius;
+    float offset = definition->physics.collision_radius;
     real_vector3d *up = &unit->object.up;
     project_world_matrix_to_up_vector(up, matrix, matrix);
     float back = -offset;
@@ -414,7 +414,7 @@ e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor
         {
             leap_state->use_opposite_roll = false;
             leap_state->valid_destination = true;
-            float leap_scale = definition->physics.radius;
+            float leap_scale = definition->physics.collision_radius;
             point_from_line3d(&world_matrix.position, &world_matrix.up, leap_scale, &world_matrix.position);
             point_from_line3d(&target_matrix.position, &target_matrix.up, leap_scale, &target_matrix.position);
             normalize3d(&velocity);
@@ -463,8 +463,8 @@ e_motor_result biped_leap_submit(long object_index, const c_motor_request *motor
     return result;
 }
 
-typedef char leap_exit_interpolator_offset[(offsetof(c_animation_manager, m_interpolator) == 0x68) ? 1 : -1];
-typedef char leap_exit_flags_offset[(offsetof(c_animation_manager, m_interpolator.m_flags) == 0x72) ? 1 : -1];
+typedef char leap_exit_interpolator_offset[(offsetof(c_animation_manager, m_animation_node_interpolator) == 0x68) ? 1 : -1];
+typedef char leap_exit_flags_offset[(offsetof(c_animation_manager, m_animation_node_interpolator.m_flags) == 0x72) ? 1 : -1];
 
 void handle_leap_motor_program_exit(long object_index, const real_vector3d *up, float interpolation_time)
 {
@@ -482,7 +482,7 @@ void handle_leap_motor_program_exit(long object_index, const real_vector3d *up, 
     real_matrix4x3 ground;
     project_world_matrix_to_up_vector(up, &transformed, &ground);
     const cache_file_tag_instance *tag_instances = global_tag_instances;
-    float offset = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.radius;
+    float offset = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.collision_radius;
     float back = -offset;
     ground.position.x = up->i * back + (world.up.i * offset + world.position.x);
     ground.position.y = up->j * back + (world.up.j * offset + world.position.y);
@@ -500,9 +500,9 @@ void handle_leap_motor_program_exit(long object_index, const real_vector3d *up, 
     unit->unit.facing_vector = unit->object.forward;
     biped_datum *current = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
     c_animation_manager *animation = (c_animation_manager *)((char *)current + current->object.animation.offset);
-    animation->m_interpolator.m_seconds_elapsed = 0.0f;
-    animation->m_interpolator.m_flags = 0;
-    animation->m_interpolator.m_seconds_total = 0.0f;
+    animation->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+    animation->m_animation_node_interpolator.m_flags = 0;
+    animation->m_animation_node_interpolator.m_seconds_total = 0.0f;
     object_wake(object_index);
     object_start_interpolation(object_index, interpolation_time);
     state->object_space_leap_orientation = *global_identity_orientation;
@@ -539,7 +539,7 @@ e_motor_program biped_leap_move(long object_index, class c_motor_request *)
     {
         const cache_file_tag_instance *tag_instances = global_tag_instances;
         float max_distance =
-            ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.radius * 2.0f;
+            ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition)->physics.collision_radius * 2.0f;
         matrix4x3_from_orientation(&orientation_matrix, &state->object_space_leap_orientation);
         matrix4x3_compute_product(&world, &orientation_matrix, &product);
         vector_from_points3d(&product.position, &state->world_destination_matrix.position, &offset);
@@ -611,7 +611,7 @@ bool leap_build_trajectory(long object_index, const real_point3d *point, const r
     biped_datum *unit = (biped_datum *)((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].datum;
     const cache_file_tag_instance *tag_instances = global_tag_instances;
     biped_definition *definition = ((biped_definition *)tag_instances[datum_index_to_absolute_index(unit->object.definition_index)].definition);
-    float offset = definition->physics.radius;
+    float offset = definition->physics.collision_radius;
     float gravity_scale = biped_get_scale(object_index);
     float speed;
     long actor_index = unit->unit.actor_index;
@@ -685,8 +685,8 @@ bool biped_leap_update(long object_index, s_animation_control_data *control_data
         s_animation_state_change_settings settings;
         s_state_changes_requested requested;
         settings.flags.clear();
-        requested.goals.clear();
-        requested.transition.clear();
+        requested.goal_flags.clear();
+        requested.transition_flags.clear();
         requested.state_flags.clear();
         motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
         if (settings.interpolation_time > g_biped_leap_maximum_interpolation_time)

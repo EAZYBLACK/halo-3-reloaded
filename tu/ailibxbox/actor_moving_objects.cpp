@@ -141,7 +141,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                 animation = 0x117;
                 break;
             case 5:
-                switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body.z))) {
+                switch (((long)::ai_hint_get_best_hoist_height(actor->unit_index, point.z - actor->position.body_position.z))) {
                 case 1:
                     animation = 0x1cd;
                     fallback_animation = 0x1cc;
@@ -162,7 +162,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                 has_animation = true;
             if (has_animation) {
                 real_vector3d direction;
-                vector_from_points3d(&actor->position.body, &point, &direction);
+                vector_from_points3d(&actor->position.body_position, &point, &direction);
                 direction.k = 0.0f;
                 float distance = normalize3d(&direction);
                 if (distance > 0.0f && distance < root_matrix.position.x * -1.3f &&
@@ -176,7 +176,7 @@ bool actor_moving_handle_object_hint(long actor_index, long object_index, const 
                             case 3: {
                                 special_movement special;
                                 actor_special_movement_new(actor_index, &special);
-                                if (ai_hint_vault_range_valid(&actor->position.body, &point, &special)) {
+                                if (ai_hint_vault_range_valid(&actor->position.body_position, &point, &special)) {
                                     request.action = 40;
                                     submitted = true;
                                     request.hint.target_hint_ref = object_index;

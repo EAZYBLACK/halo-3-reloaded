@@ -98,8 +98,8 @@ void game_engine_render_fade_to_black(long user_index)
         } locals;
         short width, height;
         if (rasterizer_get_is_widescreen()->fIsWideScreen) {
-            width = (short)c_rasterizer::render_globals.width;
-            height = (short)c_rasterizer::render_globals.height;
+            width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         } else {
             width = 640;
             height = 480;
@@ -251,8 +251,8 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                     }
                 }
             } else {
-                if (g_local_game_engine_globals->player_states[user_index].current_state_index == -1 ||
-                    g_local_game_engine_globals->player_states[user_index].state_response_index == -1) {
+                if (g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == -1 ||
+                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_response_index == -1) {
                     buffer[0] = 0;
                 } else {
                     bool show_message = true;
@@ -264,24 +264,24 @@ bool game_engine_hud_get_state_message(long user_index, wchar_t *buffer, long bu
                         0,
                         sizeof(s_multiplayer_runtime_globals_definition));
                     s_hud_state_entry *entry = (s_hud_state_entry *)tag_block_get_element_with_size(
-                        &runtime->state_responses, g_local_game_engine_globals->player_states[user_index].state_response_index, sizeof(s_hud_state_entry));
+                        &runtime->status_responses, g_local_game_engine_globals->user_player_state_data[user_index].current_state_response_index, sizeof(s_hud_state_entry));
                     if (user_index != -1) {
                         long player_index = tls_player_mapping_globals()->output_user_player_mapping[user_index];
                         long state_index = -1;
                         if (player_index != -1)
                             state_index = game_engine_get_player_state_index(player_index);
-                        if (player_index != -1 && state_index == g_local_game_engine_globals->player_states[user_index].current_state_index) {
+                        if (player_index != -1 && state_index == g_local_game_engine_globals->user_player_state_data[user_index].current_state_index) {
                             if (game_engine_has_teams() != 0)
                                 message_string_id = entry->with_teams_value;
                             else
                                 message_string_id = entry->without_teams_value;
                             if ((unsigned char)flag != 0 &&
-                                (g_local_game_engine_globals->player_states[user_index].current_state_index == 26 ||
-                                    g_local_game_engine_globals->player_states[user_index].current_state_index == 5 ||
-                                    g_local_game_engine_globals->player_states[user_index].current_state_index == 27 ||
-                                        g_local_game_engine_globals->player_states[user_index].current_state_index == 6 ||
-                                    g_local_game_engine_globals->player_states[user_index].current_state_index == 28 ||
-                                        g_local_game_engine_globals->player_states[user_index].current_state_index == 7))
+                                (g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 26 ||
+                                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 5 ||
+                                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 27 ||
+                                        g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 6 ||
+                                    g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 28 ||
+                                        g_local_game_engine_globals->user_player_state_data[user_index].current_state_index == 7))
                                 show_message = false;
                         } else {
                             show_message = false;

@@ -188,7 +188,7 @@ static __forceinline bool life_cycle_handler_end_game_write_stats_status_test(un
 }
 static __forceinline bool life_cycle_handler_end_game_write_stats_peer_complete(const s_network_session_peer &peer)
 {
-    return peer.properties.status_flags.test(_network_session_peer_properties_status_match_stats_written_bit);
+    return peer.properties.flags.test(_network_session_peer_properties_status_match_stats_written_bit);
 }
 static __forceinline long life_cycle_handler_end_game_write_stats_time_since(unsigned long time)
 {

@@ -562,7 +562,7 @@ static __forceinline e_controller_index window_manager_controller_next(e_control
 // @address 0x1a1080 window_manager_render_fade
 extern "C" void window_manager_render_fade(c_window_manager *window_manager)
 {
-    float fade = window_manager->m_fade;
+    float fade = window_manager->m_fade_amount;
     if (fade > 0.0f) {
         if (fade >= 1.0f)
             fade = 1.0f;
@@ -571,8 +571,8 @@ extern "C" void window_manager_render_fade(c_window_manager *window_manager)
         short width;
         short height;
         if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
-            width = (short)c_rasterizer::render_globals.width;
-            height = (short)c_rasterizer::render_globals.height;
+            width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         } else {
             width = 640;
             height = 480;
@@ -747,13 +747,13 @@ extern "C" void window_manager_update_fade(c_window_manager *state, unsigned lon
     {
         float duration = state->m_fade_in ? 1900.0f : -2000.0f;
         float delta = (float)(time - state->m_last_milliseconds) / duration;
-        state->m_fade = PIN(state->m_fade + delta, 0.0f, 1.0f);
+        state->m_fade_amount = PIN(state->m_fade_amount + delta, 0.0f, 1.0f);
     }
     if (state->m_fade_in && user_interface_squad_exists() && !state->m_fade_out_and_quit_campaign && !user_interface_squad_in_or_after_countdown())
         state->m_fade_in = false;
     bool muted = window_manager_bink_playback_active() && window_game_is_ui_shell();
     if (!muted)
-        gain = 1.0f - state->m_fade;
+        gain = 1.0f - state->m_fade_amount;
     for (short class_index = 0; class_index < 54; ++class_index)
     {
         if (sound_class_is_valid(class_index))
@@ -762,7 +762,7 @@ extern "C" void window_manager_update_fade(c_window_manager *state, unsigned lon
                 ? global_game_globals->sound_globals.begin()
                 : 0;
             sound_classes *definition = TAG_GET('sncl', sound_classes, sound_globals->sound_classes.index);
-            if (!(definition->classes[class_index].flags & 1))
+            if (!(definition->classes[class_index].external_flags & 1))
                 sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), k_window_manager_sound_class_fade_time, 3);
         }
     }
@@ -774,8 +774,8 @@ long c_window_manager::locate_screen_definition_tag_by_name(long identifier)
     long result = -1;
     const s_user_interface_tag_globals *definition = user_interface_tag_globals_try_and_get();
     if (definition) {
-        for (long i = 0; i < definition->screen_widgets.count(); i++) {
-            const s_tag_reference *reference = &definition->screen_widgets[i];
+        for (long i = 0; i < definition->gui_widget_blocks.count(); i++) {
+            const s_tag_reference *reference = &definition->gui_widget_blocks[i];
             if (reference->index != -1 &&
                 TAG_GET('scn3', const s_core_widget_definition, reference->index)->widget_identifier == identifier)
             {
@@ -1800,7 +1800,7 @@ void c_window_manager::handle_global_controller_event(s_event_record *event)
         void *storage = user_interface_malloc_tracked(sizeof(c_controller_input_message), 0, 0);
         c_controller_input_message *message = storage
             ? new (storage) c_controller_input_message(screen_name, event->controller, window_index, (e_event_type)event->type,
-                  (e_controller_component)event->component, event->value)
+                  (e_controller_component)event->component, event->event_value)
             : 0;
         if (message)
             user_interface_messaging_post(message);
@@ -1933,11 +1933,11 @@ c_gui_screen_widget *c_window_manager::load_screen(
                     window_manager->insert_screen_after_named_screen(window_index, screen, message->get_layered_position());
                     font_cache_unlock(&font_state);
                 }
-                screen->m_controller_mask &= ~0xfui64;
+                screen->m_flags &= ~0xfui64;
                 if ((unsigned long)controller_index >= 4)
-                    screen->m_controller_mask |= 0xfui64;
+                    screen->m_flags |= 0xfui64;
                 else
-                    screen->m_controller_mask |= 1ui64 << controller_index;
+                    screen->m_flags |= 1ui64 << controller_index;
                 if (!screen->running_in_codeless_mode() || message->get_applies_even_to_codeless_screens())
                     message->apply_initial_state(screen);
                 if (message->get_focus_on_load_list_name() != NONE) {
@@ -2077,14 +2077,14 @@ static __forceinline void window_manager_ui_heap_free(s_memory_pool *heap, long 
     s_memory_pool_block *block = header_offset ? (s_memory_pool_block *)((char *)heap + header_offset) : 0;
     long block_size = block->size;
     heap->free_size += block_size;
-    if (block->previous != 0)
-        ((s_memory_pool_block *)((char *)heap + block->previous))->next = block->next;
+    if (block->previous_block_handle != 0)
+        ((s_memory_pool_block *)((char *)heap + block->previous_block_handle))->next_block_handle = block->next_block_handle;
     else
-        heap->first_block_handle = block->next;
-    if (block->next != 0)
-        ((s_memory_pool_block *)((char *)heap + block->next))->previous = block->previous;
+        heap->first_block_handle = block->next_block_handle;
+    if (block->next_block_handle != 0)
+        ((s_memory_pool_block *)((char *)heap + block->next_block_handle))->previous_block_handle = block->previous_block_handle;
     else
-        heap->last_block_handle = block->previous;
+        heap->last_block_handle = block->previous_block_handle;
 }
 static __forceinline void window_manager_memory_pool_block_free(s_memory_pool *pool, const void **pointer)
 {
@@ -2108,12 +2108,12 @@ static void window_manager_rescale_widget_tree(c_gui_widget *widget)
     s_runtime_core_widget_definition *definition = widget->get_core_definition();
     if (definition)
     {
-        definition->current_bounds = definition->authored_bounds;
+        definition->runtime_bounds = definition->authored_bounds;
         real_rectangle2d bounds;
         widget->get_current_bounds(&bounds);
         scale_and_position_rectangle_for_display_resolution(
             widget->m_type, &bounds, (e_widget_anchoring)definition->scaled_anchoring);
-        definition->current_bounds = bounds;
+        definition->runtime_bounds = bounds;
     }
     for (c_gui_widget *child = widget->get_children(); child != 0; child = child->get_next())
     {
@@ -2177,8 +2177,8 @@ void c_window_manager::update(unsigned long current_milliseconds)
 #if !defined(_XBOX) || defined(__clang__)
         static long s_last_ui_render_width = 0;
         static long s_last_ui_render_height = 0;
-        const long cur_ui_w = c_rasterizer::render_globals.width;
-        const long cur_ui_h = c_rasterizer::render_globals.height;
+        const long cur_ui_w = c_rasterizer::render_globals.k_render_resolution_x;
+        const long cur_ui_h = c_rasterizer::render_globals.k_render_resolution_y;
         if (cur_ui_w != s_last_ui_render_width || cur_ui_h != s_last_ui_render_height)
         {
             if (s_last_ui_render_width != 0 && s_last_ui_render_height != 0)
@@ -2254,7 +2254,7 @@ void c_window_manager::update(unsigned long current_milliseconds)
     }
     if (fade_state->m_fade_out_and_quit_campaign)
     {
-        float fade = fade_state->m_fade;
+        float fade = fade_state->m_fade_amount;
         if (fade == 1.0f)
         {
         bool join_in_progress = false;
@@ -2280,8 +2280,8 @@ static __forceinline unsigned long window_manager_get_ui_milliseconds()
 
 __forceinline c_window_manager::c_window_manager() :
     m_last_milliseconds(window_manager_get_ui_milliseconds()),
-    m_script_thread_index(NONE),
-    m_fade(0.0f),
+    m_hs_thread_index(NONE),
+    m_fade_amount(0.0f),
     m_fade_in(false),
     m_fade_out_and_quit_campaign(false)
 {

@@ -33,7 +33,7 @@ void c_gui_screen_alpha_legal::start_timeout()
     m_bink_was_active = bink_globals.active && bink_globals.enabled;
     if (m_bink_was_active) {
         g_window_manager.m_fade_in = true;
-        g_window_manager.m_fade = 1.0f;
+        g_window_manager.m_fade_amount = 1.0f;
     }
 }
 
@@ -63,7 +63,7 @@ void c_gui_screen_alpha_legal::update(unsigned long current_milliseconds)
         gui_screen_widget_load_display_group_by_name(this, _display_group_type_button_key, _start_menu_string_empty);
     }
     if (m_exiting != 0) {
-        unsigned long scale_ready = g_window_manager.m_fade == 1.0f;
+        unsigned long scale_ready = g_window_manager.m_fade_amount == 1.0f;
         if ((unsigned char)scale_ready != 0) {
             transition_out_with_transition_type(0, _screen_transition_normal);
             m_exiting = zero;

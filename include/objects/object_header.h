@@ -24,11 +24,11 @@ static __forceinline void *object_header_block_get(datum_index object_index, con
 #define OBJECT_TRY_AND_GET(object_index, type, mask) ((type *)object_try_and_get_and_verify_type((object_index), (mask)))
 
 struct object_region_information {
-    signed char variant_index;
-    signed char state;
-    unsigned char properties;
+    signed char variant_permutation_index;
+    signed char region_state;
+    unsigned char region_state_properties;
     char padding;
-    long effect;
+    long looping_effect_index;
 };
 
 // Out-of-line objects.obj functions

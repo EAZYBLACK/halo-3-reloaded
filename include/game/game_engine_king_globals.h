@@ -13,8 +13,8 @@ struct s_king_globals
         the_hills.m_area_iteration_match_flags = 0;
     }
     c_area_set<c_area, 10> the_hills;
-    c_static_array<long, 8> team_inside_ticks;
-    c_static_array<long, 8> team_outside_ticks;
+    c_static_array<long, 8> team_ticks_in_hill;
+    c_static_array<long, 8> team_ticks_outside_hill;
     long hill_timer;
     unsigned short players_in_hill;
     unsigned short alignment;
@@ -27,7 +27,7 @@ __forceinline s_king_globals &s_game_engine_globals::king()
 }
 
 typedef char king_globals_size[(sizeof(s_king_globals) == 0x480) ? 1 : -1];
-typedef char king_globals_team_ticks_offset[(offsetof(s_king_globals, team_inside_ticks) == 0x3f8) ? 1 : -1];
+typedef char king_globals_team_ticks_offset[(offsetof(s_king_globals, team_ticks_in_hill) == 0x3f8) ? 1 : -1];
 typedef char king_globals_players_offset[(offsetof(s_king_globals, players_in_hill) == 0x43c) ? 1 : -1];
 typedef char king_globals_player_ticks_offset[(offsetof(s_king_globals, hill_kills) == 0x440) ? 1 : -1];
 #endif

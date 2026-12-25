@@ -116,7 +116,7 @@ bool c_gui_list_item_widget::can_receive_focus()
     // match: 0x501710: preserve the old view's unsigned flags read; the canonical header's signed shift adds 4 bytes (check 1).
     if (list != 0 && (bool)((unsigned long)list->m_definition.flags >> 7 & 1))
         return false;
-    if ((m_controller_mask & 0x10) != 0)
+    if ((m_flags & 0x10) != 0)
         return true;
     return valid();
 }
@@ -140,7 +140,7 @@ bool c_gui_list_item_widget::handle_widget_back_out()
         {
             child->start_animation_at_time(
                 (e_animation_state)(_animation_state_unload_submenu_focused +
-                    (child != ((c_gui_list_widget *)outer)->m_submenu_owner_list_item)), -1, true);
+                    (child != ((c_gui_list_widget *)outer)->m_submenu_item)), -1, true);
         }
         list_widget->start_animation_at_time(_animation_state_unload_as_submenu, -1, true);
         result = true;

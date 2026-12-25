@@ -334,7 +334,7 @@ extern "C" int particle_location_update_emitters(s_particle_location_datum *loca
     }
     bool cinematic = false;
     if (cinematic_globals != 0)
-        cinematic = cinematic_globals->in_progress;
+        cinematic = cinematic_globals->cinematic_in_progress;
     if (cinematic != 0)
         location->m_flags |= 4;
     else
@@ -516,7 +516,7 @@ static __forceinline bool particle_system_cinematic_active()
 {
     bool cinematic = false;
     if (cinematic_globals != 0)
-        cinematic = cinematic_globals->in_progress;
+        cinematic = cinematic_globals->cinematic_in_progress;
     return cinematic;
 }
 // @address 0x1909f8 particle_system_render

@@ -71,7 +71,7 @@ void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
         {
             for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(column, _gui_list_widget); item;
                 item = gui_widget_get_next_widget_of_type(item, _gui_list_widget)) {
-                if (static_cast<c_gui_list_widget *>(item)->m_submenu_owner_list_item) {
+                if (static_cast<c_gui_list_widget *>(item)->m_submenu_item) {
                     selected = true;
                     break;
                 }

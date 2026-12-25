@@ -284,10 +284,10 @@ public:
     {
         // match: 0x1a1800: draw clears the cell twice, six sth to 100(r1) in a ctr loop
         // and then three stw; the loop alone or the memset alone drops one of them.
-        short *field = &m_character.character_width;
+        short *field = &m_simple_font_character.character_width;
         for (long count = 6; count != 0; count--)
             *field++ = 0;
-        memset(&m_character, 0, sizeof(m_character));
+        memset(&m_simple_font_character, 0, sizeof(m_simple_font_character));
     }
     virtual long character_data_get_hardware_block_index(e_character_data_index character_data_index) { return -1; }
     virtual void character_data_set_hardware_block_index(e_character_data_index character_data_index, long hardware_block_index) {}
@@ -300,7 +300,7 @@ public:
     virtual bool character_data_get_character(
         e_font_id font, utf32 character, bool precache, unsigned long *out_key, long *out_index, const s_font_character **out_character);
 private:
-    s_font_character m_character;
+    s_font_character m_simple_font_character;
 };
 
 #if !defined(_XBOX) || defined(__clang__)
@@ -636,21 +636,21 @@ bool c_simple_font_draw_string::predict_character(c_font_cache_base *font_cache,
 bool c_simple_font_cache::character_data_get_character(
     e_font_id font, utf32 character, bool precache, unsigned long *out_key, long *out_index, const s_font_character **out_character)
 {
-    m_character.character_width = (short)(int)((float)g_simple_font_display->char_width * g_simple_font_display->char_scale);
-    m_character.packed_size = 0;
-    m_character.width = (short)(int)((float)g_simple_font_display->char_width * g_simple_font_display->char_scale);
+    m_simple_font_character.character_width = (short)(int)((float)g_simple_font_display->char_width * g_simple_font_display->char_scale);
+    m_simple_font_character.packed_size = 0;
+    m_simple_font_character.bitmap_width = (short)(int)((float)g_simple_font_display->char_width * g_simple_font_display->char_scale);
     int h = g_simple_font_display->char_height;
     float sc = g_simple_font_display->char_scale;
-    m_character.initial_offset = 0;
-    m_character.bitmap_origin_y = 0;
-    m_character.height = (short)(int)((float)h * sc);
+    m_simple_font_character.initial_offset = 0;
+    m_simple_font_character.bitmap_origin_y = 0;
+    m_simple_font_character.bitmap_height = (short)(int)((float)h * sc);
     if (out_key)
         *out_key = (unsigned long)-1;
     if (out_index)
         *out_index = -1;
     if (out_character == 0)
         return true;
-    *out_character = &m_character;
+    *out_character = &m_simple_font_character;
     return true;
 }
 
@@ -849,20 +849,20 @@ void c_rasterizer_draw_string::add_character_to_glyph_cache(c_font_cache_base *f
         m_glyph_group_render_data.color = color;
         m_glyph_group_render_data.shadow_color = shadow_color;
     }
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].character = character.character;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].screen_left = x;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].screen_top = y;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].bitmap_xoffset = tx;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].bitmap_yoffset = ty;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].width = width;
-    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.index_count].height = height;
-    m_glyph_group_render_data.index_count++;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].character = character.character;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].screen_left = x;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].screen_top = y;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].bitmap_xoffset = tx;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].bitmap_yoffset = ty;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].width = width;
+    m_glyph_group_render_data.glyphs[m_glyph_group_render_data.count].height = height;
+    m_glyph_group_render_data.count++;
 }
 
 bool c_rasterizer_draw_string::render_and_flush_glyph_cache(c_font_cache_base *font_cache)
 {
     bool success = true;
-    if (m_glyph_group_render_data.index_count > 0)
+    if (m_glyph_group_render_data.count > 0)
     {
         switch (get_drop_shadow_style())
         {
@@ -955,7 +955,7 @@ extern "C" void simple_font_submit_vertices(rasterizer_vertex_screen *vertices, 
         }
         else
         {
-            rasterizer_text_set_rectangle2d(&bounds, 0, 0, (short)c_rasterizer::render_globals.width, (short)c_rasterizer::render_globals.height);
+            rasterizer_text_set_rectangle2d(&bounds, 0, 0, (short)c_rasterizer::render_globals.k_render_resolution_x, (short)c_rasterizer::render_globals.k_render_resolution_y);
         }
         calculate_aspect_ratio_scaling();
         g_simple_font_vertex_scale = g_interface_aspect_ratio_scaling;
@@ -1110,7 +1110,7 @@ static __forceinline void rasterizer_text_texture_unlock(long handle)
 #if !defined(_XBOX) || defined(__clang__)
 static int rasterizer_text_hd_strike(const s_font_header *header, e_port_hd_font_family *family)
 {
-    const char *name = header->name;
+    const char *name = header->debug_name;
     if (!strncmp(name, "conduit-", 8))
     {
         name += 8;
@@ -1183,8 +1183,8 @@ static const s_native_character *native_glyph(const s_font_header *header, unsig
         memcpy(&metrics, record, sizeof(metrics));
         metrics.packed_size = 0;
         const int asc = header->ascending_height;
-        metrics.bitmap_origin_y = (short)MIN(asc, MAX(metrics.height - header->descending_height,
-            (5 * metrics.height + 4 * asc + 5) / 10));
+        metrics.bitmap_origin_y = (short)MIN(asc, MAX(metrics.bitmap_height - header->descending_height,
+            (5 * metrics.bitmap_height + 4 * asc + 5) / 10));
     }
     else
     {
@@ -1198,8 +1198,8 @@ static const s_native_character *native_glyph(const s_font_header *header, unsig
             entry.missing = true;
             return NULL;
         }
-        metrics.width = (short)bounds.width;
-        metrics.height = (short)bounds.height;
+        metrics.bitmap_width = (short)bounds.width;
+        metrics.bitmap_height = (short)bounds.height;
         metrics.initial_offset = (short)bounds.bearing_x;
         metrics.bitmap_origin_y = (short)bounds.bearing_y;
         advance = (advance + rasterizer_text_hd_tracking(family)) * strike;
@@ -1244,14 +1244,14 @@ void port_text_bitmap_texels(long font, unsigned long character, long index, rea
     const s_hardware_character &tile = g_rasterizer_text_glyph_cache.entries[index];
     const s_font_character *metrics = native_character(font, character);
     const s_font_character *bitmap = tile.font_character_pointer;
-    if (metrics && bitmap && metrics->width > 0 && metrics->height > 0)
+    if (metrics && bitmap && metrics->bitmap_width > 0 && metrics->bitmap_height > 0)
     {
-        const float sx = (float)bitmap->width / metrics->width;
-        const float sy = (float)bitmap->height / metrics->height;
+        const float sx = (float)bitmap->bitmap_width / metrics->bitmap_width;
+        const float sy = (float)bitmap->bitmap_height / metrics->bitmap_height;
         texels->x0 = MAX(0.0f, texels->x0 * sx);
-        texels->x1 = MIN((float)bitmap->width, texels->x1 * sx);
+        texels->x1 = MIN((float)bitmap->bitmap_width, texels->x1 * sx);
         texels->y0 = MAX(0.0f, texels->y0 * sy);
-        texels->y1 = MIN((float)bitmap->height, texels->y1 * sy);
+        texels->y1 = MIN((float)bitmap->bitmap_height, texels->y1 * sy);
     }
     texels->x0 += tile.x0;
     texels->x1 += tile.x0;
@@ -1281,9 +1281,9 @@ D3DTexture *port_hd_place_glyph(long font, unsigned long character, float pixels
     if (glyph->keycap)
     {
         // The whole key at the pixel size of its baked tile on screen, drawn over that tile.
-        const float px = metrics.height * sy * pixels_y;
+        const float px = metrics.bitmap_height * sy * pixels_y;
         const unsigned int height = px >= 192.0f ? 192 : (unsigned int)(px + 0.5f);
-        const unsigned int width = (unsigned int)(metrics.width * sx * pixels_x * height / px + 0.5f);
+        const unsigned int width = (unsigned int)(metrics.bitmap_width * sx * pixels_x * height / px + 0.5f);
         texture = height ? port_ui_hd_keycap_glyph(character, width, height, uv) : NULL;
         if (!texture)
             return NULL;
@@ -1328,7 +1328,7 @@ D3DTexture *port_hd_place_glyph(long font, unsigned long character, float pixels
     w /= pixels_x;
     h /= pixels_y;
     // Clip only the sides the layout clipped (a scrolling list, a text box); an outline may reach past its layout bounds.
-    const float tile_x1 = metrics.width, tile_y1 = metrics.height;
+    const float tile_x1 = metrics.bitmap_width, tile_y1 = metrics.bitmap_height;
     real_rectangle2d clipped;
     set_rectangle2d_corners(&clipped,
         texels->x0 > 0 ? MAX(position->x0, x) : x,
@@ -1352,13 +1352,13 @@ extern "C" long hardware_cache_add_character(
     c_font_cache_base *font_cache, e_font_id font, utf32 character, unsigned long key, long data_index, const s_font_character *font_character)
 {
     bool flushed = false;
-    if (g_rasterizer_text_glyph_cache.x0 + font_character->width > 512)
+    if (g_rasterizer_text_glyph_cache.x0 + font_character->bitmap_width > 512)
     {
         g_rasterizer_text_glyph_cache.x0 = 1;
         g_rasterizer_text_glyph_cache.y0 += g_rasterizer_text_glyph_cache.maximum_character_height;
         g_rasterizer_text_glyph_cache.maximum_character_height = 0;
     }
-    if (g_rasterizer_text_glyph_cache.y0 + font_character->height > 512)
+    if (g_rasterizer_text_glyph_cache.y0 + font_character->bitmap_height > 512)
     {
         g_rasterizer_text_glyph_cache.x0 = g_rasterizer_text_glyph_cache.y0 = 1;
         g_rasterizer_text_glyph_cache.maximum_character_height = 0;
@@ -1379,10 +1379,10 @@ extern "C" long hardware_cache_add_character(
             }
         }
     }
-    if (font_character->height + 1 > g_rasterizer_text_glyph_cache.maximum_character_height)
+    if (font_character->bitmap_height + 1 > g_rasterizer_text_glyph_cache.maximum_character_height)
     {
         long min_y = g_rasterizer_text_glyph_cache.y0 + g_rasterizer_text_glyph_cache.maximum_character_height;
-        long max_y = g_rasterizer_text_glyph_cache.y0 + font_character->height;
+        long max_y = g_rasterizer_text_glyph_cache.y0 + font_character->bitmap_height;
         for (;
              g_rasterizer_text_glyph_cache.read_index != g_rasterizer_text_glyph_cache.write_index;
              g_rasterizer_text_glyph_cache.read_index = (g_rasterizer_text_glyph_cache.read_index + 1) & 511)
@@ -1399,7 +1399,7 @@ extern "C" long hardware_cache_add_character(
                 break;
             }
         }
-        g_rasterizer_text_glyph_cache.maximum_character_height = font_character->height + 1;
+        g_rasterizer_text_glyph_cache.maximum_character_height = font_character->bitmap_height + 1;
     }
     long next_index = (g_rasterizer_text_glyph_cache.write_index + 1) & 511;
     if (next_index == g_rasterizer_text_glyph_cache.read_index)
@@ -1436,14 +1436,14 @@ extern "C" long hardware_cache_add_character(
             rectangle2d dirty_rect;
             dirty_rect.x0 = (hardware_character->x0 - 1 > 0) ? (hardware_character->x0 - 1) : 0;
             dirty_rect.y0 = (hardware_character->y0 - 1 > 0) ? (hardware_character->y0 - 1) : 0;
-            dirty_rect.x1 = (hardware_character->x0 + font_character->width + 1 >
+            dirty_rect.x1 = (hardware_character->x0 + font_character->bitmap_width + 1 >
                                 g_rasterizer_text_glyph_cache.bitmap->width)
                 ? g_rasterizer_text_glyph_cache.bitmap->width
-                : (hardware_character->x0 + font_character->width + 1);
-            dirty_rect.y1 = (hardware_character->y0 + font_character->height + 1 >
+                : (hardware_character->x0 + font_character->bitmap_width + 1);
+            dirty_rect.y1 = (hardware_character->y0 + font_character->bitmap_height + 1 >
                                 g_rasterizer_text_glyph_cache.bitmap->height)
                 ? g_rasterizer_text_glyph_cache.bitmap->height
-                : (hardware_character->y0 + font_character->height + 1);
+                : (hardware_character->y0 + font_character->bitmap_height + 1);
             for (long y = dirty_rect.y0; y < dirty_rect.y1; y++)
             {
                 for (long x = dirty_rect.x0; x < dirty_rect.x1; x++)
@@ -1455,20 +1455,20 @@ extern "C" long hardware_cache_add_character(
             }
             long y = 0;
             long source_index = 0;
-            for (; y < font_character->height; y++)
+            for (; y < font_character->bitmap_height; y++)
             {
                 void *row_base = offset_pointer(base, pitch * (hardware_character->y0 + y));
                 row_base = offset_pointer(row_base, hardware_character->x0 * 2);
-                for (long x = 0; x < font_character->width; x++)
+                for (long x = 0; x < font_character->bitmap_width; x++)
                 {
                     ((unsigned short *)row_base)[x] = pixels[source_index + x];
                 }
-                source_index += font_character->width;
+                source_index += font_character->bitmap_width;
             }
             rasterizer_text_texture_unlock(g_rasterizer_text_glyph_cache.handle);
         }
     }
-    g_rasterizer_text_glyph_cache.x0 += font_character->width + 1;
+    g_rasterizer_text_glyph_cache.x0 += font_character->bitmap_width + 1;
     g_rasterizer_text_glyph_cache.write_index = (g_rasterizer_text_glyph_cache.write_index + 1) & 511;
     return hardware_character_index;
 }
@@ -1524,7 +1524,7 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache_
         if (c_player_view::get_current())
             bounds = c_player_view::get_current()->rasterizer_camera.window_pixel_bounds;
         else
-            rasterizer_text_set_rectangle2d(&bounds, 0, 0, (short)c_rasterizer::render_globals.width, (short)c_rasterizer::render_globals.height);
+            rasterizer_text_set_rectangle2d(&bounds, 0, 0, (short)c_rasterizer::render_globals.k_render_resolution_x, (short)c_rasterizer::render_globals.k_render_resolution_y);
         short window_y0 = bounds.y0;
         short window_x0 = bounds.x0;
         float inv_width = 1.0f / (float)(double)(bounds.x1 - window_x0);
@@ -1535,7 +1535,7 @@ bool c_rasterizer_draw_string::render_glyphs_with_color_and_offset(c_font_cache_
         D3DTexture *hd_textures[64];
         bool has_hd_glyphs = false;
 #endif
-        for (long i = 0; i < m_glyph_group_render_data.index_count; i++)
+        for (long i = 0; i < m_glyph_group_render_data.count; i++)
         {
             long hardware_index;
             utf32 character;

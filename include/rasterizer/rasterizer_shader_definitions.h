@@ -25,18 +25,18 @@ public:
     static const c_rasterizer_pixel_shader *get(long index) { return (const c_rasterizer_pixel_shader *)tag_get('pixl', index); }
 private:
     long m_available_entry_points;
-    c_typed_tag_block<s_compiled_shader_reference> m_entry_point_shaders;
+    c_typed_tag_block<s_compiled_shader_reference> m_entry_points;
     long m_version;
-    c_typed_tag_block<c_rasterizer_compiled_pixel_shader> m_shaders;
+    c_typed_tag_block<c_rasterizer_compiled_pixel_shader> m_compiled_shaders;
 public:
-    __forceinline const s_tag_block &get_shaders() const { return m_shaders; }
+    __forceinline const s_tag_block &get_shaders() const { return m_compiled_shaders; }
     __forceinline c_rasterizer_compiled_pixel_shader *get_compiled_shader(e_entry_point entry, long permutation) const
     {
         c_rasterizer_compiled_pixel_shader *result = 0;
-        if (entry < m_entry_point_shaders.count()) {
-            const s_compiled_shader_reference &reference = m_entry_point_shaders[entry];
+        if (entry < m_entry_points.count()) {
+            const s_compiled_shader_reference &reference = m_entry_points[entry];
             if (permutation >= 0 && permutation < reference.count)
-                result = &((c_rasterizer_compiled_pixel_shader *)m_shaders.address)[reference.start_index + permutation];
+                result = &((c_rasterizer_compiled_pixel_shader *)m_compiled_shaders.address)[reference.start_index + permutation];
         }
         return result;
     }
@@ -52,12 +52,12 @@ class c_rasterizer_vertex_shader
 {
 private:
     long m_available_entry_points;
-    c_typed_tag_block<s_rasterizer_vertex_shader_entry_point> m_entry_point_shaders;
+    c_typed_tag_block<s_rasterizer_vertex_shader_entry_point> m_entry_points;
     long m_version;
-    c_typed_tag_block<c_rasterizer_compiled_vertex_shader> m_shaders;
+    c_typed_tag_block<c_rasterizer_compiled_vertex_shader> m_compiled_shaders;
 public:
-    __forceinline long get_shader_count() const { return m_shaders.count(); }
-    __forceinline const c_rasterizer_compiled_vertex_shader *get_shaders() const { return m_shaders.begin(); }
+    __forceinline long get_shader_count() const { return m_compiled_shaders.count(); }
+    __forceinline const c_rasterizer_compiled_vertex_shader *get_shaders() const { return m_compiled_shaders.begin(); }
     static const c_rasterizer_vertex_shader *get(long index) { return (const c_rasterizer_vertex_shader *)tag_get('vtsh', index); }
     const c_rasterizer_compiled_vertex_shader *get_compiled_shader(e_vertex_type vertex_type, e_entry_point entry, long permutation) const;
     __forceinline D3DVertexShader *get_d3d_shader(e_vertex_type vertex_type, e_entry_point entry, long permutation) const

@@ -11,13 +11,13 @@ class c_hold_watcher
 public:
     void check_action(long input_user_index, const player_action *action);
     unsigned short action_type() const { return m_current_interaction_type; }
-    long object_index() const { return m_object_index; }
+    long object_index() const { return m_current_interaction_object_index; }
     unsigned short hold_ticks() const { return m_primary_hold_fails; }
     unsigned short secondary_hold_ticks() const { return m_secondary_hold_fails; }
     unsigned short action_count() const { return m_current_interaction_flags; }
 private:
     unsigned short m_current_interaction_type;
-    long m_object_index;
+    long m_current_interaction_object_index;
     unsigned short m_primary_hold_fails;
     unsigned short m_secondary_hold_fails;
     unsigned short m_current_interaction_flags;
@@ -34,9 +34,9 @@ class c_recent_actions
 {
 public:
     bool did_player_recently_perform_action(long action, long ticks);
-    __forceinline s_recent_action *entries() { return m_actions; }
+    __forceinline s_recent_action *entries() { return m_recent_actions; }
 private:
-    s_recent_action m_actions[4];
+    s_recent_action m_recent_actions[4];
 };
 
 struct s_training_profile

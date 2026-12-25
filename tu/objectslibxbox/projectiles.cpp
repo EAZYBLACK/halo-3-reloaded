@@ -118,9 +118,9 @@ struct s_projectile_sound_data {
 };
 
 struct s_projectile_brute_grenade_definition {
-    float angular_velocity_minimum;
-    float angular_velocity_maximum;
-    float spin;
+    float minimum_initial_angular_velocity;
+    float maximum_initial_angular_velocity;
+    float initial_spin_angular_velocity;
     float angular_damping;
     float wind_angular_acceleration_angle_k;
     float wind_angular_acceleration_speed_k;
@@ -205,10 +205,10 @@ collision_result &collision_result::operator=(const collision_result &other)
     start_location = other.start_location;
     location = other.location;
     bsp = other.bsp;
-    global_material = other.global_material;
+    global_material_type = other.global_material_type;
     plane = other.plane;
     fog_plane_index = other.fog_plane_index;
-    instance_index = other.instance_index;
+    instanced_geometry_instance_index = other.instanced_geometry_instance_index;
     object_index = other.object_index;
     region_index = other.region_index;
     node_index = other.node_index;
@@ -216,7 +216,7 @@ collision_result &collision_result::operator=(const collision_result &other)
     structure_bsp_index = other.structure_bsp_index;
     leaf_index = other.leaf_index;
     surface_index = other.surface_index;
-    plane_index = other.plane_index;
+    plane_designator = other.plane_designator;
     flags = other.flags;
     breakable_surface_index = other.breakable_surface_index;
     material_index = other.material_index;
@@ -668,7 +668,7 @@ extern "C" void equipment_definition_handle_pickup(long player_index, long defin
             unit_get_body_position(unit_index, &data.sound.position);
             sound_location_set_forward(&data.sound, &global_identity4x3->up);
             long sound_unit_index = player->unit_index;
-            data.sound.velocity = *global_zero_vector3d;
+            data.sound.translational_velocity = *global_zero_vector3d;
             object_get_location(sound_unit_index, &data.location);
             object_unattached_impulse_sound_new(sound_unit_index, definition->pickup_sound.index, &data.sound, 1.0f);
         }
@@ -776,8 +776,8 @@ void projectile_accelerate(long projectile_index, const real_vector3d *accelerat
             if (matrix3x3_normalize((real_matrix3x3 *)&matrix.forward)) {
                 object_set_position_direct(
                     projectile_index, &matrix.position, &matrix.forward, &matrix.up, (const s_location *)&projectile->location, false);
-                float minimum = brute->angular_velocity_minimum;
-                float maximum = brute->angular_velocity_maximum;
+                float minimum = brute->minimum_initial_angular_velocity;
+                float maximum = brute->maximum_initial_angular_velocity;
                 float _unused_scale = 0.0f;
                 vector_times_scale_3d(normal, (projectiles_random_real()) * (maximum - minimum) + minimum, &projectile->angular_velocity);
             }
@@ -919,7 +919,7 @@ void projectile_brute_grenade_update(long projectile_index)
                     float damping_scale = 1.0f - damping;
                     projectiles_grenade_scale_vector(&perpendicular, damping_scale, &perpendicular);
                     real_vector3d spin;
-                    projectiles_grenade_scale_vector(&projectile->forward, brute->spin, &spin);
+                    projectiles_grenade_scale_vector(&projectile->forward, brute->initial_spin_angular_velocity, &spin);
                     add_vectors3d(&perpendicular, &spin, &projectile->angular_velocity);
                     projectile_adjust_for_angular_velocity_change(projectile_index);
                 }
@@ -1119,7 +1119,7 @@ extern "C" void projectile_detonation_effect(long tag_index, const real_point3d 
 {
   projectile_definition *definition = (projectile_definition *)tag_get(0, tag_index);
   s_effect_vector vectors[5];
-  vectors[0].point = vectors[1].point = vectors[2].point = vectors[3].point = vectors[4].point = *origin;
+  vectors[0].position = vectors[1].position = vectors[2].position = vectors[3].position = vectors[4].position = *origin;
   vectors[0].forward = *forward;
   vectors[1].forward = *global_down3d;
   vectors[2].forward = *global_up3d;
@@ -1127,11 +1127,11 @@ extern "C" void projectile_detonation_effect(long tag_index, const real_point3d 
   vectors[3].forward.j = -forward->j;
   vectors[3].forward.k = -forward->k;
   vectors[4].forward = *(up ? up : global_up3d);
-  vectors[0].marker_name = _string_id_forward;
-  vectors[1].marker_name = _string_id_gravity;
-  vectors[2].marker_name = _string_id_up;
-  vectors[3].marker_name = _string_id_backward;
-  vectors[4].marker_name = _string_id_normal;
+  vectors[0].name = _string_id_forward;
+  vectors[1].name = _string_id_gravity;
+  vectors[2].name = _string_id_up;
+  vectors[3].name = _string_id_backward;
+  vectors[4].name = _string_id_normal;
   if (override_vector != 0)
     vectors[0] = *override_vector;
   long effect_tag_index;
@@ -1253,9 +1253,9 @@ bool projectile_create_water_effects(long projectile_index, const real_point3d *
                 }
                 s_projectile_sound_data sound_data;
                 sound_data.sound.position = water_result.position;
-                projectiles_sound_rotation_from_forward(&sound_data.sound.rotation, &projectile->forward);
+                projectiles_sound_rotation_from_forward(&sound_data.sound.orientation, &projectile->forward);
                 sound_data.location = location;
-                sound_data.sound.velocity = *global_zero_vector3d;
+                sound_data.sound.translational_velocity = *global_zero_vector3d;
                 unattached_impulse_sound_new(sound_definition_index, &sound_data.sound, 1.0f);
             }
         }
@@ -1354,9 +1354,9 @@ extern "C" void projectile_impact_detonation_effect(long definition_index, float
         if (sound_definition_index != -1) {
             s_projectile_sound_data sound_data;
             sound_data.sound.position = *position;
-            projectiles_impact_sound_rotation(&sound_data.sound.rotation, direction);
+            projectiles_impact_sound_rotation(&sound_data.sound.orientation, direction);
             sound_data.location = location;
-            sound_data.sound.velocity = *global_zero_vector3d;
+            sound_data.sound.translational_velocity = *global_zero_vector3d;
             unattached_impulse_sound_new(sound_definition_index, &sound_data.sound, 1.0f);
         }
     }
@@ -1500,7 +1500,7 @@ bool projectile_estimate_collision_along_arc(long object_index, float p1, long p
         float length = magnitude3d(&direction);
         if ((fabs(length) < k_projectiles_arc_epsilon) == false) {
             collision_result collision;
-            collision.global_material.m_index = -1;
+            collision.global_material_type.m_index = -1;
             if (collision_test_vector(flags, false, &position, &direction, object_index, -1, -1, &collision)) {
                 real_point3d *hit = &collision.point;
                 float dy = hit->y - position.y;
@@ -1736,11 +1736,11 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
         float closest_fraction = collided ? collision->fraction : k_projectiles_fat_test_maximum_fraction;
         bool found = false;
         collision_result closest;
-        closest.global_material.m_index = -1;
+        closest.global_material_type.m_index = -1;
         for (long index = 0; index < 4; index++)
         {
             collision_result test;
-            test.global_material.m_index = -1;
+            test.global_material_type.m_index = -1;
                 if (collision_test_vector_from_points(k_projectiles_fat_collision_test_flags, true, &points0[index], &points1[index],
                     projectile->ignore_object_index, projectile->secondary_ignore_object_index, object_index, &test)
                 && test.fraction < closest_fraction)
@@ -1778,7 +1778,7 @@ extern "C" unsigned char projectile_collision_test_line(long object_index, const
         real_point3d points1[2];
         projectile_collision_build_fat_test_points(&projectile->relative_position, point, definition->collision_radius, 2, points0, points1);
         collision_result test;
-        test.global_material.m_index = -1;
+        test.global_material_type.m_index = -1;
         if (collision_test_vector_from_points(k_projectiles_fat_collision_test_flags, true, &points0[0], &points1[0], projectile->ignore_object_index,
             projectile->secondary_ignore_object_index, -1, &test)
             || collision_test_vector_from_points(k_projectiles_fat_collision_test_flags, true, &points0[1], &points1[1], projectile->ignore_object_index,
@@ -1841,7 +1841,7 @@ static __forceinline void projectiles_material_sound_rotation(s_sound_location *
 {
     real_vector3d forward = *direction;
     projectiles_material_normalize(&forward, global_forward3d);
-    quaternion_from_unit_vectors(&sound->rotation, global_forward3d, &forward);
+    quaternion_from_unit_vectors(&sound->orientation, global_forward3d, &forward);
 }
 
 // @address 0x359cd0 projectile_material_detonation_effect
@@ -1890,7 +1890,7 @@ extern "C" void projectile_material_detonation_effect(long definition_index, con
             sound_data.sound.position = *projectile_origin;
             projectiles_material_sound_rotation(&sound_data.sound, projectile_forward);
             sound_data.location = location;
-            sound_data.sound.velocity = *global_zero_vector3d;
+            sound_data.sound.translational_velocity = *global_zero_vector3d;
             unattached_impulse_sound_new(sound_index, &sound_data.sound, 1.0f);
         }
     }
@@ -2004,7 +2004,7 @@ static __forceinline void projectiles_collision_sound_rotation(s_sound_location 
 {
     real_vector3d forward = *direction;
     normalize3d_with_default(&forward, global_forward3d);
-    quaternion_from_unit_vectors(&sound->rotation, global_forward3d, &forward);
+    quaternion_from_unit_vectors(&sound->orientation, global_forward3d, &forward);
 }
 static __forceinline void projectiles_collision_components(const real_vector3d *vector, const real_plane3d *plane,
     real_vector3d *parallel, real_vector3d *perpendicular)
@@ -2100,7 +2100,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         direction = *global_up3d;
 
     const real_point3d *point = &collision->point;
-    c_global_material_type collision_material = collision->global_material;
+    c_global_material_type collision_material = collision->global_material_type;
     material = global_material_resolve_underwater_material_proxy(collision_material, point);
     float damage_scale;
     if (projectile_flag_test(definition->targeting_flags, 4)) {
@@ -2125,16 +2125,16 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                 do {
                     s_projectile_object_datum *object = projectile_object_get_datum(object_index);
                     if (object->gamestate_index != -1) {
-                        projectile->collision_object = object_index;
-                        projectile->collision_node = (short)collision->node_index;
-                        projectile->collision_position = *point;
+                        projectile->simulation_collision_object_index = object_index;
+                        projectile->simulation_collision_object_node_index = (short)collision->node_index;
+                        projectile->simulation_collision_object_position = *point;
                     }
                     else if (object->parent != -1 && projectiles_collision_type(object->parent) == 0 &&
                         projectile_object_get_datum(object->parent)->gamestate_index != -1)
                     {
-                        projectile->collision_object = object->parent;
-                        projectile->collision_node = object->parent_node_index;
-                        projectile->collision_position = *point;
+                        projectile->simulation_collision_object_index = object->parent;
+                        projectile->simulation_collision_object_node_index = object->parent_node_index;
+                        projectile->simulation_collision_object_position = *point;
                     } else {
                         break;
                     }
@@ -2303,12 +2303,12 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
             damage.direction = *velocity;
             normalize3d(&damage.direction);
             damage.reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
-            damage.material_type = collision->global_material;
-            damage.material_response = projectile_definition_find_material_response(definition, collision->global_material);
+            damage.material_type = collision->global_material_type;
+            damage.material_response = projectile_definition_find_material_response(definition, collision->global_material_type);
             damage.scales[0] = damage_scale;
             damage.location = collision->location;
             damage.shot_id = projectile->shot_id;
-            breakable_surface_damage(collision->structure_bsp_index, collision->instance_index, collision->breakable_surface_set_index,
+            breakable_surface_damage(collision->structure_bsp_index, collision->instanced_geometry_instance_index, collision->breakable_surface_set_index,
                 collision->breakable_surface_index, &damage, collision->surface_index);
         }
     }
@@ -2368,7 +2368,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
         projectiles_collision_set_vector(velocity, 0.0f, 0.0f, 0.0f);
         if (collision->object_index != -1 && collision->object_index != projectile_index) {
             if (definition->brute_grenade.count != 0)
-                projectile_orient_brute_grenade(projectile_index, point, &collision->plane, collision->structure_bsp_index, collision->instance_index,
+                projectile_orient_brute_grenade(projectile_index, point, &collision->plane, collision->structure_bsp_index, collision->instanced_geometry_instance_index,
                     collision->object_index, collision->bsp_reference);
             projectile_attach(projectile_index, collision->object_index, collision->node_index, point, &collision->location, false);
             if (definition->brute_grenade.count == 0 && physics_object_index != -1 && collision->object_index == physics_object_index)
@@ -2446,7 +2446,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
                         sound.sound.position = *point;
                         projectiles_collision_sound_rotation(&sound.sound, &direction);
                         sound.location = collision->location;
-                        sound.sound.velocity = *global_zero_vector3d;
+                        sound.sound.translational_velocity = *global_zero_vector3d;
                         unattached_impulse_sound_new(sound_index, &sound.sound, 1.0f);
                         effect_created = true;
                     }
@@ -2471,7 +2471,7 @@ bool projectile_collision(long projectile_index, collision_result *collision, re
     case 3:
         if (collision->type != 4 || projectile->parent != collision->object_index) {
             if (definition->brute_grenade.count != 0)
-                projectile_orient_brute_grenade(projectile_index, point, &collision->plane, collision->structure_bsp_index, collision->instance_index,
+                projectile_orient_brute_grenade(projectile_index, point, &collision->plane, collision->structure_bsp_index, collision->instanced_geometry_instance_index,
                     collision->object_index, collision->bsp_reference);
             projectile_attach(projectile_index, collision->type == 4 ? collision->object_index : -1, collision->node_index, position,
                 &collision->location, false);
@@ -2602,7 +2602,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
             sound_data.sound.position = origin;
             sound_location_set_forward(&sound_data.sound, &forward);
             sound_data.location = location;
-            sound_data.sound.velocity = *global_zero_vector3d;
+            sound_data.sound.translational_velocity = *global_zero_vector3d;
             unattached_impulse_sound_new(definition->detonation_sound.index, &sound_data.sound, 1.0f);
         }
 
@@ -2647,7 +2647,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
                     if (collision_test_vector(
                             k_projectiles_collision_test_flags, true, &origin, &vector, projectile_index, -1, -1, &collision))
                     {
-                        material.m_index = collision.global_material.m_index;
+                        material.m_index = collision.global_material_type.m_index;
                         air_detonation = false;
                         break;
                     }
@@ -2694,8 +2694,8 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
                     point = collision.point;
                 override_vector = &effect_vector;
                 effect_vector.forward = direction;
-                effect_vector.point = point;
-                effect_vector.marker_name = _string_id_forward;
+                effect_vector.position = point;
+                effect_vector.name = _string_id_forward;
             }
             real_vector3d hit_normal;
             unsigned char reporting_info = (unsigned char)_rotl(definition->damage_reporting_type, 2);
@@ -2857,8 +2857,8 @@ void projectile_translate(long projectile_index, real_vector3d *unswept_velocity
     if (timer_started) {
         if (!projectile->flags.test(_projectile_counting_down_bit))
             projectiles_old_flags_set(&projectile->flags, _projectile_counting_down_bit, true);
-        projectile->supercombine_timer += projectile->super_detonation_check_timer_delta;
-        if (projectile->supercombine_timer >= 1.0f)
+        projectile->super_detonation_check_timer += projectile->super_detonation_check_timer_delta;
+        if (projectile->super_detonation_check_timer >= 1.0f)
             projectile_check_for_supercombine(projectile_index);
         projectile->detonation_timer += projectile->detonation_timer_delta;
         if (projectile->detonation_timer >= 1.0f)

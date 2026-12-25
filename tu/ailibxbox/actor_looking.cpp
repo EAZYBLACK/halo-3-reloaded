@@ -96,9 +96,9 @@ static __forceinline character_look_properties *character_definition_look_proper
     while (character_index != -1)
     {
         character_definition *definition = (character_definition *)tag_get('char', character_index);
-        if (definition->look_properties.count > 0)
+        if (definition->look.count > 0)
         {
-            result = (character_look_properties *)definition->look_properties.address;
+            result = (character_look_properties *)definition->look.address;
             break;
         }
         else
@@ -211,9 +211,9 @@ extern "C" float actor_look_compute_object_interest(long actor_index, const real
     if ((type & 0x20) == 0 || (object->object.ai_flags & 2) != 0)
     {
     real_vector3d direction = {
-        object->object.relative_position.i - actor->position.body.i,
-        object->object.relative_position.j - actor->position.body.j,
-        object->object.relative_position.k - actor->position.body.k };
+        object->object.relative_position.i - actor->position.body_position.i,
+        object->object.relative_position.j - actor->position.body_position.j,
+        object->object.relative_position.k - actor->position.body_position.k };
     float distance = normalize3d(&direction);
     if (object_type == 0 || actor_looking_valid_idle_vector(actor_index, reference, 0, &direction))
     {
@@ -528,7 +528,7 @@ void actor_update_look_interest(long actor_index)
     float best = actor_looking_minimum_interest;
     long best_object = -1;
     long results[130];
-    short count = objects_in_sphere(0, 0x1c23, &actor->position.location, &actor->position.head_position, 7.0f, results, 128);
+    short count = objects_in_sphere(0, 0x1c23, &actor->position.body_location, &actor->position.head_position, 7.0f, results, 128);
     if (count > 0)
     {
         short i = 0;
@@ -806,7 +806,7 @@ bool find_new_random_vector(long actor_index, const real_vector3d *reference, bo
                     {
                         unit_datum *object = OBJECT_GET(actor->current_interest_object_index, unit_datum, _object_mask_all);
                         real_vector3d object_direction;
-                        vector_from_points3d(&actor->position.body, &object->object.relative_position, &object_direction);
+                        vector_from_points3d(&actor->position.body_position, &object->object.relative_position, &object_direction);
                         valid = actor_looking_valid_idle_vector(actor_index, reference, aiming, &object_direction);
                     }
 

@@ -34,7 +34,7 @@ struct path_input
 struct path_step_source
 {
     short type;
-    unsigned short structure_bsp_index;
+    unsigned short structure_index;
     long sector_link_index;
 };
 
@@ -52,24 +52,24 @@ struct path_step
 {
     short type;
     short flags;
-    c_sector_ref sector;
-    c_hint_ref hint;
+    c_sector_ref sector_ref;
+    c_hint_ref hint_ref;
     c_ai_point3d point;
 };
 
 // Traversal scratch links built per sector by build_path_links_for_sector.
 struct path_link
 {
-    c_sector_ref sector_ref;
-    short sector_flags;
+    c_sector_ref adjacent_sector_ref;
+    short adjacent_pathfinding_sector_flags;
     short : 16;
     union { struct {
     short source_type;
     short structure_bsp_index;
     long index;
     }; path_step_source source; };
-    c_ai_point3d point;
-    real_vector3d vector;
+    c_ai_point3d base_point;
+    real_vector3d link_vector;
     bool threshold;
     bool non_blocking_threshold;
     short : 16;

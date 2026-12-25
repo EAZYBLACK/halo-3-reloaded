@@ -49,9 +49,9 @@ struct behavior_stimulus {
 // Sampled body pose of an actor's unit (actor_input_sample_position fills it; actor_datum + 0x34c).
 struct actor_position_data {
     real_point3d head_position;                            // unit_get_head_position
-    real_point3d body;                            // object_get_origin
+    real_point3d body_position;                            // object_get_origin
     real_vector3d body_facing;
-    s_location location;
+    s_location body_location;
     real_vector3d velocity;
 };
 
@@ -65,8 +65,8 @@ struct actor_danger_zone {
     bool attached_to_us;
     long object_index;
     long owner_unit_index;
-    long prop_ref_index;
-    float radius;
+    long pref_index;
+    float danger_radius;
     real_point3d position;
     real_vector3d velocity;
     real_point3d predict_danger_position;
@@ -135,13 +135,13 @@ struct actor_morph_data {
     short morph_delay_ticks;
     short ticks_getting_damaged_outside_range;
     unsigned short ticks_since_getting_damaged_outside_range;
-    short current_form;
+    short default_form;
     signed char currently_in_default_form;
     bool pending_form_is_default;
     bool pending_form_propagate;
     short pending_form;
     short pending_form_priority;
-    short turtle_timer;
+    short turtle_delay_ticks;
 };
 
 struct actor_situation {
@@ -709,7 +709,7 @@ typedef char actor_datum_offset_blind[(((int)&((actor_datum *)0)->blind) == 0x33
 typedef char actor_datum_offset_deaf[(((int)&((actor_datum *)0)->deaf) == 0x338) ? 1 : -1];
 typedef char actor_datum_offset_last_morph[(((int)&((actor_datum *)0)->morph.last_morph_time) == 0x480) ? 1 : -1];
 typedef char actor_datum_offset_morph_delay[(((int)&((actor_datum *)0)->morph.morph_delay_ticks) == 0x484) ? 1 : -1];
-typedef char actor_datum_offset_current_form[(((int)&((actor_datum *)0)->morph.current_form) == 0x48a) ? 1 : -1];
+typedef char actor_datum_offset_current_form[(((int)&((actor_datum *)0)->morph.default_form) == 0x48a) ? 1 : -1];
 typedef char actor_datum_offset_currently_in_default_form[(((int)&((actor_datum *)0)->morph.currently_in_default_form) == 0x48c) ? 1 : -1];
 typedef char actor_datum_offset_pending_form_is_default[(((int)&((actor_datum *)0)->morph.pending_form_is_default) == 0x48d) ? 1 : -1];
 typedef char actor_datum_offset_pending_form_priority[(((int)&((actor_datum *)0)->morph.pending_form_priority) == 0x492) ? 1 : -1];

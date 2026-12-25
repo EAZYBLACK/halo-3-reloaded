@@ -23,7 +23,7 @@ public:
         m_last_localized_physics_velocity = *global_zero_vector3d;
         m_ground_physics_update_ticks = 0;
         m_ground_plane = *global_up3d;
-        m_contact_flags = 0;
+        m_flags = 0;
         initialize_internal(true);
     }
     __forceinline void dispose() {}
@@ -31,7 +31,7 @@ public:
     void update(s_character_physics_update_output_datum *, const s_character_physics_update_input_datum *);
     void snap_facing(real_vector3d *, real_vector3d *, const s_character_physics_update_input_datum *);
     __forceinline c_global_material_type get_ground_material_type() const { return m_ground_material_type; }
-    __forceinline bool ground_contact_offset_disabled() const { return (m_contact_flags & 1) != 0; }
+    __forceinline bool ground_contact_offset_disabled() const { return (m_flags & 1) != 0; }
     float get_ground_plane_contact_offset() const;
     __forceinline void set_ground_plane(const real_vector3d *plane) { m_ground_plane = *plane; }
     __forceinline long get_support_havok_component_index() const { return m_support_havok_component_index; }
@@ -42,7 +42,7 @@ public:
     __forceinline float get_landing_velocity() { return m_landing_velocity; }
     __forceinline const real_vector3d *get_ground_plane() const { return &m_ground_plane; }
     __forceinline long get_support_object_index() const { return m_support_object_index; }
-    __forceinline void notify_in_slip_surface_volume() { m_contact_flags |= 2; }
+    __forceinline void notify_in_slip_surface_volume() { m_flags |= 2; }
 
 private:
     void initialize_internal(bool);
@@ -66,7 +66,7 @@ private:
     long m_support_object_index;
     c_global_material_type m_ground_material_type;
     unsigned char m_ground_physics_update_ticks;
-    unsigned char m_contact_flags;
+    unsigned char m_flags;
     real_vector3d m_ground_plane;
     float m_landing_velocity;
 };

@@ -133,8 +133,8 @@ struct s_data_array;
 struct s_cache_file_resource_runtime_data_new
 {
     c_basic_buffer<void> m_interop_buffer;
-    c_basic_buffer<void> m_page_buffer;
-    c_basic_buffer<void> m_optional_buffer;
+    c_basic_buffer<void> m_optional_control_buffer;
+    c_basic_buffer<void> m_optional_interop_buffer;
 };
 struct s_resource_access_cookie;
 #include "cache/cache_file_tag_resource_runtime_types.h"
@@ -554,7 +554,7 @@ c_basic_buffer<void> c_cache_file_tag_resource_runtime_manager::c_cache_file_tag
     c_basic_buffer<void> data(c_basic_buffer<void>::_uninitialized);
     if (page)
     {
-        buffer = &m_resource_runtime_data[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)].m_page_buffer;
+        buffer = &m_resource_runtime_data[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)].m_optional_control_buffer;
     }
     else
     {
@@ -604,7 +604,7 @@ c_basic_buffer<void> c_cache_file_tag_resource_runtime_manager::c_cache_file_tag
 {
     c_basic_buffer<void> *buffer;
     if (optional)
-        buffer = &m_resource_runtime_data[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)].m_optional_buffer;
+        buffer = &m_resource_runtime_data[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)].m_optional_interop_buffer;
     else
         buffer = &m_resource_runtime_data[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)].m_interop_buffer;
     return *buffer;
@@ -648,7 +648,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::register_resource(long t
 
 void *c_physical_memory_allocation::allocate(unsigned int size, const char *name)
 {
-    return ::_physical_memory_malloc((memory_stage)m_stage, (char const *)(NULL), size, 1, (char const *)(NULL), -1);
+    return ::_physical_memory_malloc((memory_stage)m_memory_stage, (char const *)(NULL), size, 1, (char const *)(NULL), -1);
 }
 
 void c_cache_file_tag_resource_runtime_manager_storage::unregister_resource(long tag_index, long resource_type, void *resource)
@@ -884,16 +884,16 @@ bool c_cache_file_tag_resource_setup_iterator::next_tracked_resource_handle(long
     bool found = false;
     do
     {
-        if (m_index >= (unsigned long)m_resource_gestalt->resources.count)
+        if (m_next_index >= (unsigned long)m_resource_gestalt->resources.count)
             return found;
-        const s_cache_file_tag_resource_data *entry = &((const s_cache_file_tag_resource_data *)m_resource_gestalt->resources.address)[m_index];
+        const s_cache_file_tag_resource_data *entry = &((const s_cache_file_tag_resource_data *)m_resource_gestalt->resources.address)[m_next_index];
         if (entry->resource_handle_salt != -1 && entry->cache_file_build_time_type_index != -1
             && (m_cache_streaming_data != 0 || (((const s_cache_file_tag_resource_definition *)m_resource_gestalt->resource_types.address)[entry->cache_file_build_time_type_index].flags & 2) == 0))
         {
             found = true;
-            *out = (entry->resource_handle_salt << 16) | m_index;
+            *out = (entry->resource_handle_salt << 16) | m_next_index;
         }
-        m_index = m_index + 1;
+        m_next_index = m_next_index + 1;
     } while (!found);
     return found;
 }
@@ -1123,7 +1123,7 @@ extern "C" int cache_file_tag_resource_runtime_manager_find_existing_shared_file
         do {
             char entry_name[256];
             entry_name[0] = 0;
-            canonicalize_map_path((*block)[index].name, entry_name);
+            canonicalize_map_path((*block)[index].file_name, entry_name);
             if (::csstricmp((char const *)(name), (char const *)(entry_name)) == 0) {
                 result = cache_file_tag_resource_runtime_handle(manager, index);
                 break;
@@ -1692,7 +1692,7 @@ void *tag_resource_available(const s_tag_resource *resource)
     c_tag_resource_cache_file_access_cache *cache
         = g_geometry_globals.manager->m_threaded_tag_resource_cache.m_render_access.m_per_thread_access_cache[get_current_thread_index()];
     long resource_handle = resource->resource_handle;
-    if (resource_handle != -1 && cache->m_resource_handles[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)] != -1)
+    if (resource_handle != -1 && cache->m_cached_resource_handles[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)] != -1)
         result = cache->m_cached_resources[DATUM_INDEX_TO_ABSOLUTE_INDEX(resource_handle)];
     return result;
 }
@@ -2714,7 +2714,7 @@ void *s_cache_file_tag_resource_handler_table_resolver::resolve(const s_tag_pers
     void *context = NULL;
     for (unsigned long index = 0; index < 2; index++)
     {
-        if (std::equal(codec->parts, codec->parts + 4, k_tag_resource_handler_table[index].key->parts))
+        if (std::equal(codec->data, codec->data + 4, k_tag_resource_handler_table[index].key->data))
             context = k_tag_resource_handler_table[index].get_context();
     }
     return context;
@@ -3065,7 +3065,7 @@ bool c_cache_file_tag_resource_runtime_manager_storage::get_location(unsigned __
         m_window_allocator.m_file_location_table, (long)datum_index);
     location->file_index = cache_file_tag_resource_slot_definition(this, element->shared_file_index)->io_file_index;
     location->offset = cache_file_tag_resource_slot_definition(this, element->shared_file_index)->file_offset + element->file_offset;
-    location->size = element->file_size;
+    location->valid_size = element->file_size;
     return true;
 }
 
@@ -3170,12 +3170,12 @@ extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(
     bool result = false;
     c_typed_tag_block<s_cache_file_resource_shared_file> *block = cache_file_tag_resource_get_play_list_strings(manager);
     const s_cache_file_resource_shared_file *entry = &(*block)[index];
-    if (cache_file_tag_resource_map_file_valid(entry->name))
+    if (cache_file_tag_resource_map_file_valid(entry->file_name))
     {
         unsigned char has_pages = (entry->flags >> 2) & 1;
         if (has_pages)
         {
-            char *header = cache_file_try_to_get_shared_resource_usage(entry->name);
+            char *header = cache_file_try_to_get_shared_resource_usage(entry->file_name);
             const c_typed_tag_block<s_tag_persistent_identifier> *keys = cache_file_tag_resource_get_play_list_keys(manager);
             cache_file_tag_resource_page_table_initialize(&manager->m_runtime_locations,
                 (const s_cache_file_tag_resource_file_header *)header, keys, index, entry->global_location_index_offset);
@@ -3199,7 +3199,7 @@ extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(
             long handle = datum_new_at_absolute_index((s_data_array *)cache_file_tag_resource_definitions(manager), slot);
             if (handle != -1)
             {
-                cache_file_tag_resource_runtime_manager_open_cache_file((s_cache_file_runtime_handle_set *)manager, handle, entry->name, entry, false);
+                cache_file_tag_resource_runtime_manager_open_cache_file((s_cache_file_runtime_handle_set *)manager, handle, entry->file_name, entry, false);
                 result = true;
                 cache_file_tag_resource_handles(manager)[slot] = handle;
             }
@@ -3897,8 +3897,8 @@ static __forceinline void cache_file_tag_resource_buffer_clear(c_basic_buffer<vo
 }
 static __forceinline void cache_file_tag_resource_flags_clear(c_wrapped_flags *flags)
 {
-    flags->m_flags = NULL;
-    flags->m_count = 0;
+    flags->m_bit_storage = NULL;
+    flags->m_bit_count = 0;
 }
 static __forceinline void cache_file_tag_resource_shared_files_clear(s_cache_file_tag_resource_runtime_shared_file_arrays *files)
 {
@@ -4218,7 +4218,7 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
             (const s_cache_file_tag_resource_definition *)gestalt->resource_types.address)[resource_type_index];
         const s_cache_file_tag_resource_vtable *const *vtable;
         if (find_if_container_value(resource_vtables,
-                member_compare_val(&s_cache_file_tag_resource_vtable::identifier, resource_type->identifier, c_memcmp_equals()), &vtable))
+                member_compare_val(&s_cache_file_tag_resource_vtable::resource_identifier, resource_type->identifier, c_memcmp_equals()), &vtable))
             manager->m_resource_vtables[resource_type_index] = *vtable;
         else
             manager->m_resource_vtables[resource_type_index] = NULL;
@@ -4298,16 +4298,16 @@ void c_cache_file_tag_resource_runtime_manager::initialize_for_new_map(tag_heade
         unsigned long optional_size;
         if (cache_file_tag_resource_flag_test(resource->flags, 1)
             && cache_file_tag_resource_accumulate_interop_types(resource, &runtime_sizer, &optional_offset, &optional_size))
-            manager->m_resource_runtime_data[resource_index].m_optional_buffer = cache_file_tag_resource_buffer_get_range(
+            manager->m_resource_runtime_data[resource_index].m_optional_interop_buffer = cache_file_tag_resource_buffer_get_range(
                 manager->m_interop_buffer, optional_offset, optional_size);
         if (cache_file_tag_resource_flag_test(resource->flags, 1))
         {
             unsigned long control_offset = runtime_sizer.get_next_offset_manual(resource->control_alignment_bits);
             runtime_sizer.add_type_manually(resource->control_alignment_bits, resource->control_size);
             // match: 0x1c05b8: the copy helper takes the page-buffer address as its first operand.
-            cache_file_tag_resource_buffer_copy(manager->m_resource_runtime_data[resource_index].m_page_buffer,
+            cache_file_tag_resource_buffer_copy(manager->m_resource_runtime_data[resource_index].m_optional_control_buffer,
                 cache_file_tag_resource_buffer_get_range(manager->m_interop_buffer, control_offset, runtime_sizer.get_size() - control_offset));
-            memcpy(manager->m_resource_runtime_data[resource_index].m_page_buffer.m_address,
+            memcpy(manager->m_resource_runtime_data[resource_index].m_optional_control_buffer.m_address,
                 (char *)gestalt->naive_control_data.address + resource->control_offset_offset, resource->control_size);
         }
     }

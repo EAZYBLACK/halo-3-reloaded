@@ -28,8 +28,8 @@ public:
     virtual void get_aabb_impl(const phys_transform &local_to_world, float tolerance, phys_aabb &out) const;
 #endif
 public:
-    phys_vec4 m_aabb_center;
-    phys_vec4 m_aabb_half_extents;
+    phys_vec4 m_center;
+    phys_vec4 m_half_extent;
     long m_model_definition_index;
     const collision_bsp *m_bsp;
     signed char m_structure_bsp_index;

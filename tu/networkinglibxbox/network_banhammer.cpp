@@ -253,7 +253,7 @@ bool network_banhammer_initialize()
     {
         memset(&g_network_banhammer_globals.controller_data[controller_index], 0, sizeof(s_network_banhammer_controller_data));
         g_network_banhammer_globals.controller_downloaders[controller_index].user_downloader.reset();
-        g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.reset();
+        g_network_banhammer_globals.controller_downloaders[controller_index].recent_players_downloader.reset();
     }
     memset(g_network_banhammer_globals.remote_cheater_cache, 0, sizeof(g_network_banhammer_globals.remote_cheater_cache));
     g_network_banhammer_globals.map_file_manifest_downloader.set_automatic_retries_enabled(true);
@@ -360,7 +360,7 @@ void network_banhammer_initialize_controller(e_controller_index controller_index
     controller->button_input_changed_time = network_time_get();
     controller->stick_input_changed_time = network_time_get();
     controller->highest_skill = 1;
-    g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.reset();
+    g_network_banhammer_globals.controller_downloaders[controller_index].recent_players_downloader.reset();
     g_network_banhammer_globals.controller_downloaders[controller_index].user_downloader.reset();
 }
 
@@ -777,7 +777,7 @@ static void network_banhammer_get_activity_gamepad_state(const gamepad_state *ga
     for (long button = 0; button < 16; button++)
     {
         state->button_frames[button] = gamepad->button_frames[button] != 0;
-        state->button_milliseconds[button] = gamepad->button_milliseconds[button] != 0;
+        state->button_msec[button] = gamepad->button_msec[button] != 0;
     }
 }
 
@@ -1021,7 +1021,7 @@ void network_banhammer_update_controllers()
                 url_recent.cachable_type = 0;
                 url_recent.m_untracked_cache_lifetime_seconds = 600;
                 url_recent.m_request_type = 0;
-                g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.set_fixed_retries_enabled(true);
+                g_network_banhammer_globals.controller_downloaders[controller_index].recent_players_downloader.set_fixed_retries_enabled(true);
                 unsigned __int64 xuid = controller_data->xuid;
                 ((c_static_string<256> *)url_recent.url_string)->print(storage,
                              *((const unsigned char *)&xuid + 7) >> 4,
@@ -1032,10 +1032,10 @@ void network_banhammer_update_controllers()
                 url_recent.m_service_type = 1;
                 url_recent.m_request_type = 0;
                 http_buffer_downloader_set_url(
-                    g_network_banhammer_globals.controller_downloaders[controller_index].recent_players.buffer_downloader(), &url_recent);
+                    g_network_banhammer_globals.controller_downloaders[controller_index].recent_players_downloader.buffer_downloader(), &url_recent);
                 const s_files_user_recent_players *recent_data;
                 long status = network_banhammer7_simple_get_data(
-                    &g_network_banhammer_globals.controller_downloaders[controller_index].recent_players, &recent_data, 0, 0x66757270, 2);
+                    &g_network_banhammer_globals.controller_downloaders[controller_index].recent_players_downloader, &recent_data, 0, 0x66757270, 2);
 
                 if (status == _http_download_status_failed_file_not_found || status == _http_download_status_succeeded)
                 {
@@ -1223,7 +1223,7 @@ void network_banhammer_update_machine(void)
    source.set_source_as_buffer((const char *)&globals->network_statistics_upload_buffer, sizeof(globals->network_statistics_upload_buffer));
    source.set_content_type("application/x-halo3networkstats");
    c_http_buffer_downloader *downloader=&globals->machine_uploader;
-   downloader->m_post_source=source; downloader->m_http_post_source_set=true;
+   downloader->m_http_post_source=source; downloader->m_http_post_source_set=true;
    c_static_string<1024> *header_string=(c_static_string<1024> *)headers;
    header_string->append_print("title: \"%s\"\r\n",online_url_get_title_id()); // TU2
    header_string->append_print("machineid: \"%016I64x\"\r\n",machine);
@@ -1240,7 +1240,7 @@ const char k_banhammer_map_manifest_path[] = "rsa_manifest.bin";
 
 static __forceinline void network_banhammer_apply_map_manifest(const s_map_file_manifest *manifest, long retry_count)
 {
-    if ((unsigned long)network_blf_payload_long(manifest->count) <= 128)
+    if ((unsigned long)network_blf_payload_long(manifest->entry_count) <= 128)
     {
         g_network_banhammer_globals.map_signatures.valid = true;
         g_network_banhammer_globals.map_signatures.map_file_manifest_failed = false;

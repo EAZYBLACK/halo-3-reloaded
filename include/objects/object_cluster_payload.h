@@ -6,8 +6,8 @@
 struct s_object_cluster_payload
 {
     signed char object_type;
-    unsigned char flags;
-    unsigned short cull_flags;
+    unsigned char object_visibility_cull_flags;
+    unsigned short object_collision_cull_flags;
     union { real_point3d bounding_sphere_center; long center_words[3]; };
     float bounding_sphere_radius;
 };

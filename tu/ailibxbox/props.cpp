@@ -271,7 +271,7 @@ short prop_get_visibility(long actor_index, long prop_ref_index, bool enemy_prop
       use_frustum = false;
     else if (act->type == 24 && type == 3)
       use_frustum = false;
-    result = actor_visibility_at_point(actor_index, sense_position, &target_position->head_position, &target_position->body, visibility_type,
+    result = actor_visibility_at_point(actor_index, sense_position, &target_position->head_position, &target_position->body_position, visibility_type,
         use_frustum, enemy_prop, visible);
   }
   return result;
@@ -413,7 +413,7 @@ static __forceinline prop_view *prop_view_from_reference(const prop_ref_datum *r
 
 static __forceinline unsigned long props_search_behavior_is_allowed(long index, Behavior_header *b)
 {
-    return b->disallowed != g_action_selection_nonce && (b->flags & global_condition_flags) == global_condition_flags
+    return b->disallowed != g_action_selection_nonce && (b->condition_flags & global_condition_flags) == global_condition_flags
         ? ((global_style_vector[index >> 5] >> (index & 31)) & 1)
         : 0;
 }
@@ -1112,7 +1112,7 @@ extern "C" bool tracking_data_cleanup(long actor_index, float distance)
 #endif
         const float zero = k_real_zero_storage;
         while (actor != 0) {
-            if (!actor->active && !structure_bsp_is_active(actor->position.location.cluster_reference.bsp_index) &&
+            if (!actor->active && !structure_bsp_is_active(actor->position.body_location.cluster_reference.bsp_index) &&
                 time - actor->last_active_time > props_seconds_to_ticks(15.0f, rounding))
                 freed += actor_flush_prop_tracks(iterator.index, zero);
             actor = actor_iterator_next(&iterator);
@@ -1120,7 +1120,7 @@ extern "C" bool tracking_data_cleanup(long actor_index, float distance)
         if (freed < 5) {
             props_actor_iterator_new(&iterator, false);
             while ((actor = actor_iterator_next(&iterator)) != 0) {
-                if (!actor->active && (!structure_bsp_is_active(actor->position.location.cluster_reference.bsp_index) ||
+                if (!actor->active && (!structure_bsp_is_active(actor->position.body_location.cluster_reference.bsp_index) ||
                     time - actor->last_active_time > props_seconds_to_ticks(15.0f, rounding)))
                     freed += actor_flush_prop_tracks(iterator.index, zero);
             }
@@ -1371,8 +1371,8 @@ bool prop_state_refresh(prop_state *state, long object_index, short refresh_type
             position_data = &target_data;
         }
         state->head_position = position_data->head_position;
-        state->body_position = position_data->body;
-        state->location = position_data->location;
+        state->body_position = position_data->body_position;
+        state->location = position_data->body_location;
         state->velocity = position_data->velocity;
 
         if (unit)
@@ -1485,7 +1485,7 @@ bool prop_acknowledge(long actor_index, long prop_ref_index, bool p2)
         actor_position_data target_data;
         actor_perception_find_target_data(pref->object_index, &target_data);
         actor_position_data sense_data;
-        if (actor_perception_find_sense_position(actor_index, &target_data.body, &sense_data))
+        if (actor_perception_find_sense_position(actor_index, &target_data.body_position, &sense_data))
         {
             actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);
             if (k_prop_type_info[pref->type].track_policy == 2 && pref->tracking_index == -1 &&
@@ -1667,13 +1667,13 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
                                         if (source_view)
                                             view->orphan_hint_vector_as_point = source_view->orphan_hint_vector_as_point;
                                     }
-                                    prop_ref->distance = distance3d(&sense_data.body, &state->body_position);
+                                    prop_ref->distance = distance3d(&sense_data.body_position, &state->body_position);
                                 }
                             } else if (state->last_update_time < game_time_globals->time) {
                                 actor_prop_state_refresh(actor_index, prop_ref_index, &sense_data, &target_data, true);
                             }
                             if (!new_acknowledge && state->last_update_time == game_time_globals->time) {
-                                prop_ref->line_of_sight = actor_visibility_at_point(actor_index, &sense_data, &target_data.head_position, &target_data.body,
+                                prop_ref->line_of_sight = actor_visibility_at_point(actor_index, &sense_data, &target_data.head_position, &target_data.body_position,
                                     prop_ref->visibility, false, props_prop_get(prop_ref->prop_index)->player, 0);
                                 prop_ref->perception = MAX(prop_ref->perception, prop_ref->line_of_sight);
                                 if (prop_ref->line_of_sight >= 1)
@@ -1691,7 +1691,7 @@ bool prop_perceive(long actor_index, long object_index, short type, e_prop_stimu
                         actor_perception_find_target_data(prop_ref->object_index, &target_data);
                         if (actor_perception_find_sense_position(actor_index, &state->body_position, &sense_data)) {
                             prop_ref->visibility = 0;
-                            prop_ref->line_of_sight = actor_visibility_at_point(actor_index, &sense_data, &target_data.head_position, &target_data.body,
+                            prop_ref->line_of_sight = actor_visibility_at_point(actor_index, &sense_data, &target_data.head_position, &target_data.body_position,
                                 prop_ref->visibility, false, false, 0);
                             prop_ref->perception = MAX(prop_ref->perception, prop_ref->line_of_sight);
                             if (prop_ref->line_of_sight >= 1 && !(prop_ref->status >= 1 && prop_ref->status <= 2))
@@ -1762,7 +1762,7 @@ void actor_stimulus_acknowledged_danger_zone(long actor_index, long prop_ref_ind
                         state->location = object_get(root_index)->location;
                         c_ai_point3d ai_point;
                         collision_result collision;
-                        collision.global_material.m_index = NONE;
+                        collision.global_material_type.m_index = NONE;
                         state->pathfinding_sector = sector_from_point(&origin, &k_real_math_identity_matrix_storage.up,
                             &ai_point, &collision, 0.5f);
                         state->pathfinding_point = ai_point;

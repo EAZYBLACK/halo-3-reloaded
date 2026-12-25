@@ -339,7 +339,7 @@ void c_vehicle_type_vtol::update_lift_vector(long object_index, const s_havok_ve
     vehicle_datum *unit = (vehicle_datum *)object_get_and_verify_type(object_index, 2);
     const vehicle_type_vtol_definition *definition = (const vehicle_type_vtol_definition *)
         TAG_GET('vehi', vehicle_definition, unit->object.definition_index)->vtol.address;
-    *position = havok->center_of_mass;
+    *position = havok->world_center_of_mass;
     *lift_vector = *global_zero_vector3d;
     object_marker marker;
     if (internal_object_get_markers_by_string_id(object_index, marker_name, &marker, 1, false) != 1)
@@ -355,7 +355,7 @@ void c_vehicle_type_vtol::update_lift_vector(long object_index, const s_havok_ve
     forward.k = 0.0f;
     normalize3d_with_default(&forward, global_forward3d);
     real_matrix4x3 basis;
-    matrix4x3_from_point_and_vectors(&basis, &havok->center_of_mass, &forward, global_up3d);
+    matrix4x3_from_point_and_vectors(&basis, &havok->world_center_of_mass, &forward, global_up3d);
     real_vector3d rows[4];
     rows[0] = *global_down3d;
     rows[1] = basis.forward;
@@ -431,7 +431,7 @@ static __forceinline void vehicle_type_vtol_apply_thrust(
     real_vector3d *force, real_vector3d *torque)
 {
     real_vector3d offset, thrust, moment;
-    vector_from_points3d(&instance->center_of_mass, position, &offset);
+    vector_from_points3d(&instance->world_center_of_mass, position, &offset);
     scale_vector3d(lift, -magnitude, &thrust);
     cross_product3d(&offset, &thrust, &moment);
     add_vectors3d(force, &thrust, force);
@@ -464,17 +464,17 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
     compute_throttle(object_index, &throttle);
 
     if (!(fabs(throttle.k) < k_vehicle_type_vtol_normalization_epsilon)) {
-        m_target_elevation = instance->center_of_mass.z + throttle.k * definition->active_altitude_range;
+        m_target_elevation = instance->world_center_of_mass.z + throttle.k * definition->active_altitude_range;
         m_target_elevation = MIN(MAX(m_target_elevation,
-            instance->center_of_mass.z - definition->active_altitude_range),
-            instance->center_of_mass.z + definition->active_altitude_range);
+            instance->world_center_of_mass.z - definition->active_altitude_range),
+            instance->world_center_of_mass.z + definition->active_altitude_range);
     } else {
         m_target_elevation = MIN(MAX(m_target_elevation,
-            instance->center_of_mass.z - definition->altitude_range),
-            instance->center_of_mass.z + definition->altitude_range);
+            instance->world_center_of_mass.z - definition->altitude_range),
+            instance->world_center_of_mass.z + definition->altitude_range);
     }
 
-    float altitude_delta = m_target_elevation - instance->center_of_mass.z;
+    float altitude_delta = m_target_elevation - instance->world_center_of_mass.z;
     real_vector3d linear_velocity, angular_velocity;
     object_get_velocities(object_index, &linear_velocity, &angular_velocity);
     float vertical_velocity = linear_velocity.k;

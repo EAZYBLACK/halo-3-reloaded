@@ -20,7 +20,7 @@ public:
         m_player_index = -1;
         m_player_datum_index = -1;
         m_player_type = -1;
-        memset(&m_identifier, 0, sizeof(m_identifier));
+        memset(&m_player_identifier, 0, sizeof(m_player_identifier));
         m_world = 0;
         m_active = false;
         m_pending_deletion = false;
@@ -37,20 +37,20 @@ public:
     bool active() const { return m_active; }
     bool pending_deletion() const { return m_pending_deletion; }
     long get_player_index() const { return m_player_datum_index; }
-    void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_machine_identifier; }
+    void get_machine_identifier(s_machine_identifier *identifier) const { *identifier = m_player_machine_identifier; }
     void set_active(bool value) { m_active = value; }
     void set_pending_deletion(bool value) { m_pending_deletion = value; }
 
     long m_player_index;
     long m_player_datum_index;
     long m_player_type;
-    s_player_identifier m_identifier;
-    s_machine_identifier m_machine_identifier;
+    s_player_identifier m_player_identifier;
+    s_machine_identifier m_player_machine_identifier;
     c_simulation_world *m_world;
     bool m_pending_deletion;
     bool m_active;
     long m_current_action_time;
-    player_action m_last_action;
+    player_action m_current_action;
     unsigned long m_action_test_flags;
 };
 
@@ -58,6 +58,6 @@ typedef char simulation_player_size[(sizeof(void *) != 4 || ((sizeof(c_simulatio
 typedef char simulation_player_active_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_player, m_active) == 0x21) )) ? 1 : -1];
 typedef char simulation_player_world_offset[(sizeof(void *) != 4 || offsetof(c_simulation_player, m_world) == 0x1c) ? 1 : -1];
 typedef char simulation_player_last_time_offset[(sizeof(void *) != 4 || offsetof(c_simulation_player, m_current_action_time) == 0x24) ? 1 : -1];
-typedef char simulation_player_action_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_player, m_last_action) == 0x28) )) ? 1 : -1];
+typedef char simulation_player_action_offset[(sizeof(void *) != 4 || ((offsetof(c_simulation_player, m_current_action) == 0x28) )) ? 1 : -1];
 
 #endif

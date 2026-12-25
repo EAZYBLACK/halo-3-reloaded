@@ -241,7 +241,7 @@ void main_game_internal_pregame_load(void)
 {
     main_game_physical_memory_stage_push();
     main_game_physical_memory_stage_push();
-    main_game_globals.status = 6;
+    main_game_globals.game_loaded_status = 6;
 }
 
 void main_game_configure_map_memory_push(long state)
@@ -408,7 +408,7 @@ void main_menu_build_game_options(game_options *options)
     // Match retail Campaign Lobby's calculate_campaign_completion() default (4 = none)
     // instead of memset's 0 (Easy completed), which breaks 040_voi's campaign_is_finished_normal check.
     if (getenv("HALO3_PROBE_MAP") != 0)
-        options->players[0].configuration.client.campaign_difficulty_completed = 4;
+        options->players[0].configuration_data.client.campaign_difficulty_completed = 4;
     // tmp/rumble_splitscreen + tmp/coop_4p: with HALO3_PROBE_MAP, HALO3_LOCAL_PLAYERS=2..4 adds local players 1..N-1
     // (split screen), player n on user n and controller n with its own identifier (and in multiplayer its own team), as
     // each local player who joins the lobby is: the probe's stand-in for signing in on controllers 2..4 in the lobby.
@@ -427,7 +427,7 @@ void main_menu_build_game_options(game_options *options)
             player->controller_index = player_index;
             player->player_identifier.data[0] = (unsigned char)player_index;
             if (options->game_mode == 2)
-                player->configuration.host.team = player_index;
+                player->configuration_data.host.team = player_index;
         }
     }
 }
@@ -551,7 +551,7 @@ extern "C" void scenario_unload(void)
 extern "C" void main_game_change(const game_options *options)
 {
     if (options != 0)
-        memcpy(&main_game_globals.options, options, sizeof(main_game_globals.options));
+        memcpy(&main_game_globals.pending_game_options, options, sizeof(main_game_globals.pending_game_options));
     main_game_globals.map_change_pending = 1;
     main_game_globals.map_change_pending_unload = (options == 0);
     main_game_globals.map_change_initiate_time = GetTickCount();
@@ -658,23 +658,23 @@ void main_game_unload_and_prepare_for_next_game(const game_options *options)
         scenario_switch_to_null_zone_set();
         ::game_dispose_from_old_map();
     }
-    switch (main_game_globals.status)
+    switch (main_game_globals.game_loaded_status)
     {
     case 0:
         break;
     case 2:
     case 5:
         main_game_internal_close_caches();
-        main_game_globals.status = 4;
-        csstrnzcpy(main_game_globals.scenario_path, "", sizeof(main_game_globals.scenario_path));
+        main_game_globals.game_loaded_status = 4;
+        csstrnzcpy(main_game_globals.game_loaded_scenario_path, "", sizeof(main_game_globals.game_loaded_scenario_path));
         scenario_unload();
         physical_memory_stage_pop(5);
-        main_game_globals.status = 0;
+        main_game_globals.game_loaded_status = 0;
         break;
     case 6:
         physical_memory_stage_pop(5);
         physical_memory_stage_pop(4);
-        main_game_globals.status = 0;
+        main_game_globals.game_loaded_status = 0;
         break;
     default:
         // match: 0x3d5d4: unreachable hint omits dead branch check
@@ -821,7 +821,7 @@ void main_game_reset_map(bool reset_random_seed)
 {
     unsigned long resume_token = _internal_halt_render_thread_and_lock_resources("..\\main\\main_game.cpp", 250);
     game_options options;
-    main_game_globals.reset_in_progress = true;
+    main_game_globals.map_reset_in_progress = true;
     simulation_stop();
     players_detach_from_map();
     data_mine_insert_single_player_game_options("map reset");
@@ -847,7 +847,7 @@ void main_game_reset_map(bool reset_random_seed)
     state.original_designer_zone_mask = active_designer_zone_mask;
     state.original_cinematic_zone_mask = active_cinematic_zone_mask;
     if (zone_set_index != -1)
-        state.new_designer_zone_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].designer_zone_required_mask;
+        state.new_designer_zone_mask = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].required_designer_zone_flags;
     else
         state.new_designer_zone_mask = 0;
     state.new_cinematic_zone_mask = 0;
@@ -861,7 +861,7 @@ void main_game_reset_map(bool reset_random_seed)
     main_render_purge_effect_messages(0);
     g_decal_message_queue->clear();
     bool started = main_game_start(&options);
-    main_game_globals.reset_in_progress = false;
+    main_game_globals.map_reset_in_progress = false;
     if (!started)
         main_game_load_panic();
     unlock_resources_and_resume_render_thread(resume_token);
@@ -881,7 +881,7 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         main_game_unload_and_prepare_for_next_game(0);
         main_game_configure_map_memory_push(1);
         main_game_physical_memory_stage_push();
-        main_game_globals.status = 6;
+        main_game_globals.game_loaded_status = 6;
     }
     if (main_kick_startup_masking_sequence(1) != 0) {
         bool playing_bink = bink_globals.active != 0 && bink_globals.enabled != 0;
@@ -906,17 +906,17 @@ extern "C" unsigned char main_game_load_map(game_options *options)
         phase = main_load_map_with_insertion_point(-1, path, 2);
         if (load_status == 0 || load_status == 1) {
             physical_memory_stage_pop(5);
-            main_game_globals.status = 0;
+            main_game_globals.game_loaded_status = 0;
             main_game_unload_and_prepare_for_next_game(options);
         }
     }
     if ((unsigned char)phase != 0) {
         main_game_physical_memory_stage_push();
-        main_game_globals.status = 1;
+        main_game_globals.game_loaded_status = 1;
         if (scenario_load(options->campaign_id, options->map_id, path) != 0) {
             unsigned long populate = main_game_internal_open_caches(options);
-            main_game_globals.status = 2;
-            csstrnzcpy(main_game_globals.scenario_path, path, sizeof(main_game_globals.scenario_path));
+            main_game_globals.game_loaded_status = 2;
+            csstrnzcpy(main_game_globals.game_loaded_scenario_path, path, sizeof(main_game_globals.game_loaded_scenario_path));
             if ((populate & 1) != 0) {
                 long zone_set_index = options->initial_zone_set_index;
                 bool advance = true;
@@ -927,8 +927,8 @@ extern "C" unsigned char main_game_load_map(game_options *options)
                     s_scenario_zone_set *entries = (s_scenario_zone_set *)scenario_definition->zone_sets.address;
                     s_scenario_zone_set *entry = &entries[zone_set_index];
                     out_state.pending_bsp_zone_mask |= entry->bsp_zone_flags;
-                    out_state.pending_cinematic_zone_mask |= entry->cinematic_zones;
-                    out_state.pending_designer_zone_mask |= entry->designer_zone_required_mask;
+                    out_state.pending_cinematic_zone_mask |= entry->cinematic_zone_flags;
+                    out_state.pending_designer_zone_mask |= entry->required_designer_zone_flags;
                     long zone_data = scenario_zone_set_get_data();
                     cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_data, &out_state);
 #if !defined(_XBOX) || defined(__clang__)
@@ -941,18 +941,18 @@ extern "C" unsigned char main_game_load_map(game_options *options)
                 if (advance != 0)
                     result = true;
                 else
-                    main_game_globals.status = 3;
+                    main_game_globals.game_loaded_status = 3;
             }
             else
-                main_game_globals.status = 3;
+                main_game_globals.game_loaded_status = 3;
         }
         if (!result) {
-            if (main_game_globals.status == 3) {
+            if (main_game_globals.game_loaded_status == 3) {
                 main_game_internal_close_caches();
                 scenario_unload();
             }
             physical_memory_stage_pop(5);
-            main_game_globals.status = 0;
+            main_game_globals.game_loaded_status = 0;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)

@@ -69,7 +69,7 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
         {
             s_variant_quota *entry = &g->runtime_map_variant.quotas[budget];
             if (entry->placed_on_map >= entry->maximum_allowed ||
-                (variant->current_budget + entry->price > variant->maximum_budget &&
+                (variant->current_budget + entry->price_per_item > variant->maximum_budget &&
                     entry->maximum_count <= entry->placed_on_map))
                 child->set_enabled(false);
         }
@@ -78,14 +78,14 @@ static __forceinline void update_placeable_object(c_gui_widget *child, long inde
 
 long c_dialog_screen_widget_dialog_items_datasource::get_current_item_count_internal()
 {
-    return m_current_item_count;
+    return m_item_name_count;
 }
 
 // @address 0x4d8d50 ?get_string_id_value@c_dialog_screen_widget_dialog_items_datasource@@UAA_NJJPAJ@Z
 bool c_dialog_screen_widget_dialog_items_datasource::get_string_id_value(long index, long name, long *value)
 {
     bool found = false;
-    if (index >= 0 && index < m_current_item_count && name == _string_id_name)
+    if (index >= 0 && index < m_item_name_count && name == _string_id_name)
     {
         *value = m_item_names[index];
         found = true;

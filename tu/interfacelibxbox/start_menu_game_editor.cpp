@@ -136,7 +136,7 @@ public:
 protected:
     virtual long get_current_item_count_internal();
 private:
-    c_static_array<e_game_engine_type, 32> m_gametypes;
+    c_static_array<e_game_engine_type, 32> m_available_gametypes;
     long m_number_of_gametypes;
 };
 
@@ -173,7 +173,7 @@ long c_gui_gametype_category_datasource::get_current_item_count_internal()
 
 bool c_gui_gametype_category_datasource::get_element(long element_handle, void *element, long element_size)
 {
-    memcpy(element, &m_gametypes[element_handle], sizeof(e_game_engine_type));
+    memcpy(element, &m_available_gametypes[element_handle], sizeof(e_game_engine_type));
     return true;
 }
 
@@ -187,7 +187,7 @@ bool c_gui_gametype_category_datasource::initialize(long name)
         {
             if (type != _game_engine_unused)
             {
-                m_gametypes[number_of_gametypes] = type;
+                m_available_gametypes[number_of_gametypes] = type;
                 number_of_gametypes++;
             }
         }
@@ -198,7 +198,7 @@ bool c_gui_gametype_category_datasource::initialize(long name)
 
 bool c_gui_gametype_category_datasource::get_integer_value(long element_handle, long value_name, long *value)
 {
-    *value = m_gametypes[element_handle];
+    *value = m_available_gametypes[element_handle];
     return true;
 }
 
@@ -213,7 +213,7 @@ bool c_gui_gametype_category_datasource::get_integer_value(long element_handle, 
 bool c_gui_gametype_category_datasource::get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *text)
 {
     c_static_wchar_string_1024 *value = (c_static_wchar_string_1024 *)text;
-    e_game_engine_type gametype = m_gametypes[element_handle];
+    e_game_engine_type gametype = m_available_gametypes[element_handle];
     if (gametype != _game_engine_none)
     {
         c_game_variant variant;
@@ -552,12 +552,12 @@ extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_
     e_controller_index controller = ((const c_gui_widget *)screen)->get_any_responding_controller();
     saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&file->get_metadata(), controller, 10, name, description,
         map_variant_get_unique_id(variant), 0xe1f0);
-    variant->save_to(&file->map_variant.map_variant);
+    variant->save_to(&file->variant.map_variant);
     file->get_metadata().map_id = map_id;
-    map_variant_validate_for_all_engines(&file->map_variant.map_variant);
-    map_variant_quantize(&file->map_variant.map_variant);
-    map_variant_set_metadata(&file->map_variant.map_variant, (const s_saved_game_item_metadata_packed *)&file->get_metadata());
-    file->map_variant.map_variant.m_map_id = map_id;
+    map_variant_validate_for_all_engines(&file->variant.map_variant);
+    map_variant_quantize(&file->variant.map_variant);
+    map_variant_set_metadata(&file->variant.map_variant, (const s_saved_game_item_metadata_packed *)&file->get_metadata());
+    file->variant.map_variant.m_map_id = map_id;
 }
 
 

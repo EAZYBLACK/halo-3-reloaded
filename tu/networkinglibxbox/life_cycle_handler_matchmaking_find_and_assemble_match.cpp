@@ -285,9 +285,9 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
         s_matchmaking_seeker_search_start_parameters parameters;
         memset(&parameters, 0, sizeof(parameters));
         parameters.search_preference = (e_matchmaking_search_preference)*squad->get_session_parameters()->m_parameters.matchmaking_search_preference.get();
-        parameters.force_desperation = m_enter_find_and_assemble_data.force_desperation;
-        parameters.initial_desperation_session_search_count = m_enter_find_and_assemble_data.initial_session_search_count;
-        parameters.initial_desperation_sessions_found_count = m_enter_find_and_assemble_data.initial_sessions_found_count;
+        parameters.force_to_desperation = m_enter_find_and_assemble_data.force_seeker_to_desperation;
+        parameters.initial_desperation_session_search_count = m_enter_find_and_assemble_data.initial_desperation_session_search_count;
+        parameters.initial_desperation_sessions_found_count = m_enter_find_and_assemble_data.initial_desperation_sessions_found_count;
         parameters.expect_local_machine_in_search_results = true;
         m_matchmaking_seeker.search_begin(&parameters, &composition.session_properties, state_manager->get_matchmaking_quality());
         flags.set(2, true);
@@ -316,7 +316,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
                 if (!get_search_party_properties(&properties)) {
                     life_cycle_handler_matchmaking_find_and_assemble_match_notify_join_failed(&m_matchmaking_seeker, &m_session.description, 2);
                 } else {
-                    properties.latency = m_session.qos_status.ping_msec_median;
+                    properties.connection_latency_ms = m_session.qos_status.ping_msec_median;
                     life_cycle_handler_matchmaking_find_and_assemble_match_begin_join(&m_session.description.secure_identifier,
                         &m_session.description.secure_address, &m_session.description.secure_key, &properties);
                     flags.set(4, true);

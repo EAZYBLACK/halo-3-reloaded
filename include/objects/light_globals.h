@@ -5,7 +5,7 @@
 
 struct lights_game_globals_definition
 {
-    bool can_use_flashlights;
+    bool can_use_flashlight;
     long game_time_at_last_flashlight_change;
     bool render_lights;
     unsigned long enabled_lights[13];

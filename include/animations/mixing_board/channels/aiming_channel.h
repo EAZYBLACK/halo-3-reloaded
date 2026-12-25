@@ -9,7 +9,7 @@ extern float k_aiming_interpolation_start_delta;
 class c_aiming_channel_settings : public c_base_channel_settings {
 public:
  union { struct { float m_yaw; float m_pitch; }; real_euler_angles2d m_angles; };
- bool m_use_angles;
+ bool m_angles_are_valid;
 };
 
 class c_aiming_channel : public c_channel_base

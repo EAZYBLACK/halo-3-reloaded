@@ -178,59 +178,59 @@ void network_configuration_initialize_simulation_entity_creation_constants(void)
     float base_priority = 0.7f;
     for (long entity_index = 0; entity_index <= 9; ++entity_index)
     {
-        g_network_configuration.simulation_entities[entity_index].creation.constant_priority = base_priority;
+        g_network_configuration.simulation_entities[entity_index].creation_configuration.constant_priority = base_priority;
     }
-    g_network_configuration.simulation_entities[11].creation.constant_priority = base_priority;
-    g_network_configuration.simulation_entities[10].creation.minimum_priority = 0.5f;
-    g_network_configuration.simulation_entities[10].creation.maximum_priority = 0.8f;
-    g_network_configuration.simulation_entities[10].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[14].creation.minimum_priority = 0.5f;
-    g_network_configuration.simulation_entities[14].creation.maximum_priority = 0.8f;
-    g_network_configuration.simulation_entities[14].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[19].creation.minimum_priority = 0.4f;
-    g_network_configuration.simulation_entities[19].creation.maximum_priority = 0.8f;
-    g_network_configuration.simulation_entities[19].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[18].creation.minimum_priority = 0.35f;
-    g_network_configuration.simulation_entities[18].creation.maximum_priority = 0.8f;
-    g_network_configuration.simulation_entities[18].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[20].creation.minimum_priority = 0.1f;
-    g_network_configuration.simulation_entities[20].creation.maximum_priority = 0.8f;
-    g_network_configuration.simulation_entities[20].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[15].creation.minimum_priority = 0.1f;
-    g_network_configuration.simulation_entities[15].creation.maximum_priority = base_priority;
-    g_network_configuration.simulation_entities[15].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[16].creation.minimum_priority = 0.1f;
-    g_network_configuration.simulation_entities[16].creation.maximum_priority = base_priority;
-    g_network_configuration.simulation_entities[16].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[21].creation.minimum_priority = 0.1f;
-    g_network_configuration.simulation_entities[21].creation.maximum_priority = 0.65f;
-    g_network_configuration.simulation_entities[21].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[12].creation.minimum_priority = 0.1f;
-    g_network_configuration.simulation_entities[12].creation.maximum_priority = 0.65f;
-    g_network_configuration.simulation_entities[12].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[13].creation.minimum_priority = 0.1f;
-    g_network_configuration.simulation_entities[13].creation.maximum_priority = 0.65f;
-    g_network_configuration.simulation_entities[13].creation.creation_zero_relevance_distance = 100.0f;
-    g_network_configuration.simulation_entities[17].creation.minimum_priority = 0.1f;
-    g_network_configuration.simulation_entities[17].creation.maximum_priority = 0.6f;
-    g_network_configuration.simulation_entities[17].creation.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[11].creation_configuration.constant_priority = base_priority;
+    g_network_configuration.simulation_entities[10].creation_configuration.creation_minimum_priority = 0.5f;
+    g_network_configuration.simulation_entities[10].creation_configuration.creation_maximum_priority = 0.8f;
+    g_network_configuration.simulation_entities[10].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[14].creation_configuration.creation_minimum_priority = 0.5f;
+    g_network_configuration.simulation_entities[14].creation_configuration.creation_maximum_priority = 0.8f;
+    g_network_configuration.simulation_entities[14].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[19].creation_configuration.creation_minimum_priority = 0.4f;
+    g_network_configuration.simulation_entities[19].creation_configuration.creation_maximum_priority = 0.8f;
+    g_network_configuration.simulation_entities[19].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[18].creation_configuration.creation_minimum_priority = 0.35f;
+    g_network_configuration.simulation_entities[18].creation_configuration.creation_maximum_priority = 0.8f;
+    g_network_configuration.simulation_entities[18].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[20].creation_configuration.creation_minimum_priority = 0.1f;
+    g_network_configuration.simulation_entities[20].creation_configuration.creation_maximum_priority = 0.8f;
+    g_network_configuration.simulation_entities[20].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[15].creation_configuration.creation_minimum_priority = 0.1f;
+    g_network_configuration.simulation_entities[15].creation_configuration.creation_maximum_priority = base_priority;
+    g_network_configuration.simulation_entities[15].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[16].creation_configuration.creation_minimum_priority = 0.1f;
+    g_network_configuration.simulation_entities[16].creation_configuration.creation_maximum_priority = base_priority;
+    g_network_configuration.simulation_entities[16].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[21].creation_configuration.creation_minimum_priority = 0.1f;
+    g_network_configuration.simulation_entities[21].creation_configuration.creation_maximum_priority = 0.65f;
+    g_network_configuration.simulation_entities[21].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[12].creation_configuration.creation_minimum_priority = 0.1f;
+    g_network_configuration.simulation_entities[12].creation_configuration.creation_maximum_priority = 0.65f;
+    g_network_configuration.simulation_entities[12].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[13].creation_configuration.creation_minimum_priority = 0.1f;
+    g_network_configuration.simulation_entities[13].creation_configuration.creation_maximum_priority = 0.65f;
+    g_network_configuration.simulation_entities[13].creation_configuration.creation_zero_relevance_distance = 100.0f;
+    g_network_configuration.simulation_entities[17].creation_configuration.creation_minimum_priority = 0.1f;
+    g_network_configuration.simulation_entities[17].creation_configuration.creation_maximum_priority = 0.6f;
+    g_network_configuration.simulation_entities[17].creation_configuration.creation_zero_relevance_distance = 100.0f;
     return;
 }
 
 static __forceinline void simulation_entity_update_initialize_defaults(s_network_configuration *updates)
 {
     for (long i = 0; i <= 9; i++) {
-        updates->simulation_entities[i].update.relevance.upper = 1.0f;
-        updates->simulation_entities[i].update.relevance.lower = 0.6f;
-        updates->simulation_entities[i].update.minimum_period = 0;
-        updates->simulation_entities[i].update.maximum_period = 1000;
-        updates->simulation_entities[i].update.normal_maximum_priority = 0.2f;
-        updates->simulation_entities[i].update.delayed_time_threshold = 1000;
-        updates->simulation_entities[i].update.normal_minimum_priority = 0.05f;
-        updates->simulation_entities[i].update.delayed_maximum_priority = 0.67f;
-        updates->simulation_entities[i].update.delayed_minimum_priority = 0.2f;
-        updates->simulation_entities[i].update.maximum_priority = 0.8f;
-        updates->simulation_entities[i].update.zero_relevance_distance = 100.0f;
+        updates->simulation_entities[i].update_configuration.relevance.upper = 1.0f;
+        updates->simulation_entities[i].update_configuration.relevance.lower = 0.6f;
+        updates->simulation_entities[i].update_configuration.minimum_period = 0;
+        updates->simulation_entities[i].update_configuration.maximum_period = 1000;
+        updates->simulation_entities[i].update_configuration.normal_maximum_priority = 0.2f;
+        updates->simulation_entities[i].update_configuration.delayed_time_threshold = 1000;
+        updates->simulation_entities[i].update_configuration.normal_minimum_priority = 0.05f;
+        updates->simulation_entities[i].update_configuration.delayed_maximum_priority = 0.67f;
+        updates->simulation_entities[i].update_configuration.delayed_minimum_priority = 0.2f;
+        updates->simulation_entities[i].update_configuration.maximum_priority = 0.8f;
+        updates->simulation_entities[i].update_configuration.zero_relevance_distance = 100.0f;
     }
 }
 // @address 0x3bc978 ?network_configuration_initialize_simulation_entity_update_constants@@YAXXZ
@@ -238,141 +238,141 @@ void network_configuration_initialize_simulation_entity_update_constants()
 {
     s_network_configuration *updates = &g_network_configuration;
     simulation_entity_update_initialize_defaults(updates);
-    updates->simulation_entities[11].update.relevance.upper = 1.0f;
-    updates->simulation_entities[11].update.relevance.lower = 0.6f;
-    updates->simulation_entities[11].update.minimum_period = 0;
-    updates->simulation_entities[11].update.maximum_period = 1000;
-    updates->simulation_entities[11].update.normal_maximum_priority = 0.2f;
-    updates->simulation_entities[11].update.normal_minimum_priority = 0.1f;
-    updates->simulation_entities[11].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[11].update.delayed_maximum_priority = 0.67f;
-    updates->simulation_entities[10].update.minimum_period = 0;
-    updates->simulation_entities[11].update.delayed_minimum_priority = 0.35f;
-    updates->simulation_entities[10].update.maximum_period = 1000;
-    updates->simulation_entities[11].update.maximum_priority = 0.8f;
-    updates->simulation_entities[10].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[11].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[14].update.minimum_period = 0;
-    updates->simulation_entities[10].update.relevance.upper = 1.0f;
-    updates->simulation_entities[14].update.maximum_period = 800;
-    updates->simulation_entities[10].update.relevance.lower = 0.6f;
-    updates->simulation_entities[14].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[10].update.normal_maximum_priority = 0.2f;
-    updates->simulation_entities[18].update.minimum_period = 0;
-    updates->simulation_entities[10].update.normal_minimum_priority = 0.1f;
-    updates->simulation_entities[18].update.maximum_period = 800;
-    updates->simulation_entities[10].update.delayed_maximum_priority = 0.67f;
-    updates->simulation_entities[18].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[10].update.delayed_minimum_priority = 0.35f;
-    updates->simulation_entities[19].update.minimum_period = 0;
-    updates->simulation_entities[10].update.maximum_priority = 0.8f;
-    updates->simulation_entities[19].update.maximum_period = 500;
-    updates->simulation_entities[10].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[19].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[14].update.relevance.upper = 1.0f;
-    updates->simulation_entities[21].update.minimum_period = 200;
-    updates->simulation_entities[14].update.relevance.lower = 0.6f;
-    updates->simulation_entities[21].update.maximum_period = 1000;
-    updates->simulation_entities[14].update.normal_maximum_priority = 0.55f;
-    updates->simulation_entities[21].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[14].update.normal_minimum_priority = 0.32f;
-    updates->simulation_entities[20].update.minimum_period = 200;
-    updates->simulation_entities[14].update.delayed_maximum_priority = 0.7f;
-    updates->simulation_entities[20].update.maximum_period = 1000;
-    updates->simulation_entities[14].update.delayed_minimum_priority = 0.55f;
-    updates->simulation_entities[20].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[14].update.maximum_priority = 0.83f;
-    updates->simulation_entities[14].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[14].update.player_priority = 0.9f;
-    updates->simulation_entities[14].update.dead_priority = 0.9f;
-    updates->simulation_entities[18].update.relevance.upper = 1.0f;
-    updates->simulation_entities[18].update.relevance.lower = 0.6f;
-    updates->simulation_entities[18].update.normal_maximum_priority = 0.55f;
-    updates->simulation_entities[18].update.normal_minimum_priority = 0.25f;
-    updates->simulation_entities[18].update.delayed_maximum_priority = 0.7f;
-    updates->simulation_entities[18].update.delayed_minimum_priority = 0.55f;
-    updates->simulation_entities[18].update.maximum_priority = 0.83f;
-    updates->simulation_entities[18].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[18].update.in_motion_by_unit = 0.1f;
-    updates->simulation_entities[19].update.relevance.upper = 1.0f;
-    updates->simulation_entities[19].update.relevance.lower = 0.6f;
-    updates->simulation_entities[19].update.normal_maximum_priority = 0.6f;
-    updates->simulation_entities[19].update.normal_minimum_priority = 0.3f;
-    updates->simulation_entities[19].update.delayed_maximum_priority = 0.73f;
-    updates->simulation_entities[19].update.delayed_minimum_priority = 0.6f;
-    updates->simulation_entities[19].update.maximum_priority = 0.82f;
-    updates->simulation_entities[19].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[21].update.relevance.upper = 1.0f;
-    updates->simulation_entities[21].update.relevance.lower = 0.8f;
-    updates->simulation_entities[21].update.normal_maximum_priority = 0.23f;
-    updates->simulation_entities[21].update.normal_minimum_priority = 0.13f;
-    updates->simulation_entities[21].update.delayed_maximum_priority = 0.67f;
-    updates->simulation_entities[21].update.delayed_minimum_priority = 0.23f;
-    updates->simulation_entities[21].update.maximum_priority = 0.8f;
-    updates->simulation_entities[21].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[20].update.relevance.upper = 1.0f;
-    updates->simulation_entities[20].update.relevance.lower = 0.8f;
-    updates->simulation_entities[20].update.normal_maximum_priority = 0.23f;
-    updates->simulation_entities[20].update.normal_minimum_priority = 0.1f;
-    updates->simulation_entities[20].update.delayed_maximum_priority = 0.72f;
-    updates->simulation_entities[20].update.delayed_minimum_priority = 0.2f;
-    updates->simulation_entities[20].update.maximum_priority = 0.82f;
-    updates->simulation_entities[20].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[15].update.minimum_period = 200;
-    updates->simulation_entities[15].update.relevance.upper = 1.0f;
-    updates->simulation_entities[15].update.maximum_period = 1000;
-    updates->simulation_entities[15].update.relevance.lower = 0.8f;
-    updates->simulation_entities[15].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[15].update.normal_maximum_priority = 0.23f;
-    updates->simulation_entities[16].update.minimum_period = 200;
-    updates->simulation_entities[15].update.normal_minimum_priority = 0.1f;
-    updates->simulation_entities[16].update.maximum_period = 1000;
-    updates->simulation_entities[15].update.delayed_maximum_priority = 0.67f;
-    updates->simulation_entities[16].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[15].update.delayed_minimum_priority = 0.3f;
-    updates->simulation_entities[12].update.minimum_period = 0;
-    updates->simulation_entities[15].update.maximum_priority = 0.82f;
-    updates->simulation_entities[12].update.maximum_period = 1000;
-    updates->simulation_entities[15].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[12].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[16].update.relevance.upper = 1.0f;
-    updates->simulation_entities[13].update.minimum_period = 200;
-    updates->simulation_entities[16].update.relevance.lower = 0.8f;
-    updates->simulation_entities[13].update.maximum_period = 1000;
-    updates->simulation_entities[16].update.normal_maximum_priority = 0.23f;
-    updates->simulation_entities[13].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[16].update.normal_minimum_priority = 0.1f;
-    updates->simulation_entities[17].update.minimum_period = 200;
-    updates->simulation_entities[16].update.delayed_maximum_priority = 0.67f;
-    updates->simulation_entities[17].update.maximum_period = 1000;
-    updates->simulation_entities[16].update.delayed_minimum_priority = 0.3f;
-    updates->simulation_entities[17].update.delayed_time_threshold = 1000;
-    updates->simulation_entities[16].update.maximum_priority = 0.82f;
-    updates->simulation_entities[16].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[12].update.relevance.upper = 1.0f;
-    updates->simulation_entities[12].update.relevance.lower = 0.6f;
-    updates->simulation_entities[12].update.normal_maximum_priority = 0.2f;
-    updates->simulation_entities[12].update.normal_minimum_priority = 0.05f;
-    updates->simulation_entities[12].update.delayed_maximum_priority = 0.63f;
-    updates->simulation_entities[12].update.delayed_minimum_priority = 0.2f;
-    updates->simulation_entities[12].update.maximum_priority = 0.8f;
-    updates->simulation_entities[12].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[13].update.relevance.upper = 1.0f;
-    updates->simulation_entities[13].update.relevance.lower = 0.8f;
-    updates->simulation_entities[13].update.normal_maximum_priority = 0.24f;
-    updates->simulation_entities[13].update.normal_minimum_priority = 0.1f;
-    updates->simulation_entities[13].update.delayed_maximum_priority = 0.67f;
-    updates->simulation_entities[13].update.delayed_minimum_priority = 0.3f;
-    updates->simulation_entities[13].update.maximum_priority = 0.83f;
-    updates->simulation_entities[13].update.zero_relevance_distance = 100.0f;
-    updates->simulation_entities[17].update.relevance.upper = 1.0f;
-    updates->simulation_entities[17].update.relevance.lower = 0.6f;
-    updates->simulation_entities[17].update.normal_maximum_priority = 0.19f;
-    updates->simulation_entities[17].update.normal_minimum_priority = 0.04f;
-    updates->simulation_entities[17].update.delayed_maximum_priority = 0.6f;
-    updates->simulation_entities[17].update.delayed_minimum_priority = 0.19f;
-    updates->simulation_entities[17].update.maximum_priority = 0.79f;
-    updates->simulation_entities[17].update.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[11].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[11].update_configuration.relevance.lower = 0.6f;
+    updates->simulation_entities[11].update_configuration.minimum_period = 0;
+    updates->simulation_entities[11].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[11].update_configuration.normal_maximum_priority = 0.2f;
+    updates->simulation_entities[11].update_configuration.normal_minimum_priority = 0.1f;
+    updates->simulation_entities[11].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[11].update_configuration.delayed_maximum_priority = 0.67f;
+    updates->simulation_entities[10].update_configuration.minimum_period = 0;
+    updates->simulation_entities[11].update_configuration.delayed_minimum_priority = 0.35f;
+    updates->simulation_entities[10].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[11].update_configuration.maximum_priority = 0.8f;
+    updates->simulation_entities[10].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[11].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[14].update_configuration.minimum_period = 0;
+    updates->simulation_entities[10].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[14].update_configuration.maximum_period = 800;
+    updates->simulation_entities[10].update_configuration.relevance.lower = 0.6f;
+    updates->simulation_entities[14].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[10].update_configuration.normal_maximum_priority = 0.2f;
+    updates->simulation_entities[18].update_configuration.minimum_period = 0;
+    updates->simulation_entities[10].update_configuration.normal_minimum_priority = 0.1f;
+    updates->simulation_entities[18].update_configuration.maximum_period = 800;
+    updates->simulation_entities[10].update_configuration.delayed_maximum_priority = 0.67f;
+    updates->simulation_entities[18].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[10].update_configuration.delayed_minimum_priority = 0.35f;
+    updates->simulation_entities[19].update_configuration.minimum_period = 0;
+    updates->simulation_entities[10].update_configuration.maximum_priority = 0.8f;
+    updates->simulation_entities[19].update_configuration.maximum_period = 500;
+    updates->simulation_entities[10].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[19].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[14].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[21].update_configuration.minimum_period = 200;
+    updates->simulation_entities[14].update_configuration.relevance.lower = 0.6f;
+    updates->simulation_entities[21].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[14].update_configuration.normal_maximum_priority = 0.55f;
+    updates->simulation_entities[21].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[14].update_configuration.normal_minimum_priority = 0.32f;
+    updates->simulation_entities[20].update_configuration.minimum_period = 200;
+    updates->simulation_entities[14].update_configuration.delayed_maximum_priority = 0.7f;
+    updates->simulation_entities[20].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[14].update_configuration.delayed_minimum_priority = 0.55f;
+    updates->simulation_entities[20].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[14].update_configuration.maximum_priority = 0.83f;
+    updates->simulation_entities[14].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[14].update_configuration.player_priority = 0.9f;
+    updates->simulation_entities[14].update_configuration.dead_priority = 0.9f;
+    updates->simulation_entities[18].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[18].update_configuration.relevance.lower = 0.6f;
+    updates->simulation_entities[18].update_configuration.normal_maximum_priority = 0.55f;
+    updates->simulation_entities[18].update_configuration.normal_minimum_priority = 0.25f;
+    updates->simulation_entities[18].update_configuration.delayed_maximum_priority = 0.7f;
+    updates->simulation_entities[18].update_configuration.delayed_minimum_priority = 0.55f;
+    updates->simulation_entities[18].update_configuration.maximum_priority = 0.83f;
+    updates->simulation_entities[18].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[18].update_configuration.in_motion_by_unit = 0.1f;
+    updates->simulation_entities[19].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[19].update_configuration.relevance.lower = 0.6f;
+    updates->simulation_entities[19].update_configuration.normal_maximum_priority = 0.6f;
+    updates->simulation_entities[19].update_configuration.normal_minimum_priority = 0.3f;
+    updates->simulation_entities[19].update_configuration.delayed_maximum_priority = 0.73f;
+    updates->simulation_entities[19].update_configuration.delayed_minimum_priority = 0.6f;
+    updates->simulation_entities[19].update_configuration.maximum_priority = 0.82f;
+    updates->simulation_entities[19].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[21].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[21].update_configuration.relevance.lower = 0.8f;
+    updates->simulation_entities[21].update_configuration.normal_maximum_priority = 0.23f;
+    updates->simulation_entities[21].update_configuration.normal_minimum_priority = 0.13f;
+    updates->simulation_entities[21].update_configuration.delayed_maximum_priority = 0.67f;
+    updates->simulation_entities[21].update_configuration.delayed_minimum_priority = 0.23f;
+    updates->simulation_entities[21].update_configuration.maximum_priority = 0.8f;
+    updates->simulation_entities[21].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[20].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[20].update_configuration.relevance.lower = 0.8f;
+    updates->simulation_entities[20].update_configuration.normal_maximum_priority = 0.23f;
+    updates->simulation_entities[20].update_configuration.normal_minimum_priority = 0.1f;
+    updates->simulation_entities[20].update_configuration.delayed_maximum_priority = 0.72f;
+    updates->simulation_entities[20].update_configuration.delayed_minimum_priority = 0.2f;
+    updates->simulation_entities[20].update_configuration.maximum_priority = 0.82f;
+    updates->simulation_entities[20].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[15].update_configuration.minimum_period = 200;
+    updates->simulation_entities[15].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[15].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[15].update_configuration.relevance.lower = 0.8f;
+    updates->simulation_entities[15].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[15].update_configuration.normal_maximum_priority = 0.23f;
+    updates->simulation_entities[16].update_configuration.minimum_period = 200;
+    updates->simulation_entities[15].update_configuration.normal_minimum_priority = 0.1f;
+    updates->simulation_entities[16].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[15].update_configuration.delayed_maximum_priority = 0.67f;
+    updates->simulation_entities[16].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[15].update_configuration.delayed_minimum_priority = 0.3f;
+    updates->simulation_entities[12].update_configuration.minimum_period = 0;
+    updates->simulation_entities[15].update_configuration.maximum_priority = 0.82f;
+    updates->simulation_entities[12].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[15].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[12].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[16].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[13].update_configuration.minimum_period = 200;
+    updates->simulation_entities[16].update_configuration.relevance.lower = 0.8f;
+    updates->simulation_entities[13].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[16].update_configuration.normal_maximum_priority = 0.23f;
+    updates->simulation_entities[13].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[16].update_configuration.normal_minimum_priority = 0.1f;
+    updates->simulation_entities[17].update_configuration.minimum_period = 200;
+    updates->simulation_entities[16].update_configuration.delayed_maximum_priority = 0.67f;
+    updates->simulation_entities[17].update_configuration.maximum_period = 1000;
+    updates->simulation_entities[16].update_configuration.delayed_minimum_priority = 0.3f;
+    updates->simulation_entities[17].update_configuration.delayed_time_threshold = 1000;
+    updates->simulation_entities[16].update_configuration.maximum_priority = 0.82f;
+    updates->simulation_entities[16].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[12].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[12].update_configuration.relevance.lower = 0.6f;
+    updates->simulation_entities[12].update_configuration.normal_maximum_priority = 0.2f;
+    updates->simulation_entities[12].update_configuration.normal_minimum_priority = 0.05f;
+    updates->simulation_entities[12].update_configuration.delayed_maximum_priority = 0.63f;
+    updates->simulation_entities[12].update_configuration.delayed_minimum_priority = 0.2f;
+    updates->simulation_entities[12].update_configuration.maximum_priority = 0.8f;
+    updates->simulation_entities[12].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[13].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[13].update_configuration.relevance.lower = 0.8f;
+    updates->simulation_entities[13].update_configuration.normal_maximum_priority = 0.24f;
+    updates->simulation_entities[13].update_configuration.normal_minimum_priority = 0.1f;
+    updates->simulation_entities[13].update_configuration.delayed_maximum_priority = 0.67f;
+    updates->simulation_entities[13].update_configuration.delayed_minimum_priority = 0.3f;
+    updates->simulation_entities[13].update_configuration.maximum_priority = 0.83f;
+    updates->simulation_entities[13].update_configuration.zero_relevance_distance = 100.0f;
+    updates->simulation_entities[17].update_configuration.relevance.upper = 1.0f;
+    updates->simulation_entities[17].update_configuration.relevance.lower = 0.6f;
+    updates->simulation_entities[17].update_configuration.normal_maximum_priority = 0.19f;
+    updates->simulation_entities[17].update_configuration.normal_minimum_priority = 0.04f;
+    updates->simulation_entities[17].update_configuration.delayed_maximum_priority = 0.6f;
+    updates->simulation_entities[17].update_configuration.delayed_minimum_priority = 0.19f;
+    updates->simulation_entities[17].update_configuration.maximum_priority = 0.79f;
+    updates->simulation_entities[17].update_configuration.zero_relevance_distance = 100.0f;
 }
 
 // @address 0x3bccf8 ?network_configuration_initialize_simulation_constants@@YAXXZ
@@ -886,8 +886,8 @@ static void network_configuration_byte_swap(s_simulation_entity_creation_configu
 {
     network_configuration_byte_swap(configuration.constant_priority);
     network_configuration_byte_swap(configuration.creation_zero_relevance_distance);
-    network_configuration_byte_swap(configuration.minimum_priority);
-    network_configuration_byte_swap(configuration.maximum_priority);
+    network_configuration_byte_swap(configuration.creation_minimum_priority);
+    network_configuration_byte_swap(configuration.creation_maximum_priority);
 }
 
 static void network_configuration_byte_swap(real_bounds &configuration)
@@ -916,8 +916,8 @@ static void network_configuration_byte_swap(s_simulation_entity_update_configura
 
 static void network_configuration_byte_swap(s_simulation_entity_configuration &configuration)
 {
-    network_configuration_byte_swap(configuration.creation);
-    network_configuration_byte_swap(configuration.update);
+    network_configuration_byte_swap(configuration.creation_configuration);
+    network_configuration_byte_swap(configuration.update_configuration);
 }
 
 static void network_configuration_byte_swap(s_observer_connection_initiation_retry_parameters &configuration)
@@ -1113,10 +1113,10 @@ static void network_configuration_byte_swap(s_observer_configuration &configurat
 
 static void network_configuration_byte_swap(s_channel_configuration &configuration)
 {
-    network_configuration_byte_swap(configuration.connect_packet_interval);
-    network_configuration_byte_swap(configuration.connect_packet_count);
-    network_configuration_byte_swap(configuration.connect_timeout);
-    network_configuration_byte_swap(configuration.establishment_timeout);
+    network_configuration_byte_swap(configuration.connect_request_interval_msec);
+    network_configuration_byte_swap(configuration.connect_request_count);
+    network_configuration_byte_swap(configuration.connect_request_timeout_msec);
+    network_configuration_byte_swap(configuration.establish_timeout_msec);
 }
 
 static void network_configuration_byte_swap(s_lsp_configuration &configuration)
@@ -1401,8 +1401,8 @@ static void apply_pc_broadband_network_configuration(s_network_configuration *co
         config->full_qos_timeout_msec = receive_grace_msec;
     if (config->join_secure_connection_timeout_msec < receive_grace_msec)
         config->join_secure_connection_timeout_msec = receive_grace_msec;
-    if (config->delivery.establishment_timeout < receive_grace_msec)
-        config->delivery.establishment_timeout = receive_grace_msec;
+    if (config->delivery.establish_timeout_msec < receive_grace_msec)
+        config->delivery.establish_timeout_msec = receive_grace_msec;
 
     // The map table says which maps Matchmaking knows about: each machine reports the maps it has as one bit per
     // table entry, and a playlist's game is only eligible when its map is in the table and every machine in the group
@@ -1445,12 +1445,12 @@ static void apply_pc_broadband_network_configuration(s_network_configuration *co
     config->observer.stream_initial_startup_msec = 100;
     config->observer.stream_throughput_satiated_bandwidth_bps = 0x40000;
 
-    config->simulation_entities[14].update.maximum_period = 200; // biped
-    config->simulation_entities[18].update.maximum_period = 200; // vehicle
-    config->simulation_entities[19].update.maximum_period = 100; // projectile
+    config->simulation_entities[14].update_configuration.maximum_period = 200; // biped
+    config->simulation_entities[18].update_configuration.maximum_period = 200; // vehicle
+    config->simulation_entities[19].update_configuration.maximum_period = 100; // projectile
     static const long k_item_record_indices[] = { 13, 15, 16, 17, 20, 21 };
     for (long i = 0; i < (long)(sizeof(k_item_record_indices) / sizeof(k_item_record_indices[0])); ++i) {
-        s_simulation_entity_update_configuration &update = config->simulation_entities[k_item_record_indices[i]].update;
+        s_simulation_entity_update_configuration &update = config->simulation_entities[k_item_record_indices[i]].update_configuration;
         update.minimum_period = 33;
         update.maximum_period = 300;
     }
@@ -1803,10 +1803,10 @@ void network_configuration_initialize_private(bool unused)
     block->time_synchronization_retry_msec = 5000;
     block->minimum_election_send_interval_msec = 500;
     block->allow_third_party_host_elections = 1;
-    block->delivery.connect_packet_interval = 500;
-    block->delivery.connect_packet_count = 3;
-    block->delivery.connect_timeout = 2000;
-    block->delivery.establishment_timeout = 6000;
+    block->delivery.connect_request_interval_msec = 500;
+    block->delivery.connect_request_count = 3;
+    block->delivery.connect_request_timeout_msec = 2000;
+    block->delivery.establish_timeout_msec = 6000;
     block->packet_statistics_interval = 5000;
     block->sequence_advance_rate = 20;
     block->discard_ancient_reply_sequence_threshold = 64;

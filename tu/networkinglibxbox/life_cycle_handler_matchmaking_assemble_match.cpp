@@ -276,7 +276,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
     memset(&progress, 0, sizeof(progress));
     unsigned long contacted = 0;
     if (parameters->m_parameters.matchmaking_progress.get_allowed() && parameters->m_parameters.matchmaking_progress.get()->progress_type == 2)
-        contacted = parameters->m_parameters.matchmaking_progress.get()->assembling_match.qos_listener_data_replies_sent;
+        contacted = parameters->m_parameters.matchmaking_progress.get()->assembling.qos_listener_data_replies_sent;
     progress.progress_type = 2;
     if (network_time_since(m_qos_listener_stats_query_time) / 1000 >= 1)
     {
@@ -292,10 +292,10 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::update_progress()
         }
         m_qos_listener_stats_query_time = network_time_get();
     }
-    progress.assembling_match.qos_listener_data_replies_sent = contacted;
-    progress.assembling_match.give_up_timer_seconds = assemble_match_maximum(0, hopper->get_gather_give_up_seconds() -
+    progress.assembling.qos_listener_data_replies_sent = contacted;
+    progress.assembling.give_up_timer_seconds = assemble_match_maximum(0, hopper->get_gather_give_up_seconds() -
         network_time_since(m_gather_start_time) / 1000);
-    progress.assembling_match.give_up_timer_maximum_seconds = hopper->get_gather_give_up_seconds();
+    progress.assembling.give_up_timer_maximum_seconds = hopper->get_gather_give_up_seconds();
     parameters->m_parameters.matchmaking_progress.set(&progress);
 }
 
@@ -643,7 +643,7 @@ void c_life_cycle_state_handler_matchmaking_assemble_match::get_progress(s_life_
             const s_replicated_life_cycle_matchmaking_progress_search_criteria *search_criteria =
                 squad_parameters->m_parameters.matchmaking_progress_search_criteria.get();
             progress_out->type = 2;
-            progress_out->assemble = progress->assembling_match;
+            progress_out->assemble = progress->assembling;
             progress_out->replicated_search_criteria = *search_criteria;
             progress_out->search_preference = *search_preference;
             const c_network_session_membership *group_membership = group_session->get_session_membership();

@@ -127,18 +127,18 @@ void c_orbiting_camera::update(long user_index, float seconds, s_observer_comman
                 float focus = m_distance;
                 if (focus != 0.0f)
                 {
-                    float adjust = input_state->throttle.j / focus * camera_globals->side_scale * scale * seconds;
+                    float adjust = input_state->throttle.j / focus * camera_globals->camera_side_scale * scale * seconds;
                     if (adjust <= -1.5707964f)
                         adjust = -1.5707964f;
                     else if (adjust >= 1.5707964f)
                         adjust = 1.5707964f;
                     m_orientation.yaw -= adjust;
                 }
-                m_distance = focus - input_state->throttle.i * camera_globals->forward_scale * scale * seconds;
+                m_distance = focus - input_state->throttle.i * camera_globals->camera_forward_scale * scale * seconds;
                 if (input_state->abstract_gamepad_buttons[15].down_amount() == 1.0f)
-                    m_orientation.pitch -= camera_globals->up_scale / m_distance * scale * seconds;
+                    m_orientation.pitch -= camera_globals->camera_up_scale / m_distance * scale * seconds;
                 else if (input_state->abstract_gamepad_buttons[14].down_amount() == 1.0f)
-                    m_orientation.pitch += camera_globals->up_scale / m_distance * scale * seconds;
+                    m_orientation.pitch += camera_globals->camera_up_scale / m_distance * scale * seconds;
                 make_valid_real_euler_angles2d(&m_orientation);
             }
         }

@@ -94,18 +94,18 @@ public:
     __forceinline bool awaiting_transition() const { return (m_internal_flags & 1) != 0; }
     __forceinline bool transition_underway() const { return m_transition_channel.valid(); }
     __forceinline long get_graph_tag_index() const { return m_graph_tag_index; }
-    __forceinline long get_mode_name() const { return m_current_goal.mode; }
-    __forceinline long get_weapon_class_name() const { return m_current_goal.weapon_class; }
-    __forceinline long get_weapon_type_name() const { return m_current_goal.weapon_type; }
-    __forceinline long get_state_name() const { return m_current_goal.state; }
+    __forceinline long get_mode_name() const { return m_goal_settings.mode; }
+    __forceinline long get_weapon_class_name() const { return m_goal_settings.weapon_class; }
+    __forceinline long get_weapon_type_name() const { return m_goal_settings.weapon_type; }
+    __forceinline long get_state_name() const { return m_goal_settings.state; }
     __forceinline void reset_weapon()
     {
-        m_current_goal.weapon_class = -1;
-        m_current_goal.weapon_type = -1;
+        m_goal_settings.weapon_class = -1;
+        m_goal_settings.weapon_type = -1;
     }
     __forceinline const s_animation_goal_settings *get_previous_goal() const { return &m_previous_goal; }
     __forceinline const c_animation_channel *get_state_channel() const { return &m_state_channel; }
-    __forceinline c_interpolator_control *animation_interpolator() { return &m_interpolator; }
+    __forceinline c_interpolator_control *animation_interpolator() { return &m_animation_node_interpolator; }
 #if !defined(__clang__)
     __forceinline long get_mixing_board_address() const { return (long)this + 176; }
 #endif
@@ -295,7 +295,7 @@ private:
 public:
     c_animation_channel m_state_channel;
     c_animation_channel m_transition_channel;
-    c_interpolator_control m_interpolator;
+    c_interpolator_control m_animation_node_interpolator;
     unsigned long m_mixing_board_definition_index;
     long m_object_index;
     long m_graph_tag_index;
@@ -303,9 +303,9 @@ public:
     unsigned short m_flags;
     // Bit 0 indicates an awaited transition.
     unsigned short m_internal_flags;
-    s_animation_goal_settings m_current_goal;
+    s_animation_goal_settings m_goal_settings;
     s_animation_goal_settings m_previous_goal;
-    real_vector3d m_transition_translation;
+    real_vector3d m_transition_delta;
 };
 typedef char animation_manager_size[(sizeof(c_animation_manager) == 176) ? 1 : -1];
 extern "C" c_animation_id animation_manager_choose_random_variation(const c_animation_manager *manager, c_animation_id id);

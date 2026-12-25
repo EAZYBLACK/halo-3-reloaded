@@ -227,12 +227,12 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
         if (!bomb && tr.multiplayer_weapon_identifier == side) {
             f.base = home != nullptr;
             if (!(ge->flag_state[side] & 1)) {
-                if (tr.carrier_player_index == NONE && tr.carrier_unit_index == NONE &&
+                if (tr.owner_player_index == NONE && tr.owner_unit_index == NONE &&
                     obj_tracker_pos(tr, &f.home)) f.base = true;
                 f.site = f.home;
                 continue;
             }
-            if (tr.carrier_player_index == NONE && tr.carrier_unit_index == NONE && obj_tracker_pos(tr, &f.site)) {
+            if (tr.owner_player_index == NONE && tr.owner_unit_index == NONE && obj_tracker_pos(tr, &f.site)) {
                 // The CTF touch and auto-reset timers occupy the same arrays
                 // as Assault's arming and reset timers (game_engine_ctf.cpp).
                 const auto *constants = game_engine_multiplayer_constants_try_and_get();
@@ -246,21 +246,21 @@ static bool team_situation(int side, int self, s_team_frame &f, s_team_live &liv
         } else if (bomb && tr.multiplayer_weapon_identifier != side) {
             f.base = home != nullptr;
         } else if (bomb || tr.multiplayer_weapon_identifier != 8) continue;
-        if (tr.carrier_player_index == NONE) continue;
-        int c = (int)(tr.carrier_player_index & 0xffff);
-        if (c >= 16 || f.view.allies[c].live || g_obj_players[c].handle != tr.carrier_player_index) continue;
+        if (tr.owner_player_index == NONE) continue;
+        int c = (int)(tr.owner_player_index & 0xffff);
+        if (c >= 16 || f.view.allies[c].live || g_obj_players[c].handle != tr.owner_player_index) continue;
         if (!quarry || tr.multiplayer_weapon_identifier == side || f.view.reports[c].tick) quarry = &tr;
     }
     if (quarry && f.danger == _team_quiet) {
-        int c = (int)(quarry->carrier_player_index & 0xffff);
+        int c = (int)(quarry->owner_player_index & 0xffff);
         const auto &report = f.view.reports[c];
         f.threat_object = quarry->weapon_index;
         f.site = f.escape = f.home;
-        if (report.tick && quarry->carrier_unit_index != NONE) {
+        if (report.tick && quarry->owner_unit_index != NONE) {
             f.danger = _team_runner;
             f.site = report.pos;
             f.enemy = c;
-            live.quarry_unit = quarry->carrier_unit_index;
+            live.quarry_unit = quarry->owner_unit_index;
         } else if (home) {
             f.danger = _team_missing;
             // A last call can guide a cut-off. Never read the hidden carrier's position.

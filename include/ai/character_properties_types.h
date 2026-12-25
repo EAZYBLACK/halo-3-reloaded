@@ -11,8 +11,8 @@ struct character_movement_properties
     float pathfinding_radius;
     float destination_radius;
     float grenade_dive_chance;
-    short obstacle_leap_minimum_size;
-    short obstacle_leap_maximum_size;
+    short obstacle_leap_size_min;
+    short obstacle_leap_size_max;
     short obstacle_ignore_size;
     short obstacle_smashable_size;
     short pad18;
@@ -80,7 +80,7 @@ typedef char character_movement_dive_evasion_offset[(offsetof(character_movement
 typedef char character_movement_animation_throttle_offset[(offsetof(character_movement_properties, throttle_dampening_scale) == 0x24) ? 1 : -1];
 typedef char character_movement_radius_offset[(offsetof(character_movement_properties, pathfinding_radius) == 4) ? 1 : -1];
 typedef char character_movement_tolerance_offset[(offsetof(character_movement_properties, destination_radius) == 8) ? 1 : -1];
-typedef char character_movement_obstacle_leap_offset[(offsetof(character_movement_properties, obstacle_leap_minimum_size) == 0x10) ? 1 : -1];
+typedef char character_movement_obstacle_leap_offset[(offsetof(character_movement_properties, obstacle_leap_size_min) == 0x10) ? 1 : -1];
 typedef char character_movement_jump_height_offset[(offsetof(character_movement_properties, jump_height) == 0x1a) ? 1 : -1];
 typedef char character_movement_hoist_offset[(offsetof(character_movement_properties, movement_hint_flags) == 0x1c) ? 1 : -1];
 typedef char character_charge_melee_leap_ideal_velocity_offset[(offsetof(character_charge_properties, melee_leap_ideal_velocity) == 0x28) ? 1 : -1];

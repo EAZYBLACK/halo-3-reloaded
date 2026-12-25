@@ -4,7 +4,7 @@
 #include "memory/data_types.h"
 
 struct s_hs_thread_iterator {
-    long index;
+    long raw_thread_index;
     bool iterate_deterministic;
     bool iterate_non_deterministic;
     bool non_deterministic;

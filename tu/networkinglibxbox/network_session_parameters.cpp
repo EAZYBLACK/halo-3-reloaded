@@ -397,27 +397,27 @@ c_network_session_parameter_type_collection *g_network_session_parameter_message
 
 __forceinline c_network_session_parameter_base::c_network_session_parameter_base()
 {
-    m_update_priority = -1; m_change_request_access = -1; m_type = -1;
-    m_parameter_type_description = NULL; m_session = NULL; m_peers_updated.set_all(false); m_flags = 0;
+    m_update_priority = -1; m_change_request_access = -1; m_parameter_type = -1;
+    m_parameter_type_description = NULL; m_session = NULL; m_transmitted_peer_updates.set_all(false); m_flags = 0;
 }
 __forceinline void c_network_session_parameter_base::initialize(e_network_session_parameter_type type, const char *name,
     e_parameter_update_priority update_priority, e_parameter_change_request_access change_request_access, c_network_session *session)
 {
-    m_type = type; m_parameter_type_description = name; m_update_priority = update_priority;
+    m_parameter_type = type; m_parameter_type_description = name; m_update_priority = update_priority;
     m_change_request_access = change_request_access; m_session = session;
 }
 __forceinline void c_network_session_parameter_base::clear()
 {
-    bool value = false; m_peers_updated.set_all(value); m_flags = 0; notify_clear();
+    bool value = false; m_transmitted_peer_updates.set_all(value); m_flags = 0; notify_clear();
 }
 __forceinline void c_network_session_parameter_base::reset_peer_state(long peer_index)
 {
-    m_peers_updated[peer_index] = false;
+    m_transmitted_peer_updates[peer_index] = false;
     notify_reset_peer_state(peer_index);
 }
 __forceinline bool c_network_session_parameter_base::peer_requires_update(long peer_index) const
 {
-    bool result = false; if (get_allowed()) result = m_peers_updated[peer_index] == false; return result;
+    bool result = false; if (get_allowed()) result = m_transmitted_peer_updates[peer_index] == false; return result;
 }
 __forceinline long c_network_session_parameter_base::get_update_size() const
 {
@@ -445,7 +445,7 @@ __forceinline void c_network_session_parameter_base::notify_update_sent_to_peer(
 {
     notify_update_payload_sent_to_peer(peer_index);
     if (can_set_peer_no_longer_requires_update(peer_index))
-        m_peers_updated[peer_index] = 1;
+        m_transmitted_peer_updates[peer_index] = 1;
 }
 inline long c_network_session_parameter_base::get_change_request_size() const { return get_change_request_payload_size(); }
 inline void c_network_session_parameter_base::build_change_request(long peer_index, void *buffer,
@@ -2330,8 +2330,8 @@ template<> bool c_generic_network_session_parameter_data<s_network_session_param
     {
         memcpy(&m_data, data, sizeof(m_data));
         m_flags |= 1;
-        unsigned char *checksum = (unsigned char *)&m_peers_updated;
-        int count = sizeof(m_peers_updated);
+        unsigned char *checksum = (unsigned char *)&m_transmitted_peer_updates;
+        int count = sizeof(m_transmitted_peer_updates);
         do { *checksum++ = 0; } while (--count != 0);
         notify_set_update_required();
     }
@@ -2637,8 +2637,8 @@ static __forceinline void network_session_parameters_configuration_clear(s_playe
 }
 static __forceinline void network_session_parameters_entry_clear(game_player_options *entry)
 {
-    memset(&entry->configuration.client, 0, sizeof(entry->configuration.client));
-    network_session_parameters_configuration_clear(&entry->configuration.host);
+    memset(&entry->configuration_data.client, 0, sizeof(entry->configuration_data.client));
+    network_session_parameters_configuration_clear(&entry->configuration_data.host);
 }
 
 // 0x3fb098
@@ -3074,7 +3074,7 @@ bool c_network_session_parameter_game_variant::decode_update(c_bitstream *packet
 void c_network_session_parameter_saved_film_game_options::encode_update(c_bitstream *stream, const s_network_session_parameter_saved_film_game_options *values)
 {
     stream->write_integer("length-in-ticks", values->length_in_ticks, 32);
-    stream->write_integer("start-ticks", values->start_ticks, 32);
+    stream->write_integer("start-ticks", values->start_tick, 32);
     game_options_encode(stream, &values->options);
 }
 
@@ -3082,14 +3082,14 @@ void c_network_session_parameter_saved_film_game_options::encode_change_request(
     const s_network_session_parameter_saved_film_game_options *values)
 {
     stream->write_integer("length-in-ticks", values->length_in_ticks, 32);
-    stream->write_integer("start-ticks", values->start_ticks, 32);
+    stream->write_integer("start-ticks", values->start_tick, 32);
     game_options_encode(stream, &values->options);
 }
 
 bool c_network_session_parameter_saved_film_game_options::decode_update(c_bitstream *stream, s_network_session_parameter_saved_film_game_options *values)
 {
     values->length_in_ticks = stream->read_integer("length-in-ticks", 32);
-    values->start_ticks = stream->read_integer("start-ticks", 32);
+    values->start_tick = stream->read_integer("start-ticks", 32);
     bool result = true;
     unsigned char decoded = game_options_decode(stream, &values->options);
     result = result && decoded != 0;
@@ -3101,7 +3101,7 @@ bool c_network_session_parameter_saved_film_game_options::decode_change_request(
     s_network_session_parameter_saved_film_game_options *values)
 {
     values->length_in_ticks = stream->read_integer("length-in-ticks", 32);
-    values->start_ticks = stream->read_integer("start-ticks", 32);
+    values->start_tick = stream->read_integer("start-ticks", 32);
     bool result = true;
     unsigned char decoded = game_options_decode(stream, &values->options);
     result = result && decoded != 0;
@@ -3169,9 +3169,9 @@ void c_network_session_parameters::check_to_send_updates()
         if (membership->get_peer_needs_reestablishment(peer_index))
             continue;
         s_network_message_parameters_update message;
-        message.session_id.key_identifier[0] = 0;
+        message.session_id.data[0] = 0;
         for (long i = 1; i < k_transport_secure_identifier_length; i++)
-            message.session_id.key_identifier[i] = 0;
+            message.session_id.data[i] = 0;
         memset(&message.initial_update, 0, sizeof(message) - 8);
         unsigned __int64 update_mask = 0;
         long update_size = 0;

@@ -52,7 +52,7 @@
 #include <math.h>
 #include <stdlib.h>
 
-struct s_game_engine_request_boot_player_event_data { long booted,booting; };
+struct s_game_engine_request_boot_player_event_data { long booted_player_index,booting_player_index; };
 
 
 struct s_game_engine_state_data;
@@ -366,12 +366,12 @@ bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned 
     if (helper.make_room_for_update(packet, maximum_bits, 0, 6, update_mask)) {
         if (helper.write_component_header(0, "team-mapping-exists")) {
             packet->write_integer("initial-teams", state_data->initial_teams, 8);
-            packet->write_integer("valid-designators", state_data->valid_designators, 9);
+            packet->write_integer("valid-designators", state_data->valid_team_designators, 9);
             packet->write_integer("valid-teams", state_data->valid_teams, 8);
             packet->write_integer("active-teams", state_data->active_teams, 8);
             packet->write_integer("ever-active-teams", state_data->ever_active_teams, 8);
             for (long team_designator_index = 0; team_designator_index < 9; ++team_designator_index) {
-                if (state_data->valid_designators & (1 << team_designator_index))
+                if (state_data->valid_team_designators & (1 << team_designator_index))
                     packet->write_integer("team-designator-to-team-index", state_data->team_designator_to_team_index[team_designator_index] + 1, 4);
             }
         }
@@ -388,7 +388,7 @@ bool c_simulation_game_engine_globals_definition::global_update_encode(unsigned 
             packet->write_bool("game-finished", state_data->game_finished != 0);
         helper.finish_component();
         if (helper.write_component_header(4, "current-round-exists"))
-            packet->write_integer("current-round", state_data->current_round, 5);
+            packet->write_integer("current-round", state_data->round_index, 5);
         helper.finish_component();
         if (helper.write_component_header(5, "round-timer-exists"))
             packet->write_integer("round-timer", state_data->round_timer + 1, 16);
@@ -418,13 +418,13 @@ bool c_simulation_game_engine_globals_definition::global_update_decode(unsigned 
     if (packet->read_bool("team-mapping-exists"))
     {
         state->initial_teams = (unsigned short)packet->read_integer("initial-teams", 8);
-        state->valid_designators = (unsigned short)packet->read_integer("valid-designators", 9);
+        state->valid_team_designators = (unsigned short)packet->read_integer("valid-designators", 9);
         state->valid_teams = (unsigned short)packet->read_integer("valid-teams", 8);
         state->active_teams = (unsigned short)packet->read_integer("active-teams", 8);
         state->ever_active_teams = (unsigned short)packet->read_integer("ever-active-teams", 8);
         for (long designator_index = 0; designator_index < 9; ++designator_index)
         {
-            if ((state->valid_designators & (1 << designator_index)) != 0)
+            if ((state->valid_team_designators & (1 << designator_index)) != 0)
             {
                 state->team_designator_to_team_index[designator_index] = (short)(packet->read_integer("team-designator-to-team-index", 4) - 1);
                 result = result && state->team_designator_to_team_index[designator_index] >= 0 && state->team_designator_to_team_index[designator_index] < 8;
@@ -452,7 +452,7 @@ bool c_simulation_game_engine_globals_definition::global_update_decode(unsigned 
     }
     if (packet->read_bool("current-round-exists"))
     {
-        state->current_round = (short)packet->read_integer("current-round", 5);
+        state->round_index = (short)packet->read_integer("current-round", 5);
         decoded_mask |= 16;
     }
     if (packet->read_bool("round-timer-exists"))
@@ -475,11 +475,11 @@ bool c_simulation_game_engine_event_definition::event_can_be_transmitted(
   const s_game_engine_event_data *definition = (const s_game_engine_event_data *)event->get_payload_data();
   bool result = true;
   if (definition->audience_player_index != -1)
-    result = result && (telemetry->acknowledged_player_mask & (1 << definition->audience_player_index)) != 0;
+    result = result && (telemetry->player_acknowledged_mask & (1 << definition->audience_player_index)) != 0;
   if (definition->cause_player_index != -1)
-    result = result && (telemetry->acknowledged_player_mask & (1 << definition->cause_player_index)) != 0;
+    result = result && (telemetry->player_acknowledged_mask & (1 << definition->cause_player_index)) != 0;
   if (definition->effect_player_index != -1)
-    result = result && (telemetry->acknowledged_player_mask & (1 << definition->effect_player_index)) != 0;
+    result = result && (telemetry->player_acknowledged_mask & (1 << definition->effect_player_index)) != 0;
   return result;
 }
 
@@ -517,7 +517,7 @@ float c_simulation_game_engine_event_definition::calculate_relevance(const c_rep
     if (count > 0) {
         const s_simulation_view_player_telemetry_data *record = telemetry->players;
         do {
-            int entity_reference = record->player_absolute_index;
+            int entity_reference = record->absolute_player_index;
             if (entity_reference == payload->cause_player_index ||
                 entity_reference == payload->effect_player_index) {
                 result = real_constant_pool_one();
@@ -544,7 +544,7 @@ void c_simulation_game_engine_event_definition::event_payload_encode(long event_
   
   ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_type,4);
   ((c_bitstream *)output_packet)->write_integer(0,event_payload->event,6);
-  ((c_bitstream *)output_packet)->write_integer(0,event_payload->identifier,6);
+  ((c_bitstream *)output_packet)->write_integer(0,event_payload->event_identifier,6);
   ((c_bitstream *)output_packet)->write_bool(0,event_payload->audience_player_index == -1);
   if (event_payload->audience_player_index != -1) {
     ((c_bitstream *)output_packet)->write_integer(0,event_payload->audience_player_index,4);
@@ -583,7 +583,7 @@ bool c_simulation_game_engine_event_definition::event_payload_decode(long payloa
     s_game_engine_event_data *event = static_cast<s_game_engine_event_data *>(payload);
     event->event_type = packet->read_integer("event-type", 4);
     event->event = packet->read_integer("event", 6);
-    event->identifier = packet->read_integer("team", 6);
+    event->event_identifier = packet->read_integer("team", 6);
     event->audience_player_index = -1;
     if (!packet->read_bool("audience-player-none"))
         event->audience_player_index = packet->read_integer("audience-player", 4);
@@ -699,14 +699,14 @@ bool c_simulation_game_engine_request_boot_player_event_definition::apply_game_e
     long booted_index=-1;
     long booting_index=-1;
     bool result=false;
-    if(event_data->booted!=-1) {
-        player_datum *booted=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booted);
+    if(event_data->booted_player_index!=-1) {
+        player_datum *booted=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booted_player_index);
         if(booted) {
-            booted_index=(booted->identifier<<16)|event_data->booted;
-            if(event_data->booting!=-1) {
-                player_datum *booting=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booting);
+            booted_index=(booted->identifier<<16)|event_data->booted_player_index;
+            if(event_data->booting_player_index!=-1) {
+                player_datum *booting=(player_datum *)datum_try_and_get_absolute(player_data,event_data->booting_player_index);
                 if(booting) {
-                    booting_index=(booting->identifier<<16)|event_data->booting;
+                    booting_index=(booting->identifier<<16)|event_data->booting_player_index;
                     game_engine_boot_player(booted_index);
                     result=true;
                 }

@@ -172,7 +172,7 @@ void platform_sound_listener_set_properties(const platform_sound_listener_proper
     s_platform_sound_listener listener;
     s_platform_sound_listener listeners[4];
     listener.position = properties->position;
-    listener.velocity = properties->velocity;
+    listener.velocity = properties->translational_velocity;
     listener.forward = properties->forward;
     listener.up = properties->up;
     for (long i = 0; i < 4; i++)

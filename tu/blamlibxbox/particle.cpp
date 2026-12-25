@@ -294,8 +294,8 @@ void c_particle::spawn_sound(const s_particle_attachment *entry, const c_particl
     const real_vector3d *velocity = global_zero_vector3d;
     const real_quaternion *rotation = global_identity_quaternion;
     frame.sound.position = m_position;
-    frame.sound.rotation = *rotation;
-    frame.sound.velocity = *velocity;
+    frame.sound.orientation = *rotation;
+    frame.sound.translational_velocity = *velocity;
     scenario_location_from_point(&frame.loc, &frame.sound.position);
     float magnitude = sqrtf(m_velocity.i * m_velocity.i + m_velocity.j * m_velocity.j + m_velocity.k * m_velocity.k) - 0.5f;
     float volume = magnitude > 0.0f ? (magnitude < 1.0f ? magnitude : 1.0f) : 0.0f;
@@ -372,7 +372,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
     const s_data_array *emitters = (const s_data_array *)g_particle_emitter_data;
     const s_data_array *locations = (const s_data_array *)g_particle_location_data_array;
     const s_data_array *particles = (const s_data_array *)g_particle_system_data_array;
-    const c_particle_emitter *emitter = &((c_particle_emitter *)emitters->data)[(particle->m_emitter_index & 0xffffUL)];
+    const c_particle_emitter *emitter = &((c_particle_emitter *)emitters->data)[(particle->m_parent_emitter_index & 0xffffUL)];
     const c_particle_location *location = &((c_particle_location *)locations->data)[(emitter->m_location_index & 0xffffUL)];
     const c_particle_system *part = &((c_particle_system *)particles->data)[(location->m_parent_system_index & 0xffffUL)];
     const effect_definition *tag = (const effect_definition *)
@@ -405,8 +405,8 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                     const real_vector3d *velocity;
                     if (collision_event) {
                         position = &collision_event->m_collision_point;
-                        direction = &collision_event->m_forward;
-                        velocity = &collision_event->m_normal;
+                        direction = &collision_event->m_collision_forward;
+                        velocity = &collision_event->m_collision_normal;
                     } else {
                         position = &particle->m_position;
                         direction = &particle->m_velocity;

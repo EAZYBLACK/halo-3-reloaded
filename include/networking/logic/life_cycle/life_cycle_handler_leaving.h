@@ -9,7 +9,7 @@ public:
     // The joining-only previous state is not part of this object.
     unsigned char m_flags;
     char m_leave_and_disconnect;
-    long m_game_mode;
+    long m_failure_game_mode;
 public:
     virtual const char *get_state_string();
     virtual void update();

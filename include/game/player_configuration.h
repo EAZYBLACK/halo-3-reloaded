@@ -7,12 +7,12 @@
 #include "game/player_identifier_types.h"
 
 struct s_emblem_info {
-    unsigned char foreground;
-    unsigned char background;
-    unsigned char flags;
-    signed char primary_color;
-    signed char secondary_color;
-    signed char background_color;
+    unsigned char foreground_emblem_index;
+    unsigned char background_emblem_index;
+    unsigned char emblem_info_flags;
+    signed char primary_color_index;
+    signed char secondary_color_index;
+    signed char background_color_index;
     unsigned short pad;
 };
 
@@ -65,14 +65,14 @@ struct s_queried_player_global_statistics {
     bool valid;
     long experience_base;
     long experience_penalty;
-    long highest_skill;
+    long highest_skill_attained;
 };
 struct s_queried_player_hopper_statistics {
     bool valid;
     unsigned short hopper_identifier;
     float mu;
     float sigma;
-    long old_skill;
+    long old_displayed_skill;
     long games_played;
     long games_completed;
     long games_won;

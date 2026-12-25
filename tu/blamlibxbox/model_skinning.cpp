@@ -141,7 +141,7 @@ void render_model_build_skinning(long object_index, long render_model_index, con
                 s_mesh_node_map *node_map = model_skinning_get_node_map(mesh_node_maps, mesh_index);
                 const unsigned char *node_indices = node_map->nodes;
                 skinning->regions[region_index].first_matrix_index = (unsigned short)base_node_matrix_count;
-                skinning->regions[region_index].node_matrix_count = (unsigned short)node_map->node_count;
+                skinning->regions[region_index].matrix_count = (unsigned short)node_map->node_count;
                 for (long node_index = 0; node_index < node_map->node_count; node_index++) {
                     unsigned char matrix_index = node_indices[node_index];
                     memcpy(&skinning->base_node_matrices[base_node_matrix_count], &base_node_matrices[matrix_index], sizeof(s_model_skinning_matrix));
@@ -150,11 +150,11 @@ void render_model_build_skinning(long object_index, long render_model_index, con
             } else {
                 bool rigid = mesh->node_index != 0xff;
                 skinning->regions[region_index].first_matrix_index = rigid ? mesh->node_index : 0;
-                skinning->regions[region_index].node_matrix_count = rigid ? 1 : render_model->nodes.count;
+                skinning->regions[region_index].matrix_count = rigid ? 1 : render_model->nodes.count;
             }
         } else {
             skinning->regions[region_index].first_matrix_index = 0;
-            skinning->regions[region_index].node_matrix_count = 0;
+            skinning->regions[region_index].matrix_count = 0;
         }
     }
 }

@@ -75,12 +75,12 @@ void c_gui_queued_error::set(s_gui_alert_description *description, const wchar_t
     e_controller_index controller_index, long posted_time, bool requires_resolution, bool final_flag)
 {
     this->error_name = description->name;
-    this->category = description->category;
-    this->icon = description->icon;
-    this->title = description->title;
-    this->message = description->message;
+    this->m_error_category = description->category;
+    this->m_error_icon = description->icon;
+    this->m_title_string = description->title;
+    this->m_message_string = description->message;
     this->controller_index = controller_index;
-    this->auto_dismissable = (description->flags & 1) != 0;
+    this->m_allow_auto_dismissal = (description->flags & 1) != 0;
     this->uses_spinner = (description->flags & 2) != 0;
     this->custom_title.set(custom_title ? custom_title : L"");
     this->custom_message.set(custom_message ? custom_message : L"");
@@ -109,16 +109,16 @@ void c_gui_error_manager::initialize_for_new_map()
     {
         for (unsigned int index = 0; index < 32; index++)
         {
-            if (errors[index].is_valid())
+            if (m_error_queue[index].is_valid())
             {
                 for (long description_index = 0; description_index < shared_globals->alert_descriptions.count; description_index++)
                 {
                     s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->alert_descriptions.address)[description_index];
-                    if (description->name == errors[index].get_error_name())
+                    if (description->name == m_error_queue[index].get_error_name())
                     {
-                        errors[index].set(description, errors[index].get_custom_title(), errors[index].get_custom_message(),
-                            errors[index].get_controller_index(), errors[index].get_posted_time(), errors[index].get_requires_resolution(),
-                            errors[index].get_final_flag());
+                        m_error_queue[index].set(description, m_error_queue[index].get_custom_title(), m_error_queue[index].get_custom_message(),
+                            m_error_queue[index].get_controller_index(), m_error_queue[index].get_posted_time(), m_error_queue[index].get_requires_resolution(),
+                            m_error_queue[index].get_final_flag());
                         break;
                     }
                 }
@@ -139,14 +139,14 @@ void c_gui_error_manager::post_error_with_custom_message(long error_name, const 
     bool found = false;
     for (unsigned int index = 0; index < 32; index++)
     {
-        if (gui_queued_error_match(&errors[index], controller_index, error_name, custom_message) &&
-            errors[index].get_controller_index() == controller_index && errors[index].get_error_name() == error_name)
+        if (gui_queued_error_match(&m_error_queue[index], controller_index, error_name, custom_message) &&
+            m_error_queue[index].get_controller_index() == controller_index && m_error_queue[index].get_error_name() == error_name)
         {
             found = true;
-            if (requires_resolution && errors[index].get_resolved())
+            if (requires_resolution && m_error_queue[index].get_resolved())
             {
-                errors[index].set_resolved(false);
-                errors[index].set_posted_time(g_user_interface_globals.milliseconds.peek());
+                m_error_queue[index].set_resolved(false);
+                m_error_queue[index].set_posted_time(g_user_interface_globals.milliseconds.peek());
             }
             break;
         }
@@ -155,7 +155,7 @@ void c_gui_error_manager::post_error_with_custom_message(long error_name, const 
     {
         for (unsigned int index = 0; index < 32; index++)
         {
-            if (!errors[index].is_valid())
+            if (!m_error_queue[index].is_valid())
             {
                 const s_user_interface_shared_globals *shared_globals = user_interface_error_manager_shared_tag_globals_try_and_get();
                 if (shared_globals)
@@ -165,7 +165,7 @@ void c_gui_error_manager::post_error_with_custom_message(long error_name, const 
                         s_gui_alert_description *description = &((s_gui_alert_description *)shared_globals->alert_descriptions.address)[description_index];
                         if (description->name == error_name)
                         {
-                            errors[index].set(description, 0, custom_message, controller_index, g_user_interface_globals.milliseconds.peek(),
+                            m_error_queue[index].set(description, 0, custom_message, controller_index, g_user_interface_globals.milliseconds.peek(),
                                 requires_resolution, final_flag);
                             break;
                         }
@@ -182,9 +182,9 @@ void c_gui_error_manager::clear_error(long error_name, e_controller_index contro
 {
     for (unsigned int index = 0; index < 32; index++)
     {
-        if (gui_queued_error_match(&errors[index], controller_index, error_name, custom_message))
+        if (gui_queued_error_match(&m_error_queue[index], controller_index, error_name, custom_message))
         {
-            errors[index].clear();
+            m_error_queue[index].clear();
             return;
         }
     }
@@ -279,7 +279,7 @@ extern "C" void gui_error_manager_clean_out_error_queue(c_gui_error_manager *err
     e_alert_display_mode display_mode = gui_error_manager_get_error_display_mode(&controller_index);
     for (unsigned int index = 0; index < 32; index++)
     {
-        c_gui_queued_error *error = &error_manager->errors[index];
+        c_gui_queued_error *error = &error_manager->m_error_queue[index];
         if (error->is_valid() && error->get_controller_index() != k_any_controller)
         {
             if (!controller_in_use(controller_get(error->get_controller_index())))
@@ -297,7 +297,7 @@ extern "C" c_gui_queued_error *gui_error_manager_get_current_for_window(c_gui_er
     c_gui_queued_error *result = 0;
     for (unsigned int index = 0; index < 32; index++)
     {
-        c_gui_queued_error *error = &error_manager->errors[index];
+        c_gui_queued_error *error = &error_manager->m_error_queue[index];
         if (!error->is_valid())
             continue;
         if (error->get_controller_index() == k_any_controller)
@@ -307,7 +307,7 @@ extern "C" c_gui_queued_error *gui_error_manager_get_current_for_window(c_gui_er
         }
         else if (player_get_user_from_controller(error->get_controller_index()) != window_index)
             continue;
-        result = &error_manager->errors[index];
+        result = &error_manager->m_error_queue[index];
         break;
     }
     return result;
@@ -319,7 +319,7 @@ extern "C" c_gui_queued_error *gui_alert_screen_widget_get_queued_error(c_gui_al
 {
     c_gui_queued_error *result = 0;
     if (alert_screen->m_error.is_valid())
-        result = gui_error_manager_get_error(g_gui_error_manager.errors, alert_screen->m_error.get_controller_index(),
+        result = gui_error_manager_get_error(g_gui_error_manager.m_error_queue, alert_screen->m_error.get_controller_index(),
             alert_screen->m_error.get_error_name(), alert_screen->m_error.get_custom_message());
     return result;
 }
@@ -331,17 +331,17 @@ extern "C" void gui_error_manager_update(c_gui_error_manager *error_manager)
     e_alert_display_mode display_mode = gui_error_manager_get_error_display_mode(&display_controller);
     s_user_interface_error_manager_window_alert window_alerts[5] = {0};
     gui_error_manager_clean_out_error_queue(error_manager);
-    qsort(error_manager->errors, 32, sizeof(c_gui_queued_error), queued_error_sort_proc);
+    qsort(error_manager->m_error_queue, 32, sizeof(c_gui_queued_error), queued_error_sort_proc);
     if (display_mode == _alert_display_mode_toast)
     {
         c_gui_queued_error *current_error = 0;
         for (unsigned int index = 0; index < 32; ++index)
         {
-            if (error_manager->errors[index].is_valid() && (display_controller == k_any_controller ||
-                error_manager->errors[index].controller_index == k_any_controller ||
-                error_manager->errors[index].controller_index == display_controller))
+            if (error_manager->m_error_queue[index].is_valid() && (display_controller == k_any_controller ||
+                error_manager->m_error_queue[index].controller_index == k_any_controller ||
+                error_manager->m_error_queue[index].controller_index == display_controller))
             {
-                current_error = &error_manager->errors[index];
+                current_error = &error_manager->m_error_queue[index];
                 break;
             }
         }

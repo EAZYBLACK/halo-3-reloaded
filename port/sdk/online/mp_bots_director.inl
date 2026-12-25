@@ -149,16 +149,16 @@ static bool director_item(int team, const s_director_view &view, s_director_item
         }
         if (bomb ? (tr.multiplayer_weapon_identifier != team && tr.multiplayer_weapon_identifier != 8) : tr.multiplayer_weapon_identifier == team)
             continue;
-        int c = tr.carrier_player_index == NONE ? -1 : (int)(tr.carrier_player_index & 0xffff);
+        int c = tr.owner_player_index == NONE ? -1 : (int)(tr.owner_player_index & 0xffff);
         if (c >= 0 && (c >= 16 || !view.allies[c].live ||
-            g_obj_players[c].handle != tr.carrier_player_index))
+            g_obj_players[c].handle != tr.owner_player_index))
             continue;
         if (found && c < 0)
             continue;
         real_point3d pos;
         if (c >= 0)
             pos = view.allies[c].pos;
-        else if (tr.carrier_unit_index != NONE || !obj_tracker_pos(tr, &pos))
+        else if (tr.owner_unit_index != NONE || !obj_tracker_pos(tr, &pos))
             continue;
         item = { (int)tr.multiplayer_weapon_identifier, c, tr.weapon_index, pos, pos };
         found = true;
@@ -212,7 +212,7 @@ static void director_task(int p, s_bot_task &t)
             auto *ge = game_engine_globals;
             for (long i = 0; i < ge->multiplayer_weapon_count && i < 8; ++i) {
                 const auto &tr = ge->multiplayer_weapons[i];
-                if (tr.multiplayer_weapon_identifier + 1 != side_state.item_key || tr.weapon_index == NONE || tr.carrier_player_index != NONE)
+                if (tr.multiplayer_weapon_identifier + 1 != side_state.item_key || tr.weapon_index == NONE || tr.owner_player_index != NONE)
                     continue;
                 obj_task(&t, _bot_task_take, 2, o.target);
                 t.object_index = tr.weapon_index;

@@ -114,33 +114,33 @@ typedef char multiplayer_object_spawn_adjustment_offset[(offsetof(s_multiplayer_
 
 struct s_multiplayer_object_properties_definition
 {
-    c_flags_no_init<e_scenario_game_engine, unsigned short, 10> game_engine_flags;
-    c_enum<e_multiplayer_object_type, char, 0, 24> object_type;
-    c_flags_no_init<e_teleporter_passability, unsigned char, 5> passability;
+    c_flags_no_init<e_scenario_game_engine, unsigned short, 10> game_engine_placement_flags;
+    c_enum<e_multiplayer_object_type, char, 0, 24> type;
+    c_flags_no_init<e_teleporter_passability, unsigned char, 5> teleporter_passability;
     c_flags_no_init<e_multiplayer_object_data_flags, short, 12> flags;
-    c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> boundary_shape;
+    c_enum<e_multiplayer_object_boundary_shape, char, 0, 4> shape;
     c_enum<e_multiplayer_object_spawn_timer_type, char, 0, 2> default_spawn_timer_type;
-    short spawn_time;
-    unsigned short abandon_time;
+    short default_spawn_time_seconds;
+    unsigned short default_abandoned_time_seconds;
     float boundary_width_or_radius;
-    float box_length;
+    float boundary_box_length;
     float boundary_positive_height;
     float boundary_negative_height;
     float respawn_weight;
     float flag_away_respawn_weight;
     float flag_at_home_respawn_weight;
-    long boundary_center_marker;
-    long spawn_marker_name;
+    long boundary_center_marker_name;
+    long spawned_object_marker_name;
     s_tag_reference spawned_object_reference;
-    long boundary_material;
-    s_tag_reference standard_shader;
-    s_tag_reference opaque_shader;
-    s_tag_reference sphere_standard_shader;
-    s_tag_reference sphere_opaque_shader;
-    s_tag_reference cylinder_standard_shader;
-    s_tag_reference cylinder_opaque_shader;
-    s_tag_reference box_standard_shader;
-    s_tag_reference box_opaque_shader;
+    long boundary_material_name;
+    s_tag_reference boundary_standard_shader_reference;
+    s_tag_reference boundary_opaque_shader_reference;
+    s_tag_reference sphere_boundary_standard_shader_reference;
+    s_tag_reference sphere_boundary_opaque_shader_reference;
+    s_tag_reference cylinder_boundary_standard_shader_reference;
+    s_tag_reference cylinder_boundary_opaque_shader_reference;
+    s_tag_reference box_boundary_standard_shader_reference;
+    s_tag_reference box_boundary_opaque_shader_reference;
 };
 
 struct s_scenario_multiplayer_object_properties
@@ -171,13 +171,13 @@ struct s_scenario_multiplayer_object_properties
 struct s_multiplayer_object_boundary_geometry_data
 {
     long shape;
-    long shader;
-    float width;
+    long shader_definition_index;
+    float width_or_radius;
     float box_length;
-    float height;
-    float neg_height;
+    float positive_height;
+    float negative_height;
     real_matrix4x3 boundary_transform;
-    float radius;
+    float bounding_sphere_radius;
 };
 
 typedef char multiplayer_object_properties_size[(sizeof(s_multiplayer_object_properties) == 0x4c) ? 1 : -1];

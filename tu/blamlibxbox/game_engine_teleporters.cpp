@@ -186,14 +186,14 @@ extern "C" unsigned char teleporter_has_object_inside_boundary_area(c_teleporter
     float height = literal_0_75f[171];
     real_point3d center = area->m_boundary_data.boundary_transform.position;
     collision_feature_list list;
-    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_data.radius * height, literal_0_75f[0],
+    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_data.bounding_sphere_radius * height, literal_0_75f[0],
             height, area->m_object_index, -1, &list))
         result = 1;
 #else
     float height = 0.5f;
     real_point3d center = area->m_boundary_data.boundary_transform.position;
     collision_feature_list list;
-    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_data.radius * height, 0.75f,
+    if (collision_get_features_in_sphere(teleporter_pack_collision_test_flags(flags), &center, area->m_boundary_data.bounding_sphere_radius * height, 0.75f,
             height, area->m_object_index, -1, &list))
         result = 1;
 #endif
@@ -430,7 +430,7 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
                     s_game_engine_event_data event;
                     event.event_type = 0;
                     event.event = 22;
-                    event.identifier = -1;
+                    event.event_identifier = -1;
                     event.cause_team_index = -1;
                     event.effect_player_index = -1;
                     event.effect_team_index = -1;
@@ -453,12 +453,12 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
             {
                 s_multiplayer_object_boundary_geometry_data expanded;
                 memcpy(&expanded, area, sizeof(expanded));
-                expanded.radius += half;
+                expanded.bounding_sphere_radius += half;
                 expanded.box_length += one;
                 long boundary_type = expanded.shape;
-                expanded.neg_height += half;
-                expanded.height += half;
-                expanded.width += boundary_type == 3 ? one : half;
+                expanded.negative_height += half;
+                expanded.positive_height += half;
+                expanded.width_or_radius += boundary_type == 3 ? one : half;
                 if (!player_in_multiplayer_object_boundary(player_index, &expanded))
                     continue;
                 player->flags |= 1 << 8;

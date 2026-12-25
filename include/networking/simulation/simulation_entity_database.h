@@ -15,7 +15,7 @@ struct s_simulation_entity
     bool exists_in_gameworld;
     char event_reference_count;
     long gamestate_index;
-    unsigned long update_mask;
+    unsigned long pending_update_mask;
     unsigned long force_update_mask;
     long creation_data_size;
     void *creation_data;

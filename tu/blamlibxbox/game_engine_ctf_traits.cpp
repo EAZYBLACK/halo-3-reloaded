@@ -133,7 +133,7 @@ void game_engine_oddball_variant_set_from_definition(
     if (signed_ball_inactive_respawn_delay < 0 || signed_ball_inactive_respawn_delay > 120)
         ball_inactive_respawn_delay = 30;
     variant->m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
-    variant->m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(settings->carrier_traits), 1);
+    variant->m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(settings->carrier_player_traits), 1);
     return;
 }
 }

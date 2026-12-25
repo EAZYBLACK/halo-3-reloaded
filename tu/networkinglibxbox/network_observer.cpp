@@ -234,10 +234,10 @@ static __forceinline void network_observer_statistics_reset(c_network_time_stati
 {
     statistics->m_total_events = 0;
     statistics->m_total_values = 0;
-    statistics->m_interval_start = 0;
-    memset(&statistics->m_current, 0, sizeof(statistics->m_current));
+    statistics->m_current_interval_start_timestamp = 0;
+    memset(&statistics->m_current_interval, 0, sizeof(statistics->m_current_interval));
     statistics->m_next_interval_index = 0;
-    memset(statistics->m_intervals, 0, sizeof(statistics->m_intervals));
+    memset(statistics->m_stored_intervals, 0, sizeof(statistics->m_stored_intervals));
     memset(&statistics->m_stored_total, 0, sizeof(statistics->m_stored_total));
 }
 static __forceinline void network_observer_statistics_initialize(c_network_time_statistics *statistics, long period_duration_msec)
@@ -2152,7 +2152,7 @@ bool c_network_observer::channel_should_send_packet(c_network_channel *channel, 
                 c_network_channel_simulation_interface *const *simulation_storage = channel->simulation_interface_storage();
                 if (*simulation_storage)
                 {
-                    bool authority = *simulation_storage && (*simulation_storage)->m_authority;
+                    bool authority = *simulation_storage && (*simulation_storage)->m_simulation_is_authority;
                     if (authority)
                         voice_fraction = m_configuration->voice_fraction_authority;
                     else
@@ -2825,7 +2825,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
     }
     else
     {
-        unsigned long request_flags = message->flags;
+        unsigned long request_flags = message->requested_channel_flags;
         unsigned long new_channel_flags = (request_flags >> 1) & 1;
         if ((request_flags & 1) != 0)
             new_channel_flags |= 2;
@@ -2872,7 +2872,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                     if (channel_state != _network_channel_state_none && channel_state != _network_channel_state_empty)
                         channel_address = observer->channel.m_remote_address;
                     unsigned long channel_remote_identifier = observer->channel.get_remote_identifier();
-                    unsigned long identifier_delta = message->identifier - channel_remote_identifier;
+                    unsigned long identifier_delta = message->channel_identifier - channel_remote_identifier;
                     bool channel_closed = channel_state <= _network_channel_state_closed;
                     if (!channel_closed)
                     {
@@ -2908,7 +2908,7 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
                         observer->connection_attempts = 0;
                         update_observer_connection_state(observer_index);
                     }
-                    observer->channel.establish(message->identifier);
+                    observer->channel.establish(message->channel_identifier);
                     update_observer_secure_state(observer_index);
                     update_observer_connection_state(observer_index);
                     success = true;
@@ -2921,8 +2921,8 @@ void c_network_observer::handle_connect_request(const transport_address *incomin
         }
     }
     s_network_message_connect_refuse refuse;
-    refuse.remote_identifier = message->identifier;
-    refuse.reason = refuse_reason;
+    refuse.remote_channel_identifier = message->channel_identifier;
+    refuse.connect_refuse_reason = refuse_reason;
     m_message_gateway->send_message_directed(incoming_address, _network_message_type_connect_refuse, sizeof(refuse), &refuse);
 }
 // 0x3db9b0

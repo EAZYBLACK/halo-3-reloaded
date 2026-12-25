@@ -49,12 +49,12 @@ static __forceinline void get_sector_normal(const pathfinding_sector *sector, re
 
 static __forceinline pathfinding_sector *pathfinding_get_sector(c_sector_ref sector_ref)
 {
-    return pathfinding_get_sector(pathfinding_data_get(sector_ref.structure_bsp_index), sector_ref.sector_index);
+    return pathfinding_get_sector(pathfinding_data_get(sector_ref.m_bsp_index), sector_ref.sector_index);
 }
 
 static __forceinline unsigned short runtime_ccw_link(const pathfinding_data *data, long link_index, long sector_index)
 {
-    const sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->links, link_index, sector_link);
+    const sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, link_index, sector_link);
     return link->links[link->sectors[1] == sector_index];
 }
 

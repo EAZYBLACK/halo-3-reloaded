@@ -15,7 +15,7 @@ struct s_simulation_weapon_reload_event_data {
     bool reload_secondary;
 };
 struct s_simulation_weapon_pickup_event_data {
-    s_unit_weapon_set weapon_set;
+    s_unit_weapon_set current_weapon_set;
     long unit_add_weapon_mode;
 };
 struct s_simulation_weapon_put_away_event_data {

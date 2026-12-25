@@ -54,15 +54,15 @@ bool c_network_message_player_acknowledge::decode(c_bitstream *stream, long mess
 {
     s_network_message_player_acknowledge *message = (s_network_message_player_acknowledge *)message_storage;
     bool success = true;
-    message->valid_mask = stream->read_integer("player-valid-mask", 16);
-    message->in_game_mask = stream->read_integer("player-in-game-mask", 16);
+    message->player_valid_mask = stream->read_integer("player-valid-mask", 16);
+    message->player_in_game_mask = stream->read_integer("player-in-game-mask", 16);
     for (long player_index = 0; player_index < 16; player_index++)
     {
-        if (message->valid_mask & (1 << player_index))
-            stream->read_raw_data("player-identifier", &message->identifiers[player_index], 64);
+        if (message->player_valid_mask & (1 << player_index))
+            stream->read_raw_data("player-identifier", &message->player_identifiers[player_index], 64);
     }
     success = success && !stream->error_occurred();
-    success = success && (message->in_game_mask & ~message->valid_mask) == 0;
+    success = success && (message->player_in_game_mask & ~message->player_valid_mask) == 0;
     return success;
 }
 
@@ -70,12 +70,12 @@ bool c_network_message_player_acknowledge::decode(c_bitstream *stream, long mess
 void c_network_message_player_acknowledge::encode(c_bitstream *stream, long size, const void *storage)
 {
     const s_network_message_player_acknowledge *message = (const s_network_message_player_acknowledge *)storage;
-    stream->write_value_internal(message->valid_mask, 16);
-    stream->write_value_internal(message->in_game_mask, 16);
+    stream->write_value_internal(message->player_valid_mask, 16);
+    stream->write_value_internal(message->player_in_game_mask, 16);
     long player_index = 0;
-    const s_player_identifier *identifier = message->identifiers;
+    const s_player_identifier *identifier = message->player_identifiers;
     do {
-        if (message->valid_mask & (1 << player_index)) {
+        if (message->player_valid_mask & (1 << player_index)) {
             stream->write_raw_data("player-identifier", identifier, 64);
         }
         ++player_index;

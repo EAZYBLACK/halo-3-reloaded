@@ -19,9 +19,9 @@ struct collision_bsp
 
 struct collision_surface
 {
-    short plane;
-    unsigned short first_edge;
-    short material;
+    short plane_designator;
+    unsigned short first_edge_index;
+    short material_index;
     short breakable_surface_index;
     short breakable_surface_set_index;
     unsigned char flags;
@@ -30,15 +30,15 @@ struct collision_surface
 
 struct collision_edge
 {
-    unsigned short vertices[2];
-    unsigned short edges[2];
-    short surfaces[2];
+    unsigned short vertex_indices[2];
+    unsigned short edge_indices[2];
+    short surface_indices[2];
 };
 
 struct collision_vertex
 {
     real_point3d point;
-    unsigned short first_edge;
+    unsigned short first_edge_index;
     unsigned short sink;
 };
 

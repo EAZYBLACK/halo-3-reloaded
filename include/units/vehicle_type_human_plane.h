@@ -6,13 +6,13 @@
 #include "units/vehicle_utilities.h"
 
 struct s_vehicle_human_plane_definition {
-    physics_variable_speed forward_speed;
+    physics_variable_speed speed;
     physics_variable_speed slide;
     physics_variable_speed rise;
     float torque_scale;
     float air_friction_deceleration_scale;
     float thrust_scale;
-    float boosted_turn_scale;
+    float turn_rate_scale_when_boosting;
     float maximum_roll;
     s_vehicle_steering_animation_definition steering_animation;
 };
@@ -26,15 +26,15 @@ public:
     __forceinline bool should_override_deactivation(long object_index);
     bool compute_function_value(long vehicle_index, long function, float *value, bool *active);
     void update_physics(long vehicle_index, s_havok_vehicle_physics_instance *instance);
-    float m_forward_speed;
+    float m_speed;
     float m_slide;
     float m_rise;
     float m_steering;
     float m_turn_animation_position;
-    c_animation_id m_animation;
+    c_animation_id m_turn_animation_id;
 };
 
-typedef char human_plane_animation_offset[(offsetof(c_vehicle_type_human_plane, m_animation) == 0x14) ? 1 : -1];
+typedef char human_plane_animation_offset[(offsetof(c_vehicle_type_human_plane, m_turn_animation_id) == 0x14) ? 1 : -1];
 
 typedef char human_plane_rise_offset[(offsetof(s_vehicle_human_plane_definition, rise) == 0x20) ? 1 : -1];
 typedef char human_plane_steering_animation_offset[(offsetof(s_vehicle_human_plane_definition, steering_animation) == 0x44) ? 1 : -1];

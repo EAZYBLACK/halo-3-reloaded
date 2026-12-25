@@ -49,10 +49,10 @@ static __forceinline bool material_effects_type_has_effects(long material_effect
 {
     bool result = false;
     s_material_effects_definition *definition = TAG_GET('foot', s_material_effects_definition, material_effects_index);
-    if (effect_type < definition->material_effects.count)
+    if (effect_type < definition->effects.count)
     {
         s_material_effect *material_effect = TAG_BLOCK_GET_ELEMENT(
-            &definition->material_effects, effect_type, s_material_effect);
+            &definition->effects, effect_type, s_material_effect);
         if (search == _material_effect_search_sounds)
         {
             if (material_effect->sounds.count > 0)
@@ -84,7 +84,7 @@ s_material_effect_material *material_effect_find_material_internal(
                 material = TAG_BLOCK_GET_ELEMENT(&effect->sounds, material_index, s_material_effect_material);
             else
                 material = TAG_BLOCK_GET_ELEMENT(&effect->effects, material_index, s_material_effect_material);
-            if (material->global_material_type == current_material_type)
+            if (material->runtime_material_type == current_material_type)
             {
                 result = material;
                 break;
@@ -116,7 +116,7 @@ s_material_effect_material *material_effect_find_material(
  long resolved_effect_type=material_effect_resolve_effect_type(material_effects_index,search,effect_type);
  s_material_effect_material *result=NULL;
  if(resolved_effect_type!=NONE) {
-  s_material_effect *effect=TAG_BLOCK_GET_ELEMENT(&definition->material_effects,resolved_effect_type,s_material_effect);
+  s_material_effect *effect=TAG_BLOCK_GET_ELEMENT(&definition->effects,resolved_effect_type,s_material_effect);
   result=material_effect_find_material_internal(effect,search,material_type);
  }
  return result;
@@ -189,8 +189,8 @@ static void probe_mfx_trace(bool skip, const real_point3d *point, long foot, c_g
         "game: mfx %u type=%ld sw=%ld foot=%d mat=%d target=%d uw=%d skip=%d pos=%.2f/%.2f/%.2f em=%d/%d sm=%d/%d out=%d,%d,%d,%d,%d,%d,%d\n",
         port_audio_trace_time_ms(), effect_type, sweetener_size, foot == NONE ? -1 : (int)(foot & 0xffff), (int)material_type.m_index,
         (int)target.m_index, (int)underwater, (int)skip, point->x, point->y, point->z,
-        em ? (int)em->global_material_type.m_index : -9, em ? (int)em->sweetener_mode : -9,
-        sm ? (int)sm->global_material_type.m_index : -9, sm ? (int)sm->sweetener_mode : -9,
+        em ? (int)em->runtime_material_type.m_index : -9, em ? (int)em->sweetener_mode : -9,
+        sm ? (int)sm->runtime_material_type.m_index : -9, sm ? (int)sm->sweetener_mode : -9,
         (int)(out[0] == NONE ? -1 : out[0] & 0xffff), (int)(out[1] == NONE ? -1 : out[1] & 0xffff), (int)(out[2] == NONE ? -1 : out[2] & 0xffff),
         (int)(out[3] == NONE ? -1 : out[3] & 0xffff), (int)(out[4] == NONE ? -1 : out[4] & 0xffff), (int)(out[5] == NONE ? -1 : out[5] & 0xffff),
         (int)(out[6] == NONE ? -1 : out[6] & 0xffff));

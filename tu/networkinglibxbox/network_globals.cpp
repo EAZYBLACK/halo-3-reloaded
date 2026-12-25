@@ -566,20 +566,20 @@ extern "C" void network_update(void)
         network_leaderboard_update_queries();
         network_leaderboard_update_writes_in_progress();
         network_leaderboard_update_highest_skill();
-        if (network_arbitration_globals.status == 1)
+        if (network_arbitration_globals.arbitration_status == 1)
         {
             switch (g_online_arbitration_globals.arbitration_overlapped_task->get_task_state())
             {
             case 0:
             case 5:
-                network_arbitration_globals.status = 3;
+                network_arbitration_globals.arbitration_status = 3;
                 break;
             case 1:
             case 2:
             case 3:
                 break;
             case 4:
-                network_arbitration_globals.status = 2 + !online_arbitration_registration_get_result(&network_arbitration_globals.result);
+                network_arbitration_globals.arbitration_status = 2 + !online_arbitration_registration_get_result(&network_arbitration_globals.registration_result);
                 break;
             default:
                 // match: 0x9f178: unreachable hint omits dead branch check
@@ -597,7 +597,7 @@ extern "C" void network_update(void)
         online_guide_update_service_record();
         g_rich_presence_manager.update();
         g_online_file_manager.update();
-        long last_time = g_network_request_cache_globals.first_entry_time;
+        long last_time = g_network_request_cache_globals.time_of_first_entry_add;
         unsigned long now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
         if ((long)(now - last_time) > g_network_configuration.master_catalog_file_download_interval_msec)
             memset(&g_network_request_cache_globals, 0, sizeof(g_network_request_cache_globals));
@@ -795,7 +795,7 @@ static __forceinline bool network_globals_initialize_leaderboard()
 static __forceinline bool network_globals_initialize_arbitration()
 {
     memset(&network_arbitration_globals, 0, sizeof(network_arbitration_globals));
-    network_arbitration_globals.index = -1;
+    network_arbitration_globals.arbitration_managed_session_index = -1;
     network_arbitration_globals.initialized = true;
     return true;
 }
@@ -817,7 +817,7 @@ static __forceinline bool network_globals_initialize_bandwidth(c_network_observe
     storage.estimate_based_on_measurement = false;
     storage.estimated_bps = -1;
     storage.estimated_max_machine_count = 16;
-    storage.history = &observer->m_quality_statistics.bandwidth_data;
+    storage.data = &observer->m_quality_statistics.bandwidth_data;
     storage.initialized = true;
     return true;
 }
@@ -1050,7 +1050,7 @@ void network_dispose()
         network_bandwidth_dispose();
         memset(&network_leaderboard_globals, 0, sizeof(network_leaderboard_globals));
         memset(&network_arbitration_globals, 0, sizeof(network_arbitration_globals));
-        network_arbitration_globals.index = -1;
+        network_arbitration_globals.arbitration_managed_session_index = -1;
         memset(&g_network_session_interface_globals, 0, sizeof(g_network_session_interface_globals));
         network_life_cycle_dispose();
         network_search_end();

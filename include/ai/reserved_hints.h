@@ -9,7 +9,7 @@
 struct s_hint_penalty
 {
     short hint_index;
-    signed char structure_bsp_index;
+    signed char structure_index;
     signed char usage_count;
 };
 

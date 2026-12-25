@@ -101,7 +101,7 @@ bool actor_set_pending_form_impl(long actor_index, e_pureform form, bool force, 
         actor->morph.pending_form_is_default = immediate;
         actor->morph.pending_form_propagate = force;
         if (immediate) {
-            actor->morph.current_form = (short)form;
+            actor->morph.default_form = (short)form;
         }
         result = true;
     }
@@ -197,8 +197,8 @@ short pureform_default_form_get_impulse(long actor_index, c_behavior_state *beha
 {
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->situation.highest_prop_class <= 3 && actor->morph.currently_in_default_form == 0) {
-        if (actor->morph.pending_form != actor->morph.current_form) {
-            actor_set_pending_form_impl(actor_index, (e_pureform)actor->morph.current_form, false, _morph_priority_none, true);
+        if (actor->morph.pending_form != actor->morph.default_form) {
+            actor_set_pending_form_impl(actor_index, (e_pureform)actor->morph.default_form, false, _morph_priority_none, true);
         }
     }
     return -1;
@@ -238,7 +238,7 @@ extern "C" int actor_pureform_get_firing_point_selection_form(int actor_index)
 inline long pureform_motor_program(long unit_index)
 {
     unit_datum *object = (unit_datum *)((s_object_header *)object_header_data->data)[(unsigned short)unit_index].object;
-    return ((c_motor_program_state *)((char *)object + object->unit.motor_offset))->program;
+    return ((c_motor_program_state *)((char *)object + object->unit.motor_offset))->m_program_type;
 }
 // @address 0x525528 ?actor_allowed_to_morph@@YA_NJ_NW4e_pureform@@@Z
 bool actor_allowed_to_morph(long actor_index, bool force, enum e_pureform _sym_p2)
@@ -301,10 +301,10 @@ bool actor_is_morphing(long actor_index, e_pureform *pureform, e_pureform *puref
 static __forceinline actor_datum *actor_type_pureform_clump_actor_iterator_next(clump_actor_iterator *iterator)
 {
     actor_datum *result = 0;
-    if (iterator->next_actor_index != -1) {
-        result = datum_get<actor_datum>(actor_data, iterator->next_actor_index);
-        iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->clump_next_actor_index;
+    if (iterator->next_index != -1) {
+        result = datum_get<actor_datum>(actor_data, iterator->next_index);
+        iterator->index = iterator->next_index;
+        iterator->next_index = result->clump_next_actor_index;
     }
     return result;
 }
@@ -321,12 +321,12 @@ short group_morph_get_impulse(long actor_index, c_behavior_state *behavior_state
         short result = -1;
         actor_datum *other;
         while ((other = actor_type_pureform_clump_actor_iterator_next(&iterator)) != 0) {
-            if (distance3d(&actor->position.body, &other->position.body) >= properties->group_morph_distance)
+            if (distance3d(&actor->position.body_position, &other->position.body_position) >= properties->group_morph_distance)
                 continue;
             e_pureform pureform = _pureform_none;
             e_pureform pureform2 = _pureform_none;
             bool immediate = false;
-            if (actor_is_morphing(iterator.actor_index, &pureform, &pureform2, &immediate)
+            if (actor_is_morphing(iterator.index, &pureform, &pureform2, &immediate)
                 && immediate
                 && pureform2 != -1
                 && pureform2 != (e_pureform)current_form
@@ -418,7 +418,7 @@ static __forceinline bool actor_type_pureform_set_pending_form_impl(
         actor->morph.pending_form_is_default = immediate;
         actor->morph.pending_form_propagate = force;
         if (immediate) {
-            actor->morph.current_form = (short)form;
+            actor->morph.default_form = (short)form;
         }
         result = true;
     }
@@ -510,7 +510,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
             if (reference->zone_index != NONE && reference->area_index != NONE) {
                 zone_definition *zone = zone_definition_get((unsigned short)reference->zone_index);
                 area_definition *area = TAG_BLOCK_GET_ELEMENT(&zone->areas, reference->area_index, area_definition);
-                if (area->firing_position_count > 0) {
+                if (area->count > 0) {
                     for (short form = 0; form < 3; form++) {
                         if (reference->character_flags == 0 || TEST_BIT(reference->character_flags, form)) {
                             add_points3d(&centers[form], &area->mean_point.point, &centers[form]);
@@ -542,7 +542,7 @@ void squad_handle_morph_redistribution(long squad_index, s_pureform_distribution
                         if (((1 << actor->type) & 0x700000) != 0 && actor->morph.pending_form_priority < 1) {
                             float score = 0.0f;
                             if (counts[form] > 0) {
-                                float distance = actor_type_pureform_redistribution_distance3d(&actor->position.body, &centers[form]);
+                                float distance = actor_type_pureform_redistribution_distance3d(&actor->position.body_position, &centers[form]);
                                 score = 10.0f / (1.0f + 0.6f * distance);
                             }
                             if (actor_type_pureform_get_current_form(iterator.index) == (e_pureform)form)
@@ -695,7 +695,7 @@ bool actor_handle_morph(long actor_index, long object_index, long character_inde
     bool result = false;
     long new_object = -1;
     {
-        object_placement_data_new(&placement, tag_definition->unit.index, -1, 0);
+        object_placement_data_new(&placement, tag_definition->unit_reference.index, -1, 0);
         object_get_origin(object_index, &placement.position);
         object_get_orientation(object_index, &placement.forward, &placement.up);
         placement.variant_name = 0;
@@ -716,8 +716,8 @@ bool actor_handle_morph(long actor_index, long object_index, long character_inde
             actor->character_index = character_index;
             if (general) {
                 actor->type = general->type;
-                if (general->grenade_type > 0)
-                    grenade_type = general->grenade_type - 1;
+                if (general->default_grenade_type > 0)
+                    grenade_type = general->default_grenade_type - 1;
             }
             actor_customize_unit(character_index, new_object, primary_weapon, -1, grenade_type, -1);
             actor_attach_unit(actor_index, new_object);
@@ -729,7 +729,7 @@ bool actor_handle_morph(long actor_index, long object_index, long character_inde
         s_object_header *new_header = &((s_object_header *)object_header_data->data)[(unsigned short)new_object];
         biped_datum *new_datum = (biped_datum *)new_header->object;
         c_motor_program_state *new_mover = (c_motor_program_state *)((char *)new_datum + new_datum->unit.motor_offset);
-        if (new_mover->program != (e_motor_program)old_program)
+        if (new_mover->m_program_type != (e_motor_program)old_program)
             new_mover->set_program(new_object, (e_motor_program)old_program);
         if (((s_object_header *)object_header_data->data)[(unsigned short)object_index].object_type == 0) {
             biped_datum *old_verified = (biped_datum *)((s_object_header *)object_header_data->data)[(unsigned short)object_index].object;

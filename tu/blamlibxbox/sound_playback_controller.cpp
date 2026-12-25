@@ -71,7 +71,7 @@ static __forceinline unsigned char sound_playback_controller_sound_manager_get_f
 static __forceinline void sound_playback_controller3_default_controller_initialize(
     c_sound_playback_controller *controller, long identifier, unsigned long seed, bool flip_flop)
 {
-    controller->controler_identifier = identifier;
+    controller->m_controller_identifier = identifier;
     controller->random_seed = seed;
     controller->flag_a = !flip_flop;
     controller->flags = 1;
@@ -123,13 +123,13 @@ static __forceinline long sound_playback_controller_first_active_user()
 // @address 0x139cc8 ?update_controller_source@c_sound_playback_controller@@QAAXPBUs_sound_source@@_N@Z
 void c_sound_playback_controller::update_controller_source(const s_sound_source *source, bool value)
 {
-    if (controler_identifier != NONE && flag_a != value)
+    if (m_controller_identifier != NONE && flag_a != value)
     {
         if ((source->spatialization & 0xf0) == 0x10)
         {
             for (long user = sound_playback_controller_first_active_user(); user != NONE; user = players_next_active_user(user))
             {
-                doppler_shifts[user] = calculate_doppler_shift_cents(user, (const s_sound_location *)&source->position);
+                m_doppler_shift[user] = calculate_doppler_shift_cents(user, (const s_sound_location *)&source->position);
             }
         }
         else

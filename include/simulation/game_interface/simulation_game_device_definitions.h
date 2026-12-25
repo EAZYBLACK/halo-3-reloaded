@@ -10,9 +10,9 @@ struct s_simulation_device_state_data
 {
     s_simulation_object_state_data object_state;
     float position;
-    float position_group;
+    float position_group_position;
     float power;
-    float power_group;
+    float power_group_power;
 };
 typedef char simulation_device_state_size[(sizeof(s_simulation_device_state_data) == 0xb0) ? 1 : -1];
 typedef char simulation_device_position_offset[(offsetof(s_simulation_device_state_data, position) == 0xa0) ? 1 : -1];

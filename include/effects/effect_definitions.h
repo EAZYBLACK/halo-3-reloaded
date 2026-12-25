@@ -57,8 +57,8 @@ struct s_effect_conical_distribution
 struct event_datum {            // 20 bytes
     short identifier;
     c_flags_no_init<e_event_flags, unsigned char, 4> flags;
-    unsigned char event_block_index;
-    unsigned short event_counter;
+    unsigned char block_index;
+    unsigned short counter;
     int next_datum_index;
     float time;
     float duration;

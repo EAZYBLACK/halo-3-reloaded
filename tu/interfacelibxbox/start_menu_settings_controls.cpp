@@ -109,22 +109,22 @@ bool c_settings_controls_sidebar_items_datasource::get_string_id_value(long elem
                 switch (name)
                 {
                 case _string_id_look_inversion:
-                    setting = this->profile->get_controller_look_inverted();
+                    setting = this->m_player_profile->get_controller_look_inverted();
                     break;
                 case _string_id_look_sensitivity:
-                    setting = this->profile->m_controls.look_sensitivity;
+                    setting = this->m_player_profile->m_controls.look_sensitivity;
                     break;
                 case _string_id_look_centering:
-                    setting = ((this->profile->m_flags >> 2) & 1) != 0;
+                    setting = ((this->m_player_profile->m_flags >> 2) & 1) != 0;
                     break;
                 case _string_id_crouch_lock:
-                    setting = ((this->profile->m_flags >> 3) & 1) != 0;
+                    setting = ((this->m_player_profile->m_flags >> 3) & 1) != 0;
                     break;
                 case _string_id_joystick_layout:
-                    setting = this->profile->get_joystick_preset();
+                    setting = this->m_player_profile->get_joystick_preset();
                     break;
                 case _string_id_button_layout:
-                    setting = this->profile->get_button_preset();
+                    setting = this->m_player_profile->get_button_preset();
                     break;
                 }
                 for (int item = data->get_first_element_handle(); item != -1;
@@ -558,16 +558,16 @@ bool c_settings_voice_sidebar_items_datasource::get_string_id_value(long element
                 switch (name)
                 {
                 case _string_id_voice_mute:
-                    setting = profile->voice.mute_setting;
+                    setting = m_player_profile->voice.mute_setting;
                     break;
                 case _string_id_voice_proximity:
-                    setting = profile->voice.output_setting;
+                    setting = m_player_profile->voice.output_setting;
                     break;
                 case _string_id_voice_matchmaking:
-                    setting = profile->voice.matchmaking_setting;
+                    setting = m_player_profile->voice.matchmaking_setting;
                     break;
                 case _string_id_voice_guide:
-                    setting = profile->voice.guide_voice_muted ? 0 : profile->voice.guide_voice_through_speakers + 1;
+                    setting = m_player_profile->voice.guide_voice_muted ? 0 : m_player_profile->voice.guide_voice_through_speakers + 1;
                     break;
                 }
                 for (int item = data->get_first_element_handle(); item != -1; item = data->get_next_element_handle(item))
@@ -768,13 +768,13 @@ bool c_settings_film_autosave_sidebar_items_datasource::get_string_id_value(long
                         switch (found)
                         {
                         case _string_id_film_autosave_campaign:
-                            expect = profile->film_auto_save_campaign;
+                            expect = m_player_profile->film_auto_save_campaign;
                             break;
                         case _string_id_film_autosave_multiplayer:
-                            expect = profile->film_auto_save_multiplayer;
+                            expect = m_player_profile->film_auto_save_multiplayer;
                             break;
                         case _string_id_film_autosave_editor:
-                            expect = profile->film_auto_save_editor;
+                            expect = m_player_profile->film_auto_save_editor;
                             break;
                         }
                         int k = item->get_first_element_handle();

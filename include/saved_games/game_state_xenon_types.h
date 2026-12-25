@@ -26,7 +26,7 @@ struct s_cached_map_file
     void *overlapped_handle;
 };
 
-struct s_failed_map { c_static_string<256> name; long time_in_milliseconds; long failure_count; };
+struct s_failed_map { c_static_string<256> map_name; long time_in_milliseconds; long count; };
 
 struct s_xenon_game_state_globals_base
 {

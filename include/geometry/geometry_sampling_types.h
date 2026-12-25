@@ -14,7 +14,7 @@ struct s_geometry_sample
     float light_probe_b[36];
     real_vector3d diffuse;
     real_vector3d normal;
-    real_vector3d dominant_light_direction;
+    real_vector3d m_dominant_light_dir;
     real_rgb_color dominant_light_intensity;
     float dominant_light_contrast;
     bool needs_interpolation;

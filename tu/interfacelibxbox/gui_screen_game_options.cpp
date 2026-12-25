@@ -159,7 +159,7 @@ class c_game_options_category_datasource : public c_gui_ordered_data
 public:
     __forceinline c_game_options_category_datasource(e_game_engine_category template_category, e_game_engine_category category,
         const c_game_variant *variant) :
-        m_variant(variant), m_template_category(template_category), m_category(category)
+        m_edit_variant(variant), m_template_category(template_category), m_interface_category(category)
     {
     }
     virtual void get_column_names(long *const column_names, long *column_count);
@@ -168,9 +168,9 @@ public:
 protected:
     virtual long get_current_item_count_internal(void);
 
-    const c_game_variant *m_variant;
+    const c_game_variant *m_edit_variant;
     long m_template_category;
-    long m_category;
+    long m_interface_category;
 };
 
 struct s_game_options_parameter_definition
@@ -237,7 +237,7 @@ bool c_game_options_parameter_datasource::get_integer_value(long index, long val
         const s_text_value_pair *pair = text_value_pair_try_and_get(index);
         if (pair && pair->type == _text_value_pair_parameter_integer)
         {
-            *value = pair->value;
+            *value = pair->integer_value;
             result = true;
         }
     }
@@ -271,7 +271,7 @@ bool c_game_options_parameter_datasource::get_string_id_value(long index, long v
         case _game_options_string_value:
             if (pair->type == _text_value_pair_parameter_string_id)
             {
-                *value = pair->string_value;
+                *value = pair->string_id_value;
                 result = true;
             }
             break;
@@ -280,7 +280,7 @@ bool c_game_options_parameter_datasource::get_string_id_value(long index, long v
             result = true;
             break;
         case _game_options_string_description:
-            *value = pair->description_string;
+            *value = pair->description_text;
             result = true;
             break;
         }
@@ -330,10 +330,10 @@ static __forceinline const s_variant_setting_edit_reference *gui_screen_game_opt
 // @address 0x4eb908 ?get_string_id_value@c_game_options_category_datasource@@UAA_NJJPAJ@Z
 bool c_game_options_category_datasource::get_string_id_value(long index, long value_name, long *value)
 {
-    const s_variant_setting_edit_reference *reference = (m_category >= 0 && m_category < 217)
-        ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_category) : 0;
+    const s_variant_setting_edit_reference *reference = (m_interface_category >= 0 && m_interface_category < 217)
+        ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_interface_category) : 0;
 #if !defined(_XBOX) || defined(__clang__)
-    if (reference && index == reference->options.count && show_bot_count(m_category))
+    if (reference && index == reference->editing_options_block.count && show_bot_count(m_interface_category))
     {
         switch (value_name)
         {
@@ -345,9 +345,9 @@ bool c_game_options_category_datasource::get_string_id_value(long index, long va
     }
 #endif
     bool result = false;
-    if (reference && index >= 0 && index < reference->options.count)
+    if (reference && index >= 0 && index < reference->editing_options_block.count)
     {
-        const s_game_variant_category_block *option = &((const s_game_variant_category_block *)reference->options.address)[index];
+        const s_game_variant_category_block *option = &((const s_game_variant_category_block *)reference->editing_options_block.address)[index];
         const void *category = option->subcategory_tag.index != NONE
             ? tag_get(option->subcategory_tag.group_tag, option->subcategory_tag.index) : NULL;
         const void *template_category = option->player_trait_template_tag.index != NONE
@@ -372,7 +372,7 @@ bool c_game_options_category_datasource::get_string_id_value(long index, long va
                 pair.flags = 0;
                 short pair_index;
                 const s_text_value_pair_definition *definition;
-                bool found = get_text_value_pair_value_from_variant_parameter_value(m_variant,
+                bool found = get_text_value_pair_value_from_variant_parameter_value(m_edit_variant,
                     (e_game_variant_parameter)parameter_id, (e_game_variant_parameter)display_parameter,
                     &pair, &pair_index, &definition);
                 long selected_value;
@@ -432,10 +432,10 @@ void c_game_options_category_datasource::get_column_names(long *const column_nam
 bool c_game_options_category_datasource::get_element(long index, void *element, long element_size)
 {
     const s_variant_setting_edit_reference *reference =
-        (m_category >= 0 && m_category < 217) ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_category) : 0;
+        (m_interface_category >= 0 && m_interface_category < 217) ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_interface_category) : 0;
 #if !defined(_XBOX) || defined(__clang__)
     if (element && element_size == sizeof(s_game_variant_category_block) && reference &&
-        index == reference->options.count && show_bot_count(m_category))
+        index == reference->editing_options_block.count && show_bot_count(m_interface_category))
     {
         s_game_variant_category_block *bot = (s_game_variant_category_block *)element;
         memset(bot, 0, sizeof(*bot));
@@ -445,9 +445,9 @@ bool c_game_options_category_datasource::get_element(long index, void *element, 
     }
 #endif
     bool result;
-    if (element && element_size == sizeof(s_game_variant_category_block) && reference && index >= 0 && index < reference->options.count)
+    if (element && element_size == sizeof(s_game_variant_category_block) && reference && index >= 0 && index < reference->editing_options_block.count)
     {
-        const s_game_variant_category_block *option = &((const s_game_variant_category_block *)reference->options.address)[index];
+        const s_game_variant_category_block *option = &((const s_game_variant_category_block *)reference->editing_options_block.address)[index];
         *(s_game_variant_category_block *)element = *option;
         result = true;
     }
@@ -461,13 +461,13 @@ long c_game_options_category_datasource::get_current_item_count_internal(void)
 {
     long count;
     const s_variant_setting_edit_reference *reference =
-        (m_category >= 0 && m_category < 217) ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_category) : 0;
+        (m_interface_category >= 0 && m_interface_category < 217) ? gui_screen_game_options_variant_setting_edit_reference_try_and_get(m_interface_category) : 0;
     if (reference)
-        count = reference->options.count;
+        count = reference->editing_options_block.count;
     else
         count = 0;
 #if !defined(_XBOX) || defined(__clang__)
-    if (reference && show_bot_count(m_category))
+    if (reference && show_bot_count(m_interface_category))
         ++count;
 #endif
     return count;
@@ -906,9 +906,9 @@ void c_gui_screen_game_options::setup_game_variant_for_write(
         game_engine_index_to_saved_game_file_type((e_game_engine_type)engine_type), name, description, identifier, 956);
     blf->get_metadata().game_engine_index = engine_type;
 #ifdef HALO3_64BIT
-    game_variant_encode_blf(&blf->game_variant.game_variant, variant);
+    game_variant_encode_blf(&blf->variant.game_variant, variant);
 #else
-    game_variant_copy_from_unsafe(&blf->game_variant.game_variant, variant);
+    game_variant_copy_from_unsafe(&blf->variant.game_variant, variant);
 #endif
 }
 

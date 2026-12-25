@@ -317,8 +317,8 @@ void rasterizer_tiling_get_scale(float *x_scale, float *y_scale)
     *y_scale = 1.0f;
     if (tiling->enabled)
     {
-        *x_scale = (float)(tiling->width / c_rasterizer::render_globals.width);
-        *y_scale = (float)(tiling->height / c_rasterizer::render_globals.height);
+        *x_scale = (float)(tiling->width / c_rasterizer::render_globals.k_render_resolution_x);
+        *y_scale = (float)(tiling->height / c_rasterizer::render_globals.k_render_resolution_y);
     }
 }
 
@@ -376,8 +376,8 @@ bool rasterizer_set_explicit_debug_shader(long explicit_shader)
             ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
             : NULL;
         const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(1);
-        const s_tag_reference *vertex_shader_ref = &shader->vertex;
-        const s_tag_reference *pixel_shader_ref = &shader->pixel;
+        const s_tag_reference *vertex_shader_ref = &shader->vertex_shader;
+        const s_tag_reference *pixel_shader_ref = &shader->pixel_shader;
 
         if (pixel_shader_ref->index != NONE && vertex_shader_ref->index != NONE)
         {
@@ -458,8 +458,8 @@ void c_rasterizer::draw_textured_transparent_quad(const rasterizer_vertex_transp
     c_rasterizer_globals *rasterizer_globals = globals->rasterizer_globals_ref.index != NONE
         ? (c_rasterizer_globals *)tag_get('rasg', globals->rasterizer_globals_ref.index)
         : NULL;
-    const s_tag_reference *vertex_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->vertex;
-    const s_tag_reference *pixel_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->pixel;
+    const s_tag_reference *vertex_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->vertex_shader;
+    const s_tag_reference *pixel_shader_ref = &rasterizer_globals->get_explicit_shaders(20)->pixel_shader;
 
     if (pixel_shader_ref->index != NONE && vertex_shader_ref->index != NONE)
     {
@@ -650,12 +650,12 @@ static __forceinline c_render_surface *rasterizer_dx9_dynamic_geometry_get_rende
 static __forceinline long get_render_surface_width_in_pixels(long surface)
 {
     c_render_surface *render_surface = rasterizer_dx9_dynamic_geometry_get_render_surface(surface);
-    return render_surface->description.width;
+    return render_surface->description.m_texture_width;
 }
 static __forceinline long get_render_surface_height_in_pixels(long surface)
 {
     c_render_surface *render_surface = rasterizer_dx9_dynamic_geometry_get_render_surface(surface);
-    return render_surface->description.height;
+    return render_surface->description.m_texture_height;
 }
 static __forceinline void rasterizer_dx9_dynamic_geometry_set_pixel_shader_constants(long start, long count, const real_vector4d *values)
 {
@@ -874,9 +874,9 @@ extern "C" void screenshot_render_engine_copy_composited_tile_to_display(const v
     float width = (float)(*screenshot_reference)->dimensions[2];
     float height = (float)(*screenshot_reference)->dimensions[3];
     float scaled_width = (float)(*screenshot_reference)->dimensions[2] / (float)(*screenshot_reference)->dimensions[0]
-        * (float)c_rasterizer::render_globals.width;
+        * (float)c_rasterizer::render_globals.k_render_resolution_x;
     float scaled_height = (float)(*screenshot_reference)->dimensions[3] / (float)(*screenshot_reference)->dimensions[1]
-        * (float)c_rasterizer::render_globals.height;
+        * (float)c_rasterizer::render_globals.k_render_resolution_y;
     screenshot_render_engine_preshrink_surface(&width, &height, scaled_width, scaled_height, 11);
 
     real_vector4d texture_transform;
@@ -1084,9 +1084,9 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
     if (!shared_shader)
     {
         const s_tag_reference *vertex_reference = &rasterizer_globals->get_explicit_shaders(
-            explicit_shader_index == NONE ? 2 : explicit_shader_index)->vertex;
+            explicit_shader_index == NONE ? 2 : explicit_shader_index)->vertex_shader;
         const s_tag_reference *pixel_reference = &rasterizer_globals->get_explicit_shaders(
-            explicit_shader_index == NONE ? 2 : explicit_shader_index)->pixel;
+            explicit_shader_index == NONE ? 2 : explicit_shader_index)->pixel_shader;
         vertex_shader = vertex_reference->index != NONE ? c_rasterizer_vertex_shader::get(vertex_reference->index) : NULL;
         pixel_shader = pixel_reference->index != NONE ? c_rasterizer_pixel_shader::get(pixel_reference->index) : NULL;
     }
@@ -1139,8 +1139,8 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
             else
             {
                 bounds.x0 = bounds.y0 = 0;
-                bounds.x1 = (short)c_rasterizer::render_globals.width;
-                bounds.y1 = (short)c_rasterizer::render_globals.height;
+                bounds.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+                bounds.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
             }
             float inverse_width = 1.0f / (float)(bounds.x1 - bounds.x0);
             float inverse_height = 1.0f / (float)(bounds.y1 - bounds.y0);
@@ -1221,14 +1221,14 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
         const long &explicit_shader_index = motion_blur ? 81 : 37;
         const c_rasterizer_globals::s_explicit_shader *shader = rasterizer_globals->get_explicit_shaders(explicit_shader_index);
         c_rasterizer::set_vertex_shader(
-            c_rasterizer_vertex_shader::get(shader->vertex.index), _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
-        c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(shader->pixel.index), _entry_point_default);
+            c_rasterizer_vertex_shader::get(shader->vertex_shader.index), _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
+        c_rasterizer::set_pixel_shader(c_rasterizer_pixel_shader::get(shader->pixel_shader.index), _entry_point_default);
 
         rectangle2d viewport;
         viewport.y0 = 0;
         viewport.x0 = 0;
-        viewport.y1 = (short)c_rasterizer::render_globals.height;
-        viewport.x1 = (short)c_rasterizer::render_globals.width;
+        viewport.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
+        viewport.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
         c_rasterizer::set_viewport(viewport, 0.0f, 1.0f);
 
         real_vector4d screen_constants = { 0.0f };

@@ -330,23 +330,23 @@ c_environment_surface_shape::c_environment_surface_shape(long structure_bsp_inde
         structure_bsp->structure_physics.structure_bounds_min.z, 0.0f);
     upper.set(structure_bsp->structure_physics.structure_bounds_max.x, structure_bsp->structure_physics.structure_bounds_max.y,
         structure_bsp->structure_physics.structure_bounds_max.z, 0.0f);
-    m_aabb_center.set_add4(lower, upper);
-    m_aabb_center.mul4(phys_simd_scalar(0.5f));
-    m_aabb_half_extents.set_sub4(upper, lower);
-    m_aabb_half_extents.mul4(phys_simd_scalar(0.5f));
+    m_center.set_add4(lower, upper);
+    m_center.mul4(phys_simd_scalar(0.5f));
+    m_half_extent.set_sub4(upper, lower);
+    m_half_extent.mul4(phys_simd_scalar(0.5f));
 }
 
 
 void c_environment_surface_shape::get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const
 {
-    phys_aabb_util::compute_bounds(transform, m_aabb_half_extents, m_aabb_center, tolerance, out);
+    phys_aabb_util::compute_bounds(transform, m_half_extent, m_center, tolerance, out);
 }
 
 #if !defined(_XBOX) || defined(__clang__)
 // GAME-CHANGES F120: Xbox vtable 0x820405e4 slot 6 is 0x25feb0, the body above (see havok_collision_geometry_shape.h).
 void c_collision_geometry_shape::get_aabb_impl(const phys_transform &transform, float tolerance, phys_aabb &out) const
 {
-    phys_aabb_util::compute_bounds(transform, m_aabb_half_extents, m_aabb_center, tolerance, out);
+    phys_aabb_util::compute_bounds(transform, m_half_extent, m_center, tolerance, out);
 }
 #endif
 
@@ -365,17 +365,17 @@ bool surface_has_sink(collision_bsp *bsp, long surface_index)
 {
     collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];
     bool result = false;
-    long first_edge = surface->first_edge;
+    long first_edge = surface->first_edge_index;
     long edge_index = first_edge;
     do {
         collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-        bool side = surface_index - edge->surfaces[1] == 0;
-        collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertices[side]];
+        bool side = surface_index - edge->surface_indices[1] == 0;
+        collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]];
         if (vertex->sink != 0) {
             result = true;
             break;
         } else {
-            edge_index = edge->edges[side];
+            edge_index = edge->edge_indices[side];
         }
     } while (edge_index != first_edge);
     return result;
@@ -387,7 +387,7 @@ c_collision_geometry_shape::c_collision_geometry_shape(long, const collision_bsp
     float radius, long, const phys_vec4 *aabb_center, const phys_vec4 *aabb_half_extents) :
     phys_compound_shape(PHYS_SHAPE_COMPOUND)
 {
-    typedef char aabb_center_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_aabb_center) == 0x20) ? 1 : -1];
+    typedef char aabb_center_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_center) == 0x20) ? 1 : -1];
     typedef char geometry_index_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_model_definition_index) == 0x40) ? 1 : -1];
     typedef char radius_offset[(sizeof(void *) != 4 || offsetof(c_collision_geometry_shape, m_scale) == 0x4c) ? 1 : -1];
     m_scale = radius;
@@ -412,11 +412,11 @@ c_collision_geometry_shape::c_collision_geometry_shape(long, const collision_bsp
         half_extents.m_simd_quad.x = (rectangle.x1 - rectangle.x0) * radius * 0.5f;
         half_extents.m_simd_quad.y = (rectangle.y1 - rectangle.y0) * radius * 0.5f;
         half_extents.m_simd_quad.z = (rectangle.z1 - rectangle.z0) * radius * 0.5f;
-        m_aabb_center.m_simd_quad = center.m_simd_quad;
-        m_aabb_half_extents.m_simd_quad = half_extents.m_simd_quad;
+        m_center.m_simd_quad = center.m_simd_quad;
+        m_half_extent.m_simd_quad = half_extents.m_simd_quad;
     } else {
-        m_aabb_center.m_simd_quad = aabb_center->m_simd_quad;
-        m_aabb_half_extents.m_simd_quad = aabb_half_extents->m_simd_quad;
+        m_center.m_simd_quad = aabb_center->m_simd_quad;
+        m_half_extent.m_simd_quad = aabb_half_extents->m_simd_quad;
     }
 }
 
@@ -528,13 +528,13 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
 
     const collision_surface *surface = &((collision_surface *)bsp->surfaces.address)[surface_index];
     const s_scenario_soft_surface_sink_depths *sink_depths = &global_scenario->soft_surfaces_block[0];
-    long first_edge = surface->first_edge;
+    long first_edge = surface->first_edge_index;
     m_best_plane_calculation_vertex_index = surface->best_plane_calculation_vertex_index;
     long edge_index = first_edge;
     do {
         const collision_edge *edge = &((collision_edge *)bsp->edges.address)[edge_index];
-        bool side = surface_index - edge->surfaces[1] == 0;
-        const collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertices[side]];
+        bool side = surface_index - edge->surface_indices[1] == 0;
+        const collision_vertex *vertex = &((collision_vertex *)bsp->vertices.address)[edge->vertex_indices[side]];
         const real_point3d *point = &vertex->point;
         real_point3d transformed_point;
         if (matrix) {
@@ -549,9 +549,9 @@ c_collision_surface_shape::c_collision_surface_shape(unsigned long user_data, lo
         m_points[m_point_count].set(point->x, point->y, point->z - sink_depth, 0.0f);
         m_points[m_point_count].set_int24_w(m_point_count);
         m_point_count++;
-        edge_index = edge->edges[side];
+        edge_index = edge->edge_indices[side];
     } while (edge_index != first_edge);
-    m_material_index = surface->material;
+    m_material_index = surface->material_index;
     m_collision_surface_flags = surface->flags;
     set_user_data(user_data);
 }
@@ -774,7 +774,7 @@ unsigned int c_environment_surface_shape::getNextKey(unsigned int old_key) const
                 const structure_instanced_geometry_instance *instance =
                     &((structure_instanced_geometry_instance *)structure->instanced_geometry_instances.address)[index + 1];
                 const structure_instanced_geometry_definition *definition = &definitions[instance->definition_index];
-                if (definition->bsp.surfaces.count != 0 && definition->collision_mopp_codes.count != 0 && instance->physics.count() != 0 &&
+                if (definition->bsp.surfaces.count != 0 && definition->mopp_codes.count != 0 && instance->physics.count() != 0 &&
                     !(instance->flags & 2)) {
                     return shape_key_from_values(index + 1, 0, 2);
                 }

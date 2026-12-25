@@ -35,17 +35,17 @@ struct s_network_message_player_add
     unsigned long player_update_number;
     long controller_index;
     s_player_configuration_from_client player_data_from_client;
-    unsigned long voice;
+    unsigned long player_voice_settings;
 };
 
 struct s_network_message_player_properties
 {
     s_transport_secure_identifier session_id;
     long user_index;
-    unsigned long update_number;
+    unsigned long player_update_number;
     long controller_index;
     s_player_configuration_from_client player_data_from_client;
-    unsigned long voice;
+    unsigned long player_voice_settings;
 };
 
 #endif

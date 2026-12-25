@@ -30,15 +30,15 @@ enum e_event_type;
 
 // March: inline, c_gui_list_widget.obj 0x8369fba0.
 struct s_runtime_list_widget_definition : s_runtime_core_widget_definition {
-    long datasource;                        // use: copied from the tag definition
-    long skin_index;                        // use: tag index, -1 when none
+    long datasource_name;                        // use: copied from the tag definition
+    long gui_skin_reference_index;                        // use: tag index, -1 when none
     long rows;                              // use: rows of a grid list (0 or 1: a plain list)
     s_tag_block list_items;                 // use: passed to create_and_add_child_list_item_widgets
     long previous_indicator_bitmap_reference_index; // use: tag index of the "more items above" bitmap widget
     long next_indicator_bitmap_reference_index;  // use: tag index of the "more items below" bitmap widget
 
     __forceinline s_runtime_list_widget_definition()
-        : datasource(0), skin_index(-1), rows(0), list_items(), previous_indicator_bitmap_reference_index(-1),
+        : datasource_name(0), gui_skin_reference_index(-1), rows(0), list_items(), previous_indicator_bitmap_reference_index(-1),
           next_indicator_bitmap_reference_index(-1) {
         list_items.count = 0;
         list_items.address = 0;
@@ -93,7 +93,7 @@ public:
     long get_datasource_name() { return m_datasource_name; }
     c_gui_bitmap_widget *get_more_items_preceeding_indicator() { return m_more_items_preceeding_bitmap; }
     c_gui_bitmap_widget *get_more_items_following_indicator() { return m_more_items_following_bitmap; }
-    void set_selectable_item_cap_count(long count) { m_selectable_item_cap_count = count; }
+    void set_selectable_item_cap_count(long count) { m_selectable_item_cap = count; }
     bool list_selection_visible_without_focus() const { return (m_definition.flags & 0x40) != 0; }
     bool list_wraps() const { return (m_definition.flags & 0x20) != 0; }
     bool scrolls_horizontally() { return (m_definition.flags & 0x10) != 0; }
@@ -101,10 +101,10 @@ public:
     bool non_interactive() { return (m_definition.flags & 0x80) != 0; }
     bool is_submenu() const { return m_is_submenu; }
     void mark_as_submenu(bool is_submenu) { m_is_submenu = is_submenu; }
-    bool is_submenu_that_needs_disposal() const { return m_is_submenu_that_needs_disposal; }
-    void mark_as_submenu_that_needs_disposal(bool needs_disposal) { m_is_submenu_that_needs_disposal = needs_disposal; }
-    bool has_active_submenu() const { return m_submenu_owner_list_item != 0; }
-    c_gui_list_item_widget *get_submenu_owner_list_item() const { return m_submenu_owner_list_item; }
+    bool is_submenu_that_needs_disposal() const { return m_is_submenu_needs_disposal; }
+    void mark_as_submenu_that_needs_disposal(bool needs_disposal) { m_is_submenu_needs_disposal = needs_disposal; }
+    bool has_active_submenu() const { return m_submenu_item != 0; }
+    c_gui_list_item_widget *get_submenu_owner_list_item() const { return m_submenu_item; }
 
     friend class c_gui_roster_list_widget;
 private:
@@ -122,12 +122,12 @@ public:
     c_gui_bitmap_widget *m_more_items_preceeding_bitmap;
     c_gui_bitmap_widget *m_more_items_following_bitmap;
     long m_focused_item_index;
-    long m_last_scroll_direction;                             // use: handle_tab_direction stores the direction, update() reads and clears it
+    long m_current_scroll_direction;                             // use: handle_tab_direction stores the direction, update() reads and clears it
     long m_scroll_position;
-    long m_selectable_item_cap_count;                         // -1: no cap
-    c_gui_list_item_widget *m_submenu_owner_list_item;
+    long m_selectable_item_cap;                         // -1: no cap
+    c_gui_list_item_widget *m_submenu_item;
     bool m_is_submenu;
-    bool m_is_submenu_that_needs_disposal;
+    bool m_is_submenu_needs_disposal;
 };
 
 typedef char gui_list_widget_size[(sizeof(void *) != 4 || ((sizeof(c_gui_list_widget) == 0x140) )) ? 1 : -1];

@@ -836,7 +836,7 @@ static __forceinline const s_scenario_object_datum *object_placement_scenario_ob
 
 static __forceinline bool object_placement_cinematic_suppressing_bsp_object_creation()
 {
-    return cinematic_globals->suppress_bsp_object_creation;
+    return cinematic_globals->cinematic_suppress_bsp_object_creation;
 }
 
 void object_placement_initialize_for_new_structure_bsp(unsigned long activating_structure_bsp_mask)
@@ -845,7 +845,7 @@ void object_placement_initialize_for_new_structure_bsp(unsigned long activating_
     ++g_havok_monitor_globals.can_modify_state;
     bool cinematic_in_progress = false;
     if (cinematic_globals)
-        cinematic_in_progress = cinematic_globals->in_progress;
+        cinematic_in_progress = cinematic_globals->cinematic_in_progress;
     object_placement_create_active_zone_set_objects(
         cinematic_in_progress && object_placement_cinematic_suppressing_bsp_object_creation() ? 2 : 1);
     --g_havok_monitor_globals.can_modify_state;
@@ -1107,7 +1107,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                     s_variant_object_datum variant_object;
                     map_variant->get_variant_object_datum(index, &variant_object);
                     if (variant_object.flags.test(_variant_object_placement_edited_bit))
-                        map_variant_set_placement_properties(&variant_object.properties, &properties);
+                        map_variant_set_placement_properties(&variant_object.multiplayer_game_object_properties, &properties);
                 }
                 bool symmetric = object_placement_rules_symmetric(object_placement_options_get());
                 bool asymmetric = game_engine_current_game_rules_asymmetric();
@@ -1129,7 +1129,7 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                     allowed = (object_placement_game_variant_get()->variant_flags & 1) != 0;
                 if (has_properties && multiplayer) {
                     const unsigned short *engine_flags =
-                        &((const s_multiplayer_object_properties_definition *)definition->multiplayer_object.address)->game_engine_flags.m_storage;
+                        &((const s_multiplayer_object_properties_definition *)definition->multiplayer_object.address)->game_engine_placement_flags.m_storage;
                     if (*engine_flags & 0x3ff)
                         object_placement_filter_engine(&allowed, *engine_flags, engine);
                 }

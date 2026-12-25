@@ -302,10 +302,10 @@ extern "C" void start_menu_game_multiplayer_handle_leave_game_choice(c_gui_scree
         s_hopper_information hopper_information;
         if (::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &hopper_information))
         {
-            if (hopper_information.ranked && hopper_information.has_xp_penalty)
+            if (hopper_information.is_ranked && hopper_information.has_xp_penalty)
                 dialog = single_player ? _start_menu_string_leave_ranked_matchmaking_penalty_single_player
                     : _start_menu_string_leave_ranked_matchmaking_penalty_multiplayer;
-            else if (hopper_information.ranked)
+            else if (hopper_information.is_ranked)
                 dialog = single_player ? _start_menu_string_leave_ranked_matchmaking_single_player : _start_menu_string_leave_ranked_matchmaking_multiplayer;
             else if (hopper_information.has_xp_penalty)
                 dialog = single_player ? _start_menu_string_leave_matchmaking_penalty_single_player : _start_menu_string_leave_matchmaking_penalty_multiplayer;

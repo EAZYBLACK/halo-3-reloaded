@@ -278,7 +278,7 @@ c_sector_ref collision_surface_get_sector(short bsp, long surface, long instance
 #else
                 const collision_bsp *bsp_data = ((const collision_bsp **)(&g_collision_bsp_cache))[get_current_thread_index() * 64 + bsp];
 #endif
-                if (bsp_data && surface != -1) sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &data->refs, point, 0);
+                if (bsp_data && surface != -1) sector_index = sector_bsp2d_traverse(data, bsp_data, surface, &data->bsp2d_refs, point, 0);
             break; }
             case 3: {
                 if (instance_index >= 0 && instance_index < view->instanced_geometry_refs.count) {
@@ -347,7 +347,7 @@ extern "C" c_sector_ref sector_from_point(
     if (collision_test_vector(k_biped_ground_collision_flags, false, &origin, &vector, NONE, NONE, NONE, collision))
     {
         sector_ref = collision_surface_get_sector((short)collision->structure_bsp_index, collision->surface_index,
-            collision->instance_index, collision->object_index, collision->bsp_reference, &collision->point);
+            collision->instanced_geometry_instance_index, collision->object_index, collision->bsp_reference, &collision->point);
         if (ai_point)
         {
             if (collision->object_index == NONE)
@@ -429,11 +429,11 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
     float previous_t = rasterizer_states_mode_5_slope_scale_bias;
     if (sector_ref != sector_ref2 && sector_ref.valid())
     {
-        pathfinding_sector *sector = &((pathfinding_sector *)pathfinding_data_get(sector_ref.structure_bsp_index)
+        pathfinding_sector *sector = &((pathfinding_sector *)pathfinding_data_get(sector_ref.m_bsp_index)
                 ->sectors.address)[(short)sector_ref.sector_index];
         real_vector3d normal;
         if (sector_ref2.valid())
-            get_sector_normal(&((pathfinding_sector *)pathfinding_data_get(sector_ref2.structure_bsp_index)
+            get_sector_normal(&((pathfinding_sector *)pathfinding_data_get(sector_ref2.m_bsp_index)
                                       ->sectors.address)[(short)sector_ref2.sector_index],
                 &normal, true);
         else
@@ -460,7 +460,7 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
             length *= normalize2d(&projected_vector);
             real_plane2d plane;
             plane2d_from_point_and_normal(&plane, &projected_point.xy, &projected_cross);
-            pathfinding_data *data = pathfinding_data_get(sector_ref.structure_bsp_index);
+            pathfinding_data *data = pathfinding_data_get(sector_ref.m_bsp_index);
             c_sector_ref next_sector = sector_ref;
             real_point2d p1;
             real_point2d p2;
@@ -487,7 +487,7 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
                 {
                     if (link_index == NONE || link_index == 0xffff)
                         break;
-                    sector_link *link = &((sector_link *)current_data->links.address)[link_index];
+                    sector_link *link = &((sector_link *)current_data->sector_links.address)[link_index];
                     long current_link_index = link_index;
                     bool forward;
                     long vertex_index;
@@ -514,7 +514,7 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
                     }
                     if (first)
                     {
-                        project_point2d(&current_data->vertices[forward ? link->vertices[1] : link->vertices[0]],
+                        project_point2d(&current_data->sector_vertices[forward ? link->vertices[1] : link->vertices[0]],
                             projection, sign, &p1);
                         side1 = plane2d_distance_to_point(&plane, &p1);
                         first = false;
@@ -524,7 +524,7 @@ bool pathfinding_test_ray2d(const real_point3d *point, c_sector_ref sector_ref, 
                         side1 = side2;
                         p1 = p2;
                     }
-                    project_point2d(&current_data->vertices[vertex_index], projection, sign, &p2);
+                    project_point2d(&current_data->sector_vertices[vertex_index], projection, sign, &p2);
                     side2 = plane2d_distance_to_point(&plane, &p2);
                     if (!(side1 > 0.0f) && !(side2 < 0.0f))
                     {
@@ -639,7 +639,7 @@ extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *data, sec
             short bsp_index;
             long element;
             long sector_index;
-            if (pathfinding_find_seam_link(sector_ref.structure_bsp_index, link->hint_index, &bsp_index, &element, &sector_index)
+            if (pathfinding_find_seam_link(sector_ref.m_bsp_index, link->hint_index, &bsp_index, &element, &sector_index)
                 && bsp_index != NONE && sector_index != NONE && sector_index != 0xffff)
             {
                 data = pathfinding_data_get(bsp_index);
@@ -655,11 +655,11 @@ extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *data, sec
             pathfinding_hint *hint = &((pathfinding_hint *)data->hints.address)[link->hint_index];
             if (hint->type == 0)
             {
-                link = &((sector_link *)data->links.address)[hint->link_index];
+                link = &((sector_link *)data->sector_links.address)[hint->link_index];
                 forward = link->sectors[1] == sector_ref.sector_index;
             }
         }
-        next_sector->set(sector_ref.structure_bsp_index, link->sectors[!forward]);
+        next_sector->set(sector_ref.m_bsp_index, link->sectors[!forward]);
     }
     if (next_sector->sector_index == NONE || next_sector->sector_index == 0xffff)
         result->collision = true;
@@ -668,7 +668,7 @@ extern "C" inline void pathfinding_test_ray2d_helper(pathfinding_data *data, sec
         pathfinding_sector *sector = &((pathfinding_sector *)data->sectors.address)[(short)next_sector->sector_index];
         short sector_flags = sector->flags;
         result->collision = (!(sector_flags & 1) && !(sector_flags & 0x8000))
-            || ((sector_flags & 2) && sector_broken(next_sector->structure_bsp_index, data, sector))
+            || ((sector_flags & 2) && sector_broken(next_sector->m_bsp_index, data, sector))
             || !(sector_flags & flags);
     }
     result->sector_ref = sector_ref;
@@ -698,7 +698,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
 {
     bool success = false;
     result->distance = max_distance;
-    result->sector.clear();
+    result->sector_ref.clear();
     result->link_index = 0xffff;
     result->link_structure_index = NONE;
     result->disc_index = NONE;
@@ -737,7 +737,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                     success = true;
                     result->distance = first.t;
                     result->link_index = first.link_index;
-                    result->link_structure_index = first.sector_ref.structure_bsp_index;
+                    result->link_structure_index = first.sector_ref.m_bsp_index;
                 }
             }
             real_vector3d perp;
@@ -761,7 +761,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                             {
                                 result->distance = t;
                                 result->link_index = side.link_index;
-                                result->link_structure_index = side.sector_ref.structure_bsp_index;
+                                result->link_structure_index = side.sector_ref.m_bsp_index;
                                 success = true;
                             }
                         }
@@ -787,7 +787,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
                             {
                                 result->distance = t;
                                 result->link_index = side.link_index;
-                                result->link_structure_index = side.sector_ref.structure_bsp_index;
+                                result->link_structure_index = side.sector_ref.m_bsp_index;
                                 success = true;
                             }
                         }
@@ -818,7 +818,7 @@ bool __cdecl pathfinding_test_pill2d(bool, const obstacles *list, short ignore_i
     }
     path_collision_result final_collision;
     pathfinding_test_vector(point, sector, sector2, vector, result->distance, error_info, &final_collision);
-    result->sector = final_collision.sector_ref;
+    result->sector_ref = final_collision.sector_ref;
     return success;
 }
 

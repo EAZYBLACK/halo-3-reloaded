@@ -6,7 +6,7 @@
 
 struct s_platform_sound_voice_update_definition
 {
-    long listener;
+    long listener_index;
     unsigned long flags;
     real_point3d position;
     real_vector3d velocity;
@@ -14,7 +14,7 @@ struct s_platform_sound_voice_update_definition
     real_vector3d up;
     float occlusion;
     float obstruction;
-    float gain;
+    float reverb_gain_db;
     float occlusion_interpolation_speed;
     float obstruction_interpolation_speed;
 };
@@ -37,7 +37,7 @@ typedef char platform_sound_voice_update_size[(sizeof(s_platform_sound_voice_upd
 typedef char platform_sound_voice_update_flags_offset[(offsetof(s_platform_sound_voice_update_definition, flags) == 0x4) ? 1 : -1];
 typedef char platform_sound_voice_update_position_offset[(offsetof(s_platform_sound_voice_update_definition, position) == 0x8) ? 1 : -1];
 typedef char platform_sound_voice_update_occlusion_offset[(offsetof(s_platform_sound_voice_update_definition, occlusion) == 0x38) ? 1 : -1];
-typedef char platform_sound_voice_update_gain_offset[(offsetof(s_platform_sound_voice_update_definition, gain) == 0x40) ? 1 : -1];
+typedef char platform_sound_voice_update_reverb_gain_db_offset[(offsetof(s_platform_sound_voice_update_definition, reverb_gain_db) == 0x40) ? 1 : -1];
 typedef char platform_sound_voice_update_occlusion_interpolation_speed_offset[(offsetof(s_platform_sound_voice_update_definition, occlusion_interpolation_speed) == 0x44) ? 1 : -1];
 typedef char platform_sound_voice_update_obstruction_interpolation_speed_offset[(offsetof(s_platform_sound_voice_update_definition, obstruction_interpolation_speed) == 0x48) ? 1 : -1];
 typedef char sound_transmission_transform_size[(sizeof(s_sound_transmission_transform) == 16) ? 1 : -1];

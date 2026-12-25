@@ -1076,8 +1076,8 @@ void simulation_action_projectile_attached(
         if (projectile->gamestate_index != -1)
         {
             s_simulation_projectile_attached_event_data event_data;
-            memset(&event_data.node_index, 0,
-                sizeof(event_data) - offsetof(s_simulation_projectile_attached_event_data, node_index));
+            memset(&event_data.parent_node_index, 0,
+                sizeof(event_data) - offsetof(s_simulation_projectile_attached_event_data, parent_node_index));
             if (parent_object_index != -1)
             {
                 object_datum *parent = (object_datum *)headers[(unsigned short)parent_object_index].datum;
@@ -1090,14 +1090,14 @@ void simulation_action_projectile_attached(
             long references[2];
             references[0] = projectile_index;
             references[1] = parent_object_index;
-            event_data.node_index = parent_node_index;
+            event_data.parent_node_index = parent_node_index;
             event_data.attached_to_object = parent_object_index != -1;
             if (event_data.attached_to_object)
             {
                 object_datum *parent = (object_datum *)headers[datum_index_to_absolute_index(parent_object_index)].datum;
                 real_matrix4x3 *matrices = (real_matrix4x3 *)((char *)parent + parent->node_matrices_offset);
                 real_matrix4x3 inverse;
-                matrix4x3_inverse(&matrices[event_data.node_index], &inverse);
+                matrix4x3_inverse(&matrices[event_data.parent_node_index], &inverse);
                 matrix4x3_transform_point(&inverse, position, &event_data.position);
                 event_data.position_encoding_type = 0;
             }
@@ -1126,11 +1126,11 @@ void simulation_action_projectile_detonate(long projectile_index, unsigned long 
         {
             s_simulation_projectile_effect_event_data event_data;
             memset(&event_data, 0, sizeof(event_data));
-            event_data.definition_index = projectile->definition_index;
+            event_data.projectile_definition_index = projectile->definition_index;
             object_get_origin(projectile_index, &event_data.position);
             real_vector3d up;
             ::object_get_orientation(projectile_index, &event_data.forward, &up);
-            event_data.flags = flags;
+            event_data.projectile_effect_flags = flags;
             if (flags & 4)
             {
                 event_data.material_index = simulation_game_action_material_index(hit_material_type);
@@ -1906,7 +1906,7 @@ extern "C" void simulation_request_unit_throw_release(
                     data.target_valid = true;
                     data.target_model_index = aim->model_target_index;
                     data.entity_index = entity->simulation_entity_index;
-                    memcpy(&data.target_lead_vector, &aim->lead_vector, sizeof(data.target_lead_vector));
+                    memcpy(&data.target_lead_vector, &aim->target_lead_vector, sizeof(data.target_lead_vector));
                 }
             }
         }
@@ -1943,14 +1943,14 @@ extern "C" void simulation_request_unit_melee_damage(long unit_index,
         event->breakable_surface_set_index = -1;
         event->instanced_geometry_instance_index = -1;
         event->surface_index = -1;
-        event->material_index = -1;
+        event->global_material_index = -1;
         event->object_material_index = -1;
         event->damage_reporting_info = 12;
         if (damage_target)
         {
             event_data.impact_point = damage_target->impact_point;
             event_data.impact_normal = damage_target->impact_normal;
-            event_data.material_index = damage_target->global_material_type;
+            event_data.global_material_index = damage_target->global_material_type;
             event_data.scale = damage_target->scale;
             event_data.damage_reporting_info = damage_target->damage_reporting_info;
             if (damage_target->object_material_index != -1 && damage_target->object_material_index >= 0 && damage_target->object_material_index < 32)
@@ -2029,7 +2029,7 @@ extern "C" void simulation_request_pickup_weapon(long unit_index, long weapon_in
 #endif
         s_simulation_weapon_pickup_event_data event_data;
         event_data.unit_add_weapon_mode = desired_weapon_index;
-        memcpy(&event_data.weapon_set,
+        memcpy(&event_data.current_weapon_set,
             &((unit_datum *)object_get_and_verify_type(unit_index, 8195))->unit.current_weapon_set_storage, sizeof(s_unit_weapon_set));
         simulation_event_generate(_simulation_event_type_weapon_pickup, 2, references, -1, sizeof(event_data), &event_data,
             g_network_configuration.simulation_events[_simulation_event_type_weapon_pickup].cancel_timer_milliseconds);
@@ -2162,7 +2162,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 event_data.predicted_aim_assist.primary_autoaim_level = 0.0f;
                 event_data.predicted_aim_assist.secondary_autoaim_level = 0.0f;
                 event_data.predicted_aim_assist.entity_index = NONE;
-                event_data.predicted_aim_assist.model_target = NONE;
+                event_data.predicted_aim_assist.model_target_index = NONE;
                 event_data.aiming_vector = k_real_math_identity_matrix_storage.forward;
                 if (aim_owner_index != NONE)
                 {
@@ -2179,7 +2179,7 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                 {
                     const s_simulation_action_projectile_fire_result *result = &projectile_results[i];
                     s_simulation_projectile_fire_predicted_data *projectile = &event_data.predicted_projectile_fire_data[event_data.predicted_projectile_fire_data_count];
-                    if (result->impact_valid)
+                    if (result->impact_data_valid)
                     {
                         long entity_index;
                         if (game_is_authoritative())
@@ -2210,14 +2210,14 @@ extern "C" void simulation_action_weapon_fire(long weapon_index, long barrel_ind
                             projectile->impact_position = result->impact_position;
                         }
                     }
-                    if (result->conical_valid)
+                    if (result->conical_data_valid)
                     {
                         projectile->conical_data_valid = true;
                         projectile->conical_random_seed = result->conical_random_seed;
                     }
                     if (projectile->conical_data_valid || projectile->impact_data_valid)
                     {
-                        projectile->projectile_creation_id = result->projectile_id;
+                        projectile->projectile_creation_id = result->projectile_creation_id;
                         ++event_data.predicted_projectile_fire_data_count;
                     }
                 }
@@ -2295,7 +2295,7 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
                 event_data.material_effect_error = velocity;
                 event_data.impact_direction_normal = *direction;
                 event_data.collision_plane_normal = collision->plane.n;
-                event_data.material_index = (long)(short)collision->global_material.m_index;
+                event_data.material_index = (long)(short)collision->global_material_type.m_index;
                 event_data.node_index = (long)(short)collision->node_index;
                 event_data.generated_from_impact = from_impact;
                 event_data.detonation_timer_started = impact;
@@ -2317,14 +2317,14 @@ extern "C" void simulation_action_projectile_impact(bool impact, long projectile
             else
             {
                 s_simulation_projectile_impact_effect_event_data event_data;
-                memset(&event_data.material_effect_scale, 0, sizeof(event_data) - sizeof(event_data.definition_index));
-                event_data.definition_index = projectile->definition_index;
+                memset(&event_data.material_effect_scale, 0, sizeof(event_data) - sizeof(event_data.projectile_definition_index));
+                event_data.projectile_definition_index = projectile->definition_index;
                 event_data.material_effect_scale = fraction;
-                event_data.error = velocity;
+                event_data.material_effect_error = velocity;
                 event_data.impact_direction_normal = *direction;
-                event_data.normal = collision->plane.n;
+                event_data.collision_plane_normal = collision->plane.n;
                 event_data.collision_point = collision->point;
-                event_data.material_index = (long)(short)collision->global_material.m_index;
+                event_data.material_index = (long)(short)collision->global_material_type.m_index;
                 event_data.generated_from_impact = from_impact;
                 if (simulation_game_action_world_is_distributed(simulation_game_action_get_world()))
                 {

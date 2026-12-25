@@ -127,17 +127,17 @@ bool c_simulation_vip_engine_globals_definition::entity_update_encode(bool initi
             for (long team = 0; team < 8; ++team)
             {
                 if (helper.write_component_header(team + 6, k_vip_team_vip_component_name))
-                    packet->write_integer("vip-team-vip", state->team_vip[team] + 1, 5);
+                    packet->write_integer("vip-team-vip", state->team_vip_absolute_player_index[team] + 1, 5);
                 helper.finish_component();
             }
             for (long zone = 0; zone < 12; ++zone)
             {
                 if (helper.write_component_header(zone + 15, k_vip_zone_data_component_name))
-                    packet->write_integer("vip-zone-data", state->zone_data[zone], 8);
+                    packet->write_integer("vip-zone-data", state->team_has_visited_zone[zone], 8);
                 helper.finish_component();
             }
             if (helper.write_component_header(28, k_vip_defending_team_component_name))
-                packet->write_integer("vip-defending-team", state->defending_team + 1, 4);
+                packet->write_integer("vip-defending-team", state->defending_team_index + 1, 4);
             helper.finish_component();
             helper.finish_update(updated_mask);
             result = true;
@@ -160,8 +160,8 @@ bool c_simulation_vip_engine_globals_definition::entity_update_decode(bool initi
     {
         if (((c_bitstream *)(stream))->read_bool("vip-team-vip-exists"))
         {
-            state->team_vip[team] = (short)(((c_bitstream *)(stream))->read_integer("vip-team-vip", 5) - 1);
-            success = (success && state->team_vip[team] >= -1) ? (state->team_vip[team] < 16) : 0;
+            state->team_vip_absolute_player_index[team] = (short)(((c_bitstream *)(stream))->read_integer("vip-team-vip", 5) - 1);
+            success = (success && state->team_vip_absolute_player_index[team] >= -1) ? (state->team_vip_absolute_player_index[team] < 16) : 0;
             mask |= 1 << (team + 6);
         }
     }
@@ -169,14 +169,14 @@ bool c_simulation_vip_engine_globals_definition::entity_update_decode(bool initi
     {
         if (((c_bitstream *)(stream))->read_bool("vip-zone-data-exists"))
         {
-            state->zone_data[zone] = (unsigned char)((c_bitstream *)(stream))->read_integer("vip-zone-data", 8);
+            state->team_has_visited_zone[zone] = (unsigned char)((c_bitstream *)(stream))->read_integer("vip-zone-data", 8);
             mask |= 1 << (zone + 15);
         }
     }
     if (((c_bitstream *)(stream))->read_bool("vip-defending-team-exists"))
     {
-        state->defending_team = ((c_bitstream *)(stream))->read_integer("vip-defending-team", 4) - 1;
-        success = success && state->defending_team >= -1 && state->defending_team < 8;
+        state->defending_team_index = ((c_bitstream *)(stream))->read_integer("vip-defending-team", 4) - 1;
+        success = success && state->defending_team_index >= -1 && state->defending_team_index < 8;
         mask |= 1 << 28;
     }
     success = success && mask != 0;

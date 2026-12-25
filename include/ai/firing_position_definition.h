@@ -10,16 +10,7 @@
 // reads flags +0x10, the normal +0x1c and point.reference_frame().
 struct firing_position_definition
 {
-    union
-    {
-        c_ai_point3d point;
-        struct
-        {
-            real_point3d position;
-            short attachment_index;
-            short structure_bsp_index;
-        };
-    };
+    c_ai_point3d position;
     short flags;
     union { unsigned short posture_flags; short posture_flags_signed; };
     union { short area; short area_index; };

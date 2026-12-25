@@ -38,9 +38,9 @@ public:
 
     long generate_channel_identifier()
     {
-        long identifier = m_channel_identifier;
-        if (++m_channel_identifier == -1)
-            ++m_channel_identifier;
+        long identifier = m_next_channel_identifier;
+        if (++m_next_channel_identifier == -1)
+            ++m_next_channel_identifier;
         return identifier;
     }
 
@@ -65,8 +65,8 @@ private:
 
 public: // network_globals.cpp initializes and disposes the link storage.
     bool m_initialized;
-    long m_channel_identifier;
-    long m_first_channel_index;
+    long m_next_channel_identifier;
+    long m_next_first_channel_index;
     bool m_endpoints_created;
     transport_endpoint *m_endpoints[2];
     c_network_out_of_band_consumer *m_out_of_band_consumer;
@@ -78,7 +78,7 @@ public: // network_globals.cpp initializes and disposes the link storage.
 
 typedef char network_link_initialized_offset[(offsetof(c_network_link, m_initialized) == 0) ? 1 : -1];
 #if !defined(_WIN64)
-typedef char network_link_identifier_offset[(offsetof(c_network_link, m_channel_identifier) == 4) ? 1 : -1];
+typedef char network_link_identifier_offset[(offsetof(c_network_link, m_next_channel_identifier) == 4) ? 1 : -1];
 typedef char network_link_consumer_offset[(offsetof(c_network_link, m_out_of_band_consumer) == 0x18) ? 1 : -1];
 typedef char network_link_statistics_offset[(offsetof(c_network_link, m_packets_transmitted) == 0x20) ? 1 : -1];
 #endif

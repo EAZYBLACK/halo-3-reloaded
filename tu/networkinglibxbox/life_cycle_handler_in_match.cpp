@@ -87,7 +87,7 @@ void c_life_cycle_state_handler_in_match::enter(c_life_cycle_state_handler *prev
     m_match_start_time = network_time_get();
     m_flags.set(0, true);
     m_simulation_aborted_timestamp = 0xffffffff;
-    m_simulation_aborted = false;
+    m_handled_simulation_abort = false;
     c_network_session *session;
     if (life_cycle_handler_in_match_in_group_session(&session))
     {
@@ -164,7 +164,7 @@ void c_life_cycle_state_handler_in_match::update()
                 options.hopper_identifier = hopper->hopper_identifier;
                 options.xlast_index = hopper->xlast_index;
                 options.hopper_ranked = hopper->is_ranked;
-                options.is_team_game = hopper->team_game;
+                options.team_game = hopper->team_game;
                 for (long i = 0; i < hopper_list->hopper_count; i++)
                 {
                     if (hopper_list->hoppers[i].hopper_identifier == options.hopper_identifier)
@@ -173,9 +173,9 @@ void c_life_cycle_state_handler_in_match::update()
                         break;
                     }
                 }
-                options.trueskill_draw_probability = hopper->trueskill_draw_probability;
-                options.trueskill_beta_performance_variation = hopper->trueskill_beta_performance_variation;
-                options.trueskill_tau_dynamics_factor = hopper->trueskill_tau_dynamics_factor;
+                options.draw_probability = hopper->draw_probability;
+                options.beta = hopper->beta;
+                options.tau = hopper->tau;
                 options.experience_base_increment = hopper->experience_base_increment;
                 options.experience_penalty_decrement = hopper->experience_penalty_decrement;
                 if (life_cycle_state_handler_in_game_begin_load_map(session, &options))
@@ -195,7 +195,7 @@ void c_life_cycle_state_handler_in_match::update()
         bool ready = g_simulation_globals.initialized != 0 && g_simulation_globals.aborted != 0;
         if (ready)
         {
-            if (!life_cycle_state_handler_in_game_update_simulation_aborted(session, &m_simulation_aborted, &m_simulation_aborted_timestamp))
+            if (!life_cycle_state_handler_in_game_update_simulation_aborted(session, &m_handled_simulation_abort, &m_simulation_aborted_timestamp))
                 leave_group = true;
         }
         else if (game_in_progress())

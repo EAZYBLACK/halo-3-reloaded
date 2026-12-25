@@ -170,7 +170,7 @@ enum e_player_select_string_id
 class c_player_select_medals_datasource : public c_gui_ordered_data
 {
 public:
-    c_player_select_medals_datasource() : m_cell_count(0) {}
+    c_player_select_medals_datasource() : m_medal_count(0) {}
     virtual long get_current_item_count_internal();
     virtual void get_column_names(long *const names, long *count);
     virtual bool get_integer_value(long index, long property, long *out_value);
@@ -182,7 +182,7 @@ public:
         short value_b;
     };
     s_medal_cell m_cells[58];
-    short m_cell_count;
+    short m_medal_count;
 };
 
 // The skull lists the player-select screen offers; m_skull_states: 0 locked, 1 on, 2 off.

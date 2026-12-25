@@ -32,7 +32,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = count;
+            result = m_queued_count;
         return result;
     }
 
@@ -56,7 +56,7 @@ public:
     {
         long result = 0;
         if (initialized)
-            result = allocated_bytes;
+            result = m_allocated_size;
         return result;
     }
 
@@ -100,7 +100,7 @@ public:
             else
                 tail->next = element;
             tail = element;
-            count++;
+            m_queued_count++;
             size += element->data_size + sizeof(s_simulation_queue_element);
         }
     }
@@ -114,7 +114,7 @@ public:
             {
                 *element_out = head;
                 head = head->next;
-                count--;
+                m_queued_count--;
                 size -= (*element_out)->data_size + sizeof(s_simulation_queue_element);
                 (*element_out)->next = 0;
             }
@@ -125,8 +125,8 @@ public:
 
     bool initialized;
     long m_allocated_count;
-    long allocated_bytes;
-    long count;
+    long m_allocated_size;
+    long m_queued_count;
     long size;
     s_simulation_queue_element *head;
     s_simulation_queue_element *tail;

@@ -762,32 +762,32 @@ void c_multi_unit_passenger_iterator::begin(long unit_index)
         }
     } while (again);
     long next_object_index = unit->object.first_child_object_index;
-    iterator->m_root_unit_index = unit_index;
-    iterator->m_unit_index = iterator->m_root_unit_index;
-    iterator->m_next_object_index = next_object_index;
+    iterator->m_primary_unit_index = unit_index;
+    iterator->m_current_unit_index = iterator->m_primary_unit_index;
+    iterator->m_next_child_index = next_object_index;
 }
 
 bool c_multi_unit_passenger_iterator::next()
 {
     c_multi_unit_passenger_iterator *iterator = this;
     bool result = false;
-    if (iterator->m_root_unit_index == iterator->m_unit_index) {
-        if (iterator->m_next_object_index != NONE) {
+    if (iterator->m_primary_unit_index == iterator->m_current_unit_index) {
+        if (iterator->m_next_child_index != NONE) {
             // match: 0xb1b58: restrict prevents alias reloads across iterator writes
             s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
-            while (iterator->m_next_object_index != NONE) {
-                long object_index = iterator->m_next_object_index;
+            while (iterator->m_next_child_index != NONE) {
+                long object_index = iterator->m_next_child_index;
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                 unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
                 signed char type = object->object.object_type;
-                iterator->m_next_object_index = object->object.next_object_index;
+                iterator->m_next_child_index = object->object.next_object_index;
                 if ((1 << type) & 0x1003) {
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                     unit_datum *__restrict unit = object;
                     result = true;
-                    iterator->m_passenger_index = object_index;
-                    iterator->m_seat_index = unit->unit.parent_seat_index;
-                    iterator->m_parent_index = object->object.parent_object_index;
+                    iterator->m_passenger_unit_index = object_index;
+                    iterator->m_passenger_seat_index = unit->unit.parent_seat_index;
+                    iterator->m_passenger_parent_unit_index = object->object.parent_object_index;
                     break;
                 }
             }
@@ -795,7 +795,7 @@ bool c_multi_unit_passenger_iterator::next()
         if (!result) {
             // match: 0xb1b58: restrict prevents alias reloads across iterator writes
             s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
-            long object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_root_unit_index)].datum)->object.first_child_object_index;
+            long object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_primary_unit_index)].datum)->object.first_child_object_index;
             while (object_index != NONE) {
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                 unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
@@ -803,30 +803,30 @@ bool c_multi_unit_passenger_iterator::next()
                     break;
                 object_index = object->object.next_object_index;
             }
-            iterator->m_unit_index = object_index;
-            if (iterator->m_unit_index != NONE)
-                iterator->m_next_object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_unit_index)].datum)
+            iterator->m_current_unit_index = object_index;
+            if (iterator->m_current_unit_index != NONE)
+                iterator->m_next_child_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_current_unit_index)].datum)
                     ->object.first_child_object_index;
         }
     }
-    if (iterator->m_root_unit_index != iterator->m_unit_index) {
-        while (iterator->m_unit_index != NONE) {
-            if (iterator->m_next_object_index != NONE) {
+    if (iterator->m_primary_unit_index != iterator->m_current_unit_index) {
+        while (iterator->m_current_unit_index != NONE) {
+            if (iterator->m_next_child_index != NONE) {
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                 s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
-                while (iterator->m_next_object_index != NONE) {
-                    long object_index = iterator->m_next_object_index;
+                while (iterator->m_next_child_index != NONE) {
+                    long object_index = iterator->m_next_child_index;
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                     unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
                     signed char type = object->object.object_type;
-                    iterator->m_next_object_index = object->object.next_object_index;
+                    iterator->m_next_child_index = object->object.next_object_index;
                     if ((1 << type) & 0x1003) {
                         // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                         unit_datum *__restrict unit = object;
                         result = true;
-                        iterator->m_passenger_index = object_index;
-                        iterator->m_seat_index = unit->unit.parent_seat_index;
-                        iterator->m_parent_index = object->object.parent_object_index;
+                        iterator->m_passenger_unit_index = object_index;
+                        iterator->m_passenger_seat_index = unit->unit.parent_seat_index;
+                        iterator->m_passenger_parent_unit_index = object->object.parent_object_index;
                         break;
                     }
                 }
@@ -836,7 +836,7 @@ bool c_multi_unit_passenger_iterator::next()
             {
                 // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                 s_object_header *__restrict headers = (s_object_header *)object_header_data->data;
-                long object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_unit_index)].datum)->object.next_object_index;
+                long object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_current_unit_index)].datum)->object.next_object_index;
                 while (object_index != NONE) {
                     // match: 0xb1b58: restrict prevents alias reloads across iterator writes
                     unit_datum *__restrict object = (unit_datum *)headers[datum_index_to_absolute_index(object_index)].datum;
@@ -844,9 +844,9 @@ bool c_multi_unit_passenger_iterator::next()
                         break;
                     object_index = object->object.next_object_index;
                 }
-                iterator->m_unit_index = object_index;
-                if (iterator->m_unit_index != NONE)
-                    iterator->m_next_object_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_unit_index)].datum)
+                iterator->m_current_unit_index = object_index;
+                if (iterator->m_current_unit_index != NONE)
+                    iterator->m_next_child_index = ((unit_datum *)headers[datum_index_to_absolute_index(iterator->m_current_unit_index)].datum)
                         ->object.first_child_object_index;
             }
         }
@@ -1140,7 +1140,7 @@ c_global_material_type unit_override_damage_info_material_type(long unit_index, 
     s_equipment_definition *definition = (s_equipment_definition *)tag_get(0, unit_get(equipment_index)->object.definition_index);
     if (definition->equipment_types[7].count != 0 && !(equipment_active_fraction(equipment_index) == 0.0f)) {
      overridden = true;
-     override_index = ((s_equipment_type_invincibility *)definition->equipment_types[7].address)->material_type.m_index;
+     override_index = ((s_equipment_type_invincibility *)definition->equipment_types[7].address)->invincibility_material_type.m_index;
     }
     if (overridden)
      material.m_index = override_index;
@@ -1155,15 +1155,15 @@ c_global_material_type unit_override_damage_info_material_type(long unit_index, 
 struct unit_datum * unit_passenger_iterator_next(struct unit_passenger_iterator * __restrict iterator)
 {
     unit_datum *result = 0;
-    if (iterator->next_object_index != -1) {
-        while (iterator->next_object_index != -1) {
-            int object_index = iterator->next_object_index;
+    if (iterator->next_child_index != -1) {
+        while (iterator->next_child_index != -1) {
+            int object_index = iterator->next_child_index;
             unit_datum *object = (unit_datum *)object_get(object_index);
             char type = object->object.object_type;
-            iterator->next_object_index = object->object.next_object_index;
+            iterator->next_child_index = object->object.next_object_index;
             if ((1 << type) & 0x1003) {
-                iterator->seat_index = object->unit.parent_seat_index;
-                iterator->passenger_index = object_index;
+                iterator->passenger_seat_index = object->unit.parent_seat_index;
+                iterator->passenger_unit_index = object_index;
                 result = object;
                 break;
             }
@@ -1553,7 +1553,7 @@ void unit_update_vision_mode(long unit_index)
                     unit->unit.integrated_light_battery = 0.0f;
             }
             if (unit->object.parent_object_index != NONE || (bool)(_rotl(unit->object.damage_flags, 30) & 1) ||
-                (lights_game_globals->can_use_flashlights == 0 && unit->unit.integrated_light_battery == 0.0f))
+                (lights_game_globals->can_use_flashlight == 0 && unit->unit.integrated_light_battery == 0.0f))
                 unit->unit.m_unit_flags.set(_unit_integrated_light_on_bit, false);
             if (unit->unit.integrated_light_power != 1.0f)
             {
@@ -1770,9 +1770,9 @@ bool unit_seat_is_being_boarded(long unit_index, short seat_index)
     iterator.begin(unit_index);
     while (iterator.next() && !result)
     {
-        if (iterator.m_parent_index == unit_index && iterator.m_seat_index != NONE)
+        if (iterator.m_passenger_parent_unit_index == unit_index && iterator.m_passenger_seat_index != NONE)
         {
-            unit_seat *seat = units_seat_element_get(definition, iterator.m_seat_index);
+            unit_seat *seat = units_seat_element_get(definition, iterator.m_passenger_seat_index);
             if (FLAG_TEST(seat->flags, 11) && (short)seat->boarding_seat == seat_index)
                 result = true;
         }
@@ -1792,9 +1792,9 @@ __declspec(noalias) void unit_check_ping_thresholds(long unit_index, float shiel
         character_vitality_properties *thresholds = character_definition_vitality_properties_get(actor->character_index);
         if (thresholds) {
             done = true;
-            if (shield_damage > thresholds->hard_ping_shield_threshold || body_damage > thresholds->hard_ping_no_shields_threshold)
+            if (shield_damage > thresholds->hard_ping_with_shields_threshold || body_damage > thresholds->hard_ping_no_shields_threshold)
                 *result = 2;
-            else if (shield_damage > thresholds->soft_ping_shield_threshold || body_damage > thresholds->soft_ping_no_shields_threshold)
+            else if (shield_damage > thresholds->soft_ping_with_shields_threshold || body_damage > thresholds->soft_ping_no_shields_threshold)
                 *result = 1;
         }
     }
@@ -2357,8 +2357,8 @@ extern "C" void unit_melee_effects(long unit_index, long definition_index, long 
         if (target_index != NONE)
         {
             _object_definition *target_definition = (_object_definition *)tag_get(0, unit_get(target_index)->object.definition_index);
-            if (target_definition->melee_sound.index != NONE)
-                sound_index = target_definition->melee_sound.index;
+            if (target_definition->melee_sound_reference.index != NONE)
+                sound_index = target_definition->melee_sound_reference.index;
         }
         if (sound_index != NONE)
             object_impulse_sound_new(unit_index, sound_index, NONE, global_origin3d, global_forward3d, 1.0f);
@@ -2980,12 +2980,12 @@ bool unit_update_damage(long unit_index)
         iterator.begin(unit_index);
         if (iterator.next()) {
             do {
-                if (iterator.m_seat_index != NONE && iterator.m_parent_index != NONE) {
-                    unit_datum *parent = unit_get(iterator.m_parent_index);
+                if (iterator.m_passenger_seat_index != NONE && iterator.m_passenger_parent_unit_index != NONE) {
+                    unit_datum *parent = unit_get(iterator.m_passenger_parent_unit_index);
                     unit_definition *parent_definition = (unit_definition *)tag_get(0, parent->object.definition_index);
-                    unit_seat *seat = units_seat_element_get(parent_definition, iterator.m_seat_index);
+                    unit_seat *seat = units_seat_element_get(parent_definition, iterator.m_passenger_seat_index);
                     if ((bool)(_rotl(seat->flags, 21) & 1)) {
-                        action_submit_event(iterator.m_passenger_index, 20);
+                        action_submit_event(iterator.m_passenger_unit_index, 20);
                     }
                 }
             } while (iterator.next());
@@ -3063,11 +3063,11 @@ void unit_update_team_index(long unit_index)
             {
                 while (tr28 == NONE || tr27 == NONE)
                 {
-                    short seat = (short)iterator.m_seat_index;
-                    unit_datum *passenger = unit_get(iterator.m_passenger_index);
+                    short seat = (short)iterator.m_passenger_seat_index;
+                    unit_datum *passenger = unit_get(iterator.m_passenger_unit_index);
                     if (seat != NONE)
                     {
-                        long parent = iterator.m_parent_index;
+                        long parent = iterator.m_passenger_parent_unit_index;
                         if (parent != NONE)
                         {
                             unit_definition *definition = (unit_definition *)tag_get(0, unit_get(parent)->object.definition_index);
@@ -4379,7 +4379,7 @@ extern "C" void unit_play_random_ping(long unit_index)
     unsigned long manager_type = ((c_animation_manager *)manager)->m_mixing_board_definition_index;
     if (manager_type <= 2)
         board = &((c_mixing_board_definition *)g_mixing_board_definition_list)[manager_type];
-    c_animation_channel *channel = (c_animation_channel *)(((g_mixing_board_component_sizes[1] + 88) << 1) + board->component_types[1].offset + manager);
+    c_animation_channel *channel = (c_animation_channel *)(((g_mixing_board_component_sizes[1] + 88) << 1) + board->m_component_data[1].offset + manager);
     unsigned char valid = (unsigned char)(channel->m_initialized != 0 && channel->m_graph_index != NONE
         && (unsigned short)channel->m_animation_id.m_animation_index < 0x8000);
     if (valid == 0)
@@ -4529,7 +4529,7 @@ extern "C" void unit_force_detach_from_parent_object(long unit_index)
             {
                 unit_datum *biped = (unit_datum *)header->datum;
                 c_motor_program_state *motor = (c_motor_program_state *)((char *)biped + biped->unit.motor_offset);
-                if (motor->program != 1)
+                if (motor->m_program_type != 1)
                     motor->set_program(unit_index, _motor_program_airborne);
             }
         }
@@ -4686,7 +4686,7 @@ static __forceinline void units_set_death_node_acceleration(unit_datum *biped, l
 {
     c_character_physics_mode_dead_datum *dead = ((biped_datum *)biped)->biped.physics.get_mode_dead();
     dead->m_death_node_index = node_index;
-    dead->m_death_time = game_time_get();
+    dead->m_time_of_death_node_acceleration = game_time_get();
     dead->m_death_node_acceleration = *acceleration;
 }
 
@@ -4966,8 +4966,8 @@ void unit_cause_player_melee_damage(
     damage_data.epicenter = unit->object.bounding_center;
     damage_data.direction = unit->unit.aiming_vector;
     damage_data.aoe_force_direction = unit->unit.aiming_vector;
-    damage_data.scales[0] = damage_target->damage_scale;
-    damage_data.material_type = damage_target->material_type;
+    damage_data.scales[0] = damage_target->scale;
+    damage_data.material_type = damage_target->global_material_type;
     damage_data.secret_melee_material_index = damage_target->object_material_index;
     if (damage_target->object_index != NONE)
     {
@@ -5017,8 +5017,8 @@ void unit_cause_player_melee_damage(
     else if (damage_target->breakable_surface_set_index != NONE)
     {
         breakable_surface_damage(damage_target->structure_bsp_index, damage_target->instanced_geometry_instance_index,
-            damage_target->breakable_surface_set_index, damage_target->breakable_surface_instance_index, &damage_data,
-            damage_target->breakable_surface_cluster_index);
+            damage_target->breakable_surface_set_index, damage_target->breakable_surface_index, &damage_data,
+            damage_target->surface_index);
     }
 }
 
@@ -6314,7 +6314,7 @@ bool unit_update_aiming(long unit_index)
 
 // ---- unit_can_enter_seat (0x325260) support types ----
 
-typedef char units_player_vehicle_usage_offset[(offsetof(player_datum, player_traits.m_movement_traits.m_vehicle_usage) == 0x2e2) ? 1 : -1];
+typedef char units_player_vehicle_usage_offset[(offsetof(player_datum, player_traits.m_movement.m_vehicle_usage_setting) == 0x2e2) ? 1 : -1];
 
 // @address 0x33b0b0 ?unit_can_enter_seat@@YA_NJJFPAJPA_N1@Z
 bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, long *occupant_index, bool *boarding, bool *unknown)
@@ -6362,14 +6362,14 @@ bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, l
     iterator.begin(parent_index);
     while (iterator.next())
     {
-        long passenger_index = iterator.m_passenger_index;
+        long passenger_index = iterator.m_passenger_unit_index;
         unit_datum *passenger = unit_get(passenger_index);
-        if (iterator.m_seat_index == seat_index && iterator.m_parent_index == parent_index)
+        if (iterator.m_passenger_seat_index == seat_index && iterator.m_passenger_parent_unit_index == parent_index)
         {
             occupied = true;
             occupant = passenger_index;
         }
-        else if (linked && passenger->unit.parent_seat_index == linked_seat_index && iterator.m_parent_index == parent_index)
+        else if (linked && passenger->unit.parent_seat_index == linked_seat_index && iterator.m_passenger_parent_unit_index == parent_index)
         {
             enemy_in_linked = linked && game_team_is_enemy(unit->unit.team, passenger->unit.team);
             if (enemy_in_linked)
@@ -6410,7 +6410,7 @@ bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, l
     {
         long ultimate_index = inl_object_get_ultimate_parent(parent_index);
         collision_result collision;
-        collision.global_material.m_index = NONE;
+        collision.global_material_type.m_index = NONE;
         real_point3d unit_center;
         real_point3d parent_center;
         real_vector3d direction;
@@ -6425,7 +6425,7 @@ bool unit_can_enter_seat(long unit_index, long parent_index, short seat_index, l
     {
         player_datum *player = (player_datum *)(player_data->data +
             (unit->unit.player_index & 0xffff) * sizeof(player_datum));
-        switch ((long)player->player_traits.m_movement_traits.m_vehicle_usage)
+        switch ((long)player->player_traits.m_movement.m_vehicle_usage_setting)
         {
         case 1:
             can_enter = false;
@@ -6638,7 +6638,7 @@ extern "C" void biped_fix_position_to_pill(long object_index, real_point3d *poin
         physics_capsule_record)->shape : (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->spheres, 0, physics_sphere_record)->shape;
     const void *second_shape = physics->pills.count ? (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->pills, 1,
         physics_capsule_record)->shape : (const void *)&TAG_BLOCK_GET_ELEMENT(&physics->spheres, 1, physics_sphere_record)->shape;
-    float radius = physics->radius;
+    float radius = physics->collision_radius;
     float upper = 3.4028234663852886e38f;
     float lower = -3.4028234663852886e38f;
     if (!(margin < radius))
@@ -6651,11 +6651,11 @@ extern "C" void biped_fix_position_to_pill(long object_index, real_point3d *poin
     } offset;
     units_physics_get_center(component, &offset.center);
     if (component->m_rigid_bodies[0].m_rigid_body->get_collider()->get_shape() == first_shape) {
-        upper = physics->height_standing + offset.center.z - physics->radius;
-        lower = physics->radius + offset.center.z;
+        upper = physics->collision_height_standing + offset.center.z - physics->collision_radius;
+        lower = physics->collision_radius + offset.center.z;
     } else if (component->m_rigid_bodies[0].m_rigid_body->get_collider()->get_shape() == second_shape) {
-        upper = physics->height_crouching + offset.center.z - physics->radius;
-        lower = physics->radius + offset.center.z;
+        upper = physics->collision_height_crouching + offset.center.z - physics->collision_radius;
+        lower = physics->collision_radius + offset.center.z;
     }
     pivot = offset.center;
     pivot.z = PIN(point->z, lower, upper);
@@ -6862,7 +6862,7 @@ bool unit_can_access_object(long unit_index, long object_index)
     if (((1 << object_get_type(unit_index)) & 1) && ((1 << object_get_type(object_index)) & 0xC) != 0) {
         float sink_depth = ((scenario *)global_scenario)->soft_surfaces_block[0].maximum_sink_depth[4];
         collision_result collision;
-        collision.global_material.m_index = NONE;
+        collision.global_material_type.m_index = NONE;
         real_point3d pill_points[3];
         float pill_height;
         float pill_radius;
@@ -6897,7 +6897,7 @@ bool unit_can_access_object(long unit_index, long object_index)
             point_from_line3d(&top_points[0], &perpendicular, pill_offset, &top_points[1]);
             point_from_line3d(&top_points[0], &perpendicular, -pill_offset, &top_points[2]);
             collision_result object_collision;
-            object_collision.global_material.m_index = NONE;
+            object_collision.global_material_type.m_index = NONE;
             float object_offset = 0.05f;
             s_collision_test_flags object_flags = { 0x24801, 0 };
             point_from_line3d(&object_points[0], &perpendicular, object_offset, &object_points[1]);
@@ -7049,7 +7049,7 @@ static __forceinline void units_melee_attack_material_initialize(c_global_materi
 }
 static __forceinline void units_melee_attack_target_initialize(s_unit_player_melee_damage_target *target)
 {
-    units_melee_attack_material_initialize(&target->material_type);
+    units_melee_attack_material_initialize(&target->global_material_type);
     memset(target, 0, sizeof(*target));
 }
 static __forceinline long units_melee_attack_abs(long value)
@@ -7137,7 +7137,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
             for (long vertical = -2; vertical <= 2; vertical++)
             {
                 collision_result collision;
-                collision.global_material.m_index = NONE;
+                collision.global_material_type.m_index = NONE;
                 real_point3d start = camera_position;
                 const float *aiming_j = &unit->unit.aiming_vector.j;
                 real_vector3d vector;
@@ -7200,12 +7200,12 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                             breakable_surface_set_index = collision.structure_bsp_index;
                             memcpy(&position, &collision.point, sizeof(position));
                             normal = collision.plane.n;
-                            material = units_melee_attack_material(collision.global_material.m_index);
+                            material = units_melee_attack_material(collision.global_material_type.m_index);
                             if (collision.flags & 8)
                             {
                                 breakable_surface_index = collision.breakable_surface_set_index;
                                 breakable_surface_instance_index = collision.breakable_surface_index;
-                                breakable_surface_bsp_index = collision.instance_index;
+                                breakable_surface_bsp_index = collision.instanced_geometry_instance_index;
                                 breakable_surface_cluster_index = collision.surface_index;
                             }
                         }
@@ -7245,7 +7245,7 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
                                 target_type = hit_type;
                                 memcpy(&position, &collision.point, sizeof(position));
                                 normal = collision.plane.n;
-                                material = units_melee_attack_material(collision.global_material.m_index);
+                                material = units_melee_attack_material(collision.global_material_type.m_index);
                                 target_index = hit_index;
                                 model_region_index = hit_index == original_hit_index ? (short)collision.material_index : NONE;
                                 best_fraction = collision.fraction;
@@ -7317,17 +7317,17 @@ void unit_cause_player_melee_attack(long unit_index, long animation, short mode,
             }
         }
         target.impact_point = position;
-        target.normal = normal;
+        target.impact_normal = normal;
         target.structure_bsp_index = breakable_surface_set_index;
         target.object_index = target_index;
         target.breakable_surface_set_index = (short)breakable_surface_index;
-        target.breakable_surface_instance_index = (short)breakable_surface_instance_index;
+        target.breakable_surface_index = (short)breakable_surface_instance_index;
         target.instanced_geometry_instance_index = breakable_surface_bsp_index;
-        target.breakable_surface_cluster_index = breakable_surface_cluster_index;
+        target.surface_index = breakable_surface_cluster_index;
         target.object_material_index = model_region_index;
-        target.material_type = material;
+        target.global_material_type = material;
         target.damage_reporting_info = reporting_info;
-        target.damage_scale = PIN(scale, 0.0f, 1.0f);
+        target.scale = PIN(scale, 0.0f, 1.0f);
         long parent_index = unit->object.parent_object_index;
         target.disable_death = false;
         if (parent_index != NONE && unit->unit.parent_seat_index != NONE && allied)
@@ -7448,7 +7448,7 @@ bool vehicle_update(long vehicle_index)
     unit->vehicle.pathfinding_instanced_geometry_index = NONE;
     unit->vehicle.pathfinding_object_index = NONE;
     unit->vehicle.pathfinding_bsp_reference = 0xffffffff;
-    unit->vehicle.pathfinding_sector.structure_bsp_index = NONE;
+    unit->vehicle.pathfinding_sector.m_bsp_index = NONE;
     unit->vehicle.pathfinding_sector.sector_index = 0xffff;
     object_get_center_of_mass(vehicle_index, center_of_mass);
     if (FLAG_TEST(unit->object.flags, 8))
@@ -7461,7 +7461,7 @@ bool vehicle_update(long vehicle_index)
         {
             do
             {
-                long passenger_index = iterator.m_passenger_index;
+                long passenger_index = iterator.m_passenger_unit_index;
                 vehicle_datum *passenger = (vehicle_datum *)unit_get(passenger_index);
                 if (passenger->unit.player_index != NONE)
                 {
@@ -7564,7 +7564,7 @@ void unit_cause_ai_melee_attack(long unit_index, short melee_type)
         if (internal_object_get_markers_by_string_id(unit_index, 10, &marker, 1, false) == 1)
         {
             collision_result collision;
-            collision.global_material.m_index = NONE;
+            collision.global_material_type.m_index = NONE;
             position = marker.matrix.position;
             forward = marker.matrix.forward;
             if (collision_test_line(k_ai_melee_collision_flags, &unit->object.bounding_center, &position, unit_index, NONE, &collision))

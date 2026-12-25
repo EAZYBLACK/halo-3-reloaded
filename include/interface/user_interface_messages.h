@@ -77,14 +77,14 @@ public:
     virtual void initialize();
     virtual void update();
 
-    e_ui_message_type get_type() const { return m_message_type; }
+    e_ui_message_type get_type() const { return m_type; }
     long get_screen_name() const { return m_screen_name; }
     e_controller_index get_controller() const { return m_controller; }
     e_window_index get_window() const { return m_window; }
     long get_game_time_at_creation() const { return m_game_time_at_creation; }
 
     long m_game_time_at_creation;
-    e_ui_message_type m_message_type;
+    e_ui_message_type m_type;
     long m_screen_name;
     e_controller_index m_controller;
     e_window_index m_window;
@@ -171,7 +171,7 @@ public:
 
     e_screen_transition_type get_transition_type() const { return m_transition_type; }
     bool get_respond_to_controller_events() const { return m_respond_to_controller_events; }
-    long get_focus_on_load_list_name() const { return m_focus_on_load_list_name; }
+    long get_focus_on_load_list_name() const { return m_focus_on_load_name; }
     long get_focus_on_load_element_handle() const { return m_focus_on_load_element_handle; }
     long get_focus_on_load_column_name() const { return m_focus_on_load_column_name; }
     long get_focus_on_load_column_value() const { return m_focus_on_load_column_value; }
@@ -182,12 +182,12 @@ public:
     void set_transition_type(e_screen_transition_type transition_type) { m_transition_type = transition_type; }
     void set_focus_on_load(long list_name, long element_handle)
     {
-        m_focus_on_load_list_name = list_name;
+        m_focus_on_load_name = list_name;
         m_focus_on_load_element_handle = element_handle;
     }
     void set_focus_on_load_by_name(long list_name, long column_name, long column_value)
     {
-        m_focus_on_load_list_name = list_name;
+        m_focus_on_load_name = list_name;
         m_focus_on_load_column_name = column_name;
         m_focus_on_load_column_value = column_value;
     }
@@ -195,7 +195,7 @@ public:
 
     e_screen_transition_type m_transition_type;
     bool m_respond_to_controller_events;
-    long m_focus_on_load_list_name;
+    long m_focus_on_load_name;
     long m_focus_on_load_element_handle;
     long m_focus_on_load_column_name;
     long m_focus_on_load_column_value;
@@ -211,9 +211,9 @@ public:
     c_load_alert_screen_message(long screen_name, e_controller_index controller, e_window_index window, const c_gui_queued_error *error);
     virtual void apply_initial_state(c_gui_screen_widget *screen) const;
 
-    c_gui_queued_error m_error;
+    c_gui_queued_error m_queued_error;
 };
-typedef char load_alert_error_offset[(sizeof(void *) != 4 || ((offsetof(c_load_alert_screen_message, m_error) == 0x3c))) ? 1 : -1];
+typedef char load_alert_error_offset[(sizeof(void *) != 4 || ((offsetof(c_load_alert_screen_message, m_queued_error) == 0x3c))) ? 1 : -1];
 
 class c_load_dialog_screen_message : public c_load_screen_message
 {

@@ -403,7 +403,7 @@ void c_king_engine::emit_game_start_event(long player_index) const
         event.event_quantity = 0;
         event.audience_player_index = player_index;
         event.event_type = 6;
-        event.identifier = -1;
+        event.event_identifier = -1;
         event.cause_player_index = -1;
         event.cause_team_index = -1;
         event.effect_player_index = -1;
@@ -506,7 +506,7 @@ static __forceinline float king_nav_height(const c_area *area)
 {
     float result = 0.0f;
     if (area->m_boundary_data.shape == 2 || area->m_boundary_data.shape == 3)
-        result = area->m_boundary_data.height;
+        result = area->m_boundary_data.positive_height;
     return result;
 }
 static __forceinline void king_nav_center(const c_area *area, real_point3d *point)
@@ -529,7 +529,7 @@ static __forceinline void king_engine_initialize_event(long event_type, long eve
 {
     event->event_type = event_type;
     event->event = event_index;
-    event->identifier = -1;
+    event->event_identifier = -1;
     event->audience_player_index = -1;
     event->cause_player_index = -1;
     event->cause_team_index = -1;
@@ -685,8 +685,8 @@ void c_king_engine::submit_nav_points(long user_index, long player_index) const
             ? 64
             : 65;
         navpoint.navpoint_identifier = area->m_object_index;
-        navpoint.type = 2;
-        navpoint.icon = 8;
+        navpoint.arrow_type = 2;
+        navpoint.icon_type = 8;
         long color = 1;
         if (mapped_index != -1) {
             player_datum *player = &((player_datum *)player_data->data)[(unsigned short)mapped_index];
@@ -702,7 +702,7 @@ void c_king_engine::submit_nav_points(long user_index, long player_index) const
         navpoint.color_type = color;
         navpoint.alpha = 1.0f;
         navpoint.navpoint_text[0] = 0;
-        king_nav_center(area, &navpoint.position);
+        king_nav_center(area, &navpoint.position_worldspace);
         if ((unsigned long)user_index <= 3)
             chud_persistent_user_data()[user_index].m_navpoint_manager.submit_navpoint(&navpoint);
     }
@@ -785,17 +785,17 @@ void king_engine_update_scoring(void)
             long count;
             long points;
             if ((1 << team) & teams_in_hill) {
-                king_globals_get()->team_outside_ticks[team] = 0;
-                king_globals_get()->team_inside_ticks[team]++;
-                count = king_globals_get()->team_inside_ticks[team];
+                king_globals_get()->team_ticks_outside_hill[team] = 0;
+                king_globals_get()->team_ticks_in_hill[team]++;
+                count = king_globals_get()->team_ticks_in_hill[team];
                 points = g_king_variant->m_inside_hill_points;
                 if (uncontested)
                     points += g_king_variant->m_uncontested_hill_bonus;
             } else {
                 team_in_hill = false;
-                king_globals_get()->team_inside_ticks[team] = 0;
-                king_globals_get()->team_outside_ticks[team]++;
-                count = king_globals_get()->team_outside_ticks[team];
+                king_globals_get()->team_ticks_in_hill[team] = 0;
+                king_globals_get()->team_ticks_outside_hill[team]++;
+                count = king_globals_get()->team_ticks_outside_hill[team];
                 points = g_king_variant->m_outside_hill_points;
             }
             if (count % tls_game_time_globals()->ticks_per_second == 0 && points != 0) {

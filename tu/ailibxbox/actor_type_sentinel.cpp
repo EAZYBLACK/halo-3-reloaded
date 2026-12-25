@@ -78,7 +78,7 @@ short sentinel_enforcer_weapon_control_get_impulse(long actor_index, c_behavior_
         short current_weapon_index = unit->unit.current_weapon_set.weapon_indices[0];
         bool majorly_scary = target_state->vehicle_index != NONE || actor_prop_is_majorly_scary(target);
         real_vector2d target_offset;
-        vector_from_points2d(&actor->position.body.xy, &target_state->body_position.xy, &target_offset);
+        vector_from_points2d(&actor->position.body_position.xy, &target_state->body_position.xy, &target_offset);
         float distance = sqrtf(target_offset.i * target_offset.i + target_offset.j * target_offset.j);
         object_marker markers[1];
 

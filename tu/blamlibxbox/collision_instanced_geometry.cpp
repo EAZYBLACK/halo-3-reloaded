@@ -22,8 +22,8 @@ static __forceinline long instance_index_from_key(phys_shape_key key)
 void c_instanced_geometry_ray_hit_collector::add_ray_hit(const phys_collision_proxy &body, const phys_ray_collector_output &hit_info)
 {
     long instance_index = instance_index_from_key(body.get_shape_key());
-    if (structure_instanced_geometry_mark(m_context->structure_bsp_index, instance_index)) {
-        if (instanced_geometry_test_vector_internal(m_context, instance_index, m_flags, m_bsp_flags, m_point, m_vector,
+    if (structure_instanced_geometry_mark(m_structure_context->structure_bsp_index, instance_index)) {
+        if (instanced_geometry_test_vector_internal(m_structure_context, instance_index, m_flags, m_bsp_flags, m_point, m_vector,
                 m_collision)) {
             float fraction;
             if ((m_flags >> 16) & 1) {

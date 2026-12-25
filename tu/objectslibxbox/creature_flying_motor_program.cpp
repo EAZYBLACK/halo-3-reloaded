@@ -75,7 +75,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		{
 			unsigned short flags = object->creature.control.control_flags;
 			control.mode_desired = object->creature.control.animation_mode;
-			control.state_desired = object->creature.control.animation;
+			control.state_desired = object->creature.control.animation_state;
 			if (flags & 1)
 			{
 				object->creature.flags |= 2;
@@ -84,7 +84,7 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 			{
 				bool marker_active = (object->creature.flags >> 1) & 1;
 				if (marker_active && (flags & 4) == 0)
-					control.state_desired = animation->m_current_goal.state;
+					control.state_desired = animation->m_goal_settings.state;
 			}
 			control_valid = true;
 		}
@@ -126,8 +126,8 @@ bool creature_flying_update(long object_index, s_animation_control_data *animati
 		s_animation_state_change_settings settings;
 		s_state_changes_requested requested;
 		settings.flags.clear();
-		requested.goals.clear();
-		requested.transition.clear();
+		requested.goal_flags.clear();
+		requested.transition_flags.clear();
 		requested.state_flags.clear();
 		motor_animation_build_state_change_settings_from_control_data(object_index, &control, &requested, &settings);
 		result = (0 != motor_task_execute_state_change_settings(object_index, _motor_task_default, _action_none, &settings, 1, control.state_is_urgent)) | result;

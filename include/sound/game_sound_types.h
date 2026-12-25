@@ -6,23 +6,23 @@
 #include <stddef.h>
 
 // Position, orientation, and velocity of a sound in the world.
-struct s_sound_location { real_point3d position; real_quaternion rotation; real_vector3d velocity; };
+struct s_sound_location { real_point3d position; real_quaternion orientation; real_vector3d translational_velocity; };
 
 struct s_sound_attachment_data {
-    unsigned char node_index, flags;
+    unsigned char node_index, extra_data_flags;
     real_point3d local_position;
-    real_vector3d forward;
+    real_vector3d local_forward;
     union
     {
         long identifier[2];
         real_bounds additional_gain_range;
     };
-    long object_index;
+    long original_weapon_owner_object_index;
 };
 
 typedef char sound_location_size[(sizeof(s_sound_location) == 0x28) ? 1 : -1];
 typedef char sound_attachment_data_size[(sizeof(s_sound_attachment_data) == 0x28) ? 1 : -1];
-typedef char sound_attachment_object_offset[(offsetof(s_sound_attachment_data, object_index) == 0x24) ? 1 : -1];
+typedef char sound_attachment_object_offset[(offsetof(s_sound_attachment_data, original_weapon_owner_object_index) == 0x24) ? 1 : -1];
 typedef char sound_attachment_gain_offset[(offsetof(s_sound_attachment_data, additional_gain_range) == 0x1c) ? 1 : -1];
 
 // Looping sound record; UI and CHUD sounds share the flags and scale fields.

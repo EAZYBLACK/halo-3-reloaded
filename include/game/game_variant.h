@@ -87,7 +87,7 @@ public:
             unsigned char respawn_player_traits_duration_seconds; // (March get_respawn_player_traits_duration_seconds, +7)
             c_player_traits respawn_player_traits;          // respawn options m_respawn_player_traits (March get_respawn_player_traits, +8)
             unsigned short social_options_flags;            // social options m_flags
-            short team_changing;                            // social options m_team_changing
+            short team_changing;                            // social options m_team_change_setting
             unsigned long variant_flags;                    // map override options m_flags
             c_player_traits base_player_traits;             // map override options (March get_base_player_traits, +4)
             short weapon_set_absolute_index;

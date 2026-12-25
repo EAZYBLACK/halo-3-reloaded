@@ -21,7 +21,7 @@ static __forceinline bool inl_cinematic_in_progress()
 {
     bool result = false;
     if (cinematic_globals)
-        result = cinematic_globals->in_progress;
+        result = cinematic_globals->cinematic_in_progress;
     return result;
 }
 void draw_quad(union rectangle2d *rect, unsigned long flags);

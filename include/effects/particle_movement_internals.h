@@ -17,8 +17,8 @@ public:
     void initialize(const real_point3d *position, const real_vector3d *direction, const real_vector3d *normal, c_global_material_type material_type);
 
     real_point3d m_collision_point;
-    real_vector3d m_forward;
-    real_vector3d m_normal;
+    real_vector3d m_collision_forward;
+    real_vector3d m_collision_normal;
     c_global_material_type m_material_type;
 };
 

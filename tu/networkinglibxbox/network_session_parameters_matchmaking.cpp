@@ -116,8 +116,8 @@ void matchmaking_hopper_list_encode_function(c_bitstream *stream,const void *dat
  stream->write_integer("status",list->hopper_load_status,2);
  stream->write_integer("version",list->session_membership_version,32);
  stream->write_integer("mask",list->visible_category_mask,16);
- stream->write_integer("category-count",list->category_count,3);
- for(long index=0;index<list->category_count;index++) {
+ stream->write_integer("category-count",list->custom_category_count,3);
+ for(long index=0;index<list->custom_category_count;index++) {
   stream->write_integer("category-identifier",list->hopper_categories[index].category_identifier,16);
   stream->write_string("category-name",list->hopper_categories[index].name,32);
   stream->write_integer("category-image-index",list->hopper_categories[index].category_image_index,6);
@@ -145,8 +145,8 @@ bool matchmaking_hopper_list_decode_function(c_bitstream *stream, void *data, lo
     list->hopper_load_status = stream->read_integer("hopper_load_status", 2);
     list->session_membership_version = stream->read_integer("session_membership_version", 32);
     list->visible_category_mask = stream->read_integer("visible_category_mask", 16);
-    list->category_count = stream->read_integer("category_count", 3);
-    for (long category_index = 0; category_index < list->category_count; ++category_index) {
+    list->custom_category_count = stream->read_integer("category_count", 3);
+    for (long category_index = 0; category_index < list->custom_category_count; ++category_index) {
         list->hopper_categories[category_index].category_identifier = (unsigned short)stream->read_integer("peer-evict-mask", 16);
         stream->read_string("name", list->hopper_categories[category_index].name, 32);
         list->hopper_categories[category_index].category_image_index = (unsigned short)stream->read_integer("category-image-index", 6);
@@ -210,11 +210,11 @@ void matchmaking_hopper_encode_function(c_bitstream *stream, const void *data, l
     stream->write_bool("is_ranked", hopper->is_ranked);
     stream->write_bool("veto_allowed", hopper->veto_allowed);
     stream->write_bool("rematch_allowed", hopper->rematch_allowed);
-    stream->write_integer("rematch_timer", hopper->rematch_timer, 10);
+    stream->write_integer("rematch_timer", hopper->rematch_countdown_timer, 10);
     stream->write_bool("team_game", hopper->team_game);
-    stream->write_integer("draw-probability", hopper->trueskill_draw_probability, 7);
-    stream->write_raw_data("trueskill_beta_performance_variation", &hopper->trueskill_beta_performance_variation, 0x20);
-    stream->write_raw_data("trueskill_tau_dynamics_factor", &hopper->trueskill_tau_dynamics_factor, 0x20);
+    stream->write_integer("draw-probability", hopper->draw_probability, 7);
+    stream->write_raw_data("trueskill_beta_performance_variation", &hopper->beta, 0x20);
+    stream->write_raw_data("trueskill_tau_dynamics_factor", &hopper->tau, 0x20);
     stream->write_integer("experience-base-increment", hopper->experience_base_increment, 30);
     stream->write_integer("experience-penalty-decrement", hopper->experience_penalty_decrement, 30);
     stream->write_bool("require-hosts-on-multiple-teams", hopper->require_hosts_on_multiple_teams);
@@ -239,11 +239,11 @@ bool matchmaking_hopper_decode_function(c_bitstream *stream, void *data, long si
     hopper->is_ranked = stream->read_bool("is_ranked");
     hopper->veto_allowed = stream->read_bool("veto_allowed");
     hopper->rematch_allowed = stream->read_bool("rematch_allowed");
-    hopper->rematch_timer = stream->read_integer("rematch_timer", 10);
+    hopper->rematch_countdown_timer = stream->read_integer("rematch_timer", 10);
     hopper->team_game = stream->read_bool("team_game");
-    hopper->trueskill_draw_probability = stream->read_integer("draw-probability", 7);
-    read_bytes32(stream, (unsigned char *)&hopper->trueskill_beta_performance_variation);
-    read_bytes32(stream, (unsigned char *)&hopper->trueskill_tau_dynamics_factor);
+    hopper->draw_probability = stream->read_integer("draw-probability", 7);
+    read_bytes32(stream, (unsigned char *)&hopper->beta);
+    read_bytes32(stream, (unsigned char *)&hopper->tau);
     hopper->experience_base_increment = stream->read_integer("experience-base-increment", 30);
     hopper->experience_penalty_decrement = stream->read_integer("experience-penalty-decrement", 30);
     hopper->require_hosts_on_multiple_teams = stream->read_bool("require-hosts-on-multiple-teams");

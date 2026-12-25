@@ -220,7 +220,7 @@ static __forceinline bool actor_type_flood_stalker_path_check_executing(long ind
 }
 static __forceinline pathfinding_sector *pathfinding_sector_get(c_sector_ref ref)
 {
-    pathfinding_data *data = pathfinding_data_get(ref.structure_bsp_index);
+    pathfinding_data *data = pathfinding_data_get(ref.m_bsp_index);
     return &((pathfinding_sector *)data->sectors.address)[(short)ref.sector_index];
 }
 static __forceinline long actor_type_flood_stalker_path_object_type(long index)

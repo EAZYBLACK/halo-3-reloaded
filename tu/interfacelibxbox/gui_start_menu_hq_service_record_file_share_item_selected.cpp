@@ -119,7 +119,7 @@ __forceinline void c_screenshots_file_share_previewer_screen_widget::setup(
 void c_load_screenshots_file_share_previewer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const
 {
     static_cast<c_screenshots_file_share_previewer_screen_widget *>(screen)->setup(
-        m_owner_xuid, m_share_xuid, m_slot, m_server_identifier, &m_description);
+        m_owner_xuid, m_share_xuid, m_slot_index, m_server_identifier, &m_description);
 }
 
 long c_gui_file_share_selected_item_datasource::get_current_item_count_internal()

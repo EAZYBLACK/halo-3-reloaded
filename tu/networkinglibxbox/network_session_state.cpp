@@ -740,7 +740,7 @@ static __forceinline bool network_session_state_handoff_stabilized(const c_netwo
     if (peer != -1) {
         long host_peer = m_session_membership->m_shared_network_membership.host_peer_index;
         do {
-            if (peer != host_peer && m_session_membership->m_shared_network_membership.peers[peer].properties.connectivity.peer_connectivity_mask == valid_mask) {
+            if (peer != host_peer && m_session_membership->m_shared_network_membership.peers[peer].properties.peer_connectivity.peer_to_peer_connectivity_mask == valid_mask) {
                 result = true;
                 break;
             }

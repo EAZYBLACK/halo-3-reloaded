@@ -5,9 +5,9 @@ struct s_game_save_globals
 {
     long save_priority;
     long ticks_until_next_save_check;
-    long start_time;
-    long safe_count;
-    long last_save_time;
+    long save_start_time;
+    long safe_interval_count;
+    long time_of_last_game_save;
     long unsafe_object_index;
 };
 

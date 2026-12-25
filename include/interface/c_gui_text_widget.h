@@ -37,7 +37,7 @@ public:
     }
     virtual void update(unsigned long current_milliseconds);
 
-    s_text_source_data text_source;
+    s_text_source_data m_text_source_data;
     s_runtime_text_widget_definition definition;
     virtual real_argb_color *get_cumulative_color_tint(real_argb_color *color);
     virtual c_user_interface_text *get_text_internal(void) = 0;

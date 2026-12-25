@@ -53,7 +53,7 @@ long c_walker_physics::change_leg_group_stuck_state(const s_walker_physics_defin
                 if (body_index != -1) {
                     c_havok_contact_point_iterator iterator(object_index, false);
                     for (; iterator.valid(); iterator.next()) {
-                        if (iterator.get_contact_point()->m_rigid_body_index == body_index)
+                        if (iterator.get_contact_point()->m_rigid_body_index_a == body_index)
                             result |= 1 << leg_index;
                     }
                 }
@@ -233,7 +233,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
         rotate_vector_about_axis(&rotation.left, &rotation.up, sine_combined, cosine_combined);
         s_physics_model_constraint_reference constraint_reference = component->get_physics_model_constraint_reference(reference_a.constraint_index);
         s_physics_model_powered_chain *chain = (s_physics_model_powered_chain *)tag_block_get_element_with_size(
-            &physics_definition->powered_chains_block, constraint_reference.index, sizeof(s_physics_model_powered_chain));
+            &physics_definition->powered_chains_block, constraint_reference.constraint_type_index, sizeof(s_physics_model_powered_chain));
         const s_physics_model_powered_chain_link *link =
             (const s_physics_model_powered_chain_link *)tag_block_get_element_with_size(
                 &chain->constraints_block, reference_a.link_index, sizeof(s_physics_model_powered_chain_link));
@@ -254,7 +254,7 @@ void c_walker_physics::keyframe_leg(const s_walker_physics_definition *definitio
         rotate_vector_about_axis(&rotation.left, &rotation.up, sine_difference, cosine_difference);
         s_physics_model_constraint_reference constraint_reference = component->get_physics_model_constraint_reference(reference_b.constraint_index);
         s_physics_model_powered_chain *chain = (s_physics_model_powered_chain *)tag_block_get_element_with_size(
-            &physics_definition->powered_chains_block, constraint_reference.index, sizeof(s_physics_model_powered_chain));
+            &physics_definition->powered_chains_block, constraint_reference.constraint_type_index, sizeof(s_physics_model_powered_chain));
         const s_physics_model_powered_chain_link *link =
             (const s_physics_model_powered_chain_link *)tag_block_get_element_with_size(
                 &chain->constraints_block, reference_b.link_index, sizeof(s_physics_model_powered_chain_link));

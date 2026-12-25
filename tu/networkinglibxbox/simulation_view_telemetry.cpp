@@ -47,7 +47,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   if ((1u << view->m_view_type) & 20u)
   {
     m_telemetry_data.joining = !view->m_active;
-    m_telemetry_data.acknowledged_player_mask = view->m_acknowledged_player_mask;
+    m_telemetry_data.player_acknowledged_mask = view->m_acknowledged_player_mask;
     if (game_in_progress())
     {
       for (long user_index = 0; user_index < 4; user_index++)
@@ -91,11 +91,11 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
               entity_index = ((s_simulation_gamestate_entity *)
                   tls_simulation_gamestate_entity_data()->data)[
                       datum_index_to_absolute_index(object->object.gamestate_index)].simulation_entity_index;
-            m_telemetry_data.players[m_telemetry_data.number_of_players].entity_index = entity_index;
+            m_telemetry_data.players[m_telemetry_data.number_of_players].controlled_entity_index = entity_index;
             object_get_origin(object_index, &m_telemetry_data.players[m_telemetry_data.number_of_players].position);
             m_telemetry_data.players[m_telemetry_data.number_of_players].desired_aiming_vector = object->unit.desired_aiming_vector;
-            m_telemetry_data.players[m_telemetry_data.number_of_players].zoom_level = (unsigned char)object->unit.desired_zoom_level;
-            m_telemetry_data.players[m_telemetry_data.number_of_players].player_absolute_index = player_index;
+            m_telemetry_data.players[m_telemetry_data.number_of_players].desired_zoom_level = (unsigned char)object->unit.desired_zoom_level;
+            m_telemetry_data.players[m_telemetry_data.number_of_players].absolute_player_index = player_index;
             m_telemetry_data.number_of_players++;
           }
         }
@@ -105,7 +105,7 @@ const void *c_simulation_view_telemetry_provider::get_telemetry_for_for_view()
   else
   {
     m_telemetry_data.joining = false;
-    m_telemetry_data.acknowledged_player_mask = -1;
+    m_telemetry_data.player_acknowledged_mask = -1;
   }
   return &m_telemetry_data;
 }

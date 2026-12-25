@@ -390,7 +390,7 @@ extern "C" void cs_action(long actor_index, long command_index, bool active, lon
                                                       (unsigned short)point_ref, cs_point);
         c_ai_direction direction = {};
         direction.direction_type = 4;
-        memcpy(&direction.m_point, &point->position, sizeof(direction.m_point));
+        memcpy(&direction.m_ai_point, &point->position, sizeof(direction.m_ai_point));
         cs_action_internal(actor_index, command_index, active, &direction, animation_index);
     }
 }
@@ -416,7 +416,7 @@ void cs_action_at_player(long actor_index, long command_index, bool active, shor
                         real_point3d origin;
                         object_get_origin(p->unit_index, &origin);
                         real_vector3d offset;
-                        vector_from_points3d(&actor->position.body, &origin, &offset);
+                        vector_from_points3d(&actor->position.body_position, &origin, &offset);
                         // match: 0x52c1f8: sums j, then i + k
                         float d = offset.j * offset.j + (offset.i * offset.i + offset.k * offset.k);
                         if (!(d >= closest_distance))
@@ -524,7 +524,7 @@ void cs_go_to_nearest(long actor_index, long command_index, bool active, long po
                 if (count > 0) {
                     cs_point *points = (cs_point *)set->point_data.address;
                     do {
-                    float distance = ::ai_distance_squared3d(&points[i].position, &actor->position.body);
+                    float distance = ::ai_distance_squared3d(&points[i].position, &actor->position.body_position);
                     if (distance < best_distance) {
                         best_distance = distance;
                         nearest = i;

@@ -323,7 +323,7 @@ void c_infection_engine::emit_game_start_event(long player_index) const
         l50.event_type = 11;
         l50.event = 0;
         l50.event_quantity = 0;
-        l50.identifier = -1;
+        l50.event_identifier = -1;
         l50.audience_player_index = player_index;
         l50.cause_player_index = -1;
         l50.cause_team_index = -1;
@@ -489,12 +489,12 @@ void compute_zombie_team_bitvector(void)
 {
     infection_engine_globals()->infection.zombie_team_flags.bits = 0;
     c_player_in_game_iterator players;
-    players.m_iterator.m_iterator.absolute_index = -1;
-    players.m_iterator.m_iterator.index = -1;
-    players.m_iterator.m_iterator.data = tls_player_data();
+    players.m_player_iterator.m_iterator.absolute_index = -1;
+    players.m_player_iterator.m_iterator.index = -1;
+    players.m_player_iterator.m_iterator.data = tls_player_data();
     while (players.next()) {
-        if (infection_player_is_zombie(players.m_iterator.m_iterator.index))
-            infection_engine_globals()->infection.zombie_team_flags.bits |= 1 << ((player_datum *)players.m_iterator.m_datum)->configuration.host.team_index;
+        if (infection_player_is_zombie(players.m_player_iterator.m_iterator.index))
+            infection_engine_globals()->infection.zombie_team_flags.bits |= 1 << ((player_datum *)players.m_player_iterator.m_datum)->configuration.host.team_index;
     }
     simulation_action_game_engine_globals_update(1024);
 }
@@ -502,12 +502,12 @@ long human_count(void)
 {
     long count = 0;
     c_player_in_game_iterator players;
-    players.m_iterator.m_iterator.absolute_index = -1;
-    players.m_iterator.m_iterator.index = -1;
-    players.m_iterator.m_iterator.data = tls_player_data();
+    players.m_player_iterator.m_iterator.absolute_index = -1;
+    players.m_player_iterator.m_iterator.index = -1;
+    players.m_player_iterator.m_iterator.data = tls_player_data();
     while (players.next()) {
-        if (!infection_player_is_zombie(players.m_iterator.m_iterator.index) && (!game_engine_limited_lives_active() || ((player_datum
-            *)players.m_iterator.m_datum)->remaining_lives > 0))
+        if (!infection_player_is_zombie(players.m_player_iterator.m_iterator.index) && (!game_engine_limited_lives_active() || ((player_datum
+            *)players.m_player_iterator.m_datum)->remaining_lives > 0))
             count++;
     }
     return count;
@@ -516,11 +516,11 @@ long get_last_human_player_index(void)
 {
     long result = -1;
     c_player_in_game_iterator players;
-    players.m_iterator.m_iterator.absolute_index = -1;
-    players.m_iterator.m_iterator.index = -1;
-    players.m_iterator.m_iterator.data = tls_player_data();
+    players.m_player_iterator.m_iterator.absolute_index = -1;
+    players.m_player_iterator.m_iterator.index = -1;
+    players.m_player_iterator.m_iterator.data = tls_player_data();
     while (players.next()) {
-        long player_index = players.m_iterator.m_iterator.index;
+        long player_index = players.m_player_iterator.m_iterator.index;
         if (infection_player_is_human(player_index)) {
             if (result != -1) {
                 result = -1;
@@ -569,11 +569,11 @@ long get_winner_player_index(void)
     bool tied = false;
     long candidates[16];
     c_player_in_game_iterator iter;
-    iter.m_iterator.m_iterator.absolute_index = -1;
-    iter.m_iterator.m_iterator.index = -1;
-    iter.m_iterator.m_iterator.data = tls_player_data();
+    iter.m_player_iterator.m_iterator.absolute_index = -1;
+    iter.m_player_iterator.m_iterator.index = -1;
+    iter.m_player_iterator.m_iterator.data = tls_player_data();
     while (iter.next() && (unsigned long)player_count < 16)
-        candidates[player_count++] = iter.m_iterator.m_iterator.index;
+        candidates[player_count++] = iter.m_player_iterator.m_iterator.index;
     if (player_count > 0) {
         winner = candidates[0];
         for (long i = 1; i < player_count; i++) {
@@ -699,11 +699,11 @@ void choose_new_zombies(long desired)
     long total = 0, non_zombies = 0;
     long players[16];
     c_player_in_game_iterator iterator;
-    iterator.m_iterator.m_iterator.absolute_index = -1;
-    iterator.m_iterator.m_iterator.index = -1;
-    iterator.m_iterator.m_iterator.data = tls_player_data();
+    iterator.m_player_iterator.m_iterator.absolute_index = -1;
+    iterator.m_player_iterator.m_iterator.index = -1;
+    iterator.m_player_iterator.m_iterator.data = tls_player_data();
     while (iterator.next() && (unsigned long)total < 16) {
-        long player_index = iterator.m_iterator.m_iterator.index;
+        long player_index = iterator.m_player_iterator.m_iterator.index;
         if ((1 << (datum_index_to_absolute_index(player_index))) & (&((game_engine_infection_engine_globals
             *)tls_game_engine_globals())->infection)->starting_zombies) {
             players[total++] = player_index;
@@ -754,7 +754,7 @@ void emit_infection_event(long p0, bool p1)
         s_game_engine_event_data l50;
         l50.event_type = 11;
         l50.event = (p1 != 0) + 2;
-        l50.identifier = -1;
+        l50.event_identifier = -1;
         l50.audience_player_index = -1;
         l50.cause_player_index = p0;
         l50.cause_team_index = -1;
@@ -773,14 +773,14 @@ void end_round()
     c_game_statborg *stats = infection_get_statborg();
     if (stats) {
         c_player_in_game_iterator iter;
-        iter.m_iterator.m_iterator.absolute_index = -1;
-        iter.m_iterator.m_iterator.index = -1;
-        iter.m_iterator.m_iterator.data = tls_player_data();
+        iter.m_player_iterator.m_iterator.absolute_index = -1;
+        iter.m_player_iterator.m_iterator.index = -1;
+        iter.m_player_iterator.m_iterator.data = tls_player_data();
         while (iter.next()) {
-            if (infection_player_is_human(iter.m_iterator.m_iterator.index)) {
-                stats->adjust_player_stat(iter.m_iterator.m_iterator.index, _statborg_entry_infection_time_as_human,
+            if (infection_player_is_human(iter.m_player_iterator.m_iterator.index)) {
+                stats->adjust_player_stat(iter.m_player_iterator.m_iterator.index, _statborg_entry_infection_time_as_human,
                     (short)get_round_seconds_elapsed(), -1, false);
-                game_results_statistic_increment(datum_index_to_absolute_index(iter.m_iterator.m_iterator.index), _infection_team_none,
+                game_results_statistic_increment(datum_index_to_absolute_index(iter.m_player_iterator.m_iterator.index), _infection_team_none,
                     _game_results_statistic_infection_time_as_human, get_round_seconds_elapsed());
             }
         }
@@ -799,7 +799,7 @@ static __forceinline game_engine_infection_state *infection_kill_tracking() {
 }
 static __forceinline void infection_initialize_event(long type, long index, s_game_engine_event_data *event) {
     event->event_type = type; event->event = index;
-    event->identifier = -1; event->audience_player_index = -1; event->cause_player_index = -1; event->cause_team_index = -1;
+    event->event_identifier = -1; event->audience_player_index = -1; event->cause_player_index = -1; event->cause_team_index = -1;
     event->effect_player_index = -1; event->effect_team_index = -1; event->event_quantity = 0; event->territory_index = -1;
 }
 }
@@ -943,15 +943,15 @@ void c_infection_engine::update() const
                 simulation_action_game_engine_globals_update(768);
                 if (g_infection_variant->m_flags_byte & 1) {
                     c_player_in_game_iterator players;
-                    players.m_iterator.m_iterator.absolute_index = -1;
-                    players.m_iterator.m_iterator.index = -1;
-                    players.m_iterator.m_iterator.data = tls_player_data();
+                    players.m_player_iterator.m_iterator.absolute_index = -1;
+                    players.m_player_iterator.m_iterator.index = -1;
+                    players.m_player_iterator.m_iterator.data = tls_player_data();
                     while (players.next()) {
-                        player_datum *player = (player_datum *)players.m_iterator.m_datum;
+                        player_datum *player = (player_datum *)players.m_player_iterator.m_datum;
                         if (player->respawn_timer > 0) {
                             player->respawn_timer = 0;
                             player->respawn_timer_seconds = 0;
-                            ::simulation_action_game_engine_player_update((short)players.m_iterator.m_iterator.index, 11);
+                            ::simulation_action_game_engine_player_update((short)players.m_player_iterator.m_iterator.index, 11);
                         }
                     }
                 }
@@ -976,11 +976,11 @@ void c_infection_engine::update() const
             } else {
                 long zombies = 0;
                 c_player_in_game_iterator players;
-                players.m_iterator.m_iterator.absolute_index = -1;
-                players.m_iterator.m_iterator.index = -1;
-                players.m_iterator.m_iterator.data = tls_player_data();
+                players.m_player_iterator.m_iterator.absolute_index = -1;
+                players.m_player_iterator.m_iterator.index = -1;
+                players.m_player_iterator.m_iterator.data = tls_player_data();
                 while (players.next()) {
-                    if (player_is_zombie(players.m_iterator.m_iterator.index))
+                    if (player_is_zombie(players.m_player_iterator.m_iterator.index))
                         ++zombies;
                 }
                 if (zombies == 0) {
@@ -1017,11 +1017,11 @@ bool c_infection_engine::initialize_for_new_round() const
             simulation_action_game_engine_globals_update(0xc0);
         } else {
             c_player_in_game_iterator players;
-            players.m_iterator.m_iterator.absolute_index = -1;
-            players.m_iterator.m_iterator.index = -1;
-            players.m_iterator.m_iterator.data = tls_player_data();
+            players.m_player_iterator.m_iterator.absolute_index = -1;
+            players.m_player_iterator.m_iterator.index = -1;
+            players.m_player_iterator.m_iterator.data = tls_player_data();
             while (players.next()) {
-                long player_index = players.m_iterator.m_iterator.index;
+                long player_index = players.m_player_iterator.m_iterator.index;
                 if (player_is_zombie(player_index))
                     emit_infection_event(player_index, true);
             }

@@ -167,7 +167,7 @@ void c_life_cycle_state_handler_post_match::get_progress(s_life_cycle_matchmakin
         for (long peer_index = (membership)->get_first_peer(); peer_index != -1;
             peer_index = (membership)->get_next_peer(peer_index))
         {
-            if ((_rotl(progress_membership->m_shared_network_membership.peers[peer_index].properties.status_flags.get_unsafe(), 17) & 1) != 0) {
+            if ((_rotl(progress_membership->m_shared_network_membership.peers[peer_index].properties.flags.get_unsafe(), 17) & 1) != 0) {
                 long player_index = get_leader_player_index_from_session_membership(membership, peer_index);
                 if (player_index != -1 && local_team_index == get_player_rematch_team_index(player_index)) {
                     SET_BIT(progress->rematch_team_player_mask, player_index, true);
@@ -401,7 +401,7 @@ void c_life_cycle_state_handler_post_match::update_squad_host()
                     }
                 }
 
-                if (state.countdown_running && state.countdown == 0) {
+                if (state.countdown_running && state.countdown_timer == 0) {
                     bool can_rematch = true;
                     long team_index = get_peer_rematch_team_index(group_membership->local_peer_index());
                     if (!leader_wants_rematch) {
@@ -531,7 +531,7 @@ void c_life_cycle_state_handler_post_match::get_state_from_progress(struct s_rep
 {
   const c_network_session_parameters *parameters = get_manager()->get_group_session()->get_session_parameters();
   memset(progress, 0, sizeof(*progress));
-  progress->countdown = parameters->m_parameters.matchmaking_hopper.get()->rematch_timer;
+  progress->countdown_timer = parameters->m_parameters.matchmaking_hopper.get()->rematch_countdown_timer;
   if (parameters->m_parameters.matchmaking_progress.get_allowed()) {
     const s_replicated_life_cycle_matchmaking_progress *value = parameters->m_parameters.matchmaking_progress.get();
     if (value->progress_type == 5)
@@ -696,7 +696,7 @@ void c_life_cycle_state_handler_post_match::update()
     if ((_rotl(m_flags, 28) & 1) == 0) {
         s_replicated_life_cycle_progress_post_match progress;
         get_state_from_progress(&progress);
-        if (progress.countdown_running && progress.countdown <= g_network_configuration.post_match_stats_refresh_time) {
+        if (progress.countdown_running && progress.countdown_timer <= g_network_configuration.post_match_stats_refresh_time) {
             network_leaderboard_globals.refresh_requested = true;
             m_flags |= 16;
         }
@@ -704,7 +704,7 @@ void c_life_cycle_state_handler_post_match::update()
     if ((_rotl(m_flags, 26) & 1) == 0) {
         s_replicated_life_cycle_progress_post_match progress;
         get_state_from_progress(&progress);
-        if (progress.countdown_running && progress.countdown == 0) {
+        if (progress.countdown_running && progress.countdown_timer == 0) {
             unsigned long time_locked = g_network_time_globals.time_locked;
             life_cycle_handler_post_match_flag_set(&m_flags, 6, true);
             network_session_interface_set_peer_status_flag(_network_session_peer_properties_status_match_ready_for_next_match_bit, true);
@@ -739,7 +739,7 @@ void c_life_cycle_state_handler_post_match::update_group_host()
         }
         long seconds = network_time_since(m_countdown_seconds_timer) / 1000;
         if (seconds > 0) {
-            state.countdown = (state.countdown - seconds < 0) ? 0 : (state.countdown - seconds);
+            state.countdown_timer = (state.countdown_timer - seconds < 0) ? 0 : (state.countdown_timer - seconds);
             m_countdown_seconds_timer = network_time_get();
         }
         state.countdown_running = true;
@@ -749,7 +749,7 @@ void c_life_cycle_state_handler_post_match::update_group_host()
         for (long i = 0; i < 16; i++)
             team_masks[i] = 0;
         for (long peer_index = membership->get_first_peer(); peer_index != -1; peer_index = membership->get_next_peer(peer_index)) {
-            if ((_rotl(membership->m_shared_network_membership.peers[peer_index].properties.status_flags.get_unsafe(), 20) & 1) != 0) {
+            if ((_rotl(membership->m_shared_network_membership.peers[peer_index].properties.flags.get_unsafe(), 20) & 1) != 0) {
                 long team_index = get_peer_rematch_team_index(peer_index);
                 if (team_index != -1)
                     team_masks[team_index] |= 1UL << peer_index;

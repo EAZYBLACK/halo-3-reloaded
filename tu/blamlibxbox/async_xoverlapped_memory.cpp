@@ -175,5 +175,5 @@ void c_fallback_optional_cache_backend::initialize(e_map_memory_configuration co
     }
     m_memory_pool = memory_pool_new(
         "fallback optional cache memory pool", size + 0x400, 0, (unsigned int *)&m_allocation);
-    m_memory_pool->allocation_from_anywhere = true;
+    m_memory_pool->can_allocate_from_anywhere_in_the_pool = true;
 }

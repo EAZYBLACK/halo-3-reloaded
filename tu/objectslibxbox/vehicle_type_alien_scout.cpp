@@ -215,8 +215,8 @@ void c_vehicle_type_alien_scout::create_effects(long vehicle_index)
           normalize3d_with_default(&forward, global_down3d);
           s_effect_vector vectors[8];
           build_common_effect_vectors(&collision.point, &forward, &collision.plane.n, vectors);
-          vectors[7].marker_name = 174;
-          vectors[7].point = midpoint;
+          vectors[7].name = 174;
+          vectors[7].position = midpoint;
           vehicle_type_alien_scout_reflect_components(&forward, &collision.plane.n, &vectors[7].forward);
           vehicle_type_alien_scout_create_effect(c_tag_index(definition->effect.index), 0, 0, 0, 8, vectors, scale,
               &vehicle->object.location, boost, 0, &objects_get_default_argb_white()[2].rgb, &field, 0);
@@ -522,7 +522,7 @@ void c_vehicle_type_alien_scout::update_physics(long vehicle_index, s_havok_vehi
         TAG_BLOCK_GET_ELEMENT(&physics->anti_gravity_points, index, s_anti_gravity_point_definition);
     instance->anti_gravity_points[index].antigrav_fraction = physics_scale;
     if (TEST_BIT(point->flags, 0) && point->runtime_damage_source_region_index >= 0 && point->runtime_damage_source_region_index < region_count)
-      instance->anti_gravity_points[index].antigrav_error = point->damage_error[region_information[point->runtime_damage_source_region_index].state];
+      instance->anti_gravity_points[index].antigrav_error = point->damage_error[region_information[point->runtime_damage_source_region_index].region_state];
     else
       instance->anti_gravity_points[index].antigrav_error = 0.0f;
   }

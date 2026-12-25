@@ -10,10 +10,10 @@ struct collision_bsp_test_vector_result
     const real_plane3d *plane;
     long leaf_index;
     long surface_index;
-    long plane_index;
+    long plane_designator;
     unsigned char flags;
     unsigned char breakable_surface_index;
-    unsigned short material;
+    unsigned short material_index;
     long leaf_count;
     long leaf_indices[256];
     unsigned char breakable_surface_set_index;
@@ -37,7 +37,7 @@ struct collision_bsp_test_sphere_result
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char collision_vector_result_size[(sizeof(collision_bsp_test_vector_result) == 0x420) ? 1 : -1];
 typedef char collision_vector_result_leaf_offset[(offsetof(collision_bsp_test_vector_result, leaf_index) == 8) ? 1 : -1];
-typedef char collision_vector_result_plane_offset[(offsetof(collision_bsp_test_vector_result, plane_index) == 0x10) ? 1 : -1];
+typedef char collision_vector_result_plane_offset[(offsetof(collision_bsp_test_vector_result, plane_designator) == 0x10) ? 1 : -1];
 typedef char collision_vector_result_flags_offset[(offsetof(collision_bsp_test_vector_result, flags) == 0x14) ? 1 : -1];
 typedef char collision_vector_result_breakable_offset[(offsetof(collision_bsp_test_vector_result, breakable_surface_set_index) == 0x41c) ? 1 : -1];
 #endif

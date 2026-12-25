@@ -206,7 +206,7 @@ static __forceinline void unit_dialogue_set_permutation(unit_dialogue_speech_ite
         long pitch = permutation->pitch_range;
         if (pitch >= 0 && pitch < sound->pitch_range_count) {
             long index = permutation->permutation;
-            const s_cache_file_sound_pitch_range *range = &g_sound_cache_file_gestalt.data->pitch_ranges.begin()[sound->pitch_range_index + pitch];
+            const s_cache_file_sound_pitch_range *range = &g_sound_cache_file_gestalt.data->pitch_ranges.begin()[sound->first_pitch_range_index + pitch];
             if (index >= 0 && index < unit_dialogue_permutation_count(range)) {
                 item->permutation = *(const unsigned short *)permutation;
                 item->permutation_valid = true;
@@ -347,7 +347,7 @@ static __forceinline s_vocalization_record *unit_dialogue_next_vocalization_for_
     unit_datum *unit = (unit_datum *)object_get_and_verify_type(unit_index, -1);
     team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
     s_vocalization_record *vocalization = 0;
-    for (long index = team->first; index != -1; ) {
+    for (long index = team->first_record_index; index != -1; ) {
         s_vocalization_record *record = datum_get<s_vocalization_record>(vocalization_record_data, index);
         if (record->speaker_unit_index == unit_index && !record->remove && !record->started) {
             vocalization = record;

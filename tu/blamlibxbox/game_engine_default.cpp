@@ -146,9 +146,9 @@ struct s_player_datum;
 
 static __forceinline void default_player_iterator_begin(c_player_in_game_iterator *iterator)
 {
-    iterator->m_iterator.m_iterator.absolute_index = -1;
-    iterator->m_iterator.m_iterator.index = -1;
-    iterator->m_iterator.m_iterator.data = tls_player_data();
+    iterator->m_player_iterator.m_iterator.absolute_index = -1;
+    iterator->m_player_iterator.m_iterator.index = -1;
+    iterator->m_player_iterator.m_iterator.data = tls_player_data();
 }
 struct s_game_engine_globals;
 
@@ -307,8 +307,8 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
     c_static_wchar_string<4> name;
     bool enemy = team_is_enemy((e_game_team)viewing_player->configuration.host.team_index, (e_game_team)player->configuration.host.team_index);
     navpoint->flags = 0;
-    navpoint->type = target ? -1 : (enemy ? 1 : 0);
-    navpoint->icon = -1;
+    navpoint->arrow_type = target ? -1 : (enemy ? 1 : 0);
+    navpoint->icon_type = -1;
     navpoint->color_type = enemy ? 2 : 0;
     navpoint->alpha = 1.0f;
     if (target_player_index != -1 && target) {
@@ -328,8 +328,8 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
         name.copy_to(navpoint->navpoint_text, 4);
     }
     if (player->unit_index != -1) {
-        unit_get_head_position(player->unit_index, &navpoint->position);
-        default_point_from_line3d(&navpoint->position, global_up3d, 0.05f, &navpoint->position);
+        unit_get_head_position(player->unit_index, &navpoint->position_worldspace);
+        default_point_from_line3d(&navpoint->position_worldspace, global_up3d, 0.05f, &navpoint->position_worldspace);
         if (!enemy) {
             if (default_voice_lifecycle_in_game() && voice_player_is_talking((unsigned short)player_index)) {
                 navpoint->flags |= 16;
@@ -344,16 +344,16 @@ bool c_game_engine::build_player_nav_point(long user_index, long player_index, l
         }
     } else {
         if (waypoint->last_living_location_valid && waypoint->total_time_to_respawn_in_ticks) {
-            navpoint->position = waypoint->last_living_location;
+            navpoint->position_worldspace = waypoint->last_living_location;
         } else if (player->dead_unit_index != -1 &&
             default_game_time_get() - default_object_get(player->dead_unit_index)->unit.time_of_death < default_game_seconds_integer_to_ticks(3)) {
-            unit_get_head_position(player->dead_unit_index, &navpoint->position);
-            default_point_from_line3d(&navpoint->position, global_up3d, 0.05f, &navpoint->position);
+            unit_get_head_position(player->dead_unit_index, &navpoint->position_worldspace);
+            default_point_from_line3d(&navpoint->position_worldspace, global_up3d, 0.05f, &navpoint->position_worldspace);
         } else {
             result = false;
         }
         if (!enemy) {
-            navpoint->icon = 1;
+            navpoint->icon_type = 1;
             navpoint->color_type = 3;
         }
     }
@@ -480,13 +480,13 @@ void c_game_engine::build_global_update(unsigned long update_mask, unsigned long
     if (update_mask & 1) {
         s_game_engine_globals *globals = (s_game_engine_globals *)game_engine_globals;
         if (state_data->initial_teams != globals->initial_teams ||
-            state_data->valid_designators != globals->valid_team_designators ||
+            state_data->valid_team_designators != globals->valid_team_designators ||
             state_data->valid_teams != globals->valid_teams ||
             state_data->active_teams != globals->active_teams ||
             state_data->ever_active_teams != globals->ever_active_teams ||
             memcmp(state_data->team_designator_to_team_index, &globals->team_designator_to_team_index[0], sizeof(state_data->team_designator_to_team_index))) {
             state_data->initial_teams = globals->initial_teams;
-            state_data->valid_designators = globals->valid_team_designators;
+            state_data->valid_team_designators = globals->valid_team_designators;
             state_data->valid_teams = globals->valid_teams;
             state_data->active_teams = globals->active_teams;
             state_data->ever_active_teams = globals->ever_active_teams;
@@ -508,8 +508,8 @@ void c_game_engine::build_global_update(unsigned long update_mask, unsigned long
         state_data->game_finished = default_global_status() != 0;
         *actual_update_mask |= 8;
     }
-    if (update_mask & 16 && state_data->current_round != ((s_game_engine_globals *)game_engine_globals)->round_index) {
-        state_data->current_round = ((s_game_engine_globals *)game_engine_globals)->round_index;
+    if (update_mask & 16 && state_data->round_index != ((s_game_engine_globals *)game_engine_globals)->round_index) {
+        state_data->round_index = ((s_game_engine_globals *)game_engine_globals)->round_index;
         *actual_update_mask |= 16;
     }
     if (update_mask & 32 && state_data->round_timer != ((s_game_engine_globals *)game_engine_globals)->round_timer_in_seconds) {
@@ -525,7 +525,7 @@ bool c_game_engine::apply_global_update(unsigned long update_mask, const s_game_
     if (update_mask & 1) {
         s_game_engine_globals *globals = (s_game_engine_globals *)tls_game_engine_globals();
         globals->initial_teams = state_data->initial_teams;
-        globals->valid_team_designators = state_data->valid_designators;
+        globals->valid_team_designators = state_data->valid_team_designators;
         globals->valid_teams = state_data->valid_teams;
         globals->active_teams = state_data->active_teams;
         globals->ever_active_teams = state_data->ever_active_teams;
@@ -544,7 +544,7 @@ bool c_game_engine::apply_global_update(unsigned long update_mask, const s_game_
     if (update_mask & 8)
         game_finish();
     if (update_mask & 16)
-        ((s_game_engine_globals *)tls_game_engine_globals())->round_index = state_data->current_round;
+        ((s_game_engine_globals *)tls_game_engine_globals())->round_index = state_data->round_index;
     if (update_mask & 32)
         ((s_game_engine_globals *)tls_game_engine_globals())->round_timer_in_seconds = state_data->round_timer;
     return result;
@@ -790,7 +790,7 @@ bool c_game_engine::enable_lead_change_messages() const
 
 static __forceinline bool game_engine_default_player_update_recharging(const player_datum *player)
 {
-    long setting = player->player_traits.m_weapon_traits.m_recharging_grenades;
+    long setting = player->player_traits.m_weapons.m_recharging_grenades_setting;
     if (setting != 1)
         return false;
     else
@@ -900,32 +900,32 @@ void c_game_engine::build_player_update(short player_index, unsigned long *updat
             result_mask |= 1;
         }
         if (*update_mask & 2) {
-            if (!update->shield_vitality_traits.equivalent(&player->player_traits.m_shield_vitality_traits)) {
-                update->shield_vitality_traits.set(&player->player_traits.m_shield_vitality_traits, false);
+            if (!update->shield_vitality_traits.equivalent(&player->player_traits.m_shield_vitality)) {
+                update->shield_vitality_traits.set(&player->player_traits.m_shield_vitality, false);
                 result_mask |= 2;
             }
         }
         if (*update_mask & 4) {
-            if (!update->weapon_traits.equivalent(&player->player_traits.m_weapon_traits)) {
-                update->weapon_traits.set(&player->player_traits.m_weapon_traits, false);
+            if (!update->weapon_traits.equivalent(&player->player_traits.m_weapons)) {
+                update->weapon_traits.set(&player->player_traits.m_weapons, false);
                 result_mask |= 4;
             }
         }
         if (*update_mask & 8) {
-            if (!update->movement_traits.equivalent(&player->player_traits.m_movement_traits)) {
-                update->movement_traits.set(&player->player_traits.m_movement_traits, false);
+            if (!update->movement_traits.equivalent(&player->player_traits.m_movement)) {
+                update->movement_traits.set(&player->player_traits.m_movement, false);
                 result_mask |= 8;
             }
         }
         if (*update_mask & 16) {
-            if (!update->appearance_traits.equivalent(&player->player_traits.m_appearance_traits)) {
-                update->appearance_traits.set(&player->player_traits.m_appearance_traits, false);
+            if (!update->appearance_traits.equivalent(&player->player_traits.m_appearance)) {
+                update->appearance_traits.set(&player->player_traits.m_appearance, false);
                 result_mask |= 16;
             }
         }
         if (*update_mask & 32) {
-            if (!update->sensor_traits.equivalent(&player->player_traits.m_sensor_traits)) {
-                update->sensor_traits.set(&player->player_traits.m_sensor_traits, false);
+            if (!update->sensor_traits.equivalent(&player->player_traits.m_sensors)) {
+                update->sensor_traits.set(&player->player_traits.m_sensors, false);
                 result_mask |= 32;
             }
         }
@@ -997,15 +997,15 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
                 game_engine_default_waypoint_globals()->player_navpoint_data[player_index].last_living_location_valid = true;
         }
         if (update_mask & 0x2)
-            player->player_traits.m_shield_vitality_traits.set(&update->shield_vitality_traits, false);
+            player->player_traits.m_shield_vitality.set(&update->shield_vitality_traits, false);
         if (update_mask & 0x4)
-            player->player_traits.m_weapon_traits.set(&update->weapon_traits, false);
+            player->player_traits.m_weapons.set(&update->weapon_traits, false);
         if (update_mask & 0x8)
-            player->player_traits.m_movement_traits.set(&update->movement_traits, false);
+            player->player_traits.m_movement.set(&update->movement_traits, false);
         if (update_mask & 0x10)
-            player->player_traits.m_appearance_traits.set(&update->appearance_traits, false);
+            player->player_traits.m_appearance.set(&update->appearance_traits, false);
         if (update_mask & 0x20)
-            player->player_traits.m_sensor_traits.set(&update->sensor_traits, false);
+            player->player_traits.m_sensors.set(&update->sensor_traits, false);
         if (update_mask & 0x40)
             game_engine_default_waypoint_globals()->player_navpoint_data[player_index].current_navpoint_action = update->waypoint_state;
         if (update_mask & 0x80) {

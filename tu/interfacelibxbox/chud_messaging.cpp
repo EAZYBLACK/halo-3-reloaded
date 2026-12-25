@@ -407,7 +407,7 @@ void c_chud_messaging_manager::post(const wchar_t *text, e_chud_message_context 
     if (text && text[0])
     {
         long message_index = get_new_message_index();
-        s_normal_message *message = &m_messages[message_index];
+        s_normal_message *message = &m_normal_messages[message_index];
         ustrnzcpy_inline(message->text, text, k_chud_message_length);
         message->precached = false;
         message->valid = true;
@@ -503,7 +503,7 @@ void c_chud_messaging_manager::clear_messages()
 {
     for (long message_index = 0; message_index < k_chud_message_count; message_index++)
     {
-        s_normal_message *message = &m_messages[message_index];
+        s_normal_message *message = &m_normal_messages[message_index];
         message->valid = false;
     }
     chud_messaging_set_text(this, (const wchar_t *)L"", -1, -1, 1);

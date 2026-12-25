@@ -13,7 +13,7 @@
 struct s_network_banhammer_controller_downloaders    // 0x2fa4
 {
     c_http_stored_buffer_downloader<2769> user_downloader;
-    c_http_blf_simple_downloader<s_files_user_recent_players> recent_players;
+    c_http_blf_simple_downloader<s_files_user_recent_players> recent_players_downloader;
 
     s_network_banhammer_controller_downloaders();
     __forceinline ~s_network_banhammer_controller_downloaders() {}

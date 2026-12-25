@@ -98,8 +98,8 @@ struct s_tag_reference {
 
 struct s_tag_data {
     long size;
-    long flags;
-    long stream_position;
+    long internal_flags;
+    long file_offset;
     TAG_POINTER(void) address;
     TAG_POINTER(void) definition;
 };

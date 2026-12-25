@@ -154,8 +154,8 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
     c_camera_fx_values *self = this;
     self->m_exposure_boost = value;
     const c_camera_fx_settings *tag = 0;
-    if (palette && palette->camera_fx.index != -1)
-        tag = (const c_camera_fx_settings *)tag_get(0, palette->camera_fx.index);
+    if (palette && palette->camera_fx_tag.index != -1)
+        tag = (const c_camera_fx_settings *)tag_get(0, palette->camera_fx_tag.index);
     const c_camera_fx_settings::s_real_exposure_parameter *exposure = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::m_exposure);
     float target = exposure->target;
     unsigned long flags = exposure->flags;

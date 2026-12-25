@@ -192,7 +192,7 @@ void c_life_cycle_state_handler_in_game::update()
                     if (peer_index != -1) {
                         do {
                             const s_network_session_peer *peer = membership->get_peer(peer_index);
-                            if (((peer->properties.status_flags.get_unsafe() >> 16) & 1) != 0 &&
+                            if (((peer->properties.flags.get_unsafe() >> 16) & 1) != 0 &&
                                 m_game_instance != -1 && peer->properties.peer_game_instance == (unsigned __int64)m_game_instance)
                                 peer_mask |= (unsigned long)(1 << peer_index);
                             peer_index = membership->get_next_peer(peer_index);
@@ -232,21 +232,21 @@ void c_life_cycle_state_handler_in_game::update()
             unsigned long player_mask = 0;
             switch (network_life_cycle_session_get_global_map_precache_status(map_id, &progress, &player_mask, 0)) {
             case 1:
-                status.error = 12;
+                status.game_start_error = 12;
                 status.player_error_mask = (short)player_mask;
                 break;
             case 0:
             case 2:
                 status.player_error_mask = 0;
-                status.error = 13;
+                status.game_start_error = 13;
             case 3:
             case 4:
                 status.map_load_progress = (short)PIN(progress, 0, 100);
                 break;
             }
         }
-        if (status.error != 0)
-            status.status = 7;
+        if (status.game_start_error != 0)
+            status.game_start_status = 7;
         if (current == 0 || memcmp(current, &status, sizeof(status)) != 0)
             params->m_parameters.game_start_status.set(&status);
     }
@@ -290,10 +290,10 @@ extern "C" bool life_cycle_state_handler_in_game_update_simulation_aborted(c_net
         }
         *error_posted = true;
     }
-    if (!gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x20059, 0) &&
-        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x2005a, 0) &&
-        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x2005b, 0)) {
-        gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, 0x20033, 0);
+    if (!gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x20059, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x2005a, 0) &&
+        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x2005b, 0)) {
+        gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, 0x20033, 0);
     }
     long elapsed;
     if (*start_time == ~0u) {
@@ -590,7 +590,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
                 options.game_playback = playback_type;
                 options.record_saved_film = false;
                 options.playback_length_in_ticks = saved->length_in_ticks;
-                options.playback_start_tick = saved->start_ticks;
+                options.playback_start_tick = saved->start_tick;
                 if (host && (saved_film_manager_globals.saved_film.get_mode() || !game_options_match(&options, saved_film_manager_globals.saved_film.get_options()) ||
                     options.game_instance != saved_film_manager_globals.saved_film.get_options()->game_instance
                     || options.random_seed != saved_film_manager_globals.saved_film.get_options()->random_seed))
@@ -665,7 +665,7 @@ extern "C" bool life_cycle_state_handler_in_game_begin_load_map(c_network_sessio
             options.machines = *machines;
             memcpy(options.players, players, sizeof(options.players));
             options.machines.local_machine_exists = true;
-            memcpy(&options.machines.local_machine, local_identifier, sizeof(local_identifier));
+            memcpy(&options.machines.local_machine_identifier, local_identifier, sizeof(local_identifier));
         }
     }
     char error_string[512];

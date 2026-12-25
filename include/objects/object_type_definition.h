@@ -17,7 +17,7 @@ union real_vector3d;
 class c_mover_definition_data
 {
 public:
-    short task_count;
+    short m_num_tasks;
     short allocation_size;
     short alignment_bits;
 };

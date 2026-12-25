@@ -51,8 +51,8 @@ struct player_rumble_datum
 };
 struct rumble_data
 {
-    unsigned short x;
-    unsigned short y;
+    unsigned short left_frequency;
+    unsigned short right_frequency;
 };
 
 class c_rumble_globals_allocator : public c_allocation_base
@@ -226,9 +226,9 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
 
     rumble_data result;
     x = PIN(x * 65535.0f, 0.0f, 65535.0f);
-    result.x = (unsigned short)(long)(x + 0.5f);
+    result.left_frequency = (unsigned short)(long)(x + 0.5f);
     y = PIN(y * 65535.0f, 0.0f, 65535.0f);
-    result.y = (unsigned short)(long)(y + 0.5f);
+    result.right_frequency = (unsigned short)(long)(y + 0.5f);
     return result;
 }
 
@@ -463,7 +463,7 @@ void rumble_update(float elapsed_seconds)
             if (player != -1) {
                 long controller = controller_index_from_user_index(user);
                 if (controller != -1) {
-                    player_rumble_set_motors(&input_globals, (short)controller, output.x, output.y);
+                    player_rumble_set_motors(&input_globals, (short)controller, output.left_frequency, output.right_frequency);
                     updated[controller] = true;
                 }
             }

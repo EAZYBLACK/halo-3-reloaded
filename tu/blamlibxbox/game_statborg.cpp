@@ -132,7 +132,7 @@ void c_game_statborg::stats_promote_to_authority() {
   }
   for(unsigned long team_index=0;team_index<8;team_index++) {
    const s_game_results_team_data *team=&results->teams.team[team_index];
-   if(team->team_exists && !(m_stats_valid_mask & (1 << (team_index+16)))) {
+   if(team->exists && !(m_stats_valid_mask & (1 << (team_index+16)))) {
     const s_game_results_team_statistics *statistics=&results->statistics.team[team_index];
     unsigned long mapping_index=0;
     for(const s_statborg_mapping *mapping=k_statborg_stat_mappings;mapping_index<14;mapping_index++,mapping++) {

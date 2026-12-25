@@ -186,15 +186,15 @@ struct s_chud_keyframe_texture
 
 struct s_chud_animation
 {
-    s_tag_block keyframes;              // count, address, definition
-    c_function_definition function;
+    s_tag_block keyframe_block;              // count, address, definition
+    c_function_definition default_transition_function;
 };
 
 struct s_chud_draw_widget_data
 {
     long user_index;
     s_chud_runtime_widget_datum *widget;
-    void *definition;
+    void *widget_definition;
     s_chud_text_widget *widget_collection;
     s_chud_text_widget *widget_base;
 };
@@ -278,7 +278,7 @@ struct s_chud_loading_vertex
 
 
 STATIC_ASSERT(sizeof(s_chud_runtime_widget_datum) == 0x18, chud_runtime_widget_size);
-STATIC_ASSERT(offsetof(s_chud_runtime_widget_datum, next_index) == 0xc, chud_runtime_widget_next_offset);
+STATIC_ASSERT(offsetof(s_chud_runtime_widget_datum, next_drawn_widget_index) == 0xc, chud_runtime_widget_next_offset);
 
 // @address 0x757504 g_tiled_render_x_scale
 // @address 0x757508 g_tiled_render_y_scale
@@ -328,7 +328,7 @@ static __forceinline bool chud_draw_game_skull_is_active_secondary(long skull)
 template <typename t_keyframe>
 static __forceinline t_keyframe *chud_draw_animation_keyframe_get(s_chud_animation *animation, long index)
 {
-    return (t_keyframe *)tag_block_get_element_with_size(&animation->keyframes, index, sizeof(t_keyframe));
+    return (t_keyframe *)tag_block_get_element_with_size(&animation->keyframe_block, index, sizeof(t_keyframe));
 }
 
 extern "C" bool chud_draw_has_active_timed_slots(s_directional_damage *entries, long index)
@@ -356,10 +356,10 @@ void chud_apply_widget_animation_definition_template(s_chud_animation *animation
     t_keyframe::initialize_result(result);
     if (animation)
     {
-        float function_value = animation->function.evaluate_scalar(input, 1.0f);
+        float function_value = animation->default_transition_function.evaluate_scalar(input, 1.0f);
         float time = function_value * scale;
         long index;
-        for (index = animation->keyframes.count - 2; index >= 0; index--)
+        for (index = animation->keyframe_block.count - 2; index >= 0; index--)
         {
             t_keyframe *keyframe = chud_draw_animation_keyframe_get<t_keyframe>(animation, index);
             if (!((float)keyframe->time_offset_ms > time_ms) || index == 0)
@@ -781,11 +781,11 @@ bool chud_bitmap_widget_compute_bitmap_info(long group_index, long sequence_inde
 {
     bool result = false;
 
-    bitmap_info->group_index = NONE;
+    bitmap_info->bitmap_group_index = NONE;
     bitmap_info->bitmap_index = NONE;
-    bitmap_info->width = 1;
-    bitmap_info->height = 1;
-    set_real_rectangle2d(&bitmap_info->bounds, 0.0f, 1.0f, 0.0f, 1.0f);
+    bitmap_info->bitmap_width = 1;
+    bitmap_info->bitmap_height = 1;
+    set_real_rectangle2d(&bitmap_info->bitmap_sampled_bounds, 0.0f, 1.0f, 0.0f, 1.0f);
     bitmap_info->sampled_width = 1.0f;
     bitmap_info->sampled_height = 1.0f;
 
@@ -812,22 +812,22 @@ bool chud_bitmap_widget_compute_bitmap_info(long group_index, long sequence_inde
         }
 
         bitmap_data *bitmap = (bitmap_data *)tag_block_get_element_with_size(&group->bitmaps, bitmap_index, sizeof(bitmap_data));
-        bitmap_info->group_index = group_index;
+        bitmap_info->bitmap_group_index = group_index;
         bitmap_info->bitmap_index = bitmap_index;
-        bitmap_info->width = bitmap->width;
-        bitmap_info->height = bitmap->height;
+        bitmap_info->bitmap_width = bitmap->width;
+        bitmap_info->bitmap_height = bitmap->height;
 
         if (sprite_spacing)
         {
-            float x_spacing = (float)sprite_spacing / (float)bitmap_info->width;
-            float y_spacing = (float)sprite_spacing / (float)bitmap_info->height;
+            float x_spacing = (float)sprite_spacing / (float)bitmap_info->bitmap_width;
+            float y_spacing = (float)sprite_spacing / (float)bitmap_info->bitmap_height;
             bounds.x0 += x_spacing;
             bounds.x1 -= x_spacing;
             bounds.y0 += y_spacing;
             bounds.y1 -= y_spacing;
         }
 
-        bitmap_info->bounds = bounds;
+        bitmap_info->bitmap_sampled_bounds = bounds;
         bitmap_info->sampled_width = (float)bitmap->width * (bounds.x1 - bounds.x0);
         bitmap_info->sampled_height = (float)bitmap->height * (bounds.y1 - bounds.y0);
         result = true;
@@ -898,7 +898,7 @@ void chud_apply_widget_animation_definition(float time, struct s_chud_animation_
         real_vector4d texture;
         chud_apply_widget_animation_definition_template<real_vector4d, s_chud_keyframe_texture>(
             chud_draw_animation_get(&animation_definition->texture), time, fraction, period, &texture);
-        animation_data->texture = texture;
+        animation_data->texture_animation_value = texture;
     }
 }
 
@@ -974,8 +974,8 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget
 {
     s_chud_bitmap_widget *widget = (s_chud_bitmap_widget *)draw->widget_base;
     bool result = false;
-    s_chud_widget_placement_data *placement = widget->base.placement.count
-        ? (s_chud_widget_placement_data *)tag_block_get_element_with_size(&widget->base.placement, 0, sizeof(s_chud_widget_placement_data)) : 0;
+    s_chud_widget_placement_data *placement = widget->base.placement_data.count
+        ? (s_chud_widget_placement_data *)tag_block_get_element_with_size(&widget->base.placement_data, 0, sizeof(s_chud_widget_placement_data)) : 0;
     long sequence_offset = 0;
     if (widget->flags & (1 << 5))
         sequence_offset = g_chud_draw_globals.user_skin_index;
@@ -987,7 +987,7 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget
         float y_scale = 1.0f;
         {
             s_entry *bitmap;
-            ::bitmap_group_get_xenon_hardware_format(bitmap_info.group_index, bitmap_info.bitmap_index,
+            ::bitmap_group_get_xenon_hardware_format(bitmap_info.bitmap_group_index, bitmap_info.bitmap_index,
                 (c_rasterizer_texture_ref *)&geometry->texture_handle, (bitmap_data const **)&bitmap, (__int64 *)(0));
         }
         geometry->texture_address_mode = (widget->flags & (1 << 4)) ? 0 : 3;
@@ -1001,12 +1001,12 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget
         else
         {
             margin = 2.0f;
-            float x_margin = 2.0f / (float)bitmap_info.width;
-            float y_margin = 2.0f / (float)bitmap_info.height;
-            bitmap_info.bounds.x0 -= x_margin;
-            bitmap_info.bounds.x1 += x_margin;
-            bitmap_info.bounds.y0 -= y_margin;
-            bitmap_info.bounds.y1 += y_margin;
+            float x_margin = 2.0f / (float)bitmap_info.bitmap_width;
+            float y_margin = 2.0f / (float)bitmap_info.bitmap_height;
+            bitmap_info.bitmap_sampled_bounds.x0 -= x_margin;
+            bitmap_info.bitmap_sampled_bounds.x1 += x_margin;
+            bitmap_info.bitmap_sampled_bounds.y0 -= y_margin;
+            bitmap_info.bitmap_sampled_bounds.y1 += y_margin;
         }
         real_rectangle2d bounds;
         set_real_rectangle2d(&bounds, 0.0f, bitmap_info.sampled_width * x_scale, 0.0f, bitmap_info.sampled_height * y_scale);
@@ -1015,7 +1015,7 @@ bool chud_bitmap_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget
             &position_bounds, -margin, bitmap_info.sampled_width *x_scale + margin, -margin, bitmap_info.sampled_height *y_scale + margin);
         real_rectangle2d texture_bounds;
         set_real_rectangle2d(
-            &texture_bounds, bitmap_info.bounds.x0, bitmap_info.bounds.x1 *x_scale, bitmap_info.bounds.y0, bitmap_info.bounds.y1 *y_scale);
+            &texture_bounds, bitmap_info.bitmap_sampled_bounds.x0, bitmap_info.bitmap_sampled_bounds.x1 *x_scale, bitmap_info.bitmap_sampled_bounds.y0, bitmap_info.bitmap_sampled_bounds.y1 *y_scale);
         chud_widget_build_quads_from_bounds(
             &bounds, &position_bounds, &texture_bounds, geometry, placement->scale.i, placement->scale.j, (widget->flags & (1 << 2)) != 0);
         chud_compute_geometry_common(placement, geometry);
@@ -1474,7 +1474,7 @@ float chud_build_geometry_from_navpoint(
     chud_bitmap_widget_compute_bitmap_info(definition->navpoint_bitmap.index, navpoint_index, sprite_index, &bitmap_info);
     real_rectangle2d bounds;
     set_real_rectangle2d(&bounds, -bitmap_info.sampled_width * 0.5f, bitmap_info.sampled_width * 0.5f, 0.0f, bitmap_info.sampled_height);
-    real_rectangle2d texture_bounds = bitmap_info.bounds;
+    real_rectangle2d texture_bounds = bitmap_info.bitmap_sampled_bounds;
     chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, geometry, 1.0f, 1.0f, false);
     chud_draw_compute_geometry_common_internal(geometry, 0.5f, 1.0f, 0.0f, rotation, scale, scale);
     geometry->texture_handle = -1;
@@ -1554,9 +1554,9 @@ bool chud_text_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget_g
 {
     s_chud_text_widget *widget = draw->widget_base;
     s_chud_widget_placement_data *placement =
-        widget->base.placement.count
+        widget->base.placement_data.count
             ? (s_chud_widget_placement_data *)tag_block_get_element_with_size(
-                &widget->base.placement, 0, sizeof(s_chud_widget_placement_data))
+                &widget->base.placement_data, 0, sizeof(s_chud_widget_placement_data))
             : 0;
     bool result = false;
     if (placement)
@@ -1721,7 +1721,7 @@ extern "C" void chud_build_geometry_from_medal(long user_index, long medal_index
         chud_bitmap_widget_compute_bitmap_info(definition->medal_bitmap.index, medal_index, 0, &info);
     real_rectangle2d bounds;
     set_real_rectangle2d(&bounds, 0.0f, info.sampled_width, 0.0f, info.sampled_height);
-    real_rectangle2d texture_bounds = info.bounds;
+    real_rectangle2d texture_bounds = info.bitmap_sampled_bounds;
     chud_widget_build_quads_from_bounds(&bounds, &bounds, &texture_bounds, geometry, 1.0f, 1.0f, false);
     geometry->position.z = 0.0f;
     geometry->scale.i = 1.0f;
@@ -1747,11 +1747,11 @@ extern "C" void chud_build_geometry_from_medal(long user_index, long medal_index
 // @address 0x4b39e0 ?chud_apply_widget_animation@@YAXPAUs_chud_draw_widget_data@@PAUreal_matrix4x3@@PAUs_widget_geometry@@PAUs_chud_render_data@@@Z
 void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *basis, s_widget_geometry *geometry, s_chud_render_data *render)
 {
-    if (draw->widget_base->base.animations.count && draw->widget_base->base.animations.address)
+    if (draw->widget_base->base.animation_data.count && draw->widget_base->base.animation_data.address)
     {
         s_chud_runtime_widget_datum *runtime = draw->widget;
         long animation_index;
-        switch (runtime->state)
+        switch (runtime->widget_state)
         {
         case 1: animation_index = 0; break;
         case 2: animation_index = 1; break;
@@ -1762,7 +1762,7 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *
         // match: 0x4b39e0: unreachable hint omits dead branch check
         default: __assume(0);
         }
-        s_chud_widget_animation_block *reference = &static_cast<s_chud_widget_animation_block *>(draw->widget_base->base.animations.address)[animation_index];
+        s_chud_widget_animation_block *reference = &static_cast<s_chud_widget_animation_block *>(draw->widget_base->base.animation_data.address)[animation_index];
         if (reference->animation_tag.index != NONE)
         {
             s_chud_aux_animation_data aux;
@@ -1774,7 +1774,7 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *
             float time = 0.0f;
             switch ((unsigned long)reference->input_type)
             {
-            case 0: time = (float)runtime->state_time; break;
+            case 0: time = (float)runtime->state_timer_msec; break;
             case 1: time = runtime->input_values[0] * 1000.0f; break;
             case 2: time = runtime->input_values[1] * 1000.0f; break;
             }
@@ -1820,7 +1820,7 @@ void chud_apply_widget_animation(s_chud_draw_widget_data *draw, real_matrix4x3 *
                         }
                     }
                 }
-                render->texture_transform = aux.texture;
+                render->texture_transform = aux.texture_animation_value;
                 if (aux.alpha_value != 1.0f)
                     render->chud_scalar_output_ef.l *= aux.alpha_value;
             }
@@ -2074,8 +2074,8 @@ static __forceinline bool chud_draw_bitmap_get_hardware_format(long group_index,
 // @address 0x4b3618 chud_draw_bitmap_widget
 extern "C" void chud_draw_bitmap_widget(long user_index, s_chud_draw_widget_data *draw, bool text)
 {
-    s_chud_widget_placement_data *placement = draw->widget_base->base.placement.count
-        ? (s_chud_widget_placement_data *)draw->widget_base->base.placement.address : 0;
+    s_chud_widget_placement_data *placement = draw->widget_base->base.placement_data.count
+        ? (s_chud_widget_placement_data *)draw->widget_base->base.placement_data.address : 0;
     if (!placement || (draw->widget->flags & 1))
         return;
 
@@ -2238,9 +2238,9 @@ extern "C" void chud_draw_text_widget(int p0, s_chud_draw_widget_data *draw, boo
     real_matrix4x3 anchor;
 
     s_chud_text_widget *widget = draw->widget_base;
-    if (widget->base.placement.count != 0)
+    if (widget->base.placement_data.count != 0)
     {
-        void *element = widget->base.placement.address;
+        void *element = widget->base.placement_data.address;
         if (element != 0 && !(draw->widget->flags & 1))
         {
             geometry.texture_handle = -1;
@@ -2469,9 +2469,9 @@ extern "C" unsigned char chud_compute_parent_transform(long user_index, s_chud_d
 {
     bool result = false;
     s_chud_text_widget *parent = draw->widget_collection;
-    if (parent->base.placement.count)
+    if (parent->base.placement_data.count)
     {
-        s_chud_widget_placement_data *placement = (s_chud_widget_placement_data *)parent->base.placement.address;
+        s_chud_widget_placement_data *placement = (s_chud_widget_placement_data *)parent->base.placement_data.address;
         if (placement)
         {
             real_matrix4x3 basis;
@@ -2794,7 +2794,7 @@ extern "C" void chud_point_tracker_prepare_for_draw(c_chud_point_tracker *tracke
     if (direction.k > camera->z_near)
         direction.k = camera->z_near;
     bool behind = forward->j * dy + forward->k * dz + forward->i * dx < 0.0f;
-    tracker->m_behind = behind;
+    tracker->m_behind_camera = behind;
     rectangle2d bounds = camera->window_pixel_bounds;
     real_point2d screen;
     screen.x = screen.y = 0.0f;
@@ -2821,7 +2821,7 @@ extern "C" void chud_point_tracker_prepare_for_draw(c_chud_point_tracker *tracke
         float nx = offset_x / center_x;
         float sum_sq = nx * nx + ny * ny;
         float distance = sqrtf(sum_sq);
-        if (distance > maximum_distance || tracker->m_behind)
+        if (distance > maximum_distance || tracker->m_behind_camera)
         {
             tracker->m_offscreen_amount = distance - maximum_distance;
             tracker->m_offscreen_amount = tracker->m_offscreen_amount > 0.0001f ? tracker->m_offscreen_amount : 0.0001f;
@@ -3285,12 +3285,12 @@ extern "C" void chud_draw_widget(long user_index, s_chud_runtime_widget_datum *w
     s_chud_draw_widget_data draw;
     draw.user_index = user_index;
     draw.widget = widget;
-    draw.definition = tag_get('chdt', definition_tag_index);
+    draw.widget_definition = tag_get('chdt', definition_tag_index);
     s_chud_widget_collection *group = (s_chud_widget_collection *)tag_block_get_element_with_size(
-        (const s_tag_block *)draw.definition, widget->collection_index, sizeof(s_chud_widget_collection));
+        (const s_tag_block *)draw.widget_definition, widget->collection_index, sizeof(s_chud_widget_collection));
     draw.widget_collection = (s_chud_text_widget *)group;
     unsigned char text_widget;
-    draw.widget_base = chud_draw_get_widget_by_index(group, widget->definition_index, text_widget);
+    draw.widget_base = chud_draw_get_widget_by_index(group, widget->widget_index, text_widget);
     long can_draw = 1;
     if (game_is_playback() && group->scripting_class == 2)
         can_draw = game_playback_should_display_crosshair(user_index);
@@ -3404,8 +3404,8 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
     {
         for (long index = 0; index < 20; ++index)
         {
-            const bool &valid = manager->navpoints[index].valid;
-            c_chud_navpoint_manager::s_managed_navpoint *navpoint = &manager->navpoints[index];
+            const bool &valid = manager->m_managed_navpoints[index].valid;
+            c_chud_navpoint_manager::s_managed_navpoint *navpoint = &manager->m_managed_navpoints[index];
             if (valid)
             {
                 bool show_arrow = (navpoint->flags & 1) != 0;
@@ -3441,12 +3441,12 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
                     if (show_distance)
                     {
                         wchar_t text[128];
-                        usnzprintf(text, 128, L"%s", manager->distance_text);
+                        usnzprintf(text, 128, L"%s", manager->m_distanced_text);
                         real_rectangle2d clip;
-                        set_real_rectangle2d(&clip, 0.0f, (manager->distance_width + 1.0f) * manager->distanced_theta, 0.0f, 1000.0f);
+                        set_real_rectangle2d(&clip, 0.0f, (manager->m_distanced_text_width + 1.0f) * manager->distanced_theta, 0.0f, 1000.0f);
                         if (chud_build_text_geometry((chud_navpoints_widget_geometry *)&geometry, text, 6, false, 1.0f, &clip))
                         {
-                            geometry.x1 = manager->distance_width * manager->distanced_theta;
+                            geometry.x1 = manager->m_distanced_text_width * manager->distanced_theta;
                             float offset = 14.0f * scale;
                             float rotation = 0.0f;
                             float text_scale = 0.75f;
@@ -3770,7 +3770,7 @@ void c_chud_messaging_manager::draw(long user_index)
     message_geometry.texture_handle = NONE;
     for (long message_index = 0; message_index < 5; message_index++)
     {
-        s_normal_message *message = &m_messages[message_index];
+        s_normal_message *message = &m_normal_messages[message_index];
         if (message->valid && message->precached &&
             chud_build_text_geometry((chud_navpoints_widget_geometry *)&message_geometry, message->text, 6, true, message->flash + 1.0f, 0))
         {

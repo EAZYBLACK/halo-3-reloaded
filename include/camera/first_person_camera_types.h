@@ -11,9 +11,9 @@ public:
     c_first_person_camera() {}
     c_first_person_camera(long target)
     {
-        m_allow_controled_facing = false;
+        m_allow_controlled_facing = false;
         m_target_object_index = target;
-        m_field_of_view = 0.0f;
+        m_last_horizontal_field_of_view = 0.0f;
         m_orientation_offset.yaw = 0.0f;
         m_orientation_offset.pitch = 0.0f;
     }
@@ -21,9 +21,9 @@ public:
     virtual e_camera_mode get_type() const { return _camera_mode_first_person; }
     virtual e_director_perspective get_perspective() const { return _director_perspective_first_person; }
     virtual void update(long user_index, float elapsed_time, s_observer_command *command);
-    float m_field_of_view;
+    float m_last_horizontal_field_of_view;
     real_euler_angles2d m_orientation_offset;
-    bool m_allow_controled_facing;
+    bool m_allow_controlled_facing;
 };
 
 typedef char first_person_camera_size[(sizeof(void *) != 4 || sizeof(c_first_person_camera) == 0x20) ? 1 : -1];

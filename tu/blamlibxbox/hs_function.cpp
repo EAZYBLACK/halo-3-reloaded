@@ -635,7 +635,7 @@ static __forceinline void cinematic_show_letterbox(bool show)
 }
 static __forceinline void cinematic_scripting_suppress_bsp_object_creation(bool suppress)
 {
-    cinematic_globals->suppress_bsp_object_creation = suppress;
+    cinematic_globals->cinematic_suppress_bsp_object_creation = suppress;
 }
 static __forceinline void cinematic_set(long scene)
 {
@@ -1102,8 +1102,8 @@ static __forceinline void hs_function_game_save(long request_kind)
     if (g_game_save_globals->save_priority < request_kind) {
         g_game_save_globals->save_priority = request_kind;
         g_game_save_globals->ticks_until_next_save_check = 0;
-        g_game_save_globals->start_time = game_time_globals->time;
-        g_game_save_globals->safe_count = 0;
+        g_game_save_globals->save_start_time = game_time_globals->time;
+        g_game_save_globals->safe_interval_count = 0;
     }
 }
 static __forceinline long hs_function_camera_time_hs_ticks()
@@ -2964,7 +2964,7 @@ static __forceinline short unit_get_custom_animation_scripting_ticks_remaining(l
     if (unit_index != -1) {
         object_datum *unit = object_get(unit_index);
         c_animation_manager *animation = (c_animation_manager *)((char *)unit + unit->animation.offset);
-        if ((bool)((animation->m_flags >> 6) & 1) && animation->m_current_goal.state == 182) {
+        if ((bool)((animation->m_flags >> 6) & 1) && animation->m_goal_settings.state == 182) {
             float frame_count;
             float frame = motor_animation_get_animation_time(unit_index, &frame_count);
             seconds_remaining = frame_count - frame;
@@ -11601,11 +11601,11 @@ void cinematic_start_evaluate(short function_index, long thread_index, bool init
 namespace {
 static __forceinline void cinematic_skip_start()
 {
-    cinematic_globals->skip_in_progress = true;
+    cinematic_globals->cinematic_skip_in_progress = true;
 }
 static __forceinline void cinematic_skip_stop()
 {
-    cinematic_globals->skip_in_progress = false;
+    cinematic_globals->cinematic_skip_in_progress = false;
 }
 }
 
@@ -12141,8 +12141,8 @@ namespace {
 static __forceinline void game_can_use_flashlights_set(bool can_use)
 {
     lights_game_globals_definition *globals = (lights_game_globals_definition *)lights_game_globals;
-    if (globals->can_use_flashlights != can_use) {
-        globals->can_use_flashlights = can_use;
+    if (globals->can_use_flashlight != can_use) {
+        globals->can_use_flashlight = can_use;
         globals->game_time_at_last_flashlight_change = game_in_progress() ? game_time_globals->time : 0;
     }
 }
@@ -13482,7 +13482,7 @@ void hs_interpolator_restart_all_evaluate(short function_index, long thread_inde
 void hs_interpolator_flip_last_interpolator_evaluate(short function_index, long thread_index, bool initialize)
 {
     if (scenario_interpolator_globals && global_scenario) {
-        long name = ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->name;
+        long name = ((s_scenario_interpolator_globals *)scenario_interpolator_globals)->last_interpolator_name_id;
         if (name != 0) {
             float target;
             if (!(hs_interpolator_get_current_value(name, false) >= 0.5f))
@@ -13694,8 +13694,8 @@ static __forceinline void render_animate_depth_of_field(float near_distance, flo
 {
     g_depth_of_field_game_globals->enabled = true;
     g_depth_of_field_game_globals->animate = true;
-    g_depth_of_field_game_globals->near_distance = near_distance;
-    g_depth_of_field_game_globals->far_distance = far_distance;
+    g_depth_of_field_game_globals->focus_distance_near = near_distance;
+    g_depth_of_field_game_globals->focus_distance_far = far_distance;
     g_depth_of_field_game_globals->aperture = (float)(1.0 / (focus > 0.001 ? focus : 0.001));
     g_depth_of_field_game_globals->animation_start_time = game_time_globals->time;
     g_depth_of_field_game_globals->animation_end_time = g_depth_of_field_game_globals->animation_start_time + (long)ceil(time);
@@ -14185,7 +14185,7 @@ static __forceinline unsigned long hs_function_zone_set_designer_zones_get()
 {
     unsigned long designer_zones;
     if (global_zone_set_index != -1)
-        designer_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].designer_zone_required_mask;
+        designer_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].required_designer_zone_flags;
     else
         designer_zones = 0;
     return designer_zones;
@@ -14270,7 +14270,7 @@ static __forceinline unsigned long hs_function_zone_set_cinematic_zones_get()
 {
     unsigned long cinematic_zones;
     if (global_zone_set_index != -1)
-        cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].cinematic_zones;
+        cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[global_zone_set_index].cinematic_zone_flags;
     else
         cinematic_zones = 0;
     return cinematic_zones;
@@ -14281,7 +14281,7 @@ static __forceinline void main_activate_cinematic_zone(long cinematic_zone_index
     unsigned long active_cinematic_zones = g_active_cinematic_zone_mask;
     unsigned long zone_set_cinematic_zones;
     if (zone_set_index != -1)
-        zone_set_cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].cinematic_zones;
+        zone_set_cinematic_zones = ((s_scenario_zone_set *)global_scenario->zone_sets.address)[zone_set_index].cinematic_zone_flags;
     else
         zone_set_cinematic_zones = 0;
     if ((zone_set_cinematic_zones & (1 << cinematic_zone_index)) && !(active_cinematic_zones & (1 << cinematic_zone_index))) {
@@ -15618,7 +15618,7 @@ static __forceinline void zone_set_switch_trigger_volume_enable(long name, bool 
     scenario *current_scenario = global_scenario;
     for (long index = 0; index < current_scenario->zone_set_switch_trigger_volumes.count; index++) {
         short trigger_volume_index =
-            ((s_scenario_zone_set_switch_trigger_volume *)current_scenario->zone_set_switch_trigger_volumes.address)[index].trigger_volume;
+            ((s_scenario_zone_set_switch_trigger_volume *)current_scenario->zone_set_switch_trigger_volumes.address)[index].trigger_volume_index;
         if (trigger_volume_index != -1 && ((scenario_trigger_volume *)current_scenario->trigger_volumes.address)[trigger_volume_index].name == name) {
             if (!enable)
                 players_globals->disabled_zone_set_switch_trigger_volume_flags[index >> 5] |= 1 << (index & 31);

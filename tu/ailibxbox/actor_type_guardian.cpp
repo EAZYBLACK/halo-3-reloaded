@@ -47,8 +47,8 @@ bool guardian_check_surge_timer(long actor_index)
 
   while (property_handle != -1) {
     character_definition *definition = TAG_GET('char', character_definition, property_handle);
-    if (definition->guardian_properties.count > 0) {
-      property = (character_guardian_properties *)definition->guardian_properties.address;
+    if (definition->guardian.count > 0) {
+      property = (character_guardian_properties *)definition->guardian.address;
       break;
     }
     property_handle = definition->parent_reference.index;
@@ -76,8 +76,8 @@ inline character_guardian_properties *actor_type_guardian_proximity_properties_g
 {
   while (handle != -1) {
     character_definition *definition = TAG_GET('char', character_definition, handle);
-    if (definition->guardian_properties.count > 0)
-      return (character_guardian_properties *)definition->guardian_properties.address;
+    if (definition->guardian.count > 0)
+      return (character_guardian_properties *)definition->guardian.address;
     handle = definition->parent_reference.index;
   }
   return 0;
@@ -140,8 +140,8 @@ static __forceinline character_guardian_properties *character_definition_guardia
   character_guardian_properties *result = 0;
   while (index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, index);
-    if (definition->guardian_properties.count > 0) {
-      result = (character_guardian_properties *)definition->guardian_properties.address;
+    if (definition->guardian.count > 0) {
+      result = (character_guardian_properties *)definition->guardian.address;
       break;
     }
     index = definition->parent_reference.index;
@@ -207,17 +207,17 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     float target_radius = 3.0f;
     character_guardian_properties *properties = character_definition_guardian_properties_get(a->character_index);
     if (properties) {
-      if (properties->current_position_distance > 0.0f)
-        self_radius = properties->current_position_distance;
-      if (properties->target_position_distance > 0.0f)
-        target_radius = properties->target_position_distance;
+      if (properties->current_pos_dist > 0.0f)
+        self_radius = properties->current_pos_dist;
+      if (properties->target_pos_dist > 0.0f)
+        target_radius = properties->target_pos_dist;
     }
     firing_position_evaluation_context c;
     memset(&c, 0, sizeof(c));
     c.evaluation_mode = 0;
     c.use_straight_line_distance_to_fp = true;
     c.influence_point[c.influence_point_count].reject = true;
-    c.influence_point[c.influence_point_count].point = a->position.body;
+    c.influence_point[c.influence_point_count].point = a->position.body_position;
     c.influence_point[c.influence_point_count].radius = self_radius;
     c.influence_point_count++;
     if (a->target_prop_index != -1) {
@@ -238,7 +238,7 @@ bool behavior_surge_perform(long actor_index, c_behavior_state *behavior_state)
     }
     if (!fp_ref_equals(ref, FP_REF_NONE)) {
       actor_change_firing_position(actor_index, ref, &position, index, 0, false);
-      a->phase_destination = position.definition->point;
+      a->phase_destination = position.definition->position;
       a->flags |= 0x2000000;
     }
     state->performed = true;

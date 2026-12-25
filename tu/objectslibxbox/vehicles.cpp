@@ -227,8 +227,8 @@ void vehicle_impulse_process_animation(
     const render_model_definition *effect = (const render_model_definition *)tag_get(0, model->render_model_index);
 
     if (refresh)
-        record->m_animation = manager->find_parallel_impulse_animation_id(226, 226, 124);
-    if (record->m_animation.valid() && manager->setup_animation_channel_by_index(channel, record->m_animation, 0))
+        record->m_turn_animation_id = manager->find_parallel_impulse_animation_id(226, 226, 124);
+    if (record->m_turn_animation_id.valid() && manager->setup_animation_channel_by_index(channel, record->m_turn_animation_id, 0))
         vehicle_impulse_channel_node_preprocess_callback(object_index, effect, channel, record->m_turn_animation_position, 0.0f, 1.0f, user);
 }
 
@@ -566,7 +566,7 @@ void vehicle_find_pathfinding_location(long vehicle_index, short *bsp_index, lon
                 vehicle->vehicle.pathfinding_bsp_reference = collision.bsp_reference;
                 if (collision.surface_index != -1)
                     vehicle->vehicle.pathfinding_sector = collision_surface_get_sector((short)collision.structure_bsp_index, collision.surface_index,
-                        collision.instance_index, collision.object_index, collision.bsp_reference, &collision.point);
+                        collision.instanced_geometry_instance_index, collision.object_index, collision.bsp_reference, &collision.point);
                 else
                     vehicle->vehicle.pathfinding_sector.clear();
                 found = true;
@@ -683,7 +683,7 @@ static __forceinline bool vehicles_setup_suspension(c_animation_manager *manager
         long graph_index = vehicles_animation_graph_index(manager);
         settings.m_playback_flags.set_unsafe(64);
         settings.m_graph_index = graph_index;
-        settings.m_animation_id = iterator->animation;
+        settings.m_primary_animation_id = iterator->animation_id;
         result = vehicles_setup_suspension_settings(channel, &settings, graph_index);
     }
     return result;
@@ -697,7 +697,7 @@ static __forceinline bool vehicles_setup_acceleration(
         new (storage) c_animation_channel_settings;
         c_animation_channel_settings &settings = *(c_animation_channel_settings *)storage;
         long graph_index = vehicles_animation_graph_index(manager);
-        settings.m_animation_id = id;
+        settings.m_primary_animation_id = id;
         settings.m_playback_flags.set_unsafe(0x8040);
         settings.m_graph_index = graph_index;
         result = manager->internal_setup_animation_channel(channel, &settings);

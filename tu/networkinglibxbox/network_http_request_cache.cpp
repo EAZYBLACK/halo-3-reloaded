@@ -31,14 +31,14 @@ void network_http_request_cache_add_file_to_cache(
     entry++;
   } while (offset < sizeof(g_network_request_cache_globals.cache_array));
   if (!slot)
-    slot = &g_network_request_cache_globals.cache_array[g_network_request_cache_globals.first_entry_time & 31];
+    slot = &g_network_request_cache_globals.cache_array[g_network_request_cache_globals.time_of_first_entry_add & 31];
   slot->url.set(name);
   int hashStateStorage[24];
   XHashMemoryBegin((XHASH_STATE *)hashStateStorage);
   XHashMemoryUpdate((XHASH_STATE *)hashStateStorage, data, (unsigned long)size);
   XHashMemoryEnd((XHASH_STATE *)hashStateStorage, slot->file_hash);
-  if (g_network_request_cache_globals.first_entry_time == 0) {
+  if (g_network_request_cache_globals.time_of_first_entry_add == 0) {
     int now = g_network_time_globals.time_locked ? g_network_time_globals.time_locked_timestamp : GetTickCount();
-    g_network_request_cache_globals.first_entry_time = now;
+    g_network_request_cache_globals.time_of_first_entry_add = now;
   }
 }

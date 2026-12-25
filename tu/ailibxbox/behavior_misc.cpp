@@ -131,7 +131,7 @@ void behavior_blind_panic_control(long actor_index, c_behavior_state *state)
 
 static __forceinline sector_link *behavior_misc_link_get(pathfinding_data *data, long index)
 {
-    return &((sector_link *)data->links.address)[index];
+    return &((sector_link *)data->sector_links.address)[index];
 }
 // @address 0x589ca8 ?smash_obstacle_test_direction@@YA_NJPBTreal_point3d@@PBTreal_vector3d@@Vc_sector_ref@@PAM@Z
 bool smash_obstacle_test_direction(long actor_index, const real_point3d *point, const real_vector3d *direction, c_sector_ref sector, float *distance)
@@ -140,7 +140,7 @@ bool smash_obstacle_test_direction(long actor_index, const real_point3d *point, 
     pathfinding_test_vector(point, sector, g_sector_none, direction, 1.5f, 0, &collision);
     if (collision.collision && collision.link_index != -1 && collision.link_index != 0xffff)
     {
-        pathfinding_data *data = pathfinding_data_get(collision.sector_ref.structure_bsp_index);
+        pathfinding_data *data = pathfinding_data_get(collision.sector_ref.m_bsp_index);
         sector_link *link = behavior_misc_link_get(data, collision.link_index);
         if (link->flags & 0x100)
         {
@@ -181,7 +181,7 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *target, l
         if (motor_animation_validate_animation(unit_index, 226, 34, used_default_mode_reference))
         {
             real_vector3d direction;
-            vector_from_points3d(&actor->position.body, &target_position, &direction);
+            vector_from_points3d(&actor->position.body_position, &target_position, &direction);
             if (normalize3d(&direction) > 0.0f)
             {
                 long forced = actor->flags & (1 << 22);
@@ -196,7 +196,7 @@ bool behavior_plan_grenade_throw(long actor_index, const c_ai_point3d *target, l
                         else
                         {
                             short enemy_count, collateral_count;
-                            if (actor_combat_check_collateral_damage(actor_index, properties->enemy_radius, properties->damage_radius,
+                            if (actor_combat_check_collateral_damage(actor_index, properties->enemy_radius, properties->collateral_damage_radius,
                                     &target_position, &collateral_count, &enemy_count))
                                 valid = enemy_count >= 1 || collateral_count >= properties->minimum_enemy_count;
                         }
@@ -229,7 +229,7 @@ bool behavior_try_to_throw_grenade(long actor_index)
             real_point3d target_position;
             real_vector3d target_direction;
             ai_point_get_position(&actor->grenade_current_target, &target_position);
-            vector_from_points3d(&actor->position.body, &target_position, &target_direction);
+            vector_from_points3d(&actor->position.body_position, &target_position, &target_direction);
             unit_datum *mover_unit = (unit_datum *)headers[datum_index_to_absolute_index(actor->unit_index)].datum;
             long mover_type = *(long *)((char *)mover_unit + mover_unit->unit.motor_state_offset);
             bool variable_camera_up = false;
@@ -356,7 +356,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
     float hint_radius = movement->pathfinding_radius;
 
     real_vector3d offset;
-    vector_from_points3d(&actor->position.body, &obstacle->object.bounding_center, &offset);
+    vector_from_points3d(&actor->position.body_position, &obstacle->object.bounding_center, &offset);
     float distance = dot_product3d(&direction, &offset);
     if (distance <= 0.0f)
         return -1;
@@ -374,7 +374,7 @@ short smash_obstacle_get_impulse(long actor_index, c_behavior_state *state)
         return -1;
 
     if (unit->object.object_type == 0)
-        distance -= ((biped_definition *)tag_get('bipd', unit->object.definition_index))->physics.radius;
+        distance -= ((biped_definition *)tag_get('bipd', unit->object.definition_index))->physics.collision_radius;
     distance -= obstacle->object.bounding_radius;
     if (dot_product3d(&direction, &facing) <= 0.95f)
         return -1;

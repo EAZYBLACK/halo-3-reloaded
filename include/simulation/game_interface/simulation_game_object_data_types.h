@@ -23,15 +23,15 @@ struct s_simulation_object_state_data
     real_vector3d translational_velocity;
     real_vector3d angular_velocity;
     float body_vitality;
-    bool body_stun_ticks_zero;
+    bool body_stun_ticks_is_zero;
     float shield_vitality;
-    bool shield_stun_ticks_zero;
+    bool shield_stun_ticks_is_zero;
     bool shield_charging;
     bool shield_depleted;
     bool dead;
     short owner_team_index;
     unsigned char region_count;
-    unsigned char region_states[16];
+    unsigned char region_state[16];
     unsigned char constraint_count;
     unsigned short destroyed_constraints;
     unsigned short loosened_constraints;
@@ -42,7 +42,7 @@ struct s_simulation_object_state_data
     real_point3d position_at_attachment_time;
     real_vector3d up_at_attachment_time;
     real_vector3d forward_at_attachment_time;
-    unsigned short multiplayer_flags;
+    unsigned short multiplayer_object_data_flags;
     short map_variant_index;
 };
 

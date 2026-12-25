@@ -465,8 +465,8 @@ extern "C" void contrail_location_move_to(c_contrail_location *location, float d
 // @address 0x2ca9d0 contrail_location_pulse
 extern "C" void contrail_location_pulse(c_contrail_location *location, float delta_time, bool force, c_contrail_states *states)
 {
-    if (location != states->location) {
-        states->location = location;
+    if (location != states->m_contrail_location) {
+        states->m_contrail_location = location;
         states->valid_states &= ~0x800u;
         states->update_states(0x800);
     }
@@ -611,8 +611,8 @@ void c_contrail::render() const
     const c_contrail_location *location = contrails_profile_location_get(location_index);
     const char *system_data = g_contrail_system_data->data;
     states.set_contrail_system((const c_contrail_system *)(system_data + (unsigned short)location->system_index * sizeof(c_contrail_system)));
-    if (c_contrail_location::get(location_index) != states.location) {
-        states.location = c_contrail_location::get(location_index);
+    if (c_contrail_location::get(location_index) != states.m_contrail_location) {
+        states.m_contrail_location = c_contrail_location::get(location_index);
         states.valid_states &= ~0x800u;
         states.update_states(0x800);
     }
@@ -648,15 +648,15 @@ long c_contrail_profile::create(const c_contrail *contrail)
 float c_editable_property<c_contrail_states>::evaluate(const c_contrail_states *states) const
 {
     if (m_flags & 0x20)
-        return m_constant;
-    float value = m_function.evaluate_scalar(states->values[m_input], states->values[m_range]);
-    int modifier_input = m_modifier_input;
+        return m_constant_value;
+    float value = m_function.evaluate_scalar(states->m_state_values[m_input_index], states->m_state_values[m_range_input_index]);
+    int modifier_input = m_output_modifier_input_index;
     if (modifier_input != -1)
     {
-        switch (m_modifier)
+        switch (m_output_modifier_type)
         {
-        case 1: value = states->values[modifier_input] + value; break;
-        case 2: value = states->values[modifier_input] * value; break;
+        case 1: value = states->m_state_values[modifier_input] + value; break;
+        case 2: value = states->m_state_values[modifier_input] * value; break;
         }
     }
     return value;
@@ -1021,7 +1021,7 @@ void c_contrail::initialize_profile(c_contrail_profile *profile, c_contrail_stat
         (const s_contrail_system_definition *)((void *)tag_get(0, system->definition_index));
     const c_contrail_definition *definition = &system_definition->contrails[definition_index];
 
-    states->profile = profile;
+    states->m_contrail_profile = profile;
     states->valid_states = state_flags & 0xfffffffeu & 0xffffffc3u;
     states->update_states(0x3d);
 

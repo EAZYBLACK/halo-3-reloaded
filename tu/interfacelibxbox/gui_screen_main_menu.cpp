@@ -149,7 +149,7 @@ void c_main_menu_screen_widget::post_initialize()
         this->m_bink_was_active = active;
         if (active) {
             g_window_manager.m_fade_in = 1;
-            g_window_manager.m_fade = 1.0f;
+            g_window_manager.m_fade_amount = 1.0f;
         }
         long handle;
         if (id != -1 && (handle = found->get_first_element_handle()) != -1) {
@@ -355,7 +355,7 @@ void c_main_menu_screen_widget::update(unsigned long current_milliseconds)
     } else {
         bool playing = bink_globals.active && bink_globals.enabled;
         if (!playing && !g_main_render_loading_globals.initialized) {
-            bool faded_in = g_window_manager.m_fade == 1.0f;
+            bool faded_in = g_window_manager.m_fade_amount == 1.0f;
             if (faded_in)
                 g_window_manager.m_fade_in = 0;
         }
@@ -427,7 +427,7 @@ bool c_main_menu_screen_widget::handle_dialog_result(const c_dialog_result_messa
 
 static __forceinline bool gui_screen_main_menu_input_suppressed()
 {
-    return g_window_manager.m_fade_in || g_window_manager.m_fade > 0.0001f;
+    return g_window_manager.m_fade_in || g_window_manager.m_fade_amount > 0.0001f;
 }
 static __forceinline bool gui_screen_main_menu_unsigned_in_user(e_controller_index controller)
 {

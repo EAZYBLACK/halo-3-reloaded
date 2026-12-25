@@ -968,9 +968,9 @@ void game_create_players()
     if (!main_game_reset_in_progress())
     {
         const game_options *options = &game_globals->options;
-        players_set_machines(options->machines.machine_valid_mask, options->machines.machines);
+        players_set_machines(options->machines.machine_valid_mask, options->machines.machine_identifiers);
         if (options->machines.local_machine_exists)
-            players_set_local_machine(&options->machines.local_machine);
+            players_set_local_machine(&options->machines.local_machine_identifier);
         else
             players_set_local_machine(NULL);
         for (long player_index = 0; player_index < 16; player_index++)
@@ -1100,7 +1100,7 @@ bool game_options_verify(const game_options *options, char *error_string, long e
                 for (long other_machine_index = machine_index + 1; valid && other_machine_index < 16; other_machine_index++)
                 {
                     if ((options->machines.machine_valid_mask & (1UL << other_machine_index)) &&
-                        memcmp(&options->machines.machines[machine_index], &options->machines.machines[other_machine_index],
+                        memcmp(&options->machines.machine_identifiers[machine_index], &options->machines.machine_identifiers[other_machine_index],
                             sizeof(s_machine_identifier)) == 0)
                         valid = false;
                 }
@@ -1120,7 +1120,7 @@ bool game_options_verify(const game_options *options, char *error_string, long e
                             &options->players[other_player_index].player_identifier, sizeof(s_player_identifier)) == 0)
                         valid = false;
                 }
-                if (options->players[player_index].left_game)
+                if (options->players[player_index].player_left_game)
                 {
                     if (valid && memcmp(&options->players[player_index].machine_identifier, k_zero_identifier,
                         sizeof(s_machine_identifier)) != 0)
@@ -1134,7 +1134,7 @@ bool game_options_verify(const game_options *options, char *error_string, long e
                     for (long machine_index = 0; machine_index < 16; machine_index++)
                     {
                         if ((options->machines.machine_valid_mask & (1UL << machine_index)) &&
-                            memcmp(&options->players[player_index].machine_identifier, &options->machines.machines[machine_index],
+                            memcmp(&options->players[player_index].machine_identifier, &options->machines.machine_identifiers[machine_index],
                                 sizeof(s_machine_identifier)) == 0)
                         {
                             matching_machine_index = machine_index;
@@ -1227,7 +1227,7 @@ extern "C" void game_campaign_armaments_encode(c_bitstream *packet, const s_camp
     bool data_present = false;
     for (unsigned long index = 0; index < 4; index++)
     {
-        if (armaments->players[index].valid)
+        if (armaments->player_armaments[index].valid)
         {
             data_present = true;
             break;
@@ -1293,9 +1293,9 @@ void game_options_setup_default_players(long player_count, game_options *options
 {
     const long default_player_count = 1;
     options->machines.machine_valid_mask = 1;
-    options->machines.machines[0] = g_transport_security_globals.local_machine_identifier;
+    options->machines.machine_identifiers[0] = g_transport_security_globals.local_machine_identifier;
     options->machines.local_machine_exists = true;
-    options->machines.local_machine = options->machines.machines[0];
+    options->machines.local_machine_identifier = options->machines.machine_identifiers[0];
 
     bool occupied_controllers[k_number_of_controllers];
     e_controller_index controller_indices[k_number_of_controllers];
@@ -1343,8 +1343,8 @@ void game_options_setup_default_players(long player_count, game_options *options
         e_controller_index controller_index = controller_indices[player_index];
         game_player_options *player = &options->players[player_index];
         player->valid = true;
-        player->left_game = false;
-        player->machine_identifier = options->machines.local_machine;
+        player->player_left_game = false;
+        player->machine_identifier = options->machines.local_machine_identifier;
         player->user_index = (short)player_index;
         player->controller_index = controller_index;
         memset(&player->player_identifier, 0, sizeof(s_player_identifier));
@@ -1352,12 +1352,12 @@ void game_options_setup_default_players(long player_count, game_options *options
         player->player_identifier.data[1] = 255;
         player->player_identifier.data[2] = 255;
         player->player_identifier.data[3] = 255;
-        ustrnzcpy_inline(player->configuration.client.name, game_empty_player_name(), 16);
-        player_appearance_initialize(&player->configuration.client.appearance);
+        ustrnzcpy_inline(player->configuration_data.client.name, game_empty_player_name(), 16);
+        player_appearance_initialize(&player->configuration_data.client.appearance);
         if (options->game_mode == 2)
-            player->configuration.host.team = player_index;
+            player->configuration_data.host.team = player_index;
         else
-            player->configuration.host.team = 1;
+            player->configuration_data.host.team = 1;
     }
 }
 
@@ -1573,15 +1573,15 @@ static __forceinline const s_scenario_zone_set *game_pvs_zone_get(const s_tag_bl
 static __forceinline long game_pvs_zone_value(const s_tag_block &block, long index)
 {
     long byte_offset = index * 36;
-    return ((s_scenario_zone_set *)((char *)block.address + (byte_offset & ~3)))->pvs_index;
+    return ((s_scenario_zone_set *)((char *)block.address + (byte_offset & ~3)))->zone_set_pvs_index;
 }
 static __forceinline void game_pvs_clear_inactive(s_game_cluster_bit_vectors *pvs, long zone_index)
 {
     scenario *scenario_definition = global_scenario;
     unsigned long active_mask = g_active_structure_bsp_mask;
-    s_scenario_zone_set zone_value; zone_value.pvs_index = game_pvs_zone_value(scenario_definition->zone_sets, zone_index);
+    s_scenario_zone_set zone_value; zone_value.zone_set_pvs_index = game_pvs_zone_value(scenario_definition->zone_sets, zone_index);
     const s_scenario_zone_set *zone = &zone_value;
-    const s_scenario_zone_set_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&scenario_definition->zone_set_pvs, zone->pvs_index,
+    const s_scenario_zone_set_visibility *visibility = TAG_BLOCK_GET_ELEMENT(&scenario_definition->zone_set_pvs, zone->zone_set_pvs_index,
         s_scenario_zone_set_visibility);
     for (long bsp_index = 0; bsp_index < 16; bsp_index++) {
         if (visibility->contains_bsp(bsp_index) && !(active_mask & (1UL << bsp_index))) {
@@ -2317,11 +2317,11 @@ void game_tick()
             players_update_after_game(&update);
             campaign_metagame_update();
             game_allegiance *entry = tls_game_allegiance_globals()->allegiances;
-            for (short index = 0; index < tls_game_allegiance_globals()->count; ++index, ++entry)
+            for (short index = 0; index < tls_game_allegiance_globals()->allegiance_count; ++index, ++entry)
             {
                 if (entry->current_incident_decay_time > 0 && --entry->current_incident_decay_time == 0)
                 {
-                    if (--entry->incidents == 0)
+                    if (--entry->current_incidents == 0)
                         game_allegiance_broken(entry, false, false, true);
                     else
                         entry->current_incident_decay_time = entry->incident_decay_time;

@@ -15,7 +15,7 @@ __forceinline void s_gpu_vertex_shader<ConstantList>::initialize()
             rasterizer_globals = (c_rasterizer_globals *)tag_get('rasg', game_globals->rasterizer_globals_ref.index);
         else
             rasterizer_globals = 0;
-        shader_reference = &rasterizer_globals->get_explicit_shaders(shader_index)->vertex;
+        shader_reference = &rasterizer_globals->get_explicit_shaders(shader_index)->vertex_shader;
         const c_rasterizer_vertex_shader *vertex_shader = (const c_rasterizer_vertex_shader *)tag_get('vtsh', shader_reference->index);
         c_rasterizer_compiled_vertex_shader *compiled_shader
             = (c_rasterizer_compiled_vertex_shader *)vertex_shader->get_compiled_shader((e_vertex_type)vertex_type, _entry_point_default, 0);

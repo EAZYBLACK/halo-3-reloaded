@@ -232,15 +232,15 @@ void camera_globals_initialize_from_tags(void)
 {
     static s_camera_globals saved = g_camera_globals;
     s_camera_globals *options = &TAG_BLOCK_GET_ELEMENT(&global_game_globals->camera, 0, s_dircam_camera_definition)->options;
-    DIRCAM_DEFAULT(field_of_view_scale)
-    DIRCAM_DEFAULT(yaw_scale)
-    DIRCAM_DEFAULT(pitch_scale)
-    DIRCAM_DEFAULT(forward_scale)
-    DIRCAM_DEFAULT(side_scale)
-    DIRCAM_DEFAULT(up_scale)
+    DIRCAM_DEFAULT(camera_field_of_view_scale)
+    DIRCAM_DEFAULT(camera_yaw_scale)
+    DIRCAM_DEFAULT(camera_pitch_scale)
+    DIRCAM_DEFAULT(camera_forward_scale)
+    DIRCAM_DEFAULT(camera_side_scale)
+    DIRCAM_DEFAULT(camera_up_scale)
     DIRCAM_DEFAULT(dead_camera_transition_time)
-    DIRCAM_DEFAULT(falling_death_transition_time)
-    DIRCAM_DEFAULT(dead_camera_initial_focus_distance)
+    DIRCAM_DEFAULT(dead_camera_falling_death_transition_time)
+    DIRCAM_DEFAULT(dead_camera_initial_distance)
     DIRCAM_DEFAULT(dead_camera_final_distance)
     DIRCAM_DEFAULT(dead_camera_z_offset)
     DIRCAM_DEFAULT(dead_camera_maximum_elevation)
@@ -248,15 +248,15 @@ void camera_globals_initialize_from_tags(void)
     DIRCAM_DEFAULT(dead_camera_time_in_seconds)
     DIRCAM_DEFAULT(dead_camera_minimum_falling_velocity)
     DIRCAM_DEFAULT(flying_camera_maximum_boost_speed)
-    DIRCAM_DEFAULT(boost_time)
-    DIRCAM_DEFAULT(boost_function)
-    DIRCAM_DEFAULT(flying_camera_field_of_view)
-    DIRCAM_DEFAULT(flying_camera_look_scale)
+    DIRCAM_DEFAULT(flying_camera_time_to_maximum_boost)
+    DIRCAM_DEFAULT(flying_camera_boost_transition_function)
+    DIRCAM_DEFAULT(flying_camera_zoomed_field_of_view)
+    DIRCAM_DEFAULT(flying_camera_zoomed_look_speed_scale)
     DIRCAM_DEFAULT(flying_camera_bounding_sphere_radius)
     DIRCAM_DEFAULT(flying_camera_movement_delay)
     DIRCAM_DEFAULT(flying_camera_zoom_transition_time)
     DIRCAM_DEFAULT(flying_camera_vertical_time_to_max_speed)
-    DIRCAM_DEFAULT(boost_function)
+    DIRCAM_DEFAULT(flying_camera_boost_transition_function)
     DIRCAM_DEFAULT(orbiting_camera_minimum_distance)
     DIRCAM_DEFAULT(orbiting_camera_maximum_distance)
     DIRCAM_DEFAULT(orbiting_camera_movement_delay)
@@ -443,15 +443,15 @@ extern "C" {
 __forceinline c_authored_camera::c_authored_camera() :
     m_last_update_first_person(false)
 {
-    m_camera.m_field_of_view = k_real_zero_storage;
-    m_camera.m_target_object_index = -1;
-    m_camera.m_base_camera_flags.clear();
-    m_camera.m_move_instant_ticks = 0;
+    m_first_person_camera.m_last_horizontal_field_of_view = k_real_zero_storage;
+    m_first_person_camera.m_target_object_index = -1;
+    m_first_person_camera.m_base_camera_flags.clear();
+    m_first_person_camera.m_move_instant_ticks = 0;
     s_director_zero_facing zero;
     zero.facing.yaw = k_real_zero_storage;
     zero.facing.pitch = k_real_zero_storage;
-    m_camera.m_orientation_offset = zero.facing;
-    m_camera.m_allow_controled_facing = false;
+    m_first_person_camera.m_orientation_offset = zero.facing;
+    m_first_person_camera.m_allow_controlled_facing = false;
     m_last_zoomed = false;
 }
 
@@ -560,7 +560,7 @@ __forceinline c_static_camera::c_static_camera(long user_index)
 
 __forceinline c_authored_camera::c_authored_camera(long user_index)
 {
-    m_camera = c_first_person_camera(-1);
+    m_first_person_camera = c_first_person_camera(-1);
     s_observer_globals *observer_globals = g_observer_globals;
     m_position = observer_globals->observers[user_index].camera_result.position;
     m_forward = observer_globals->observers[user_index].camera_result.forward;
@@ -1026,7 +1026,7 @@ extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_
                     game_options *options = &game_globals->options;
                     // match: 0x293940: pinned intermediate keeps the two-step address form
                     __assume(options != 0);
-                    const s_machine_identifier *local_machine = &options->machines.local_machine;
+                    const s_machine_identifier *local_machine = &options->machines.local_machine_identifier;
                     do {
                         memcpy(&machine, local_machine, sizeof(machine));
                         player_datum *player = player_get(player_iterator.m_iterator.index);
@@ -1047,7 +1047,7 @@ extern "C" bool get_saved_film_recorder_player_index(long user_index, long *out_
             game_options *options = &game_globals->options;
             // match: 0x293940: pinned intermediate keeps the two-step address form
             __assume(options != 0);
-            const s_machine_identifier *local_machine = &options->machines.local_machine;
+            const s_machine_identifier *local_machine = &options->machines.local_machine_identifier;
             do {
                 memcpy(&machine, local_machine, sizeof(machine));
                 player_datum *player = player_get(player_iterator.m_iterator.index);
@@ -1189,8 +1189,8 @@ extern "C" void director_draw_fade_and_camera_debug(void)
         short width;
         short height;
         if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
-            width = (short)c_rasterizer::render_globals.width;
-            height = (short)c_rasterizer::render_globals.height;
+            width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+            height = (short)c_rasterizer::render_globals.k_render_resolution_y;
         } else {
             width = 640;
             height = 480;

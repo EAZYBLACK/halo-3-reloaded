@@ -220,7 +220,7 @@ void c_simulation_watcher::setup_connection()
     {
         const game_options *options = watcher_game_options_get();
         m_machine_valid_mask = options->machines.machine_valid_mask;
-        memcpy(m_machine_identifiers, options->machines.machines, sizeof(m_machine_identifiers));
+        memcpy(m_machine_identifiers, options->machines.machine_identifiers, sizeof(m_machine_identifiers));
         m_machine_update_pending = false;
         m_local_machine_index = -1;
         if (options->machines.local_machine_exists)
@@ -228,7 +228,7 @@ void c_simulation_watcher::setup_connection()
             for (long machine_index = 0; machine_index < 16; machine_index++)
             {
                 if ((m_machine_valid_mask & (1 << machine_index)) &&
-                    memcmp(&m_machine_identifiers[machine_index], &options->machines.local_machine, sizeof(s_machine_identifier)) == 0)
+                    memcmp(&m_machine_identifiers[machine_index], &options->machines.local_machine_identifier, sizeof(s_machine_identifier)) == 0)
                     m_local_machine_index = machine_index;
             }
         }
@@ -654,8 +654,8 @@ bool c_simulation_watcher::maintain_simulation_authority(c_network_session *, lo
     bool result = true;
     unsigned long live_machine_mask = 0;
     s_simulation_world_view_iterator iterator;
-    iterator.type_mask = 0xffffffff;
-    iterator.index = 0;
+    iterator.view_type_mask = 0xffffffff;
+    iterator.next_world_view_index = 0;
     c_simulation_view *view;
     while (m_world->iterator_next(&iterator, &view))
     {
@@ -1034,8 +1034,8 @@ static __forceinline void simulation_player_update_generate_add(simulation_playe
     player_update->player_left_game = false;
     player_update->player_joined_in_progress = joined_in_progress;
     player_update->machine_identifier = *machine_identifier;
-    player_update->machine_user_index = machine_user_index;
-    player_update->machine_controller_index = machine_controller_index;
+    player_update->user_index = machine_user_index;
+    player_update->controller_index = machine_controller_index;
     player_update->player_data = *player_data;
     simulation_player_collection_apply_update(players, player_update);
 }

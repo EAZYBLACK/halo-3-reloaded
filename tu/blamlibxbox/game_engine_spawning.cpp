@@ -107,7 +107,7 @@ static __forceinline long game_engine_spawning_seconds_to_ticks(long seconds)
 
 static __forceinline void game_engine_spawning_initialize_event(long type,long index,s_game_engine_event_data *event) {
  event->event_type=type; event->event=index;
- event->identifier=-1; event->audience_player_index=-1; event->cause_player_index=-1; event->cause_team_index=-1;
+ event->event_identifier=-1; event->audience_player_index=-1; event->cause_player_index=-1; event->cause_team_index=-1;
  event->effect_player_index=-1; event->effect_team_index=-1; event->event_quantity=0; event->territory_index=-1;
 }
 
@@ -150,7 +150,7 @@ bool game_engine_biped_can_spawn_at_location_unobstructed(long unit_definition_i
       matrix.position.z += 0.2f;
       if (!havok_world_shape_collides(shape, -1, &matrix, _havok_group_bipeds)) {
         test_point = *location;
-        test_point.z += definition->physics.height_standing * 0.5f;
+        test_point.z += definition->physics.collision_height_standing * 0.5f;
         s_collision_test_flags flags = k_placement_test_collision_flags;
         if (!collision_test_point(flags, &test_point, -1, -1, 0))
           result = true;
@@ -280,8 +280,8 @@ void game_engine_add_starting_equipment(long unit_index)
   if (multiplayer_globals && multiplayer_globals->runtime.count > 0)
   {
     s_multiplayer_runtime_globals_definition *runtime = (s_multiplayer_runtime_globals_definition *)multiplayer_globals->runtime.address;
-    maximum_grenade_counts[0] = (unsigned char)runtime->maximum_fragmentation_grenades;
-    maximum_grenade_counts[1] = (unsigned char)runtime->maximum_plasma_grenades;
+    maximum_grenade_counts[0] = (unsigned char)runtime->maximum_frag_grenade_count;
+    maximum_grenade_counts[1] = (unsigned char)runtime->maximum_plasma_grenade_count;
   }
   unit_datum *player_unit = (unit_datum *)object_try_and_get_and_verify_type(unit_index, 0x1003);
   long player_index = -1;
@@ -290,21 +290,21 @@ void game_engine_add_starting_equipment(long unit_index)
   player_datum *player = &((player_datum *)tls_player_data()->data)[datum_index_to_absolute_index(player_index)];
   const c_player_trait_weapons *weapons = player->player_traits.get_weapons_traits();
   long weapon_definition_indices[2];
-  const long &primary_weapon_index = weapons->m_initial_primary_weapon;
+  const long &primary_weapon_index = weapons->m_initial_primary_weapon_absolute_index;
   weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(
     (short)primary_weapon_index, _weapon_set_primary);
-  if (weapons->m_initial_primary_weapon != -1 && weapon_definition_indices[0] == -1)
+  if (weapons->m_initial_primary_weapon_absolute_index != -1 && weapon_definition_indices[0] == -1)
     weapon_definition_indices[0] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _weapon_set_primary);
-  const long &secondary_weapon_index = weapons->m_initial_secondary_weapon;
+  const long &secondary_weapon_index = weapons->m_initial_secondary_weapon_absolute_index;
   weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(
     (short)secondary_weapon_index, _weapon_set_secondary);
-  if (weapons->m_initial_secondary_weapon != -1 && weapon_definition_indices[1] == -1)
+  if (weapons->m_initial_secondary_weapon_absolute_index != -1 && weapon_definition_indices[1] == -1)
     weapon_definition_indices[1] = game_engine_weapon_item_definition_index_from_absolute_weapons_selection_block_index(-1, _weapon_set_secondary);
   for (unsigned long index = 0; index < 2; index++)
     game_engine_spawning_add_starting_weapon(unit_index, weapon_definition_indices[index]);
   scenario *map = global_scenario;
   scenario_starting_profile *profile = map->starting_profiles.count > 0 ? (scenario_starting_profile *)map->starting_profiles.address : 0;
-  if (profile && weapons->m_grenade_count != 2)
+  if (profile && weapons->m_initial_grenade_count_setting != 2)
   {
     for (long index = 0; index < 4; index++)
       initial_grenade_counts[index] = profile->starting_grenade_counts[index];
@@ -424,7 +424,7 @@ extern "C" void game_engine_spawning_get_spawn_location_for_biped(long object_in
   real_vector3d up;
   multiplayer_get_spawn_object_position_and_facing_vectors(object_index, location, &forward, &up);
   if (definition->physics.flags & 1) {
-    float offset = definition->physics.radius;
+    float offset = definition->physics.collision_radius;
     location->x += up.i * offset;
     location->y += up.j * offset;
     location->z += up.k * offset;

@@ -33,9 +33,9 @@ const s_multiplayer_variant_settings_interface_definition *multiplayer_variant_s
 {
     const s_multiplayer_variant_settings_interface_definition *result = 0;
     const s_user_interface_tag_globals *definition = user_interface_tag_globals_try_and_get();
-    if (definition && definition->multiplayer_variant_settings.index != -1)
+    if (definition && definition->multiplayer_variant_settings_interface_reference.index != -1)
         result = (const s_multiplayer_variant_settings_interface_definition *)global_tag_instances[
-            (unsigned short)definition->multiplayer_variant_settings.index].definition;
+            (unsigned short)definition->multiplayer_variant_settings_interface_reference.index].definition;
     return result;
 }
 
@@ -236,8 +236,8 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
             break;
         const s_variant_setting_edit_reference *group = &((const s_variant_setting_edit_reference *)node->game_engine_setting_blocks.address)[i];
         int j;
-        for (j = 0; j < group->options.count; j++) {
-            const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->options.address)[j];
+        for (j = 0; j < group->editing_options_block.count; j++) {
+            const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->editing_options_block.address)[j];
             if (entry->value_pair_tag.index != -1) {
                 int *definition = (int *)tag_get(0, entry->value_pair_tag.index);
                 if (*definition == key) {
@@ -247,8 +247,8 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
             }
         }
         if (!result) {
-            for (j = 0; j < group->options.count; j++) {
-                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->options.address)[j];
+            for (j = 0; j < group->editing_options_block.count; j++) {
+                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->editing_options_block.address)[j];
                 if (entry->subcategory_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
                         (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->subcategory_tag.index), key);
@@ -258,8 +258,8 @@ void *text_value_pair_definition_try_and_get_recursive(const s_multiplayer_varia
             }
         }
         if (!result) {
-            for (j = 0; j < group->options.count; j++) {
-                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->options.address)[j];
+            for (j = 0; j < group->editing_options_block.count; j++) {
+                const s_game_variant_category_block *entry = &((const s_game_variant_category_block *)group->editing_options_block.address)[j];
                 if (entry->player_trait_template_tag.index != -1) {
                     result = text_value_pair_definition_try_and_get_recursive(
                         (const s_multiplayer_variant_settings_interface_definition *)tag_get(0, entry->player_trait_template_tag.index), key);
@@ -288,9 +288,9 @@ const s_variant_setting_edit_reference *variant_setting_edit_reference_try_and_g
         }
         else
         {
-            for (long option_index = 0; option_index < edit_reference->options.count && !result; option_index++)
+            for (long option_index = 0; option_index < edit_reference->editing_options_block.count && !result; option_index++)
             {
-                const s_game_variant_category_block *option = &((const s_game_variant_category_block *)edit_reference->options.address)[option_index];
+                const s_game_variant_category_block *option = &((const s_game_variant_category_block *)edit_reference->editing_options_block.address)[option_index];
                 if (option->subcategory_tag.index != -1)
                 {
                     result = variant_setting_edit_reference_try_and_get_by_setting_recursive(
@@ -320,22 +320,22 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
     *out_index = -1;
     pair->flags = 0;
     pair->type = c_game_variant::get_expected_game_engine_setting_parameter_type(parameter);
-    pair->value = 0;
-    pair->string_value = -1;
+    pair->integer_value = 0;
+    pair->string_id_value = -1;
     pair->text_label = 0x10386;
-    pair->description_string = 0x10386;
+    pair->description_text = 0x10386;
     if (definition)
         *definition = 0;
     bool result;
     switch (pair->type)
     {
     case _text_value_pair_parameter_integer:
-        result = variant->get_integer_game_engine_setting(parameter, &pair->value);
+        result = variant->get_integer_game_engine_setting(parameter, &pair->integer_value);
         break;
     case _text_value_pair_parameter_string_id:
-        result = variant->get_string_id_game_engine_setting(parameter, &pair->string_value);
+        result = variant->get_string_id_game_engine_setting(parameter, &pair->string_id_value);
         if (result)
-            pair->text_label = pair->string_value;
+            pair->text_label = pair->string_id_value;
         break;
     default:
         result = false;
@@ -353,10 +353,10 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
                 switch (pair->type)
                 {
                 case _text_value_pair_parameter_integer:
-                    equal = value->value == pair->value;
+                    equal = value->integer_value == pair->integer_value;
                     break;
                 case _text_value_pair_parameter_string_id:
-                    equal = value->string_value == pair->string_value;
+                    equal = value->string_id_value == pair->string_id_value;
                     break;
                 default:
                     equal = false;
@@ -366,7 +366,7 @@ bool get_text_value_pair_value_from_variant_parameter_value(const c_game_variant
                 {
                     pair->flags = value->flags;
                     pair->text_label = value->text_label;
-                    pair->description_string = value->description_string;
+                    pair->description_text = value->description_text;
                     *out_index = (short)i;
                     break;
                 }

@@ -26,9 +26,9 @@ public:
 
 struct s_network_message_player_acknowledge
 {
-    unsigned long valid_mask;
-    unsigned long in_game_mask;
-    s_player_identifier identifiers[16];
+    unsigned long player_valid_mask;
+    unsigned long player_in_game_mask;
+    s_player_identifier player_identifiers[16];
 };
 typedef char s_network_message_player_acknowledge_size_check[(sizeof(s_network_message_player_acknowledge) == 0x88) ? 1 : -1];
 

@@ -128,13 +128,13 @@ void c_vehicle_type_guardian::update_physics(long vehicle_index, s_havok_vehicle
             &((const s_anti_gravity_point_definition *)instance->physics->anti_gravity_points.address)[index];
         wheel->antigrav_fraction = throttle_scale;
         if (TEST_BIT(wheel_definition->flags, 0) && VALID_INDEX(wheel_definition->runtime_damage_source_region_index, region_count))
-            wheel->antigrav_error = wheel_definition->damage_error[regions[wheel_definition->runtime_damage_source_region_index].state];
+            wheel->antigrav_error = wheel_definition->damage_error[regions[wheel_definition->runtime_damage_source_region_index].region_state];
         else
             wheel->antigrav_error = wheel_definition->damage_error[0];
     }
     instance->steering = m_steering;
     real_point3d hover_position;
-    point_from_line3d(&instance->center_of_mass, &instance->world_matrix.up, definition->anti_gravity_force_z_offset, &hover_position);
+    point_from_line3d(&instance->world_center_of_mass, &instance->world_matrix.up, definition->anti_gravity_force_z_offset, &hover_position);
     havok_vehicle_physics_update(vehicle_index, instance, 0.0f, true, &linear_impulse, &angular_impulse, &hover_position);
     vehicle_update_antigravity_hover(instance, &m_hover);
 }

@@ -66,7 +66,7 @@ struct s_bot_place {
 
 static bool bot_sector_walkable(const c_sector_ref &sector)
 {
-    return sector.sector_index != 0xffff && sector.structure_bsp_index != -1 &&
+    return sector.sector_index != 0xffff && sector.m_bsp_index != -1 &&
         (pathfinding_get_sector(sector)->flags & 1) != 0;
 }
 
@@ -244,13 +244,13 @@ static bool bot_search_doable(path_state *state, const s_bot_place &goal)
     for (int guard = 0; index != NONE && guard < state->node_count; guard++) {
         const path_node &node = state->node_list[index];
         const path_step_source &source = node.source;
-        if ((source.type == 1 || source.type == 6) && source.structure_bsp_index != 0xffff && source.sector_link_index != NONE) {
-            const pathfinding_data *data = pathfinding_data_get(source.structure_bsp_index);
+        if ((source.type == 1 || source.type == 6) && source.structure_index != 0xffff && source.sector_link_index != NONE) {
+            const pathfinding_data *data = pathfinding_data_get(source.structure_index);
             const pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, source.sector_link_index, pathfinding_hint);
             // (Within one section of the level: the landing of one that leads to another is in that one's map.)
             if (!(hint->fields.flags & 4) && hint->fields.index1 != 0xffff && hint->fields.index3 != 0xffff &&
-                TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index3, real_point3d)->z -
-                TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index1, real_point3d)->z > 1.05f)
+                TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index3, real_point3d)->z -
+                TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index1, real_point3d)->z > 1.05f)
                 return false;
         }
         index = node.parent_node_index;
@@ -368,23 +368,23 @@ static int bot_way_find(s_bot_brain &brain, long my_unit, const real_point3d &fr
 // actor, from its animation; for anyone else it gives the place the path came onto the ground below.)
 static bool bot_climb_points(const path_step &step, real_point3d *foot, real_point3d *top)
 {
-    if (step.hint.structure_bsp_index == -1 || step.hint.hint_index == -1)
+    if (step.hint_ref.m_structure_index == -1 || step.hint_ref.hint_index == -1)
         return false;
-    const pathfinding_data *data = pathfinding_data_get(step.hint.structure_bsp_index);
-    const pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, step.hint.hint_index, pathfinding_hint);
+    const pathfinding_data *data = pathfinding_data_get(step.hint_ref.m_structure_index);
+    const pathfinding_hint *hint = TAG_BLOCK_GET_ELEMENT(&data->hints, step.hint_ref.hint_index, pathfinding_hint);
     if (hint->type != 5)
         return false;
     // The edge it goes over, the way out from the wall, and a point on the ground below.
     const short frame = step.point.reference_frame();
     real_vector3d out;
-    memcpy(&out, TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index2, real_point3d), sizeof(out));
+    memcpy(&out, TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index2, real_point3d), sizeof(out));
     if (frame != NONE)
         ai_reference_frame_transform_vector(frame, &out, &out);
     const float length = sqrtf(out.i * out.i + out.j * out.j);
     if (length < 0.01f)
         return false;
     c_ai_point3d below;
-    below.set(TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index0, real_point3d), frame, step.hint.structure_bsp_index);
+    below.set(TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index0, real_point3d), frame, step.hint_ref.m_structure_index);
     real_point3d edge, ground;
     ai_point_get_position(&step.point, &edge);
     ai_point_get_position(&below, &ground);
@@ -401,22 +401,22 @@ static bool bot_climb_points(const path_step &step, real_point3d *foot, real_poi
 // landing is moved a step out, into the ground below.
 static void bot_drop_point(const path_step &step, const real_point3d &edge, real_point3d *at)
 {
-    if (edge.z - at->z < 0.5f || dist2d(edge, *at) > 2.5f || !bot_sector_walkable(step.sector) ||
+    if (edge.z - at->z < 0.5f || dist2d(edge, *at) > 2.5f || !bot_sector_walkable(step.sector_ref) ||
         step.point.reference_frame() != NONE)
         return;
-    const pathfinding_data *data = pathfinding_data_get(step.sector.structure_bsp_index);
-    const long first = pathfinding_get_sector(step.sector)->first_link_index;
+    const pathfinding_data *data = pathfinding_data_get(step.sector_ref.m_bsp_index);
+    const long first = pathfinding_get_sector(step.sector_ref)->first_link_index;
     long index = first;
     float x = 0.0f, y = 0.0f;
     int count = 0;
     for (int guard = 0; index >= 0 && guard < 128; guard++) {
-        const sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->links, index, sector_link);
-        const real_point3d *a = TAG_BLOCK_GET_ELEMENT(&data->vertices, link->start_vertex, real_point3d);
-        const real_point3d *b = TAG_BLOCK_GET_ELEMENT(&data->vertices, link->end_vertex, real_point3d);
+        const sector_link *link = TAG_BLOCK_GET_ELEMENT(&data->sector_links, index, sector_link);
+        const real_point3d *a = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, link->start_vertex, real_point3d);
+        const real_point3d *b = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, link->end_vertex, real_point3d);
         x += a->x + b->x;
         y += a->y + b->y;
         count += 2;
-        index = link->links[link->sectors[1] == step.sector.sector_index];
+        index = link->links[link->sectors[1] == step.sector_ref.sector_index];
         if (index == first)
             break;
     }
@@ -489,7 +489,7 @@ static bool bot_route_plan(s_bot_brain &brain, long my_unit, const real_point3d 
         finished = true;
         memset(&result, 0, sizeof(result));
         result.endpoint = state->destination;
-        const short raw_count = build_raw_path(NONE, state, &result, path_node_from_hash_table(state, state->destination.sector), 40,
+        const short raw_count = build_raw_path(NONE, state, &result, path_node_from_hash_table(state, state->destination.m_sector_ref), 40,
             raw, &finished, &source_count, sources, 10);
         if (raw_count <= 0)
             return to_leader && bot_route_trail(brain, my_unit, from);

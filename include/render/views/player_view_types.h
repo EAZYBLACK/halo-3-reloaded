@@ -57,7 +57,7 @@ public:
     c_lightmap_shadows_view m_lightmap_shadows_view;
     c_reflection_view m_reflection_view;
     c_occlusion_view m_occlusion_view;
-    __forceinline render_projection &get_occlusion_projection() { return m_occlusion_view.render_projection_state; }
+    __forceinline render_projection &get_occlusion_projection() { return m_occlusion_view.m_render_projection; }
     __declspec(property(get=get_occlusion_projection)) render_projection occlusion_projection;
     long user_index;
     long window_count, window_index;
@@ -88,7 +88,7 @@ public:
 };
 
 typedef char player_view_occlusion_projection_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_player_view, m_occlusion_view) + offsetof(c_occlusion_view, render_projection_state) == 0x28b0))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_player_view, m_occlusion_view) + offsetof(c_occlusion_view, m_render_projection) == 0x28b0))) ? 1 : -1];
 
 typedef char player_view_m_stall_cpu_to_wait_for_gpu_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_stall_cpu_to_wait_for_gpu) == 0x29d0))) ? 1 : -1];
 typedef char player_view_size[(sizeof(void *) != 4 || ((sizeof(c_player_view) == 0x29e0))) ? 1 : -1];

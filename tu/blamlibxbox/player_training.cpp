@@ -111,7 +111,7 @@ __forceinline bool c_recent_actions::did_player_recently_perform_action(long act
     bool result = false;
     for (long i = 0; i < 4; i++)
     {
-        if (m_actions[i].action == action && time - m_actions[i].time < ticks)
+        if (m_recent_actions[i].action == action && time - m_recent_actions[i].time < ticks)
         {
             result = true;
             break;
@@ -122,10 +122,10 @@ __forceinline bool c_recent_actions::did_player_recently_perform_action(long act
 
 __forceinline void c_hold_watcher::check_action(long input_user_index, const player_action *action)
 {
-    if (action->action_context.interaction.type != m_current_interaction_type || action->action_context.interaction.object_index != m_object_index)
+    if (action->action_context.interaction.type != m_current_interaction_type || action->action_context.interaction.object_index != m_current_interaction_object_index)
     {
         m_current_interaction_type = action->action_context.interaction.type;
-        m_object_index = action->action_context.interaction.object_index;
+        m_current_interaction_object_index = action->action_context.interaction.object_index;
         m_current_interaction_flags = action->action_context.interaction.pick_up_flags;
         m_primary_hold_fails = 0;
         m_secondary_hold_fails = 0;
@@ -443,15 +443,15 @@ bool training_is_triggerable(long input_user_index, long training_index)
                             bool driver_found = false;
                             unit_passenger_iterator iterator;
                             unsigned short absolute_parent_index = (unsigned short)parent_index;
-                            iterator.passenger_index = NONE;
-                            iterator.seat_index = NONE;
+                            iterator.passenger_unit_index = NONE;
+                            iterator.passenger_seat_index = NONE;
                             iterator.unit_index = parent_index;
-                            iterator.next_object_index = ((unit_datum *)object_get_and_verify_type(absolute_parent_index,
+                            iterator.next_child_index = ((unit_datum *)object_get_and_verify_type(absolute_parent_index,
                                 0x2003))->object.first_child_object_index;
                             while (unit_passenger_iterator_next(&iterator))
                             {
-                                if (iterator.seat_index != NONE && iterator.passenger_index != player->unit_index
-                                    && (bool)(_rotl(vehicle->seats[iterator.seat_index].flags, 30) & 1))
+                                if (iterator.passenger_seat_index != NONE && iterator.passenger_unit_index != player->unit_index
+                                    && (bool)(_rotl(vehicle->seats[iterator.passenger_seat_index].flags, 30) & 1))
                                 {
                                     driver_found = true;
                                     break;

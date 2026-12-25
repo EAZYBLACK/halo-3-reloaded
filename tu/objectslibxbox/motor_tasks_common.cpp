@@ -856,7 +856,7 @@ e_motor_result unit_die_submit(long object_index, const c_motor_request *request
     {
         biped_datum *biped = OBJECT_GET(object_index, biped_datum, _object_mask_biped);
         bool airborne = motor_system_in_airborne_state(object_index);
-        bool dead_in_air = state->program == _motor_program_custom_animation && (bool)((biped->biped.flags >> 11) & 1)
+        bool dead_in_air = state->m_program_type == _motor_program_custom_animation && (bool)((biped->biped.flags >> 11) & 1)
             && (bool)(((biped->biped.flags >> 12) & 15) & 1);
         state->set_program(object_index, _motor_program_dead);
         if (request->m_die.immediate)

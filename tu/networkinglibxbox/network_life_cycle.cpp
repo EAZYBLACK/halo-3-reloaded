@@ -205,7 +205,7 @@ __forceinline bool c_network_session_parameter_session_mode::request_change(e_ne
     if (this->set_allowed())
         result = set(session_mode);
     else if (this->change_request_allowed()) {
-        m_requested_data.mode = session_mode;
+        m_requested_data.session_mode = session_mode;
         set_desires_change_request();
         result = true;
     }
@@ -656,8 +656,8 @@ void network_life_cycle_abort_matchmaking()
 void network_life_cycle_dispose()
 {
     if (g_qos_reply_manager_globals.live_service_qos.flags.bits & 1) {
-        transport_qos_delete(g_qos_reply_manager_globals.live_service_qos.qos_index);
-        g_qos_reply_manager_globals.live_service_qos.qos_index = -1;
+        transport_qos_delete(g_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index);
+        g_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
         g_qos_reply_manager_globals.live_service_qos.flags.bits &= ~1;
     }
     g_qos_reply_manager_globals.squad_session_qos_reply.m_initialized = 0;
@@ -756,7 +756,7 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     globals->manager.m_group_session=(c_network_session *)group;
     globals->manager.m_pending_state_change=false;
     globals->manager.m_cached_identifier_valid=false;
-    for (long index=0; index<k_transport_secure_identifier_length; ++index) globals->manager.m_cached_identifier.key_identifier[index]=0;
+    for (long index=0; index<k_transport_secure_identifier_length; ++index) globals->manager.m_cached_identifier.data[index]=0;
     globals->manager.m_last_game_end_sequence=-1;
     s_life_cycle_globals::initialize_handler(globals,&globals->none,0,0,0,0);
     s_life_cycle_globals::initialize_handler(globals,&globals->pre_game,1,1,0,0);
@@ -785,8 +785,8 @@ extern "C" bool network_life_cycle_initialize(void *observer, void *session_mana
     hopper->game_variant_downloader.set_automatic_retries_enabled(false);
     hopper->map_variant_downloader.set_automatic_retries_enabled(false);
     g_qos_reply_manager_globals.live_service_qos.flags.bits = 0;
-    g_qos_reply_manager_globals.live_service_qos.qos_index = -1;
-    g_qos_reply_manager_globals.live_service_qos.last_attempt = 0;
+    g_qos_reply_manager_globals.live_service_qos.m_live_service_qos_index = -1;
+    g_qos_reply_manager_globals.live_service_qos.m_last_attempt_time = 0;
     g_qos_reply_manager_globals.squad_session_qos_reply.m_initialized=1; g_qos_reply_manager_globals.group_session_qos_reply.m_initialized=1;
     g_qos_reply_manager_globals.initialized=1; globals->initialized=true;
     return true;

@@ -37,7 +37,7 @@ bool firing_position_get_normal(firing_position_definition *position, real_vecto
         *normal = *global_up3d;
     } else {
         vector3d_from_euler_angles2d(&untransformed_normal, &position->normal);
-        result = ai_reference_frame_transform_vector(position->point.reference_frame(), &untransformed_normal, normal);
+        result = ai_reference_frame_transform_vector(position->position.reference_frame(), &untransformed_normal, normal);
     }
     return result;
 }
@@ -61,11 +61,11 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
     real_point3d *point, real_vector3d *out_normal, char *out_corner)
 {
     bool result = false;
-    if (link_index < data->links.count)
+    if (link_index < data->sector_links.count)
     {
-        sector_link *link = &((sector_link *)data->links.address)[link_index];
-        real_point3d *end_vertex = &data->vertices[link->end_vertex];
-        real_point3d *start_vertex = &data->vertices[link->start_vertex];
+        sector_link *link = &((sector_link *)data->sector_links.address)[link_index];
+        real_point3d *end_vertex = &data->sector_vertices[link->end_vertex];
+        real_point3d *start_vertex = &data->sector_vertices[link->start_vertex];
         real_vector3d facing;
         real_vector3d normal;
         bool valid = false;
@@ -90,9 +90,9 @@ bool runtime_cornering_get_info(pathfinding_data *data, long link_index, const c
             {
                 if (out_normal)
                     *out_normal = normal;
-                link = &((sector_link *)data->links.address)[link_index];
-                start_vertex = &data->vertices[link->start_vertex];
-                end_vertex = &data->vertices[link->end_vertex];
+                link = &((sector_link *)data->sector_links.address)[link_index];
+                start_vertex = &data->sector_vertices[link->start_vertex];
+                end_vertex = &data->sector_vertices[link->end_vertex];
                 float start_x = start_vertex->x;
                 float start_y = start_vertex->y;
                 float start_z = start_vertex->z;
@@ -239,9 +239,9 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
         forward.k = 0.0f;
         if (actor->unit_index != -1 && normalize3d(&forward) > 0.0f)
         {
-            ai_reference_frame_inverse_transform_vector(position->point.reference_frame(), &forward, &forward);
+            ai_reference_frame_inverse_transform_vector(position->position.reference_frame(), &forward, &forward);
             path_collision_result collision;
-            pathfinding_test_vector(position->point.get_point(), position->sector, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
+            pathfinding_test_vector(position->position.get_point(), position->sector, g_sector_none, &forward, sector_analysis_ray_length, 0, &collision);
             real_point3d corner;
             if (position->posture_flags & 4)
             {
@@ -263,7 +263,7 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
                     offset = 0.2f;
                 }
                 real_vector3d up;
-                if (ai_reference_frame_inverse_transform_vector(position->point.reference_frame(), global_up3d, &up))
+                if (ai_reference_frame_inverse_transform_vector(position->position.reference_frame(), global_up3d, &up))
                 {
                     real_vector3d lateral;
                     cross_product3d(&up, &forward, &lateral);
@@ -274,7 +274,7 @@ bool runtime_manual_cornering_get_info(long actor_index, firing_position_ref ref
             if (result)
             {
                 if (point)
-                    point->set(&corner, position->point.reference_frame(), position->point.bsp_index());
+                    point->set(&corner, position->position.reference_frame(), position->position.bsp_index());
                 if (direction)
                     *direction = forward;
                 if (cornering_type)

@@ -63,11 +63,11 @@ typedef char structure_atmosphere_palette_entry_size[(sizeof(structure_atmospher
 
 struct s_structure_physics
 {
-    s_tag_block mopp_code_block;
+    s_tag_block mopp_code;
     long unused;
     real_point3d structure_bounds_min;
     real_point3d structure_bounds_max;
-    s_tag_block breakable_surfaces_mopp_code_block;
+    s_tag_block breakable_surface_mopp_code;
     s_tag_block breakable_surface_key_table;
 };
 

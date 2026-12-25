@@ -30,7 +30,7 @@ protected:
 public:
     virtual float get_max_projection(const phys_vec4 &) const;
     virtual void trace_ray_with_collector(const phys_ray_input &, const phys_collision_proxy &, phys_ray_hit_collector &) const;
-    const structure_bsp *m_structure_bsp;
+    const structure_bsp *m_structure;
     long m_instance_index;
 };
 class c_cluster_collision_instanced_geometry_shape : public phys_compound_shape {
@@ -63,7 +63,7 @@ static __forceinline void collision_instanced_geometry_definitions_update_shape(
 }
 __forceinline c_instanced_geometry_shape::~c_instanced_geometry_shape() {}
 __forceinline c_instanced_geometry_shape::c_instanced_geometry_shape(const structure_bsp *structure, long instance_index)
-    : phys_shape(PHYS_SHAPE_INVALID), m_structure_bsp(structure), m_instance_index(instance_index) {}
+    : phys_shape(PHYS_SHAPE_INVALID), m_structure(structure), m_instance_index(instance_index) {}
 __forceinline c_cluster_collision_instanced_geometry_shape::~c_cluster_collision_instanced_geometry_shape() {}
 __forceinline c_cluster_collision_instanced_geometry_shape::c_cluster_collision_instanced_geometry_shape(phys_fixup_tag flag)
     : phys_compound_shape(flag) {

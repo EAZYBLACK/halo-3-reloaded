@@ -29,8 +29,8 @@ inline void c_structure_renderer::reset()
     g_render_structure_globals.marker_index = -1;
     g_cluster_sorted_order.m_count = 0;
     g_render_structure_globals.stack_b[5] = -1;
-    g_render_structure_globals.cached_definition_index = -1;
-    g_render_structure_globals.cached_instance_marker = -1;
+    g_render_structure_globals.last_instance_definition_index = -1;
+    g_render_structure_globals.last_structure_instance_index = -1;
 }
 
 #endif // RENDER_RENDER_STRUCTURE_H

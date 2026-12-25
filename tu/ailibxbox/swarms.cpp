@@ -126,7 +126,7 @@ static __forceinline creature_datum *swarms_creature_iterator_next_inline(swarm_
     creature_datum *creature = 0;
     long creature_index = iterator->next_creature_index;
     if (creature_index != -1) {
-        iterator->current_object_index = creature_index;
+        iterator->creature_index = creature_index;
         creature = (creature_datum *)object_get(creature_index);
         swarm_creature_state *link = creature_link(creature);
         if (link != 0) iterator->next_creature_index = link->next_swarm_creature_index;
@@ -163,7 +163,7 @@ void actor_detach_swarm(long actor_index)
         actor->swarm_index = -1;
         swarm->actor_index = -1;
         swarm_creature_iterator iterator;
-        iterator.current_object_index = -1;
+        iterator.creature_index = -1;
         iterator.next_creature_index = swarm_get(swarm_index)->first_swarm_creature_index;
         creature_datum *creature;
         while ((creature = swarms_creature_iterator_next_inline(&iterator)) != 0) {
@@ -208,7 +208,7 @@ creature_datum *swarm_creature_iterator_next(swarm_creature_iterator *__restrict
   creature_datum *creature = 0;
   long object_index = iterator->next_creature_index;
   if (object_index != -1) {
-    iterator->current_object_index = object_index;
+    iterator->creature_index = object_index;
     creature = (creature_datum *)((s_object_header *)object_header_data->data)[(unsigned short)object_index].datum;
     swarm_creature_state *link;
     if (creature->creature.ai_state_type == 0)
@@ -272,7 +272,7 @@ void actor_attach_swarm(long actor_index, long swarm_index)
         swarm->actor_index = actor_index;
         swarm_creature_iterator iterator;
         iterator.next_creature_index = swarm_get(swarm_index)->first_swarm_creature_index;
-        iterator.current_object_index = -1;
+        iterator.creature_index = -1;
         creature_datum *creature;
         while ((creature = swarms_creature_iterator_next_inline(&iterator)) != 0) {
             swarm_creature_state *link = creature_link(creature);
@@ -324,7 +324,7 @@ void swarm_creature_control(long creature_index)
         if (state->animation_request) {
             control.control_flags |= 1;
             control.animation_mode = state->animation_mode_name;
-            control.animation = state->animation;
+            control.animation_state = state->animation;
             state->animation_request = false;
         }
         ((creature_datum *)object_get(creature_index))->creature.control = control;
@@ -454,7 +454,7 @@ bool swarm_target_get_info(short type, long index, long * __restrict object_inde
   {
       actor_datum *datum = datum_get<actor_datum>(actor_data, index);
       *object_index = datum->unit_index;
-      *origin = datum->position.body;
+      *origin = datum->position.body_position;
       *center = datum->position.head_position;
       result = true;
       break;
@@ -597,14 +597,14 @@ long swarm_perception_creature_from_swarm(long swarm_index, actor_position_data 
     creature_datum *creature;
     while ((creature = swarms_creature_iterator_next_inline(&iterator)) != 0) {
         swarm_creature_state *link = creature_link(creature);
-        float distance = distance_squared3d(&link->position, &position->body);
+        float distance = distance_squared3d(&link->position, &position->body_position);
         if (link->flags & 1)
             distance *= 2.25f;
-        else if (iterator.current_object_index == preferred_creature_index)
+        else if (iterator.creature_index == preferred_creature_index)
             distance *= 0.36f;
         if (distance < closest_distance) {
             closest_distance = distance;
-            closest_creature_index = iterator.current_object_index;
+            closest_creature_index = iterator.creature_index;
         }
     }
     return closest_creature_index;
@@ -624,7 +624,7 @@ bool swarm_perception_find_sense_position(long swarm_index, const real_point3d *
         float distance = distance_squared3d(&link->position, position);
         if (distance < best_distance) {
             best_distance = distance;
-            best = iterator.current_object_index;
+            best = iterator.creature_index;
         }
     }
     if (best != -1) {
@@ -740,7 +740,7 @@ void swarm_freeze(long swarm_index)
 {
     swarm_creature_iterator iterator;
     iterator.next_creature_index = swarm_get(swarm_index)->first_swarm_creature_index;
-    iterator.current_object_index = -1;
+    iterator.creature_index = -1;
     for (;;) {
         creature_datum *creature = swarms_creature_iterator_next_inline(&iterator);
         if (creature == 0)
@@ -748,12 +748,12 @@ void swarm_freeze(long swarm_index)
         s_creature_control_data control;
         memset(&control, 0, sizeof(control));
         control.animation_mode = 138;
-        control.animation = 12;
+        control.animation_state = 12;
         control.forward = k_real_math_identity_matrix_storage.forward;
         control.up = k_real_math_identity_matrix_storage.up;
-        ::object_get_orientation(iterator.current_object_index, &control.forward, &control.up);
-        swarm_object_get(iterator.current_object_index)->creature.control = control;
-        swarm_object_get(iterator.current_object_index)->creature.flags &= ~1;
+        ::object_get_orientation(iterator.creature_index, &control.forward, &control.up);
+        swarm_object_get(iterator.creature_index)->creature.control = control;
+        swarm_object_get(iterator.creature_index)->creature.flags &= ~1;
     }
 }
 
@@ -802,7 +802,7 @@ static __forceinline void swarms_perlin_state_initialize(s_perlin_state *state)
 {
     state->random_offset_ticks = 0;
     state->random_offset_total_ticks = -1;
-    state->previous = k_real_math_origin3d;
+    state->previous_random_offset = k_real_math_origin3d;
 }
 // @address 0x53e680 ?swarm_create_creature@@YAJJJJPAUactor_starting_location_definition@@_N1@Z
 long swarm_create_creature(long swarm_index, long character_index, long definition_index,
@@ -1033,10 +1033,10 @@ long swarm_place(long character_index, actor_starting_location_definition *start
     character_definition *character = (character_definition *)tag_get('char', character_index);
     character_general_properties *properties = character_definition_general_properties_get(character_index);
     long swarm_index = -1;
-    if ((properties->flags & 1) != 0 && character->creature.index != -1) {
+    if ((properties->flags & 1) != 0 && character->creature_reference.index != -1) {
         swarm_index = datum_new(g_swarm_data);
         if (swarm_index != -1) {
-            long creature_index = character->creature.index;
+            long creature_index = character->creature_reference.index;
             swarm_datum *swarm = swarm_get(swarm_index);
             swarm->actor_index = -1;
             swarm->first_swarm_creature_index = -1;
@@ -1073,7 +1073,7 @@ void swarm_spawner_new_creature(short spawner_index)
         actor_starting_location_definition starting_location;
         if (swarm_spawner_starting_location_new(&starting_location, spawner_index)) {
             character_definition *character = (character_definition *)tag_get('char', spawner->character_definition_index);
-            long object_index = swarm_create_creature(spawner->swarm_index, spawner->character_definition_index, character->creature.index, &starting_location,
+            long object_index = swarm_create_creature(spawner->swarm_index, spawner->character_definition_index, character->creature_reference.index, &starting_location,
                 false, true);
             if (object_index != -1)
                 spawner_initialize_creature(spawner_index, object_index);
@@ -1280,10 +1280,10 @@ bool ai_swarm_creature_handle_attach(long creature_index, long unit_index)
                 swarm_creature_state *link = (swarm_creature_state *)((char *)creature + creature->creature.ai_state_storage.offset);
                 if (link->actor_index != -1) {
                     character_swarm_properties *properties = character_definition_swarm_multi_properties_get(link->actor_index);
-                    if (properties->infection_time_minimum > 0.0f)
-                        minimum = properties->infection_time_minimum;
-                    if (properties->infection_time_maximum > 0.0f)
-                        maximum = properties->infection_time_maximum;
+                    if (properties->infect_time_min > 0.0f)
+                        minimum = properties->infect_time_min;
+                    if (properties->infect_time_max > 0.0f)
+                        maximum = properties->infect_time_max;
                 }
             }
             action_request infect;
@@ -1406,13 +1406,13 @@ void swarm_update(long actor_index)
     swarm_creature_iterator iterator;
     swarm_creature_iterator_new(actor->swarm_index, &iterator);
     while (swarms_creature_iterator_next_inline(&iterator))
-        swarm_creature_update(actor_index, iterator.current_object_index);
+        swarm_creature_update(actor_index, iterator.creature_index);
     swarm_creature_iterator_new(actor->swarm_index, &iterator);
     while (swarms_creature_iterator_next_inline(&iterator))
-        swarm_movement_update(actor_index, iterator.current_object_index);
+        swarm_movement_update(actor_index, iterator.creature_index);
     swarm_creature_iterator_new(actor->swarm_index, &iterator);
     while (swarms_creature_iterator_next_inline(&iterator))
-        swarm_creature_control(iterator.current_object_index);
+        swarm_creature_control(iterator.creature_index);
 }
 
 static __forceinline creature_datum *swarms_update_object_get(long index)
@@ -1641,8 +1641,8 @@ void swarm_creature_update(long actor_index, long creature_index)
         float dist = normalize3d(&toward);
         if (dist <= 0.0f)
             break;
-        float near_dist = properties->hound_distance_minimum;
-        float far_dist = properties->hound_distance_maximum;
+        float near_dist = properties->hound_min_distance;
+        float far_dist = properties->hound_max_distance;
         if (target_acting) {
             near_dist *= 0.5f;
             far_dist *= 0.5f;
@@ -1652,9 +1652,9 @@ void swarm_creature_update(long actor_index, long creature_index)
             state->throttle = *global_forward3d;
             if (state->perlin.random_offset.x < 0.0f)
                 state->perlin.random_offset.x = 0.0f;
-            if (state->perlin.previous.x >= 0.0f)
+            if (state->perlin.previous_random_offset.x >= 0.0f)
                 break;
-            state->perlin.previous.x = 0.0f;
+            state->perlin.previous_random_offset.x = 0.0f;
             break;
         }
         if (dist >= near_dist)
@@ -1662,9 +1662,9 @@ void swarm_creature_update(long actor_index, long creature_index)
         state->throttle = *global_backward3d;
         if (state->perlin.random_offset.x > 0.0f)
             state->perlin.random_offset.x = 0.0f;
-        if (state->perlin.previous.x <= 0.0f)
+        if (state->perlin.previous_random_offset.x <= 0.0f)
             break;
-        state->perlin.previous.x = 0.0f;
+        state->perlin.previous_random_offset.x = 0.0f;
         break;
     }
     case 4: {

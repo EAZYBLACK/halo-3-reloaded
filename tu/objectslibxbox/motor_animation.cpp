@@ -233,7 +233,7 @@ c_animation_channel *motor_animation_resource_get_channel(long object_index, e_m
     short count = 0;
     if (definition->animation_mixing_board_definition_index != -1) {
         c_mixing_board_definition *layout = &g_mixing_board_definition_list[definition->animation_mixing_board_definition_index];
-        count = (short)layout->component_types[1].count;
+        count = (short)layout->m_component_data[1].count;
     }
     switch (resource) {
     case 0:
@@ -313,9 +313,9 @@ inline c_flags<e_channel_settings_comparison_bits, unsigned long, 10> c_base_cha
     result.clear();
     result.set(_new_graph_index, m_graph_index != other.m_graph_index);
     result.set(_new_impulse_name, m_impulse_name != other.m_impulse_name);
-    result.set(_new_primary_animation_id, m_animation_id != other.m_animation_id);
+    result.set(_new_primary_animation_id, m_primary_animation_id != other.m_primary_animation_id);
     result.set(_new_playback_flags, m_playback_flags.get_unsafe() != other.m_playback_flags.get_unsafe());
-    result.set(_new_graph_location, m_location != other.m_location);
+    result.set(_new_graph_location, m_graph_location != other.m_graph_location);
     return result;
 }
 
@@ -343,14 +343,14 @@ bool s_animation_state_change_settings::compare_settings(const s_animation_state
 {
     c_goal_settings_comparison_flags goal_changes;
     goal_changes = goal.compare_goals(other.goal);
-    change_flags->goals = goal_changes;
+    change_flags->goal_flags = goal_changes;
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> primary_changes;
     primary_changes = state.compare_settings(other.state);
     change_flags->state_flags = primary_changes;
     c_flags<e_channel_settings_comparison_bits, unsigned long, 10> transition_changes;
     transition_changes = transition.compare_settings(other.transition);
-    change_flags->transition = transition_changes;
-    return change_flags->goals.get_unsafe() == 0 && change_flags->state_flags.get_unsafe() == 0 && change_flags->transition.get_unsafe() == 0;
+    change_flags->transition_flags = transition_changes;
+    return change_flags->goal_flags.get_unsafe() == 0 && change_flags->state_flags.get_unsafe() == 0 && change_flags->transition_flags.get_unsafe() == 0;
 }
 
 
@@ -480,9 +480,9 @@ bool motor_animation_get_mode_and_state(long _sym_p0, long * __restrict _sym_p1,
   c_animation_manager *block = object_get_block(object);
   bool valid = (block->m_flags >> 6) & 1;
   if (valid) {
-    *((int *)_sym_p1) = block->m_current_goal.mode;
+    *((int *)_sym_p1) = block->m_goal_settings.mode;
     result = true;
-    *((int *)_sym_p2) = block->m_current_goal.state;
+    *((int *)_sym_p2) = block->m_goal_settings.state;
   } else {
     *((int *)_sym_p1) = -1;
     *((int *)_sym_p2) = -1;
@@ -612,16 +612,16 @@ bool motor_animation_test_mode_and_impulse(long object_index, long mode_name, lo
     unit_datum *object = (unit_datum *)object_get(object_index);
     c_animation_manager *manager = motor_animation_manager_get(object);
     if (mode_name == 226) {
-        mode_name = manager->m_current_goal.mode;
+        mode_name = manager->m_goal_settings.mode;
         if (mode_name == -1)
             mode_name = 138;
     } else if (mode_name == 1) {
         mode_name = 138;
     }
     if (weapon_class_name == 226)
-        weapon_class_name = manager->m_current_goal.weapon_class;
+        weapon_class_name = manager->m_goal_settings.weapon_class;
     if (weapon_type_name == 226)
-        weapon_type_name = manager->m_current_goal.weapon_type;
+        weapon_type_name = manager->m_goal_settings.weapon_type;
     c_animation_id animation_id = ((const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index))
                                       ->find_overlay(mode_name, weapon_class_name, weapon_type_name, impulse_name, 0, 0, 0);
     return animation_id.m_animation_index >= 0;
@@ -639,16 +639,16 @@ static __forceinline bool motor_animation_validate_animation_test_mode_and_impul
 {
     c_animation_manager *manager = (c_animation_manager *)motor_animation_validate_animation_manager_get(object_index);
     if (mode == 226) {
-        mode = manager->m_current_goal.mode;
+        mode = manager->m_goal_settings.mode;
         if (mode == NONE)
             mode = 138;
     } else if (mode == 1) {
         mode = 138;
     }
     if (weapon_class == 226)
-        weapon_class = manager->m_current_goal.weapon_class;
+        weapon_class = manager->m_goal_settings.weapon_class;
     if (weapon_type == 226)
-        weapon_type = manager->m_current_goal.weapon_type;
+        weapon_type = manager->m_goal_settings.weapon_type;
     c_animation_id animation_id = ((const c_model_animation_graph *)tag_get('jmad', manager->m_graph_tag_index))
                                       ->find_overlay(mode, weapon_class, weapon_type, impulse, 0, 0, 0);
     return animation_id.m_animation_index >= 0;
@@ -793,7 +793,7 @@ void motor_animation_update_impulses_on_mode_change(long object_index)
     short count = 0;
     if (definition->animation_mixing_board_definition_index != -1) {
         c_mixing_board_definition *layout = &g_mixing_board_definition_list[definition->animation_mixing_board_definition_index];
-        count = (short)layout->component_types[1].count;
+        count = (short)layout->m_component_data[1].count;
     }
     if (count > 1) {
         // match: 0x36ba10: volatile load preserves memory access order
@@ -1119,7 +1119,7 @@ void motor_animation_unit_entry_finished(long unit_index, long)
             &regions);
         if (seat->invisible_seat_runtime_region_index < region_count) {
             object_region_information *region = &regions[seat->invisible_seat_runtime_region_index];
-            hidden = region->state < 3;
+            hidden = region->region_state < 3;
         }
         ::object_set_hidden(unit_index, hidden);
     }
@@ -1175,9 +1175,9 @@ static __forceinline void motor_enter_seat_object_reset_interpolation(long objec
 {
     biped_datum *object = motor_enter_seat_object_get(object_index);
     c_animation_manager *animation = (c_animation_manager *)((char *)object + object->object.animation.offset);
-    animation->m_interpolator.m_seconds_elapsed = 0.0f;
-    animation->m_interpolator.m_flags = 0;
-    animation->m_interpolator.m_seconds_total = 0.0f;
+    animation->m_animation_node_interpolator.m_seconds_elapsed = 0.0f;
+    animation->m_animation_node_interpolator.m_flags = 0;
+    animation->m_animation_node_interpolator.m_seconds_total = 0.0f;
     object_wake(object_index);
 }
 static __forceinline void motor_enter_seat_unit_reset_seat_acceleration_data(long unit_index)
@@ -1363,13 +1363,13 @@ c_motor_task *motor_task_start_animation(long object_index, e_motor_task motor_t
         if (unit_weapon_config == k_unit_animation_dual_weapon_only || unit_weapon_config == k_unit_animation_secondary_weapon_only) {
             weapon_class = 486;
             weapon_type = weapons->weapon_type;
-        } else if (unit_weapon_config == k_unit_animation_primary_weapon_only && block->m_current_goal.weapon_class == 486) {
+        } else if (unit_weapon_config == k_unit_animation_primary_weapon_only && block->m_goal_settings.weapon_class == 486) {
             weapon_class = weapons->weapon_class;
             weapon_type = 226;
         }
     }
     bool can_interpolate_out = channel->animation_allows_interpolation_out();
-    if (mode != NONE && mode != 226 && mode != block->m_current_goal.mode)
+    if (mode != NONE && mode != 226 && mode != block->m_goal_settings.mode)
         retained_resources = (short)(retained_resources | 1);
     else
         mode = 226;
@@ -1420,7 +1420,7 @@ bool motor_task_recursive_start_animation(long object_index, e_motor_task motor_
     bool result = false;
     object_datum *object = (object_datum *)object_header_get(object_index)->datum;
     c_animation_manager *block = (c_animation_manager *)((char *)object + object->animation.offset);
-    if (block->m_current_goal.state != impulse &&
+    if (block->m_goal_settings.state != impulse &&
         motor_task_start_animation(object_index, motor_task, action, impulse, 226, k_unit_animation_current_weapon_config, 0, 0.0f, ignore_allow) != 0)
     {
         result = true;
@@ -1549,8 +1549,8 @@ static __forceinline void motor_animation13_locate_auxilary_animations(c_animati
 {
     if (manager->m_mixing_board_definition_index <= 2) {
         c_mixing_board_definition *system = (c_mixing_board_definition *)&g_mixing_board_definition_list[manager->m_mixing_board_definition_index];
-        if (system != 0 && system->locate_auxilary_animations != 0)
-            system->locate_auxilary_animations(manager->m_object_index);
+        if (system != 0 && system->locate_auxilary_animations_function != 0)
+            system->locate_auxilary_animations_function(manager->m_object_index);
     }
 }
 
@@ -1568,8 +1568,8 @@ bool motor_animation_recommend_state_change_settings(long object_index, long mod
 {
     unit_datum *object = (unit_datum *)object_header_get(object_index)->datum;
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
-    long current_mode = manager->m_current_goal.mode;
-    long current_state = manager->m_current_goal.state;
+    long current_mode = manager->m_goal_settings.mode;
+    long current_state = manager->m_goal_settings.state;
     bool result = false;
     if (((1 << object_header_get(object_index)->object_type) & 0x1003) != 0) {
         if (object->unit.player_index != NONE && !enable_player_transitions)
@@ -1593,19 +1593,19 @@ bool motor_animation_execute_state_change_settings(long object_index, const s_an
     bool result = false;
     unit_datum *object = (unit_datum *)object_header_get(object_index)->datum;
     c_animation_manager *manager = (c_animation_manager *)((char *)object + object->object.animation.offset);
-    long old_mode = manager->m_current_goal.mode;
-    long old_state = manager->m_current_goal.state;
+    long old_mode = manager->m_goal_settings.mode;
+    long old_state = manager->m_goal_settings.state;
     s_animation_state_change_settings current;
     current.flags.clear();
     manager->get_current_settings(&current);
     s_state_changes_requested changed;
-    changed.goals.clear();
-    changed.transition.clear();
+    changed.goal_flags.clear();
+    changed.transition_flags.clear();
     changed.state_flags.clear();
     bool same = requested->compare_settings(current, &changed);
     if (!force && same)
         result = true;
-    else if (changed.goals.is_empty() && changed.state_flags.get_unsafe() == 32) {
+    else if (changed.goal_flags.is_empty() && changed.state_flags.get_unsafe() == 32) {
         manager->pause_state_channel(requested->state.m_flags.test(_channel_settings_paused_bit));
         result = true;
     } else {
@@ -1881,7 +1881,7 @@ bool motor_animation_build_state_change_settings_from_control_data(long object_i
     if (control->state_desired != NONE && control->state_desired != 0)
         state = control->state_desired;
     if (object->object.parent_object_index == NONE) {
-        if (manager->m_current_goal.mode == 0x103) {
+        if (manager->m_goal_settings.mode == 0x103) {
             mode = 0x103;
         } else if ((_rotl(object->object.damage_flags, 30) & 1) != 0) {
             mode = 0x8a;
@@ -1898,10 +1898,10 @@ bool motor_animation_build_state_change_settings_from_control_data(long object_i
         && (unsigned short)state_channel->m_animation_id.m_animation_index < 0x8000;
     bool settings_changed = false;
     bool build = false;
-    long current_mode = manager->m_current_goal.mode;
+    long current_mode = manager->m_goal_settings.mode;
     if (mode != current_mode && mode != 226)
         settings_changed = true;
-    if (state != manager->m_current_goal.state && state != 226)
+    if (state != manager->m_goal_settings.state && state != 226)
         settings_changed = true;
     if (const bool &playback_complete = state_channel->playback_complete()) {
         settings_changed = true;
@@ -1920,9 +1920,9 @@ bool motor_animation_build_state_change_settings_from_control_data(long object_i
         build = true;
     if (build) {
         if (state == 0x341) {
-            if ((unsigned short)settings->state.m_animation_id.m_animation_index < 0x8000)
+            if ((unsigned short)settings->state.m_primary_animation_id.m_animation_index < 0x8000)
                 settings->state.m_flags.set(_channel_settings_paused_bit, true);
-            if ((unsigned short)settings->transition.m_animation_id.m_animation_index < 0x8000)
+            if ((unsigned short)settings->transition.m_primary_animation_id.m_animation_index < 0x8000)
                 settings->transition.m_flags.set(_channel_settings_paused_bit, true);
         } else {
             long flags = control->animation_flags;

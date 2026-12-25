@@ -5,7 +5,7 @@
 
 struct s_render_visibility_collection_globals
 {
-    s_game_cluster_bit_vectors visible_clusters;
+    s_game_cluster_bit_vectors visible_clusters_bitvectors_frame;
 };
 
 extern s_render_visibility_collection_globals render_visibility_collection_globals;

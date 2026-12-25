@@ -21,7 +21,7 @@ struct s_subpart
     unsigned short index_start;
     unsigned short index_count;
     unsigned short part_index;
-    unsigned short vertex_count;
+    unsigned short budget_vertex_count;
 };
 
 typedef char render_geometry_subpart_size[(sizeof(s_subpart) == 8) ? 1 : -1];

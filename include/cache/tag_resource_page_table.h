@@ -57,7 +57,7 @@ class c_io_result;
 
 class c_tag_resource_page_table_control_interface {
 public:
- c_tag_resource_page_table *m_table;
+ c_tag_resource_page_table *m_page_table;
  void pin_page(long handle);
  void unpin_page(long handle);
  void set_page_reservation(long handle, e_tag_resource_page_reservation reservation);

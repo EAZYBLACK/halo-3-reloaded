@@ -51,7 +51,7 @@ void network_broadcast_search_update()
             s_network_message_broadcast_search message;
             memset(&message, 0, sizeof(message));
             address.address_length = 4;
-            message.protocol = 7;
+            message.protocol_version = 7;
             address.address.ipv4_address = 0xffffffff;
             message.search_nonce = g_broadcast_search_globals.search_nonce;
             address.port = 1001;

@@ -13,8 +13,8 @@ public:
     unsigned char using_stored_cluster;
     s_cluster_reference stored_cluster;
     void get_starting_cluster(s_cluster_reference *starting_cluster);
-    __forceinline const render_camera *get_render_camera() const { return &render_camera_state; }
-    __forceinline const render_projection *get_render_projection() const { return &render_projection_state; }
+    __forceinline const render_camera *get_render_camera() const { return &m_render_camera; }
+    __forceinline const render_projection *get_render_projection() const { return &m_render_projection; }
 };
 
 typedef char world_view_size[(sizeof(void *) != 4 || ((sizeof(c_world_view) == 0x298))) ? 1 : -1];

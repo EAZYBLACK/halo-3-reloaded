@@ -390,7 +390,7 @@ void event_manager_tab(e_gamepad_stick gamepad_stick, e_controller_index control
     s_event_record event;
     event.controller = controller_index;
     event.component = controller_component;
-    event.value = -1;
+    event.event_value = -1;
     if (event_manager_abs(x) >= 15000) {
       if (x != 0 && x >= 0)
         event.type = gamepad_stick ? 12 : 4;
@@ -435,7 +435,7 @@ void event_manager_button_pressed(e_controller_index controller_index, unsigned 
   // match: 0x487ce8: __assume(0) keeps the button switch an unchecked jump table; without it c2 emits a cmplwi-15 guard plus a default store.
   default: __assume(0);
   }
-  event.value = 255;
+  event.event_value = 255;
   g_window_manager.handle_global_controller_event(&event);
 }
 
@@ -475,12 +475,12 @@ void user_interface_controller_update(void)
   __lwsync();
   if (game_in_progress_inline()) {
     s_user_interface_controller_globals *ui_globals = &g_user_interface_controller_globals;
-    if (ui_globals->events[0].type) {
-      g_window_manager.handle_global_controller_event(&ui_globals->events[0]);
-      ui_globals->events[0] = ui_globals->events[1];
-      ui_globals->events[1] = ui_globals->events[2];
-      ui_globals->events[2] = ui_globals->events[3];
-      memset(&ui_globals->events[3], 0, sizeof(ui_globals->events[3]));
+    if (ui_globals->queued_events[0].type) {
+      g_window_manager.handle_global_controller_event(&ui_globals->queued_events[0]);
+      ui_globals->queued_events[0] = ui_globals->queued_events[1];
+      ui_globals->queued_events[1] = ui_globals->queued_events[2];
+      ui_globals->queued_events[2] = ui_globals->queued_events[3];
+      memset(&ui_globals->queued_events[3], 0, sizeof(ui_globals->queued_events[3]));
     } else if (!ui_globals->suppressed) {
       event_manager_update(milliseconds);
     }
@@ -496,10 +496,10 @@ void user_interface_controller_detached(e_controller_index controller_index)
   if (user_interface_controller_is_player_profile_valid(controller_index) &&
       (user_interface_controller_is_unsigned_in_user(controller_get(controller_index)) ||
        !game_in_progress() || tls_game_globals()->options.game_mode != 3)) {
-    g_user_interface_controller_globals.controler_removed_dialog_required[controller_index] = 1;
+    g_user_interface_controller_globals.controller_removed_dialog_required[controller_index] = 1;
     g_gui_error_manager.post_error_with_custom_message(0x20014, 0, 0, controller_index, true, true);
   } else {
-    g_user_interface_controller_globals.controler_removed_dialog_required[controller_index] = 0;
+    g_user_interface_controller_globals.controller_removed_dialog_required[controller_index] = 0;
   }
   user_interface_controller_update_network_properties(controller_index);
 }
@@ -514,7 +514,7 @@ unsigned short c_abstract_button::down_msec()
 {
   unsigned short milliseconds = 0;
   if (!latched() && access_valid())
-    milliseconds = m_down_milliseconds;
+    milliseconds = m_down_msec;
   return milliseconds;
 }
 
@@ -538,7 +538,7 @@ static __forceinline void event_manager_stick_moved(e_controller_index controlle
   s_event_record event;
   event.controller = controller_index;
   event.component = component;
-  event.value = -1;
+  event.event_value = -1;
   if (event_manager_abs(vector->x) >= 15000) {
     event.type = event_manager_sign(vector->x) > 0 ? 8 : 6;
     g_window_manager.handle_global_controller_event(&event);

@@ -78,7 +78,7 @@ public:
 };
 class c_scarab_search_pause_data : public c_behavior_state {
 public:
-    long pause_end_time;
+    long end_time;
     bool crouch;
 };
 struct s_behavior_input;
@@ -350,7 +350,7 @@ bool behavior_scarab_search_activate(long actor_index, c_behavior_state *state)
     character_search_properties *properties = character_definition_search_multi_properties_get(actor_index);
     float search_time = 40.0f;
     if (properties)
-        search_time = _real_random_range(TLS_RANDOM_SEED, properties->search_time_lower, properties->search_time_upper);
+        search_time = _real_random_range(TLS_RANDOM_SEED, properties->search_time_lower_bound, properties->search_time_upper_bound);
     search->search_desired_time = (short)game_seconds_to_ticks_round(search_time);
     search->start_time = TLS_GAME_TIME_GLOBALS->time;
     search->cached_target_prop = -1;
@@ -372,7 +372,7 @@ bool behavior_scarab_search_pause_activate(long actor_index, c_behavior_state *s
     bool pause_flag = (actor->position.head_position.z - prop->body_position.z > 2.0f);
     game_time_globals_definition *time_globals = TLS_GAME_TIME_GLOBALS;
     pause->crouch = pause_flag;
-    pause->pause_end_time = (long)((float)time_globals->ticks_per_second * 15.0f + 0.5f) + time_globals->time;
+    pause->end_time = (long)((float)time_globals->ticks_per_second * 15.0f + 0.5f) + time_globals->time;
     actor_datum *path_actor = datum_get<actor_datum>(actor_data, actor_index);
     path_actor->path.valid = 0;
     path_actor->path.ignorable_object_index = -1;
@@ -390,7 +390,7 @@ short behavior_scarab_pause_next(long actor_index, c_behavior_state *state, c_be
     c_scarab_search_pause_data *pause = (c_scarab_search_pause_data *)state;
     short result = -2;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
-    if (TLS_GAME_TIME_GLOBALS->time > pause->pause_end_time)
+    if (TLS_GAME_TIME_GLOBALS->time > pause->end_time)
         result = -1;
     if (result == -1 && actor->target_prop_index != -1) {
         actor_prop_abandon_search(actor_index, actor->target_prop_index, 0);
@@ -458,9 +458,9 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
                 c_sector_ref sector = giant_sector_from_point(&point);
                 if (sector.valid())
                 {
-                    s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.structure_bsp_index, &point);
+                    s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.m_bsp_index, &point);
                     view->pursuit.type = 1;
-                    actor_type_scarab_pursuit_set_point(&view->pursuit.position, &point, -1, sector.structure_bsp_index);
+                    actor_type_scarab_pursuit_set_point(&view->pursuit.position, &point, -1, sector.m_bsp_index);
                     view->pursuit.sector_ref = sector;
                     view->pursuit.static_cluster_ref = cluster;
                     result = true;
@@ -487,8 +487,8 @@ static __forceinline character_scarab_properties *character_definition_scarab_pr
     long definition_index = datum_get<actor_datum>(actor_data, actor_index)->character_index;
     while (definition_index != -1) {
         character_definition *definition = (character_definition *)tag_get(0, definition_index);
-        if (definition->scarab_properties.count > 0) {
-            result = (character_scarab_properties *)definition->scarab_properties.address;
+        if (definition->scarab.count > 0) {
+            result = (character_scarab_properties *)definition->scarab.address;
             break;
         }
         definition_index = definition->parent_reference.index;
@@ -537,7 +537,7 @@ bool behavior_scarab_fight_perform(long actor_index, c_behavior_state *state)
                     if (properties)
                         radius = properties->ai_pathfinding_radius;
                     real_vector3d direction;
-                    vector_from_points3d(&prop->body_position, &actor->position.body, &direction);
+                    vector_from_points3d(&prop->body_position, &actor->position.body_position, &direction);
                     direction.k = 0.0f;
                     if (normalize3d(&direction) == 0.0f)
                         direction = *global_forward3d;

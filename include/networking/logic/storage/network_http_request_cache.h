@@ -21,7 +21,7 @@ struct s_network_request_cache_entry
 struct s_network_request_cache_globals
 {
     s_network_request_cache_entry cache_array[32];
-    unsigned long first_entry_time;
+    unsigned long time_of_first_entry_add;
 };
 
 typedef char network_request_cache_entry_size[(sizeof(s_network_request_cache_entry) == 276) ? 1 : -1];

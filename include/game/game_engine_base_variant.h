@@ -116,7 +116,7 @@ public:
     };
 
     bool get_observers_enabled() const { return false; }
-    short get_team_changing_setting() const { return m_team_changing; }
+    short get_team_changing_setting() const { return m_team_change_setting; }
     bool get_friendly_fire_enabled() const { return m_flags.test(_game_engine_social_options_friendly_fire_enabled); }
     bool get_betrayal_booting_enabled() const { return m_flags.test(_game_engine_social_options_betrayal_booting_enabled); }
     bool get_enemy_voice_enabled() const { return m_flags.test(_game_engine_social_options_enemy_voice_enabled); }
@@ -125,7 +125,7 @@ public:
 
 public:
     c_flags_no_init<e_game_engine_social_options_flags, short, k_game_engine_social_options_flags> m_flags;
-    c_enum<e_game_engine_team_changing_setting, short, 0, 3> m_team_changing;
+    c_enum<e_game_engine_team_changing_setting, short, 0, 3> m_team_change_setting;
 };
 
 class c_game_engine_map_override_options
@@ -148,7 +148,7 @@ public:
 
     bool get_grenades_on_map_enabled() const { return m_flags.test(_game_engine_map_override_option_grenades_on_map); }
     bool get_indestructible_vehicles_enabled() const { return m_flags.test(_game_engine_map_override_option_indestructible_vehicles); }
-    const c_player_traits *get_base_player_traits() const { return &m_base_player_traits; }
+    const c_player_traits *get_base_player_traits() const { return &m_player_traits; }
     short get_weapon_set_absolute_index() const { return m_weapon_set_absolute_index; }
     short get_vehicle_set_absolute_index() const { return m_vehicle_set_absolute_index; }
     const c_player_traits *get_red_powerup_traits() const { return &m_red_powerup_traits; }
@@ -160,7 +160,7 @@ public:
 
 public:
     c_flags_no_init<e_game_engine_map_override_option_flags, long, k_game_engine_map_override_option_flags> m_flags;
-    c_player_traits m_base_player_traits;
+    c_player_traits m_player_traits;
     short m_weapon_set_absolute_index;
     short m_vehicle_set_absolute_index;
     c_player_traits m_red_powerup_traits;

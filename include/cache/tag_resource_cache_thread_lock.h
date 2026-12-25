@@ -36,15 +36,15 @@ extern "C"
 class c_tag_resource_cache_dpc_event
 {
 public:
-    c_interlocked_int64 m_event;
+    c_interlocked_int64 m_dpc_event_plus_flag;
     __forceinline void allocate_dpc_event()
     {
         long event = D3DDevice_InsertFence(c_rasterizer::get_device());
-        m_event.set((unsigned long)event | ((unsigned __int64)1 << 32));
+        m_dpc_event_plus_flag.set((unsigned long)event | ((unsigned __int64)1 << 32));
     }
     __forceinline bool wait_on_dpc_event(bool block)
     {
-        __int64 event = m_event.peek();
+        __int64 event = m_dpc_event_plus_flag.peek();
         unsigned long dpc_event = (long)(event & 0xFFFFFFFF);
         bool event_valid = (long)(event >> 32) != 0;
         bool result;
@@ -79,7 +79,7 @@ public:
         for (void **element = m_cached_resources.begin(), **last = m_cached_resources.get_element(m_cached_resources.count());
             element != last; element++)
             *element = 0;
-        for (long *element = m_resource_handles.begin(), *last = m_resource_handles.get_element(m_resource_handles.count());
+        for (long *element = m_cached_resource_handles.begin(), *last = m_cached_resource_handles.get_element(m_cached_resource_handles.count());
             element != last; element++)
             *element = -1;
         for (__int64 *element = m_cached_resource_snapshots.begin(), *last = m_cached_resource_snapshots.get_element(m_cached_resource_snapshots.count());
@@ -92,16 +92,16 @@ public:
     __forceinline void set_resource(long handle, void *address, __int64 page) {
         long index = (unsigned short)handle;
         m_cached_resources.begin()[index] = address;
-        m_resource_handles.begin()[index] = handle;
+        m_cached_resource_handles.begin()[index] = handle;
         m_cached_resource_snapshots.begin()[index] = page;
     }
     __forceinline void set_resource_flag(long handle, long flag) { m_resource_flags.begin()[(unsigned short)handle] |= 1 << flag; }
     c_wrapped_array<__int64> m_cached_resource_snapshots;
     c_wrapped_array<void *> m_cached_resources;
-    c_wrapped_array<long> m_resource_handles;
+    c_wrapped_array<long> m_cached_resource_handles;
     c_wrapped_array<unsigned long> m_resource_flags;
     c_allocation_base *m_allocator;
-    void *m_allocation;
+    void *m_allocation_base;
 };
 
 
@@ -178,18 +178,18 @@ public:
     public:
         c_tag_resource_cache_dpc_event m_dpc_event;
         long m_reference_count;
-        t_event_queue<s_access_cache_available_event,3>::s_entry *m_on_release_event;
+        t_event_queue<s_access_cache_available_event,3>::s_entry *m_fire_me_on_release_event;
         __forceinline c_synchronized_access_cache() : m_reference_count(0) {}
         __forceinline void acquire_for_publishing(t_event_queue<s_access_cache_available_event,3>::s_entry *event)
         {
-            m_on_release_event = event;
+            m_fire_me_on_release_event = event;
             _InterlockedIncrement(&m_reference_count);
         }
         bool wait_on_dpc_event(bool block);
         __forceinline void reset()
         {
-            m_on_release_event = 0;
-            m_dpc_event.m_event.set(0);
+            m_fire_me_on_release_event = 0;
+            m_dpc_event.m_dpc_event_plus_flag.set(0);
         }
     };
     __forceinline c_tag_resource_cache_thread_lock_lock_freeish() : m_published_cache(NULL), m_reference_count(0) {}
@@ -241,7 +241,7 @@ public:
     {
         if (cache) {
             if (_InterlockedDecrement(&cache->m_reference_count) == 0) {
-                t_event_queue<s_access_cache_available_event,3>::s_entry *event = cache->m_on_release_event;
+                t_event_queue<s_access_cache_available_event,3>::s_entry *event = cache->m_fire_me_on_release_event;
                 if (event)
                     m_on_release_events.queue_event(event);
             }

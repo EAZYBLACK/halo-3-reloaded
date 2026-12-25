@@ -10,13 +10,13 @@ struct game_allegiance
 {
     short team1_index;
     short team2_index;
-    short threshold;
+    short incident_threshold;
     short incident_decay_time;
     bool team1_suspicious;
     bool team2_suspicious;
-    bool broken;
-    bool changed;
-    short incidents;
+    bool currently_broken;
+    bool status_changed;
+    short current_incidents;
     short current_incident_decay_time;
     long last_incident_time;
 };
@@ -24,7 +24,7 @@ struct game_allegiance
 // One bit per (team, other team) pair of the 16 teams: whether they are allies, and whether they do not fight each other.
 struct s_game_allegiance_globals
 {
-    short count;
+    short allegiance_count;
     game_allegiance allegiances[16];
     unsigned long ally_bitvector[8];
     unsigned long friendly_bitvector[8];

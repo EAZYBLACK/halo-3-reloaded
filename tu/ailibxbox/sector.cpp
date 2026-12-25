@@ -90,7 +90,7 @@ sector_link *runtime_link_iterator_next(runtime_link_iterator *__restrict iterat
         if (current_link_index != 0xffff)
         {
             iterator->link_index = next_link_index;
-            link = &((sector_link *)iterator->pf_data->links.address)[current_link_index];
+            link = &((sector_link *)iterator->pf_data->sector_links.address)[current_link_index];
             unsigned short following_link_index;
             if (link->right_sector == iterator->sector_index)
             {

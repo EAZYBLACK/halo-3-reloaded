@@ -78,7 +78,7 @@ static __forceinline void event_handling_stimulus_environmental_noise(long index
 // @address 0x10b140 actor_handle_sound
 extern "C" void actor_handle_sound(long index, long speaker, long object, long prop, ai_sound_data *sound) {
  if (!actor_is_deaf(index) && datum_get<actor_datum>(actor_data,
-     index)->position.location.cluster_reference.bsp_index != NONE) {
+     index)->position.body_location.cluster_reference.bsp_index != NONE) {
   switch (sound->type) {
   case 0: actor_handle_speech(index, speaker, (ai_information_data *)sound->information); break;
   case 1: actor_stimulus_heard_shooting(index, prop, speaker); break;
@@ -98,11 +98,11 @@ bool test_actor_audibility(long actor_index, long source_actor_index,
     do
     {
         if (actor_index == source_actor_index || !listener_actor->active
-            || listener_actor->position.location.cluster_reference.bsp_index == NONE)
+            || listener_actor->position.body_location.cluster_reference.bsp_index == NONE)
             break;
         if (cluster_bits)
         {
-            s_cluster_reference listener_cluster_reference = listener_actor->position.location.cluster_reference;
+            s_cluster_reference listener_cluster_reference = listener_actor->position.body_location.cluster_reference;
             long listener_cluster_index = listener_cluster_reference.cluster_index;
             if (!cluster_bits->bit_vectors[listener_cluster_reference.bsp_index].test(listener_cluster_index))
                 break;
@@ -189,8 +189,8 @@ void clump_handle_sound(long clump_index, long sound_index, long object_index, b
    actor_datum *actor;
    while ((actor = clump_actor_iterator_next(&iterator)) != 0) {
     if (actor->active) {
-     if (!test_audibility || test_actor_audibility(iterator.actor_index, sound_index, bits, &origin, where, sound))
-      actor_handle_sound(iterator.actor_index, sound_index, object_index, -1, sound);
+     if (!test_audibility || test_actor_audibility(iterator.index, sound_index, bits, &origin, where, sound))
+      actor_handle_sound(iterator.index, sound_index, object_index, -1, sound);
     }
    }
   }

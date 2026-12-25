@@ -130,7 +130,7 @@ __forceinline bool render_mesh_game_paused()
 {
     bool paused = false;
     if (cinematic_globals)
-        paused = cinematic_globals->in_progress;
+        paused = cinematic_globals->cinematic_in_progress;
     return paused;
 }
 }

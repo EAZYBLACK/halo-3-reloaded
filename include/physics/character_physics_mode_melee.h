@@ -92,7 +92,7 @@ private:
     real_vector3d m_initial_aiming_vector;                   // +16
     real_vector3d m_initial_velocity;                        // +28
     float m_initial_target_velocity_dot_vector;                                  // +40
-    real_point3d m_target;                                   // +44
+    real_point3d m_target_position;                                   // +44
     real_vector3d m_target_vector;                               // +56
     real_vector3d m_target_velocity;                                // +68
     float m_target_distance;                                       // +80
@@ -101,7 +101,7 @@ private:
     long m_counter;                                   // +92
     long m_maximum_counter;                                  // +96
     float m_deceleration_end_speed_per_tick;                                  // +100
-    float m_deceleration;                                   // +104
+    float m_deceleration_per_tick;                                   // +104
     long m_exit_invisible_crouched_uber_melee_offset;         // +108
 };
 

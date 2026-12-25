@@ -61,8 +61,8 @@ class c_gui_data;
 class c_gui_screen_widget;
 class c_controller_input_message;
 class c_load_start_menu_screen_message : public c_load_screen_message {
-    s_start_menu_breadcrumb m_breadcrumbs[8];
-    long m_breadcrumb_count;
+    s_start_menu_breadcrumb m_initial_breadcrumbs[8];
+    long m_initial_breadcrumb_count;
     s_player_identifier m_target_player_id;
     unsigned __int64 m_target_player_xuid;
     s_service_record_identity m_service_record_identity;
@@ -92,9 +92,9 @@ c_load_start_menu_screen_message::c_load_start_menu_screen_message(e_controller_
         // match: 0x4ae7b0: value range assumption guides branch lowering
         (__assume(layered_position == 0x1000c), layered_position))
 {
-    m_breadcrumb_count = breadcrumb_count;
+    m_initial_breadcrumb_count = breadcrumb_count;
     if (breadcrumbs) {
-        memcpy(m_breadcrumbs, breadcrumbs, breadcrumb_count * sizeof(s_start_menu_breadcrumb));
+        memcpy(m_initial_breadcrumbs, breadcrumbs, breadcrumb_count * sizeof(s_start_menu_breadcrumb));
     }
     if (identifier) {
         m_target_player_id = *identifier;
@@ -118,8 +118,8 @@ void c_load_start_menu_screen_message::apply_initial_state(c_gui_screen_widget *
     screen->set_target_player_id(&m_target_player_id);
     screen->set_target_player_xuid(&m_target_player_xuid);
     screen->set_service_record_identity(&m_service_record_identity);
-    for (long index = 0; index < m_breadcrumb_count; ++index) {
-        screen->add_breadcrumb(&m_breadcrumbs[index]);
+    for (long index = 0; index < m_initial_breadcrumb_count; ++index) {
+        screen->add_breadcrumb(&m_initial_breadcrumbs[index]);
     }
 }
 void c_start_menu_screen_widget_sidebar_items_datasource::get_column_names(long * const column_names, long *column_count) {
@@ -170,7 +170,7 @@ void c_start_menu_screen_widget::post_initialize()
 void c_start_menu_screen_widget::reconstruct()
 {
     m_pane = -1;
-    m_breadcrumb_to_load.screen = -1;
+    m_breadcrumb_to_load.screen_id = -1;
     m_breadcrumb_to_load.element_handle = -1;
     m_breadcrumb_to_load_valid = false;
     m_breadcrumbs.clear();
@@ -203,7 +203,7 @@ void c_start_menu_screen_widget::update_pane()
                 return;
             pane_name = value;
         } else {
-            pane_name = m_breadcrumbs.get_top()->screen;
+            pane_name = m_breadcrumbs.get_top()->screen_id;
             m_breadcrumbs.pop();
         }
         if (pane_name == -1)
@@ -220,7 +220,7 @@ void c_start_menu_screen_widget::update_pane()
             if (parent->m_name == _start_menu_string_start_menu_items)
                 focused->start_animation_at_time(static_cast<e_animation_state>(k_start_menu_sidebar_focus_animation), (unsigned long)-1, true);
         }
-        m_breadcrumb_to_load.screen = -1;
+        m_breadcrumb_to_load.screen_id = -1;
         m_breadcrumb_to_load.element_handle = -1;
         m_breadcrumb_to_load_valid = false;
     }
@@ -284,7 +284,7 @@ void c_start_menu_screen_widget::load_pane(long pane, bool clear, e_screen_trans
     if (m_breadcrumbs.count() < 8 && pane != m_pane)
     {
         s_start_menu_breadcrumb crumb;
-        crumb.screen = pane;
+        crumb.screen_id = pane;
         crumb.element_handle = -1;
         if (clear)
         {
@@ -487,7 +487,7 @@ bool c_start_menu_screen_widget::load_start_menu_for_file_share(e_controller_ind
         bool is_file_share = gui_screen_start_menu_does_xuid_point_to_a_bungie_file_share(*xuid);
         s_start_menu_breadcrumb breadcrumb;
         breadcrumb.element_handle = slot_index;
-        breadcrumb.screen = is_file_share ? _start_menu_string_start_menu_bungie_file_share : _start_menu_string_start_menu_file_share;
+        breadcrumb.screen_id = is_file_share ? _start_menu_string_start_menu_bungie_file_share : _start_menu_string_start_menu_file_share;
         breadcrumbs[count++] = breadcrumb;
         result = load_start_menu_internal(controller, identifier, xuid, identity, breadcrumbs, count, true, true);
     }
@@ -611,7 +611,7 @@ void c_start_menu_screen_widget::back_out_current_pane()
         ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_zoom : 0.0f;
     float fade_out = pane && start_menu_pane_is_valid_type(pane)
         ? ((c_start_menu_pane_screen_widget *)pane)->m_appearance_camera_yaw : 0.0f;
-    load_pane_direct(m_breadcrumb_to_load.screen, _screen_transition_type_custom1,
+    load_pane_direct(m_breadcrumb_to_load.screen_id, _screen_transition_type_custom1,
         _start_menu_string_start_menu_items, m_breadcrumb_to_load.element_handle, fade_in, fade_out);
 }
 

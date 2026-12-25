@@ -953,12 +953,12 @@ void c_voice_observer::set_local_listeners_to_incoming_remote_player_voice(long 
 }
 static __forceinline void voice_observer_build_speaker_volume(s_voice_speaker_volume *speaker_volume, float gain)
 {
-    speaker_volume->channels[0] = gain;
-    speaker_volume->channels[1] = gain;
-    speaker_volume->channels[2] = gain;
-    speaker_volume->channels[3] = 0.0f;
-    speaker_volume->channels[4] = gain;
-    speaker_volume->channels[5] = gain;
+    speaker_volume->channel_volumes[0] = gain;
+    speaker_volume->channel_volumes[1] = gain;
+    speaker_volume->channel_volumes[2] = gain;
+    speaker_volume->channel_volumes[3] = 0.0f;
+    speaker_volume->channel_volumes[4] = gain;
+    speaker_volume->channel_volumes[5] = gain;
 }
 static __forceinline void voice_observer_set_speaker_enabled(long player_index, bool enabled)
 {
@@ -1118,7 +1118,7 @@ void c_voice_observer::build_speaker_volume_for_proximity_voice(
         {
             float gain = (1.0f - attenuation) * speaker_gains[channel];
             gain = PIN(gain, 0.0f, 1.0f);
-            speaker_volume_out->channels[channel_map[channel]] = gain;
+            speaker_volume_out->channel_volumes[channel_map[channel]] = gain;
         }
     }
 }
@@ -1194,9 +1194,9 @@ extern "C" long voice_observer_new_multiplayer_sound(c_voice_observer *observer,
             (const s_multiplayer_globals_definition *)tag_get(0, global_game_globals->multiplayer_globals.index);
         const s_multiplayer_runtime_globals_definition *runtime =
             (const s_multiplayer_runtime_globals_definition *)multiplayer_globals->runtime.address;
-        if (sound_type < runtime->sounds.count)
+        if (sound_type < runtime->multiplayer_sounds.count)
         {
-            long sound_index = ((const s_tag_reference *)runtime->sounds.address)[sound_type].index;
+            long sound_index = ((const s_tag_reference *)runtime->multiplayer_sounds.address)[sound_type].index;
             if (sound_index != -1)
                 result = voice_observer_local_player_play_sound_through_headset(player_index, sound_index, false);
         }
@@ -1220,9 +1220,9 @@ static __forceinline long voice_observer_looping_headset_effect(long player_inde
             (const s_multiplayer_globals_definition *)tag_get(0, global_game_globals->multiplayer_globals.index);
         const s_multiplayer_runtime_globals_definition *runtime =
             (const s_multiplayer_runtime_globals_definition *)multiplayer_globals->runtime.address;
-        if (0 < runtime->looping_sounds.count)
+        if (0 < runtime->multiplayer_looping_sounds.count)
         {
-            long sound_index = ((const s_tag_reference *)runtime->looping_sounds.address)->index;
+            long sound_index = ((const s_tag_reference *)runtime->multiplayer_looping_sounds.address)->index;
             if (sound_index != -1)
                 result = voice_observer_local_player_play_sound_through_headset(player_index, sound_index, true);
         }
@@ -1250,7 +1250,7 @@ void c_voice_observer::update_local_player_push_to_talk_timers(long player_index
     bool user_interface_active = window_manager_non_dead_cam_ui_active_for_game_player_controller(&g_window_manager, controller_index);
     if (gamepad) {
         bool button_remapped = input_state->button_remap[26] != 2;
-        input_state->abstract_gamepad_buttons[input_state->button_remap[26]].m_button_index = 26;
+        input_state->abstract_gamepad_buttons[input_state->button_remap[26]].m_button_accessor_index = 26;
         c_abstract_button *button = &input_state->abstract_gamepad_buttons[input_state->button_remap[26]];
         unsigned long time = network_time_get();
         bool push_to_talk_active = m_player_push_to_talk_start_time[player_index] != 0;

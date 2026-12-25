@@ -17,12 +17,12 @@ struct s_netgame_goal_spawn_influence
 
 struct s_weapon_spawn_influence
 {
-    s_tag_reference weapon;
+    s_tag_reference weapon_tag;
     float full_weight_range, falloff_range, falloff_cone_radius, weight;
 };
 struct s_vehicle_spawn_influence
 {
-    s_tag_reference vehicle;
+    s_tag_reference vehicle_tag;
     float pill_radius;
     float lead_time_seconds;
     float minimum_velocity;
@@ -30,12 +30,12 @@ struct s_vehicle_spawn_influence
 };
 struct s_equipment_spawn_influence
 {
-    s_tag_reference equipment;
+    s_tag_reference equipment_tag;
     float weight;
 };
 struct s_projectile_spawn_influence
 {
-    s_tag_reference projectile;
+    s_tag_reference projectile_tag;
     float lead_time_seconds;
     float collision_cylinder_radius;
     float weight;

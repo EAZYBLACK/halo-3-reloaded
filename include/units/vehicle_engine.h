@@ -10,7 +10,7 @@ struct s_toruqe_curve_definition
     float min_torque;
     float max_torque;
     float peak_torque_scale;
-    float exponent;
+    float past_peak_torque_exponent;
     float torque_at_max_angular_velocity;
     float torque_at_2x_max_angular_velocity;
 };
@@ -30,7 +30,7 @@ struct s_vehicle_engine_definition
     float engine_moment;
     float engine_max_angular_velocity;
     s_tag_block gears;
-    s_tag_reference shift_sound;
+    s_tag_reference gear_shift_sound;
 };
 
 #if !defined(_WIN64) && !defined(__LP64__)
@@ -39,7 +39,7 @@ typedef char vehicle_gear_definition_size[(sizeof(s_vehicle_gear_definition) == 
 typedef char vehicle_gear_ratio_offset[(offsetof(s_vehicle_gear_definition, gear_ratio) == 0x38) ? 1 : -1];
 typedef char vehicle_engine_definition_size[(sizeof(s_vehicle_engine_definition) == 0x24) ? 1 : -1];
 typedef char vehicle_engine_gears_offset[(offsetof(s_vehicle_engine_definition, gears) == 8) ? 1 : -1];
-typedef char vehicle_engine_shift_sound_offset[(offsetof(s_vehicle_engine_definition, shift_sound) == 0x14) ? 1 : -1];
+typedef char vehicle_engine_shift_sound_offset[(offsetof(s_vehicle_engine_definition, gear_shift_sound) == 0x14) ? 1 : -1];
 #endif
 
 // March vehicle_engine_reset clears 20 bytes and initializes gear at 0xc and desired_gear at 0xd.

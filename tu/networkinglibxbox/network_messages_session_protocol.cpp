@@ -35,7 +35,7 @@ static __forceinline void network_messages_session_protocol_global_stats_encode(
     {
         stream->write_integer("global-stats-experience-base", statistics->experience_base, 17);
         stream->write_signed_integer("global-stats-experience-penalty", statistics->experience_penalty, 18);
-        stream->write_integer("global-stats-highest-skill", statistics->highest_skill, 6);
+        stream->write_integer("global-stats-highest-skill", statistics->highest_skill_attained, 6);
     }
 }
 static __forceinline void network_messages_session_protocol_hopper_stats_encode(c_bitstream *stream, const s_queried_player_hopper_statistics *statistics)
@@ -50,7 +50,7 @@ static __forceinline void network_messages_session_protocol_hopper_stats_encode(
         unsigned long sigma_bits;
         memcpy(&sigma_bits, &statistics->sigma, sizeof(sigma_bits));
         stream->write_integer("hopper-sigma", sigma_bits, 32);
-        stream->write_integer("hopper-old-skill", statistics->old_skill, 6);
+        stream->write_integer("hopper-old-skill", statistics->old_displayed_skill, 6);
         stream->write_integer("hopper-games-played", statistics->games_played, 17);
         stream->write_integer("hopper-games-completed", statistics->games_completed, 17);
         stream->write_integer("hopper-games-won", statistics->games_won, 17);
@@ -101,16 +101,16 @@ void c_network_message_join_request::encode(c_bitstream *stream, long message_st
         stream->write_bool("joining-peer-is-online-enabled", player->is_online_enabled);
         stream->write_bool("is-user-created-content-allowed", player->is_user_created_content_allowed);
         stream->write_bool("is-friend-created-content-allowed", player->is_friend_created_content_allowed);
-        network_messages_session_protocol_global_stats_encode(stream, &player->global_statistics);
-        network_messages_session_protocol_hopper_stats_encode(stream, &player->hopper_statistics);
+        network_messages_session_protocol_global_stats_encode(stream, &player->player_global_statistics);
+        network_messages_session_protocol_hopper_stats_encode(stream, &player->player_hopper_statistics);
     }
     stream->write_bool("join-from-recruiting", message->join_from_recruiting);
     stream->write_integer("payload-type", message->payload_type, 2);
     if (message->payload_type == 2)
     {
         const s_matchmaking_search_party_properties *search_properties = &message->search_properties;
-        stream->write_integer("search-seconds", search_properties->seconds, 10);
-        stream->write_integer("search-latency", search_properties->latency, 13);
+        stream->write_integer("search-seconds", search_properties->searching_time_seconds, 10);
+        stream->write_integer("search-latency", search_properties->connection_latency_ms, 13);
         network_messages_session_protocol_search_party_preferences_encode(stream, &search_properties->preferences);
         network_matchmaking_session_properties_encode(stream, &search_properties->session_properties);
     }
@@ -136,7 +136,7 @@ static __forceinline bool network_messages_session_protocol_global_stats_decode(
                 experience_penalty |= 0xfffc0000;
             statistics->experience_penalty = experience_penalty;
         }
-        statistics->highest_skill = stream->read_integer("global-stats-highest-skill", 6);
+        statistics->highest_skill_attained = stream->read_integer("global-stats-highest-skill", 6);
     }
     return true;
 }
@@ -179,8 +179,8 @@ bool c_network_message_join_request::decode(c_bitstream *stream, long message_st
         player->is_online_enabled = stream->read_bool("joining-peer-is-online-enabled");
         player->is_user_created_content_allowed = stream->read_bool("is-user-created-content-allowed");
         player->is_friend_created_content_allowed = stream->read_bool("is-friend-created-content-allowed");
-        success = success && network_messages_session_protocol_global_stats_decode(stream, &player->global_statistics, _player_configuration_encoding_full);
-        success = success && player_configuration_client_hopper_stats_decode(stream, &player->hopper_statistics);
+        success = success && network_messages_session_protocol_global_stats_decode(stream, &player->player_global_statistics, _player_configuration_encoding_full);
+        success = success && player_configuration_client_hopper_stats_decode(stream, &player->player_hopper_statistics);
     }
     message->join_from_recruiting = stream->read_bool("join-from-recruiting");
     message->payload_type = stream->read_integer("payload-type", 2);
@@ -196,7 +196,7 @@ bool c_network_message_join_request::decode(c_bitstream *stream, long message_st
 void c_network_message_peer_connect::encode(c_bitstream *stream, long message_storage_size, const void *message_storage)
 {
     const s_network_message_peer_connect *message = (const s_network_message_peer_connect *)message_storage;
-    stream->write_integer("protocol", message->protocol, 16);
+    stream->write_integer("protocol", message->protocol_version, 16);
     stream->write_raw_data("session-id", &message->session_id, 64);
     stream->write_raw_data("join-nonce", &message->join_nonce, 64);
 }
@@ -206,7 +206,7 @@ bool c_network_message_peer_connect::decode(c_bitstream *stream, long message_st
 {
     s_network_message_peer_connect *message = (s_network_message_peer_connect *)message_storage;
     bool success = true;
-    message->protocol = (unsigned short)stream->read_integer("protocol", 16);
+    message->protocol_version = (unsigned short)stream->read_integer("protocol", 16);
     stream->read_raw_data("session-id", &message->session_id, 64);
     stream->read_raw_data("join-nonce", &message->join_nonce, 64);
     success = success && !stream->error_occurred();
@@ -237,7 +237,7 @@ void c_network_message_join_refuse::encode(c_bitstream *stream, long message_sto
 {
     const s_network_message_join_refuse *message = (const s_network_message_join_refuse *)message_storage;
     stream->write_raw_data("session-id", &message->session_id, 64);
-    stream->write_integer("reason", message->reason, 5);
+    stream->write_integer("reason", message->join_refuse_reason, 5);
 }
 
 // @address 0x408c08 ?decode@c_network_message_join_refuse@@SA_NPAVc_bitstream@@JPAX@Z
@@ -245,7 +245,7 @@ bool c_network_message_join_refuse::decode(c_bitstream *stream, long message_sto
 {
     s_network_message_join_refuse *message = (s_network_message_join_refuse *)message_storage;
     stream->read_raw_data("session-id", &message->session_id, 64);
-    message->reason = (e_network_join_refuse_reason)stream->read_integer("reason", 5);
+    message->join_refuse_reason = (e_network_join_refuse_reason)stream->read_integer("reason", 5);
     bool success = !stream->error_occurred();
     return success;
 }
@@ -262,7 +262,7 @@ void c_network_message_session_boot::encode(c_bitstream *stream, long message_st
 {
     const s_network_message_session_boot *message = (const s_network_message_session_boot *)message_storage;
     stream->write_raw_data("session-id", &message->session_id, 64);
-    stream->write_integer("reason", message->reason, 4);
+    stream->write_integer("reason", message->boot_reason, 4);
 }
 
 // @address 0x408dc0 ?decode@c_network_message_session_boot@@SA_NPAVc_bitstream@@JPAX@Z
@@ -271,7 +271,7 @@ bool c_network_message_session_boot::decode(c_bitstream *stream, long message_st
     s_network_message_session_boot *message = (s_network_message_session_boot *)message_storage;
     bool success = true;
     stream->read_raw_data("session-id", &message->session_id, 64);
-    message->reason = stream->read_integer("reason", 4);
+    message->boot_reason = stream->read_integer("reason", 4);
     success = success && !stream->error_occurred();
     return success;
 }
@@ -441,8 +441,8 @@ static __forceinline unsigned long network_messages_session_protocol_encode_time
     if ((unsigned long)message->synchronization_stage >= 1)
     {
         unsigned long timestamp = network_session_time_get_time(&message->session_id);
-        stream->write_integer("client-timestamp-0", message->client_timestamp[0], 32);
-        stream->write_integer("authority-timestamp-0", message->authority_timestamp[0], 32);
+        stream->write_integer("client-timestamp-0", message->client_timestamps[0], 32);
+        stream->write_integer("authority-timestamp-0", message->authority_timestamps[0], 32);
         return timestamp;
     }
     else
@@ -474,17 +474,17 @@ bool c_network_message_time_synchronize::decode(c_bitstream *stream, long messag
     {
         if ((unsigned long)message->synchronization_stage >= 1)
         {
-            message->client_timestamp[0] = stream->read_integer("client-timestamp-0", 32);
-            message->client_timestamp[1] = GetTickCount();
-            message->authority_timestamp[0] = stream->read_integer("authority-timestamp-0", 32);
-            message->authority_timestamp[1] = stream->read_integer("authority-timestamp-1", 32);
+            message->client_timestamps[0] = stream->read_integer("client-timestamp-0", 32);
+            message->client_timestamps[1] = GetTickCount();
+            message->authority_timestamps[0] = stream->read_integer("authority-timestamp-0", 32);
+            message->authority_timestamps[1] = stream->read_integer("authority-timestamp-1", 32);
         }
         else
         {
-            message->client_timestamp[0] = stream->read_integer("client-timestamp-0", 32);
-            message->client_timestamp[1] = -1;
-            message->authority_timestamp[0] = network_session_time_get_time((const s_transport_secure_identifier *)message);
-            message->authority_timestamp[1] = -1;
+            message->client_timestamps[0] = stream->read_integer("client-timestamp-0", 32);
+            message->client_timestamps[1] = -1;
+            message->authority_timestamps[0] = network_session_time_get_time((const s_transport_secure_identifier *)message);
+            message->authority_timestamps[1] = -1;
         }
     }
     return success;
@@ -558,8 +558,8 @@ void network_message_types_register_session_protocol(c_network_message_type_coll
 // @address 0x409650 ?compare@c_network_message_time_synchronize@@SA_NJPAX0@Z
 bool c_network_message_time_synchronize::compare(long message_storage_size, void *message_storage, void *comparison_storage) {
     s_network_message_time_synchronize *message = static_cast<s_network_message_time_synchronize *>(comparison_storage);
-    memset(message->client_timestamp, -1, sizeof(message->client_timestamp));
-    memset(message->authority_timestamp, -1, sizeof(message->authority_timestamp));
+    memset(message->client_timestamps, -1, sizeof(message->client_timestamps));
+    memset(message->authority_timestamps, -1, sizeof(message->authority_timestamps));
     return true;
 }
 

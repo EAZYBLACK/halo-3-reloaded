@@ -113,9 +113,9 @@ public:
         c_gui_widget_set_real_point3d(&baseline->position, 0.0f, 0.0f, 0.0f);
         c_gui_widget_set_real_vector2d(&baseline->scale, 1.0f, 1.0f);
         c_gui_widget_set_real_point2d(&baseline->local_scale_origin, 0.0f, 0.0f);
-        baseline->rotation_angle = 0.0f;
-        baseline->rotation_sine = 0.0f;
-        baseline->rotation_cosine = 1.0f;
+        baseline->rotation_angle_radians = 0.0f;
+        baseline->sine_rotation_angle = 0.0f;
+        baseline->cosine_rotation_angle = 1.0f;
         c_gui_widget_set_real_point2d(&baseline->local_rotation_origin, 0.0f, 0.0f);
         c_gui_widget_set_real_point2d(&baseline->texture_uv, 0.0f, 0.0f);
         baseline->bitmap_sprite_sequence = 0;
@@ -176,7 +176,7 @@ public:
     void start_animation_at_time(e_animation_state animation_state, unsigned long milliseconds, bool recursive);
     __forceinline bool is_animation_active(e_animation_state animation_state)
     {
-        return (m_animated_state.animation_state_flags & (1i64 << animation_state)) != 0;
+        return (m_animated_state.state_flags & (1i64 << animation_state)) != 0;
     }
     __forceinline s_animation_transform *get_animated_state() { return &m_animated_state; }
     __forceinline const s_animation_transform *get_animated_state() const { return &m_animated_state; }
@@ -211,7 +211,7 @@ private:
 
 protected:
     void animate_recursively(unsigned long current_milliseconds);
-    __forceinline long get_controller_mask() const { return (long)(m_controller_mask & 15); }
+    __forceinline long get_controller_mask() const { return (long)(m_flags & 15); }
 
 public:
     union {
@@ -230,7 +230,7 @@ public:
         long m_name;
         long name;
     };
-    unsigned __int64 m_controller_mask;
+    unsigned __int64 m_flags;
     s_animation_transform m_animated_state;
     unsigned long m_last_animated_milliseconds;
 };
@@ -244,7 +244,7 @@ typedef char gui_widget_children_offset[(sizeof(void *) != 4 || ((offsetof(c_gui
 typedef char gui_widget_next_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_next) == 0x28))) ? 1 : -1];
 typedef char gui_widget_previous_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_previous) == 0x34))) ? 1 : -1];
 typedef char gui_widget_name_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_name) == 0x40))) ? 1 : -1];
-typedef char gui_widget_controller_mask_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_controller_mask) == 0x48))) ? 1 : -1];
+typedef char gui_widget_controller_mask_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_flags) == 0x48))) ? 1 : -1];
 typedef char gui_widget_animated_state_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_animated_state) == 0x50))) ? 1 : -1];
 typedef char gui_widget_last_animated_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_widget, m_last_animated_milliseconds) == 0xc0))) ? 1 : -1];
 

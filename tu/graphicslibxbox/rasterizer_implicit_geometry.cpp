@@ -80,7 +80,7 @@ extern "C" bool render_method_submit_volatile_per_shader(const c_render_method *
     if (!force && entry_point != 1 && entry_point != 10)
     {
         if (render_method->flags & 2)
-            atmosphere_fog_interface_set_atmosphere_constants_by_index(render_method->atmosphere_index);
+            atmosphere_fog_interface_set_atmosphere_constants_by_index(render_method->m_custom_setting_index);
         else if (render_method->flags & 1)
             c_atmosphere_fog_interface::disable_atmosphere();
         else if (atmosphere_constants_index != -2)

@@ -50,7 +50,7 @@
 void c_load_boot_betrayer_screen_message::apply_initial_state(c_gui_screen_widget *screen) const {
     c_gui_screen_boot_betrayer *boot_screen = (c_gui_screen_boot_betrayer *)screen;
     boot_screen->set_current_player_id(&m_current_player_id);
-    boot_screen->set_target_player_id(&m_target_player);
+    boot_screen->set_target_player_id(&m_target_player_id);
 }
 
 // @address 0x4f4b0 ??_7c_gui_screen_boot_betrayer@@6B@

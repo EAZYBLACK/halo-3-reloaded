@@ -46,8 +46,8 @@ struct effect_datum {
     long input_marker_name;
     unsigned char explicit_marker_index;
     unsigned char conical_distribution_index;
-    union { long scale_a_function; struct { unsigned char particle_scale_a_state; char state_a_padding[3]; }; };
-    union { long scale_b_function; struct { unsigned char particle_scale_b_state; char state_b_padding[3]; }; };
+    union { long scale_a_function_reference; struct { unsigned char particle_scale_a_state; char state_a_padding[3]; }; };
+    union { long scale_b_function_reference; struct { unsigned char particle_scale_b_state; char state_b_padding[3]; }; };
     union { s_location location; struct { s_effect_cluster_reference cluster_reference; short leaf_index; }; };
     union { real_point3d position; real_vector3d velocity; };
     long object_index;
@@ -59,18 +59,18 @@ struct effect_datum {
     // / `trunc i8 to i1`, truncating Player 2-4's bitmask (0x2, 0x4, 0x8) to 0 and hiding all
     // first-person weapon effects (e.g. Assault Rifle muzzle flash) in splitscreen for Players 2-4.
     signed char first_person_weapon_user_mask;
-    signed char first_person_user_index;
+    signed char first_person_weapon_user_index;
     long parent_particle_index;
     int event_datum_head;
     float scale_a;
     float scale_b;
     real_point2d impact_size;
-    long location_indices[8];
-    long lightprobe_slot_index;
+    long location_datum_indices[8];
+    long lightprobe_index;
     float death_delay;
     unsigned long random_seed;
     long breakable_surface_event_index;
-    real_plane3d plane;
+    real_plane3d location_constraint_plane;
 
     __forceinline bool is_looping() const
     {

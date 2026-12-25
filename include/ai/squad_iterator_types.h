@@ -5,8 +5,8 @@ struct squad_group_datum;
 
 struct squad_group_squad_iterator
 {
-    squad_group_datum *current_group;
-    squad_group_datum *root_squad_group;
+    squad_group_datum *cur_group;
+    squad_group_datum *root_group;
     long squad_index;
     long next_squad_index;
     long last_squad_index;
@@ -14,7 +14,7 @@ struct squad_group_squad_iterator
 
 struct ai_index_squad_iterator
 {
-    squad_group_squad_iterator squad_group_iterator;
+    squad_group_squad_iterator iterator;
     long squad_group_index;
     long squad_index;
     long next_squad_index;

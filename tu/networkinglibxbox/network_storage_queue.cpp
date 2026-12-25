@@ -167,8 +167,8 @@ long network_storage_queue_upload_item(c_network_storage_item_interface *item, s
     long member_index = network_storage_queue_get_unused_member_index();
     long queue_entry_index = network_storage_queue_get_unused_upload_queue_entry_index();
     if (item->get_type() == 1 || item->get_type() == 2) {
-        buffer->checksum = 0xFFFFFFFF;
-        buffer->checksum = crc_checksum_buffer(0xFFFFFFFF, buffer, buffer_size);
+        buffer->network_storage_crc_value = 0xFFFFFFFF;
+        buffer->network_storage_crc_value = crc_checksum_buffer(0xFFFFFFFF, buffer, buffer_size);
     }
     if (member_index != -1 && queue_entry_index != -1) {
         g_network_storage_queue_items[member_index].item_instance = item;

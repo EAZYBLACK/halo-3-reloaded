@@ -569,9 +569,9 @@ static void game_options_blf_swap(t_field &field)
 
 static void game_options_blf_swap_traits(c_player_traits &traits)
 {
-    game_options_blf_swap(traits.m_weapon_traits.m_grenade_count);
-    game_options_blf_swap(traits.m_sensor_traits.m_motion_tracker);
-    game_options_blf_swap(traits.m_sensor_traits.m_motion_tracker_range);
+    game_options_blf_swap(traits.m_weapons.m_initial_grenade_count_setting);
+    game_options_blf_swap(traits.m_sensors.m_motion_tracker_setting);
+    game_options_blf_swap(traits.m_sensors.m_motion_tracker_range_setting);
 }
 
 // Swapping byte order is not an edit. The writable accessors clear the
@@ -2557,7 +2557,7 @@ bool c_game_variant::get_game_engine_setting(e_game_variant_parameter id, e_text
       int id = 1;
       if (index != -1) {
         s_multiplayer_vehicle_set *entry = name_table_get(index);
-        if (entry != 0) id = entry->name;
+        if (entry != 0) id = entry->vehicle_set_name;
       }
       value = id;
       success = true;

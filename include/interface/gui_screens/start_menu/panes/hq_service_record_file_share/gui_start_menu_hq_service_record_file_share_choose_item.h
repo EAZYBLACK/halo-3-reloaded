@@ -28,7 +28,7 @@ enum e_file_share_item_string_id
 
 struct s_saved_game_item_enumeration_data
 {
-    s_file_reference file_reference;
+    s_file_reference file;
     long state;
     s_saved_game_item_metadata metadata;
     s_file_last_modification_date modification_date;
@@ -44,23 +44,23 @@ class c_gui_content_item_datasource : public c_gui_ordered_data
 {
 public:
     __forceinline c_gui_content_item_datasource(e_controller_index controller, e_saved_game_file_type file_type)
-        : m_controller(controller), m_file_type(file_type), m_content_item_count(0), m_enumeration_complete(false) {}
+        : m_controller_index(controller), m_item_type(file_type), m_content_item_count(0), m_enumeration_complete(false) {}
     virtual bool get_integer_value(long element_handle, long value_name, long *value);
     virtual long get_current_item_count_internal();
     virtual void get_column_names(long *const column_names, long *column_count);
     virtual bool get_text_value(long element_handle, long value_name, c_static_wchar_string<1024> *value);
     virtual void update();
 
-    e_controller_index m_controller;
-    e_saved_game_file_type m_file_type;
-    s_saved_game_item_enumeration_data m_items[151];
+    e_controller_index m_controller_index;
+    e_saved_game_file_type m_item_type;
+    s_saved_game_item_enumeration_data m_content_items[151];
     long m_content_item_count;
     bool m_enumeration_complete;
     __forceinline const s_saved_game_item_metadata *get_metadata(long element_handle) const
     {
         const s_saved_game_item_metadata *metadata = 0;
         if (element_handle >= 0 && element_handle < m_content_item_count)
-            metadata = &m_items[element_handle].metadata;
+            metadata = &m_content_items[element_handle].metadata;
         return metadata;
     }
 private:
@@ -68,7 +68,7 @@ private:
 };
 
 
-typedef char file_share_content_items_offset[(sizeof(void *) != 4 || offsetof(c_gui_content_item_datasource, m_items) == 0x118) ? 1 : -1];
+typedef char file_share_content_items_offset[(sizeof(void *) != 4 || offsetof(c_gui_content_item_datasource, m_content_items) == 0x118) ? 1 : -1];
 typedef char file_share_content_count_offset[(sizeof(void *) != 4 || offsetof(c_gui_content_item_datasource, m_content_item_count) == 0x13d40) ? 1 : -1];
 typedef char file_share_content_datasource_size[(sizeof(void *) != 4 || sizeof(c_gui_content_item_datasource) == 0x13d48) ? 1 : -1];
 

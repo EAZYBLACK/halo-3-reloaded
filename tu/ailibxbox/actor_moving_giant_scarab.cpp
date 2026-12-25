@@ -117,9 +117,9 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
     for (long tag_index = actor->character_definition_index; tag_index != -1; )
     {
         character_definition *definition = (character_definition *)tag_get('char', tag_index);
-        if (definition->scarab_properties.count > 0)
+        if (definition->scarab.count > 0)
         {
-            scarab_properties = (character_scarab_properties *)definition->scarab_properties.address;
+            scarab_properties = (character_scarab_properties *)definition->scarab.address;
             break;
         }
         tag_index = definition->parent_reference.index;
@@ -170,7 +170,7 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                 radius = properties->ai_pathfinding_radius;
             actor_find_pathfinding_location(actor_index);
             pathfinding_test_pill2d_result pill_result;
-            hit = pathfinding_test_pill2d(false, NULL, -1, 2, true, &actor->position.body, actor->sector_ref, g_sector_none, &move,
+            hit = pathfinding_test_pill2d(false, NULL, -1, 2, true, &actor->position.body_position, actor->sector_ref, g_sector_none, &move,
                 radius, dist, false, false, false, NULL, &pill_result);
             if (!hit && (pill_result.left_collision ^ pill_result.right_collision))
             {
@@ -188,13 +188,13 @@ e_movement_result actor_move_calculate_giant_scarab_movement(
                     perpendicular.k = 0.0f;
                 }
                 real_point3d point;
-                point_from_line3d(&actor->position.body, &move, dist, &point);
+                point_from_line3d(&actor->position.body_position, &move, dist, &point);
                 path_collision_result collision;
-                pathfinding_test_vector(&point, pill_result.sector, g_sector_none, &perpendicular, radius, NULL, &collision);
+                pathfinding_test_vector(&point, pill_result.sector_ref, g_sector_none, &perpendicular, radius, NULL, &collision);
                 if (collision.collision)
                 {
                     point_from_line3d(&point, &perpendicular, -(radius - collision.t), &point);
-                    vector_from_points3d(&actor->position.body, &point, &move);
+                    vector_from_points3d(&actor->position.body_position, &point, &move);
                     *movement = move;
                     dist = normalize3d(&move);
                 }

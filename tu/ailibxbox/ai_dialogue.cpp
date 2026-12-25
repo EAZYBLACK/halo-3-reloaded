@@ -565,7 +565,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
         _object_definition *d = (_object_definition *)dialogue_tag_get(0x6f626a65, o->object.definition);
         if (d->ai_properties.count > 0) {
             object_ai_properties *p = (object_ai_properties *)d->ai_properties.address;
-            if (p->ai_type_name == name)
+            if (p->type_name == name)
                 matched = true;
         }
         if (!matched && ((1 << o->object.type) & 0x1003)) {
@@ -577,7 +577,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
                     _object_definition *vd = (_object_definition *)dialogue_tag_get(0x76656869, vehicle->object.definition);
                     if (vd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)vd->ai_properties.address;
-                        if (p->ai_type_name == name)
+                        if (p->type_name == name)
                             matched = true;
                     }
                 }
@@ -590,7 +590,7 @@ bool pattern_match_ai_type_name(long object_index, long name, float * weight)
                     _object_definition *wd = (_object_definition *)dialogue_tag_get(0x77656170, w->object.definition);
                     if (wd->ai_properties.count > 0) {
                         object_ai_properties *p = (object_ai_properties *)wd->ai_properties.address;
-                        if (p->ai_type_name == name)
+                        if (p->type_name == name)
                             matched = true;
                     }
                 }
@@ -1609,7 +1609,7 @@ static __forceinline void ai_dialogue_actor_move_freeze(long actor_index, short 
 static __forceinline void ai_dialogue_direction_clear(c_ai_direction *direction)
 {
     direction->direction_type = NONE;
-    direction->m_point.set(global_z_axis3d);
+    direction->m_ai_point.set(global_z_axis3d);
 }
 static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action, const c_ai_direction *direction, long animation)
 {
@@ -1911,9 +1911,9 @@ static __forceinline s_dialogue_character_voice *ai_dialogue_character_voice_get
     while (character_index != NONE)
     {
         character_definition *definition = (character_definition *)dialogue_tag_get('char', character_index);
-        if (definition->vocalization_properties.count > 0)
+        if (definition->vocalization.count > 0)
         {
-            result = (s_dialogue_character_voice *)definition->vocalization_properties.address;
+            result = (s_dialogue_character_voice *)definition->vocalization.address;
             break;
         }
         character_index = definition->parent_reference.index;
@@ -2503,7 +2503,7 @@ float dialogue_player_weighting(long unit_index)
                 found_player = true;
                 real_point3d player_position;
                 object_get_origin(player->unit_index, &player_position);
-                float distance_squared = distance_squared3d(&actor->position.body, &player_position);
+                float distance_squared = distance_squared3d(&actor->position.body_position, &player_position);
                 if (vehicle_index != NONE && vehicle_index == ai_dialogue_player_vehicle_index(actor))
                 {
                     weight = _real_random_range(tls_random_seed(), 0.98f, 1.0f);
@@ -2517,9 +2517,9 @@ float dialogue_player_weighting(long unit_index)
                     real_vector3d aiming_vector;
                     real_vector3d direction;
                     ai_dialogue_player_get_aiming_vector(player->unit_index, &aiming_vector);
-                    direction.i = actor->position.body.x - player_position.x;
-                    direction.j = actor->position.body.y - player_position.y;
-                    direction.k = actor->position.body.z - player_position.z;
+                    direction.i = actor->position.body_position.x - player_position.x;
+                    direction.j = actor->position.body_position.y - player_position.y;
+                    direction.k = actor->position.body_position.z - player_position.z;
                     if (normalize3d(&direction) > 0.0f)
                     {
                         weight = 1.0f - distance_squared / (20.0f * 20.0f);

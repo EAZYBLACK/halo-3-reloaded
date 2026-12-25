@@ -428,7 +428,7 @@ bool c_async_double_buffer::allocate_storage(c_allocation_base *allocator, long 
     {
         s_async_buffer *buffer = &buffers[index];
         buffer->data = allocator->allocate(buffer_size, "dbl buffer");
-        buffer->initialized = false;
+        buffer->external_buffer = false;
         if (!buffer->data)
         {
             failed = true;
@@ -436,7 +436,7 @@ bool c_async_double_buffer::allocate_storage(c_allocation_base *allocator, long 
         }
         else
         {
-            buffer->capacity = buffer_size;
+            buffer->allocated_size = buffer_size;
         }
     }
     if (failed)
@@ -446,7 +446,7 @@ bool c_async_double_buffer::allocate_storage(c_allocation_base *allocator, long 
             s_async_buffer *buffer = &buffers[index];
             if (buffer->data)
                 allocator->deallocate(buffer->data);
-            buffer->capacity = 0;
+            buffer->allocated_size = 0;
         }
     }
     storage_initialized = !failed;
@@ -887,14 +887,14 @@ __forceinline long c_async_double_buffer::fill_bytes(void *destination, long siz
     long index = pending_buffer;
     s_async_buffer *buffer = &buffers[index];
 
-    long available = buffer->pending.peek() - buffer->used;
+    long available = buffer->async_bytes.peek() - buffer->data_offset;
     long bytes = size <= available ? size : available;
     if (bytes > 0)
     {
-        memcpy(destination, (char *)buffer->data + buffer->used, bytes);
-        buffer->used += bytes;
+        memcpy(destination, (char *)buffer->data + buffer->data_offset, bytes);
+        buffer->data_offset += bytes;
     }
-    else if (buffer->pending.peek() != buffer->capacity)
+    else if (buffer->async_bytes.peek() != buffer->allocated_size)
     {
         file_initialized = true;
     }
@@ -936,12 +936,12 @@ __forceinline long c_async_double_buffer::empty_bytes(const void *source, long s
     long index = pending_buffer;
     s_async_buffer *buffer = &buffers[index];
 
-    long available = buffer->capacity - buffer->position;
+    long available = buffer->allocated_size - buffer->data_size;
     long bytes = size <= available ? size : available;
     if (bytes > 0)
     {
-        memcpy((char *)buffer->data + buffer->position, source, bytes);
-        buffer->position += bytes;
+        memcpy((char *)buffer->data + buffer->data_size, source, bytes);
+        buffer->data_size += bytes;
     }
     else
     {
@@ -960,8 +960,8 @@ void c_async_double_buffer::write(const void *source, long size, long *__restric
         if (error)
         {
             s_async_buffer *buffer = &buffers[pending_buffer];
-            internal_async_yield_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
-            if (buffer->transferred != buffer->pending.peek())
+            internal_async_yield_until_done(&buffer->async_ready, simple_yield_function, 0, 0, 0, 0);
+            if (buffer->async_expected_bytes != buffer->async_bytes.peek())
                 end_of_file = true;
             else
                 initialize_buffer(pending_buffer);
@@ -990,12 +990,12 @@ void c_async_double_buffer::complete_pending_async_buffer_activity()
         for (long index = 0; index < get_buffer_count(); index++)
         {
             s_async_buffer *buffer = &buffers[index];
-            if (buffer->complete.peek() != 0 && buffer->position > 0 && buffer->transferred == 0)
+            if (buffer->async_ready.peek() != 0 && buffer->data_size > 0 && buffer->async_expected_bytes == 0)
                 async_write_buffer(index);
-            if (buffer->complete.peek() == 0)
+            if (buffer->async_ready.peek() == 0)
             {
-                internal_async_yield_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
-                if (buffer->transferred != buffer->pending.peek())
+                internal_async_yield_until_done(&buffer->async_ready, simple_yield_function, 0, 0, 0, 0);
+                if (buffer->async_expected_bytes != buffer->async_bytes.peek())
                     end_of_file = true;
                 else
                     initialize_buffer(index);
@@ -1005,7 +1005,7 @@ void c_async_double_buffer::complete_pending_async_buffer_activity()
     else if (current_buffer == 0)
     {
         for (long index = 0; index < get_buffer_count(); index++)
-            internal_async_yield_until_done(&buffers[index].complete, simple_yield_function, 0, 0, 0, 0);
+            internal_async_yield_until_done(&buffers[index].async_ready, simple_yield_function, 0, 0, 0, 0);
     }
 }
 
@@ -1016,7 +1016,7 @@ void c_async_double_buffer::prime_buffers_for_reading()
         complete_pending_async_buffer_activity();
         for (long index = 0; index < get_buffer_count(); index++)
             async_read_buffer(index);
-        internal_async_yield_until_done(&buffers[0].complete, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&buffers[0].async_ready, simple_yield_function, 0, 0, 0, 0);
     }
 }
 
@@ -1052,14 +1052,14 @@ __forceinline long async_write_position(void *handle, void *buffer, long size, u
 void c_async_double_buffer::async_write_buffer(long index)
 {
     s_async_buffer *buffer = &buffers[index];
-    buffer->transferred = buffer->position;
-    if (async_write_position(handle.handle, buffer->data, buffer->transferred, file_position, 0, 5, unbuffered, &buffer->pending, &buffer->complete) == -1)
+    buffer->async_expected_bytes = buffer->data_size;
+    if (async_write_position(handle.handle, buffer->data, buffer->async_expected_bytes, file_position, 0, 5, unbuffered, &buffer->async_bytes, &buffer->async_ready) == -1)
     {
         close_file();
     }
     else
     {
-        file_position += buffer->transferred;
+        file_position += buffer->async_expected_bytes;
         total_transferred = total_transferred > file_position ? total_transferred : file_position;
     }
 }
@@ -1067,14 +1067,14 @@ void c_async_double_buffer::async_write_buffer(long index)
 void c_async_double_buffer::async_read_buffer(long index)
 {
     s_async_buffer *buffer = &buffers[index];
-    buffer->transferred = buffer->capacity > total_transferred - file_position ? total_transferred - file_position : buffer->capacity;
-    if (async_read_position(handle.handle, buffer->data, buffer->transferred, file_position, 0, 5, &buffer->pending, &buffer->complete) == -1)
+    buffer->async_expected_bytes = buffer->allocated_size > total_transferred - file_position ? total_transferred - file_position : buffer->allocated_size;
+    if (async_read_position(handle.handle, buffer->data, buffer->async_expected_bytes, file_position, 0, 5, &buffer->async_bytes, &buffer->async_ready) == -1)
     {
         close_file();
     }
     else
     {
-        file_position += buffer->transferred;
+        file_position += buffer->async_expected_bytes;
     }
 }
 
@@ -1085,8 +1085,8 @@ void c_async_double_buffer::swap_buffers()
         async_write_buffer(pending_buffer);
         pending_buffer = (pending_buffer + 1) % get_buffer_count();
         s_async_buffer *buffer = &buffers[pending_buffer];
-        internal_async_yield_until_done(&buffer->complete, simple_yield_function, 0, 0, 0, 0);
-        if (buffer->transferred != buffer->pending.peek())
+        internal_async_yield_until_done(&buffer->async_ready, simple_yield_function, 0, 0, 0, 0);
+        if (buffer->async_expected_bytes != buffer->async_bytes.peek())
         {
             end_of_file = true;
             return;
@@ -1098,7 +1098,7 @@ void c_async_double_buffer::swap_buffers()
         initialize_buffer(pending_buffer);
         async_read_buffer(pending_buffer);
         pending_buffer = (pending_buffer + 1) % get_buffer_count();
-        internal_async_yield_until_done(&buffers[pending_buffer].complete, simple_yield_function, 0, 0, 0, 0);
+        internal_async_yield_until_done(&buffers[pending_buffer].async_ready, simple_yield_function, 0, 0, 0, 0);
     }
 }
 
@@ -1111,7 +1111,7 @@ static __forceinline char *async_helpers_next_directory_token(char *data, const 
 {
     char *current;
     if (data == 0)
-        current = state->next;
+        current = state->next_string;
     else
         current = data;
     if (current != 0)
@@ -1130,7 +1130,7 @@ static __forceinline char *async_helpers_next_directory_token(char *data, const 
             current++;
         }
     }
-    state->next = current;
+    state->next_string = current;
     return token;
 }
 
@@ -1435,10 +1435,10 @@ void c_async_double_buffer::release_storage(c_allocation_base *allocator)
         for (long index = 0; index < get_buffer_count(); index++)
         {
             s_async_buffer *buffer = &buffers[index];
-            if (!buffer->initialized)
+            if (!buffer->external_buffer)
                 allocator->deallocate(buffer->data);
-            buffer->capacity = 0;
-            buffer->initialized = false;
+            buffer->allocated_size = 0;
+            buffer->external_buffer = false;
         }
         storage_initialized = false;
     }
@@ -1450,7 +1450,7 @@ bool c_async_double_buffer::flush()
     if (async_helpers_async_usable() && ready_to_write())
     {
         s_async_buffer *buffer = &buffers[pending_buffer];
-        if (buffer->position > 0)
+        if (buffer->data_size > 0)
         {
             async_write_buffer(pending_buffer);
             pending_buffer = (pending_buffer + 1) % get_buffer_count();

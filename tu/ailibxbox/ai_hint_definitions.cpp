@@ -54,7 +54,7 @@ struct s_jump_seam {
   short user_jump_index;
   short pad2;
   float length;
-  union { s_tag_block jumps; struct { long jump_index_count; TAG_POINTER(s_jump_seam_jump_index) jump_indices; TAG_POINTER(void) jump_indices_definition; }; };
+  union { s_tag_block jump_indices; struct { long jump_index_count; TAG_POINTER(s_jump_seam_jump_index) jump_index_elements; TAG_POINTER(void) jump_indices_definition; }; };
 };
 // @rdata 0x82024330 k_vault_score_numerator
 static const float k_vault_score_numerator = 3.0f;
@@ -77,7 +77,7 @@ struct pathfinding_hint_data
 
 static __forceinline const sector_link *hint_get(pathfinding_data *scenario, long index)
 {
-  return &((sector_link *)scenario->links.address)[index];
+  return &((sector_link *)scenario->sector_links.address)[index];
 }
 static __forceinline const pathfinding_hint *volume_get(pathfinding_data *scenario, long index)
 {
@@ -223,7 +223,7 @@ bool pathfinding_find_seam_link(short structure_bsp_index, long marker_index, sh
                             long *element = &((long *)group->address)[element_index];
                             if (*element != -1 && *element != 0xffff) {
                                 long cluster_index = *element;
-                                sector_link *cluster = &((sector_link *)other->links.address)[cluster_index];
+                                sector_link *cluster = &((sector_link *)other->sector_links.address)[cluster_index];
                                 *out_structure_bsp_index = i;
                                 *out_element = cluster_index;
                                 short portal_index = cluster->hint_index;
@@ -265,7 +265,7 @@ long pathfinding_find_jump_seam(pathfinding_data *exclude_data, short seam_index
                         if (jump_seam->jump_index_count > 0)
                         {
                             const s_jump_seam_jump_index *first = (const s_jump_seam_jump_index *)tag_block_get_element_with_size(
-                                &jump_seam->jumps, 0, sizeof(s_jump_seam_jump_index));
+                                &jump_seam->jump_indices, 0, sizeof(s_jump_seam_jump_index));
                             if (first->jump_index >= 0 && first->jump_index < data->hints.count)
                             {
                                 jump_index = first->jump_index;
@@ -280,18 +280,18 @@ long pathfinding_find_jump_seam(pathfinding_data *exclude_data, short seam_index
                                     real_vector3d direction;
                                     const real_point3d *destination;
                                     const real_point3d *origin;
-                                    origin = TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->jump_start_vertex, real_point3d);
-                                    destination = TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->jump_end_vertex, real_point3d);
+                                    origin = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->jump_start_vertex, real_point3d);
+                                    destination = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->jump_end_vertex, real_point3d);
                                     vector_from_points3d(origin, destination, &direction);
                                     if (normalize3d(&direction) > 0.0f)
                                     {
                                         float origin_distance = dot_product3d(origin, &direction);
                                         for (short i = 1; i < jump_seam->jump_index_count; i++)
                                         {
-                                            short next = jump_seam->jump_indices[i].jump_index;
+                                            short next = jump_seam->jump_index_elements[i].jump_index;
                                             if (next >= 0 && next < data->hints.count)
                                             {
-                                                const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->vertices,
+                                                const real_point3d *point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices,
                                                     ((pathfinding_hint *)data->hints.address)[next].jump.jump_start_vertex, real_point3d);
                                                 if ((dot_product3d(point, &direction) - origin_distance) / jump_seam->length >= distance)
                                                     break;
@@ -412,7 +412,7 @@ extern "C" bool ai_hint_find_hoist_marker(
             {
                 real_vector3d vector;
                 scale_vector3d(&markers[marker_index].matrix.up, markers[marker_index].radius, &vector);
-                float distance = point_to_line_distance_squared3d(&actor->position.body,
+                float distance = point_to_line_distance_squared3d(&actor->position.body_position,
                     &markers[marker_index].matrix.position, &vector);
                 if (distance < best_distance)
                 {
@@ -424,7 +424,7 @@ extern "C" bool ai_hint_find_hoist_marker(
         if (best_marker != -1)
         {
             memcpy(marker_ref, &markers[best_marker], sizeof(object_marker));
-            if (point_ref && !ai_hint_find_closest_point(marker_ref, &actor->position.body, radius, point_ref))
+            if (point_ref && !ai_hint_find_closest_point(marker_ref, &actor->position.body_position, radius, point_ref))
                 *point_ref = marker_ref->matrix.position;
             success = true;
         }
@@ -445,20 +445,20 @@ long pathfinding_find_jump_seam(pathfinding_data *data, hint_jump_data *jump, co
     float distance = 0.0f;
     if (point && seam->jump_index_count > 0 && seam->length > 0.0001f)
     {
-        const real_point3d *origin = TAG_BLOCK_GET_ELEMENT(&data->vertices, jump->jump_start_vertex, real_point3d);
-        const real_point3d *destination = TAG_BLOCK_GET_ELEMENT(&data->vertices, jump->jump_end_vertex, real_point3d);
+        const real_point3d *origin = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, jump->jump_start_vertex, real_point3d);
+        const real_point3d *destination = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, jump->jump_end_vertex, real_point3d);
         real_vector3d direction;
         vector_from_points3d(origin, destination, &direction);
         float length = normalize3d(&direction);
         if (length > 0.0f)
         {
             const s_jump_seam_jump_index *first = (const s_jump_seam_jump_index *)tag_block_get_element_with_size(
-                &seam->jumps, 0, sizeof(s_jump_seam_jump_index));
+                &seam->jump_indices, 0, sizeof(s_jump_seam_jump_index));
             if (first->jump_index >= 0 && first->jump_index < data->hints.count)
             {
                 const pathfinding_hint *volume = (const pathfinding_hint *)tag_block_get_element_with_size(&data->hints,
                     first->jump_index, sizeof(pathfinding_hint));
-                const real_point3d *hint_point = TAG_BLOCK_GET_ELEMENT(&data->vertices, volume->jump.jump_start_vertex, real_point3d);
+                const real_point3d *hint_point = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, volume->jump.jump_start_vertex, real_point3d);
                 float closest = distance3d(hint_point, origin);
                 real_vector3d relative;
                 vector_from_points3d(hint_point, point, &relative);
@@ -493,13 +493,13 @@ unsigned char ai_hint_get_jump_destination_rail(short bsp, hint_jump_data *jump,
             if (hint)
                 *hint = (short)destination->data[3];
             if (start)
-                *start = *TAG_BLOCK_GET_ELEMENT(&destination_data->vertices, (unsigned short)destination->data[0], real_point3d);
+                *start = *TAG_BLOCK_GET_ELEMENT(&destination_data->sector_vertices, (unsigned short)destination->data[0], real_point3d);
             if (end)
             {
                 if ((destination->data[2] & 2) || (unsigned short)(destination->data[0] >> 16) == 0xffff)
-                    *end = *TAG_BLOCK_GET_ELEMENT(&destination_data->vertices, (unsigned short)destination->data[0], real_point3d);
+                    *end = *TAG_BLOCK_GET_ELEMENT(&destination_data->sector_vertices, (unsigned short)destination->data[0], real_point3d);
                 else
-                    *end = *TAG_BLOCK_GET_ELEMENT(&destination_data->vertices, (unsigned short)(destination->data[0] >> 16), real_point3d);
+                    *end = *TAG_BLOCK_GET_ELEMENT(&destination_data->sector_vertices, (unsigned short)(destination->data[0] >> 16), real_point3d);
             }
             result = 1;
         }
@@ -511,13 +511,13 @@ unsigned char ai_hint_get_jump_destination_rail(short bsp, hint_jump_data *jump,
         if (hint)
             *hint = (short)(jump->data[3] >> 16);
         if (start)
-            *start = *TAG_BLOCK_GET_ELEMENT(&data->vertices, (unsigned short)jump->data[1], real_point3d);
+            *start = *TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, (unsigned short)jump->data[1], real_point3d);
         if (end)
         {
             if ((flags & 2) || (unsigned short)(jump->data[1] >> 16) == 0xffff)
-                *end = *TAG_BLOCK_GET_ELEMENT(&data->vertices, (unsigned short)jump->data[1], real_point3d);
+                *end = *TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, (unsigned short)jump->data[1], real_point3d);
             else
-                *end = *TAG_BLOCK_GET_ELEMENT(&data->vertices, (unsigned short)(jump->data[1] >> 16), real_point3d);
+                *end = *TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, (unsigned short)(jump->data[1] >> 16), real_point3d);
         }
         result = 1;
     }
@@ -623,7 +623,7 @@ unsigned char ai_hint_find_mount_marker(long actor_index, long object_index, flo
             if (ai_hint_definitions_mount_marker_valid(&markers[marker_index].matrix.forward))
             {
                 float distance = distance_squared3d(&markers[marker_index].matrix.position,
-                    &actor->position.body);
+                    &actor->position.body_position);
                 if (distance < best_distance)
                 {
                     best_distance = distance;
@@ -634,7 +634,7 @@ unsigned char ai_hint_find_mount_marker(long actor_index, long object_index, flo
         if (best_marker != -1)
         {
             memcpy(marker_ref, &markers[best_marker], sizeof(object_marker));
-            if (point && !ai_hint_find_closest_point(marker_ref, &actor->position.body, radius, point))
+            if (point && !ai_hint_find_closest_point(marker_ref, &actor->position.body_position, radius, point))
                 *point = marker_ref->matrix.position;
             result = 1;
         }
@@ -673,9 +673,9 @@ bool ai_hint_find_vault_marker(long actor_index, long object_index, float radius
                 real_vector3d *const &forward = &markers[marker_index].matrix.forward;
                 if (ai_hint_definitions_vault_marker_valid(forward, zero, threshold))
                 {
-                    ai_hint_find_closest_point(&markers[marker_index], &actor->position.body, radius, &closest_point);
+                    ai_hint_find_closest_point(&markers[marker_index], &actor->position.body_position, radius, &closest_point);
                     real_vector3d direction;
-                    vector_from_points3d(&closest_point, &actor->position.body, &direction);
+                    vector_from_points3d(&closest_point, &actor->position.body_position, &direction);
                     float length = normalize3d(&direction);
                     real_vector3d *const &left = &markers[marker_index].matrix.left;
                     const float &direction_i = +direction.i;
@@ -813,13 +813,13 @@ bool ai_hint_get_jump_maneuver_point(pathfinding_data *data, pathfinding_hint_da
             real_point3d destination_end;
             c_sector_ref destination_sector;
             short destination_reference_frame;
-            if (ai_hint_get_jump_destination_rail(sector.structure_bsp_index, jump, point->get_point(),
+            if (ai_hint_get_jump_destination_rail(sector.m_bsp_index, jump, point->get_point(),
                 &destination_start, &destination_end, &destination_sector, &destination_reference_frame))
             {
-                const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&((pathfinding_data *)data)->vertices, hint->jump.vertex1, real_point3d);
+                const real_point3d *start = TAG_BLOCK_GET_ELEMENT(&((pathfinding_data *)data)->sector_vertices, hint->jump.vertex1, real_point3d);
                 if (!(hint->jump.flags & 2))
                 {
-                    const real_point3d *end = TAG_BLOCK_GET_ELEMENT(&((pathfinding_data *)data)->vertices, jump->vertex0, real_point3d);
+                    const real_point3d *end = TAG_BLOCK_GET_ELEMENT(&((pathfinding_data *)data)->sector_vertices, jump->vertex0, real_point3d);
                     real_vector3d direction;
                     vector_from_points3d(start, end, &direction);
                     float length = normalize3d(&direction);
@@ -839,10 +839,10 @@ bool ai_hint_get_jump_maneuver_point(pathfinding_data *data, pathfinding_hint_da
                                 t = 0.5f;
                             real_point3d maneuver_point;
                             point_from_line3d(start, &direction, t * length, &maneuver_point);
-                            start_point->set(&maneuver_point, point->reference_frame(), sector.structure_bsp_index);
+                            start_point->set(&maneuver_point, point->reference_frame(), sector.m_bsp_index);
                             point_from_line3d(&destination_start, &destination_direction, t * destination_length,
                                 &maneuver_point);
-                            end_point->set(&maneuver_point, destination_reference_frame, destination_sector.structure_bsp_index);
+                            end_point->set(&maneuver_point, destination_reference_frame, destination_sector.m_bsp_index);
                             if (start_sector)
                                 *start_sector = sector;
                             if (end_sector)
@@ -853,8 +853,8 @@ bool ai_hint_get_jump_maneuver_point(pathfinding_data *data, pathfinding_hint_da
                 }
                 if (!result)
                 {
-                    start_point->set(start, point->reference_frame(), sector.structure_bsp_index);
-                    end_point->set(&destination_start, destination_reference_frame, destination_sector.structure_bsp_index);
+                    start_point->set(start, point->reference_frame(), sector.m_bsp_index);
+                    end_point->set(&destination_start, destination_reference_frame, destination_sector.m_bsp_index);
                     if (start_sector)
                         *start_sector = sector;
                     if (end_sector)
@@ -878,7 +878,7 @@ bool ai_hint_get_maneuver_point(long actor_index, float radius, long hint_index,
     c_ai_point3d *entry_point, c_sector_ref *entry_sector,
     c_ai_point3d *exit_point, c_sector_ref *exit_sector)
 {
-    pathfinding_data *data = pathfinding_data_get(sector.structure_bsp_index);
+    pathfinding_data *data = pathfinding_data_get(sector.m_bsp_index);
     const pathfinding_hint *hint = (const pathfinding_hint *)volume_get(data, hint_index);
     bool result = false;
     switch (hint->type)
@@ -918,9 +918,9 @@ bool ai_hint_get_maneuver_point(long actor_index, float radius, long hint_index,
     case 5:
         {
             bool success = false;
-            const real_point3d *anchor = TAG_BLOCK_GET_ELEMENT(&data->vertices, (unsigned short)hint->jump.data[1], real_point3d);
+            const real_point3d *anchor = TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, (unsigned short)hint->jump.data[1], real_point3d);
             real_vector3d direction;
-            memcpy(&direction, TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index2, real_point3d), sizeof(direction));
+            memcpy(&direction, TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index2, real_point3d), sizeof(direction));
             scale_vector3d(&direction, -1.0f, &direction);
             if (actor_index != -1)
             {
@@ -928,7 +928,7 @@ bool ai_hint_get_maneuver_point(long actor_index, float radius, long hint_index,
                 if (actor->unit_index != -1)
                 {
                     long hoist = ai_hint_get_best_hoist_height(actor->unit_index,
-                        anchor->z - TAG_BLOCK_GET_ELEMENT(&data->vertices, hint->fields.index0, real_point3d)->z);
+                        anchor->z - TAG_BLOCK_GET_ELEMENT(&data->sector_vertices, hint->fields.index0, real_point3d)->z);
                     long root_type = -1;
                     switch (hoist)
                     {
@@ -947,8 +947,8 @@ bool ai_hint_get_maneuver_point(long actor_index, float radius, long hint_index,
                             entry_point, 0, entry_sector);
                     if (success)
                     {
-                        exit_point->set(anchor, point->reference_frame(), sector.structure_bsp_index);
-                        exit_sector->set(sector.structure_bsp_index, (unsigned short)hint->jump.data[0]);
+                        exit_point->set(anchor, point->reference_frame(), sector.m_bsp_index);
+                        exit_sector->set(sector.m_bsp_index, (unsigned short)hint->jump.data[0]);
                     }
                 }
             }
@@ -956,8 +956,8 @@ bool ai_hint_get_maneuver_point(long actor_index, float radius, long hint_index,
             {
                 *entry_point = *point;
                 *entry_sector = sector;
-                exit_point->set(anchor, point->reference_frame(), sector.structure_bsp_index);
-                exit_sector->set(sector.structure_bsp_index, (unsigned short)hint->jump.data[0]);
+                exit_point->set(anchor, point->reference_frame(), sector.m_bsp_index);
+                exit_sector->set(sector.m_bsp_index, (unsigned short)hint->jump.data[0]);
             }
             result = true;
         }

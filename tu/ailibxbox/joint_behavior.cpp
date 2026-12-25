@@ -98,38 +98,38 @@ invitation_data *joint_invitation_iterator_next(joint_invitation_iterator *itera
 {
     invitation_data *result = 0;
     if (!iterator->checking_clump) {
-        if (iterator->index < 4) {
-            if (iterator->index == -1) iterator->index = 0;
-            else iterator->index++;
-            while (iterator->index < 4) {
-                invitation_data *invitation = actor_get_invitation(iterator->actor_index, iterator->index);
+        if (iterator->invitation_index < 4) {
+            if (iterator->invitation_index == -1) iterator->invitation_index = 0;
+            else iterator->invitation_index++;
+            while (iterator->invitation_index < 4) {
+                invitation_data *invitation = actor_get_invitation(iterator->actor_index, iterator->invitation_index);
                 if (invitation_valid(invitation) && invitation->behavior_index == iterator->behavior_index) {
                     result = invitation;
                     break;
                 } else {
-                    iterator->index++;
+                    iterator->invitation_index++;
                     continue;
                 }
             }
         }
         if (result == 0) {
-            iterator->index = -1;
+            iterator->invitation_index = -1;
             iterator->checking_clump = true;
             result = joint_invitation_iterator_next(iterator);
         }
-    } else if (iterator->index < 10) {
+    } else if (iterator->invitation_index < 10) {
         actor_datum *actor = datum_get<actor_datum>(tls_actor_data(), iterator->actor_index);
         if (actor->clump_index != -1) {
             clump_datum *clump = datum_get<clump_datum>(tls_clump_data(), actor->clump_index);
-            if (iterator->index == -1) iterator->index = 0;
-            else iterator->index++;
-            while (iterator->index < 10) {
-                invitation_data *invitation = &clump->invitations[iterator->index];
+            if (iterator->invitation_index == -1) iterator->invitation_index = 0;
+            else iterator->invitation_index++;
+            while (iterator->invitation_index < 10) {
+                invitation_data *invitation = &clump->invitations[iterator->invitation_index];
                 if (invitation_valid(invitation) && invitation->behavior_index == iterator->behavior_index) {
                     result = invitation;
                     break;
                 } else {
-                    iterator->index++;
+                    iterator->invitation_index++;
                     continue;
                 }
             }
@@ -143,7 +143,7 @@ static __forceinline void joint_behavior_invitation_iterator_new(long actor_inde
 {
     iterator->actor_index = actor_index;
     iterator->behavior_index = type;
-    iterator->index = -1;
+    iterator->invitation_index = -1;
     iterator->checking_clump = false;
 }
 // 0xc4650
@@ -162,17 +162,17 @@ short behavior_surprise_get_desire(long actor_index, const s_behavior_input *, c
             joint_behavior_invitation_iterator_new(actor_index, 29, &iterator);
             invitation_data *invitation;
             while ((invitation = joint_invitation_iterator_next(&iterator)) != 0) {
-                joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), actor->invitation[iterator.index].jindex);
+                joint_state_datum *joint = datum_get<joint_state_datum>(joint_state_data(), actor->invitation[iterator.invitation_index].jindex);
                 if (target && joint->object_index == target->object_index) {
                     prop_ref = target;
-                    desire = joint->participants[actor->invitation[iterator.index].slot].joint_priority;
+                    desire = joint->participants[actor->invitation[iterator.invitation_index].slot].joint_priority;
                     break;
                 }
                 if (actor->combat_status < 4) {
                     long prop_ref_index = prop_ref_get_by_object_index(actor_index, joint->object_index, false, _clump_importance_ignore);
                     if (prop_ref_index != -1) {
                         prop_ref = datum_get<prop_ref_datum>(tls_prop_ref_data(), prop_ref_index);
-                        desire = joint->participants[actor->invitation[iterator.index].slot].joint_priority;
+                        desire = joint->participants[actor->invitation[iterator.invitation_index].slot].joint_priority;
                         break;
                     }
                 }
@@ -405,10 +405,10 @@ long joint_accept(long actor_index, invitation_data *invitation, c_joint_behavio
     if (kind == 2 || kind == 1) {
         if (static_cast<Behavior *>(type_definition)->joint != 0) {
             if (kind == 2) {
-                participant_limit = ((Joint_primitive_behavior *)type_definition)->maximum_participants;
+                participant_limit = ((Joint_primitive_behavior *)type_definition)->max_participants;
                 has_participant_limit = true;
             } else if (kind == 1) {
-                participant_limit = ((Joint_primitive_behavior *)type_definition)->maximum_participants;
+                participant_limit = ((Joint_primitive_behavior *)type_definition)->max_participants;
                 has_participant_limit = true;
             }
         }
@@ -576,7 +576,7 @@ bool joint_primitive_behavior_activate(long a, c_behavior_state *state)
     if (index == -1) {
         result = false;
     } else if (thing->initiator) {
-        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->minimum_participants, definition->wait_seconds, definition->select_actors);
+        result = joint_post_invitation(a, thing, index, definition->joint_type, definition->min_participants, definition->wait_seconds, definition->select_actors);
         if (!result)
             joint_primitive_behavior_deactivate(a, thing);
     }
@@ -674,9 +674,9 @@ bool joint_behavior_get_participant_limits(short behavior_index, short *minimum_
         {
             Joint_primitive_behavior *primitive = (Joint_primitive_behavior *)definition;
             if (minimum_participants)
-                *minimum_participants = primitive->minimum_participants;
+                *minimum_participants = primitive->min_participants;
             if (maximum_participants)
-                *maximum_participants = primitive->maximum_participants;
+                *maximum_participants = primitive->max_participants;
             success = true;
         }
     }
@@ -692,7 +692,7 @@ bool joint_primitive_behavior_perform(long actor, c_behavior_state *state)
     bool result = false;
     Joint_primitive_behavior *definition =
         (Joint_primitive_behavior *)global_behavior_info[data->behavior_index].pointer;
-    if (actor_joint_state_update(actor, data, data->jindex, definition->minimum_participants, definition->maximum_participants)) {
+    if (actor_joint_state_update(actor, data, data->jindex, definition->min_participants, definition->max_participants)) {
         if (definition->perform) result = definition->perform(actor, state, j);
         else result = true;
     }
@@ -770,7 +770,7 @@ Joint_mutex_group::Joint_mutex_group(
     definition->wait_seconds = 5e+01f;
     definition->index = 46;
     definition->type = 1;
-    definition->flags = 0x3ff01ffc;
+    definition->condition_flags = 0x3ff01ffc;
     definition->disallowed = -2;
     definition->get_desire = behavior_presearch_get_desire;
     definition->next = behavior_presearch_next;

@@ -43,7 +43,7 @@ __forceinline bool c_replication_outgoing_event::set_payload(const void *payload
     void *payload_data = network_shared_memory_globals.heap->allocate(payload_size);
     bool result = false;
     if (payload_data) {
-        m_payload_size = payload_size;
+        m_payload_data_size = payload_size;
         m_payload_data = payload_data;
         memcpy(payload_data, payload, payload_size);
         result = true;

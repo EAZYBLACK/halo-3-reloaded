@@ -161,20 +161,20 @@ const s_tag_block *port_get_screen_widget_groups(long name)
 #endif
 
 inline s_runtime_screen_widget_definition::s_runtime_screen_widget_definition() :
-        string_list_index(-1),
+        string_list_tag_reference_index(-1),
         initial_button_key_name(-1),
-        datasources(),
-        groups(),
-        button_keys(),
-        sound_override_index(-1),
+        datasource_blocks(),
+        group_blocks(),
+        button_key_blocks(),
+        sound_override_reference_index(-1),
         script_name()
     {
-        datasources.count = 0;
-        datasources.address = 0;
-        groups.count = 0;
-        groups.address = 0;
-        button_keys.count = 0;
-        button_keys.address = 0;
+        datasource_blocks.count = 0;
+        datasource_blocks.address = 0;
+        group_blocks.count = 0;
+        group_blocks.address = 0;
+        button_key_blocks.count = 0;
+        button_key_blocks.address = 0;
         script_name[0] = 0;
         script_index = -1;
     }
@@ -258,15 +258,15 @@ void c_gui_screen_widget::add_definition_fields(const s_screen_widget_definition
     if (definition->initial_button_key_name != 0)
         m_core_definition.initial_button_key_name = definition->initial_button_key_name;
     if (definition->string_list_tag_reference.index != -1 && definition->string_list_tag_reference.index != 0)
-        m_core_definition.string_list_index = definition->string_list_tag_reference.index;
+        m_core_definition.string_list_tag_reference_index = definition->string_list_tag_reference.index;
     if (definition->datasource_blocks.count > 0 && definition->datasource_blocks.address != 0)
-        m_core_definition.datasources = definition->datasource_blocks;
+        m_core_definition.datasource_blocks = definition->datasource_blocks;
     if (definition->group_blocks.count > 0 && definition->group_blocks.address != 0)
-        m_core_definition.groups = definition->group_blocks;
+        m_core_definition.group_blocks = definition->group_blocks;
     if (definition->button_key_blocks.count > 0 && definition->button_key_blocks.address != 0)
-        m_core_definition.button_keys = definition->button_key_blocks;
+        m_core_definition.button_key_blocks = definition->button_key_blocks;
     if (definition->sound_override_reference.index != -1 && definition->sound_override_reference.index != 0)
-        m_core_definition.sound_override_index = definition->sound_override_reference.index;
+        m_core_definition.sound_override_reference_index = definition->sound_override_reference.index;
     if (definition->script_name[0])
         csstrnzcpy(m_core_definition.script_name, definition->script_name, 32);
     else
@@ -309,10 +309,10 @@ void c_gui_screen_widget::reload_assets()
 static __forceinline bool c_gui_screen_widget_group_widget_loaded_on_initialization(const s_group_widget_block *group)
 {
     bool result = false;
-    if ((group->definition.core.flags & 8) != 0)
+    if ((group->override_definition.core.flags & 8) != 0)
         result = true;
-    else if (group->group_widget_template.index != -1)
-        result = (((const s_group_widget_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)group->group_widget_template.index]
+    else if (group->widget_template_reference.index != -1)
+        result = (((const s_group_widget_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)group->widget_template_reference.index]
             .definition)->core.flags & 8) != 0;
     return result;
 }
@@ -391,7 +391,7 @@ bool c_gui_screen_widget::process_message(const c_message *message)
         const c_controller_input_message *input_message = (const c_controller_input_message *)message;
         bool handled = handle_controller_input_message(input_message);
         if (handled)
-            window_manager_play_input_sound(m_core_definition.sound_override_index, input_message->get_event_type(), input_message->get_component());
+            window_manager_play_input_sound(m_core_definition.sound_override_reference_index, input_message->get_event_type(), input_message->get_component());
         result = handled;
     }
     return result;
@@ -540,7 +540,7 @@ bool c_gui_screen_widget::handle_focused_widget_selected(const c_controller_inpu
             }
             else
             {
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
             }
         }
     }
@@ -622,23 +622,23 @@ void c_gui_screen_widget::transfer_focus_to_list(class c_gui_list_widget * list,
 
 bool c_gui_screen_widget::transitioning_in()
 {
-    bool result = (m_animated_state.animation_state_flags & (1ui64 << 7)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 9)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 10)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 11)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 32)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 34)) != 0;
+    bool result = (m_animated_state.state_flags & (1ui64 << 7)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 9)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 10)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 11)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 32)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 34)) != 0;
     return result;
 }
 
 bool c_gui_screen_widget::transitioning_out()
 {
-    bool result = (m_animated_state.animation_state_flags & (1ui64 << 6)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 8)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 12)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 13)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 33)) != 0
-        || (m_animated_state.animation_state_flags & (1ui64 << 35)) != 0;
+    bool result = (m_animated_state.state_flags & (1ui64 << 6)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 8)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 12)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 13)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 33)) != 0
+        || (m_animated_state.state_flags & (1ui64 << 35)) != 0;
     return result;
 }
 
@@ -659,9 +659,9 @@ bool c_gui_screen_widget::get_string_by_string_id(long string_id, c_static_wchar
     }
 #endif
     bool result = false;
-    if (string_id != 0 && string_id != -1 && m_core_definition.string_list_index != -1)
+    if (string_id != 0 && string_id != -1 && m_core_definition.string_list_tag_reference_index != -1)
     {
-        string_list_get_interface_string(m_core_definition.string_list_index, string_id, string);
+        string_list_get_interface_string(m_core_definition.string_list_tag_reference_index, string_id, string);
         result = true;
     }
     return result;
@@ -717,9 +717,9 @@ void c_gui_screen_widget::set_text_widget_string_id_from_datasource(long name, l
 void c_gui_screen_widget::initialize_datasource()
 {
     dispose_datasource();
-    for (long i = 0; i < m_core_definition.datasources.count; i++)
+    for (long i = 0; i < m_core_definition.datasource_blocks.count; i++)
     {
-        const s_tag_reference &datasource = ((s_tag_reference *)m_core_definition.datasources.address)[i];
+        const s_tag_reference &datasource = ((s_tag_reference *)m_core_definition.datasource_blocks.address)[i];
         long handle = datasource.index;
         if (handle == -1)
             continue;
@@ -785,14 +785,14 @@ void c_gui_screen_widget::post_initialize()
     if (script_index != -1)
     {
         c_window_manager *window_manager = window_manager_get();
-        if (window_manager->m_script_thread_index != -1)
+        if (window_manager->m_hs_thread_index != -1)
         {
-            if (datum_try_and_get_inline(g_hs_thread_tracking_data, window_manager->m_script_thread_index))
-                hs_thread_delete(window_manager->m_script_thread_index, false);
-            window_manager->m_script_thread_index = -1;
+            if (datum_try_and_get_inline(g_hs_thread_tracking_data, window_manager->m_hs_thread_index))
+                hs_thread_delete(window_manager->m_hs_thread_index, false);
+            window_manager->m_hs_thread_index = -1;
         }
         // match: 0x49c830: the script type is read sign-extended; hs.h stores it unsigned.
-        window_manager->m_script_thread_index = hs_runtime_script_begin(script_index,
+        window_manager->m_hs_thread_index = hs_runtime_script_begin(script_index,
             (e_hs_script_type)(short)((hs_script *)global_scenario->hs_scripts.address)[script_index].script_type,
             _hs_thread_type_script);
     }
@@ -807,10 +807,10 @@ __forceinline c_gui_group_widget *c_gui_screen_widget::load_display_group_inline
     {
         if (group_type == _display_group_type_group)
         {
-            if (group < 0 || group >= definition->groups.count)
+            if (group < 0 || group >= definition->group_blocks.count)
                 break;
-            s_group_widget_block *block = &((s_group_widget_block *)definition->groups.address)[group];
-            c_gui_group_widget *group_widget = create_group_widget(&block->definition);
+            s_group_widget_block *block = &((s_group_widget_block *)definition->group_blocks.address)[group];
+            c_gui_group_widget *group_widget = create_group_widget(&block->override_definition);
             if (group_widget != 0)
             {
                 gui_widget_add_child_widget((c_gui_widget *)this, (c_gui_widget *)group_widget);
@@ -820,11 +820,11 @@ __forceinline c_gui_group_widget *c_gui_screen_widget::load_display_group_inline
         }
         else if (group_type == _display_group_type_button_key)
         {
-            if (group < 0 || group >= definition->button_keys.count)
+            if (group < 0 || group >= definition->button_key_blocks.count)
                 break;
-            s_button_key_block *block = &((s_button_key_block *)definition->button_keys.address)[group];
+            s_button_key_block *block = &((s_button_key_block *)definition->button_key_blocks.address)[group];
             const s_button_key_definition *tag_definition =
-                (const s_button_key_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)block->button_key_template.index].definition;
+                (const s_button_key_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)block->button_key_reference.index].definition;
             c_gui_group_widget *button_key_widget = 0;
             if (tag_definition != 0)
             {
@@ -854,10 +854,10 @@ static __forceinline long c_gui_screen_widget_find_display_group_index(c_gui_scr
     long result = -1;
     if (type == 0)
     {
-        for (long i = 0; i < screen->m_core_definition.groups.count; i++)
+        for (long i = 0; i < screen->m_core_definition.group_blocks.count; i++)
         {
-            s_group_widget_block *block = &((s_group_widget_block *)screen->m_core_definition.groups.address)[i];
-            if (block->definition.core.widget_identifier == name)
+            s_group_widget_block *block = &((s_group_widget_block *)screen->m_core_definition.group_blocks.address)[i];
+            if (block->override_definition.core.widget_identifier == name)
             {
                 result = i;
                 break;
@@ -866,10 +866,10 @@ static __forceinline long c_gui_screen_widget_find_display_group_index(c_gui_scr
     }
     else if (type == 1)
     {
-        for (long i = 0; i < screen->m_core_definition.button_keys.count; i++)
+        for (long i = 0; i < screen->m_core_definition.button_key_blocks.count; i++)
         {
             s_tag_reference *reference = &(
-                (s_tag_reference *)screen->m_core_definition.button_keys.address)[i];
+                (s_tag_reference *)screen->m_core_definition.button_key_blocks.address)[i];
             if (reference->index != -1)
             {
                 s_core_widget_definition *definition = (s_core_widget_definition *)((
@@ -941,19 +941,19 @@ void c_gui_screen_widget::dispose_display_group(c_gui_group_widget *group)
 // @address 0x49cde0 ?create_and_add_child_widgets_from_definition@c_gui_screen_widget@@AAAXPAUs_runtime_screen_widget_definition@@@Z
 void c_gui_screen_widget::create_and_add_child_widgets_from_definition(s_runtime_screen_widget_definition *definition)
 {
-    for (long group_index = 0; group_index < definition->groups.count; ++group_index)
+    for (long group_index = 0; group_index < definition->group_blocks.count; ++group_index)
     {
-        s_group_widget_block *block = &((s_group_widget_block *)definition->groups.address)[group_index];
+        s_group_widget_block *block = &((s_group_widget_block *)definition->group_blocks.address)[group_index];
         if (!c_gui_screen_widget_group_widget_loaded_on_initialization(block))
             load_display_group_inline(definition, _display_group_type_group, group_index);
     }
-    for (long button_index = 0; button_index < definition->button_keys.count; ++button_index)
+    for (long button_index = 0; button_index < definition->button_key_blocks.count; ++button_index)
     {
-        s_button_key_block *block = &((s_button_key_block *)definition->button_keys.address)[button_index];
-        if (block->button_key_template.index == -1)
+        s_button_key_block *block = &((s_button_key_block *)definition->button_key_blocks.address)[button_index];
+        if (block->button_key_reference.index == -1)
             continue;
         const s_core_widget_definition *tag_definition = (const s_core_widget_definition *)((cache_file_tag_instance *)global_tag_instances)
-            [(unsigned short)block->button_key_template.index].definition;
+            [(unsigned short)block->button_key_reference.index].definition;
         if (!(((tag_definition->flags & 8) != 0 && definition->initial_button_key_name == 0)
               || tag_definition->widget_identifier == definition->initial_button_key_name))
             continue;
@@ -1073,11 +1073,11 @@ bool c_settings_camera_sidebar_items_datasource::get_string_id_value(long index,
                         int expect = -1;
                         int k;
                         switch (found) {
-                        case _start_menu_string_camera_horizontal_inversion: expect = profile->m_camera.attached_horizontal; break;
-                        case _start_menu_string_camera_panning: expect = profile->m_camera.panning; break;
-                        case _start_menu_string_camera_look_sensitivity: expect = profile->m_camera.look_sensitivity; break;
-                        case _start_menu_string_camera_speed: expect = profile->m_camera.flying_movement; break;
-                        case _start_menu_string_camera_thrust: expect = profile->m_camera.flying_thrust; break;
+                        case _start_menu_string_camera_horizontal_inversion: expect = m_player_profile->m_camera.attached_horizontal; break;
+                        case _start_menu_string_camera_panning: expect = m_player_profile->m_camera.panning; break;
+                        case _start_menu_string_camera_look_sensitivity: expect = m_player_profile->m_camera.look_sensitivity; break;
+                        case _start_menu_string_camera_speed: expect = m_player_profile->m_camera.flying_movement; break;
+                        case _start_menu_string_camera_thrust: expect = m_player_profile->m_camera.flying_thrust; break;
                         }
                         k = item->get_first_element_handle();
                         while (k != -1) {
@@ -1361,7 +1361,7 @@ extern "C" void gui_screen_widget_reposition_for_splitscreen(c_gui_screen_widget
         }
         break;
     }
-    c_gui_screen_widget_offset_real_rectangle2d(&screen->m_core_definition.current_bounds, fx, dy);
+    c_gui_screen_widget_offset_real_rectangle2d(&screen->m_core_definition.runtime_bounds, fx, dy);
     c_gui_screen_widget_offset_real_rectangle2d(&screen->m_core_definition.authored_bounds, fx, dy);
 }
 

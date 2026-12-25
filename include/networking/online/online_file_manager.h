@@ -28,7 +28,7 @@ struct s_queued_work_item {
     char server_identifier[33];
     unsigned __int64 user_xuid;
     unsigned __int64 share_identifier;
-    long slot;
+    long slot_index;
     bool from_auto_queue;
     char name[256];
 };
@@ -113,17 +113,17 @@ public:
         m_need_refresh = true;
     }
     __forceinline void update();
-    __forceinline long get_transfer_count() const { return m_transfer_count; }
-    s_queued_work_item_status_tracker m_transfers[16];
-    long m_transfer_count;
+    __forceinline long get_transfer_count() const { return m_active_transfer_count; }
+    s_queued_work_item_status_tracker m_active_transfers[16];
+    long m_active_transfer_count;
     long m_file_share_changed_dirty_token;
     bool m_need_refresh;
     long m_state;
-    long m_task_id;
-    volatile long m_task_done;
-    volatile long m_enumeration_done;
+    long m_current_async_task_id;
+    volatile long m_current_async_task_signal;
+    volatile long m_current_async_task_success;
     bool m_transfers_list_changed;
-    c_signed_in_users_watcher m_signed_in_users_watcher;
+    c_signed_in_users_watcher m_users_watcher;
 private:
     void start_enumerate_files();
     static e_async_completion async_do_enumerate_files(s_async_task *task);

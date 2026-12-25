@@ -74,7 +74,7 @@ void calculate_influence_boundary_geometry(s_multiplayer_object_boundary_geometr
             {
                 const s_multiplayer_runtime_globals_definition *runtime
                     = (const s_multiplayer_runtime_globals_definition *)multiplayer_globals->runtime.address;
-                definition_index = runtime->vip_influence_area.index;
+                definition_index = runtime->vip_influence_area_reference.index;
             }
         }
 
@@ -95,13 +95,13 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
     const s_scenario_multiplayer_object_properties *placement)
 {
     flags = definition->flags;
-    type = definition->object_type;
-    shape = definition->boundary_shape;
+    type = definition->type;
+    shape = definition->shape;
     remapping = _object_remapping_default;
     teleporter_channel = _teleporter_channel_default;
-    teleporter_passability = definition->passability;
+    teleporter_passability = definition->teleporter_passability;
     game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
-    game_engine_placement_flags = definition->game_engine_flags;
+    game_engine_placement_flags = definition->game_engine_placement_flags;
     if (game_engine_placement_flags.is_empty())
         game_engine_placement_flags.set_unsafe(0x3ff);
     team_designator.m_storage = 8;
@@ -109,20 +109,20 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
     quota_minimum = 0;
     quota_maximum = -1;
     spawn_timer_type = definition->default_spawn_timer_type;
-    spawn_time_seconds = definition->spawn_time;
-    abandoned_time_seconds = definition->abandon_time;
+    spawn_time_seconds = definition->default_spawn_time_seconds;
+    abandoned_time_seconds = definition->default_abandoned_time_seconds;
     boundary_width_or_radius = definition->boundary_width_or_radius;
-    boundary_box_length = definition->box_length;
+    boundary_box_length = definition->boundary_box_length;
     boundary_positive_height = definition->boundary_positive_height;
     boundary_negative_height = definition->boundary_negative_height;
     respawn_weight = definition->respawn_weight;
     respawn_weight_randomness = 0.0f;
     flag_away_respawn_influencer_weight = definition->flag_away_respawn_weight;
     flag_at_home_respawn_influencer_weight = definition->flag_at_home_respawn_weight;
-    boundary_center_marker_name = definition->boundary_center_marker;
-    spawned_object_marker_name = definition->spawn_marker_name;
+    boundary_center_marker_name = definition->boundary_center_marker_name;
+    spawned_object_marker_name = definition->spawned_object_marker_name;
     spawned_object_definition_index = definition->spawned_object_reference.index;
-    boundary_material_name = definition->boundary_material;
+    boundary_material_name = definition->boundary_material_name;
     if (placement)
     {
         flags.set(_multiplayer_object_unique_spawn_bit, placement->spawn_flags.test(_placement_unique_spawn_bit));
@@ -155,21 +155,21 @@ void s_multiplayer_object_properties::initialize_from_object_definition_and_scen
         if (fabsf(placement->respawn_weight) > multiplayer_game_objects_boundary_size_epsilon)
             respawn_weight = placement->respawn_weight;
     }
-    boundary_standard_shader_index = definition->standard_shader.index;
-    boundary_opaque_shader_index = definition->opaque_shader.index;
+    boundary_standard_shader_index = definition->boundary_standard_shader_reference.index;
+    boundary_opaque_shader_index = definition->boundary_opaque_shader_reference.index;
     switch (shape)
     {
     case 1:
-        boundary_standard_shader_index = definition->sphere_standard_shader.index != -1 ? definition->sphere_standard_shader.index : boundary_standard_shader_index;
-        boundary_opaque_shader_index = definition->sphere_opaque_shader.index != -1 ? definition->sphere_opaque_shader.index : boundary_opaque_shader_index;
+        boundary_standard_shader_index = definition->sphere_boundary_standard_shader_reference.index != -1 ? definition->sphere_boundary_standard_shader_reference.index : boundary_standard_shader_index;
+        boundary_opaque_shader_index = definition->sphere_boundary_opaque_shader_reference.index != -1 ? definition->sphere_boundary_opaque_shader_reference.index : boundary_opaque_shader_index;
         break;
     case 2:
-        boundary_standard_shader_index = definition->cylinder_standard_shader.index != -1 ? definition->cylinder_standard_shader.index : boundary_standard_shader_index;
-        boundary_opaque_shader_index = definition->cylinder_opaque_shader.index != -1 ? definition->cylinder_opaque_shader.index : boundary_opaque_shader_index;
+        boundary_standard_shader_index = definition->cylinder_boundary_standard_shader_reference.index != -1 ? definition->cylinder_boundary_standard_shader_reference.index : boundary_standard_shader_index;
+        boundary_opaque_shader_index = definition->cylinder_boundary_opaque_shader_reference.index != -1 ? definition->cylinder_boundary_opaque_shader_reference.index : boundary_opaque_shader_index;
         break;
     case 3:
-        boundary_standard_shader_index = definition->box_standard_shader.index != -1 ? definition->box_standard_shader.index : boundary_standard_shader_index;
-        boundary_opaque_shader_index = definition->box_opaque_shader.index != -1 ? definition->box_opaque_shader.index : boundary_opaque_shader_index;
+        boundary_standard_shader_index = definition->box_boundary_standard_shader_reference.index != -1 ? definition->box_boundary_standard_shader_reference.index : boundary_standard_shader_index;
+        boundary_opaque_shader_index = definition->box_boundary_opaque_shader_reference.index != -1 ? definition->box_boundary_opaque_shader_reference.index : boundary_opaque_shader_index;
         break;
     }
     validate_and_report(definition_index);
@@ -233,24 +233,24 @@ void multiplayer_get_spawn_object_position_and_facing_vectors(long object_index,
 static __forceinline bool multiplayer_game_objects_point_in_sphere_boundary(
     const real_point3d *point, const s_multiplayer_object_boundary_geometry_data *boundary)
 {
-    return collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->radius);
+    return collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->bounding_sphere_radius);
 }
 
 static __forceinline bool multiplayer_game_objects_point_in_cylinder_boundary(
     const real_point3d *point, const s_multiplayer_object_boundary_geometry_data *boundary)
 {
-    if (collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->radius))
+    if (collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->bounding_sphere_radius))
         return ::collision_point_in_cylinder(point, &boundary->boundary_transform,
-            boundary->width, boundary->height + (float)fabs(boundary->neg_height), (float *)(0));
+            boundary->width_or_radius, boundary->positive_height + (float)fabs(boundary->negative_height), (float *)(0));
     else
         return false;
 }
 
 static __forceinline bool multiplayer_game_objects_point_in_box_boundary(const real_point3d *point, const s_multiplayer_object_boundary_geometry_data *boundary)
 {
-    if (collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->radius))
-        return ::collision_point_in_box(point, &boundary->boundary_transform, boundary->width,
-            boundary->box_length, boundary->height + (float)fabs(boundary->neg_height));
+    if (collision_point_in_sphere(point, &boundary->boundary_transform.position, boundary->bounding_sphere_radius))
+        return ::collision_point_in_box(point, &boundary->boundary_transform, boundary->width_or_radius,
+            boundary->box_length, boundary->positive_height + (float)fabs(boundary->negative_height));
     else
         return false;
 }
@@ -293,7 +293,7 @@ bool player_in_multiplayer_object_boundary(long player_index, const s_multiplaye
 static __forceinline void multiplayer_game_objects_calculate_sphere_boundary_geometry(
     const s_multiplayer_object_properties *multiplayer_object_properties, s_multiplayer_object_boundary_geometry_data *boundary_geometry)
 {
-    boundary_geometry->radius = multiplayer_object_properties->boundary_width_or_radius;
+    boundary_geometry->bounding_sphere_radius = multiplayer_object_properties->boundary_width_or_radius;
 }
 
 static __forceinline void multiplayer_game_objects_calculate_cylinder_boundary_geometry(
@@ -310,21 +310,21 @@ static __forceinline void multiplayer_game_objects_calculate_cylinder_boundary_g
     point_from_line3d(&boundary_geometry->boundary_transform.position, &up, offset, &boundary_geometry->boundary_transform.position);
 
     float maximum_height = height > depth ? height : depth;
-    boundary_geometry->radius = maximum_height + radius + total_height;
+    boundary_geometry->bounding_sphere_radius = maximum_height + radius + total_height;
 }
 
-// March picks opaque_shader when the last argument is set; the release body always takes standard_shader.
+// March picks the opaque shader when the last argument is set; the release body always takes the standard shader.
 void multiplayer_object_calculate_boundary_geometry_from_properties(long object_index,
     const s_multiplayer_object_properties *multiplayer_object_properties, s_multiplayer_object_boundary_geometry_data *boundary_geometry,
     bool)
 {
     memset(boundary_geometry, 0, sizeof(*boundary_geometry));
     boundary_geometry->shape = multiplayer_object_properties->shape;
-    boundary_geometry->shader = multiplayer_object_properties->boundary_standard_shader_index;
-    boundary_geometry->width = multiplayer_object_properties->boundary_width_or_radius;
+    boundary_geometry->shader_definition_index = multiplayer_object_properties->boundary_standard_shader_index;
+    boundary_geometry->width_or_radius = multiplayer_object_properties->boundary_width_or_radius;
     boundary_geometry->box_length = multiplayer_object_properties->boundary_box_length;
-    boundary_geometry->height = multiplayer_object_properties->boundary_positive_height;
-    boundary_geometry->neg_height = multiplayer_object_properties->boundary_negative_height;
+    boundary_geometry->positive_height = multiplayer_object_properties->boundary_positive_height;
+    boundary_geometry->negative_height = multiplayer_object_properties->boundary_negative_height;
     ::object_get_world_matrix(object_index, &boundary_geometry->boundary_transform);
 
     if (multiplayer_object_properties->boundary_center_marker_name != -1 && multiplayer_object_properties->boundary_center_marker_name != 0)
@@ -373,5 +373,5 @@ void multiplayer_object_calculate_box_boundary_geometry(
     float x = (float)fabs(width) * 0.5f + boundary_geometry->boundary_transform.position.x;
     float y = (float)fabs(length) * 0.5f + boundary_geometry->boundary_transform.position.y;
     float z = boundary_geometry->boundary_transform.position.z + half_extent;
-    boundary_geometry->radius = sqrtf(x * x + (z * z + y * y)) + (float)fabs(offset);
+    boundary_geometry->bounding_sphere_radius = sqrtf(x * x + (z * z + y * y)) + (float)fabs(offset);
 }

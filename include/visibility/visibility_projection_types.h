@@ -9,14 +9,14 @@ struct visibility_volume
 {
     __vector4 vector_planes[6];
     short projection_index;
-    short cluster_index;
+    short region_cluster_index;
     long plane_index;
     short plane_bsp_index;
     real_rectangle2d frustum_bounds;
     float portal_nearest_z;
     real_point3d world_vertices[5];
-    real_rectangle3d bounds;
-    real_plane3d planes[6];
+    real_rectangle3d world_bounds;
+    real_plane3d world_planes[6];
     real_vector3d world_edge_vectors[4];
 };
 
@@ -38,12 +38,12 @@ struct visibility_projection
 };
 
 typedef char visibility_volume_size[(sizeof(visibility_volume) == 0x170) ? 1 : -1];
-typedef char visibility_volume_cluster_offset[(offsetof(visibility_volume, cluster_index) == 0x62) ? 1 : -1];
+typedef char visibility_volume_cluster_offset[(offsetof(visibility_volume, region_cluster_index) == 0x62) ? 1 : -1];
 typedef char visibility_volume_flags_offset[(offsetof(visibility_volume, plane_index) == 0x64) ? 1 : -1];
 typedef char visibility_volume_frustum_bounds_offset[(offsetof(visibility_volume, frustum_bounds) == 0x6c) ? 1 : -1];
 typedef char visibility_volume_portal_nearest_z_offset[(offsetof(visibility_volume, portal_nearest_z) == 0x7c) ? 1 : -1];
 typedef char visibility_volume_world_vertices_offset[(offsetof(visibility_volume, world_vertices) == 0x80) ? 1 : -1];
-typedef char visibility_volume_planes_offset[(offsetof(visibility_volume, planes) == 0xd4) ? 1 : -1];
+typedef char visibility_volume_world_planes_offset[(offsetof(visibility_volume, world_planes) == 0xd4) ? 1 : -1];
 typedef char visibility_projection_size[(sizeof(visibility_projection) == 0x230) ? 1 : -1];
 typedef char visibility_projection_far_valid_offset[(offsetof(visibility_projection, far_bounded_flag) == 0x84) ? 1 : -1];
 typedef char visibility_projection_far_reversed_offset[(offsetof(visibility_projection, far_bounded_spherical_flag) == 0x85) ? 1 : -1];

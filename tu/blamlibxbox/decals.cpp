@@ -201,16 +201,16 @@ public:
         m_cylinder = cylinder;
         m_cluster_references = cluster_references;
         m_structure_bsp_index = -1;
-        m_cluster_reference_index = 0;
+        m_cluster_index = 0;
         m_instance_bucket_count = 0;
         m_instance_bucket_index = 0;
-        m_instance_count = 0;
-        m_instance_reference_index = 0;
+        m_instance_index_count = 0;
+        m_instance_index_index = 0;
         m_instance_index = -1;
         m_instance = 0;
-        m_instance_flags.clear();
+        m_considered_instances.clear();
         if (ignore_instance_index != -1)
-            m_instance_flags.set(ignore_instance_index, true);
+            m_considered_instances.set(ignore_instance_index, true);
         next();
     }
     void next();
@@ -225,16 +225,16 @@ private:
     const s_decal_cylinder *m_cylinder;
     const s_cluster_reference *m_cluster_references;
     long m_structure_bsp_index;
-    unsigned long m_cluster_reference_index;
+    unsigned long m_cluster_index;
     structure_bsp *m_structure_bsp;
     structure_cluster *m_cluster;
     s_mesh *m_cluster_mesh;
     unsigned long m_instance_bucket_count;
     unsigned long m_instance_bucket_index;
     s_decals_instance_bucket_element *m_instance_bucket;
-    c_static_flags_no_init<4096> m_instance_flags;
-    unsigned long m_instance_count;
-    unsigned long m_instance_reference_index;
+    c_static_flags_no_init<4096> m_considered_instances;
+    unsigned long m_instance_index_count;
+    unsigned long m_instance_index_index;
     long m_instance_index;
     structure_instanced_geometry_instance *m_instance;
 };
@@ -243,10 +243,10 @@ class c_collision_surface_edge_iterator
 {
 public:
     __forceinline c_collision_surface_edge_iterator(long structure_index, long instance_index, long surface_index);
-    structure_bsp *structure;
-    collision_bsp *bsp;
+    structure_bsp *m_structure_bsp;
+    collision_bsp *m_collision_bsp;
     long bsp_index;
-    long instance_index;
+    long m_instance_definition_index;
     long surface_index;
     collision_surface *surface;
     real_plane3d plane;
@@ -266,7 +266,7 @@ struct s_decal_collision_result : collision_result {
     __forceinline const real_plane3d *get_plane() const { return &plane; }
     __forceinline long get_structure_bsp_index() const { return structure_bsp_index; }
     __forceinline long get_surface_index() const { return surface_index; }
-    __forceinline long get_instanced_geometry_instance_index() const { return instance_index; }
+    __forceinline long get_instanced_geometry_instance_index() const { return instanced_geometry_instance_index; }
     __forceinline const s_cluster_reference *get_cluster_reference() const { return &location.cluster_reference; }
     __forceinline unsigned short get_material_index() const { return material_index; }
 };
@@ -324,7 +324,7 @@ struct s_collision_tester {
     real_vector3d vector;
     float radius;
     long ignore_object_index;
-    long structure_index;
+    long m_structure_bsp_index;
     long instanced_geometry_index;
     __forceinline void set_length(float length)
     {
@@ -392,9 +392,9 @@ void c_decal::c_index_allocator::create_buffer()
 // @address 0x23e308 ?next_cluster@c_instanced_geometry_iterator@@AAA_NXZ
 bool c_instanced_geometry_iterator::next_cluster()
 {
-    if (m_cluster_reference_index < 4)
+    if (m_cluster_index < 4)
     {
-        s_cluster_reference reference = m_cluster_references[m_cluster_reference_index];
+        s_cluster_reference reference = m_cluster_references[m_cluster_index];
         if (reference.bsp_index != -1)
         {
             m_structure_bsp_index = reference.bsp_index;
@@ -403,7 +403,7 @@ bool c_instanced_geometry_iterator::next_cluster()
             m_cluster_mesh = TAG_BLOCK_GET_ELEMENT(
                 &m_structure_bsp->render_geometry.meshes, m_cluster->mesh_index, s_mesh);
             m_instance_bucket_count = m_cluster_mesh->instance_buckets.count;
-            m_cluster_reference_index++;
+            m_cluster_index++;
             return next_instance_bucket();
         }
     }
@@ -416,7 +416,7 @@ inline bool c_instanced_geometry_iterator::next_instance_bucket()
     if (m_instance_bucket_index < m_instance_bucket_count)
     {
         m_instance_bucket = TAG_BLOCK_GET_ELEMENT(&m_cluster_mesh->instance_buckets, m_instance_bucket_index, s_decals_instance_bucket_element);
-        m_instance_count = m_instance_bucket->instances.count;
+        m_instance_index_count = m_instance_bucket->instances.count;
         m_instance_bucket_index++;
         return next_instance();
     }
@@ -427,27 +427,27 @@ inline bool c_instanced_geometry_iterator::next_instance_bucket()
 // @address 0x23e428 ?next_instance@c_instanced_geometry_iterator@@AAA_NXZ
 bool c_instanced_geometry_iterator::next_instance()
 {
-    while (m_instance_reference_index < m_instance_count)
+    while (m_instance_index_index < m_instance_index_count)
     {
-        m_instance_index = *TAG_BLOCK_GET_ELEMENT(&m_instance_bucket->instances, m_instance_reference_index, unsigned short);
-        if (m_instance_flags.test(m_instance_index))
+        m_instance_index = *TAG_BLOCK_GET_ELEMENT(&m_instance_bucket->instances, m_instance_index_index, unsigned short);
+        if (m_considered_instances.test(m_instance_index))
         {
-            m_instance_reference_index++;
+            m_instance_index_index++;
             continue;
         }
-        m_instance_flags.set(m_instance_index, true);
+        m_considered_instances.set(m_instance_index, true);
         break;
     }
-    if (m_instance_reference_index < m_instance_count)
+    if (m_instance_index_index < m_instance_index_count)
     {
         m_instance = TAG_BLOCK_GET_ELEMENT(&m_structure_bsp->instanced_geometry_instances,
             m_instance_index, structure_instanced_geometry_instance);
-        m_instance_reference_index++;
+        m_instance_index_index++;
         return true;
     }
     m_instance = 0;
     m_instance_index = -1;
-    m_instance_reference_index = 0;
+    m_instance_index_index = 0;
     return next_instance_bucket();
 }
 
@@ -486,17 +486,17 @@ static __forceinline real_plane3d *decals_collision_plane_from_designator(collis
 
 static __forceinline bool decals_collision_surface_valid(const collision_surface *surface)
 {
-    return (surface->flags & 59) == 0 && surface->material != -1;
+    return (surface->flags & 59) == 0 && surface->material_index != -1;
 }
 
 static __forceinline collision_bsp *decals_surface_query_collision_bsp(const s_decal_collision_result *query)
 {
     collision_bsp *collision_bsp = 0;
-    if (query->instance_index != -1)
+    if (query->instanced_geometry_instance_index != -1)
     {
         structure_bsp *structure = global_structure_bsp_get(query->structure_bsp_index);
         short definition_index = TAG_BLOCK_GET_ELEMENT(
-            &structure->instanced_geometry_instances, query->instance_index, structure_instanced_geometry_instance)
+            &structure->instanced_geometry_instances, query->instanced_geometry_instance_index, structure_instanced_geometry_instance)
                                      ->definition_index;
         s_collision_bsp_cache_user *cache = &g_collision_bsp_cache.thread_users[get_current_thread_index()];
         structure_instanced_geometry_definition *instance
@@ -523,7 +523,7 @@ extern "C" bool decals_query_has_valid_surface(const s_decal_collision_result *q
 
 __forceinline c_collision_surface_edge_iterator::c_collision_surface_edge_iterator(long structure_index, long instance_index, long surface_index)
 {
-    structure = global_structure_bsp_get(structure_index);
+    m_structure_bsp = global_structure_bsp_get(structure_index);
     collision_bsp *collision_bsp;
     if (instance_index != -1) {
         s_collision_bsp_cache_user *cache = &g_collision_bsp_cache.thread_users[get_current_thread_index()];
@@ -531,13 +531,13 @@ __forceinline c_collision_surface_edge_iterator::c_collision_surface_edge_iterat
     } else {
         collision_bsp = const_cast<struct collision_bsp *>(static_cast<const struct collision_bsp *>(g_collision_bsp_cache.thread_users[get_current_thread_index()].collision_bsps[structure_index]));
     }
-    bsp = collision_bsp;
+    m_collision_bsp = collision_bsp;
     this->bsp_index = structure_index;
-    this->instance_index = instance_index;
+    this->m_instance_definition_index = instance_index;
     this->surface_index = surface_index;
     surface = TAG_BLOCK_GET_ELEMENT(&collision_bsp->surfaces, surface_index, collision_surface);
-    plane = *decals_collision_plane_from_designator(collision_bsp, surface->plane, &g_decals_scratch_plane);
-    surface_edge_index = surface->first_edge;
+    plane = *decals_collision_plane_from_designator(collision_bsp, surface->plane_designator, &g_decals_scratch_plane);
+    surface_edge_index = surface->first_edge_index;
 }
 
 // @address 0x23e580 ??0c_collision_surface_vertex_iterator@@QAA@JJJ@Z
@@ -2032,7 +2032,7 @@ static __forceinline bool decals_vector_test(s_collision_test_flags flags, const
 extern "C" bool decals_test_vector(const s_collision_tester *query, collision_result *collision)
 {
     return decals_vector_test(
-        query->flags, &query->origin, &query->vector, query->ignore_object_index, query->structure_index, query->instanced_geometry_index, collision);
+        query->flags, &query->origin, &query->vector, query->ignore_object_index, query->m_structure_bsp_index, query->instanced_geometry_index, collision);
 }
 __forceinline bool s_collision_tester::test_vector(s_decal_collision_result *collision) const
 {
@@ -2048,7 +2048,7 @@ static __forceinline collision_bsp *decals_fold_bsp(long index)
 }
 static __forceinline const collision_bsp *decals_fold_iterator_bsp(const c_collision_surface_edge_iterator *iterator)
 {
-    return (const collision_bsp *)iterator->bsp;
+    return (const collision_bsp *)iterator->m_collision_bsp;
 }
 static __forceinline real_plane3d *decals_fold_plane(const collision_bsp *bsp, long designator, real_plane3d *result)
 {
@@ -2077,7 +2077,7 @@ static __forceinline const collision_edge *decals_fold_edge(const c_collision_su
 static __forceinline void decals_fold_opposing_surface(const c_collision_surface_edge_iterator *iterator, long *opposite)
 {
     const collision_edge *edge = decals_fold_edge(iterator);
-    *opposite = edge->surfaces[edge->surfaces[1] != iterator->surface_index];
+    *opposite = edge->surface_indices[edge->surface_indices[1] != iterator->surface_index];
 }
 static __forceinline const s_structure_bsp_seam_link *decals_fold_material(const structure_bsp *structure, long material)
 {
@@ -2096,17 +2096,17 @@ bool c_collision_surface_edge_iterator::get_opposing_surface_fold(
     fold->axis = k_real_math_zero_vector3d_storage;
     long opposite_surface;
     decals_fold_opposing_surface(this, &opposite_surface);
-    short material = TAG_BLOCK_GET_ELEMENT(&this->bsp->surfaces, opposite_surface, collision_surface)->material;
+    short material = TAG_BLOCK_GET_ELEMENT(&this->m_collision_bsp->surfaces, opposite_surface, collision_surface)->material_index;
     if (material != -1) {
-        if (this->instance_index == -1 && decals_fold_material((const structure_bsp *)this->structure, material)->seam_index != -1) {
+        if (this->m_instance_definition_index == -1 && decals_fold_material((const structure_bsp *)this->m_structure_bsp, material)->seam_index != -1) {
             long other_structure, other_edge;
             if (structure_seams_connected_edge_get(this->bsp_index, this->surface_edge_index, &other_structure, &other_edge)) {
                 structure_bsp *structure = global_structure_bsp_get(other_structure);
                 collision_bsp *bsp = decals_fold_bsp(other_structure);
                 const collision_edge *connected_edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, other_edge, collision_edge);
                 for (long i = 0; i < 2; ++i) {
-                    long surface = connected_edge->surfaces[i];
-                    long other_material = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface, collision_surface)->material;
+                    long surface = connected_edge->surface_indices[i];
+                    long other_material = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, surface, collision_surface)->material_index;
                     if (other_material != -1 && decals_fold_material(structure, other_material)->seam_index == -1) {
                         fold->bsp_index = other_structure;
                         fold->instance_index = -1;
@@ -2117,22 +2117,22 @@ bool c_collision_surface_edge_iterator::get_opposing_surface_fold(
             }
         } else {
             fold->bsp_index = this->bsp_index;
-            fold->instance_index = this->instance_index;
+            fold->instance_index = this->m_instance_definition_index;
             fold->surface_index = opposite_surface;
         }
     }
     if (fold->surface_index != -1) {
         structure_bsp *structure = fold->bsp_index != this->bsp_index ? global_structure_bsp_get(fold->bsp_index)
-                                                                                         : (structure_bsp *)this->structure;
-        collision_bsp *bsp = fold->bsp_index != this->bsp_index ? decals_fold_bsp(fold->bsp_index) : (collision_bsp *)this->bsp;
+                                                                                         : (structure_bsp *)this->m_structure_bsp;
+        collision_bsp *bsp = fold->bsp_index != this->bsp_index ? decals_fold_bsp(fold->bsp_index) : (collision_bsp *)this->m_collision_bsp;
         collision_surface *surface = TAG_BLOCK_GET_ELEMENT(&bsp->surfaces, fold->surface_index, collision_surface);
         if (decals_collision_surface_valid(surface) &&
             (!same_material ||
-                decals_fold_material(structure, surface->material)->runtime_global_material_type ==
-                    decals_fold_material((const structure_bsp *)this->structure, this->surface->material)->runtime_global_material_type))
+                decals_fold_material(structure, surface->material_index)->runtime_global_material_type ==
+                    decals_fold_material((const structure_bsp *)this->m_structure_bsp, this->surface->material_index)->runtime_global_material_type))
         {
             real_plane3d plane;
-            decals_fold_plane(bsp, surface->plane, &plane);
+            decals_fold_plane(bsp, surface->plane_designator, &plane);
             if (!coplanar ||
                 (fabsf(plane.n.i - this->plane.n.i) < 0.0001f && fabsf(plane.n.j - this->plane.n.j) < 0.0001f &&
                     fabsf(plane.n.k - this->plane.n.k) < 0.0001f))
@@ -2152,19 +2152,19 @@ static __forceinline const collision_vertex *decals_vertex_iterator_get_datum(co
 {
     if (iterator->surface_edge_index == -1)
         return 0;
-    const collision_bsp *bsp = (const collision_bsp *)iterator->bsp;
+    const collision_bsp *bsp = (const collision_bsp *)iterator->m_collision_bsp;
     const collision_edge *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, iterator->surface_edge_index, collision_edge);
     if (!edge)
         return 0;
     return TAG_BLOCK_GET_ELEMENT(&bsp->vertices,
-        (unsigned short)edge->vertices[edge->surfaces[1] == iterator->surface_index], collision_vertex);
+        (unsigned short)edge->vertex_indices[edge->surface_indices[1] == iterator->surface_index], collision_vertex);
 }
 static __forceinline void decals_vertex_iterator_advance(c_collision_surface_vertex_iterator *iterator)
 {
-    const collision_bsp *bsp = (const collision_bsp *)iterator->bsp;
+    const collision_bsp *bsp = (const collision_bsp *)iterator->m_collision_bsp;
     const collision_edge *edge = TAG_BLOCK_GET_ELEMENT(&bsp->edges, iterator->surface_edge_index, collision_edge);
-    iterator->surface_edge_index = (unsigned short)edge->edges[edge->surfaces[1] == iterator->surface_index];
-    if (iterator->surface_edge_index == iterator->surface->first_edge)
+    iterator->surface_edge_index = (unsigned short)edge->edge_indices[edge->surface_indices[1] == iterator->surface_index];
+    if (iterator->surface_edge_index == iterator->surface->first_edge_index)
         iterator->surface_edge_index = -1;
 }
 static __forceinline const c_decal_system *decals_quad_get_system(const c_decal *decal)
@@ -2433,7 +2433,7 @@ bool c_decal_system::collide(const real_point3d *point, const real_vector3d *vec
     const s_decals_system_definition *definition = get_definition();
     tester.radius = definition->radius_max;
     tester.ignore_object_index = ignore_object_index;
-    tester.structure_index = NONE;
+    tester.m_structure_bsp_index = NONE;
     tester.instanced_geometry_index = NONE;
     if (definition->get_no_structure_collision())
         tester.flags.collision_flags &= ~FLAG(0);
@@ -2462,7 +2462,7 @@ bool c_decal_system::collide(const real_point3d *point, const real_vector3d *vec
             {
                 s_decal_collision_result *secondary = collisions->end();
                 s_collision_tester back_tester = {tester.flags, *collision->get_point(), *collision->get_normal(), tester.radius,
-                    tester.ignore_object_index, tester.structure_index, tester.instanced_geometry_index};
+                    tester.ignore_object_index, tester.m_structure_bsp_index, tester.instanced_geometry_index};
                 back_tester.flags.collision_flags &= ~FLAG(3);
                 back_tester.set_length(-cylinder.height);
                 back_tester.offset_by(&back_tester.vector, -0.5f);
@@ -2473,7 +2473,7 @@ bool c_decal_system::collide(const real_point3d *point, const real_vector3d *vec
                 }
             }
             s_collision_tester instance_tester = {tester.flags, *collision->get_point(), *collision->get_normal(), tester.radius,
-                tester.ignore_object_index, tester.structure_index, tester.instanced_geometry_index};
+                tester.ignore_object_index, tester.m_structure_bsp_index, tester.instanced_geometry_index};
             instance_tester.flags.collision_flags &= ~(FLAG(0) | FLAG(1));
             instance_tester.set_length(-cylinder.height);
             instance_tester.offset_by(&instance_tester.vector, -0.5f);
@@ -2484,7 +2484,7 @@ bool c_decal_system::collide(const real_point3d *point, const real_vector3d *vec
             {
                 if (!collisions->full())
                 {
-                    instance_tester.structure_index = iterator.get_structure_bsp_index();
+                    instance_tester.m_structure_bsp_index = iterator.get_structure_bsp_index();
                     instance_tester.instanced_geometry_index = iterator.get_instance_index();
                     s_decal_collision_result *instance_collision = collisions->end();
                     real_vector3d to_center;

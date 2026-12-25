@@ -216,7 +216,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
     long target = first_person_camera_player_get_unit(user_index);
     if (m_target_object_index != target)
         set_target(target);
-    if (m_allow_controled_facing) {
+    if (m_allow_controlled_facing) {
         long controller_index = controller_index_from_user_index(user_index);
         if (controller_index != -1 && !camera_input_inhibited((e_controller_index)controller_index)) {
             const s_game_input_state *input;
@@ -230,7 +230,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
     }
     if (m_target_object_index != -1) {
         real_vector3d forward;
-        if (m_allow_controled_facing)
+        if (m_allow_controlled_facing)
             vector3d_from_euler_angles2d(&forward, &m_orientation_offset);
         else
             player_build_aiming_vector_from_facing(first_person_camera_player_index(user_index),
@@ -244,12 +244,12 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
         short zoom_level = unit->unit.zoom_level;
         unit_definition *definition = TAG_GET('unit', unit_definition, unit->object.definition_index);
         command->horizontal_field_of_view = first_person_camera_zoom_scaled_distance(
-            object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.field_of_view_scale;
+            object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.camera_field_of_view_scale;
         command->horizontal_field_of_view *= cortana_effect_get_fov_scale();
         // PC: the Field of View setting (camera/camera_field_of_view_setting.h); a change eases in like a zoom does.
         command->horizontal_field_of_view *= camera_field_of_view_setting_scale();
         command->horizontal_field_of_view = PIN(command->horizontal_field_of_view, g_first_person_camera_fov_min, g_first_person_camera_fov_max);
-        if (m_field_of_view != command->horizontal_field_of_view) {
+        if (m_last_horizontal_field_of_view != command->horizontal_field_of_view) {
             unit = first_person_camera_unit_get_absolute(object_index);
             long weapon_index = -1;
             signed char active_weapon_index = unit->unit.current_weapon_index;
@@ -265,7 +265,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
             }
             command->parameter_timers[4] = change_time;
             command->parameter_flags[4] = true;
-            m_field_of_view = command->horizontal_field_of_view;
+            m_last_horizontal_field_of_view = command->horizontal_field_of_view;
         }
         if (((1 << object_header_get(object_index)->object_type) & 1) != 0) {
             command->flags |= 0x2000;

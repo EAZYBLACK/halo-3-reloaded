@@ -125,7 +125,7 @@ long actor_ground_path_step_movement(long actor_index, const real_vector3d *dire
                 } else {
                     ai_vector_from_points3d(&movement->start_point, &element->steps[0].point, &path_vector);
                 }
-                ai_vector_from_points3d(&actor->position.body, &element->steps[0].point, &actor_vector);
+                ai_vector_from_points3d(&actor->position.body_position, &element->steps[0].point, &actor_vector);
                 normalize3d(&path_vector);
                 if (!(dot_product3d(&path_vector, &actor_vector) < limit * 0.5f)) {
                     actor_path_point *target = &element->steps[1];
@@ -186,10 +186,10 @@ static __forceinline long actor_ground_game_seconds_integer_to_ticks(long second
 static __forceinline actor_datum *actor_ground_clump_iterator_next(clump_actor_iterator *iterator)
 {
     actor_datum *result = 0;
-    if (iterator->next_actor_index != -1) {
-        result = datum_get<actor_datum>(tls_actor_data(), iterator->next_actor_index);
-        iterator->actor_index = iterator->next_actor_index;
-        iterator->next_actor_index = result->clump_next_actor_index;
+    if (iterator->next_index != -1) {
+        result = datum_get<actor_datum>(tls_actor_data(), iterator->next_index);
+        iterator->index = iterator->next_index;
+        iterator->next_index = result->clump_next_actor_index;
     }
     return result;
 }
@@ -216,7 +216,7 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
         if (clump != -1 && actor->root_vehicle_index == -1)
         {
             actor_special_movement_new(actor_index, &special);
-            obstacle_profile_new(&profile, &actor->position.body, 4.0f, 128, (profile_source *)&special,
+            obstacle_profile_new(&profile, &actor->position.body_position, 4.0f, 128, (profile_source *)&special,
                 &actor->moving_towards_vector, actor->unit_index, actor->destination_orders.target_index);
             obstacle_profile_set_actor(actor_index, 0, movement_vector, 2, 1, &profile);
             obstacle_list.obstacle_count = 0;
@@ -225,7 +225,7 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
             obstacle_list.high_threshold_disc_count = 0;
             obstacle_list.medium_threshold_disc_count = 0;
             clump_actor_iterator iterator;
-            iterator.next_actor_index = datum_get<clump_datum>(tls_clump_data(), clump)->first_actor_index;
+            iterator.next_index = datum_get<clump_datum>(tls_clump_data(), clump)->first_actor_index;
             actor_datum *other;
             while ((other = actor_ground_clump_iterator_next(&iterator)) != 0) {
                 if (other == actor)
@@ -255,8 +255,8 @@ float actor_ground_throttle_control(long actor_index, bool ignore_obstacles, con
         float *params = 0;
         while (tag != -1) {
             character_definition *definition = TAG_GET('char', character_definition, tag);
-            if (definition->flocking_properties.count > 0) {
-                params = (float *)definition->flocking_properties.address;
+            if (definition->flocking.count > 0) {
+                params = (float *)definition->flocking.address;
                 break;
             }
             tag = definition->parent_reference.index;
@@ -503,7 +503,7 @@ e_movement_result actor_move_calculate_ground_movement(
         if (!TEST_BIT(actor->flags, 26)) {
             const c_ai_point3d *fp_point = (const c_ai_point3d *)firing_position_ref_get_definition(
                 actor->destination_orders.firing_position);
-            float fp_dist = sqrtf(ai_distance_squared3d(fp_point, &actor->position.body));
+            float fp_dist = sqrtf(ai_distance_squared3d(fp_point, &actor->position.body_position));
             if (fp_dist < min_distance) {
                 fp_dist = actor_path_distance_remaining(actor_index, -1);
             }
@@ -541,10 +541,10 @@ e_movement_result actor_move_calculate_ground_movement(
                     long weapon_index = unit_obj->unit.weapon_object_indices[weapon_slot];
                     if (weapon_index != -1) {
                         character_retreat_properties *retreat_props = character_definition_retreat_multi_properties_get(actor_index);
-                        if (retreat_props != 0 && retreat_props->backup_weapon.index != -1 &&
-                            object_get(weapon_index)->definition_index != retreat_props->backup_weapon.index) {
+                        if (retreat_props != 0 && retreat_props->backup_weapon_reference.index != -1 &&
+                            object_get(weapon_index)->definition_index != retreat_props->backup_weapon_reference.index) {
                             object_placement_data placement;
-                            object_placement_data_new(&placement, retreat_props->backup_weapon.index, actor->unit_index, 0);
+                            object_placement_data_new(&placement, retreat_props->backup_weapon_reference.index, actor->unit_index, 0);
                             long new_weapon_index = object_new(&placement);
                             if (new_weapon_index != -1) {
                                 has_weapon = unit_add_weapon_to_inventory(actor->unit_index, new_weapon_index, _weapon_addition_method_swap_for_primary_weapon);
@@ -610,14 +610,14 @@ e_movement_result actor_move_calculate_ground_movement(
             actor->zig_zag_ticks = 0;
         } else {
             character_retreat_properties *retreat_props = character_definition_retreat_multi_properties_get(actor_index);
-            if (retreat_props == 0 || retreat_props->zigzag_period <= 0.0f || retreat_props->zigzag_angle <= 0.0f) {
+            if (retreat_props == 0 || retreat_props->zig_zag_period <= 0.0f || retreat_props->zig_zag_angle <= 0.0f) {
                 actor->zig_zag_ticks = 0;
             } else {
                 actor_find_pathfinding_location(actor_index);
                 if (actor->sector_ref.valid()) {
-                    float angle = retreat_props->zigzag_angle;
+                    float angle = retreat_props->zig_zag_angle;
                     real_vector3d rotated_vector = movement_vector;
-                    short period_ticks = (short)(long)(retreat_props->zigzag_period * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
+                    short period_ticks = (short)(long)(retreat_props->zig_zag_period * (float)TLS_GAME_TIME_GLOBALS->ticks_per_second + 0.5f);
                     if (distance < 1.6f) {
                         angle = (distance - 0.8f) * angle * 1.25f;
                     }
@@ -683,7 +683,7 @@ e_movement_result actor_move_calculate_ground_movement(
         c_hint_ref *hint_ref = &current_step->hint_ref;
         pathfinding_hint *hint_data = 0;
         if (hint_ref->valid()) {
-            hint_data = &((pathfinding_hint *)pathfinding_data_get(hint_ref->structure_bsp_index)->hints.address)[hint_ref->hint_index];
+            hint_data = &((pathfinding_hint *)pathfinding_data_get(hint_ref->m_structure_index)->hints.address)[hint_ref->hint_index];
         }
         hint_handled = true;
         const real_vector3d *facing = &actor->facing_vector;
@@ -742,12 +742,12 @@ e_movement_result actor_move_calculate_ground_movement(
                 actor->flags &= ~(1 << 9);
                 if (dot_product2d(&movement_vector.xy, &facing->xy) > 0.95 &&
                     !ai_hint_reserved(actor_index, *hint_ref)) {
-                    pathfinding_data *pf_data = pathfinding_data_get(hint_ref->structure_bsp_index);
-                    real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&pf_data->vertices, (unsigned short)hint_data->raw_data[1], real_point3d);
+                    pathfinding_data *pf_data = pathfinding_data_get(hint_ref->m_structure_index);
+                    real_point3d *vertex = TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, (unsigned short)hint_data->raw_data[1], real_point3d);
                     action_request hoist_request;
                     actor_ground_action_request_new(&hoist_request, 41);
                     hoist_request.hoist.point = *vertex;
-                    scale_vector3d(TAG_BLOCK_GET_ELEMENT(&pf_data->vertices, hint_data->alignment_vertex, real_vector3d), -1.0f,
+                    scale_vector3d(TAG_BLOCK_GET_ELEMENT(&pf_data->sector_vertices, hint_data->alignment_vertex, real_vector3d), -1.0f,
                         &hoist_request.hoist.alignment);
                     ((c_interaction_target *)&hoist_request.hoist.target)->set_hint(*hint_ref);
                     if (action_submit(actor->unit_index, &hoist_request)) {
@@ -773,7 +773,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 real_vector3d obstacle_vector;
                 obstacle_vector.i = 0.0f;
                 obstacle_vector.j = 0.0f;
-                vector_from_points3d(&actor->position.body, &obstacle_object->bounding_center, &obstacle_vector);
+                vector_from_points3d(&actor->position.body_position, &obstacle_object->bounding_center, &obstacle_vector);
                 float max_dist = obstacle_object->bounding_radius + movement_props->pathfinding_radius * k_actor_ground_jump_scale;
                 float obstacle_dist = normalize3d(&obstacle_vector);
                 const real_vector3d *obstacle_facing = &actor->facing_vector;
@@ -797,7 +797,7 @@ e_movement_result actor_move_calculate_ground_movement(
                             char force_velocity = (char)(1 << jump_height);
                             real_point3d jump_dest_point;
                             jump_scale = projected_dist * k_actor_ground_jump_scale;
-                            point_from_line3d(&actor->position.body, &movement_vector, jump_scale, &jump_dest_point);
+                            point_from_line3d(&actor->position.body_position, &movement_vector, jump_scale, &jump_dest_point);
                             c_ai_point3d jump_ai_point;
                             jump_ai_point.set(&jump_dest_point);
                             if (actor_moving_jump(actor_index, 0, true, force_velocity, &jump_ai_point, g_sector_none, true)) {
@@ -822,7 +822,7 @@ e_movement_result actor_move_calculate_ground_movement(
                 real_point3d mount_point;
                 if (ai_hint_find_mount_marker(actor_index, movement->ignorable_object_index, movement_props->pathfinding_radius, &mount_marker, &mount_point)) {
                     real_vector3d mount_vector;
-                    vector_from_points3d(&actor->position.body, &mount_point, &mount_vector);
+                    vector_from_points3d(&actor->position.body_position, &mount_point, &mount_vector);
                     float mount_dist = actor_ground_magnitude3d(&mount_vector);
                     if (mount_dist > 0.0f) {
                         object_datum *obstacle_object = object_get(movement->ignorable_object_index);
@@ -842,13 +842,13 @@ e_movement_result actor_move_calculate_ground_movement(
             real_point3d jump_point;
             if (TEST_BIT(movement_props->flags, 4) && actor->allow_path_jump) {
                 ai_point_get_position(&actor->path.endpoint_point, &jump_point);
-                if (distance_squared3d(&jump_point, &actor->position.body) > 16.0f &&
+                if (distance_squared3d(&jump_point, &actor->position.body_position) > 16.0f &&
                     actor_moving_jump(actor_index, &jump_point, false)) {
                     actor->last_hop_time = game_time_get();
                 }
             }
             if (TEST_BIT(movement_props->flags, 3) && !actor->order_jump && on_final_step && distance > k_actor_ground_jump_scale) {
-                const real_point3d *body = &actor->position.body;
+                const real_point3d *body = &actor->position.body_position;
                 point_from_line3d(body, desired_vector, 1.0f, &jump_point);
                 actor_moving_jump(actor_index, &jump_point, false);
                 actor->last_hop_time = game_time_get();

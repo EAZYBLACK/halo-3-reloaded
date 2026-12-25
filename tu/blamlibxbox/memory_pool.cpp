@@ -83,7 +83,7 @@ extern "C" s_memory_pool *memory_pool_new(const char *pool_name,int pool_size,un
 void memory_pool_dispose(s_memory_pool *pool)
 {
   s_memory_pool *allocation = pool;
-  c_allocation_base *allocator = pool->allocator;
+  c_allocation_base *allocator = pool->allocation;
   memset(allocation, 0, sizeof(*allocation));
   allocator->deallocate(allocation);
 }
@@ -99,7 +99,7 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     pool->signature = 0x706f6f6c;
     pool->name.set(pool_name);
     aligned_data_base = ((pool_address + sizeof(s_memory_pool) + 15) & ~static_cast<uintptr_t>(15));
-    pool->allocator = allocator;
+    pool->allocation = allocator;
     pool->reference_tracking_callback_index = callback_list;
     pool_data_offset = (aligned_data_base != 0) ? static_cast<int>(aligned_data_base - pool_address) : 0;
 #else
@@ -110,7 +110,7 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     pool->signature = 0x706f6f6c;
     pool->name.set(pool_name);
     aligned_data_base = ((pool_address + 83) & -16);
-    pool->allocator = allocator;
+    pool->allocation = allocator;
     pool->reference_tracking_callback_index = callback_list;
     pool_data_offset = ((aligned_data_base != 0)) ? (aligned_data_base - pool_address) : 0;
 #endif
@@ -120,7 +120,7 @@ extern "C" void memory_pool_initialize(s_memory_pool *pool, const char *pool_nam
     pool->first_block_handle = 0;
     pool->last_block_handle = 0;
     pool->doesnt_track_references = false;
-    pool->allocation_from_anywhere = false;
+    pool->can_allocate_from_anywhere_in_the_pool = false;
     pool->debug = false;
     return;
 }
@@ -147,7 +147,7 @@ int memory_pool_block_allocate_handle(s_memory_pool *pool, long block_reference,
     result = 0;
     new_block = memory_pool_block_new(pool, aligned_size, 0, 0);
     if (new_block != 0) {
-        new_block->reference = block_reference;
+        new_block->reference_value = block_reference;
         new_block_data = (char *)new_block + 16;
         pool->free_size -= new_block->size;
         result = new_block_data ? (new_block_data - (char *)pool) : 0;
@@ -164,7 +164,7 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
   int actual = header_size(pool) + new_size;
   if (actual & 15) actual = (actual | 15) + 1;
   char *limit;
-  int next = block->next;
+  int next = block->next_block_handle;
   result = 0;
   if (next) {
     limit = storage + next;
@@ -189,7 +189,7 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
     if (result) return result;
   }
   {
-    int new_handle = memory_pool_block_allocate_handle(pool, block->reference, new_size, 0, 0);
+    int new_handle = memory_pool_block_allocate_handle(pool, block->reference_value, new_size, 0, 0);
     if (new_handle) {
     char *dst = storage + new_handle;
     memcpy(dst, handle ? storage + handle : 0, block->size - header_size(pool));
@@ -198,7 +198,7 @@ int memory_pool_block_reallocate_handle(char *storage, int handle, int new_size,
     s_memory_pool_block *nb = pool_block(pool, nh);
     if (!pool->doesnt_track_references) {
       pool_relocation_callback cb = g_memory_pool_relocation_callbacks[pool->reference_tracking_callback_index];
-      cb(nb->reference, (nb ? (char *)nb - storage : 0) + 16);
+      cb(nb->reference_value, (nb ? (char *)nb - storage : 0) + 16);
     }
     return new_handle;
     }
@@ -213,14 +213,14 @@ void memory_pool_block_free(s_memory_pool *heap, long offset)
   s_memory_pool_block *block = header_offset ? (s_memory_pool_block *)((char *)heap + header_offset) : 0;
   // match: 0x82297508: volatile pointer cast preserves memory access order
   heap->free_size += ((volatile s_memory_pool_block *)block)->size;
-  if (block->previous != 0)
-    ((s_memory_pool_block *)((char *)heap + block->previous))->next = block->next;
+  if (block->previous_block_handle != 0)
+    ((s_memory_pool_block *)((char *)heap + block->previous_block_handle))->next_block_handle = block->next_block_handle;
   else
-    heap->first_block_handle = block->next;
-  if (block->next != 0)
-    ((s_memory_pool_block *)((char *)heap + block->next))->previous = block->previous;
+    heap->first_block_handle = block->next_block_handle;
+  if (block->next_block_handle != 0)
+    ((s_memory_pool_block *)((char *)heap + block->next_block_handle))->previous_block_handle = block->previous_block_handle;
   else
-    heap->last_block_handle = block->previous;
+    heap->last_block_handle = block->previous_block_handle;
 }
 
 void memory_pool_compact(struct s_memory_pool * pool)
@@ -241,19 +241,19 @@ void memory_pool_compact(struct s_memory_pool * pool)
                 if (!pool->doesnt_track_references)
                 {
                     pool_relocation_callback callback = g_memory_pool_relocation_callbacks[pool->reference_tracking_callback_index];
-                    callback(block->reference, pool_offset(pool, block) + 16);
+                    callback(block->reference_value, pool_offset(pool, block) + 16);
                 }
             }
-            block->previous = pool_offset(pool, previous);
+            block->previous_block_handle = pool_offset(pool, previous);
             if (previous)
-                previous->next = pool_offset(pool, block);
+                previous->next_block_handle = pool_offset(pool, block);
             else
                 pool->first_block_handle = pool_offset(pool, block);
             next_address = base + block->size;
             previous = block;
-            block = pool_block(pool, block->next);
+            block = pool_block(pool, block->next_block_handle);
         }
-        previous->next = 0;
+        previous->next_block_handle = 0;
         pool->last_block_handle = pool_offset(pool, previous);
     }
 }
@@ -278,10 +278,10 @@ s_memory_pool_block *memory_pool_block_initialize(s_memory_pool *pool, char *mem
     }
   }
   block->size = size;
-  block->next = next ? (char *)next - (char *)pool : 0;
-  block->previous = previous ? (char *)previous - (char *)pool : 0;
-  if (!previous) pool->first_block_handle = (char *)block - (char *)pool; else previous->next = (char *)block - (char *)pool;
-  if (!next) pool->last_block_handle = (char *)block - (char *)pool; else next->previous = (char *)block - (char *)pool;
+  block->next_block_handle = next ? (char *)next - (char *)pool : 0;
+  block->previous_block_handle = previous ? (char *)previous - (char *)pool : 0;
+  if (!previous) pool->first_block_handle = (char *)block - (char *)pool; else previous->next_block_handle = (char *)block - (char *)pool;
+  if (!next) pool->last_block_handle = (char *)block - (char *)pool; else next->previous_block_handle = (char *)block - (char *)pool;
   return block;
 }
 
@@ -312,7 +312,7 @@ s_memory_pool_block *memory_pool_block_new_from_in_between_blocks(s_memory_pool 
     s_memory_pool_block *block = pool_block(pool, pool->first_block_handle);
     while (block)
     {
-        s_memory_pool_block *next = pool_block(pool, block->next);
+        s_memory_pool_block *next = pool_block(pool, block->next_block_handle);
         if (next)
         {
             char *next_base = pool_block_base(pool, next);
@@ -344,7 +344,7 @@ extern "C" s_memory_pool_block *memory_pool_block_new(s_memory_pool *pool, long 
 {
  s_memory_pool_block *block;
  const char *file=0; long line=0;
- if(pool->allocation_from_anywhere) {
+ if(pool->can_allocate_from_anywhere_in_the_pool) {
    block=memory_pool_block_new_from_in_between_blocks(pool,size,file,line);
    if(!block) {
      block=memory_pool_block_new_at_start(pool,size,file,line);

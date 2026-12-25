@@ -236,7 +236,7 @@ void c_gui_saved_film_category_datasource::add_category(long title_id, long desc
 {
     c_static_wchar_string<1024> title;
     c_static_wchar_string<1024> description;
-    c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(m_screen_index);
+    c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(m_owner_screen_index);
     if (m_saved_film_count < 7 && screen->get_string_by_string_id(title_id, &title) && screen->get_string_by_string_id(description_id, &description))
     {
         title.copy_to(m_saved_films[m_saved_film_count].name, 48);

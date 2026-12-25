@@ -122,17 +122,17 @@ static __forceinline long models_find_variant_region_by_region_index(long model_
     if (model_index != -1 && variant_index != -1 && region_index != -1) {
         s_model_definition *model = TAG_GET('hlmt', s_model_definition, model_index);
         s_model_variant *variant = (s_model_variant *)tag_block_get_element_with_size(&model->variants, variant_index, sizeof(s_model_variant));
-        result = variant->region_indices[region_index];
+        result = variant->runtime_variant_region_indices[region_index];
     }
     return result;
 }
 static __forceinline void models_initialize_permutation_possibility(long permutation_index, s_model_permutation_possibility *possibility)
 {
-    possibility->permutation_index = permutation_index;
-    possibility->variant_index = -1;
+    possibility->region_permutation_index = permutation_index;
+    possibility->variant_permutation_index = -1;
     possibility->state = 0;
-    possibility->property = 0;
-    possibility->effect = -1;
+    possibility->state_property_flags = 0;
+    possibility->looping_effect_definition_index = -1;
     possibility->looping_effect_marker_name = 0;
     possibility->probability = 1.0f;
 }
@@ -145,10 +145,10 @@ void model_select_initial_permutation(long model_index, long variant_index, char
     long region_index;
     for (region_index = 0; region_index < model->regions.count; ++region_index) {
         region_permutation_indices[region_index] = -1;
-        region_information[region_index].variant_index = -1;
-        region_information[region_index].state = 0;
-        region_information[region_index].properties = 0;
-        region_information[region_index].effect = -1;
+        region_information[region_index].variant_permutation_index = -1;
+        region_information[region_index].region_state = 0;
+        region_information[region_index].region_state_properties = 0;
+        region_information[region_index].looping_effect_index = -1;
     }
     for (region_index = 0; region_index < model->regions.count; ++region_index) {
         s_model_region *region = (s_model_region *)tag_block_get_element_with_size(&model->regions, region_index, sizeof(s_model_region));
@@ -180,13 +180,13 @@ void model_select_initial_permutation(long model_index, long variant_index, char
         if ((region_mask & (1 << region_index)) == 0) {
             long chosen_possibility_index = -1;
             for (long customization_index = 0; customization_index < customization_region_count; ++customization_index) {
-                if (region->name == customization_regions[customization_index].region_name) {
+                if (region->name == customization_regions[customization_index].region) {
                     for (long possibility_index = 0; possibility_index < possibility_count; ++possibility_index) {
-                        long permutation_index = possibilities[possibility_index].permutation_index;
+                        long permutation_index = possibilities[possibility_index].region_permutation_index;
                         if (permutation_index != -1) {
                             s_model_region_permutation *permutation = (s_model_region_permutation *)tag_block_get_element_with_size(
                                 &region->permutations, permutation_index, sizeof(s_model_region_permutation));
-                            if (permutation->name == customization_regions[customization_index].permutation_name) {
+                            if (permutation->name == customization_regions[customization_index].permutation) {
                                 chosen_possibility_index = possibility_index;
                                 break;
                             }
@@ -199,10 +199,10 @@ void model_select_initial_permutation(long model_index, long variant_index, char
                 chosen_possibility_index = model_select_permutation_possibility(possibility_count, possibilities);
             if (chosen_possibility_index != -1) {
                 s_model_permutation_possibility *chosen_possibility = &possibilities[chosen_possibility_index];
-                region_permutation_indices[region_index] = (char)chosen_possibility->permutation_index;
-                region_information[region_index].variant_index = (char)chosen_possibility->variant_index;
-                region_information[region_index].properties = (unsigned char)chosen_possibility->property;
-                region_information[region_index].state = (signed char)chosen_possibility->state;
+                region_permutation_indices[region_index] = (char)chosen_possibility->region_permutation_index;
+                region_information[region_index].variant_permutation_index = (char)chosen_possibility->variant_permutation_index;
+                region_information[region_index].region_state_properties = (unsigned char)chosen_possibility->state_property_flags;
+                region_information[region_index].region_state = (signed char)chosen_possibility->state;
             }
         }
     }
@@ -218,13 +218,13 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
     bool result = false;
     for (long region_index = 0; region_index < model->regions.count; region_index++) {
         object_region_information *region = &region_information[region_index];
-        long state = model_state == -1 ? region->state : model_state;
-        long properties = region->properties;
+        long state = model_state == -1 ? region->region_state : model_state;
+        long properties = region->region_state_properties;
         if (property_flag != -1) {
             if (region_mask & (1 << region_index)) properties |= 1 << property_flag;
             else properties &= ~(1 << property_flag);
         }
-        if ((state >= region->state || force) && ((unsigned char)region_permutation_indices[region_index] != 255 || force) &&
+        if ((state >= region->region_state || force) && ((unsigned char)region_permutation_indices[region_index] != 255 || force) &&
             (requested_region == -1 || requested_region == region_index))
         {
             long variant_region_index = models_find_variant_region_by_region_index(model_index, variant_index, region_index);
@@ -235,30 +235,30 @@ bool model_set_state_or_property_per_region(long object_index, long model_index,
                 const s_model_variant_region *variant_region = (const s_model_variant_region *)tag_block_get_element_with_size(
                     &variant->regions, variant_region_index, sizeof(s_model_variant_region));
                 model_find_permutation_possibilities(
-                    variant_region, (signed char)region->variant_index, state, properties, false, &possibility_count, 32, possibilities);
+                    variant_region, (signed char)region->variant_permutation_index, state, properties, false, &possibility_count, 32, possibilities);
             }
             long possibility_index = model_select_permutation_possibility(possibility_count, possibilities);
             if (possibility_index != -1) {
                 const s_model_permutation_possibility *possibility = &possibilities[possibility_index];
-                region_permutation_indices[region_index] = (char)possibility->permutation_index;
-                region->variant_index = (char)possibility->variant_index;
-                if (region->state != possibility->state) {
-                    if (region->effect != -1) effect_stop(region->effect, true);
-                    if (possibility->effect != -1) {
+                region_permutation_indices[region_index] = (char)possibility->region_permutation_index;
+                region->variant_permutation_index = (char)possibility->variant_permutation_index;
+                if (region->region_state != possibility->state) {
+                    if (region->looping_effect_index != -1) effect_stop(region->looping_effect_index, true);
+                    if (possibility->looping_effect_definition_index != -1) {
                         s_effect_creation_data creation;
                         creation.flags = 0;
                         effect_creation_data_initialize(&creation);
-                        creation.definition_index = possibility->effect;
+                        creation.definition_index = possibility->looping_effect_definition_index;
                         creation.object_index = object_index;
                         creation.scale_a_function_reference = 574;
                         creation.scale_b_function_reference = 574;
                         creation.input_marker_name = possibility->looping_effect_marker_name;
                         creation.flags = 3;
-                        region->effect = effect_new_from_creation_data(&creation);
+                        region->looping_effect_index = effect_new_from_creation_data(&creation);
                     }
                 }
-                region->state = (signed char)possibility->state;
-                region->properties = (unsigned char)possibility->property;
+                region->region_state = (signed char)possibility->state;
+                region->region_state_properties = (unsigned char)possibility->state_property_flags;
                 result = true;
             }
         }
@@ -356,11 +356,11 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                     }
                 }
                 if (found && *possibility_count < maximum_possibility_count) {
-                    possibilities[*possibility_count].permutation_index = permutation_index;
-                    possibilities[*possibility_count].variant_index = variant_index;
+                    possibilities[*possibility_count].region_permutation_index = permutation_index;
+                    possibilities[*possibility_count].variant_permutation_index = variant_index;
                     possibilities[*possibility_count].state = selected_type;
-                    possibilities[*possibility_count].property = selected_property;
-                    possibilities[*possibility_count].effect = effect;
+                    possibilities[*possibility_count].state_property_flags = selected_property;
+                    possibilities[*possibility_count].looping_effect_definition_index = effect;
                     possibilities[*possibility_count].looping_effect_marker_name = flags;
                     possibilities[*possibility_count].probability = permutation->weight;
                     ++*possibility_count;

@@ -533,7 +533,7 @@ void write_player_profile_interface_to_xenon_profile(e_controller_index controll
     ranks->reserved = 0;
     for (long index = 0; index < 32; index++) {
         ranks->hopper_ranks[index].rank_grade = profile->m_multiplayer.spartan_program_best_rank[index].best_rank_index;
-        ranks->hopper_ranks[index].hopper_identifier = profile->m_multiplayer.spartan_program_best_rank[index].hopper_identifier;
+        ranks->hopper_ranks[index].hopper_identifier = profile->m_multiplayer.spartan_program_best_rank[index].hopper_id;
     }
     ranks->last_shown_popup_message_index_halo3 = profile->last_shown_popup_message_index_halo3;
     ranks->last_shown_popup_message_index_halo3_blue = profile->last_shown_popup_message_index_halo3_blue;
@@ -720,9 +720,9 @@ void initialize_interface_with_xenon_global_gamercard_settings(const s_storage_b
     profile->set_player_model_choice_inline((e_player_model_choice)block->player_model_choice, false);
 #if !defined(_XBOX) || defined(__clang__)
     s_emblem_info emblem = block->emblem_info;
-    if (emblem.primary_color == k_old_white) emblem.primary_color = 2;
-    if (emblem.secondary_color == k_old_white) emblem.secondary_color = 2;
-    if (emblem.background_color == k_old_white) emblem.background_color = 2;
+    if (emblem.primary_color_index == k_old_white) emblem.primary_color_index = 2;
+    if (emblem.secondary_color_index == k_old_white) emblem.secondary_color_index = 2;
+    if (emblem.background_color_index == k_old_white) emblem.background_color_index = 2;
     profile->set_emblem_info(&emblem, false);
 #else
     profile->set_emblem_info(&block->emblem_info, false);

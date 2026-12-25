@@ -43,14 +43,14 @@ void c_mixing_board_slider::move_to_target(e_slider_target_positions target_posi
 {
     c_mixing_board_slider *slider = this;
     movement_pattern = (e_slider_movement_pattern)PIN(movement_pattern, 0, 6);
-    if (target_position == slider->m_target_position && movement_pattern == slider->m_movement_pattern)
+    if (target_position == slider->m_slider_target && movement_pattern == slider->m_slider_pattern)
     {
         slider->m_seconds_remaining = slider->m_seconds_remaining > duration ? duration : slider->m_seconds_remaining;
     }
     else
     {
-        slider->m_target_position = target_position;
-        slider->m_movement_pattern = movement_pattern;
+        slider->m_slider_target = target_position;
+        slider->m_slider_pattern = movement_pattern;
         slider->m_total_seconds = duration;
         slider->m_seconds_remaining = duration;
         slider->m_starting_value = slider->m_value;
@@ -142,7 +142,7 @@ static __forceinline float evaluate_slider_movement_pattern(float fraction, e_sl
 
 __forceinline bool c_mixing_board_slider::update()
 {
-    unsigned char target_position = m_target_position.m_value;
+    unsigned char target_position = m_slider_target.m_value;
     if (target_position != _slider_target_unspecified)
     {
         const t_short_fixed<13> &target_entry = k_mixing_board_slider_targets[target_position];
@@ -160,7 +160,7 @@ __forceinline bool c_mixing_board_slider::update()
                     float start = m_starting_value.export_real();
                     float distance = target.export_real() - start;
                     float fraction = 1.0f - remaining / m_total_seconds.export_real();
-                    fraction = evaluate_slider_movement_pattern(fraction, m_movement_pattern);
+                    fraction = evaluate_slider_movement_pattern(fraction, m_slider_pattern);
                     short old_position = m_value.m_value;
                     float position = fraction * distance + start;
                     m_value.import_real(position);
@@ -176,7 +176,7 @@ __forceinline bool c_mixing_board_slider::update()
                         else if (m_value.m_value > target.m_value)
                             m_value.m_value--;
                         else
-                            snap_to_target(m_target_position);
+                            snap_to_target(m_slider_target);
                     }
                 }
                 else

@@ -112,7 +112,7 @@ void c_gui_screen_postgame_lobby::post_initialize()
 // @address 0x4f2878 ?create_list_widget@c_gui_screen_postgame_lobby@@UAAPAVc_gui_list_widget@@PBUs_list_widget_block@@@Z
 c_gui_list_widget *c_gui_screen_postgame_lobby::create_list_widget(const s_list_widget_block *definition)
 {
-    if (definition->definition.core.widget_identifier == _postgame_lobby_string_roster) {
+    if (definition->override_definition.core.widget_identifier == _postgame_lobby_string_roster) {
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_roster_list_widget), 0, 0);
         if (memory)
             return new (memory) c_gui_roster_list_widget(true, false);
@@ -159,8 +159,8 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
  {
   long player_count;
   const s_matchmaking_single_hopper_statistics *statistics = get_hopper_statistics();
-  if (statistics && statistics->hopper_population > 0)
-   player_count = statistics->hopper_population;
+  if (statistics && statistics->current_hopper_population > 0)
+   player_count = statistics->current_hopper_population;
   else
    player_count = -1;
 
@@ -176,9 +176,9 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
   bool teams_enabled = game_variant != 0 && game_variant->has_teams();
   long status;
-  if (hopper_information.ranked && teams_enabled)
+  if (hopper_information.is_ranked && teams_enabled)
    status = _postgame_lobby_string_matchmaking_postgame_tip_ranked_team;
-  else if (hopper_information.ranked)
+  else if (hopper_information.is_ranked)
    status = _postgame_lobby_string_matchmaking_postgame_tip_ranked_ffa;
   else if (teams_enabled)
    status = _postgame_lobby_string_matchmaking_postgame_tip_unranked_team;
@@ -219,7 +219,7 @@ void c_gui_screen_postgame_lobby::update(unsigned long current_milliseconds)
   if (count_bits<unsigned long>(m_current_progress.rematch_party_player_mask) >
       count_bits<unsigned long>(m_last_seen_party_up_mask))
   {
-   ::user_interface_play_sound(_ui_sound_party_up, m_core_definition.sound_override_index);
+   ::user_interface_play_sound(_ui_sound_party_up, m_core_definition.sound_override_reference_index);
    m_last_seen_party_up_mask = m_current_progress.rematch_party_player_mask;
   }
  }
@@ -275,8 +275,8 @@ static bool parse_xml_hopper_population(void *context, wchar_t *buffer, long cou
 {
  long population;
  const s_matchmaking_single_hopper_statistics *statistics = ((c_gui_screen_postgame_lobby *)context)->get_hopper_statistics();
- if (statistics && statistics->hopper_population >= 0)
-  population = statistics->hopper_population;
+ if (statistics && statistics->current_hopper_population >= 0)
+  population = statistics->current_hopper_population;
  else
   population = 0;
 
@@ -344,7 +344,7 @@ void c_gui_screen_postgame_lobby::update_status(unsigned short hopper_id, s_hopp
   status = _postgame_lobby_string_matchmaking_postgame_status_prepare_to_deploy;
  else if (leader_has_voted)
   status = _postgame_lobby_string_matchmaking_postgame_status_party_has_voted_to_join;
- else if (local_peer_is_leader && hopper->ranked)
+ else if (local_peer_is_leader && hopper->is_ranked)
   status = _postgame_lobby_string_matchmaking_postgame_status_press_x_to_join_ranked;
  else if (local_peer_is_leader)
   status = _postgame_lobby_string_matchmaking_postgame_status_press_x_to_join_unranked;
@@ -379,7 +379,7 @@ void c_gui_screen_postgame_lobby::update_timer(unsigned long current_time, unsig
  {
   long sound_threshold = get_constants_datasource_integer(60);
   if (seconds <= sound_threshold && seconds > 0)
-   ::user_interface_play_sound((e_user_interface_sound_effect)(seconds == 1 ? 16 : 15), m_core_definition.sound_override_index);
+   ::user_interface_play_sound((e_user_interface_sound_effect)(seconds == 1 ? 16 : 15), m_core_definition.sound_override_reference_index);
  }
  if (timer)
  {
@@ -450,7 +450,7 @@ bool c_gui_screen_postgame_lobby::handle_list_item_chosen(
       }
      }
     } else {
-     ::user_interface_play_sound(_ui_sound_error, this->m_core_definition.sound_override_index);
+     ::user_interface_play_sound(_ui_sound_error, this->m_core_definition.sound_override_reference_index);
     }
    }
   }

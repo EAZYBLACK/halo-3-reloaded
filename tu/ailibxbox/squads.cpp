@@ -251,7 +251,7 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
 {
     bool result = false;
     iterator->iterator_type = 0;
-    iterator->next_index = NONE;
+    iterator->next_area_index = NONE;
     iterator->zone_set = 0;
     iterator->pureform_type = NONE;
     if (squad_index != NONE) {
@@ -272,7 +272,7 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
             } else if (dynamic_area_count > 0) {
                 result = true;
                 iterator->zone_index = NONE;
-                iterator->next_index = 0;
+                iterator->next_area_index = 0;
                 iterator->iterator_type = 1;
             }
         } else if (follow_squad_index != NONE) {
@@ -288,10 +288,10 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
                 bool test_enabled = enabled_only;
                 bool test_firing = pureform + 1 != 0;
                 iterator->zone_index = NONE;
-                iterator->next_index = 0;
+                iterator->next_area_index = 0;
                 iterator->iterator_type = 2;
                 iterator->goal_points_only = enabled_only;
-                iterator->type_flags = flags;
+                iterator->area_type_flags = flags;
                 if (test_type || test_enabled || test_firing) {
                     bool type_found = !test_type;
                     bool enabled_found = !test_enabled;
@@ -315,7 +315,7 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
                             break;
                     }
                     if (test_type && !type_found)
-                        iterator->type_flags = flags | 1;
+                        iterator->area_type_flags = flags | 1;
                     if (test_enabled && !enabled_found)
                         iterator->goal_points_only = false;
                 }
@@ -325,13 +325,13 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
             scenario *scenario = global_scenario_get();
             squad_definition *definition = (squad_definition *)tag_block_get_element_with_size(
                 &scenario->ai_squads, squad_absolute_index, sizeof(squad_definition));
-            long zone_index = (unsigned short)definition->zone_index;
+            long zone_index = (unsigned short)definition->initial_zone_index;
             if (zone_index != 0xffff) {
                 zone_definition *zone = (zone_definition *)tag_block_get_element_with_size(
                     &scenario->ai_zones, datum_index_to_absolute_index(zone_index), sizeof(zone_definition));
                 if (zone->areas.count > 0) {
                     iterator->zone_index = zone_index;
-                    iterator->next_index = 0;
+                    iterator->next_area_index = 0;
                     iterator->iterator_type = 3;
                     result = true;
                 }
@@ -344,21 +344,21 @@ bool squad_area_iterator_new(squad_area_iterator *iterator, short squad_index, s
 short squad_area_iterator_next(squad_area_iterator *iterator)
 {
     short result = -1;
-    if (iterator->next_index != -1) {
+    if (iterator->next_area_index != -1) {
         if (iterator->iterator_type == 1) {
             squad_datum *squad = squads_rva_area_squad_get(iterator->squad_index);
-            while (iterator->next_index != -1) {
-                short zone_index = squad->current_areas[iterator->next_index].zone_index;
-                short area_index = squad->current_areas[iterator->next_index].area_index;
+            while (iterator->next_area_index != -1) {
+                short zone_index = squad->current_areas[iterator->next_area_index].zone_index;
+                short area_index = squad->current_areas[iterator->next_area_index].area_index;
                 zone_definition *zone = squads_rva_area_zone_get(zone_index);
                 bool usable = true;
                 if (area_index < 0 || area_index >= zone->areas.count) {
-                    iterator->next_index = -1;
+                    iterator->next_area_index = -1;
                     break;
                 } else {
-                    iterator->next_index++;
-                    if (iterator->next_index >= squad->num_dynamic_areas)
-                        iterator->next_index = -1;
+                    iterator->next_area_index++;
+                    if (iterator->next_area_index >= squad->num_dynamic_areas)
+                        iterator->next_area_index = -1;
                     if (iterator->area_type == 1) {
                         area_definition *area = &((area_definition *)zone->areas.address)[area_index];
                         usable = ((unsigned long)area->flags & 1) != 0;
@@ -374,14 +374,14 @@ short squad_area_iterator_next(squad_area_iterator *iterator)
                 }
             }
         } else if (iterator->iterator_type == 2) {
-            while (iterator->next_index != -1) {
+            while (iterator->next_area_index != -1) {
                 s_area_reference *entry = 0;
-                iterator->area_ref_index = iterator->next_index;
-                iterator->next_index++;
-                if (iterator->next_index >= iterator->zone_set->count)
-                    iterator->next_index = -1;
+                iterator->area_ref_index = iterator->next_area_index;
+                iterator->next_area_index++;
+                if (iterator->next_area_index >= iterator->zone_set->count)
+                    iterator->next_area_index = -1;
                 entry = &((s_area_reference *)iterator->zone_set->address)[iterator->area_ref_index];
-                if (iterator->type_flags & (1 << entry->type)) {
+                if (iterator->area_type_flags & (1 << entry->type)) {
                     short zone_index = entry->zone_index;
                     short area_index = entry->area_index;
                     area_definition *area = (area_definition *)zone_get_area(zone_index, area_index);
@@ -395,13 +395,13 @@ short squad_area_iterator_next(squad_area_iterator *iterator)
                 }
             }
         } else {
-            while (iterator->next_index != -1) {
-                short area_index = iterator->next_index;
+            while (iterator->next_area_index != -1) {
+                short area_index = iterator->next_area_index;
                 zone_definition *zone = squads_rva_area_zone_get(iterator->zone_index);
                 area_definition *area = &((area_definition *)zone->areas.address)[area_index];
-                iterator->next_index++;
-                if (iterator->next_index >= zone->areas.count)
-                    iterator->next_index = -1;
+                iterator->next_area_index++;
+                if (iterator->next_area_index >= zone->areas.count)
+                    iterator->next_area_index = -1;
                 if (area && squad_test_area_type(iterator->area_type, (area_definition *)area)) {
                     result = area_index;
                     break;
@@ -589,12 +589,12 @@ void squad_new(squad_definition *definition)
     squad->next_sibling_index = -1;
     squad->style_bitvector.set_all();
     squad->style_index = -1;
-    signed char team = (signed char)definition->team;
+    signed char team = (signed char)definition->team_index;
     squad->team_index = team;
     if (team == 0) {
         scenario *scenario_data = global_scenario;
-        for (short i = 0; i < definition->locations_count; i++) {
-            s_new_location *location = &definition->locations[i];
+        for (short i = 0; i < definition->fire_team_count; i++) {
+            s_new_location *location = &definition->fire_team_elements[i];
             short character_index = location->character_index;
             if (character_index < 0 || character_index >= scenario_data->ai_character_palette.count)
                 continue;
@@ -603,9 +603,9 @@ void squad_new(squad_definition *definition)
             if (character_tag == -1)
                 continue;
             character_definition *character = (character_definition *)tag_get('char', character_tag);
-            long unit_index = character->unit.index;
+            long unit_index = character->unit_reference.index;
             if (unit_index == -1)
-                unit_index = character->creature.index;
+                unit_index = character->creature_reference.index;
             if (unit_index != -1)
                 squad->team_index = (unsigned char)((unit_definition *)tag_get('unit', unit_index))->default_team;
             if (squad->team_index == 0) {
@@ -810,13 +810,13 @@ void ai_handle_squad_placement(long squad_index)
             squad_group_datum *group = DATUM_GET_ABSOLUTE(g_ai_squad_group_data, squad_group_datum, (unsigned short)definition->parent_index);
             if (!group->placed) ai_handle_squad_group_placement(definition->parent_index, &flags);
         }
-        if (definition->objective >= 0 && definition->objective < scenario_data->ai_objectives.count) {
+        if (definition->initial_objective_index >= 0 && definition->initial_objective_index < scenario_data->ai_objectives.count) {
             short task_index = -1;
             s_objective *objective = (s_objective *)tag_block_get_element_with_size(
-                &scenario_data->ai_objectives, definition->objective, sizeof(s_objective));
-            if (definition->task >= 0 && definition->task < objective->tasks.count)
-                task_index = definition->task;
-            ::squad_set_objective(squad_index, definition->objective, task_index, false);
+                &scenario_data->ai_objectives, definition->initial_objective_index, sizeof(s_objective));
+            if (definition->initial_task_index >= 0 && definition->initial_task_index < objective->tasks.count)
+                task_index = definition->initial_task_index;
+            ::squad_set_objective(squad_index, definition->initial_objective_index, task_index, false);
         } else {
             short group_index = definition->parent_index;
             while (group_index != -1) {
@@ -870,8 +870,8 @@ bool starting_location_emitter_is_usable(short squad_index, short member_index, 
 {
     bool usable = false;
     zone *squad_group = &((zone *)global_scenario_get()->ai_squads.address)[(unsigned short)squad_index];
-    if (member_index >= 0 && member_index < squad_group->count) {
-        squad *member = &squad_group->squads[member_index];
+    if (member_index >= 0 && member_index < squad_group->fire_team_count) {
+        squad *member = &squad_group->fire_team_elements[member_index];
         if (start_index >= 0 && start_index < member->count) {
             location *start = &member->locations[start_index];
             if (start->emitter_index != NONE) {
@@ -891,7 +891,7 @@ static __forceinline squads_mark_squad *squads_mark_squad_get(short index)
 {
     return &((squads_mark_squad *)global_scenario->ai_squads.address)[(unsigned short)index];
 }
-static __forceinline squads_mark_fire_team *squads_mark_team_get(squads_mark_squad *squad, short index) { return &squad->fire_teams[index]; }
+static __forceinline squads_mark_fire_team *squads_mark_team_get(squads_mark_squad *squad, short index) { return &squad->fire_team_elements[index]; }
 // @address 0x564ce0 ?mark_unusable_starting_locations@@YAXFFPAV?$c_static_flags@$0CA@@@@Z
 void mark_unusable_starting_locations(short squad_index, short team_index, c_static_flags<32> *flags)
 {
@@ -982,7 +982,7 @@ void squad_run_placement_script(long actor_index, short squad_index, short team_
 {
     squads_script_squad *squad = (squads_script_squad *)tag_block_get_element_with_size(
         &squads_script_scenario_get()->ai_squads, (unsigned short)squad_index, sizeof(squads_script_squad));
-    squads_script_fire_team *team = (squads_script_fire_team *)tag_block_get_element_with_size(&squad->fire_team_block,
+    squads_script_fire_team *team = (squads_script_fire_team *)tag_block_get_element_with_size(&squad->fire_teams,
         team_index, sizeof(squads_script_fire_team));
     scenario *sc = squads_script_scenario_get();
     short script_index = -1;
@@ -1109,8 +1109,8 @@ static __forceinline character_placement_properties *squads_character_placement_
     long index = character_index;
     while (index != NONE) {
         character_definition *definition = (character_definition *)tag_get('char', index);
-        if (definition->placement_properties.count > 0) {
-            result = (character_placement_properties *)definition->placement_properties.address;
+        if (definition->placement.count > 0) {
+            result = (character_placement_properties *)definition->placement.address;
             break;
         }
         index = definition->parent_reference.index;
@@ -1174,7 +1174,7 @@ void squad_get_actor_character_definition_index(short zone_index, short squad_in
  if(zone_index!=-1 && squad_index!=-1 && location_index!=-1) {
   scenario *s=global_scenario_get();
   zone *z=&((zone *)global_scenario_get()->ai_squads.address)[(unsigned short)zone_index];
-  squad *q=&z->squads[squad_index];
+  squad *q=&z->fire_team_elements[squad_index];
   location *l=&q->locations[location_index];
   short character_index=-1;
   character_index=l->character_palette_index!=-1 ? l->character_palette_index : q->character!=-1 ? q->character : -1;
@@ -1190,7 +1190,7 @@ void squad_set_actor_starting_location(long actor_index, short squad_index, shor
 {
  scenario *root=global_scenario_get();
  squad_definition *set=(squad_definition *)tag_block_get_element_with_size(&root->ai_squads,(unsigned short)squad_index,sizeof(squad_definition));
- fire_team_definition *member=&set->fire_teams[member_index];
+ fire_team_definition *member=&set->fire_team_elements[member_index];
  actor_starting_location_definition *start=&member->locations[start_index];
  actor_datum *actor=(actor_datum *)(actor_data->data+(datum_index_to_absolute_index(actor_index))*sizeof(actor_datum));
  actor->starting_location_name=start->starting_location_name;
@@ -1213,7 +1213,7 @@ long squad_place_actor(short squad_index, short fire_team_index, short location_
     if (character != -1) {
         long actor_index = -1;
         squads_place_squad *s = &((squads_place_squad *)squads_place_scenario_get()->ai_squads.address)[(unsigned short)squad_index];
-        squads_place_fire_team *f = &s->fire_teams[fire_team_index];
+        squads_place_fire_team *f = &s->fire_team_elements[fire_team_index];
         actor_starting_location_definition *starting_location = &f->locations[location_index];
         actor_starting_location_definition override_location;
         actor_starting_location_definition *placement = 0;
@@ -1267,7 +1267,7 @@ static __forceinline short squads_fire_team_random_range(short minimum, short ma
 short fire_team_pick_actor_starting_location(short squad_index, short team_index, c_static_flags<32> *available, c_static_flags<32> *used)
 {
     zone *squad_definition = &((zone *)global_scenario->ai_squads.address)[(unsigned short)squad_index];
-    squad *team = &squad_definition->squads[team_index];
+    squad *team = &squad_definition->fire_team_elements[team_index];
     short priority = -1;
     short highest_count = 0;
     short available_count = 0;
@@ -1491,7 +1491,7 @@ float squad_adoption_distance_to_actor(long squad_index, long actor_index, short
         while (squad_area_iterator_next(&iterator) != -1) {
             zone_definition *zone = squads_rva_area_zone_get(iterator.zone_index);
             area_definition *area = &((area_definition *)zone->areas.address)[iterator.area_index];
-            float distance = squads_adoption_distance3d((const c_ai_point3d *)&area->mean_point, &actor->position.body) - area->std_dev;
+            float distance = squads_adoption_distance3d((const c_ai_point3d *)&area->mean_point, &actor->position.body_position) - area->std_dev;
             distance = distance > 0.0f ? distance : 0.0f;
             if (distance < result) result = distance;
         }
@@ -1515,33 +1515,33 @@ extern "C" squad_datum *squad_iterator_next(squad_iterator *iterator)
 
 squad_datum *squad_group_squad_iterator_next(squad_group_squad_iterator *iterator)
 {
-    if (!iterator->current_group)
+    if (!iterator->cur_group)
         return 0;
 
     if (iterator->next_squad_index == NONE)
     {
-        if (iterator->current_group == iterator->root_squad_group)
+        if (iterator->cur_group == iterator->root_group)
         {
-            iterator->current_group = 0;
+            iterator->cur_group = 0;
             return 0;
         }
 
-        long squad_group_index = iterator->current_group->next_sibling_index;
+        long squad_group_index = iterator->cur_group->next_sibling_index;
         if (squad_group_index == NONE)
         {
-            squad_group_index = iterator->current_group->parent_index;
-            iterator->current_group = DATUM_GET_ABSOLUTE(squad_group_data, squad_group_datum, squad_group_index);
-            iterator->next_squad_index = iterator->current_group->first_leaf_child_index;
+            squad_group_index = iterator->cur_group->parent_index;
+            iterator->cur_group = DATUM_GET_ABSOLUTE(squad_group_data, squad_group_datum, squad_group_index);
+            iterator->next_squad_index = iterator->cur_group->first_leaf_child_index;
             return squad_group_squad_iterator_next(iterator);
         }
         else
         {
             while (squad_group_index != NONE)
             {
-                iterator->current_group = DATUM_GET_ABSOLUTE(squad_group_data, squad_group_datum, squad_group_index);
-                squad_group_index = iterator->current_group->first_group_child_index;
+                iterator->cur_group = DATUM_GET_ABSOLUTE(squad_group_data, squad_group_datum, squad_group_index);
+                squad_group_index = iterator->cur_group->first_group_child_index;
             }
-            iterator->next_squad_index = iterator->current_group->first_leaf_child_index;
+            iterator->next_squad_index = iterator->cur_group->first_leaf_child_index;
             return squad_group_squad_iterator_next(iterator);
         }
     }
@@ -1721,11 +1721,11 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
         long squad_index = squad_iterator.squad_index;
         short j = 0;
         long squad_ref = datum_index_to_absolute_index(squad_index);
-        long zone_squad_count = zone_info->count;
+        long zone_squad_count = zone_info->fire_team_count;
         s_fire_team_location_pair pairs[320];
         long squad_total = zone_squad_count;
         if (zone_squad_count > 0) {
-            squad *zone_squads = zone_info->squads;
+            squad *zone_squads = zone_info->fire_team_elements;
             do {
                 short k = 0;
                 long seat_count = zone_squads[j].count;
@@ -1779,8 +1779,8 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
                     best_pair = -1;
                     for (short v = 0; v < total; v++) {
                         if ((used[v >> 5] & (unsigned long)(1 << (v & 31))) == 0) {
-                            squads_test_start *spot = (squads_test_start *)&zone_info->squads[pairs[v].fire_team_index].locations[pairs[v].location_index];
-                            float distance = ai_distance_squared3d(&spot->point, &listed_actor->position.body);
+                            squads_test_start *spot = (squads_test_start *)&zone_info->fire_team_elements[pairs[v].fire_team_index].locations[pairs[v].location_index];
+                            float distance = ai_distance_squared3d(&spot->point, &listed_actor->position.body_position);
                             if (distance < best) {
                                 best = distance;
                                 best_pair = v;
@@ -1794,7 +1794,7 @@ void ai_scripting_teleport_to_starting_location_if_outside_bsp(long ai_index)
                 } while (attempt < 2);
                 if (best_pair != -1) {
                     long object_index = listed_actor->unit_index;
-                    squads_test_start *spot = (squads_test_start *)&zone_info->squads[pairs[best_pair].fire_team_index]
+                    squads_test_start *spot = (squads_test_start *)&zone_info->fire_team_elements[pairs[best_pair].fire_team_index]
                         .locations[pairs[best_pair].location_index];
                     const c_ai_point3d *point = &spot->point;
                     s_object_header *header = &((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)];
@@ -2004,7 +2004,7 @@ void squad_update_status(long squad_index)
         squad_actor_iterator iterator2;
         squad_actor_iterator_new(&iterator2, squad_index, true);
         while ((actor = squad_actor_iterator_next(&iterator2)) != 0) {
-            add_points3d(&actor->position.body, &squad->centroid, &squad->centroid);
+            add_points3d(&actor->position.body_position, &squad->centroid, &squad->centroid);
             count++;
         }
         if (count > 0) {
@@ -2013,7 +2013,7 @@ void squad_update_status(long squad_index)
             squad_actor_iterator_new(&iterator2, squad_index, false);
             squad->centroid = *global_origin3d;
             while ((actor = squad_actor_iterator_next(&iterator2)) != 0) {
-                add_points3d(&actor->position.body, &squad->centroid, &squad->centroid);
+                add_points3d(&actor->position.body_position, &squad->centroid, &squad->centroid);
                 count++;
             }
             if (count > 0) {
@@ -2113,8 +2113,8 @@ void calculate_dynamic_areas(long squad_index, s_tag_block *tag_block, float fal
         } else {
             scenario *scenario = global_scenario_get();
             squad_definition *squad_def = &((squad_definition *)scenario->ai_squads.address)[datum_index_to_absolute_index(squad_index)];
-            if (squad_def->zone_index >= 0 && squad_def->zone_index < scenario->ai_zones.count) {
-                zone_definition *zone = &((zone_definition *)scenario->ai_zones.address)[(unsigned short)squad_def->zone_index];
+            if (squad_def->initial_zone_index >= 0 && squad_def->initial_zone_index < scenario->ai_zones.count) {
+                zone_definition *zone = &((zone_definition *)scenario->ai_zones.address)[(unsigned short)squad_def->initial_zone_index];
                     for (short i = 0; i < zone->areas.count; i++) {
                         long area_count = areas->num_dynamic_areas;
                         if (area_count >= 10)
@@ -2122,13 +2122,13 @@ void calculate_dynamic_areas(long squad_index, s_tag_block *tag_block, float fal
                         area_definition *area = &((area_definition *)zone->areas.address)[i];
                         float distance = sqrtf(ai_distance_squared3d((const c_ai_point3d *)&area->mean_point, &position));
                         if (distance < area->std_dev + falloff) {
-                            areas->current_areas[area_count].zone_index = squad_def->zone_index;
+                            areas->current_areas[area_count].zone_index = squad_def->initial_zone_index;
                             areas->current_areas[areas->num_dynamic_areas].area_index = i;
                             areas->num_dynamic_areas++;
                         } else if (distance < nearest_area_distance) {
                             nearest_area_distance = distance;
                             fallback.area_index = i;
-                            fallback.zone_index = squad_def->zone_index;
+                            fallback.zone_index = squad_def->initial_zone_index;
                         }
                     }
                 }
@@ -2285,7 +2285,7 @@ short fire_team_create(long squad_index, short fire_team_index, short location_i
 {
     squad_datum *squad = &((squad_datum *)squad_data->data)[datum_index_to_absolute_index(squad_index)];
     squad_definition *definition = &((squad_definition *)global_scenario_get()->ai_squads.address)[datum_index_to_absolute_index(squad_index)];
-    squads_create_fire_team *fire_team = &definition->fire_teams[fire_team_index];
+    squads_create_fire_team *fire_team = &definition->fire_team_elements[fire_team_index];
     long first_vehicle_index = -1;
     c_static_flags<32> available;
     c_static_flags<32> unusable;
@@ -2449,14 +2449,14 @@ void squad_create(long squad_index, short fire_team_index, short location_index,
         squad_definition *definition = &((squad_definition *)global_scenario_get()->ai_squads.address)[datum_index_to_absolute_index(squad_index)];
         bool all_actors_from_emitters = true;
         if (fire_team_index != -1 && location_index != -1) {
-            if (fire_team_index >= 0 && fire_team_index < definition->locations_count)
+            if (fire_team_index >= 0 && fire_team_index < definition->fire_team_count)
                 fire_team_create(squad_index, fire_team_index, location_index, count, force, collect, created_by_script, &all_actors_from_emitters);
         } else {
             short placement_counts[10];
             unsigned long inhibited_fire_teams[1];
             memset(inhibited_fire_teams, 0, sizeof(inhibited_fire_teams));
-            for (short index = 0; index < definition->locations_count; index++) {
-                squads_create_fire_team *fire_team = &definition->fire_teams[index];
+            for (short index = 0; index < definition->fire_team_count; index++) {
+                squads_create_fire_team *fire_team = &definition->fire_team_elements[index];
                 placement_counts[index] = 0;
                 if (fire_team->difficulty_mask > 0 && (fire_team->difficulty_mask & (1 << game_difficulty_level_get())) == 0)
                     inhibited_fire_teams[index >> 5] |= 1 << (index & 31);
@@ -2469,8 +2469,8 @@ void squad_create(long squad_index, short fire_team_index, short location_index,
                 short normal_counts[10];
                 short always_counts[10];
                 short total_counts[10];
-                for (short index = 0; index < definition->locations_count; index++) {
-                    squads_create_fire_team *fire_team = &definition->fire_teams[index];
+                for (short index = 0; index < definition->fire_team_count; index++) {
+                    squads_create_fire_team *fire_team = &definition->fire_team_elements[index];
                     placement_counts[index] = 0;
                     always_counts[index] = 0;
                     total_counts[index] = 0;
@@ -2494,7 +2494,7 @@ void squad_create(long squad_index, short fire_team_index, short location_index,
                     if (always_count > 0) {
                         short choice = squads_fire_team_random_range(0, always_count);
                         short accumulated = 0;
-                        for (short index = 0; index < definition->locations_count; index++) {
+                        for (short index = 0; index < definition->fire_team_count; index++) {
                             accumulated += always_counts[index];
                             if (accumulated > choice) {
                                 placed_count++;
@@ -2507,7 +2507,7 @@ void squad_create(long squad_index, short fire_team_index, short location_index,
                     } else if (normal_count > 0) {
                         short choice = squads_fire_team_random_range(0, normal_count);
                         short accumulated = 0;
-                        for (short index = 0; index < definition->locations_count; index++) {
+                        for (short index = 0; index < definition->fire_team_count; index++) {
                             accumulated += normal_counts[index];
                             if (accumulated > choice) {
                                 placed_count++;
@@ -2520,7 +2520,7 @@ void squad_create(long squad_index, short fire_team_index, short location_index,
                     } else if (total_count > 0) {
                         short choice = squads_fire_team_random_range(0, total_count);
                         short accumulated = 0;
-                        for (short index = 0; index < definition->locations_count; index++) {
+                        for (short index = 0; index < definition->fire_team_count; index++) {
                             accumulated += total_counts[index];
                             if (accumulated > choice) {
                                 placed_count++;
@@ -2533,7 +2533,7 @@ void squad_create(long squad_index, short fire_team_index, short location_index,
                     }
                 }
             }
-            for (short index = 0; index < definition->locations_count; index++) {
+            for (short index = 0; index < definition->fire_team_count; index++) {
                 if ((inhibited_fire_teams[index >> 5] & (1 << (index & 31))) == 0 && (count == -1 || placement_counts[index] > 0)) {
                     bool fire_team_from_emitters;
                     short placed_count = fire_team_create(squad_index, index, -1, count == -1 ? -1 : placement_counts[index], force,

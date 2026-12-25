@@ -426,8 +426,8 @@ extern "C" void animation_codec_decompress_orientations(const s_animation_codec_
  real_orientation *orientations)
 {
  animation_codec_decompress_all_proc decompress = interpolated ?
-  g_codec_descriptions[header->codec_type].runtime_sub_frame_orientation_solver :
-      g_codec_descriptions[header->codec_type].runtime_whole_frame_orientation_solver;
+  g_codec_descriptions[header->compression_type].runtime_sub_frame_orientation_solver :
+      g_codec_descriptions[header->compression_type].runtime_whole_frame_orientation_solver;
  if (decompress)
   decompress(header, node_count, frame0, frame1, w0, w1, root_only, animated, requested, flags, orientations);
 }
@@ -859,8 +859,8 @@ void animation_mask_node_flags(c_node_component_flags *flags, const flags256 *ma
 static __forceinline const unsigned char *animation_compute_orientations_static_flags_a(
  const unsigned char *data, const c_animation_data_sizes *sizes, long bits, long k)
 {
- long offset = sizes->m_default_data_size;
- offset = offset + sizes->m_compressed_data_size;
+ long offset = sizes->m_default_data;
+ offset = offset + sizes->m_compressed_data;
  offset = offset + ((((bits + 31) >> 5) << 2) * k);
  const unsigned char *result = data;
  result = result + offset;
@@ -869,9 +869,9 @@ static __forceinline const unsigned char *animation_compute_orientations_static_
 static __forceinline const unsigned char *animation_compute_orientations_animated_flags_a(
  const unsigned char *data, const c_animation_data_sizes *sizes, long bits, long k)
 {
- long offset = sizes->m_default_data_size;
- offset = offset + sizes->m_compressed_data_size;
- offset = offset + sizes->m_static_node_flags_data_size;
+ long offset = sizes->m_default_data;
+ offset = offset + sizes->m_compressed_data;
+ offset = offset + sizes->m_static_node_flags;
  offset = offset + ((((bits + 31) >> 5) << 2) * k);
  const unsigned char *result = data;
  result = result + offset;
@@ -882,8 +882,8 @@ static __forceinline const unsigned char *animation_compute_orientations_static_
  const unsigned char *data, const c_animation_data_sizes *sizes, long bits, long k)
 {
  long flag_set_bytes = ((bits + 31) >> 5) << 2;
- long offset = sizes->m_default_data_size;
- offset = offset + sizes->m_compressed_data_size;
+ long offset = sizes->m_default_data;
+ offset = offset + sizes->m_compressed_data;
  offset = offset + flag_set_bytes * k;
  const unsigned char *result = data;
  result = result + offset;
@@ -894,9 +894,9 @@ static __forceinline const unsigned char *animation_compute_orientations_animate
  const unsigned char *data, const c_animation_data_sizes *sizes, long bits, long k)
 {
  long flag_set_bytes = ((bits + 31) >> 5) << 2;
- long offset = sizes->m_default_data_size;
- offset = offset + sizes->m_compressed_data_size;
- offset = offset + sizes->m_static_node_flags_data_size;
+ long offset = sizes->m_default_data;
+ offset = offset + sizes->m_compressed_data;
+ offset = offset + sizes->m_static_node_flags;
  offset = offset + flag_set_bytes * k;
  const unsigned char *result = data;
  result = result + offset;
@@ -905,9 +905,9 @@ static __forceinline const unsigned char *animation_compute_orientations_animate
 static __forceinline const unsigned char *animation_compute_orientations_static_flags_z(
  const unsigned char *data, const c_animation_data_sizes *sizes, long bits, long k)
 {
- short default_size = sizes->m_default_data_size;
+ short default_size = sizes->m_default_data;
  long flag_set_bytes = ((bits + 31) >> 5) << 2;
- long compressed_size = sizes->m_compressed_data_size;
+ long compressed_size = sizes->m_compressed_data;
  long dl = default_size;
  long offset = dl + compressed_size;
  offset = offset + flag_set_bytes * k;
@@ -918,11 +918,11 @@ static __forceinline const unsigned char *animation_compute_orientations_static_
 static __forceinline const unsigned char *animation_compute_orientations_animated_flags_z(
  const unsigned char *data, const c_animation_data_sizes *sizes, long bits, long k)
 {
- short default_size = sizes->m_default_data_size;
+ short default_size = sizes->m_default_data;
  long flag_set_bytes = ((bits + 31) >> 5) << 2;
  long offset = default_size;
- offset = offset + sizes->m_compressed_data_size;
- offset = offset + sizes->m_static_node_flags_data_size;
+ offset = offset + sizes->m_compressed_data;
+ offset = offset + sizes->m_static_node_flags;
  offset = offset + flag_set_bytes * k;
  const unsigned char *result = data;
  result = result + offset;
@@ -959,9 +959,9 @@ extern "C" void __cdecl port_write_error(const char *text);
 static bool animation_pose_data_valid(long graph_index, c_animation_id id, const c_model_animation *animation,
     const c_animation_data &data)
 {
-    const c_animation_data_sizes &sizes = *data.m_sizes;
-    const unsigned fixed = (unsigned)sizes.m_default_data_size;
-    const unsigned compressed = (unsigned)sizes.m_compressed_data_size;
+    const c_animation_data_sizes &sizes = *data.m_data_sizes;
+    const unsigned fixed = (unsigned)sizes.m_default_data;
+    const unsigned compressed = (unsigned)sizes.m_compressed_data;
     const unsigned char *flags = data.m_data + fixed + compressed;
     for (unsigned i = 0; i < 2; ++i) {
         if (!i && animation->animation_type != 0) continue;
@@ -970,8 +970,8 @@ static bool animation_pose_data_valid(long graph_index, c_animation_id id, const
         };
         animation_codec_bounds::failure error;
         if (section.validate_pose(data.m_frame_count, data.m_node_count,
-                flags + (i ? sizes.m_static_node_flags_data_size : 0),
-                i ? sizes.m_animated_node_flags_data_size : sizes.m_static_node_flags_data_size, error))
+                flags + (i ? sizes.m_static_node_flags : 0),
+                i ? sizes.m_animated_node_flags : sizes.m_static_node_flags, error))
             continue;
 
         // Never repair shared page bytes from a pose reader. Leave the input
@@ -1012,7 +1012,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
   return;
  c_animation_data data;
  data.m_data = 0;
- data.m_sizes = 0;
+ data.m_data_sizes = 0;
  data.m_node_count = 0;
  data.m_movement_data_type = 0;
  if (!definition->get_animation_data(animation_id, &data))
@@ -1024,7 +1024,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  s_compute_node_orientations_workspace *workspace = &g_compute_node_orientations_workspaces[0];
  if (workspace_index == 2)
   workspace = &g_compute_node_orientations_workspaces[1];
- const c_animation_data_sizes *sizes = data.m_sizes;
+ const c_animation_data_sizes *sizes = data.m_data_sizes;
  long compute_count = animation->node_count;
  long prefetch_size = sizes->total_size();
 
@@ -1055,12 +1055,12 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  const s_animation_inheritence *inheritance = 0;
  if (child)
  {
-  root_translation_scale = child->root_translation_scale;
-  root_only = child->flags & 1;
+  root_translation_scale = child->z_scale;
+  root_only = child->inheritance_flags & 1;
  }
  const flags256 *inheritance_flags = 0;
- if (child && child->node_remap.count && child->node_flags.count)
-  inheritance_flags = (const flags256 *)child->node_flags.address;
+ if (child && child->node_remap.count && child->node_remap_flags.count)
+  inheritance_flags = (const flags256 *)child->node_remap_flags.address;
  long cca;
  if (inheritance_flags)
  {
@@ -1183,7 +1183,7 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
  real inverse_fraction = 1.0f - fraction;
 
  unsigned char node_flag_bits = data.m_node_count;
- if (animation->animation_type == 0 && sizes->m_default_data_size)
+ if (animation->animation_type == 0 && sizes->m_default_data)
  {
 
   animation_compute_orientations_clear_flags(&static_node_flags);
@@ -1201,10 +1201,10 @@ extern "C" void animation_compute_node_orientations(long graph_index, c_animatio
 
  c_node_component_flags animated_flags;
  animation_compute_orientations_clear_flags(&animated_flags);
- if (sizes->m_compressed_data_size)
+ if (sizes->m_compressed_data)
  {
 
-  const unsigned char *compressed = base + sizes->m_default_data_size;
+  const unsigned char *compressed = base + sizes->m_default_data;
   animation_compute_orientations_clear_flags(&animated_node_flags);
   long flag_bytes = ((cca + 31) >> 5) * 4;
   memcpy(&animated_node_flags.rotation, animation_compute_orientations_animated_flags_z(base, sizes, node_flag_bits, 0), flag_bytes);

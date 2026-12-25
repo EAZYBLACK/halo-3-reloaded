@@ -27,11 +27,11 @@ public:
         return m_contact_point_id == contact_point_id
             && m_structure_bsp_index == bsp_index
             && m_contact_havok_component_index == other_havok_component_index
-            && rigid_body_index == m_rigid_body_index
-            && other_rigid_body_index == m_other_rigid_body_index;
+            && rigid_body_index == m_rigid_body_index_a
+            && other_rigid_body_index == m_rigid_body_index_b;
     }
-    __forceinline bool is_physics_only_surface() const { return (m_flags & (1 << 1)) != 0; }
-    __forceinline bool is_climbable_surface() const { return (m_flags & (1 << 2)) != 0; }
+    __forceinline bool is_physics_only_surface() const { return (m_surface_flags & (1 << 1)) != 0; }
+    __forceinline bool is_climbable_surface() const { return (m_surface_flags & (1 << 2)) != 0; }
     void get_surface_normal(real_vector3d *surface_normal) const;
     void update(bool unused, const phys_vec4 *position, const phys_vec4 *normal, phys_dynamics_contact_manager *contact_manager,
         const phys_shape *shape, bool reversed, long component_index, long rigid_body_index);
@@ -45,8 +45,8 @@ public:
     // March accessors: 82a63930, 82a63968, 82a63c50, 82a63c90, 82b798b8.
     __forceinline long get_impact_datum_index() const { return m_impact_datum_index; }
     __forceinline void set_impact_datum_index(long index) { m_impact_datum_index = index; }
-    __forceinline long get_rigid_body_index_a() const { return m_rigid_body_index; }
-    __forceinline long get_rigid_body_index_b() const { return m_other_rigid_body_index; }
+    __forceinline long get_rigid_body_index_a() const { return m_rigid_body_index_a; }
+    __forceinline long get_rigid_body_index_b() const { return m_rigid_body_index_b; }
     __forceinline long get_structure_bsp_index() const { return m_structure_bsp_index; }
     __forceinline unsigned long get_environment_shape_key() const { return m_environment_shape_key; }
     __forceinline c_global_material_type get_global_material_type_b() const { return m_global_material_type_b; }
@@ -67,13 +67,13 @@ public:
     real_point3d m_position;
     real_vector3d m_normal;
     float m_distance;
-    float m_contact_friction;
-    float m_contact_restitution;
+    float m_friction;
+    float m_restitution;
     unsigned short m_contact_point_id;
     short m_life_cycle_flags;
-    unsigned char m_flags;
-    signed char m_rigid_body_index;
-    signed char m_other_rigid_body_index;
+    unsigned char m_surface_flags;
+    signed char m_rigid_body_index_a;
+    signed char m_rigid_body_index_b;
     signed char m_structure_bsp_index;
 };
 

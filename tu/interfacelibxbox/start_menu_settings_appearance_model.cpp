@@ -73,7 +73,7 @@ class c_model_customization_selections_datasource : public c_gui_ordered_data
 {
 public:
     c_model_customization_selections_datasource(c_player_profile_interface *profile, long name)
-        : m_profile(profile), m_name(name)
+        : m_player_profile(profile), m_area_name(name)
     {
     }
     virtual void get_column_names(long *const column_names, long *column_count);
@@ -82,8 +82,8 @@ public:
 protected:
     virtual long get_current_item_count_internal();
 public:
-    c_player_profile_interface *m_profile;
-    long m_name;
+    c_player_profile_interface *m_player_profile;
+    long m_area_name;
 };
 
 static __forceinline void add_column_name(long *column_names, long *column_count, long column_name)
@@ -112,7 +112,7 @@ bool c_settings_appearance_model_sidebar_items_datasource::get_string_id_value(
             c_gui_data *data = m_screen->find_data(area_name, 0);
             if (data)
             {
-                long current_selection = get_current_model_customization_value(m_profile, area_name);
+                long current_selection = get_current_model_customization_value(m_player_profile, area_name);
                 if (get_model_customization_selection_name(m_screen, area_name, current_selection,
                     value_name == _string_id_value ? _string_id_name : _string_id_description, value))
                     success = true;
@@ -129,19 +129,19 @@ long c_model_customization_selections_datasource::get_current_item_count_interna
 {
     long result = 0;
     s_multiplayer_customized_model_character *character =
-        get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
+        get_multiplayer_customized_model_character((e_player_model_choice)m_player_profile->get_player_model_choice());
 
     if (character != 0) {
         long count = character->customized_areas.count();
         for (long i = 0; i < count; i++) {
             s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
             s_multiplayer_customized_model_region *selection = &regions[i];
-            if (selection->name == m_name) {
+            if (selection->name == m_area_name) {
                 for (long j = 0; j < selection->permutations.count(); j++) {
                     s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
                     s_multiplayer_customized_model_selection *item = &permutations[j];
                     if ((item->flags & 2) == 0 ||
-                        m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
+                        m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j))
                         result++;
                 }
                 break;
@@ -167,19 +167,19 @@ bool c_model_customization_selections_datasource::get_integer_value(
     bool success = false;
     if (value_name == _string_id_value) {
         s_multiplayer_customized_model_character *character =
-            get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
+            get_multiplayer_customized_model_character((e_player_model_choice)m_player_profile->get_player_model_choice());
 
         if (element_handle != -1 && character != 0) {
             for (long i = 0; i < character->customized_areas.count(); i++) {
                 s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
                 s_multiplayer_customized_model_region *selection = &regions[i];
-                if (selection->name == m_name && element_handle >= 0 && element_handle < selection->permutations.count()) {
+                if (selection->name == m_area_name && element_handle >= 0 && element_handle < selection->permutations.count()) {
                     long visible_index = 0;
                     for (long j = 0; j < selection->permutations.count(); j++) {
                         s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
                         s_multiplayer_customized_model_selection *item = &permutations[j];
                         if ((item->flags & 2) == 0 ||
-                            m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j)) {
+                            m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j)) {
                             if (element_handle == visible_index) {
                                 *value = j;
                                 success = true;
@@ -200,23 +200,23 @@ bool c_model_customization_selections_datasource::get_string_id_value(
 {
     bool success = false;
     s_multiplayer_customized_model_character *character =
-        get_multiplayer_customized_model_character((e_player_model_choice)m_profile->get_player_model_choice());
+        get_multiplayer_customized_model_character((e_player_model_choice)m_player_profile->get_player_model_choice());
 
     if (element_handle != -1 && character != 0) {
         for (long i = 0; i < character->customized_areas.count(); i++) {
             s_multiplayer_customized_model_region *regions = character->customized_areas.begin();
             s_multiplayer_customized_model_region *selection = &regions[i];
-            if (selection->name == m_name) {
+            if (selection->name == m_area_name) {
                 long visible_index = 0;
                 for (long j = 0; j < selection->permutations.count(); j++) {
                     s_multiplayer_customized_model_selection *permutations = selection->permutations.begin();
                     s_multiplayer_customized_model_selection *item = &permutations[j];
                     if ((item->flags & 2) != 0 &&
-                        !m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j))
+                        !m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j))
                         continue;
                     else if (element_handle == visible_index) {
                         if ((item->flags & 1) != 0 &&
-                            !m_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_profile->get_player_model_choice(), i, (char)j)) {
+                            !m_player_profile->get_unlockable_unlocked(item->unlocked_by_achievement, m_player_profile->get_player_model_choice(), i, (char)j)) {
                             if (value_name != _string_id_name) {
                                 if (value_name != _string_id_description)
                                     break;
@@ -435,7 +435,7 @@ bool c_start_menu_settings_appearance_model::handle_controller_input_message(con
                 }
             }
             else
-                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_index);
+                ::user_interface_play_sound(_ui_sound_error, m_core_definition.sound_override_reference_index);
         }
     }
     if (!handled)

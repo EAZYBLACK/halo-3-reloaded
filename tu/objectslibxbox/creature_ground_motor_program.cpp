@@ -432,7 +432,7 @@ static __forceinline bool creature_ground_update_control(long object_index, s_an
   if (!dead)
   {
     animation_control->mode_desired = creature->creature.control.animation_mode;
-    animation_control->state_desired = creature->creature.control.animation;
+    animation_control->state_desired = creature->creature.control.animation_state;
     if (creature->creature.control.control_flags & 1)
     {
       creature->creature.flags |= 2;

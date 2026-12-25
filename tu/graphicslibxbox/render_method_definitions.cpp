@@ -79,7 +79,7 @@ bool s_render_method_postprocess_definition::query_texture_transform(
                         (const s_render_method_animated_parameter *)tag_block_get_element_with_size(
                             &m_overlays, i, sizeof(s_render_method_animated_parameter));
                     float value = evaluate_function(-1, p);
-                    switch (p->type)
+                    switch (p->m_parameter_type)
                     {
                     case 2:
                         local.i = local.j = value;

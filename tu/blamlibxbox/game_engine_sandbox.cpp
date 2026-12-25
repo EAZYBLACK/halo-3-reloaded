@@ -531,7 +531,7 @@ void c_sandbox_engine::dispose_from_old_map(void) const
 
 void c_sandbox_engine::game_starting(void) const
 {
-  simulation_encoding_get_world_bounds(&game_engine_globals->runtime_map_variant.m_bounds);
+  simulation_encoding_get_world_bounds(&game_engine_globals->runtime_map_variant.m_variant_scenario_bounds);
 }
 
 void c_sandbox_engine::player_added(long player_index) const
@@ -832,7 +832,7 @@ void game_engine_sandbox_compute_budget_total(c_map_variant *state)
     if (state->m_number_of_placeable_object_quotas > 0) {
       for (int index = 0; index < state->m_number_of_placeable_object_quotas; index++) {
         s_variant_quota *quota = &state->quotas[index];
-        float price = quota->price;
+        float price = quota->price_per_item;
         if (price > threshold) {
           tr11 = game_engine_sandbox_quota_maximum(quota->maximum_count, quota->placed_on_map);
           total = (float)(double)(tr11 & 255) * price + total;
@@ -1073,7 +1073,7 @@ void game_engine_sandbox_update_budget_quotas(long player_index, long definition
   if (!game_engine_sandbox_game_simulation_is_4(game_globals)) {
     unsigned char current_maximum = quota->maximum_count;
     if (maximum_count > current_maximum) {
-      if ((float)(maximum_count - current_maximum) * quota->price + map_variant->budget_spent >= map_variant->m_maximum_budget)
+      if ((float)(maximum_count - current_maximum) * quota->price_per_item + map_variant->budget_spent >= map_variant->m_maximum_budget)
         maximum_count = current_maximum;
     }
     quota->maximum_count = PIN(maximum_count, quota->placed_on_map, quota->maximum_allowed);
@@ -1152,14 +1152,14 @@ extern "C" void game_engine_sandbox_update_variant_object_properties(long player
     __assume(&datum == static_cast<void *>(local.datum_storage));
     c_map_variant *map_variant = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
     map_variant->get_variant_object_datum(variant_index, &datum);
-    memcpy(&datum.properties, properties, sizeof(datum.properties));
+    memcpy(&datum.multiplayer_game_object_properties, properties, sizeof(datum.multiplayer_game_object_properties));
     map_variant->set_variant_object_datum(variant_index, &datum, true);
     map_variant = &((s_game_engine_globals *)game_engine_globals)->runtime_map_variant;
     new (local.datum_storage) s_variant_object_datum;
     map_variant->get_variant_object_datum(variant_index, &datum);
     long object_index = datum.object_index;
     if (object_index != -1)
-      map_variant->apply_multiplayer_properties(&datum.properties, object_index);
+      map_variant->apply_multiplayer_properties(&datum.multiplayer_game_object_properties, object_index);
     simulation_action_game_map_variant_update_internal(variant_index, 4, 0);
     return;
   }
@@ -1279,7 +1279,7 @@ extern "C" void map_variant_reset_objects(c_map_variant *map_variant)
       }
     }
     const s_variant_multiplayer_object_properties_definition *properties =
-        (const s_variant_multiplayer_object_properties_definition *)&variant_object->properties;
+        (const s_variant_multiplayer_object_properties_definition *)&variant_object->multiplayer_game_object_properties;
     unsigned short game_engine_flags = properties->game_engine_flags.get_unsafe();
     if ((game_engine_flags & 0x3ff) == 0)
       continue;
@@ -1559,7 +1559,7 @@ void c_sandbox_engine::update(void) const
         if ((unsigned short)object->map_variant_index != 0xffff) {
           s_variant_object_datum variant_object;
           globals->runtime_map_variant.get_variant_object_datum(object->map_variant_index, &variant_object);
-          if (variant_object.properties.boundary_shape.get() != 0) {
+          if (variant_object.multiplayer_game_object_properties.boundary_shape.get() != 0) {
             multiplayer_object_calculate_boundary_geometry(object_index, &variant_object, 0);
             multiplayer_object_submit_boundary((const vip_s_implicit_geometry_shape *)&variant_object,
                 &global_real_argb_colors[_real_argb_white], object_index);
@@ -2012,7 +2012,7 @@ static __forceinline void game_engine_sandbox_initialize_event(long type, long e
 {
   event_data->event_type = type;
   event_data->event = event;
-  event_data->identifier = -1;
+  event_data->event_identifier = -1;
   event_data->audience_player_index = -1;
   event_data->cause_player_index = -1;
   event_data->cause_team_index = -1;
@@ -2257,7 +2257,7 @@ static void sandbox_finish_keyboard_duplicate(long player_index, bool cancel)
   const s_variant_object_datum &original = map.m_variant_objects[source->map_variant_index];
   if (original.definition_index != map.m_variant_objects[slot].definition_index)
     return;
-  game_engine_sandbox_variant_properties_change_enqueue(player_index, slot, (const int *)&original.properties);
+  game_engine_sandbox_variant_properties_change_enqueue(player_index, slot, (const int *)&original.multiplayer_game_object_properties);
   sandbox_update_object_position(false, held, &copy->relative_position, &original.forward, &original.up);
 }
 
@@ -2278,8 +2278,8 @@ static void sandbox_repeat_placement(long player_index, long aimed_object)
   if (quota_index < 0 || quota_index >= map.m_number_of_placeable_object_quotas)
     return;
   const s_variant_quota &quota = map.quotas[quota_index];
-  if (quota.price < 0 || quota.placed_on_map >= quota.maximum_allowed ||
-      (quota.placed_on_map >= quota.maximum_count && map.current_budget + quota.price > map.maximum_budget))
+  if (quota.price_per_item < 0 || quota.placed_on_map >= quota.maximum_allowed ||
+      (quota.placed_on_map >= quota.maximum_count && map.current_budget + quota.price_per_item > map.maximum_budget))
     return;
   g_keyboard_duplicate.source = map.m_variant_objects[variant_index].object_index;
   if (g_keyboard_duplicate.source == NONE)
@@ -2743,9 +2743,9 @@ void c_sandbox_engine::update_player(long player_index) const
           if (!object_early_mover_is_owner(root_index, false))
             valid = false;
         }
-        if (valid && variant_object.definition_index != -1 && globals->runtime_map_variant.quotas[variant_object.definition_index].price < 0.0f)
+        if (valid && variant_object.definition_index != -1 && globals->runtime_map_variant.quotas[variant_object.definition_index].price_per_item < 0.0f)
           valid = false;
-        if (variant_object.properties.boundary_shape.get() != 0 && (object_get(object_index))->multiplayer_data_offset != -1)
+        if (variant_object.multiplayer_game_object_properties.boundary_shape.get() != 0 && (object_get(object_index))->multiplayer_data_offset != -1)
           ((s_game_engine_globals *)globals)->sandbox.last_rendered_boundary_object_index = object_index;
       } else {
         valid = false;
@@ -2775,7 +2775,7 @@ void c_sandbox_engine::update_player(long player_index) const
       s_variant_object_datum variant_object;
       s_game_engine_globals *globals = (s_game_engine_globals *)game_engine_globals;
       globals->runtime_map_variant.get_variant_object_datum(object->map_variant_index, &variant_object);
-      if (variant_object.properties.boundary_shape.get() != 0)
+      if (variant_object.multiplayer_game_object_properties.boundary_shape.get() != 0)
         ((s_game_engine_globals *)globals)->sandbox.last_rendered_boundary_object_index = object_index;
     }
     if (!sandbox_game_is_playback() && player->unit_index != -1) {

@@ -800,7 +800,7 @@ extern "C" long network_join_map_refuse_reason_to_join_result(bool joining_group
       for (long peer_index = ((c_network_session_membership const *)members)->get_first_peer(); peer_index != -1;
           peer_index = ((c_network_session_membership const *)members)->get_next_peer(peer_index))
       {
-        long peer_nat_type = members->m_shared_network_membership.peers[peer_index].properties.nat_type;
+        long peer_nat_type = members->m_shared_network_membership.peers[peer_index].properties.peer_nat_type;
         nat_type = peer_nat_type > nat_type ? peer_nat_type : nat_type;
       }
       switch (nat_type) {
@@ -900,7 +900,7 @@ static __forceinline void network_join_acknowledge_join_request(c_network_sessio
   s_network_message_join_refuse refuse;
   memset(&refuse, 0, sizeof(refuse));
   managed_session_get_id(session->m_managed_session_index, &refuse.session_id);
-  refuse.reason = (e_network_join_refuse_reason)reason;
+  refuse.join_refuse_reason = (e_network_join_refuse_reason)reason;
   c_network_message_gateway *gateway = session->m_message_gateway;
   gateway->send_message_directed(address, _network_message_type_join_refuse, sizeof(refuse), &refuse);
 }

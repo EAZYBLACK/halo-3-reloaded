@@ -561,7 +561,7 @@ extern "C" long user_interface_get_player_appearance_biped(const s_player_appear
                             {
                                 const squad_definition *squad = &((const squad_definition *)global_scenario->ai_squads.address)[
                                     datum_index_to_absolute_index(actor->squad_index)];
-                                const fire_team_definition *cell = &((const fire_team_definition *)squad->fire_team_block.address)[actor->fire_team_index];
+                                const fire_team_definition *cell = &((const fire_team_definition *)squad->fire_teams.address)[actor->fire_team_index];
                                 const actor_starting_location_definition *starting_location = &(
                                     (const actor_starting_location_definition *)cell->starting_locations.address)[actor->starting_location_index];
                                 if (::csstricmp((char const *)(squad->name), (char const *)(squad_name)) == 0 &&
@@ -721,10 +721,10 @@ static __forceinline long user_interface_utilities_pitch_range_count(const s_cac
     return sound->pitch_range_count;
 }
 static __forceinline s_cache_file_sound_pitch_range *user_interface_utilities_pitch_range(s_cache_file_sound_definition *sound, long index) {
-    return &g_sound_cache_file_gestalt.data->pitch_ranges[sound->pitch_range_index + index];
+    return &g_sound_cache_file_gestalt.data->pitch_ranges[sound->first_pitch_range_index + index];
 }
 static __forceinline long user_interface_utilities_pitch_range_name(const s_cache_file_sound_pitch_range *range) {
-    return ((long *)g_sound_cache_file_gestalt.data->import_names.address)[range->name_index];
+    return ((long *)g_sound_cache_file_gestalt.data->import_names.address)[range->import_name_index];
 }
 #define user_interface_utilities_current_language(result) do { \
     result = g_current_language; \
@@ -777,8 +777,8 @@ void user_interface_play_sound(enum e_user_interface_sound_effect sound_effect, 
                         s_cache_file_sound_pitch_range *range = user_interface_utilities_pitch_range(sound, index);
                         if (user_interface_utilities_pitch_range_name(range) == name) {
                             s_game_sound_deterministic_permutation permutation;
-                            permutation.pitch_range = (char)index;
-                            permutation.permutation = (char)::sound_definition_next_permutation(sound, (short)index);
+                            permutation.pitch_range_index = (char)index;
+                            permutation.permutation_index = (char)::sound_definition_next_permutation(sound, (short)index);
                             c_game_sound_impulse_parameters parameters(sound_index, 1.0f);
                             parameters.set_deterministic_permutation(&permutation);
                             (&parameters)->submit_unspatialized_sound();
@@ -814,7 +814,7 @@ extern "C" void user_interface_build_local_machine_and_players(
             player->user_index = (short)(unsigned short)g_controller_globals.controllers[controller_index].m_user_index;
             player->controller_index = controller_index;
             ::user_interface_controller_get_player_configuration((e_controller_index)controller_index,
-                &player->player_identifier, &player->configuration);
+                &player->player_identifier, &player->configuration_data);
         }
         long next = -1;
         if ((unsigned long)controller_index <= 2) next = controller_index + 1;

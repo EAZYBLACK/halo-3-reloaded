@@ -10,7 +10,7 @@ public:
     virtual const char *get_state_string();
     __forceinline void get_progress(s_life_cycle_matchmaking_progress *progress) { get_matchmaking_progress_for_setting_up_match(progress); }
     unsigned char flags;
-    unsigned long start_time;
+    unsigned long m_select_host_start_time;
     bool attempted_delegation;
     bool require_random_delegation;
     virtual void update();
@@ -21,7 +21,7 @@ public:
 };
 
 typedef char select_host_start_time_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_select_host, start_time) == 0x2c))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_life_cycle_state_handler_matchmaking_select_host, m_select_host_start_time) == 0x2c))) ? 1 : -1];
 typedef char select_host_handler_size[(sizeof(void *) != 4 || ((sizeof(c_life_cycle_state_handler_matchmaking_select_host) == 0x34))) ? 1 : -1];
 
 #endif

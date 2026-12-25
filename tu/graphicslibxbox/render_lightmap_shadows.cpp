@@ -258,15 +258,15 @@ bool g_motion_blur_enabled = true;
 void render_objects_prepare_for_window(long user_index)
 {
     s_render_object_first_person_globals *globals = &render_object_globals;
-    globals->object_index = -1;
-    globals->model_count = 0;
+    globals->first_person_camera_object_index = -1;
+    globals->first_person_model_count = 0;
     long camera_object = scripted_camera_get_first_person_camera_object();
-    globals->object_index = camera_object;
+    globals->first_person_camera_object_index = camera_object;
     if (camera_object == -1 && user_index != -1 && tls_director_globals()->slots[user_index].perspective == 0)
     {
         long player = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
-        globals->object_index = player;
-        globals->model_count = first_person_weapon_build_models(user_index, player, 4, globals->models);
+        globals->first_person_camera_object_index = player;
+        globals->first_person_model_count = first_person_weapon_build_models(user_index, player, 4, globals->first_person_models);
     }
 
     g_first_person_object_index = -1;
@@ -597,9 +597,9 @@ __forceinline void c_rasterizer::inl_set_vertex_shader_constant(long start_regis
 void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution_scale, long object_index, long model_index)
 {
     c_lightmap_shadows_view *view = this;
-    long shadow_size = (long)((float)c_rasterizer::render_globals.shadow_size * resolution_scale);
+    long shadow_size = (long)((float)c_rasterizer::render_globals.k_shadow_resolution * resolution_scale);
 #if !defined(_XBOX) || defined(__clang__)
-    shadow_size = PIN(shadow_size, 16, c_rasterizer::render_globals.shadow_size);
+    shadow_size = PIN(shadow_size, 16, c_rasterizer::render_globals.k_shadow_resolution);
 #else
     shadow_size = PIN(shadow_size, 16, 512);
 #endif
@@ -617,8 +617,8 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
     {
         render_mesh_submit_rigid_matrix(&view->m_projection_bounds.transform);
         real_vector4d bounds[2];
-        render_lightmap_shadows_set_vector4d(&bounds[0], view->m_projection_bounds.half_extents.i * 2.0f,
-            view->m_projection_bounds.half_extents.j * 2.0f, view->m_projection_bounds.half_extents.k * 2.0f, 1.0f);
+        render_lightmap_shadows_set_vector4d(&bounds[0], view->m_projection_bounds.m_extents.i * 2.0f,
+            view->m_projection_bounds.m_extents.j * 2.0f, view->m_projection_bounds.m_extents.k * 2.0f, 1.0f);
         render_lightmap_shadows_set_vector4d(&bounds[1], 0.0f, 0.0f, 0.0f, 0.0f);
         c_rasterizer::inl_set_vertex_shader_constant(12, 2, bounds);
         if (!g_debug_shadow_bounds_solid)
@@ -666,8 +666,8 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
     real_vector4d bounds[2];
     const c_lightmap_shadows_view *bounds_view = view;
     const c_lightmap_shadows_view *const *bounds_reference = &bounds_view;
-    render_lightmap_shadows_set_vector4d(&bounds[0], (*bounds_reference)->m_projection_bounds.half_extents.i * 1.25f,
-        (*bounds_reference)->m_projection_bounds.half_extents.j * 1.25f, (*bounds_reference)->m_projection_bounds.half_extents.k * 1.25f, 1.0f);
+    render_lightmap_shadows_set_vector4d(&bounds[0], (*bounds_reference)->m_projection_bounds.m_extents.i * 1.25f,
+        (*bounds_reference)->m_projection_bounds.m_extents.j * 1.25f, (*bounds_reference)->m_projection_bounds.m_extents.k * 1.25f, 1.0f);
     render_lightmap_shadows_set_vector4d(&bounds[1], 0.0f, 0.0f, 0.0f, 0.0f);
     c_rasterizer::set_vertex_shader_constant(12, 2, bounds);
     c_rasterizer::set_stencil_mode((c_rasterizer::e_stencil_mode)(g_debug_shadow_histencil ? 5 : 6));
@@ -730,7 +730,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
         shadow_project._24 = 0.0f;
         shadow_transform = XMMatrixMultiply(shadow_project, shadow_transform);
         XMMATRIX texture_transform = XMMatrixIdentity();
-        float scale = (float)shadow_size / (float)c_rasterizer::render_globals.shadow_size;
+        float scale = (float)shadow_size / (float)c_rasterizer::render_globals.k_shadow_resolution;
         texture_transform._11 = scale * 0.5f;
         texture_transform._14 = scale * 0.5f;
         texture_transform._22 = scale * -0.5f;
@@ -772,11 +772,11 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
         screen_scale.k = ((float)viewport->x0 * -2.0f) / (float)(viewport->x1 - viewport->x0) - 1.0f;
         screen_scale.w = ((float)viewport->y0 * 2.0f) / (float)(viewport->y1 - viewport->y0) + 1.0f;
         c_rasterizer::set_pixel_shader_constant(8, 1, &screen_scale);
-        float pixel_scale = (2.0f / player_projection->projection_matrix[1][1]) / (float)c_rasterizer::render_globals.height;
+        float pixel_scale = (2.0f / player_projection->projection_matrix[1][1]) / (float)c_rasterizer::render_globals.k_render_resolution_y;
         const render_projection *fog_projection = view->get_rasterizer_projection();
         real_point3d center;
-        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.up, view->m_projection_bounds.half_extents.k, &center);
-        float radius = sqrtf(magnitude_squared3d(&view->m_projection_bounds.half_extents));
+        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.up, view->m_projection_bounds.m_extents.k, &center);
+        float radius = sqrtf(magnitude_squared3d(&view->m_projection_bounds.m_extents));
         float distance = render_lightmap_shadows_distance3d(&center, &player_projection->view_to_world.position);
         real_linear_rgb_color transmittance, near_inscattering, far_inscattering;
         atmosphere_fog_interface_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters, &player_projection->view_to_world.position, &center,
@@ -922,11 +922,11 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     else
         quality = 0;
 #endif
-    long size = (long)((float)c_rasterizer::render_globals.shadow_size * scale);
+    long size = (long)((float)c_rasterizer::render_globals.k_shadow_resolution * scale);
 #if !defined(_XBOX) || defined(__clang__)
-    size = PIN(size, 16, c_rasterizer::render_globals.shadow_size);
+    size = PIN(size, 16, c_rasterizer::render_globals.k_shadow_resolution);
     long resolve_size = (long)((float)ceil((float)(size + 1) * 0.125f) * 8.0f);
-    resolve_size = PIN(resolve_size, 16, c_rasterizer::render_globals.shadow_size);
+    resolve_size = PIN(resolve_size, 16, c_rasterizer::render_globals.k_shadow_resolution);
 #else
     size = PIN(size, 16, 512);
     long resolve_size = (long)((float)ceil((float)(size + 1) * 0.125f) * 8.0f);
@@ -954,8 +954,8 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     {
         render_mesh_submit_rigid_matrix(&m_projection_bounds.transform);
         real_vector4d constants[2];
-        render_lightmap_shadows_set_vector4d(&constants[0], m_projection_bounds.half_extents.i, m_projection_bounds.half_extents.j,
-            m_projection_bounds.half_extents.k, 1.0f);
+        render_lightmap_shadows_set_vector4d(&constants[0], m_projection_bounds.m_extents.i, m_projection_bounds.m_extents.j,
+            m_projection_bounds.m_extents.k, 1.0f);
         render_lightmap_shadows_set_vector4d(&constants[1], 0.0f, 0.0f, 0.0f, 0.0f);
         c_rasterizer::inl_set_vertex_shader_constant(12, 2, constants);
         if (!g_debug_shadow_bounds_solid)
@@ -1051,7 +1051,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         shadow_matrix._24 = 0.0f;
         screen_to_shadow = XMMatrixMultiply(shadow_matrix, screen_to_shadow);
         XMMATRIX texture_transform = XMMatrixIdentity();
-        float texture_scale = (float)size / (float)c_rasterizer::render_globals.shadow_size;
+        float texture_scale = (float)size / (float)c_rasterizer::render_globals.k_shadow_resolution;
         texture_transform._11 = 0.5f * texture_scale;
         texture_transform._14 = 0.5f * texture_scale;
         texture_transform._22 = -0.5f * texture_scale;
@@ -1080,11 +1080,11 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
         viewport_transform.l = (float)viewport->y0 * 2.0f / (float)(viewport->y1 - viewport->y0) + 1.0f;
         c_rasterizer::set_pixel_shader_constant(8, 1, &viewport_transform);
         const real_point3d *eye = &player_projection->view_to_world.position;
-        float pixel_size = 2.0f / player_projection->projection_matrix[1][1] / (float)c_rasterizer::render_globals.height;
+        float pixel_size = 2.0f / player_projection->projection_matrix[1][1] / (float)c_rasterizer::render_globals.k_render_resolution_y;
         const render_projection *fog_projection = &rasterizer_projection;
         real_point3d center;
-        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.rotation.up, m_projection_bounds.half_extents.k, &center);
-        float radius = sqrtf(magnitude_squared3d(&m_projection_bounds.half_extents));
+        point_from_line3d(&fog_projection->view_to_world.position, &fog_projection->view_to_world.rotation.up, m_projection_bounds.m_extents.k, &center);
+        float radius = sqrtf(magnitude_squared3d(&m_projection_bounds.m_extents));
         float distance = sqrtf(distance_squared3d(&center, eye));
         real_linear_rgb_color transmittance, near_inscattering, far_inscattering;
         atmosphere_fog_interface_compute_scattering(&c_atmosphere_fog_interface::m_default_parameters,
@@ -1145,7 +1145,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
             pcss_params[24] = depth.i;
             pcss_params[25] = depth.j;
             pcss_params[26] = texture_scale;
-            pcss_params[27] = 1.0f / (float)c_rasterizer::render_globals.shadow_size;
+            pcss_params[27] = 1.0f / (float)c_rasterizer::render_globals.k_shadow_resolution;
             pcss_params[28] = direction.i;
             pcss_params[29] = direction.j;
             pcss_params[30] = direction.k;
@@ -1208,14 +1208,14 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
                     if (c_player_view::get_current())
                     {
                         long pixels = (long)render_projection_sphere_diameter_in_pixels(
-                            (const render_projection *)&c_player_view::get_current()->render_projection_state,
+                            (const render_projection *)&c_player_view::get_current()->m_render_projection,
                             &object->bounding_center, object->scale * object->bounding_radius);
 #if !defined(_XBOX) || defined(__clang__)
                         scale = (float)pixels * g_player_render_tuning.shadow_quality_lod / 512.0f;
                         if (scale > 1.0f)
                             scale = 1.0f;
 #else
-                        long shadow_size = c_rasterizer::render_globals.shadow_size;
+                        long shadow_size = c_rasterizer::render_globals.k_shadow_resolution;
                         scale = (float)pixels * g_player_render_tuning.shadow_quality_lod / (float)shadow_size;
 #endif
                     }

@@ -60,8 +60,8 @@ static void *visibility_render_objects_reset_memory_get(long handle);
 extern "C" void render_visibility_add_first_person_object_to_items(long p0, long p1, bool /*p2*/, bool /*p3*/)
 {
     s_render_object_first_person_globals *globals = &render_object_globals;
-    void *first_person = object_try_and_get_and_verify_type(globals->object_index, (unsigned long)-1);
-    bool ready = first_person != 0 && globals->model_count > 0;
+    void *first_person = object_try_and_get_and_verify_type(globals->first_person_camera_object_index, (unsigned long)-1);
+    bool ready = first_person != 0 && globals->first_person_model_count > 0;
     if (!ready)
         return;
     bool ok = true;
@@ -74,11 +74,11 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
             long added = 0;
             hierarchy->flags |= 15;
             hierarchy->region_cluster_bitvector_start_index = -1;
-            for (long processed = 0; processed < globals->model_count; processed++) {
-                render_first_person_model *instance = &globals->models[processed];
+            for (long processed = 0; processed < globals->first_person_model_count; processed++) {
+                render_first_person_model *instance = &globals->first_person_models[processed];
                 {
                     render_model_definition *definition = (render_model_definition *)tag_get(0, instance->render_model_index);
-                    if (processed < globals->model_count - 1)
+                    if (processed < globals->first_person_model_count - 1)
                         c_object_renderer::submit_object_attachments(p0, instance->object_index);
                     if (definition->render_geometry.meshes.count > 0) {
                         unsigned long item_index = c_visible_items::m_items.objects.count;
@@ -120,7 +120,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                         else
                             item->flags &= ~4;
                         item->flags = (item->flags & ~0x18) | 0x10;
-                        if (processed < globals->model_count - 1)
+                        if (processed < globals->first_person_model_count - 1)
                             item->flags |= 32;
                         else
                             item->flags &= ~32;
@@ -144,7 +144,7 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                         item->skinning_memory_designator = skinning_memory;
                         if (skinning_memory != -1) {
                             s_model_skinning *skinning = (s_model_skinning *)visibility_render_objects_reset_memory_get(skinning_memory);
-                            render_model_build_skinning(object_index, definition_index, instance->nodes, (unsigned char *)item->region_permutations,
+                            render_model_build_skinning(object_index, definition_index, instance->node_matrices, (unsigned char *)item->region_permutations,
                                 level_of_detail, true, (long)item->skinning_matrix_count, skinning);
                         } else {
                             ok = false;
@@ -201,8 +201,8 @@ void visibility_render_objects_get_region_zsort_offsets(long object_index, long 
     if (object->variant_index != -1) {
         const s_model_variant *variant = &((const s_model_variant *)model->variants.address)[object->variant_index];
         for (long region_index = 0; region_index < model->regions.count; region_index++) {
-            if (variant->region_indices[region_index] != -1)
-                info->region_zsort[region_index] = ((const s_model_variant_region *)variant->regions.address)[variant->region_indices[region_index]].sort_offset_enum;
+            if (variant->runtime_variant_region_indices[region_index] != -1)
+                info->region_zsort[region_index] = ((const s_model_variant_region *)variant->regions.address)[variant->runtime_variant_region_indices[region_index]].sort_offset_enum;
             else
                 info->region_zsort[region_index] = 0;
         }
@@ -281,7 +281,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
     cinematic_in_progress = 0;
     s_cinematic_globals_definition *cinematic = tls_cinematic_globals();
     if (cinematic != 0) {
-        cinematic_in_progress = cinematic->in_progress;
+        cinematic_in_progress = cinematic->cinematic_in_progress;
     }
     float lod_distance;
     if ((unsigned int)(cinematic_in_progress & 255) == 0) {
@@ -319,7 +319,7 @@ int visibility_render_objects_compute_level_of_detail(long object_index, int vie
         cinematic = tls_cinematic_globals();
         cinematic_in_progress = 0;
         if (cinematic != 0) {
-            cinematic_in_progress = cinematic->in_progress;
+            cinematic_in_progress = cinematic->cinematic_in_progress;
         }
         if ((unsigned int)(cinematic_in_progress & 255) == 0) {
             lod_distance = scaled_distance;

@@ -182,12 +182,12 @@ static __forceinline c_render_surface *screen_postprocess_xenon_get_render_surfa
 static __forceinline long get_surface_width_inline(long s)
 {
     c_render_surface *surface = screen_postprocess_xenon_get_render_surface(s);
-    return surface->description.width;
+    return surface->description.m_texture_width;
 }
 static __forceinline long get_surface_height_inline(long s)
 {
     c_render_surface *surface = screen_postprocess_xenon_get_render_surface(s);
-    return surface->description.height;
+    return surface->description.m_texture_height;
 }
 static __forceinline void set_pixel_shader_constant_inline(long start, long count, const real_vector4d *values)
 {
@@ -365,7 +365,7 @@ static void screen_postprocess_apply_large_blur_surface(c_rasterizer::e_surface 
 static void screen_postprocess_blur_surface_resolution_independent(c_rasterizer::e_surface target, float sigma_x,
     float sigma_y)
 {
-    const long render_height = c_rasterizer::render_globals.height;
+    const long render_height = c_rasterizer::render_globals.k_render_resolution_y;
     if (render_height <= 640 || (sigma_x <= 0.0f && sigma_y <= 0.0f)) {
         c_screen_postprocess::gaussian_blur(target, target, sigma_x, sigma_y);
         c_rasterizer::resolve_surface(target, 0, 0, 0, 0);
@@ -654,10 +654,10 @@ extern "C" void screenshot_render_engine_preshrink_surface(float *width_scale, f
 // @address 0x2b6070 screenshot_render_engine_crop_render_to_tile_size
 extern "C" void screenshot_render_engine_crop_render_to_tile_size(long surface, long surface2, long width, long height, long shader)
 {
-    if (width == c_rasterizer::render_globals.width && height == c_rasterizer::render_globals.height && surface == surface2)
+    if (width == c_rasterizer::render_globals.k_render_resolution_x && height == c_rasterizer::render_globals.k_render_resolution_y && surface == surface2)
         return;
-    float scale_x = (float)(c_rasterizer::render_globals.width - width) * 0.5f / (float)c_rasterizer::render_globals.width;
-    float scale_y = (float)(c_rasterizer::render_globals.height - height) * 0.5f / (float)c_rasterizer::render_globals.height;
+    float scale_x = (float)(c_rasterizer::render_globals.k_render_resolution_x - width) * 0.5f / (float)c_rasterizer::render_globals.k_render_resolution_x;
+    float scale_y = (float)(c_rasterizer::render_globals.k_render_resolution_y - height) * 0.5f / (float)c_rasterizer::render_globals.k_render_resolution_y;
     real_vector4d tex_xform;
     tex_xform.i = scale_x;
     tex_xform.j = scale_y;
@@ -756,8 +756,8 @@ extern "C" void screenshot_render_engine_bloom_accumulate_single_tile(const rast
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)21, 0, 0, 0, 0);
     float width_scale = (float)view->dimensions[2] * 0.25f;
     float height_scale = (float)view->dimensions[3] * 0.25f;
-    float target_width = ((float)view->dimensions[2] / (float)view->dimensions[0]) * (float)c_rasterizer::render_globals.width * 0.25f;
-    float target_height = ((float)view->dimensions[3] / (float)view->dimensions[1]) * (float)c_rasterizer::render_globals.height * 0.25f;
+    float target_width = ((float)view->dimensions[2] / (float)view->dimensions[0]) * (float)c_rasterizer::render_globals.k_render_resolution_x * 0.25f;
+    float target_height = ((float)view->dimensions[3] / (float)view->dimensions[1]) * (float)c_rasterizer::render_globals.k_render_resolution_y * 0.25f;
     screenshot_render_engine_preshrink_surface(&width_scale, &height_scale, target_width, target_height, 21);
     float width_ratio = width_scale / target_width;
     float height_ratio = height_scale / target_height;
@@ -1095,7 +1095,7 @@ extern "C" void screen_postprocess_blit_player_view(const c_player_view *view)
     real_rectangle2d source_rect;
     source_rect.x0 = source_rect.y0 = 0.0f;
     source_rect.x1 = source_rect.y1 = 1.0f;
-    const render_camera *camera = &view->render_camera_state;
+    const render_camera *camera = &view->m_render_camera;
     real_rectangle2d dest_rect;
     dest_rect.x0 = (float)camera->window_final_location.x / (float)camera->render_pixel_bounds.x1;
     dest_rect.x1 = (float)(camera->window_pixel_bounds.x1 + camera->window_final_location.x) / (float)camera->render_pixel_bounds.x1;
@@ -1185,7 +1185,7 @@ static __forceinline bool cinematic_in_progress_inline()
 {
     bool in_progress = false;
     if (cinematic_globals)
-        in_progress = cinematic_globals->in_progress;
+        in_progress = cinematic_globals->cinematic_in_progress;
     return in_progress;
 }
 static __forceinline void screen_postprocess_xenon_build_matrices(

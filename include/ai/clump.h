@@ -5,8 +5,8 @@
 
 struct clump_actor_iterator
 {
-    long actor_index;
-    long next_actor_index;
+    long index;
+    long next_index;
 };
 
 typedef char clump_actor_iterator_size[(sizeof(clump_actor_iterator) == 8) ? 1 : -1];

@@ -181,7 +181,7 @@ bool cinematic_in_progress()
 {
     bool result = false;
     if (cinematic_globals) {
-        result = cinematic_globals->in_progress;
+        result = cinematic_globals->cinematic_in_progress;
     }
     return result;
 }
@@ -244,7 +244,7 @@ void cinematic_initialize_for_new_map()
     memset(new_globals, 0, sizeof(*new_globals));
     memset(g_cinematic_light_globals, 0, sizeof(s_cinematic_light_globals));
     for (long i = 0; i < 6; ++i) {
-        ((long *)globals->titles)[i] = -1;
+        ((long *)globals->active_titles)[i] = -1;
     }
     new_globals->cinematic_tag_index = -1;
     new_globals->scene_tag_index = -1;
@@ -253,7 +253,7 @@ void cinematic_initialize_for_new_map()
 // 0x23f4d0
 void cinematic_dispose_from_old_map()
 {
-    cinematic_globals->in_progress = false;
+    cinematic_globals->cinematic_in_progress = false;
     cinematic_globals->cinematic_is_outro = false;
 }
 
@@ -331,7 +331,7 @@ extern "C" void cinematic_start(void)
     cinematics1_object_set_custom_animations_hold_on_last_frame(true);
     cinematics1_player_input_enable(false);
     cinematics1_ai_globals_dialogue_enable(false);
-    cinematic_globals->in_progress = true;
+    cinematic_globals->cinematic_in_progress = true;
     cinematic_globals->cinematic_fade_out_in_progress = false;
     cinematics1_projectiles_delete_all();
     cinematics1_game_pvs_enable_scripted_camera_pvs();
@@ -356,10 +356,10 @@ extern "C" void cinematic_stop(void)
     game_globals->pvs_use_scripted_camera = false;
     players_globals->input_inhibited = false;
     ai_globals->dialogue_enabled = true;
-    if (cinematic->in_progress) {
+    if (cinematic->cinematic_in_progress) {
         scripted_player_effect_screen_fade_out(0.0f, 0.0f, 0.0f, 0);
     }
-    cinematic->in_progress = false;
+    cinematic->cinematic_in_progress = false;
     cinematic->cinematic_fade_out_in_progress = false;
     s_camera_script_globals *director = g_camera_script_globals;
     memset(&director->field_of_view_time, 0, 4 * sizeof(float));
@@ -382,7 +382,7 @@ extern "C" void cinematic_game_pause_handler(unsigned char pause_requested)
     if (pause_requested != 0) {
         cinematic_running = 0;
         if (!((cinematic_globals == 0))) {
-            cinematic_running = cinematic_globals->in_progress;
+            cinematic_running = cinematic_globals->cinematic_in_progress;
         }
         if (cinematic_running == 0)
             return;
@@ -402,11 +402,11 @@ void cinematic_set_title_delayed(short title_index, float delay_seconds)
 {
     short slot;
     for (slot = 0; slot < 4; ++slot) {
-        if (cinematic_globals->titles[slot].title_index == -1) break;
+        if (cinematic_globals->active_titles[slot].title_index == -1) break;
     }
     if (slot < 4) {
-        cinematic_globals->titles[slot].title_index = title_index;
-        cinematic_globals->titles[slot].title_timer = (short)-game_seconds_to_ticks_round(delay_seconds);
+        cinematic_globals->active_titles[slot].title_index = title_index;
+        cinematic_globals->active_titles[slot].title_timer = (short)-game_seconds_to_ticks_round(delay_seconds);
     }
 }
 
@@ -489,7 +489,7 @@ extern "C" void cinematic_predict_shot_sounds(s_cinematic_scene *scene, long sho
 // @address 0x250b98 cinematic_get_skip_fade
 float cinematic_get_skip_fade(void)
 {
-    float fraction = (float)(game_time_globals->time - cinematic_globals->start_time) * 0.1f;
+    float fraction = (float)(game_time_globals->time - cinematic_globals->cinematic_fade_out_start_time) * 0.1f;
     if (fraction <= 0.0f) {
         return 0.0f;
     }
@@ -505,7 +505,7 @@ bool cinematic_can_skip(void)
     bool result = false;
     bool in_progress = false;
     if (cinematic_globals) {
-        in_progress = cinematic_globals->in_progress;
+        in_progress = cinematic_globals->cinematic_in_progress;
     }
     if (in_progress) {
         if (cinematic_new_globals) {
@@ -729,7 +729,7 @@ extern "C" void cinematic_iterate_shots(long ticks, cinematics_shot_proc_t shot_
     long found_scene_index = -1;
     s_cinematic *scene_list = (s_cinematic *)tag_get('cine', cinematic_tag_index);
     for (long index = 0; index < scene_list->scenes.count; ++index) {
-        if (((s_cinematic_scene_reference *)scene_list->scenes.address)[index].scene.index == scene_tag_index) {
+        if (((s_cinematic_scene_reference *)scene_list->scenes.address)[index].scene_reference.index == scene_tag_index) {
             found_scene_index = index;
         }
     }
@@ -738,7 +738,7 @@ extern "C" void cinematic_iterate_shots(long ticks, cinematics_shot_proc_t shot_
             return;
         }
         s_cinematic_scene *scene = 
-            (s_cinematic_scene *)tag_get('cisc', ((s_cinematic_scene_reference *)cinematic->scenes.address)[scene_index].scene.index);
+            (s_cinematic_scene *)tag_get('cisc', ((s_cinematic_scene_reference *)cinematic->scenes.address)[scene_index].scene_reference.index);
         for (long shot_index = first_shot; shot_index >= 0 && shot_index < scene->shots.count; ++shot_index) {
             hs_cinematic_shot *shot = &((hs_cinematic_shot *)scene->shots.address)[shot_index];
             shot_proc(scene, shot_index, remaining, user_data);
@@ -953,8 +953,8 @@ extern "C" float cinematic_get_letterbox_coverage(void)
     short width;
     short height;
     if (rasterizer_get_is_widescreen()->fIsWideScreen != 0) {
-        width = (short)c_rasterizer::render_globals.width;
-        height = (short)c_rasterizer::render_globals.height;
+        width = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        height = (short)c_rasterizer::render_globals.k_render_resolution_y;
     } else {
         width = 640;
         height = 480;
@@ -973,8 +973,8 @@ extern "C" float cinematic_get_letterbox_coverage(void)
 // @address 0x45ed28 get_presentation_parameters
 extern "C" void get_presentation_parameters(presentation_parameters *parameters) {
  memset(parameters,0,sizeof(*parameters));
- parameters->BackBufferWidth=c_rasterizer::render_globals.width;
- parameters->BackBufferHeight=c_rasterizer::render_globals.height;
+ parameters->BackBufferWidth=c_rasterizer::render_globals.k_render_resolution_x;
+ parameters->BackBufferHeight=c_rasterizer::render_globals.k_render_resolution_y;
  D3DFORMAT back_buffer_format=(D3DFORMAT)0x28280136;
  D3DFORMAT front_buffer_format=(D3DFORMAT)0x28280136;
  parameters->BackBufferFormat=back_buffer_format;
@@ -996,8 +996,8 @@ extern "C" void get_presentation_parameters(presentation_parameters *parameters)
  parameters->VideoScalerParameters.ScaledOutputHeight=bounds.y1;
  parameters->VideoScalerParameters.ScalerSourceRect.y1=0;
  parameters->VideoScalerParameters.ScalerSourceRect.x1=0;
- parameters->VideoScalerParameters.ScalerSourceRect.x2=c_rasterizer::render_globals.width;
- parameters->VideoScalerParameters.ScalerSourceRect.y2=c_rasterizer::render_globals.height;
+ parameters->VideoScalerParameters.ScalerSourceRect.x2=c_rasterizer::render_globals.k_render_resolution_x;
+ parameters->VideoScalerParameters.ScalerSourceRect.y2=c_rasterizer::render_globals.k_render_resolution_y;
 }
 
 // 0x191118
@@ -1295,7 +1295,7 @@ extern "C" void cinematic_reset_scene_and_show_chud(void)
 extern "C" bool cinematic_can_be_skipped(void)
 {
     s_cinematic_globals_definition *cinematic = cinematic_globals;
-    bool result = cinematic->skip_in_progress;
+    bool result = cinematic->cinematic_skip_in_progress;
     if (result && cinematic->cinematic_is_outro) {
         bool other_users = false;
         bool simulation_active = false;
@@ -1461,7 +1461,7 @@ extern "C" void cinematic_update(void)
             cinematic_globals->letter_box_amount = fraction;
         }
         for (long index = 0; index < 4; ++index) {
-            s_cinematic_title_datum *title = &cinematic_globals->titles[index];
+            s_cinematic_title_datum *title = &cinematic_globals->active_titles[index];
             if (title->title_index >= 0 && title->title_index < scenario->cutscene_chapter_titles.count) {
                 title->title_timer = (short)(title->title_timer + 1);
                 s_scenario_cutscene_title *definition = &((s_scenario_cutscene_title *)scenario->cutscene_chapter_titles.address)[title->title_index];
@@ -1474,7 +1474,7 @@ extern "C" void cinematic_update(void)
     }
     bool in_progress = false;
     if (cinematic_globals) {
-        in_progress = cinematic_globals->in_progress;
+        in_progress = cinematic_globals->cinematic_in_progress;
     }
     if (in_progress && cinematic_new_globals->cinematic_tag_index != -1) {
         long scene_tag_index = cinematic_new_globals->scene_tag_index;
@@ -1510,7 +1510,7 @@ extern "C" void cinematic_update(void)
             sound_globals_reference *options = game_globals->sound_globals.count() != 0 ? game_globals->sound_globals.begin() : 0;
             sound_classes *classes =
                 (sound_classes *)tag_get('sncl', options->sound_classes.index);
-            if (!(classes->classes[class_index].flags & 1)) {
+            if (!(classes->classes[class_index].external_flags & 1)) {
                 sound_class_set_gain_by_index(class_index, real_gain_to_decibels(gain), 0.0f, 4);
                 game_globals = global_game_globals;
             }
@@ -1543,7 +1543,7 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     long found_index = -1;
     for (long index = 0; index < 5; index++)
     {
-        s_normal_message *cursor = &data->m_messages[index];
+        s_normal_message *cursor = &data->m_normal_messages[index];
         if (cursor->valid != 0 && cursor->precached == 0)
         {
             c_chud_draw_string draw;
@@ -1556,11 +1556,11 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     {
         for (long index = 0; index < 5; index++)
         {
-            s_normal_message *entry = &data->m_messages[index];
+            s_normal_message *entry = &data->m_normal_messages[index];
             if (entry->valid != 0 && entry->precached != 0)
                 entry->desired_line_index += 1.0f;
         }
-        s_normal_message *selected = &data->m_messages[found_index];
+        s_normal_message *selected = &data->m_normal_messages[found_index];
         selected->precached = 1;
         selected->precached_time = game_time_globals->time;
     }
@@ -1569,7 +1569,7 @@ extern "C" void chud_messaging_manager_update_messages(c_chud_messaging_manager 
     float whole = (float)(cinematic_render_layout_value(user_index) + 2);
     for (long index = 0; index < 5; index++)
     {
-        s_normal_message *entry = &data->m_messages[index];
+        s_normal_message *entry = &data->m_normal_messages[index];
         if (entry->valid != 0 && entry->precached != 0)
         {
             float current = entry->current_line_index;
@@ -1727,8 +1727,8 @@ extern "C" void get_cinematic_bounds(rectangle2d *bounds, rectangle2d *top_bar, 
     {
         fullscreen_bounds.y0 = 0;
         fullscreen_bounds.x0 = 0;
-        fullscreen_bounds.x1 = (short)c_rasterizer::render_globals.width;
-        fullscreen_bounds.y1 = (short)c_rasterizer::render_globals.height;
+        fullscreen_bounds.x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        fullscreen_bounds.y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -1922,8 +1922,8 @@ static __forceinline void cinematic_fullscreen_pixel_bounds(rectangle2d *bounds)
     {
         bounds->y0 = 0;
         bounds->x0 = 0;
-        bounds->x1 = (short)c_rasterizer::render_globals.width;
-        bounds->y1 = (short)c_rasterizer::render_globals.height;
+        bounds->x1 = (short)c_rasterizer::render_globals.k_render_resolution_x;
+        bounds->y1 = (short)c_rasterizer::render_globals.k_render_resolution_y;
     }
     else
     {
@@ -1991,7 +1991,7 @@ extern "C" void cinematic_render(bool unused, bool render_titles)
         {
             for (long title_index = 0; title_index < 4; title_index++)
             {
-                const s_cinematic_title_datum *title = &cinematic_globals->titles[title_index];
+                const s_cinematic_title_datum *title = &cinematic_globals->active_titles[title_index];
                 if (title->title_index != -1)
                 {
                     long string_list_index = cinematics_title_scenario_get()->chapter_title_text.index;

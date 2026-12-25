@@ -125,19 +125,19 @@ struct c_impact::s_contact_description
 {
     bool new_contact;
     unsigned char type;
-    short padding_after_type;
-    long object_a;
-    long node_index_a;
-    c_global_material_type material_a;
-    long object_b;
+    short explicit_pad0;
+    long object_index_a;
+    long rigid_body_index_a;
+    c_global_material_type global_material_a;
+    long object_index_b;
     long rigid_body_index_b;
-    c_global_material_type material_b;
-    real_point3d position;
+    c_global_material_type global_material_b;
+    real_point3d world_space_position;
     real_vector3d normal;
     long vehicle_friction_point_index;
     bool vehicle_friction_point_sound_only;
-    unsigned char padding_after_disconnected_byte;
-    short padding_after_disconnected_word;
+    unsigned char explicit_pad1;
+    short explicit_pad2;
     union
     {
         struct { short constraint_type, constraint_index; };
@@ -146,9 +146,9 @@ struct c_impact::s_contact_description
 };
 
 typedef char impact_contact_size[(sizeof(c_impact::s_contact_description) == 0x40) ? 1 : -1];
-typedef char impact_contact_material_a_offset[(offsetof(c_impact::s_contact_description, material_a) == 0x0c) ? 1 : -1];
-typedef char impact_contact_material_b_offset[(offsetof(c_impact::s_contact_description, material_b) == 0x18) ? 1 : -1];
-typedef char impact_contact_position_offset[(offsetof(c_impact::s_contact_description, position) == 0x1c) ? 1 : -1];
+typedef char impact_contact_global_material_a_offset[(offsetof(c_impact::s_contact_description, global_material_a) == 0x0c) ? 1 : -1];
+typedef char impact_contact_global_material_b_offset[(offsetof(c_impact::s_contact_description, global_material_b) == 0x18) ? 1 : -1];
+typedef char impact_contact_world_space_position_offset[(offsetof(c_impact::s_contact_description, world_space_position) == 0x1c) ? 1 : -1];
 typedef char impact_contact_normal_offset[(offsetof(c_impact::s_contact_description, normal) == 0x28) ? 1 : -1];
 typedef char impact_contact_friction_offset[(offsetof(c_impact::s_contact_description, vehicle_friction_point_index) == 0x34) ? 1 : -1];
 typedef char impact_contact_disconnected_offset[(offsetof(c_impact::s_contact_description, vehicle_friction_point_sound_only) == 0x38) ? 1 : -1];
@@ -163,22 +163,22 @@ __forceinline void c_impact::initialize_contact_description(s_contact_descriptio
 {
     description->type = (unsigned char)type;
     description->new_contact = use_marker;
-    description->padding_after_type = 0;
-    description->object_a = object_index_a;
-    description->node_index_a = node_index_a;
-    description->material_a = material_a;
-    description->object_b = object_index_b;
+    description->explicit_pad0 = 0;
+    description->object_index_a = object_index_a;
+    description->rigid_body_index_a = node_index_a;
+    description->global_material_a = material_a;
+    description->object_index_b = object_index_b;
     description->rigid_body_index_b = node_index_b;
-    description->material_b = material_b;
-    description->position = *position;
+    description->global_material_b = material_b;
+    description->world_space_position = *position;
     description->normal = *normal;
     description->vehicle_friction_point_index = vehicle_friction_point_index;
     description->vehicle_friction_point_sound_only = 0;
-    description->padding_after_disconnected_byte = 0;
-    description->padding_after_disconnected_word = 0;
+    description->explicit_pad1 = 0;
+    description->explicit_pad2 = 0;
     if (constraint_reference == 0) {
-        description->constraint_reference.type = -1;
-        description->constraint_reference.index = -1;
+        description->constraint_reference.constraint_type = -1;
+        description->constraint_reference.constraint_type_index = -1;
     } else {
         description->constraint_reference = *constraint_reference;
     }

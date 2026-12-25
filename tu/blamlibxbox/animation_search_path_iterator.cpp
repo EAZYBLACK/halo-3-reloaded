@@ -14,30 +14,30 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
     while (!result && m_search_bit_flags < 8)
     {
         unsigned long state = m_search_bit_flags;
-        if (!m_mode)
+        if (!m_current_mode)
         {
             bool skip = false;
             if (TEST_BIT(state, 2))
             {
-                if (m_mode_name != k_string_id_none)
+                if (m_desired_mode_name != k_string_id_none)
                     *result_mode = k_string_id_none;
                 else
                     skip = true;
             }
             else
             {
-                *result_mode = m_mode_name;
+                *result_mode = m_desired_mode_name;
             }
             if (!skip)
             {
-                m_mode = m_graph->find_mode(*result_mode);
-                m_weapon_class = 0;
+                m_current_mode = m_graph->find_mode(*result_mode);
+                m_current_weapon_class = 0;
             }
         }
-        const c_animation_mode *mode = m_mode;
+        const c_animation_mode *mode = m_current_mode;
         if (mode)
         {
-            if (!m_weapon_class)
+            if (!m_current_weapon_class)
             {
                 bool skip = false;
                 if (TEST_BIT(state, 1))
@@ -52,9 +52,9 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
                     *result_weapon_class = m_desired_weapon_class;
                 }
                 if (!skip)
-                    m_weapon_class = mode->find_class(*result_weapon_class);
+                    m_current_weapon_class = mode->find_class(*result_weapon_class);
             }
-            const c_weapon_class *weapon_class = m_weapon_class;
+            const c_weapon_class *weapon_class = m_current_weapon_class;
             if (weapon_class)
             {
                 bool skip = false;
@@ -74,9 +74,9 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
                 m_search_bit_flags = state + 1;
                 if (!TEST_BIT(m_search_bit_flags, 0))
                 {
-                    m_weapon_class = 0;
+                    m_current_weapon_class = 0;
                     if (!TEST_BIT(m_search_bit_flags, 1))
-                        m_mode = 0;
+                        m_current_mode = 0;
                 }
             }
             else
@@ -84,7 +84,7 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
                 m_search_bit_flags = state + 2;
                 m_search_bit_flags &= ~FLAG(0);
                 if (!TEST_BIT(m_search_bit_flags, 1))
-                    m_mode = 0;
+                    m_current_mode = 0;
             }
         }
         else
@@ -92,7 +92,7 @@ const c_weapon_type *c_animation_search_path_iterator::get_next_weapon_type(
             m_search_bit_flags = state + 4;
             m_search_bit_flags &= ~FLAG(1);
             m_search_bit_flags &= ~FLAG(0);
-            m_weapon_class = 0;
+            m_current_weapon_class = 0;
         }
     }
     return result;

@@ -17,7 +17,7 @@ struct character_perception_properties
     unsigned long : 32;
     unsigned long : 32;
     float awareness_time;
-    float surprise_distance; // actor_stimulus_surprise reads +0x28
+    float first_acknowledgement_surprise_distance; // actor_stimulus_surprise reads +0x28
 };
 typedef char character_perception_size[(sizeof(character_perception_properties) == 0x2c) ? 1 : -1];
 typedef char character_perception_awareness_time_offset[(offsetof(character_perception_properties, awareness_time) == 0x24) ? 1 : -1];

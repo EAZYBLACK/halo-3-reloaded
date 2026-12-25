@@ -10,8 +10,8 @@ enum e_network_session_peer_properties_status_flags;
 // s_network_session_peer_properties::connectivity (network_session_interface.cpp's names)
 struct s_network_session_peer_connectivity
 {
-    unsigned short peer_connectivity_mask;
-    unsigned short peer_probe_mask;
+    unsigned short peer_to_peer_connectivity_mask;
+    unsigned short peer_to_peer_probed_mask;
     long latency_minimum_msec;
     long latency_estimate_msec;
     long latency_maximum_msec;
@@ -20,30 +20,30 @@ struct s_network_session_peer_connectivity
 // What a peer says about itself (set_peer_properties compares and copies it whole), 0xc0 bytes (March 0xa8).
 struct s_network_session_peer_properties
 {
-    wchar_t name[16];                              // March set_peer_properties ustrcmp's it first
-    wchar_t session_name[32];
+    wchar_t peer_name[16];                              // March set_peer_properties ustrcmp's it first
+    wchar_t peer_session_name[32];
     unsigned long available_multiplayer_map_mask;
-    long map_id;
-    long map_status;
-    long map_progress;
+    long peer_map_id;
+    long peer_map_status;
+    long peer_map_progress_percentage;
     unsigned __int64 peer_game_instance;
-    long hopper_identifier;                        // (multiplayer_game_hopper: compared with the hopper, 0xffff is none)
+    long ready_hopper_identifier;                        // (multiplayer_game_hopper: compared with the hopper, 0xffff is none)
     long game_start_error;                             // (multiplayer_game_hopper: the peer's hopper error)
     bool has_hard_drive;
     long peer_estimated_downstream_bandwidth_bps;
     long peer_estimated_upstream_bandwidth_bps;
     bool peer_upstream_estimate_is_reliable;
-    long nat_type;
+    long peer_nat_type;
     unsigned long connectivity_badness_rating;
     long host_badness_rating;
     long client_badness_rating;
-    s_network_session_peer_connectivity connectivity;
+    s_network_session_peer_connectivity peer_connectivity;
     long language;
     long determinism_version;
     long determinism_compatible_version;
     // March: c_flags<e_network_session_peer_properties_status_flags, unsigned long, 14> (its test/set/clear and
     // constructor initialize it); starts cleared for each peer
-    c_flags<e_network_session_peer_properties_status_flags, unsigned long, 14> status_flags;
+    c_flags<e_network_session_peer_properties_status_flags, unsigned long, 14> flags;
 };
 
 struct s_network_session_peer

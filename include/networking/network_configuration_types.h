@@ -36,13 +36,13 @@ struct s_simulation_entity_creation_configuration
 {
     float constant_priority;
     float creation_zero_relevance_distance;
-    float minimum_priority;
-    float maximum_priority;
+    float creation_minimum_priority;
+    float creation_maximum_priority;
 };
 struct s_simulation_entity_configuration
 {
-    s_simulation_entity_creation_configuration creation;
-    s_simulation_entity_update_configuration update;
+    s_simulation_entity_creation_configuration creation_configuration;
+    s_simulation_entity_update_configuration update_configuration;
 };
 struct s_logic_matchmaking_desirability
 {
@@ -774,13 +774,13 @@ typedef char network_configuration_guaranteed_election_send_interval_msec_offset
 typedef char network_configuration_minimum_election_send_interval_msec_offset[
     (offsetof(s_network_configuration, minimum_election_send_interval_msec) == 0xe4c) ? 1 : -1];
 typedef char network_configuration_channel_connect_packet_interval_offset[
-    (offsetof(s_network_configuration, delivery.connect_packet_interval) == 0x126c) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.connect_request_interval_msec) == 0x126c) ? 1 : -1];
 typedef char network_configuration_channel_connect_packet_count_offset[
-    (offsetof(s_network_configuration, delivery.connect_packet_count) == 0x1270) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.connect_request_count) == 0x1270) ? 1 : -1];
 typedef char network_configuration_channel_connect_timeout_offset[
-    (offsetof(s_network_configuration, delivery.connect_timeout) == 0x1274) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.connect_request_timeout_msec) == 0x1274) ? 1 : -1];
 typedef char network_configuration_channel_establishment_timeout_offset[
-    (offsetof(s_network_configuration, delivery.establishment_timeout) == 0x1278) ? 1 : -1];
+    (offsetof(s_network_configuration, delivery.establish_timeout_msec) == 0x1278) ? 1 : -1];
 typedef char network_configuration_packet_statistics_interval_offset[(offsetof(s_network_configuration, packet_statistics_interval) == 0x127c) ? 1 : -1];
 typedef char network_configuration_latency_average_gain_bits_offset[(offsetof(s_network_configuration, latency_average_gain_bits) == 0x1290) ? 1 : -1];
 typedef char network_configuration_latency_deviation_gain_bits_offset[(offsetof(s_network_configuration, latency_deviation_gain_bits) == 0x1294) ? 1 : -1];

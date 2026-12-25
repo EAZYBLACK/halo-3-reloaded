@@ -107,10 +107,10 @@ bool c_vehicle_type_human_tank::compute_function_value(long vehicle_index, long 
         }
         break;
     case _string_id_left_tread_position:
-        *value = human_tank_safe_divide(m_left_tread_position, definition->wheel_circumference);
+        *value = human_tank_safe_divide(m_left_tread, definition->wheel_circumference);
         break;
     case _string_id_right_tread_position:
-        *value = human_tank_safe_divide(m_right_tread_position, definition->wheel_circumference);
+        *value = human_tank_safe_divide(m_right_tread, definition->wheel_circumference);
         break;
     case _string_id_left_tread_velocity:
     case _string_id_right_tread_velocity: {
@@ -283,14 +283,14 @@ void c_vehicle_type_human_tank::update_physics(long vehicle_index, s_havok_vehic
     compute_tread_speeds(vehicle_index, &left_tread_speed, &right_tread_speed);
     for (long point_index = 0; point_index < instance->physics->friction_points.count; point_index++)
         instance->friction_points[point_index].ground_friction_velocity = TEST_BIT(point_index, 0) ? right_tread_speed : left_tread_speed;
-    m_left_tread_position += left_tread_speed * tick_length;
-    m_left_tread_position = definition->wheel_circumference > 0.001f
-        ? (float)fmod(m_left_tread_position > 0.0f ? m_left_tread_position : definition->wheel_circumference + m_left_tread_position,
+    m_left_tread += left_tread_speed * tick_length;
+    m_left_tread = definition->wheel_circumference > 0.001f
+        ? (float)fmod(m_left_tread > 0.0f ? m_left_tread : definition->wheel_circumference + m_left_tread,
         definition->wheel_circumference)
         : 0.0f;
-    m_right_tread_position += right_tread_speed * tick_length;
-    m_right_tread_position = definition->wheel_circumference > 0.001f
-        ? (float)fmod(m_right_tread_position > 0.0f ? m_right_tread_position : definition->wheel_circumference + m_right_tread_position,
+    m_right_tread += right_tread_speed * tick_length;
+    m_right_tread = definition->wheel_circumference > 0.001f
+        ? (float)fmod(m_right_tread > 0.0f ? m_right_tread : definition->wheel_circumference + m_right_tread,
         definition->wheel_circumference)
         : 0.0f;
     havok_vehicle_physics_update(vehicle_index, instance, m_stop_counter.calculate_fraction(vehicle_index), true, 0, 0, 0);

@@ -223,7 +223,7 @@ bool c_gui_screen_spartan_milestone_dialog::handle_controller_input_message(cons
 void c_gui_screen_spartan_rank_dialog::initialize()
 {
     c_gui_screen_widget::initialize();
-    ::user_interface_play_sound(_ui_sound_screen_in_progress, m_core_definition.sound_override_index);
+    ::user_interface_play_sound(_ui_sound_screen_in_progress, m_core_definition.sound_override_reference_index);
 }
 
 // @address 0x4d9a38 ?update@c_gui_screen_spartan_rank_dialog@@UAAXK@Z

@@ -306,13 +306,13 @@ c_critical_section_scope::c_critical_section_scope(long critical_section, long t
     __assume(critical_section == 29);
     // match: 0x1d1f88: caller constant specialization for timeout_in_milliseconds
     __assume(timeout_in_milliseconds == 1000);
-    m_critical_section = critical_section;
-    m_locked = false;
+    m_critical_section_index = critical_section;
+    m_lock_entered = false;
     unsigned long timeout = GetTickCount() + timeout_in_milliseconds;
     *out_lock_acquired = false;
     do {
-        m_locked = internal_critical_section_try_and_enter(m_critical_section);
-        if (m_locked) {
+        m_lock_entered = internal_critical_section_try_and_enter(m_critical_section_index);
+        if (m_lock_entered) {
             *out_lock_acquired = true;
             break;
         } else {

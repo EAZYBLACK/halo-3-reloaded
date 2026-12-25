@@ -20,14 +20,14 @@ class c_saved_film;
 struct s_blf_chunk_start_of_file
 {
     s_blf_header header;
-    short byte_order_marker;
+    short byte_order_mark;
     char file_type[32];
     char pad[2];
 
     __forceinline s_blf_chunk_start_of_file()
     {
         header.setup('_blf', sizeof(*this), 1, 2);
-        byte_order_marker = -2;
+        byte_order_mark = -2;
         memset(file_type, 0, sizeof(file_type));
         for (long i = 0; i < 2; i++)
             pad[i] = 0;

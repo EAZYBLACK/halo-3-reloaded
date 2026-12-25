@@ -123,7 +123,7 @@ static __forceinline const s_cache_file_sound_pitch_range *game_sound_determinis
     const s_cache_file_sound_definition *definition, long pitch_range_index)
 {
   return &g_sound_cache_file_gestalt.data->pitch_ranges[
-      definition->pitch_range_index + pitch_range_index];
+      definition->first_pitch_range_index + pitch_range_index];
 }
 static __forceinline long game_sound_deterministic_permutation_count(const s_cache_file_sound_pitch_range *range)
 {
@@ -188,13 +188,13 @@ void game_sound_deterministic_pick_permutation(
               last &= ~(1 << i);
           }
           bool flavor = first_flag != -1 ? game_secondary_skull_is_active(4) : false;
-          permutation->permutation = (signed char)::sound_definition_next_permutation_deterministic(
+          permutation->permutation_index = (signed char)::sound_definition_next_permutation_deterministic(
               (s_cache_file_sound_definition *)definition, 0, (short)last,
               (unsigned long *)(&available), (unsigned long *)(tls_random_seed()), (bool *)(out_exhausted), flavor);
           for (long i = 0; i < last_bits; i++)
           {
             long flag_index = i + permutation_count + first_flag;
-            if ((permutation->permutation & (1 << i)) != 0)
+            if ((permutation->permutation_index & (1 << i)) != 0)
               g_game_sound_deterministic_globals->permutation_flags[flag_index >> 5] |= 1 << (flag_index & 31);
             else
               g_game_sound_deterministic_globals->permutation_flags[flag_index >> 5] &= ~(1 << (flag_index & 31));
@@ -210,16 +210,16 @@ void game_sound_deterministic_pick_permutation(
         }
         else
         {
-          permutation->permutation = (signed char)random_range(tls_random_seed(), 0, (short)permutation_count);
+          permutation->permutation_index = (signed char)random_range(tls_random_seed(), 0, (short)permutation_count);
         }
-        permutation->pitch_range = 0;
+        permutation->pitch_range_index = 0;
       }
     }
   }
   if (!picked)
   {
-    permutation->pitch_range = -1;
-    permutation->permutation = -1;
+    permutation->pitch_range_index = -1;
+    permutation->permutation_index = -1;
   }
 }
 
@@ -236,16 +236,16 @@ float game_sound_deterministic_get_permutation_playing_time(
       const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_index);
       if (game_sound_deterministic_permutation_valid(sound_index, permutation))
       {
-        const sound_class_definition *sound_class = sound_class_get(definition->sound_class);
+        const sound_class_definition *sound_class = sound_class_get(definition->class_index);
         if ((bool)((sound_class->internal_flags >> 7) & 1))
           inner = sound_definition_get_permutation_play_time_for_language(
-              sound_index, permutation->pitch_range, permutation->permutation, tls_game_globals()->options.language);
+              sound_index, permutation->pitch_range_index, permutation->permutation_index, tls_game_globals()->options.language);
         else
-          inner = sound_definition_get_permutation_play_time(sound_index, permutation->pitch_range, permutation->permutation);
+          inner = sound_definition_get_permutation_play_time(sound_index, permutation->pitch_range_index, permutation->permutation_index);
       }
       else
       {
-        playing_time = (float)definition->maximum_play_time;
+        playing_time = (float)definition->maximum_play_milliseconds;
         break;
       }
     }
@@ -261,11 +261,11 @@ bool game_sound_deterministic_permutation_valid(long sound_index, const s_game_s
   if (sound_index != -1)
   {
     const s_cache_file_sound_definition *definition = (const s_cache_file_sound_definition *)tag_get('snd!', sound_index);
-    long pitch_range_index = permutation->pitch_range;
+    long pitch_range_index = permutation->pitch_range_index;
     if (pitch_range_index >= 0 && pitch_range_index < definition->pitch_range_count)
     {
       const s_cache_file_sound_pitch_range *pitch_range = game_sound_deterministic_pitch_range_get(definition, pitch_range_index);
-      long permutation_index = permutation->permutation;
+      long permutation_index = permutation->permutation_index;
       if (permutation_index >= 0 && permutation_index < game_sound_deterministic_permutation_count(pitch_range))
         valid = true;
     }

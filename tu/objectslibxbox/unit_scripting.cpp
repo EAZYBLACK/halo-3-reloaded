@@ -216,8 +216,8 @@ void unit_scripting_limit_lipsync_to_mouth_only(long object_index, bool set)
     if (block->m_mixing_board_definition_index <= 2)
         layout = &g_mixing_board_definition_list[block->m_mixing_board_definition_index];
     if (layout) {
-        if (layout->component_types[4].count > 0) {
-            unsigned char *data = (unsigned char *)block + layout->component_types[4].offset + 0xb0;
+        if (layout->m_component_data[4].count > 0) {
+            unsigned char *data = (unsigned char *)block + layout->m_component_data[4].offset + 0xb0;
             if (data) {
                 if (set)
                     data[0x5b] |= 8;

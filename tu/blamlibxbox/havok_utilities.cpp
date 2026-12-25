@@ -105,9 +105,9 @@ const float k_real_min = -FLT_MAX;
 #include "physics/havok_vehicle_physics.h"
 struct s_havok_sphere_query : s_friction_vehicle_physics_point_datum {};
 struct s_vehicle_physics_cache {
-    real_point3d center;
+    real_point3d origin;
     real_plane3d plane;
-    c_global_material_type material_type;
+    c_global_material_type global_material_type;
     unsigned char is_moving_surface;
     bool hit;
     long rigid_body_index;
@@ -1417,7 +1417,7 @@ static __forceinline void havok_utilities_initialize_sphere_tests(long count, s_
         tests[i].distance = FLT_MAX;
         tests[i].object_index = -1;
         tests[i].rigid_body_index = -1;
-        tests[i].material = k_global_material_type_default;
+        tests[i].global_material_type = k_global_material_type_default;
         tests[i].is_moving_surface = 0;
         tests[i].surface_flags = 0;
     }
@@ -1460,10 +1460,10 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                 test->distance = havok_utilities_plane3d_distance_to_point(&entry->plane, &query->marker_position);
                 test->object_index = entry->object_index;
                 test->rigid_body_index = entry->rigid_body_index;
-                test->material = entry->material_type;
+                test->global_material_type = entry->global_material_type;
                 test->is_moving_surface = entry->is_moving_surface;
                 test->surface_flags = entry->surface_flags;
-                test->normal = entry->plane.n;
+                test->collision_normal = entry->plane.n;
                 test->moving_surface_velocity = *global_zero_vector3d;
                 havok_utilities_sphere_point_from_line(&query->marker_position, &entry->plane.n, -test->distance, &test->collision_point);
             }
@@ -1499,8 +1499,8 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                         normal.k > m_minimum_normal_k) {
                         m_tests[index].hit_found = true;
                         m_tests[index].collision_point = position;
-                        m_tests[index].normal = normal;
-                        m_tests[index].material = material_type;
+                        m_tests[index].collision_normal = normal;
+                        m_tests[index].global_material_type = material_type;
                         m_tests[index].distance = distance;
                         m_tests[index].object_index = hit_component_index != -1 ? havok_component_get(hit_component_index)->m_object_index : -1;
                         m_tests[index].rigid_body_index = rigid_body_index;
@@ -1538,12 +1538,12 @@ extern "C" void havok_calculate_features_in_simple_shape_phantom(long component_
                 s_vehicle_physics_cache *entry = &cache[i];
                 const s_havok_sphere_test &test = tests[i];
                 entry->hit = test.hit_found;
-                entry->center = query->marker_position;
+                entry->origin = query->marker_position;
                 if (test.hit_found) {
-                    havok_utilities_plane3d_from_point_and_normal(&entry->plane, &test.collision_point, &test.normal);
+                    havok_utilities_plane3d_from_point_and_normal(&entry->plane, &test.collision_point, &test.collision_normal);
                     entry->object_index = tests[i].object_index;
                     entry->rigid_body_index = test.rigid_body_index;
-                    entry->material_type = test.material;
+                    entry->global_material_type = test.global_material_type;
                     entry->is_moving_surface = test.is_moving_surface;
                     cache[i].surface_flags = test.surface_flags;
                 }
@@ -1801,7 +1801,7 @@ extern "C" bool calculate_havok_surface_collision(bool ignore_surface_side, bool
                         bsp = havok_utilities_collision_bsp_get(structure_bsp_index);
                         const collision_surface *surface = &((const collision_surface *)bsp->surfaces.address)[index];
                         *out_surface_flags = surface->flags;
-                        havok_utilities_bsp3d_get_plane_from_designator(bsp, surface->plane, &plane);
+                        havok_utilities_bsp3d_get_plane_from_designator(bsp, surface->plane_designator, &plane);
                         if (surface->flags & 0x20)
                             *out_conveyor = false;
                         if (ignore_surface_side || havok_utilities_ray_dot_product3d(&plane.n, out_normal) >= 0.0f)
@@ -1820,7 +1820,7 @@ extern "C" bool calculate_havok_surface_collision(bool ignore_surface_side, bool
                             &havok_utilities_instanced_geometry_definitions_get(structure_bsp_index)[instance->definition_index];
                         const collision_surface *surface = &((const collision_surface *)definition->bsp.surfaces.address)[surface_index];
                         *out_surface_flags = surface->flags;
-                        havok_utilities_bsp3d_get_plane_from_designator(&definition->bsp, surface->plane, &plane);
+                        havok_utilities_bsp3d_get_plane_from_designator(&definition->bsp, surface->plane_designator, &plane);
                         matrix4x3_transform_plane(&instance->transform, &plane, &plane);
                         if (ignore_surface_side || havok_utilities_plane3d_distance_to_point(&plane, &origin) > 0.0f)
                             *out_normal = plane.n;

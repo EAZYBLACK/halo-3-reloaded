@@ -188,7 +188,7 @@ void async_initialize(void)
     pool->work_list = 0;
     async_task_buffer_initialize();
     ::start_thread(3);
-    SetThreadPriority(g_thread_globals.handles[3], 1);
+    SetThreadPriority(g_thread_globals.thread_handle[3], 1);
 }
 
 

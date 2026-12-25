@@ -537,9 +537,9 @@ static bool bot_ground_sector(const real_point3d &position, c_ai_point3d *point,
     real_vector3d up = { 0.0f, 0.0f, 1.0f };
     collision_result collision;
     memset(&collision, 0, sizeof(collision));
-    collision.global_material.m_index = -1;
+    collision.global_material_type.m_index = -1;
     *sector = sector_from_point(&position, &up, point, &collision, 0.5f);
-    return sector->sector_index != 0xffff && sector->structure_bsp_index != -1;
+    return sector->sector_index != 0xffff && sector->m_bsp_index != -1;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1998,7 +1998,7 @@ static void bot_think(long user_index, long player_index, player_action *action)
         flags |= 1ul << 18;
     }
     // Melee: someone in lunge reach (the game's own pick, the action context's melee target).
-    if (enemy && ready && action->action_context.melee_target_unit == target && enemy_dist < 1.6f &&
+    if (enemy && ready && action->action_context.melee_target_unit_index == target && enemy_dist < 1.6f &&
         now >= brain.melee_cooldown_tick)
     {
         flags |= 1ul << 5;

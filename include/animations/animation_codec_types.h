@@ -7,12 +7,12 @@
 
 struct s_animation_codec_header
 {
-    unsigned char codec_type;
-    signed char rotation_count;
-    signed char translation_count;
-    signed char scale_count;
-    real error_percentage;
-    real playback_rate;
+    unsigned char compression_type;
+    signed char total_rotated_nodes;
+    signed char total_translated_nodes;
+    signed char total_scaled_nodes;
+    real error_value;
+    real compression_rate;
 };
 
 // The codecs store signed byte offsets relative to the start of the header.
@@ -100,7 +100,7 @@ public:
 };
 
 typedef char animation_codec_header_size[(sizeof(s_animation_codec_header) == 12) ? 1 : -1];
-typedef char animation_codec_playback_rate_offset[(offsetof(s_animation_codec_header, playback_rate) == 8) ? 1 : -1];
+typedef char animation_codec_compression_rate_offset[(offsetof(s_animation_codec_header, compression_rate) == 8) ? 1 : -1];
 typedef char static_codec_translation_offset[(offsetof(s_static_codec_header, translation_offset) == 0xc) ? 1 : -1];
 typedef char static_codec_scale_offset[(offsetof(s_static_codec_header, scale_offset) == 0x10) ? 1 : -1];
 typedef char static_codec_header_size[(sizeof(s_static_codec_header) == 0x14) ? 1 : -1];

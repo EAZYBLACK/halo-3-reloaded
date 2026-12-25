@@ -18,13 +18,13 @@ struct s_async_buffer
 {
     s_async_buffer() {}
     void *data;
-    long capacity;
-    bool initialized;
-    long used;
-    long position;
-    c_synchronized_long pending;
-    long transferred;
-    c_synchronized_long complete;
+    long allocated_size;
+    bool external_buffer;
+    long data_offset;
+    long data_size;
+    c_synchronized_long async_bytes;
+    long async_expected_bytes;
+    c_synchronized_long async_ready;
 };
 }
 
@@ -75,11 +75,11 @@ private:
     __forceinline void initialize_buffer(long index)
     {
         s_async_buffer *buffer = &buffers[index];
-        buffer->pending.set(0);
-        buffer->transferred = 0;
-        buffer->position = 0;
-        buffer->used = 0;
-        buffer->complete.set(1);
+        buffer->async_bytes.set(0);
+        buffer->async_expected_bytes = 0;
+        buffer->data_size = 0;
+        buffer->data_offset = 0;
+        buffer->async_ready.set(1);
     }
 public:
     long buffer_count;

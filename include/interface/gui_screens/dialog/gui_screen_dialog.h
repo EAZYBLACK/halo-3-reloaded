@@ -25,7 +25,7 @@ enum e_gui_dialog_string_id
 class c_dialog_screen_widget_dialog_items_datasource : public c_gui_ordered_data
 {
 public:
-    __forceinline c_dialog_screen_widget_dialog_items_datasource(long *values, long count) : m_current_item_count(count)
+    __forceinline c_dialog_screen_widget_dialog_items_datasource(long *values, long count) : m_item_name_count(count)
     {
         for (long i = 0; i < count; ++i)
             m_item_names[i] = values[i];
@@ -40,7 +40,7 @@ protected:
     virtual long get_current_item_count_internal();
 public:
     long m_item_names[4];
-    long m_current_item_count;
+    long m_item_name_count;
 };
 typedef char dialog_items_datasource_size[(sizeof(void *) != 4 || ((sizeof(c_dialog_screen_widget_dialog_items_datasource) == 0x120))) ? 1 : -1];
 typedef char dialog_items_datasource_values_offset[

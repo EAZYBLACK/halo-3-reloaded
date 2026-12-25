@@ -22,8 +22,8 @@ struct s_simulation_vehicle_state_data
 {
     s_simulation_object_state_data object_state;
     bool auto_turret_enabled;
-    bool auto_primary_trigger;
-    bool auto_secondary_trigger;
+    bool auto_turret_primary_trigger;
+    bool auto_turret_secondary_trigger;
     real_vector3d auto_aiming_vector;
     long emp_timer;
 };

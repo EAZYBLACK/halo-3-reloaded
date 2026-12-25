@@ -9,10 +9,10 @@ class c_motor_program_definition;
 
 class c_motor_program_state {
 public:
-    e_motor_program program;
+    e_motor_program m_program_type;
     short generic_flags;
 
-    void initialize() { program = _motor_program_none; generic_flags = 0; }
+    void initialize() { m_program_type = _motor_program_none; generic_flags = 0; }
     bool set_program(long object_index, e_motor_program new_program);
     c_motor_program_definition *definition_get();
 };

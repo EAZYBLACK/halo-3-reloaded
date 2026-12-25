@@ -7,8 +7,8 @@ struct s_depth_of_field {
   bool enabled;
   bool animate;
   float speed;
-  float near_distance;
-  float far_distance;
+  float focus_distance_near;
+  float focus_distance_far;
   float aperture;
   float blur_start;
   float blur_target;

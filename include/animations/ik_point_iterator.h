@@ -7,15 +7,15 @@ class ik_point_iterator
 public:
     __forceinline ik_point_iterator()
     {
-        marker = NONE;
-        attach_to_marker = NONE;
+        marker_name = NONE;
+        attach_to_marker_name = NONE;
         index = NONE;
         pass = 0;
         mode_name = NONE;
         weapon_class_name = NONE;
     }
-    long marker;
-    long attach_to_marker;
+    long marker_name;
+    long attach_to_marker_name;
     short index;
     short pass;
     long mode_name;

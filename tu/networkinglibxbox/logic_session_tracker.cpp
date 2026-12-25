@@ -116,12 +116,12 @@ bool c_session_tracker::initialize(bool initializing)
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     m_sort_method = 0;
     m_session_count = 0;
-    m_session_storage_size = 0;
-    m_sessions = 0;
+    m_session_storage_size_bytes = 0;
+    m_session_storage = 0;
     m_unsuitable_session_count = 0;
-    m_unsuitable_session_maximum = 0;
-    m_unsuitable_session_storage_size = 0;
-    m_unsuitable_sessions = 0;
+    m_unsuitable_session_maximum_count = 0;
+    m_unsuitable_session_storage_size_bytes = 0;
+    m_unsuitable_session_storage = 0;
     m_maximum_qos_tasks = 0;
     for (long attempt_index = 0; attempt_index < m_qos_attempts.get_count(); ++attempt_index) {
         clear_qos_attempt(attempt_index);
@@ -136,7 +136,7 @@ bool c_session_tracker::allocate_storage(long sort_method, long qos_status_data_
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     bool result = false;
     m_sort_method = 1;
-    m_quality = (c_matchmaking_quality *)quality;
+    m_matchmaking_quality = (c_matchmaking_quality *)quality;
     m_expected_qos_data_type = 2;
     m_maximum_qos_tasks = ((g_network_configuration.maximum_qos_tasks > 2
                                        ? g_network_configuration.maximum_qos_tasks
@@ -147,15 +147,15 @@ bool c_session_tracker::allocate_storage(long sort_method, long qos_status_data_
             : 10);
 #if !defined(_XBOX) || defined(__clang__)
     // The pointer in s_transport_qos_result widens each slot on 64-bit hosts.
-    m_session_storage_size = k_tracker_session_capacity * sizeof(*m_sessions);
+    m_session_storage_size_bytes = k_tracker_session_capacity * sizeof(*m_session_storage);
 #else
-    m_session_storage_size = 0x7f8a0;
+    m_session_storage_size_bytes = 0x7f8a0;
 #endif
-    m_sessions = (s_session_tracker_session_data *)network_shared_memory_globals.heap->allocate(m_session_storage_size);
-    m_unsuitable_session_maximum = g_network_configuration.unsuitable_session_cache_count;
-    m_unsuitable_session_storage_size = m_unsuitable_session_maximum * sizeof(s_transport_secure_identifier);
-    m_unsuitable_sessions = (s_transport_secure_identifier *)network_shared_memory_globals.heap->allocate(m_unsuitable_session_storage_size);
-    if (m_sessions && m_unsuitable_sessions) {
+    m_session_storage = (s_session_tracker_session_data *)network_shared_memory_globals.heap->allocate(m_session_storage_size_bytes);
+    m_unsuitable_session_maximum_count = g_network_configuration.unsuitable_session_cache_count;
+    m_unsuitable_session_storage_size_bytes = m_unsuitable_session_maximum_count * sizeof(s_transport_secure_identifier);
+    m_unsuitable_session_storage = (s_transport_secure_identifier *)network_shared_memory_globals.heap->allocate(m_unsuitable_session_storage_size_bytes);
+    if (m_session_storage && m_unsuitable_session_storage) {
         m_flags.set(_session_tracker_initialized_bit, true);
         result = true;
     } else {
@@ -174,11 +174,11 @@ void c_session_tracker::release_storage()
     for (long i = 0; i < m_qos_attempts.get_count(); ++i)
         release_qos_attempt(i);
 #endif
-    if (m_sessions) {
-        ::network_heap_free_block((void *)(m_sessions));
+    if (m_session_storage) {
+        ::network_heap_free_block((void *)(m_session_storage));
     }
-    if (m_unsuitable_sessions) {
-        ::network_heap_free_block((void *)(m_unsuitable_sessions));
+    if (m_unsuitable_session_storage) {
+        ::network_heap_free_block((void *)(m_unsuitable_session_storage));
     }
 #if defined(_XBOX) && !defined(__clang__)
     clear();
@@ -192,7 +192,7 @@ void c_session_tracker::get_session_status(long session_index, s_network_session
     s_network_session_tracker_session_status *__restrict output = status;
     // match: 0x41a020: pins this to session_tracker_globals for direct global addressing
     __assume(this == (c_session_tracker *)&session_tracker_globals);
-    s_session_tracker_session_data *session = &m_sessions[session_index];
+    s_session_tracker_session_data *session = &m_session_storage[session_index];
     memset(output, 0, sizeof(*output));
     if (session->flags.test(_session_tracker_session_unsuitable_bit)) {
         output->status = 5;
@@ -218,7 +218,7 @@ bool c_session_tracker::get_session_data(long session_index, s_network_session_t
     s_network_session_tracker_session_status status;
     get_session_status(session_index, &status);
     if (status.status == 3) {
-        s_session_tracker_session_data *session = &m_sessions[session_index];
+        s_session_tracker_session_data *session = &m_session_storage[session_index];
         csstrnzcpy(data->name, session->name, sizeof(data->name));
         data->description = session->description;
         data->qos_status = session->qos_status;
@@ -266,10 +266,10 @@ void c_session_tracker::clear()
     }
     m_session_count = 0;
 #if !defined(_XBOX) || defined(__clang__)
-    if (!m_sessions)
+    if (!m_session_storage)
         return;
 #endif
-    memset(m_sessions, 0, m_session_storage_size);
+    memset(m_session_storage, 0, m_session_storage_size_bytes);
 }
 
 bool c_session_tracker::add_session(const char *name, const s_transport_session_description *description)
@@ -278,11 +278,11 @@ bool c_session_tracker::add_session(const char *name, const s_transport_session_
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     bool result = false;
 #if !defined(_XBOX) || defined(__clang__)
-    if (m_sessions && m_session_count < k_tracker_session_capacity) {
+    if (m_session_storage && m_session_count < k_tracker_session_capacity) {
 #else
     if (m_session_count < 100) {
 #endif
-        s_session_tracker_session_data *tracked_session = &m_sessions[m_session_count];
+        s_session_tracker_session_data *tracked_session = &m_session_storage[m_session_count];
         memset(tracked_session, 0, sizeof(*tracked_session));
         csstrnzcpy(tracked_session->name, name, sizeof(tracked_session->name));
         tracked_session->description = *description;
@@ -306,8 +306,8 @@ long c_session_tracker::get_tracked_session_index(const s_transport_secure_ident
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     long result = -1;
     for (long index = 0; index < m_session_count; ++index) {
-        s_session_tracker_session_data *session = &m_sessions[index];
-        if (memcmp(&m_sessions[index].secure_identifier, session_id, sizeof(*session_id)) == 0) {
+        s_session_tracker_session_data *session = &m_session_storage[index];
+        if (memcmp(&m_session_storage[index].secure_identifier, session_id, sizeof(*session_id)) == 0) {
             result = index;
             break;
         } else {
@@ -323,7 +323,7 @@ bool c_session_tracker::session_is_unsuitable(const s_transport_secure_identifie
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     bool result = false;
     for (long index = 0; index < m_unsuitable_session_count; ++index) {
-        if (memcmp(&m_unsuitable_sessions[index], session_id, sizeof(*session_id)) == 0) {
+        if (memcmp(&m_unsuitable_session_storage[index], session_id, sizeof(*session_id)) == 0) {
             result = true;
             break;
         } else {
@@ -358,7 +358,7 @@ void c_session_tracker::build_qos_target_list(e_transport_qos_type qos_type,
     long maximum_qos_target_count = get_maximum_qos_target_count(qos_type);
     long count = 0;
     for (long index = 0; index < m_session_count; ++index) {
-        s_session_tracker_session_data *session = &m_sessions[index];
+        s_session_tracker_session_data *session = &m_session_storage[index];
         if (session->qos_index == -1 && !session->flags.test(_session_tracker_session_unsuitable_bit)
             && !session->flags.test(_session_tracker_session_undesirable_bit)) {
             bool add_target = false;
@@ -405,7 +405,7 @@ void c_session_tracker::update_qos_send(long qos_attempt_index)
             s_transport_qos_target qos_targets[64];
             for (long target_index = 0; target_index < qos_target_count; ++target_index) {
                 long qos_target_index = qos_target_indices[target_index];
-                s_session_tracker_session_data *session = &m_sessions[qos_target_index];
+                s_session_tracker_session_data *session = &m_session_storage[qos_target_index];
                 qos_targets[target_index].session_id = session->description.secure_identifier;
                 memcpy(&qos_targets[target_index].key, &session->description.secure_key, sizeof(qos_targets[target_index].key));
                 memcpy(&qos_targets[target_index].address, &session->description.secure_address, sizeof(qos_targets[target_index].address));
@@ -415,7 +415,7 @@ void c_session_tracker::update_qos_send(long qos_attempt_index)
             if (qos_attempt->qos_index != -1) {
                 for (long target_index = 0; target_index < qos_target_count; ++target_index) {
                     long qos_target_index = qos_target_indices[target_index];
-                    s_session_tracker_session_data *session = &m_sessions[qos_target_index];
+                    s_session_tracker_session_data *session = &m_session_storage[qos_target_index];
                     session->qos_index = qos_attempt_index;
                     session->qos_target_index = target_index;
                     session->qos_target_status = 0;
@@ -435,8 +435,8 @@ void c_matchmaking_quality::set_matchmaking_quality_address_from_secure_address(
     const s_xnaddr_secure_address *xnaddr = (const s_xnaddr_secure_address *)secure_address;
     matchmaking_quality_address_out->ina = xnaddr->ina;
     matchmaking_quality_address_out->ina_online = xnaddr->ina_online;
-    matchmaking_quality_address_out->port_online = xnaddr->port_online;
-    memcpy(matchmaking_quality_address_out->ab_online, xnaddr->ab_online, sizeof(matchmaking_quality_address_out->ab_online));
+    matchmaking_quality_address_out->wPortOnline = xnaddr->port_online;
+    memcpy(matchmaking_quality_address_out->abOnline, xnaddr->ab_online, sizeof(matchmaking_quality_address_out->abOnline));
 }
 
 void c_matchmaking_quality::add_qos_result(
@@ -460,7 +460,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
     if (qos_attempt->qos_index != -1) {
         bool complete = transport_qos_is_complete(qos_attempt->qos_index);
         for (long session_index = 0; session_index < m_session_count; ++session_index) {
-            s_session_tracker_session_data *tracked_session = &m_sessions[session_index];
+            s_session_tracker_session_data *tracked_session = &m_session_storage[session_index];
             if (tracked_session->qos_index == qos_attempt_index) {
                 e_transport_qos_target_status target_status = transport_qos_get_target_status(
                     qos_attempt->qos_index, tracked_session->qos_target_index);
@@ -495,10 +495,10 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
                                         status_data.executable_type, status_data.executable_version,
                                         status_data.compatible_version)) {
                                     if (m_expected_qos_data_type == status_data.state) {
-                                        if (m_quality != 0
+                                        if (m_matchmaking_quality != 0
                                             && qos_attempt->qos_type == _transport_qos_type_default
                                             && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_refresh_bit))) {
-                                            m_quality->add_qos_result(
+                                            m_matchmaking_quality->add_qos_result(
                                                 &tracked_session->description,
                                                 &tracked_session->qos_status);
                                         }
@@ -542,7 +542,7 @@ void c_session_tracker::update_qos_receive(long qos_attempt_index)
         }
         if (complete || timed_out) {
             for (long session_index = 0; session_index < m_session_count; ++session_index) {
-                s_session_tracker_session_data *tracked_session = &m_sessions[session_index];
+                s_session_tracker_session_data *tracked_session = &m_session_storage[session_index];
                 if (tracked_session->qos_index == qos_attempt_index
                     && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_unsuitable_bit))
                     && !(tracked_session->flags.m_storage & (1 << _session_tracker_session_undesirable_bit))) {
@@ -563,7 +563,7 @@ void c_session_tracker::update_sessions_for_refresh()
     // match: 0x41ad70: pins this to session_tracker_globals for direct global addressing
     __assume(this == (c_session_tracker *)&session_tracker_globals);
     for (long session_index = 0; session_index < m_session_count; ++session_index) {
-        s_session_tracker_session_data *session = &m_sessions[session_index];
+        s_session_tracker_session_data *session = &m_session_storage[session_index];
         if (session->qos_complete[1]
             && !session->flags.test(_session_tracker_session_unsuitable_bit)
             && !session->flags.test(_session_tracker_session_undesirable_bit)
@@ -631,7 +631,7 @@ bool c_session_tracker::update_sort_by_desirability()
                 if (type == 3) {
                     connection_latency = session->qos_status.ping_msec_median;
                 }
-                search_party_properties.latency = connection_latency;
+                search_party_properties.connection_latency_ms = connection_latency;
                 if (network_matchmaking_compute_session_desirability(
                         &session->qos_data.details.gather_party_properties,
                         &search_party_properties, computed_desirability) == 2) {

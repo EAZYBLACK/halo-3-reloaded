@@ -55,7 +55,7 @@ public:
     short m_identifier;
     unsigned short m_flags;
     long m_next_particle;
-    long m_emitter_index;
+    long m_parent_emitter_index;
     unsigned long m_gpu_address;
     float m_age;
     float m_inverse_lifespan;
@@ -66,9 +66,9 @@ public:
         real_vector3d m_position_vector;
     };
     real_vector3d m_velocity;
-    float m_rotational_velocity;
+    float m_angular_velocity;
     float m_physical_rotation;
-    real_argb_color m_color;
+    real_argb_color m_initial_color;
     real_vector3d m_axis;
     s_property_values m_property_values;
 
@@ -76,7 +76,7 @@ public:
     static __forceinline void dispose_from_map();
     __forceinline bool get_run_physics() const { return !(m_flags & 0x48) && m_age <= 1.0f; }
 
-    __forceinline long get_emitter_index() const { return m_emitter_index; }
+    __forceinline long get_emitter_index() const { return m_parent_emitter_index; }
 
 private:
     void spawn_sound(const s_particle_attachment *entry, const c_particle_collision_event *) const;

@@ -20,10 +20,10 @@ struct s_render_method_texture
 
 struct s_render_method_animated_parameter
 {
-    int type;
+    int m_parameter_type;
     int input_name;
     int range_name;
-    float time_period;
+    float m_time_period_in_seconds;
     c_function_definition function;
 };
 

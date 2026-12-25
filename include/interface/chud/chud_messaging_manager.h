@@ -27,7 +27,7 @@ struct s_state_message
 struct c_chud_messaging_manager
 {
     s_chud_medal_message m_medals[k_chud_message_medal_count];
-    s_normal_message m_messages[k_chud_message_count];
+    s_normal_message m_normal_messages[k_chud_message_count];
     s_state_message m_state_messages[4];
 
     __forceinline long get_new_message_index()
@@ -37,7 +37,7 @@ struct c_chud_messaging_manager
         long oldest_index = -1;
         for (long message_index = 0; message_index < k_chud_message_count; message_index++)
         {
-            s_normal_message *message = &m_messages[message_index];
+            s_normal_message *message = &m_normal_messages[message_index];
             if (!message->valid)
             {
                 index = message_index;

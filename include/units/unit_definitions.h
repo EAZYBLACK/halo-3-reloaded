@@ -114,7 +114,7 @@ typedef char unit_definition_offset_boost_peak_power[(offsetof(unit_definition, 
 typedef char unit_definition_offset_boost_fall_time[(offsetof(unit_definition, boost_fall_time) == 0x2dc) ? 1 : -1];
 
 typedef char unit_definition_acceleration_offset[(offsetof(unit_definition, acceleration_scale) == 0x14) ? 1 : -1];
-typedef char unit_definition_child_offset[(offsetof(unit_definition, crate_object.index) == 0x50) ? 1 : -1];
+typedef char unit_definition_child_offset[(offsetof(unit_definition, crate_object_reference.index) == 0x50) ? 1 : -1];
 typedef char unit_definition_object_flags_offset[(offsetof(unit_definition, object_flags) == 2) ? 1 : -1];
 
 typedef char unit_definition_gunner_character_offset[(offsetof(unit_definition, automatic_spawn_character.index) == 0x1ac) ? 1 : -1];

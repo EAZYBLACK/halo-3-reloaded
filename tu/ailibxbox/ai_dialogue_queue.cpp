@@ -105,7 +105,7 @@ static __forceinline void vocalization_record_delete(long index)
 }
 void multi_deletion_remove_marked(team_dialogue_state *team)
 {
-    long *link = &team->first;
+    long *link = &team->first_record_index;
     long next;
     while (*link != -1) {
         s_ai_dialogue_queue_entry *record = vocalization_record_get(*link);
@@ -142,7 +142,7 @@ float ai_dialogue_queue_unit_vocalization_weight(long unit_index, short vocaliza
         unit_datum *unit = dialogue_unit_get(unit_index);
         s_unit_speech *dialogue = unit_dialogue_state_get(unit);
         team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
-        long record_index = team->first;
+        long record_index = team->first_record_index;
         long now = dialogue_queue_time_get();
         long end_time = (long)((float)now + 0.5f);
         short extra_ticks = (short)(long)((float)tls_game_time_globals()->ticks_per_second + 0.5f);
@@ -206,7 +206,7 @@ extern "C" void queued_vocalization_push_back(s_ai_dialogue_queue_entry *record,
 bool queue_remove_record(struct team_dialogue_state * list, long index)
 {
     bool removed = false;
-    long *link = &list->first;
+    long *link = &list->first_record_index;
     while (*link != -1) {
         s_ai_dialogue_queue_entry *node = vocalization_record_get(*link);
         if (*link == index) {
@@ -341,7 +341,7 @@ void ai_dialogue_queue_update(void)
     long now = dialogue_queue_time_get();
     for (short team_index = 0; team_index < 2; team_index++) {
         team_dialogue_state *team = &((team_dialogue_state *)g_team_dialogue_state)[team_index];
-        long index = team->first;
+        long index = team->first_record_index;
         while (index != -1) {
             s_ai_dialogue_queue_entry *record = (s_ai_dialogue_queue_entry *)vocalization_record_get(index);
             if (!record->remove) {
@@ -415,7 +415,7 @@ void ai_dialogue_queue_handle_object_deleted(long object_index)
         long next;
         for (short team_index = 0; team_index < 2; team_index++) {
             team_dialogue_state *team = &((team_dialogue_state *)g_team_dialogue_state)[team_index];
-            long record_index = team->first;
+            long record_index = team->first_record_index;
             while (record_index != -1) {
                 record = vocalization_record_get(record_index);
                 next = record->next_record_index;
@@ -464,7 +464,7 @@ bool queue_add_record(team_dialogue_state *team, long index)
     if (match) {
         long previous = -1;
         long following = -1;
-        long current = team->first;
+        long current = team->first_record_index;
         while (current != -1) {
             s_ai_dialogue_queue_entry *other = vocalization_record_get(current);
             queued_vocalization_push_back((s_ai_dialogue_queue_entry *)other, (s_ai_dialogue_queue_entry *)record);
@@ -482,7 +482,7 @@ bool queue_add_record(team_dialogue_state *team, long index)
             if (before)
                 before->next_record_index = index;
             else
-                team->first = index;
+                team->first_record_index = index;
             record->next_record_index = following;
             team->queued_records++;
             if (following != -1) {

@@ -3,7 +3,7 @@
 
 struct s_tag_resource_fixup_location
 {
-    unsigned long offset;
+    unsigned long address_offset;
     unsigned long value;
 };
 

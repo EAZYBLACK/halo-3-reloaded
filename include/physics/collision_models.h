@@ -38,9 +38,9 @@ typedef char collision_model_vector_bsp_offset[(offsetof(collision_model_test_ve
 __forceinline bool collision_model_test_point(const collision_model_instance *instance, const real_point3d *point)
 {
     collision_model_bsp_iterator iterator;
-    collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutations);
+    collision_model_bsp_iterator_new(&iterator, instance->model, instance->collision_model, instance->region_permutation_indices);
     if (collision_model_bsp_iterator_next(&iterator)) {
-        const real_matrix4x3 *node_matrices = instance->node_matrices;
+        const real_matrix4x3 *node_matrices = instance->matrices;
         do {
             unsigned long node_index = (unsigned char)iterator.bsp_reference;
             real_point3d local_point;

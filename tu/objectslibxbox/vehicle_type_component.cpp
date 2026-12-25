@@ -61,7 +61,7 @@ __forceinline bool c_vehicle_type_human_jeep::should_override_deactivation(long 
 __forceinline bool c_vehicle_type_human_plane::kills_riders_at_terminal_velocity(long object_index) { return false; }
 __forceinline bool c_vehicle_type_human_plane::should_override_deactivation(long object_index)
 {
-    return m_forward_speed != 0.0f || m_slide != 0.0f || m_rise != 0.0f
+    return m_speed != 0.0f || m_slide != 0.0f || m_rise != 0.0f
         || vehicle_type_component_get_object(object_index)->unit.throttle_scale != 0.0f;
 }
 __forceinline bool c_vehicle_type_alien_scout::kills_riders_at_terminal_velocity(long object_index) { return true; }
@@ -289,7 +289,7 @@ __forceinline void c_vehicle_type_human_jeep::adjust_gravity(long vehicle_index,
     vehicle_datum *vehicle = (vehicle_datum *)object_get_and_verify_type(vehicle_index, _object_mask_vehicle);
     const s_vehicle_human_jeep_definition *definition
         = (s_vehicle_human_jeep_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->jeep;
-    vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &up, gravity, definition->off_axis_gravity_scale);
+    vehicle_scale_gravity_for_friction_point_vehicle(vehicle_index, &m_grounded_up_vector, gravity, definition->off_axis_gravity_scale);
 }
 __forceinline void c_vehicle_type_alien_fighter::adjust_gravity(long vehicle_index, real_vector3d *gravity)
 {
@@ -340,13 +340,13 @@ void c_vehicle_type_component::deplete_function_variables(long object_index)
     case _vehicle_type_turret:
         return;
     case _vehicle_type_human_jeep:
-        get_type_human_jeep()->e_braking = false;
+        get_type_human_jeep()->m_control_e_brake = false;
         get_type_human_jeep()->engine.gear = -1;
         vehicle_degrade_variable(&get_type_human_jeep()->engine.engine_angular_velocity);
         vehicle_degrade_variable(&get_type_human_jeep()->turn);
         return;
     case _vehicle_type_human_plane:
-        vehicle_degrade_variable(&get_type_human_plane()->m_forward_speed);
+        vehicle_degrade_variable(&get_type_human_plane()->m_speed);
         vehicle_degrade_variable(&get_type_human_plane()->m_slide);
         vehicle_degrade_variable(&get_type_human_plane()->m_rise);
         vehicle_degrade_variable(&get_type_human_plane()->m_turn_animation_position);
@@ -381,7 +381,7 @@ void c_vehicle_type_component::deplete_function_variables(long object_index)
         get_type_vtol()->m_lift_effect_scale_left_history[3] = engine_history_3 >> 1;
         return;
     case _vehicle_type_chopper:
-        get_type_chopper()->e_braking = false;
+        get_type_chopper()->m_control_e_brake = false;
         get_type_chopper()->engine.gear = -1;
         vehicle_degrade_variable(&get_type_chopper()->engine.engine_angular_velocity);
         vehicle_degrade_variable(&get_type_chopper()->turn);
@@ -417,7 +417,7 @@ void c_vehicle_type_human_plane::update_control(long index)
         = (const s_vehicle_human_plane_definition *)TAG_GET('vehi', vehicle_definition, vehicle->object.definition)->human_plane.address;
     vehicle_update_boost(index, 0);
     m_steering = vehicle_update_control_classic(index, &vehicle->object.forward, &vehicle->object.up, vehicle->unit.throttle.i, vehicle->unit.throttle.j,
-        0, 0, &definition->forward_speed, &definition->slide, false, false, 0, &m_forward_speed, &m_slide);
+        0, 0, &definition->speed, &definition->slide, false, false, 0, &m_speed, &m_slide);
     float scale = PIN(1.0f - definition->steering_animation.interpolation_scale, 0.1f, 1.0f);
     float limit = definition->steering_animation.interpolation_max_angle - 0.0001f < 0.0f
         ? k_human_plane_control_limit_fallback : definition->steering_animation.interpolation_max_angle;
@@ -446,9 +446,9 @@ void c_vehicle_type_alien_scout::update_control(long index)
     vehicle_datum *object = (vehicle_datum *)object_get_and_verify_type(index, _object_mask_vehicle);
     c_animation_manager *animation = (c_animation_manager *)((char *)object + object->object.animation.offset);
     float factor = 1.0f;
-    if (animation->m_current_goal.state == 96)
+    if (animation->m_goal_settings.state == 96)
         factor = 1.0f - animation_channel_get_playback_ratio((c_animation_channel *)animation);
-    else if (animation->m_current_goal.state == 97)
+    else if (animation->m_goal_settings.state == 97)
         factor = animation_channel_get_playback_ratio((c_animation_channel *)animation);
     this->m_turn_animation_position *= factor;
 }
@@ -526,7 +526,7 @@ static __forceinline const float &vehicle_type_component_reset_zero() { return k
 // @address 0x369490 ?reset@c_vehicle_type_component@@QAAXJ@Z
 void c_vehicle_type_component::reset(long object_index)
 {
-    m_type = (signed char)vehicle_get_type(object_index);
+    m_initialization_type = (signed char)vehicle_get_type(object_index);
     memset(m_storage, 0, sizeof(m_storage));
     switch (vehicle_get_type(object_index))
     {
@@ -536,7 +536,7 @@ void c_vehicle_type_component::reset(long object_index)
         memset(&w->m_engine, 0, sizeof(w->m_engine));
         w->m_engine.gear = -1;
         w->m_engine.desired_gear = -2;
-        w->m_ground_speed_animation.clear();
+        w->m_ground_speed_animation_id.clear();
         w->m_stop_counter.m_stop_ticks = 254;
         return;
     }
@@ -549,9 +549,9 @@ void c_vehicle_type_component::reset(long object_index)
         w->ground_speed_animation_id.clear();
         w->ground_rear_animation_id.clear();
         w->turn_animation_id.clear();
-        w->stop_ticks.m_stop_ticks = 254;
-        w->braking_ticks.m_braking_ticks = 0;
-        w->up = *global_up3d;
+        w->m_stop_counter.m_stop_ticks = 254;
+        w->m_braking_counter.m_braking_ticks = 0;
+        w->m_grounded_up_vector = *global_up3d;
         return;
     }
     case 2:
@@ -559,7 +559,7 @@ void c_vehicle_type_component::reset(long object_index)
         float zero = vehicle_type_component_reset_zero();
         get_type_human_plane()->m_steering = zero;
         get_type_human_plane()->m_turn_animation_position = zero;
-        get_type_human_plane()->m_animation.clear();
+        get_type_human_plane()->m_turn_animation_id.clear();
         return;
     }
     case 3:
@@ -636,8 +636,8 @@ void c_vehicle_type_component::reset(long object_index)
         w->engine.desired_gear = -2;
         w->ground_speed_animation_id.clear();
         w->turn_animation_id.clear();
-        w->stop_ticks.m_stop_ticks = 254;
-        w->braking_ticks.m_braking_ticks = 0;
+        w->m_stop_counter.m_stop_ticks = 254;
+        w->m_braking_counter.m_braking_ticks = 0;
         return;
     }
     default:

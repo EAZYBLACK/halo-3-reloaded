@@ -251,7 +251,7 @@ void predicted_resources_add_resources_from_surface_material_type(c_tag_resource
                 if (resolved_effect_type != -1)
                 {
                     s_material_effects_definition *effects_def = TAG_GET('foot', s_material_effects_definition, tag_index);
-                    s_material_effect *effect = TAG_BLOCK_GET_ELEMENT(&effects_def->material_effects, resolved_effect_type, s_material_effect);
+                    s_material_effect *effect = TAG_BLOCK_GET_ELEMENT(&effects_def->effects, resolved_effect_type, s_material_effect);
                     s_material_effect_material *found_material = material_effect_find_material_internal(effect, _material_effect_search_effects, material_type);
                     if (found_material)
                     {
@@ -372,15 +372,15 @@ extern "C" void predicted_resources_add_resources_from_model_instances(c_tag_res
                     if (model->render_model_index != -1)
                     {
                         render_model_definition *render_model = TAG_GET('mode', render_model_definition, model->render_model_index);
-                        if (render_model && render_model->instance_starting_mesh_index != -1)
+                        if (render_model && render_model->instance_mesh_index != -1)
                         {
                             c_static_flags_no_init<64> instances;
                             instances.clear();
                             model_instance_group_calculate_all_possible_instances(object->model.index, variant->instance_group_index,
                                 instances.get_writeable_bits_direct());
-                            if (render_model->instance_starting_mesh_index != -1)
+                            if (render_model->instance_mesh_index != -1)
                             {
-                                const s_mesh *group = &((s_mesh *)render_model->render_geometry.meshes.address)[render_model->instance_starting_mesh_index];
+                                const s_mesh *group = &((s_mesh *)render_model->render_geometry.meshes.address)[render_model->instance_mesh_index];
                                 for (long instance_index = 0; instance_index < group->parts.count; ++instance_index)
                                 {
                                     if (instances.test(instance_index))

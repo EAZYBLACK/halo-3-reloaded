@@ -53,7 +53,7 @@ __forceinline void c_simulation_entity_database::entity_create_internal(long ent
     entity->entity_type = entity_type;
     entity->exists_in_gameworld = false;
     entity->gamestate_index = -1;
-    entity->update_mask = 0;
+    entity->pending_update_mask = 0;
     entity->force_update_mask = 0;
     entity->event_reference_count = 0;
     entity->creation_data_size = creation_data_size;
@@ -160,7 +160,7 @@ void c_simulation_entity_database::entity_capture_creation_data(long entity_inde
   bool baseline_valid = entity_definition->build_baseline_state_data(
       entity->creation_data_size, entity->creation_data, entity->state_data_size, entity->state_data);
   entity->exists_in_gameworld = true;
-  entity->update_mask = (1i64 << entity_definition->update_flag_count()) - 1;
+  entity->pending_update_mask = (1i64 << entity_definition->update_flag_count()) - 1;
   entity->force_update_mask = 0;
 }
 
@@ -168,7 +168,7 @@ void c_simulation_entity_database::entity_update(long entity_index, unsigned lon
 {
   s_simulation_entity *entity = &entity_data[entity_index & 0x3ff];
   type_collection[entity->entity_type + 1]->gameworld_attachment_valid(entity->gamestate_index);
-  entity->update_mask |= update_mask;
+  entity->pending_update_mask |= update_mask;
   if (latch) {
     entity->force_update_mask |= update_mask;
   }
@@ -255,7 +255,7 @@ void c_simulation_entity_database::notify_mark_entity_for_deletion(long entity_i
   }
   entity->gamestate_index = -1;
   entity->exists_in_gameworld = false;
-  entity->update_mask = 0;
+  entity->pending_update_mask = 0;
   entity->force_update_mask = 0;
 }
 
@@ -302,16 +302,16 @@ void c_simulation_entity_database::process_pending_updates()
 {
   for (long i=0; i<1024; i++) {
     s_simulation_entity *e=&this->entity_data[i];
-    if (e->entity_index!=-1 && e->update_mask) {
+    if (e->entity_index!=-1 && e->pending_update_mask) {
       if (e->exists_in_gameworld) {
         c_simulation_entity_definition *d=this->get_entity_definition(e->entity_type);
-        unsigned long actual=e->update_mask;
+        unsigned long actual=e->pending_update_mask;
         if (d->build_updated_state_data(e, &actual, e->state_data_size, e->state_data)) {
           actual |= e->force_update_mask;
           if (actual) this->entity_manager->set_entity_dirty(e->entity_index, actual);
         }
       }
-      e->update_mask=0;
+      e->pending_update_mask=0;
       e->force_update_mask=0;
     }
   }

@@ -220,14 +220,14 @@ short cs_helper(long actor_index,short mask,cl_engine_command_function function,
             result=1;
             swarm_creature_iterator iter;
             iter.next_creature_index = datum_get<swarm_datum>(tls_swarm_data(), a->swarm_index)->first_swarm_creature_index;
-            iter.current_object_index = -1;
+            iter.creature_index = -1;
             cs_command *cmd=&s->command[0];
             creature_datum *c;
             while((c=swarm_creature_iterator_next(&iter))!=0) {
                 swarm_creature_state *state=c->creature.ai_state_type==0?(swarm_creature_state *)object_header_block_get(c,
                     &c->creature.ai_state_storage):0;
                 if(state) {
-                    state->obey.status=function(actor_index,iter.current_object_index,cmd,&state->obey,script_index);
+                    state->obey.status=function(actor_index,iter.creature_index,cmd,&state->obey,script_index);
                     if(state->obey.status==1) success++;
                     else if(state->obey.status==0) failure++;
                     total++;
@@ -480,7 +480,7 @@ static __forceinline int cl_engine_object_variant_int(object_datum *object)
 {
     unit_datum *unit = (unit_datum *)object;
     c_motor_program_state *motor = (c_motor_program_state *)object_header_block_get(object, &unit->unit.motor_state);
-    return motor->program;
+    return motor->m_program_type;
 }
 }
 // @address 0x515c80 cs_remove_command_script
@@ -952,8 +952,8 @@ static __forceinline character_voice_properties *cl_engine_character_voice_prope
   character_voice_properties *result = 0;
   while (tag_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, tag_index);
-    if (definition->voice_properties.count > 0) {
-      result = (character_voice_properties *)definition->voice_properties.address;
+    if (definition->voice.count > 0) {
+      result = (character_voice_properties *)definition->voice.address;
       break;
     }
     tag_index = definition->parent_reference.index;
@@ -966,8 +966,8 @@ static __forceinline character_general_properties *cl_engine_character_general_p
   character_general_properties *result = 0;
   while (tag_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, tag_index);
-    if (definition->general_properties.count > 0) {
-      result = (character_general_properties *)definition->general_properties.address;
+    if (definition->general.count > 0) {
+      result = (character_general_properties *)definition->general.address;
       break;
     }
     tag_index = definition->parent_reference.index;
@@ -1237,7 +1237,7 @@ bool cs_cast(long thread_index, long ai_index, bool mandatory, short priority, l
                                 character_voice_properties *voice = cl_engine_character_voice_properties_get(actor->character_index);
                                 if (variant >= 0 && variant < voice->voices.count()) {
                                     s_character_voice *element = &voice->voices.begin()[variant];
-                                    cl_engine_unit_dialogue_set(actor->unit_index, element->dialogue.index, set->variants[role_index]);
+                                    cl_engine_unit_dialogue_set(actor->unit_index, element->dialogue_reference.index, set->variants[role_index]);
                                 }
                             }
                         }

@@ -746,9 +746,9 @@ bool c_rasterizer::set_explicit_shaders(long explicit_shader_index, e_vertex_typ
         else
             group = 0;
         const c_rasterizer_globals::s_explicit_shader *entry = group->get_explicit_shaders(explicit_shader_index);
-        if (entry->vertex.index != -1 && entry->pixel.index != -1) {
-            const c_rasterizer_vertex_shader *vertex_shader = TAG_GET('vtsh', c_rasterizer_vertex_shader, entry->vertex.index);
-            const c_rasterizer_pixel_shader *pixel_shader = TAG_GET('pixl', c_rasterizer_pixel_shader, entry->pixel.index);
+        if (entry->vertex_shader.index != -1 && entry->pixel_shader.index != -1) {
+            const c_rasterizer_vertex_shader *vertex_shader = TAG_GET('vtsh', c_rasterizer_vertex_shader, entry->vertex_shader.index);
+            const c_rasterizer_pixel_shader *pixel_shader = TAG_GET('pixl', c_rasterizer_pixel_shader, entry->pixel_shader.index);
             bool first = c_rasterizer::set_vertex_shader(
                 vertex_shader, vertex_type, _transfer_vector_vertex_none, entry_point);
             bool second = c_rasterizer::set_pixel_shader(pixel_shader, entry_point);

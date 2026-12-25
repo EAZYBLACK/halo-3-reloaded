@@ -6,13 +6,13 @@
 
 struct s_vehicle_steering_control_definition
 {
-    float overdampen_cusp_angle;
+    float overdampen_cusp;
     float overdampen_exponent;
 };
 
 struct s_vehicle_turning_control_definition
 {
-    physics_variable_position turn_bounds;
+    physics_variable_position turn;
     float turn_rate;
 };
 

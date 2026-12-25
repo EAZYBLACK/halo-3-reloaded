@@ -16,7 +16,7 @@ public:
         m_bsp_flags = bsp_flags;
         m_point = point;
         m_vector = vector;
-        m_context = context;
+        m_structure_context = context;
         m_hit = false;
         m_collision = result;
         m_early_out_hit_frac = result->fraction;
@@ -31,7 +31,7 @@ public:
     unsigned long m_bsp_flags;
     const real_point3d *m_point;
     const real_vector3d *m_vector;
-    const structure_context *m_context;
+    const structure_context *m_structure_context;
     bool m_hit;
     collision_result *m_collision;
 };

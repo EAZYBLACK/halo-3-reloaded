@@ -7,7 +7,7 @@ struct biped_datum;
 
 struct s_obstacle_profile
 {
-    real_point3d position;
+    real_point3d center;
     float radius;
     special_movement *movement;
     long flags;
@@ -19,9 +19,9 @@ struct s_obstacle_profile
     bool moving_along_facing;
     bool broadly_moving_along_facing;
     real_vector3d movement_direction;
-    real_vector3d direction;
+    real_vector3d facing_direction;
     bool in_vehicle;
-    long ignore_object_index;
+    long ignore_source_object_index;
     long ignore_target_object_index;
     float projected_min_z;
     float projected_max_z;

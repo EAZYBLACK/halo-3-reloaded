@@ -4,9 +4,9 @@
 #include "math/real_math_types.h"
 
 struct s_biped_melee_target_parameters {
-    bool airborne;
+    bool attacker_airborne;
     float distance_to_target;
-    real_euler_angles2d ground_angles;
+    real_euler_angles2d ground_relative_movement_angles;
     real_euler_angles2d current_angles;
     real_euler_angles2d delta_angles;
     real_point3d attacker_position;

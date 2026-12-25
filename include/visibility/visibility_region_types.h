@@ -9,8 +9,8 @@
 struct visibility_cluster
 {
     union { struct { signed char bsp_index; unsigned char cluster_index; }; s_cluster_reference cluster_reference; };
-    short volume_count[6];
-    short first_volume[6];
+    short volume_counts[6];
+    short first_volume_indices[6];
 };
 
 struct s_visibility_region

@@ -54,8 +54,8 @@ static __forceinline void network_channel_send_connection_established(
     c_network_message_queue *queue, unsigned long remote_identifier, unsigned long identifier, bool initial_establishment)
 {
     s_network_message_connect_establish message;
-    message.identifier = identifier;
-    message.remote_identifier = remote_identifier;
+    message.channel_identifier = identifier;
+    message.remote_channel_identifier = remote_identifier;
     if (initial_establishment)
         network_message_queue_send_message_in_first_fragment(queue, _network_message_type_connect_establish, sizeof(message), &message);
 }
@@ -94,7 +94,7 @@ void c_network_channel::allocate(unsigned long flags, const char *name, c_networ
         m_activity_times[activity] = network_channel_time_get();
     c_network_connection *connection = &m_connection;
     connection->m_allocated = true;
-    connection->m_name = NULL;
+    connection->m_channel_name = NULL;
     connection->reset();
     register_base_client(49, (c_network_channel_client *)connection);
     c_network_message_queue *queue = &m_message_queue;
@@ -171,8 +171,8 @@ void c_network_channel::close(e_network_channel_closure_reason closure_reason)
     if (connected() && closure_reason != _network_channel_closure_reason_connect_reinitiate)
     {
         s_network_message_connect_closed message;
-        message.identifier = get_identifier();
-        message.remote_identifier = get_remote_identifier();
+        message.channel_identifier = get_identifier();
+        message.remote_channel_identifier = get_remote_identifier();
         message.closure_reason = closure_reason;
         m_message_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_closed, sizeof(message), &message);
     }
@@ -260,15 +260,15 @@ static __forceinline long network_channel_time_since(unsigned long time)
 // @address 0x42fb70 ?check_to_send_connect_packet@c_network_channel@@AAAXXZ
 void c_network_channel::check_to_send_connect_packet()
 {
-    if (network_channel_time_since(m_first_connect_packet_timestamp) >= m_configuration->connect_timeout)
+    if (network_channel_time_since(m_first_connect_packet_timestamp) >= m_configuration->connect_request_timeout_msec)
         close(_network_channel_closure_reason_connect_timeout);
-    else if (network_channel_time_since(m_next_connect_packet_time) >= 0 && m_connect_packet_count < m_configuration->connect_packet_count)
+    else if (network_channel_time_since(m_next_connect_packet_time) >= 0 && m_connect_packet_count < m_configuration->connect_request_count)
     {
         s_network_message_connect_request message;
-        message.flags = m_connect_flags;
-        message.identifier = m_identifier;
+        message.requested_channel_flags = m_connect_flags;
+        message.channel_identifier = m_identifier;
         m_message_gateway->send_message_directed(&m_remote_address, _network_message_type_connect_request, sizeof(message), &message);
-        m_next_connect_packet_time = network_channel_time_get() + m_configuration->connect_packet_interval;
+        m_next_connect_packet_time = network_channel_time_get() + m_configuration->connect_request_interval_msec;
     }
 }
 
@@ -487,7 +487,7 @@ void c_network_channel::send_packet(c_bitstream *packet, bool sequenced, bool fo
                     c_network_connection *connection = &m_connection;
                     c_network_connection::s_connection_outgoing_packet *outgoing = connection->get_outgoing_packet(sequence_number);
                     outgoing->size_on_wire = size_on_wire;
-                    outgoing->timestamp = network_channel_time_get();
+                    outgoing->send_timestamp = network_channel_time_get();
                     connection->m_outgoing_window_size_bytes += size_on_wire;
                 }
                 m_observer->notify_channel_packet_sent(this, size_on_wire, game_bits, filler_bits, voice_bytes);
@@ -591,7 +591,7 @@ bool c_network_channel::idle()
         check_to_send_connect_packet();
     if (m_state == _network_channel_state_established)
     {
-        if (network_channel_time_since(m_established_time) > m_configuration->establishment_timeout)
+        if (network_channel_time_since(m_established_time) > m_configuration->establish_timeout_msec)
             close(static_cast<e_network_channel_closure_reason>(7));
     }
     if (network_channel_established())

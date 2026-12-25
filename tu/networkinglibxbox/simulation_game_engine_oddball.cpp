@@ -109,35 +109,35 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_encode(bool i
         if (helper.make_room_for_update(packet, maximum_bits, 6, 4, update_mask & 0x3c0)) {
             if (helper.write_component_header(6, "spawn-timers-exist")) {
                 for (long i = 0; i < 5; ++i) {
-                    packet->write_bool("spawn-timer-exists", state->spawn_timers[i] != 0);
-                    if (state->spawn_timers[i] != 0)
-                        packet->write_integer("spawn-timer", state->spawn_timers[i], 12);
+                    packet->write_bool("spawn-timer-exists", state->ball_spawn_timer[i] != 0);
+                    if (state->ball_spawn_timer[i] != 0)
+                        packet->write_integer("spawn-timer", state->ball_spawn_timer[i], 12);
                 }
             }
             helper.finish_component();
             if (helper.write_component_header(7, "spawn-positions-exist")) {
                 for (long i = 0; i < 5; ++i) {
-                    bool exists = fabs(state->spawn_positions[i].x) < 0.0001f &&
-                        fabs(state->spawn_positions[i].y) < 0.0001f &&
-                        fabs(state->spawn_positions[i].z) < 0.0001f;
+                    bool exists = fabs(state->ball_spawn_position[i].x) < 0.0001f &&
+                        fabs(state->ball_spawn_position[i].y) < 0.0001f &&
+                        fabs(state->ball_spawn_position[i].z) < 0.0001f;
                     packet->write_bool("spawn-position-exists", exists);
                     if (exists)
-                        simulation_write_quantized_position(packet, &state->spawn_positions[i], 16, false, 0);
+                        simulation_write_quantized_position(packet, &state->ball_spawn_position[i], 16, false, 0);
                 }
             }
             helper.finish_component();
             if (helper.write_component_header(8, "reset-timers-exist")) {
                 for (long i = 0; i < 5; ++i) {
-                    packet->write_bool("reset-timer-exists", state->reset_timers[i] != 0);
-                    if (state->reset_timers[i] != 0)
-                        packet->write_integer("reset-timer", state->reset_timers[i], 12);
+                    packet->write_bool("reset-timer-exists", state->ball_reset_timer[i] != 0);
+                    if (state->ball_reset_timer[i] != 0)
+                        packet->write_integer("reset-timer", state->ball_reset_timer[i], 12);
                 }
             }
             helper.finish_component();
             if (helper.write_component_header(9, "ownership-exists")) {
                 for (long i = 0; i < 5; ++i) {
                     packet->write_integer("owner-player-absolute-index", state->ball_owner_player_absolute_index[i] + 1, 5);
-                    packet->write_integer("ball-seconds", state->ball_seconds[i], 7);
+                    packet->write_integer("ball-seconds", state->ball_second_count[i], 7);
                 }
             }
             helper.finish_component();
@@ -159,9 +159,9 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, 
     if (stream->read_bool("spawn-timers-exist")) {
         for (long i = 0; i < 5; ++i) {
             if (stream->read_bool("spawn-timer-exists"))
-                state->spawn_timers[i] = stream->read_integer("spawn-timer", 12);
+                state->ball_spawn_timer[i] = stream->read_integer("spawn-timer", 12);
             else
-                state->spawn_timers[i] = 0;
+                state->ball_spawn_timer[i] = 0;
         }
         flags = local | 64;
     } else {
@@ -171,25 +171,25 @@ bool c_simulation_oddball_engine_globals_definition::entity_update_decode(bool, 
         for (long i = 0; i < 5; ++i) {
             if (stream->read_bool("spawn-position-exists"))
                 ::simulation_read_quantized_position(
-                    stream, &state->spawn_positions[i], 16, 0);
+                    stream, &state->ball_spawn_position[i], 16, 0);
             else
-                state->spawn_positions[i] = *global_origin3d;
+                state->ball_spawn_position[i] = *global_origin3d;
         }
         flags |= 128;
     }
     if (stream->read_bool("reset-timers-exist")) {
         for (long i = 0; i < 5; ++i) {
             if (stream->read_bool("reset-timer-exists"))
-                state->reset_timers[i] = (short)stream->read_integer("reset-timer", 12);
+                state->ball_reset_timer[i] = (short)stream->read_integer("reset-timer", 12);
             else
-                state->reset_timers[i] = 0;
+                state->ball_reset_timer[i] = 0;
         }
         flags |= 256;
     }
     if (stream->read_bool("ownership-exists")) {
         for (long i = 0; i < 5; ++i) {
             state->ball_owner_player_absolute_index[i] = (short)(stream->read_integer("owner-player-absolute-index", 5) - 1);
-            state->ball_seconds[i] = (char)stream->read_integer("ball-seconds", 7);
+            state->ball_second_count[i] = (char)stream->read_integer("ball-seconds", 7);
         }
         flags |= 512;
     }

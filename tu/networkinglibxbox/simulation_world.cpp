@@ -232,8 +232,8 @@ void c_simulation_world::reset_world()
     m_gamestate_modified_initial_state = false;
 
     if (is_distributed()) {
-        m_distributed_world->m_replication_entity_manager.reset();
-        m_distributed_world->m_replication_event_manager.reset();
+        m_distributed_world->m_entity_manager.reset();
+        m_distributed_world->m_event_manager.reset();
         m_distributed_world->m_entity_database.reset();
         simulation_gamestate_entities_notify_simulation_world_reset();
         delete_all_actors();
@@ -344,7 +344,7 @@ extern "C" void simulation_world_go_out_of_sync(c_simulation_world *world, bool 
         }
 #endif
         s_network_session_parameter_synchronous_out_of_sync out_of_sync;
-        out_of_sync.report_out_of_sync = true;
+        out_of_sync.out_of_sync = true;
         out_of_sync.determinism_failure = determinism_failure;
         ((c_network_session_parameters *)network_life_cycle_globals_get()
             ->manager.m_active_squad_session->m_session_parameters)->m_parameters.synchronous_out_of_sync.request_change(&out_of_sync);
@@ -411,13 +411,13 @@ static __forceinline void simulation_world_init_player(c_simulation_world *world
     simulation->m_player_index = absolute;
     simulation->m_player_datum_index = datum;
     simulation->m_player_type = player_type;
-    simulation->m_identifier = *id;
-    simulation->m_machine_identifier = *machine_id;
+    simulation->m_player_identifier = *id;
+    simulation->m_player_machine_identifier = *machine_id;
     simulation->m_pending_deletion = false;
     simulation->m_world = world;
     simulation->m_active = !world->is_authority();
     simulation->m_current_action_time = -1;
-    player_action_clear(&simulation->m_last_action);
+    player_action_clear(&simulation->m_current_action);
 }
 
 // @address 0x3d3b50 ?create_player@c_simulation_world@@QAAXJW4e_game_simulation_type@@@Z
@@ -450,11 +450,11 @@ bool c_simulation_world::iterator_next(s_simulation_world_view_iterator *iterato
     // match: 0xe3d58: game_results_update inlines this; reading views through a const alias keeps it 1124B (12B larger without).
     const c_simulation_world *world = this;
     bool result = false;
-    while (iterator->index >= 0 && iterator->index < 15) {
-        int index = iterator->index;
-        iterator->index = index + 1;
+    while (iterator->next_world_view_index >= 0 && iterator->next_world_view_index < 15) {
+        int index = iterator->next_world_view_index;
+        iterator->next_world_view_index = index + 1;
         c_simulation_view *current = world->m_views[index];
-        if (current && ((1 << current->m_view_type) & iterator->type_mask)) {
+        if (current && ((1 << current->m_view_type) & iterator->view_type_mask)) {
             result = true;
             *view = current;
             break;
@@ -480,8 +480,8 @@ extern "C" long simulation_world_synchronous_authority_get_maximum_update_queue_
     long result = 0;
     s_simulation_world_view_iterator iterator;
     c_simulation_view *view;
-    iterator.type_mask = 4;
-    iterator.index = 0;
+    iterator.view_type_mask = 4;
+    iterator.next_world_view_index = 0;
     while (world->iterator_next(&iterator, &view)) {
         if (view->m_active && view->m_synchronous_update_number != -1) {
             long behind = world->m_next_update_number - view->m_synchronous_update_number - 1;
@@ -505,8 +505,8 @@ extern "C" long simulation_world_synchronous_authority_get_maximum_updates(c_sim
         tr31 -= unacknowledged_updates;
         if (tr31 != 0) {
             s_simulation_world_view_iterator l58;
-            l58.type_mask = 4;
-            l58.index = 0;
+            l58.view_type_mask = 4;
+            l58.next_world_view_index = 0;
             c_simulation_view *l50;
             if ((unsigned char)world->iterator_next(&l58, &l50) != 0) {
                 __int64 tr10;
@@ -804,7 +804,7 @@ void c_simulation_world::simulation_queue_allocate(e_simulation_queue_element_ty
         } else {
             bool allocation_restricted = false;
             if (!(type_bit & 112)) {
-                if ((float)m_game_simulation_queue.allocated_bytes / 131072.0f > g_network_configuration.game_simulation_queue_danger_allocation_size_percentage ||
+                if ((float)m_game_simulation_queue.m_allocated_size / 131072.0f > g_network_configuration.game_simulation_queue_danger_allocation_size_percentage ||
                     (float)m_game_simulation_queue.m_allocated_count / 4096.0f > g_network_configuration.game_simulation_queue_danger_allocation_count_percentage)
                     allocation_restricted = true;
             }
@@ -821,9 +821,9 @@ static __forceinline void simulation_world_queue_deallocate(c_simulation_queue *
 {
     if (queue->initialized) {
 #ifdef HALO3_64BIT
-        queue->allocated_bytes -= element->data_size + sizeof(s_simulation_queue_element);
+        queue->m_allocated_size -= element->data_size + sizeof(s_simulation_queue_element);
 #else
-        queue->allocated_bytes -= element->data_size + 16;
+        queue->m_allocated_size -= element->data_size + 16;
 #endif
         queue->m_allocated_count--;
         ::network_heap_free_block((void *)(element));
@@ -860,9 +860,9 @@ void c_simulation_queue::transfer_elements(c_simulation_queue *source)
         s_simulation_queue_element *element = 0;
         source->deque(&element);
         source->m_allocated_count--;
-        source->allocated_bytes -= element->data_size + sizeof(s_simulation_queue_element);
+        source->m_allocated_size -= element->data_size + sizeof(s_simulation_queue_element);
         destination->m_allocated_count++;
-        destination->allocated_bytes = destination->allocated_bytes + element->data_size + sizeof(s_simulation_queue_element);
+        destination->m_allocated_size = destination->m_allocated_size + element->data_size + sizeof(s_simulation_queue_element);
         destination->enqueue(element);
         if (element->type == 6) {
             long data_size = element->data_size;
@@ -1056,7 +1056,7 @@ bool c_simulation_world::claim_authority()
             disconnect();
             m_world_type = 7;
             simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_set_simulation_to_distributed_server);
-            m_distributed_world->m_replication_entity_manager.make_all_local();
+            m_distributed_world->m_entity_manager.make_all_local();
             simulation_queue_game_global_event_insert(_simulation_queue_game_global_event_claim_authority);
             recreate_players(_game_simulation_distributed_server);
             return true;
@@ -1196,8 +1196,8 @@ extern "C" bool simulation_world_all_client_views_active(c_simulation_world *wor
     if (world->is_authority() && world->m_world_state == _simulation_world_state_active && !world->is_local()) {
         s_simulation_world_view_iterator iterator;
         c_simulation_view *slot;
-        iterator.type_mask = 0x14;
-        iterator.index = 0;
+        iterator.view_type_mask = 0x14;
+        iterator.next_world_view_index = 0;
         while (world->iterator_next(&iterator, &slot)) {
             if (!slot->m_active) {
                 result = false;
@@ -1283,7 +1283,7 @@ static __forceinline void simulation_world_event_manager_initialize(c_replicatio
     layout->m_view_mask = 0;
     memset(layout->m_views, 0, sizeof(layout->m_views));
     layout->m_outgoing_event_count = 0;
-    layout->m_outgoing_events = 0;
+    layout->m_outgoing_event_list = 0;
 }
 static __forceinline void simulation_world_entity_database_initialize(c_simulation_entity_database *database,
     c_simulation_world *world,
@@ -1312,8 +1312,8 @@ __forceinline void c_simulation_event_handler::initialize(c_simulation_world *wo
 static __forceinline void simulation_world_queue_initialize(c_simulation_queue *queue)
 {
     queue->m_allocated_count = 0;
-    queue->allocated_bytes = 0;
-    queue->count = 0;
+    queue->m_allocated_size = 0;
+    queue->m_queued_count = 0;
     queue->size = 0;
     queue->head = 0;
     queue->tail = 0;
@@ -1355,7 +1355,7 @@ void c_simulation_world::update()
         for (long player_index = 0; player_index < 16; player_index++) {
             c_simulation_player *player = &m_players[player_index];
             if (player->m_player_index != -1 && !player->m_active) {
-                identifier = player->m_identifier;
+                identifier = player->m_player_identifier;
                 if (((c_simulation_watcher *)m_watcher)->get_player_is_in_game(player_index, &identifier)
                     && ((1 << player_index) & left_game_mask) != 0 && !player->m_pending_deletion)
                     player->m_active = true;
@@ -1426,8 +1426,8 @@ void c_simulation_world::update()
     }
     c_simulation_view *view;
     s_simulation_world_view_iterator iterator;
-    iterator.index = 0;
-    iterator.type_mask = -1;
+    iterator.next_world_view_index = 0;
+    iterator.view_type_mask = -1;
     if (iterator_next(&iterator, &view)) {
         do {
             view->update();
@@ -1494,12 +1494,12 @@ void c_simulation_world::initialize_world(e_game_simulation_type simulation_type
     m_update_queue_state_time = -1;
     if (is_distributed()) {
         m_distributed_world = distributed_world;
-        simulation_world_entity_manager_initialize(&distributed_world->m_replication_entity_manager);
-        simulation_world_event_manager_initialize(&m_distributed_world->m_replication_event_manager,
-            &m_distributed_world->m_replication_entity_manager);
+        simulation_world_entity_manager_initialize(&distributed_world->m_entity_manager);
+        simulation_world_event_manager_initialize(&m_distributed_world->m_event_manager,
+            &m_distributed_world->m_entity_manager);
         simulation_world_entity_database_initialize(&m_distributed_world->m_entity_database, this,
-            &m_distributed_world->m_replication_entity_manager, types);
-        m_distributed_world->event_handler.initialize(this, &m_distributed_world->m_replication_event_manager,
+            &m_distributed_world->m_entity_manager, types);
+        m_distributed_world->event_handler.initialize(this, &m_distributed_world->m_event_manager,
             types, &m_distributed_world->m_entity_database);
     }
     if (simulation_world_is_synchronous(this))
@@ -1911,7 +1911,7 @@ void c_simulation_player::handle_local_input(const player_action *action, unsign
     player_action_encode(&stream, action);
     stream.finish_writing(0);
     stream.reset(3);
-    player_action_decode(&stream, &player->m_last_action);
+    player_action_decode(&stream, &player->m_current_action);
     player->m_current_action_time = game_time_globals->time;
     player->m_action_test_flags = flags;
 }
@@ -2099,8 +2099,8 @@ extern "C" void simulation_world_update_authority_active(c_simulation_world *wor
 #endif
         s_simulation_world_view_iterator iterator;
         c_simulation_view *view;
-        iterator.type_mask = 20;
-        iterator.index = 0;
+        iterator.view_type_mask = 20;
+        iterator.next_world_view_index = 0;
         while (world->iterator_next(&iterator, &view))
         {
             if (view->m_death_reason != 0)

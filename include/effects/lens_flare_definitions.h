@@ -24,12 +24,12 @@ struct s_lens_flare_reflection
     short bitmap_index;
     short pad6;
     float rotation_offset;
-    float radius_min;
-    float radius_max;
-    float brightness_min;
-    float brightness_max;
-    float tint_modulation_factor;
-    real_rgb_color tint_color;
+    float radius_lower_bounds;
+    float radius_upper_bounds;
+    float brightness_lower_bounds;
+    float brightness_upper_bounds;
+    float modulation_factor;
+    real_rgb_color color;
     float tint_power;
 };
 

@@ -57,8 +57,8 @@ character_general_properties *character_definition_general_properties_get(long t
   character_general_properties *result = 0;
   while (tag_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, tag_index);
-    if (definition->general_properties.count > 0) {
-      result = (character_general_properties *)definition->general_properties.address;
+    if (definition->general.count > 0) {
+      result = (character_general_properties *)definition->general.address;
       break;
     }
     tag_index = definition->parent_reference.index;
@@ -71,8 +71,8 @@ character_movement_properties *character_definition_movement_properties_get(long
     character_movement_properties *result = 0;
     while (tag_index != -1) {
         character_definition *definition = TAG_GET('char', character_definition, tag_index);
-        if (definition->movement_properties.count > 0) {
-            result = (character_movement_properties *)definition->movement_properties.address;
+        if (definition->movement.count > 0) {
+            result = (character_movement_properties *)definition->movement.address;
             break;
         }
         tag_index = definition->parent_reference.index;
@@ -91,11 +91,11 @@ character_charge_properties *character_definition_charge_multi_properties_get(lo
   }
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->charge_properties.count > 0) {
-      if (variant < definition->charge_properties.count) {
-        result = &((character_charge_properties *)definition->charge_properties.address)[variant];
+    if (definition->charge.count > 0) {
+      if (variant < definition->charge.count) {
+        result = &((character_charge_properties *)definition->charge.address)[variant];
       } else {
-        result = (character_charge_properties *)definition->charge_properties.address;
+        result = (character_charge_properties *)definition->charge.address;
       }
       break;
     }
@@ -106,8 +106,8 @@ character_charge_properties *character_definition_charge_multi_properties_get(lo
 
 static __forceinline character_vehicle_properties *character_find_entry(character_definition *definition, long key)
 {
-    for (short i = 0; i < definition->vehicle_properties.count; i++) {
-        character_vehicle_properties *entry = &((character_vehicle_properties *)definition->vehicle_properties.address)[i];
+    for (short i = 0; i < definition->vehicles.count; i++) {
+        character_vehicle_properties *entry = &((character_vehicle_properties *)definition->vehicles.address)[i];
         if (entry->key == key) {
             return entry;
         }
@@ -117,8 +117,8 @@ static __forceinline character_vehicle_properties *character_find_entry(characte
 
 static __forceinline character_grenade_properties *character_find_grenade_entry(character_definition *definition, short identifier)
 {
-    for (short i = 0; i < definition->grenades_properties.count; i++) {
-        character_grenade_properties *element = &((character_grenade_properties *)definition->grenades_properties.address)[i];
+    for (short i = 0; i < definition->grenades.count; i++) {
+        character_grenade_properties *element = &((character_grenade_properties *)definition->grenades.address)[i];
         if (element->grenade_type == identifier) {
             return element;
         }
@@ -128,8 +128,8 @@ static __forceinline character_grenade_properties *character_find_grenade_entry(
 
 static __forceinline character_weapon_properties *character_find_weapon_entry(character_definition *definition, long weapon_definition_index)
 {
-    for (short i = 0; i < definition->weapons_properties.count; i++) {
-        character_weapon_properties *properties = &((character_weapon_properties *)definition->weapons_properties.address)[i];
+    for (short i = 0; i < definition->weapon.count; i++) {
+        character_weapon_properties *properties = &((character_weapon_properties *)definition->weapon.address)[i];
         if (properties->weapon_definition_index == weapon_definition_index) {
             return properties;
         }
@@ -139,8 +139,8 @@ static __forceinline character_weapon_properties *character_find_weapon_entry(ch
 
 static __forceinline character_firing_pattern_properties *character_find_firing_pattern_entry(character_definition *definition, long target)
 {
-    for (short i = 0; i < definition->firing_pattern_properties.count; i++) {
-        character_firing_pattern_properties *entry = &((character_firing_pattern_properties *)definition->firing_pattern_properties.address)[i];
+    for (short i = 0; i < definition->firing_pattern.count; i++) {
+        character_firing_pattern_properties *entry = &((character_firing_pattern_properties *)definition->firing_pattern.address)[i];
         if (entry->weapon.index == target) {
             return entry;
         }
@@ -176,11 +176,11 @@ character_idle_properties *character_definition_idle_multi_properties_get(long a
     variant = style->attitude;
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->idle_properties.count > 0) {
-      if (variant < definition->idle_properties.count)
-        result = &((character_idle_properties *)definition->idle_properties.address)[variant];
+    if (definition->idle.count > 0) {
+      if (variant < definition->idle.count)
+        result = &((character_idle_properties *)definition->idle.address)[variant];
       else
-        result = (character_idle_properties *)definition->idle_properties.address;
+        result = (character_idle_properties *)definition->idle.address;
       break;
     }
     definition_index = definition->parent_reference.index;
@@ -228,11 +228,11 @@ character_engage_properties *character_definition_engage_multi_properties_get(lo
   }
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->engage_properties.count > 0) {
-      if (variant < definition->engage_properties.count) {
-        result = &((character_engage_properties *)definition->engage_properties.address)[variant];
+    if (definition->engage.count > 0) {
+      if (variant < definition->engage.count) {
+        result = &((character_engage_properties *)definition->engage.address)[variant];
       } else {
-        result = (character_engage_properties *)definition->engage_properties.address;
+        result = (character_engage_properties *)definition->engage.address;
       }
       break;
     }
@@ -293,11 +293,11 @@ character_evasion_properties *character_definition_evasion_multi_properties_get(
     variant = style->attitude;
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->evasion_properties.count > 0) {
-      if (variant < definition->evasion_properties.count)
-        result = &((character_evasion_properties *)definition->evasion_properties.address)[variant];
+    if (definition->evasion.count > 0) {
+      if (variant < definition->evasion.count)
+        result = &((character_evasion_properties *)definition->evasion.address)[variant];
       else
-        result = (character_evasion_properties *)definition->evasion_properties.address;
+        result = (character_evasion_properties *)definition->evasion.address;
       break;
     }
     definition_index = definition->parent_reference.index;
@@ -315,11 +315,11 @@ character_cover_properties *character_definition_cover_multi_properties_get(long
     variant = variant_def->attitude;
   while (tag_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, tag_index);
-    if (definition->cover_properties.count > 0) {
-      if (variant < definition->cover_properties.count)
-        result = &((character_cover_properties *)definition->cover_properties.address)[variant];
+    if (definition->cover.count > 0) {
+      if (variant < definition->cover.count)
+        result = &((character_cover_properties *)definition->cover.address)[variant];
       else
-        result = (character_cover_properties *)definition->cover_properties.address;
+        result = (character_cover_properties *)definition->cover.address;
       break;
     }
     tag_index = definition->parent_reference.index;
@@ -338,11 +338,11 @@ character_retreat_properties *character_definition_retreat_multi_properties_get(
   }
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->retreat_properties.count > 0) {
-      if (variant < definition->retreat_properties.count) {
-        result = &((character_retreat_properties *)definition->retreat_properties.address)[variant];
+    if (definition->retreat.count > 0) {
+      if (variant < definition->retreat.count) {
+        result = &((character_retreat_properties *)definition->retreat.address)[variant];
       } else {
-        result = (character_retreat_properties *)definition->retreat_properties.address;
+        result = (character_retreat_properties *)definition->retreat.address;
       }
       break;
     }
@@ -362,11 +362,11 @@ character_presearch_properties *character_definition_presearch_multi_properties_
   }
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->presearch_properties.count > 0) {
-      if (variant < definition->presearch_properties.count) {
-        result = &((character_presearch_properties *)definition->presearch_properties.address)[variant];
+    if (definition->presearch.count > 0) {
+      if (variant < definition->presearch.count) {
+        result = &((character_presearch_properties *)definition->presearch.address)[variant];
       } else {
-        result = (character_presearch_properties *)definition->presearch_properties.address;
+        result = (character_presearch_properties *)definition->presearch.address;
       }
       break;
     }
@@ -385,11 +385,11 @@ character_search_properties *character_definition_search_multi_properties_get(lo
     index = variant->attitude;
   while (tag_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, tag_index);
-    if (definition->search_properties.count > 0) {
-      if (index < definition->search_properties.count)
-        result = &((character_search_properties *)definition->search_properties.address)[index];
+    if (definition->search.count > 0) {
+      if (index < definition->search.count)
+        result = &((character_search_properties *)definition->search.address)[index];
       else
-        result = (character_search_properties *)definition->search_properties.address;
+        result = (character_search_properties *)definition->search.address;
       break;
     }
     tag_index = definition->parent_reference.index;
@@ -459,8 +459,8 @@ character_vitality_properties *character_definition_vitality_properties_get(long
   character_vitality_properties *result = 0;
   while (tag_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, tag_index);
-    if (definition->vitality_properties.count > 0) {
-      result = (character_vitality_properties *)definition->vitality_properties.address;
+    if (definition->vitality.count > 0) {
+      result = (character_vitality_properties *)definition->vitality.address;
       break;
     }
     tag_index = definition->parent_reference.index;
@@ -474,8 +474,8 @@ character_morph_properties *character_definition_morph_properties_get(long tag_i
 
   while (tag_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, tag_index);
-    if (definition->morph_properties.count > 0) {
-      result = (character_morph_properties *)definition->morph_properties.address;
+    if (definition->morph.count > 0) {
+      result = (character_morph_properties *)definition->morph.address;
       break;
     }
     tag_index = definition->parent_reference.index;
@@ -494,11 +494,11 @@ character_swarm_properties *character_definition_swarm_multi_properties_get(long
   }
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->swarm_properties.count > 0) {
-      if (variant < definition->swarm_properties.count) {
-        result = &((character_swarm_properties *)definition->swarm_properties.address)[variant];
+    if (definition->swarm.count > 0) {
+      if (variant < definition->swarm.count) {
+        result = &((character_swarm_properties *)definition->swarm.address)[variant];
       } else {
-        result = (character_swarm_properties *)definition->swarm_properties.address;
+        result = (character_swarm_properties *)definition->swarm.address;
       }
       break;
     }
@@ -517,11 +517,11 @@ character_ready_properties *character_definition_ready_multi_properties_get(long
     entry_index = selector->attitude;
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->ready_properties.count > 0) {
-      if (entry_index < definition->ready_properties.count)
-        result = &((character_ready_properties *)definition->ready_properties.address)[entry_index];
+    if (definition->ready.count > 0) {
+      if (entry_index < definition->ready.count)
+        result = &((character_ready_properties *)definition->ready.address)[entry_index];
       else
-        result = (character_ready_properties *)definition->ready_properties.address;
+        result = (character_ready_properties *)definition->ready.address;
       break;
     }
     definition_index = definition->parent_reference.index;
@@ -539,11 +539,11 @@ character_combatform_properties *character_definition_combatform_multi_propertie
     entry_index = selector->attitude;
   while (definition_index != -1) {
     character_definition *definition = TAG_GET('char', character_definition, definition_index);
-    if (definition->combatform_properties.count > 0) {
-      if (entry_index < definition->combatform_properties.count)
-        result = &((character_combatform_properties *)definition->combatform_properties.address)[entry_index];
+    if (definition->combatform.count > 0) {
+      if (entry_index < definition->combatform.count)
+        result = &((character_combatform_properties *)definition->combatform.address)[entry_index];
       else
-        result = (character_combatform_properties *)definition->combatform_properties.address;
+        result = (character_combatform_properties *)definition->combatform.address;
       break;
     }
     definition_index = definition->parent_reference.index;
@@ -573,10 +573,10 @@ character_perception_properties *actor_perception_properties_get(int actor_index
   if (definition_index != -1) {
     do {
       character_definition *definition = TAG_GET('char', character_definition, definition_index);
-      if (mode < definition->perception_properties.count)
-        return &((character_perception_properties *)definition->perception_properties.address)[mode];
-      if (definition->perception_properties.count > 0) {
-        result = (character_perception_properties *)definition->perception_properties.address;
+      if (mode < definition->perception.count)
+        return &((character_perception_properties *)definition->perception.address)[mode];
+      if (definition->perception.count > 0) {
+        result = (character_perception_properties *)definition->perception.address;
         break;
       }
       definition_index = definition->parent_reference.index;

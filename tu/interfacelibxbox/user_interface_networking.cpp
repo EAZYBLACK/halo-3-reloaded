@@ -858,7 +858,7 @@ extern "C" int user_interface_networking_should_show_skill(void)
         unsigned char ranked_hopper;
         if (hopper != 0xffff) {
             s_hopper_information information;
-            if (::user_interface_matchmaking_get_hopper_information(hopper, &information) && information.ranked != 0)
+            if (::user_interface_matchmaking_get_hopper_information(hopper, &information) && information.is_ranked != 0)
                 ranked_hopper = 1;
             else
                 ranked_hopper = 0;
@@ -967,7 +967,7 @@ void user_interface_join_remote_session(bool from_title, e_network_session_class
                 {
                     s_hopper_information information;
                     if (::user_interface_matchmaking_get_hopper_information(network_squad_session_get_hopper(), &information)) {
-                        unsigned char special_hopper = information.ranked;
+                        unsigned char special_hopper = information.is_ranked;
                         if (special_hopper != 0 && information.has_xp_penalty != 0)
                             dialog_name = leader_with_same_class
                                 ? _user_interface_networking_string_join_party_from_party_leader_in_match_lose_skill_and_xp
@@ -1189,7 +1189,7 @@ bool c_start_menu_screen_widget::process_message(const c_message *input_message)
     c_start_menu_screen_widget *self = this;
     const c_start_menu_custom_message *message = (const c_start_menu_custom_message *)input_message;
     bool result = false;
-    if (message->m_message_type == _message_type_screen_custom) {
+    if (message->m_type == _message_type_screen_custom) {
         unsigned long state = (unsigned long)message->m_start_menu_message_type;
         if (state >= c_start_menu_custom_message::_message_type_replace_current_pane) {
             if (state != c_start_menu_custom_message::_message_type_replace_current_pane) {
@@ -1252,7 +1252,7 @@ static __forceinline bool user_interface_networking_dialog_is_active(s_user_inte
         const c_message *message = 0;
         while (user_interface_messaging_get_next_message(-1, k_any_controller, k_any_window, &message)) {
             const c_dialog_result_message *load = (const c_dialog_result_message *)message;
-            if (load->m_message_type == 6 && load->m_dialog_name == dialog) {
+            if (load->m_type == 6 && load->m_dialog_name == dialog) {
                 result = true;
                 break;
             }
@@ -1269,7 +1269,7 @@ void user_interface_network_dialogs_update()
     long error = -1;
     long dialog = -1;
     if (globals.active_alert != -1 &&
-        !gui_error_manager_get_error(g_gui_error_manager.errors, k_any_controller, globals.active_alert, 0)) {
+        !gui_error_manager_get_error(g_gui_error_manager.m_error_queue, k_any_controller, globals.active_alert, 0)) {
         for (long user_index = 0; user_index < k_number_of_controllers; ++user_index) {
             if (session_interface.users[user_index].user_state >= _network_session_interface_user_state_error_first)
                 session_interface.users[user_index].user_state = _network_session_interface_user_state_zombie;

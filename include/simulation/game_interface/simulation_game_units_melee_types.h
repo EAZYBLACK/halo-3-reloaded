@@ -15,7 +15,7 @@ struct s_simulation_unit_melee_damage_event_data
     short breakable_surface_index;
     long instanced_geometry_instance_index;
     long surface_index;
-    long material_index;
+    long global_material_index;
     long object_material_index;
     float scale;
     unsigned char damage_reporting_info;
@@ -25,7 +25,7 @@ typedef char simulation_unit_melee_event_size[(sizeof(s_simulation_unit_melee_da
 
 struct s_simulation_unit_melee_clang_event_data
 {
-    long definition_index;
+    long clang_effect_index;
     real_point3d position;
     real_vector3d forward;
 };

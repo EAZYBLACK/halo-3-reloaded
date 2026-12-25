@@ -30,20 +30,20 @@ struct area_definition
     c_ai_point3d mean_point;
     float std_dev;                              // squads: adoption and dynamic-area falloff
     short starting_index;
-    short firing_position_count;
+    short count;
     unsigned long cluster_occupancy_bitvector[8];             // squads_test_activation intersects these with the BSP PVS.
     short manual_reference_frame;
     short area_type;
-    s_tag_block flight_hints;
+    s_tag_block flight_hint_references;
 };
 
 struct zone_definition
 {
     char name[32];
     unsigned long flags;
-    short structure_bsp_index;
+    short runtime_structure_bsp_reference_index;
     unsigned short bsp_flags;
-    s_tag_block firing_positions;
+    s_tag_block firing_points;
     s_tag_block areas;
 };
 
@@ -52,7 +52,7 @@ typedef char area_definition_flags_offset[(offsetof(area_definition, flags) == 0
 typedef char area_definition_size[(sizeof(area_definition) == 0x6c) ? 1 : -1];
 typedef char area_definition_mean_point_offset[(offsetof(area_definition, mean_point) == 0x24) ? 1 : -1];
 typedef char area_definition_firing_position_offset[(offsetof(area_definition, starting_index) == 0x38) ? 1 : -1];
-typedef char area_definition_flight_hints_offset[(offsetof(area_definition, flight_hints) == 0x60) ? 1 : -1];
+typedef char area_definition_flight_hint_references_offset[(offsetof(area_definition, flight_hint_references) == 0x60) ? 1 : -1];
 typedef char area_definition_cluster_occupancy_bitvector_offset[(offsetof(area_definition, cluster_occupancy_bitvector) == 0x3c) ? 1 : -1];
 typedef char area_definition_name_offset[(offsetof(area_definition, name) == 0) ? 1 : -1];
 typedef char area_definition_manual_reference_frame_offset[(offsetof(area_definition, manual_reference_frame) == 0x5c) ? 1 : -1];
@@ -60,10 +60,10 @@ typedef char area_definition_area_type_offset[(offsetof(area_definition, area_ty
 typedef char zone_definition_size[(sizeof(zone_definition) == 0x40) ? 1 : -1];
 typedef char zone_definition_name_offset[(offsetof(zone_definition, name) == 0) ? 1 : -1];
 typedef char zone_definition_flags_offset[(offsetof(zone_definition, flags) == 0x20) ? 1 : -1];
-typedef char zone_definition_structure_bsp_index_offset[(offsetof(zone_definition, structure_bsp_index) == 0x24) ? 1 : -1];
+typedef char zone_definition_runtime_structure_bsp_reference_index_offset[(offsetof(zone_definition, runtime_structure_bsp_reference_index) == 0x24) ? 1 : -1];
 typedef char zone_definition_bsp_flags_offset[(offsetof(zone_definition, bsp_flags) == 0x26) ? 1 : -1];
 typedef char zone_definition_areas_offset[(offsetof(zone_definition, areas) == 0x34) ? 1 : -1];
-typedef char zone_definition_firing_positions_offset[(offsetof(zone_definition, firing_positions) == 0x28) ? 1 : -1];
+typedef char zone_definition_firing_points_offset[(offsetof(zone_definition, firing_points) == 0x28) ? 1 : -1];
 
 // Functions defined in tu/ailibxbox/Zone.cpp that other units call.
 

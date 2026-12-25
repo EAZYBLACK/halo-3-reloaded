@@ -65,7 +65,7 @@ struct swarm_datum {
     short member_count;
     short original_member_count;
     long first_swarm_creature_index;                      // the first creature; swarm_creature_state::next_swarm_creature_index links the rest
-    short death_count;                            // compared with character_swarm_properties::scatter_killed_count
+    short death_count;                            // compared with character_swarm_properties::scatter_num_killed
     long last_kill_time;
     real_point3d anchor_position;
     char anchor_valid;
@@ -127,7 +127,7 @@ typedef char swarm_returning_offset[(offsetof(swarm_creature_state, centering) =
 static __forceinline void swarm_creature_iterator_new(long swarm_index, swarm_creature_iterator *iterator)
 {
     swarm_datum *swarm = datum_get<swarm_datum>(g_swarm_data, swarm_index);
-    iterator->current_object_index = -1;
+    iterator->creature_index = -1;
     iterator->next_creature_index = swarm->first_swarm_creature_index;
 }
 

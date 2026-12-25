@@ -5,7 +5,7 @@
 #include "networking/logic/logic_matchmaking_desirability.h"
 
 struct s_network_message_peer_connect {
-    unsigned short protocol;
+    unsigned short protocol_version;
     // Filler ahead of session_id; encode/decode carry protocol, session-id and join-nonce only.
     unsigned short pad;
     s_transport_secure_identifier session_id;

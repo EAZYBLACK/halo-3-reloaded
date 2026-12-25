@@ -63,7 +63,7 @@ void game_save_initialize_for_new_map(void)
     memset(globals, 0, sizeof(*globals));
     // match: 0x253ef8: volatile keeps stw r11,14h(r10) first; without it stw r8,0(r10) hoists above both -1 stores
     *(volatile long *)&globals->unsafe_object_index = -1;
-    globals->last_save_time = -1;
+    globals->time_of_last_game_save = -1;
     // match: 0x253ef8: volatile keeps stw r8,0(r10) last; without it the state=0 store hoists above both -1 stores
     *(volatile long *)&globals->save_priority = 0;
 }
@@ -115,14 +115,14 @@ bool game_safe_to_save_internal(bool unused)
     bool result = true;
     long *dangerous_object_index = &g_game_save_globals->unsafe_object_index;
     g_game_save_globals->unsafe_object_index = -1;
-    long last_save_time = g_game_save_globals->last_save_time;
+    long last_save_time = g_game_save_globals->time_of_last_game_save;
     bool time_elapsed = last_save_time == -1 || game_time_get() > last_save_time + (long)((float)game_tick_rate() * 10.0f + 0.5f);
     if (!time_elapsed)
         result = false;
     if (result)
     {
         bool traitor = false;
-        short count = tls_game_allegiance_globals()->count;
+        short count = tls_game_allegiance_globals()->allegiance_count;
         game_allegiance *allegiance = tls_game_allegiance_globals()->allegiances;
         for (short i = 0; i < count && !traitor; i++, allegiance++)
         {
@@ -175,7 +175,7 @@ static __forceinline bool cinematic_in_progress()
     bool result = false;
     // match: 0x129478: an ordered pointer test against null keeps the unsigned compare.
     if (tls_cinematic_globals() > static_cast<s_cinematic_globals_definition *>(0))
-        result = tls_cinematic_globals()->in_progress;
+        result = tls_cinematic_globals()->cinematic_in_progress;
     return result;
 }
 
@@ -237,16 +237,16 @@ void game_save_update(void)
             {
                 if (game_safe_to_save_internal(false))
                 {
-                    if (++g_game_save_globals->safe_count >= 3)
+                    if (++g_game_save_globals->safe_interval_count >= 3)
                         save = true;
                 }
                 else
                 {
-                    g_game_save_globals->safe_count = 0;
+                    g_game_save_globals->safe_interval_count = 0;
                 }
                 g_game_save_globals->ticks_until_next_save_check = game_seconds_to_ticks_round(0.33f);
             }
-            if (!save && g_game_save_globals->save_priority != 2 && game_ticks_to_seconds(game_time_get() - g_game_save_globals->start_time) >= 8.0f)
+            if (!save && g_game_save_globals->save_priority != 2 && game_ticks_to_seconds(game_time_get() - g_game_save_globals->save_start_time) >= 8.0f)
                 cancel = true;
         }
     }
@@ -256,7 +256,7 @@ void game_save_update(void)
         if (save) PD_ADD(PM_CHECKPOINTS, 1);
         if (cancel) PD_ADD(PM_CANCELLED_SAVES, 1);
         PD_EVENT(PD_CHECKPOINT, save ? 1 : 2, g_game_save_globals->save_priority,
-                 game_time_get() - g_game_save_globals->start_time, cinematic_skip);
+                 game_time_get() - g_game_save_globals->save_start_time, cinematic_skip);
     }
 #endif
     if (save)
@@ -289,7 +289,7 @@ void game_save_update(void)
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_record_checkpoint();
 #endif
-        g_game_save_globals->last_save_time = game_time_get();
+        g_game_save_globals->time_of_last_game_save = game_time_get();
     }
     else if (cancel)
     {

@@ -410,8 +410,8 @@ bool c_simulation_object_entity_definition::object_build_baseline_state_data(
         }
         state_data->region_count = 1;
         state_data->constraint_count = 0;
-        state_data->body_stun_ticks_zero = true;
-        state_data->shield_stun_ticks_zero = true;
+        state_data->body_stun_ticks_is_zero = true;
+        state_data->shield_stun_ticks_is_zero = true;
         state_data->shield_charging = false;
         state_data->shield_depleted = false;
         if (definition->model.index != -1)
@@ -541,10 +541,10 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
     {
         float vitality = PIN(object->body_vitality, -1.0f, 1.0f);
         bool unstunned = object->body_stun_ticks == 0;
-        if (state_data->body_vitality != vitality || state_data->body_stun_ticks_zero != unstunned)
+        if (state_data->body_vitality != vitality || state_data->body_stun_ticks_is_zero != unstunned)
         {
             state_data->body_vitality = vitality;
-            state_data->body_stun_ticks_zero = unstunned;
+            state_data->body_stun_ticks_is_zero = unstunned;
             changed |= 64;
         }
     }
@@ -554,11 +554,11 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
         bool unstunned = object->shield_stun_ticks == 0;
         bool stunned = (bool)((object->damage_flags >> 10) & 1);
         bool depleted = (bool)((object->damage_flags >> 3) & 1);
-        if (state_data->shield_vitality != vitality || state_data->shield_stun_ticks_zero != unstunned ||
+        if (state_data->shield_vitality != vitality || state_data->shield_stun_ticks_is_zero != unstunned ||
             state_data->shield_charging != stunned || state_data->shield_depleted != depleted)
         {
             state_data->shield_vitality = vitality;
-            state_data->shield_stun_ticks_zero = unstunned;
+            state_data->shield_stun_ticks_is_zero = unstunned;
             state_data->shield_charging = stunned;
             state_data->shield_depleted = depleted;
             changed |= 128;
@@ -572,7 +572,7 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
         if (state_data->region_count == region_count && region_count > 0)
         {
             unsigned char *source = (unsigned char *)regions + 1;
-            unsigned char *destination = &state_data->region_states[0];
+            unsigned char *destination = &state_data->region_state[0];
             unsigned long remaining = (unsigned long)region_count;
             do
             {
@@ -672,9 +672,9 @@ unsigned long c_simulation_object_entity_definition::object_handle_update(
             if (multiplayer_offset != -1)
             {
                 s_multiplayer_object_properties *multiplayer = (s_multiplayer_object_properties *)((char *)object_data + multiplayer_offset);
-                if (multiplayer != 0 && state_data->multiplayer_flags != multiplayer->flags)
+                if (multiplayer != 0 && state_data->multiplayer_object_data_flags != multiplayer->flags)
                 {
-                    state_data->multiplayer_flags = multiplayer->flags;
+                    state_data->multiplayer_object_data_flags = multiplayer->flags;
                     changed |= 4096;
                 }
             }
@@ -795,7 +795,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
         object_set_scale(object_index, state_data->scale, 0.0f, true);
 
     if (TEST_BIT(update_mask, 6))
-        simulation_game_objects_object_set_body_vitality(object_index, state_data->body_vitality, !state_data->body_stun_ticks_zero);
+        simulation_game_objects_object_set_body_vitality(object_index, state_data->body_vitality, !state_data->body_stun_ticks_is_zero);
 
     if (TEST_BIT(update_mask, 7))
     {
@@ -804,7 +804,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
         if (shield_vitality < object->shield_vitality && state_data->shield_charging && flags_test(object->damage_flags, 10))
             shield_vitality = object->shield_vitality;
         simulation_game_objects_object_set_shield_vitality(
-            object_index, shield_vitality, !state_data->shield_stun_ticks_zero, state_data->shield_depleted, state_data->shield_charging);
+            object_index, shield_vitality, !state_data->shield_stun_ticks_is_zero, state_data->shield_depleted, state_data->shield_charging);
     }
 
     if (TEST_BIT(update_mask, 8))
@@ -812,7 +812,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
         long region_count;
         get_model_region_information(object_index, &region_count, 0, 0, 0);
         if (region_count == state_data->region_count)
-            simulation_game_objects_object_set_region_state(object_index, state_data->region_count, state_data->region_states);
+            simulation_game_objects_object_set_region_state(object_index, state_data->region_count, state_data->region_state);
     }
 
     if (TEST_BIT(update_mask, 9))
@@ -925,7 +925,7 @@ void c_simulation_object_entity_definition::object_apply_update(long object_inde
                 if (multiplayer)
                 {
                     c_flags<e_multiplayer_object_data_flags, short,
-                        k_multiplayer_object_data_flags_count> multiplayer_flags(state_data->multiplayer_flags);
+                        k_multiplayer_object_data_flags_count> multiplayer_flags(state_data->multiplayer_object_data_flags);
                     if (simulation_game_objects_multiplayer_flags_valid(multiplayer_flags))
                     {
                         if (!flags_test(multiplayer_flags.get(), 11) &&
@@ -1110,14 +1110,14 @@ bool c_simulation_object_entity_definition::object_update_encode(bool initial_up
         {
             packet->write_quantized_real("body-vitality", state_data->body_vitality,
                 k_simulation_object_minimum_body_vitality, k_simulation_object_maximum_body_vitality, 8, true, true);
-            packet->write_bool("body-stun-ticks-is-zero", state_data->body_stun_ticks_zero);
+            packet->write_bool("body-stun-ticks-is-zero", state_data->body_stun_ticks_is_zero);
         }
         helper.finish_component();
         if (helper.write_component_header(7, "shield-vitality-exists"))
         {
             packet->write_quantized_real("shield-vitality", state_data->shield_vitality,
                 k_simulation_object_minimum_shield_vitality, k_simulation_object_maximum_shield_vitality, 8, true, true);
-            packet->write_bool("shield-stun-ticks-is-zero", state_data->shield_stun_ticks_zero);
+            packet->write_bool("shield-stun-ticks-is-zero", state_data->shield_stun_ticks_is_zero);
             packet->write_bool("shield-charging", state_data->shield_charging);
             packet->write_bool("shield-depleted", state_data->shield_depleted);
         }
@@ -1126,7 +1126,7 @@ bool c_simulation_object_entity_definition::object_update_encode(bool initial_up
         {
             packet->write_integer("region-count", state_data->region_count, 4);
             for (long region_index = 0; region_index < 16; region_index++)
-                packet->write_integer("region-state", state_data->region_states[region_index], 3);
+                packet->write_integer("region-state", state_data->region_state[region_index], 3);
         }
         helper.finish_component();
         if (helper.write_component_header(9, "constraint-state-exists"))
@@ -1185,7 +1185,7 @@ bool c_simulation_object_entity_definition::object_update_encode(bool initial_up
         }
         helper.finish_component();
         if (helper.write_component_header(12, "multiplayer-properties-exists"))
-            packet->write_integer("multiplayer-properties-data-flags", state_data->multiplayer_flags, 12);
+            packet->write_integer("multiplayer-properties-data-flags", state_data->multiplayer_object_data_flags, 12);
         helper.finish_component();
         if (helper.write_component_header(13, "map-variant-index-exists"))
             packet->write_integer("map-variant-index", (unsigned short)state_data->map_variant_index, 16);
@@ -1245,7 +1245,7 @@ bool c_simulation_object_entity_definition::object_update_decode(
     {
         state_data->body_vitality = packet->read_quantized_real("body-vitality", k_simulation_object_minimum_body_vitality,
             k_simulation_object_maximum_body_vitality, 8, true);
-        state_data->body_stun_ticks_zero = packet->read_bool("body-stun-ticks-is-zero");
+        state_data->body_stun_ticks_is_zero = packet->read_bool("body-stun-ticks-is-zero");
         *update_mask |= 64;
         valid = valid && valid_real(state_data->body_vitality);
     }
@@ -1253,7 +1253,7 @@ bool c_simulation_object_entity_definition::object_update_decode(
     {
         state_data->shield_vitality = packet->read_quantized_real("shield-vitality", k_simulation_object_minimum_shield_vitality,
             k_simulation_object_maximum_shield_vitality, 8, true);
-        state_data->shield_stun_ticks_zero = packet->read_bool("shield-stun-ticks-is-zero");
+        state_data->shield_stun_ticks_is_zero = packet->read_bool("shield-stun-ticks-is-zero");
         state_data->shield_charging = packet->read_bool("shield-charging");
         state_data->shield_depleted = packet->read_bool("shield-depleted");
         *update_mask |= 128;
@@ -1265,8 +1265,8 @@ bool c_simulation_object_entity_definition::object_update_decode(
         valid = valid && state_data->region_count <= 16;
         for (long region_index = 0; region_index < 16; region_index++)
         {
-            state_data->region_states[region_index] = (unsigned char)packet->read_integer("region-state", 3);
-            valid = valid && state_data->region_states[region_index] < 12;
+            state_data->region_state[region_index] = (unsigned char)packet->read_integer("region-state", 3);
+            valid = valid && state_data->region_state[region_index] < 12;
         }
         *update_mask |= 256;
     }
@@ -1310,7 +1310,7 @@ bool c_simulation_object_entity_definition::object_update_decode(
     }
     if (packet->read_bool("multiplayer-properties-exists"))
     {
-        state_data->multiplayer_flags = (unsigned short)packet->read_integer("multiplayer-properties-data-flags", 12);
+        state_data->multiplayer_object_data_flags = (unsigned short)packet->read_integer("multiplayer-properties-data-flags", 12);
         *update_mask |= 4096;
     }
     if (packet->read_bool("map-variant-index-exists"))
@@ -1541,7 +1541,7 @@ long c_simulation_object_entity_definition::object_create_object(const s_simulat
                 s_variant_object_datum variant_object;
                 tls_game_globals()->options.map_variant.get_variant_object_datum(creation_data->map_variant_index, &variant_object);
                 if (variant_object.flags.test(_variant_object_placement_edited_bit))
-                    tls_game_engine_globals()->runtime_map_variant.apply_multiplayer_properties(&variant_object.properties, object_index);
+                    tls_game_engine_globals()->runtime_map_variant.apply_multiplayer_properties(&variant_object.multiplayer_game_object_properties, object_index);
                 map_variant_register_object(object_index, creation_data->map_variant_index, 1);
             }
         }

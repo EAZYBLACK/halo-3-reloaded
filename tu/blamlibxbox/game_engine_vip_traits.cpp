@@ -186,54 +186,54 @@ void c_game_engine_territories_variant::set(const s_game_engine_territories_vari
 
 static __forceinline void game_engine_vip_traits_initialize_shield_vitality(c_player_trait_shield_vitality *traits)
 {
-    traits->m_damage_resistance = _damage_resistance_percentage_setting_unchanged;
-    traits->m_shield_recharge_rate = _shield_recharge_rate_percentage_setting_unchanged;
-    traits->m_vampirism = _vampirism_percentage_setting_unchanged;
-    traits->m_headshot_immunity = _headshot_immunity_setting_unchanged;
-    traits->m_shield_multiplier = _shield_multiplier_setting_unchanged;
+    traits->m_damage_resistance_percentage_setting = _damage_resistance_percentage_setting_unchanged;
+    traits->m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_percentage_setting_unchanged;
+    traits->m_vampirism_percentage_setting = _vampirism_percentage_setting_unchanged;
+    traits->m_headshot_immunity_setting = _headshot_immunity_setting_unchanged;
+    traits->m_shield_multiplier_setting = _shield_multiplier_setting_unchanged;
     memset(traits->m_padding, 0, sizeof(traits->m_padding));
 }
 
 static __forceinline void game_engine_vip_traits_initialize_weapons(c_player_trait_weapons *traits)
 {
-    traits->m_damage_modifier = _damage_modifier_percentage_setting_unchanged;
-    traits->m_initial_primary_weapon = -2;
-    traits->m_initial_secondary_weapon = -2;
-    traits->m_grenade_count = _grenade_count_setting_unchanged;
-    traits->m_recharging_grenades = _recharging_grenades_setting_unchanged;
-    traits->m_infinite_ammo = _infinite_ammo_setting_unchanged;
-    traits->m_weapon_pickup = _weapon_pickup_setting_unchanged;
+    traits->m_damage_modifier_percentage_setting = _damage_modifier_percentage_setting_unchanged;
+    traits->m_initial_primary_weapon_absolute_index = -2;
+    traits->m_initial_secondary_weapon_absolute_index = -2;
+    traits->m_initial_grenade_count_setting = _grenade_count_setting_unchanged;
+    traits->m_recharging_grenades_setting = _recharging_grenades_setting_unchanged;
+    traits->m_infinite_ammo_setting = _infinite_ammo_setting_unchanged;
+    traits->m_weapon_pickup_setting = _weapon_pickup_setting_unchanged;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_movement(c_player_trait_movement *traits)
 {
-    traits->m_speed = _player_speed_setting_unchanged;
-    traits->m_gravity = _player_gravity_setting_unchanged;
-    traits->m_vehicle_usage = _vehicle_usage_setting_unchanged;
+    traits->m_speed_setting = _player_speed_setting_unchanged;
+    traits->m_gravity_setting = _player_gravity_setting_unchanged;
+    traits->m_vehicle_usage_setting = _vehicle_usage_setting_unchanged;
     traits->m_padding = 0;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_appearance(c_player_trait_appearance *traits)
 {
-    traits->m_active_camo = _active_camo_setting_unchanged;
-    traits->m_waypoint = _waypoint_setting_unchanged;
-    traits->m_aura = _aura_setting_unchanged;
-    traits->m_forced_change_color = _forced_change_color_setting_unchanged;
+    traits->m_active_camo_setting = _active_camo_setting_unchanged;
+    traits->m_waypoint_setting = _waypoint_setting_unchanged;
+    traits->m_aura_setting = _aura_setting_unchanged;
+    traits->m_forced_change_color_setting = _forced_change_color_setting_unchanged;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_sensors(c_player_trait_sensors *traits)
 {
-    traits->m_motion_tracker = _motion_tracker_setting_unchanged;
-    traits->m_motion_tracker_range = _motion_tracker_range_setting_unchanged;
+    traits->m_motion_tracker_setting = _motion_tracker_setting_unchanged;
+    traits->m_motion_tracker_range_setting = _motion_tracker_range_setting_unchanged;
 }
 
 static __forceinline void game_engine_vip_traits_initialize_player(c_player_traits *traits)
 {
-    game_engine_vip_traits_initialize_shield_vitality(&traits->m_shield_vitality_traits);
-    game_engine_vip_traits_initialize_weapons(&traits->m_weapon_traits);
-    game_engine_vip_traits_initialize_movement(&traits->m_movement_traits);
-    game_engine_vip_traits_initialize_appearance(&traits->m_appearance_traits);
-    game_engine_vip_traits_initialize_sensors(&traits->m_sensor_traits);
+    game_engine_vip_traits_initialize_shield_vitality(&traits->m_shield_vitality);
+    game_engine_vip_traits_initialize_weapons(&traits->m_weapons);
+    game_engine_vip_traits_initialize_movement(&traits->m_movement);
+    game_engine_vip_traits_initialize_appearance(&traits->m_appearance);
+    game_engine_vip_traits_initialize_sensors(&traits->m_sensors);
 }
 
 static __forceinline void game_engine_vip_traits_set_teams(unsigned char *flags, bool enabled)

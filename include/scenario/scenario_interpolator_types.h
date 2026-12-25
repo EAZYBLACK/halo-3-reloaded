@@ -17,7 +17,7 @@ struct s_scenario_interpolator_state
 
 struct s_scenario_interpolator_globals
 {
-    long name;
+    long last_interpolator_name_id;
     s_scenario_interpolator_state states[16];
 };
 

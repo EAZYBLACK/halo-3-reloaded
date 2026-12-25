@@ -11,21 +11,21 @@
 // at 0x68, 0x74, 0x80, 0x8c and 0x98. Selection references retain their tag types.
 struct s_multiplayer_weapon_selection
 {
-    long name;
-    float weight;
-    s_tag_reference weapon;
+    long weapon_name;
+    float random_weapon_set_weight;
+    s_tag_reference weapon_reference;
 };
 
 struct s_multiplayer_vehicle_selection
 {
-    long name;
-    s_tag_reference vehicle;
+    long vehicle_name;
+    s_tag_reference vehicle_reference;
 };
 
 struct s_multiplayer_vehicle_set
 {
-    long name;
-    s_tag_block remaps;
+    long vehicle_set_name;
+    s_tag_block vehicle_remap_table;
 };
 
 // One entry of s_multiplayer_vehicle_set::remaps: the vehicle selection to replace and its replacement.
