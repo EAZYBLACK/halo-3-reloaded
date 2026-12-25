@@ -2,8 +2,8 @@
 #define SCENARIO_SCENARIO_OBJECTS_H
 
 // The placed-object entries of the scenario tag's object blocks (scenery, crates, machines, giants, ...). Every
-// entry starts with the common object part; object_type_definition::scenario_datums_offset and
-// scenario_datum_size locate a type's block and its element size, and units reach the type-specific tail by the
+// entry starts with the common object part; object_type_definition::placement_tag_block_offset and
+// placement_tag_block_element_size locate a type's block and its element size, and units reach the type-specific tail by the
 // object's type.
 
 #include <stddef.h>

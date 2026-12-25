@@ -26,7 +26,7 @@ struct s_cache_file_resource_file_location
         unsigned char checksum[64];
         struct
         {
-            // Same word as s_cache_file_resource_checksum::status: get_page_hash copies
+            // Same word as s_cache_file_resource_checksum::status: try_to_get_location_checksum copies
             // the whole 64-byte payload into that pair, so payload[0:4] is its status.
             long crc_value;
             s_network_http_request_hash hash;

@@ -90,7 +90,7 @@ public:
     float m_old_film_playback_speed;                      // use: saved by initialize, restored by dispose
     c_static_stack<s_start_menu_breadcrumb, 8> m_breadcrumbs;
     long m_pane;                                            // name of the current pane, -1 for none
-    bool m_breadcrumb_to_load_valid;                                       // use: set by the back handler with m_return_breadcrumb
+    bool m_breadcrumb_to_load_valid;                                       // use: set by the back handler with m_breadcrumb_to_load
     s_start_menu_breadcrumb m_breadcrumb_to_load;
     bool m_is_rooted;                                 // use: update_pane found no breadcrumb (sidebar pane)
     bool m_wants_to_pause_game_time;                                      // use: update() pauses game time once, then clears it

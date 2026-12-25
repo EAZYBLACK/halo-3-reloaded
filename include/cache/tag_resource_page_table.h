@@ -64,7 +64,7 @@ public:
 };
 class c_asynchronous_io_marker;
 class c_synchronized_long;
-// Source of page reads: update_io_state polls completed reads, wait_for_io blocks until one completes.
+// Source of page reads: update_io_state polls completed reads, spinning_for_blocking_io blocks until one completes.
 class c_tag_resource_cache_file_reader
 {
 public:

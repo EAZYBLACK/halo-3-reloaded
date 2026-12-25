@@ -72,7 +72,7 @@ struct weapon_datum
     signed char trigger_ticks;
     unsigned char barrel_spin;
     signed char tracked_model_target_index;
-    // PC port: prediction_ticks holds multi-tick counts (>1); bool triggers Clang !range !{0, 2} truncation on even ticks.
+    // PC port: predicted_delay_timer holds multi-tick counts (>1); bool triggers Clang !range !{0, 2} truncation on even ticks.
     union { unsigned char predicted; unsigned char predicted_delay_timer; };
     union { unsigned short state_value; short state; };
     short state_timer;
@@ -88,7 +88,7 @@ struct weapon_datum
     float current_power;
     float desired_power;
     long tracked_object_index;
-    long recoil_angular_velocity; // unreferenced bytes between tracked_object_index and queued_projectile_count; no readers in tree
+    long recoil_angular_velocity; // unreferenced bytes between tracked_object_index and alternate_shots_loaded; no readers in tree
     long pad1ac;
     short alternate_shots_loaded;
     weapon_barrel barrels[2];

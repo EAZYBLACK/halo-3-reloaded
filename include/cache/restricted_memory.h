@@ -192,8 +192,8 @@ public:
     }
 
 #if !defined(_XBOX) || defined(__clang__)
-    // mirror_contents writes this slot. The consumer advances m_primary_readers
-    // when it claims a snapshot and m_mirror_readers when it finishes drawing.
+    // mirror_contents writes this slot. The consumer advances m_mirror_write_position
+    // when it claims a snapshot and m_mirror_read_position when it finishes drawing.
     bool has_unclaimed_mirror() const
     {
         const long mirror_count = m_mirror_count;

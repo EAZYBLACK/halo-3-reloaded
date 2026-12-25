@@ -26,7 +26,7 @@ enum e_point_physics_definition_flags
 // The 'pphy' tag. Point update uses flags, the runtime mass, density (with the air density, the
 // gravity damping), air friction (the current blend) and surface friction / elasticity (the bounce); the flag
 // bits are the ones it tests (structures, water surface, no gravity). Names follow the Halo 1 pphy layout (64 bytes,
-// the same layout); runtime_inverse_density and water_friction are not used by the update.
+// the same layout); runtime_water_buoyancy_scale and water_friction are not used by the update.
 struct point_physics_definition
 {
     unsigned long flags;

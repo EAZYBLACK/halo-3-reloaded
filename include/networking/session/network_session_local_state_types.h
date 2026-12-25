@@ -43,8 +43,8 @@ struct s_local_state_data_peer_join_abort              // state 3 (March memset 
     s_transport_secure_address join_remote_address;                // copied from peer_joining.join_address
     transport_address join_usable_address;                  // March assert
     s_transport_secure_address joining_local_address;               // transport_secure_address_get_safe()
-    unsigned __int64 join_nonce;                            // March assert; use_join_nonce ? join_nonce : join_request.join_nonce
-    unsigned long join_initiated_timestamp;                     // peer_joining.join_start_timestamp
+    unsigned __int64 join_nonce;                            // March assert; connect_not_join ? join_nonce : join_request.join_nonce
+    unsigned long join_initiated_timestamp;                     // peer_joining.join_initiated_timestamp
     unsigned long join_abort_initiated_timestamp;               // network_time_get() (idle_peer_join_abort's timeout base)
     unsigned long last_join_abort_timestamp;             // last abort sent (check_to_send_peer_join_abort)
 };

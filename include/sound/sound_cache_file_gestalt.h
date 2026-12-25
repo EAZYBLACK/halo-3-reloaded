@@ -156,7 +156,7 @@ struct s_cache_file_sound_pitch_range
     short pitch_range_parameter_index;
     signed char internal_runtime_last_permutation_index;
     signed char internal_runtime_discarded_permutation_index;
-    unsigned short internal_first_flag_index;   // Bit index into runtime_permutation_flags.
+    unsigned short internal_first_flag_index;   // Bit index into encoded_pitch_range_permutation_flags.
     union
     {
         unsigned long permutation_info;

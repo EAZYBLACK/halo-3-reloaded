@@ -42,7 +42,7 @@ struct s_water_material_parameters
     real_rgb_color color;
 };
 
-// The scenario sky_parameters reference selects this 'skya' tag in both
+// The scenario global_atmosphere_settings reference selects this 'skya' tag in both
 // atmosphere and water rendering. The unmodeled prefix precedes the two blocks.
 struct s_sky_atm_parameters_definition
 {
