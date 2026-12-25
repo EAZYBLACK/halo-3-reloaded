@@ -49,6 +49,7 @@ port/sdk/online/mp_bots.cpp
 port/sdk/online/mp_bots_diagnostic.inl
 port/sdk/online/mp_bots_evidence.inl
 port/sdk/online/mp_bots_shots.inl
+port/sdk/online/mp_bots_step_report.inl
 port/sdk/online/mp_bots_telemetry.inl
 port/sdk/online/telemetry_retry.inl
 port/sdk/runtime/crash_linux.c
