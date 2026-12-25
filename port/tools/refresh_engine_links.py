@@ -32,7 +32,7 @@ def plan(base):
             targets[m[2]].append((page, m.span(3), int(m[3]), m[1].strip("`")))
     for m in re.finditer(r"^(tu/[^\t\n]+)\t(\d+)\t([^\t\n]+)\t", SCOPES.read_text(encoding="utf-8"), re.M):
         targets[m[1]].append((SCOPES, m.span(2), int(m[2]), m[3]))
-    changed = git("diff", "--name-only", "--no-renames", base, "--", "tu", "include", "port")
+    changed = git("diff", "--name-only", "--no-renames", base, "--", "tu", "include", "port", "server")
     edits = defaultdict(list)
     unresolved = []
     for path in sorted(set(changed.splitlines()).intersection(targets)):
