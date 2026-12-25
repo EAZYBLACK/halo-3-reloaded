@@ -92,9 +92,9 @@ void c_occlusion_view::compute_visibility(const real_point3d *point)
     else
         cluster_reference_invalidate(&cluster_reference);
     collection.compute(_visibility_collection_type_lightmap_shadow, 32, 0, 0, point, separation,
-            ((s_visibility_region_build *)g_visibility_globals.collection_input)->visible_items_marker_index, cluster_reference,
-            ((s_visibility_region_build *)g_visibility_globals.collection_input)->user_index,
-            ((s_visibility_region_build *)g_visibility_globals.collection_input)->player_window_index);
+            g_visibility_globals.collection_input->visible_items_marker_index, cluster_reference,
+            g_visibility_globals.collection_input->user_index,
+            g_visibility_globals.collection_input->player_window_index);
 }
 
 static __forceinline void render_occlusions_push_structure_marker()

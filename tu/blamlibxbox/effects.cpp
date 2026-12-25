@@ -271,20 +271,13 @@ struct __declspec(align(8)) s_effect_camera_info {
     float fade_distance;
 };
 
-struct s_effect_marker {
-    real_point3d position;
-    real_vector3d forward;
-    long name;
-};
 
 struct effect_marker_list {
     short node_index;
     real_matrix4x3 node_matrix;
     long count;
-    const s_effect_marker *effect_vectors;
+    const s_effect_vector *effect_vectors;
 };
-
-
 
 
 struct c_render_batch;
@@ -373,10 +366,6 @@ static __forceinline long atomic_and(long volatile *destination, long value)
     __lwsync();
     return _InterlockedAnd(destination, value);
 }
-
-
-
-
 
 
 const event_datum *effect_get_event(const effect_datum *effect, long event_count)
@@ -967,7 +956,6 @@ float effect_real_random_range(const char *name, bool deterministic, const effec
     float scaled_range = effects_scale_random_range_value(effect, maximum - minimum, mask_a, mask_b, index + 1);
     return effect_real_random_range(name, deterministic, effect, 0.0f, scaled_range) + scaled_minimum;
 }
-
 
 
 // @address 0x245bd0 ?effect_random_direction3d@@YAXPBD_NPBUeffect_datum@@PATreal_vector3d@@@Z
@@ -2725,12 +2713,12 @@ void effect_marker_list_get_marker(object_marker *marker, const effect_marker_li
     real_vector3d up;
     marker->node_index = list->node_index;
     if ((unsigned short)list->node_index != 0xffff) {
-        const s_effect_marker *source = &list->effect_vectors[marker_index];
+        const s_effect_vector *source = &list->effect_vectors[marker_index];
         matrix4x3_inverse_transform_point(&list->node_matrix, &source->position, &position);
         effects_inverse_transform_vector(&list->node_matrix, &source->forward, &normal);
         normalize3d(&normal);
     } else {
-        const s_effect_marker *source = &list->effect_vectors[marker_index];
+        const s_effect_vector *source = &list->effect_vectors[marker_index];
         position = source->position;
         normal = source->forward;
     }
@@ -3723,7 +3711,7 @@ extern "C" void light_volume_submit(c_light_volume *element)
     const real_point3d *center =
         &((const c_light_volume_location *)((const s_data_array *)g_light_volume_location_data)->data)
             [(unsigned short)element->m_parent_location_index].m_origin;
-    if (visibility_volume_test_sphere_planes((const __vector4 *)&g_visibility_globals.collection_input->storage[160], center, element->m_length) != 0) {
+    if (visibility_volume_test_sphere_planes(g_visibility_globals.collection_input->region.projections[0].volume.vector_planes, center, element->m_length) != 0) {
         long location_index =
             datum_get<c_light_volume_location>(g_light_volume_location_data, element->m_parent_location_index)->m_parent_system_index;
         const c_light_volume_system *location =
@@ -4347,7 +4335,7 @@ extern "C" void effect_build_locations(long effect_index, long object_index, boo
         effect_delete_locations(effect_index);
     effect_marker_list marker_list;
     marker_list.count = vector_count;
-    marker_list.effect_vectors = (const s_effect_marker *)vectors;
+    marker_list.effect_vectors = (const s_effect_vector *)vectors;
     if (object_index != -1) {
         marker_list.node_index = (short)(marker_index == -1 ? 0 : marker_index);
         if (definition->flags.test(_effect_locations_hybrid_world_local_bit)) {
@@ -4585,7 +4573,6 @@ extern "C" void effect_new_from_object_explicit(
 }
 
 
-
 // @address 0x1075a8 effects_render_pass
 extern "C" void effects_render_pass(long user_index, long pass)
 {
@@ -4718,7 +4705,7 @@ extern "C" void effect_update_parent_particle(effect_datum *__restrict effect)
             build_common_effect_vectors(&particle->m_position, &direction, global_up3d, vectors);
             effect_marker_list marker_list;
             marker_list.count = 7;
-            marker_list.effect_vectors = (const s_effect_marker *)vectors;
+            marker_list.effect_vectors = (const s_effect_vector *)vectors;
             object_marker markers[7];
             const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
             marker_list.node_index = 0xffff;
@@ -5112,7 +5099,6 @@ long effect_new_from_creation_data(const s_effect_creation_data *creation_data)
     }
     return effect_index;
 }
-
 
 
 static __forceinline long effect_new_unattached_from_markers_lite_inline(c_tag_index definition_index, const s_damage_owner *damage_owner,

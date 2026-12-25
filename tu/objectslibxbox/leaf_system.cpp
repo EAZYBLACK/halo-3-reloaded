@@ -216,7 +216,7 @@ static __forceinline c_visibility_collection *lsv_get_global_camera_collection()
 static __forceinline bool lsv_get_cluster_visible(c_visibility_collection *c, const s_cluster_reference *ref)
 {
     unsigned char cluster = ref->cluster_index;
-    const s_visibility_region_build *region = (const s_visibility_region_build *)c->get_region();
+    const s_visibility_input *region = c->get_input();
     unsigned long bit = 1UL << (cluster & 31);
     return (region->visible_cluster_bitvector[ref->bsp_index][cluster >> 5] & bit) != 0;
 }
@@ -234,10 +234,10 @@ bool leaf_system_visible(long index)
         {
             float radius = MAX(s->movement_bounding_box.x1 - s->movement_bounding_box.x0, MAX(s->movement_bounding_box.y1 - s->movement_bounding_box.y0, s->movement_bounding_box.z1 - s->movement_bounding_box.z0));
             leaf_system_new_definition *d = TAG_GET('lswd', leaf_system_new_definition, s->definition_index);
-            float distance = distance3d(&s->origin, &((const s_visibility_region_build *)c->get_region())->sphere_center) - radius;
+            float distance = distance3d(&s->origin, &c->get_input()->sphere_center) - radius;
             visible = false;
             if (distance < d->render_distance)
-                visible = visibility_volume_test_sphere_planes(c->get_input()->projection.volume.vector_planes, &s->origin, radius) != 0;
+                visible = visibility_volume_test_sphere_planes(c->get_input()->region.projections[0].volume.vector_planes, &s->origin, radius) != 0;
         }
     }
     return visible;

@@ -209,11 +209,11 @@ void c_visibility_collection::collect_structure_elements_from_regions()
     structure_instanced_geometry_marker_begin();
     if ((m_input->flags & 16) == 0) {
         short region_index = 0;
-        if (m_input->cluster_count > 0) {
+        if (m_input->region.cluster_count > 0) {
             s_visible_items &items = c_visible_items::get_global_items();
             bool fully_contained, lit, shadow_casting, unmarked;
             do {
-                visibility_cluster *cluster = &m_input->clusters[region_index];
+                visibility_cluster *cluster = &m_input->region.clusters[region_index];
                 long bsp_index = cluster->bsp_index;
                 structure_bsp *bsp = visibility_collection_structure_region_bsp_get(bsp_index);
                 structure_instanced_geometry_instance *instance_block = (structure_instanced_geometry_instance *)bsp->instanced_geometry_instances.address;
@@ -313,7 +313,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                     }
                 }
                 region_index++;
-            } while (region_index < m_input->cluster_count);
+            } while (region_index < m_input->region.cluster_count);
         }
     }
     generate_structure_visible_subparts();

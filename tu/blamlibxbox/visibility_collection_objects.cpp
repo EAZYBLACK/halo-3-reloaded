@@ -97,7 +97,7 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
     if (*mark == g_visibility_collection_frame.light_mark)
         return;
     const long marker = g_visibility_collection_frame.light_mark;
-    s_visibility_region_build *input = this->m_input;
+    s_visibility_input *input = this->m_input;
     if (!light_theoretically_produces_light(light_index, input->user_index, input->player_window_index))
     {
         if (*mark != marker) *mark = marker;
@@ -112,7 +112,7 @@ void c_visibility_collection::light_try_and_add_to_collection(long light_index, 
     radius = light->bounding_radius;
     center = light->bounding_center;
     if (collection_shape == 0)
-        visible = visibility_region_test_sphere((s_visibility_region *)input, cluster_index, &center, radius, &inside);
+        visible = visibility_region_test_sphere(&input->region, cluster_index, &center, radius, &inside);
     else if (collection_shape == 1)
         visible = visibility_collection_objects_point_in_sphere_k_first(&input->sphere_center, &center, input->sphere_radius + radius);
     if (!visible && !(this->m_input->flags & (1 << 6)))
@@ -252,11 +252,11 @@ bool c_visibility_collection::object_is_visible(long object_index, long cluster_
             fully_contained, lit, shadow);
         result = (unsigned char)sphere_result || (m_input->flags & 64);
     }
-    const s_visibility_region_build *region = m_input;
-    const s_visibility_region *const &shadow_region = region;
+    const s_visibility_input *input = m_input;
+    const s_visibility_region *const &shadow_region = &input->region;
     bool shadow_flag = ((unsigned int)~payload->object_visibility_cull_flags >> 1) & 1;
     // match: 0x169600: rotating the field directly moves the first center word from r27 to r28.
-    const unsigned long &region_type = (unsigned long)region->collection_type;
+    const unsigned long &region_type = (unsigned long)input->collection_type;
     // match: 0x169600: bypassing this binding makes sphere_is_visible receive shadow from r25.
     const long &col_type_1 = _rotl(region_type, 32);
     // match: 0x169600: bypassing this binding moves the shadow flag store from 0(r28) to 0(r25).
@@ -457,7 +457,7 @@ static __forceinline void visibility_collection_objects_light_marker_end()
     markers->active = false;
 }
 static __forceinline const visibility_cluster *visibility_collection_objects_visibility_region_get_cluster(
-    const s_visibility_region_build *region, long cluster_index)
+    const s_visibility_region *region, long cluster_index)
 {
     return &region->clusters[cluster_index];
 }
@@ -472,9 +472,9 @@ void c_visibility_collection::collect_objects_and_lights_from_regions()
 {
     visibility_collection_objects_object_marker_begin();
     visibility_collection_objects_light_marker_begin();
-    for (long cluster_index = 0; cluster_index < m_input->cluster_count; cluster_index++)
+    for (long cluster_index = 0; cluster_index < m_input->region.cluster_count; cluster_index++)
     {
-        const visibility_cluster *cluster = visibility_collection_objects_visibility_region_get_cluster(m_input, cluster_index);
+        const visibility_cluster *cluster = visibility_collection_objects_visibility_region_get_cluster(&m_input->region, cluster_index);
         long iterator;
         const s_object_cluster_payload *payload;
         bool render_objects = render_objects_enabled || debug_objects;

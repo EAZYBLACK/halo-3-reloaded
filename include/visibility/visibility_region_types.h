@@ -24,8 +24,10 @@ struct s_visibility_region
     visibility_volume volumes[512];
 };
 
-struct s_visibility_region_build : s_visibility_region
+// One visibility question (what can this view, light or sphere see?) and the region that answers it.
+struct s_visibility_input
 {
+    s_visibility_region region;
     s_cluster_reference cluster_reference;
     long user_index;
     long player_window_index;
@@ -44,8 +46,10 @@ typedef char layout_check_1[(sizeof(visibility_cluster) == 0x1a) ? 1 : -1];
 typedef char layout_check_2[(sizeof(s_visibility_region) == 0x2fc40) ? 1 : -1];
 typedef char layout_check_3[(offsetof(s_visibility_region, clusters) == 0xd32) ? 1 : -1];
 typedef char layout_check_4[(offsetof(s_visibility_region, volumes) == 0x1c40) ? 1 : -1];
-typedef char layout_check_5[(offsetof(s_visibility_region_build, flags) == 0x2fc4c) ? 1 : -1];
-typedef char layout_check_6[(offsetof(s_visibility_region_build, sphere_center) == 0x2fc54) ? 1 : -1];
-typedef char layout_check_7[(offsetof(s_visibility_region_build, visible_cluster_bitvector) == 0x2fc70) ? 1 : -1];
+typedef char layout_check_5[(offsetof(s_visibility_input, flags) == 0x2fc4c) ? 1 : -1];
+typedef char layout_check_6[(offsetof(s_visibility_input, sphere_center) == 0x2fc54) ? 1 : -1];
+typedef char layout_check_7[(offsetof(s_visibility_input, visible_cluster_bitvector) == 0x2fc70) ? 1 : -1];
+typedef char layout_check_8[(offsetof(s_visibility_input, region.projections) == 0x10) ? 1 : -1];
+typedef char layout_check_9[(sizeof(s_visibility_input) == 200304) ? 1 : -1];
 
 #endif

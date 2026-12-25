@@ -240,8 +240,8 @@ bool obb_visible(s_oriented_bounding_box *obb)
         inl_matrix4x3_transform_point(&obb->transform, &edges[i][1], &transformed[i][1]);
     }
     bool visible = visibility_project_connected_points_clipped(
-        &input->projection, input->projection.near_distance, &transformed[0][0], 24, 0, 0, 0, &rect, true, false, false);
-    return visible & render_lightmap_shadows_rectangle_intersects(&input->projection.volume.frustum_bounds, (const real_rectangle2d *)&rect);
+        &input->region.projections[0], input->region.projections[0].near_distance, &transformed[0][0], 24, 0, 0, 0, &rect, true, false, false);
+    return visible & render_lightmap_shadows_rectangle_intersects(&input->region.projections[0].volume.frustum_bounds, (const real_rectangle2d *)&rect);
 }
 
 extern "C" {

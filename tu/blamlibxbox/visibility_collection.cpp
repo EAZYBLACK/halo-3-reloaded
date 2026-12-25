@@ -82,20 +82,20 @@ bool c_visibility_collection::sphere_is_visible(const real_point3d *center, floa
     // match: 0x166bb0: pointer __restrict qualifier prevents alias reload
     bool *__restrict fully_contained, bool *__restrict lit, bool *__restrict shadow_casting)
 {
-    s_visibility_region_build *region = m_input;
+    s_visibility_input *input = m_input;
     bool result = true;
     *shadow_casting = true;
     *lit = true;
     *fully_contained = false;
-    if (region->collection_shape == _visibility_collection_shape_projections)
+    if (input->collection_shape == _visibility_collection_shape_projections)
     {
-        result = visibility_region_test_sphere(region, cluster_index, center, radius, fully_contained);
+        result = visibility_region_test_sphere(&input->region, cluster_index, center, radius, fully_contained);
     }
-    else if (region->collection_shape == _visibility_collection_shape_sphere)
+    else if (input->collection_shape == _visibility_collection_shape_sphere)
     {
-        result = point_in_sphere(&region->sphere_center, center, region->sphere_radius + radius);
+        result = point_in_sphere(&input->sphere_center, center, input->sphere_radius + radius);
         if (result)
-            *fully_contained = distance3d(center, &region->sphere_center) + radius <= region->sphere_radius;
+            *fully_contained = distance3d(center, &input->sphere_center) + radius <= input->sphere_radius;
     }
     return result;
 }
@@ -114,9 +114,9 @@ e_collection_shape c_visibility_collection::prepare_collection_for_build(long fl
     this->m_input->sphere_center = *point;
     this->m_input->sphere_radius = sphere_radius;
     this->m_input->visible_items_marker_index = marker_index;
-    if (projections != this->m_input->projections)
-        memcpy(this->m_input->projections, projections, projection_count * sizeof(visibility_projection));
-    this->m_input->projection_count = (short)projection_count;
+    if (projections != this->m_input->region.projections)
+        memcpy(this->m_input->region.projections, projections, projection_count * sizeof(visibility_projection));
+    this->m_input->region.projection_count = (short)projection_count;
     if ((unsigned char)cluster_reference.bsp_index == 255)
     {
         s_location location;
@@ -285,13 +285,13 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
     unsigned shape = prepare_collection_for_build(flags, collection_type, projections, projection_count, cluster, unused, point, separation, option0, option1);
     for (long i = 0; i < 16; i++)
     {
-        long *clear = (long *)(i * 32 + (char *)m_input + offsetof(s_visibility_region_build, visible_cluster_bitvector));
+        long *clear = (long *)(i * 32 + (char *)m_input + offsetof(s_visibility_input, visible_cluster_bitvector));
         long clear_count = 8;
         do
         {
             *clear++ = 0;
         } while (--clear_count != 0);
-        signed char *set = (signed char *)(i * 256 + (char *)m_input + offsetof(s_visibility_region_build, cluster_to_visibility_cluster_lookup));
+        signed char *set = (signed char *)(i * 256 + (char *)m_input + offsetof(s_visibility_input, cluster_to_visibility_cluster_lookup));
         long set_count = 256;
         do
         {
@@ -302,10 +302,10 @@ c_visibility_collection *c_visibility_collection::compute(e_collection_type coll
     {
     case 0:
         visibility_build_region_from_projections(projection_count, projections, m_input->cluster_reference, m_input->collection_type == 0,
-            (s_visibility_region *)m_input, ((unsigned long)m_input->flags >> 8) & 1);
+            &m_input->region, ((unsigned long)m_input->flags >> 8) & 1);
         break;
     case 2:
-        visibility_build_region_from_pvs(projections, cluster, (s_visibility_region *)m_input);
+        visibility_build_region_from_pvs(projections, cluster, &m_input->region);
         break;
     case 1:
         setup_sphere_region();

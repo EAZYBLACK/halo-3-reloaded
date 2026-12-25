@@ -1536,8 +1536,8 @@ static __forceinline const __vector4 *render_objects_static_lighting_get_active_
     s_visibility_input *input)
 {
     const __vector4 *planes = 0;
-    if (input->projection_count > 0)
-        planes = input->projection.volume.vector_planes;
+    if (input->region.projection_count > 0)
+        planes = input->region.projections[0].volume.vector_planes;
     return planes;
 }
 
@@ -1575,7 +1575,7 @@ extern "C" long visibility_collection_object_add_to_items(long object_index, uns
                 s_visibility_input *input =
                     (s_visibility_input
                         *)g_visibility_globals.collection_input;
-                if (input->projection_count > 0)
+                if (input->region.projection_count > 0)
                 {
                     visible =
                         render_objects_static_lighting_test_visible_object(render_objects_static_lighting_get_active_planes(input), object);

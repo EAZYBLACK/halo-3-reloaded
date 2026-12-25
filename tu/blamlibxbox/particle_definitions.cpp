@@ -69,7 +69,7 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     bool first_person = (location->m_flags & 1) || (bool)((system->m_flags >> 7) & 1);
     volatile s_rasterizer_tiling_state *tiling = rasterizer_tiling_get_state();
     if (!first_person && !tiling->enabled) {
-        if (visibility_volume_test_sphere_planes((const __vector4 *)&collection_input->storage[160], position,
+        if (visibility_volume_test_sphere_planes(collection_input->region.projections[0].volume.vector_planes, position,
                 location->get_bounding_sphere_radius() + emitter_definition->m_bounding_radius) == 0) {
             emitter->set_rendered_last_frame(false);
             return;
