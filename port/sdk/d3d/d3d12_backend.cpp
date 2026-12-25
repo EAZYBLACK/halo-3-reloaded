@@ -428,6 +428,7 @@ enum e_helper {
 
 struct s_d3d12 {
     s_gpu_backend base; // first: the seam's s_gpu_backend * is this object
+    uint32_t lost;      // the device is gone for good (gpu_device_lost; report_device_removed sets it)
     gpu_log_function log;
     void *log_context;
     void *d3d12_module, *dxgi_module, *user32_module;
@@ -691,7 +692,11 @@ void drain_debug_messages(s_d3d12 *d)
 
 void report_device_removed(s_d3d12 *d, const char *where)
 {
+    if (__atomic_load_n(&d->lost, __ATOMIC_ACQUIRE) != 0)
+        return; // (said once)
     const HRESULT reason = d->device != 0 ? d->device->lpVtbl->GetDeviceRemovedReason(d->device) : E_FAIL;
+    if (FAILED(reason))
+        __atomic_store_n(&d->lost, 1u, __ATOMIC_RELEASE);
     log_text(d, "d3d12: the device was removed (%s; reason %s %08x)", where, hresult_text(reason), (uint32_t)reason);
     drain_debug_messages(d);
 }
@@ -1291,7 +1296,7 @@ s_buffer *buffer_make(s_d3d12 *d, uint32_t size, uint32_t usage, uint32_t memory
     if (FAILED(result)) {
         note_memory_failure(d, result);
         log_text(d, "d3d12: a %u-byte buffer could not be made: %s %08x", size, hresult_text(result), (uint32_t)result);
-        if (result == DXGI_ERROR_DEVICE_REMOVED)
+        if (result_of(result) == k_gpu_device_lost)
             report_device_removed(d, "making a buffer");
         buffer->mapped = 0;
         release(buffer->resource);
@@ -1551,7 +1556,7 @@ s_image *image_make(s_d3d12 *d, const s_gpu_image_desc *in)
         log_text(d, "d3d12: a %ux%ux%u %s image (%u levels, %u layers) could not be made: %s %08x", desc.width,
                  desc.height, desc.depth, gpu_format_name(desc.format), desc.mip_levels, desc.array_layers,
                  hresult_text(result), (uint32_t)result);
-        if (result == DXGI_ERROR_DEVICE_REMOVED)
+        if (result_of(result) == k_gpu_device_lost)
             report_device_removed(d, "making an image");
         free(image);
         return 0;
@@ -2061,7 +2066,7 @@ s_pso_entry *pso_get(s_d3d12 *d, const s_pso_key &key, const void *desc)
             note_memory_failure(d, result);
             log_text(d, "d3d12: a %s pipeline state object could not be made: %s %08x",
                      key.kind == k_pso_graphics ? "graphics" : "compute", hresult_text(result), (uint32_t)result);
-            if (result == DXGI_ERROR_DEVICE_REMOVED)
+            if (result_of(result) == k_gpu_device_lost)
                 report_device_removed(d, "making a pipeline");
             drain_debug_messages(d);
             return 0;
@@ -2650,7 +2655,7 @@ gpu_result frame_end(s_d3d12 *d, uint32_t wait)
         const HRESULT failure = FAILED(result) ? result : FAILED(closed) ? closed : signalled;
         log_text(d, "d3d12: frame submission failed: %s %08x", hresult_text(failure), (uint32_t)failure);
         drain_debug_messages(d);
-        if (failure == DXGI_ERROR_DEVICE_REMOVED)
+        if (result_of(failure) == k_gpu_device_lost)
             report_device_removed(d, "submitting a frame");
         return result_of(failure);
     }
@@ -4137,7 +4142,7 @@ gpu_result swapchain_present(s_d3d12 *d)
         d->latency_waited = 0;
     if (FAILED(result)) {
         log_text(d, "d3d12: present failed: %s %08x", hresult_text(result), (uint32_t)result);
-        if (result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET)
+        if (result_of(result) == k_gpu_device_lost)
             report_device_removed(d, "presenting");
         return result_of(result);
     }
@@ -5897,6 +5902,7 @@ extern "C" gpu_result d3d12_gpu_backend_create(const s_gpu_backend_create_info *
     d->log = info->log != 0 ? info->log : default_log;
     d->log_context = info->log != 0 ? info->log_context : 0;
     d->base.ops = &k_ops;
+    d->base.lost_ptr = &d->lost;
     const gpu_result result = create_device(d, info);
     if (result != k_gpu_ok) {
         backend_destroy(d);
@@ -5925,6 +5931,7 @@ extern "C" gpu_result d3d12_gpu_backend_create(const s_gpu_backend_create_info *
     caps.sampler_mirror_clamp_to_edge = 1;  // D3D12_TEXTURE_ADDRESS_MODE_MIRROR_ONCE
     caps.pipeline_library = 0;
     caps.pipeline_library_fast_link = 0;
+    caps.scene_effects = 1;
     caps.dynamic_draw_state = 0;
     caps.max_stage_samplers = D3D12_MAX_SHADER_VISIBLE_SAMPLER_HEAP_SIZE; // resource binding tier 2
     caps.max_stage_sampled_images = D3D12_MAX_SHADER_VISIBLE_DESCRIPTOR_HEAP_SIZE_TIER_2;

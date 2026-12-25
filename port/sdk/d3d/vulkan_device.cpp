@@ -6839,6 +6839,18 @@ void PORT_MS_ABI port_ui_atlas_write(unsigned x, unsigned y, unsigned width, uns
     write(coverage);
 }
 
+// The settings that would do nothing with the renderer the game started with: their rows in the menu say so.
+static void report_unavailable_settings()
+{
+    const bool vulkan = g_gpu->caps.kind == k_gpu_backend_vulkan;
+    const char *const other = vulkan ? "This graphics driver cannot do it." : "Needs Vulkan, chosen in the launcher.";
+    port_config_set_unavailable(PORT_SETTING_ANTIALIASING, g_vk != 0 ? 0 : other); // (port_vk_apply_antialiasing)
+    port_config_set_unavailable(PORT_SETTING_REFLECTIONS, vulkan && g_xenos ? 0 : other); // (reflections.h)
+    const char *const effects = g_gpu->caps.scene_effects ? 0 : "Needs Vulkan or Direct3D 12, chosen in the launcher.";
+    port_config_set_unavailable(PORT_SETTING_AMBIENT_OCCLUSION, effects);
+    port_config_set_unavailable(PORT_SETTING_SHARPENING, effects);
+}
+
 int PORT_MS_ABI port_vulkan_device_startup(unsigned int back_buffer_width, unsigned int back_buffer_height)
 {
     if (g_started)
@@ -7267,6 +7279,7 @@ int PORT_MS_ABI port_vulkan_device_startup(unsigned int back_buffer_width, unsig
         port_write_error(g_dump_directory);
     }
     port_write_error("\n");
+    report_unavailable_settings();
     record_start();
     __atomic_store_n(&g_started, 1, __ATOMIC_RELEASE);
     return 1;
@@ -7304,7 +7317,7 @@ void PORT_MS_ABI port_vulkan_device_shutdown(void)
     if (g_vk)
         gpu_fp_cropped_depth_destroy_pipeline(g_vk);
 #endif
-    if (!gpu_fp_device_lost(g_vk))
+    if (!gpu_device_lost(g_gpu))
         pipeline_cache_save(true);
     reflections_stop();
     xenos_shutdown();
@@ -10590,7 +10603,7 @@ void PORT_MS_ABI port_vk_present(const void *front_buffer)
 {
     // Only the producer can drain and join the recording worker. Use the normal
     // shutdown path on its next present, even if frame begin can no longer succeed.
-    if (gpu_fp_device_lost(g_vk)) {
+    if (gpu_device_lost(g_gpu)) {
         PD_ADD(PM_GPU_ERRORS, 1);
         PD_EVENT(PD_GPU_ERROR, 0, k_gpu_device_lost, g_presented, 0);
         if (!g_record_worker && g_window)

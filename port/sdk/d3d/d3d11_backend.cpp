@@ -471,6 +471,7 @@ enum e_stage_slot {
 
 struct s_d3d11 {
     s_gpu_backend base; // first: the seam's s_gpu_backend * is this object
+    uint32_t lost;      // the device is gone for good (gpu_device_lost; report_device_removed sets it)
     gpu_log_function log;
     void *log_context;
     void *d3d11_module, *dxgi_module, *user32_module;
@@ -665,7 +666,11 @@ gpu_result result_of(HRESULT result)
 
 void report_device_removed(s_d3d11 *d, const char *where)
 {
+    if (__atomic_load_n(&d->lost, __ATOMIC_ACQUIRE) != 0)
+        return; // (said once)
     const HRESULT reason = d->device != 0 ? d->device->lpVtbl->GetDeviceRemovedReason(d->device) : (HRESULT)0x80004005u;
+    if (FAILED(reason))
+        __atomic_store_n(&d->lost, 1u, __ATOMIC_RELEASE);
     log_text(d, "d3d11: the device was removed (%s; reason %s %08x)", where, hresult_text(reason), (uint32_t)reason);
 }
 
@@ -1272,7 +1277,7 @@ s_image *image_make(s_d3d11 *d, const s_gpu_image_desc *in)
         log_text(d, "d3d11: a %ux%ux%u %s image (%u levels, %u layers) could not be made: %s %08x", desc.width,
                  desc.height, desc.depth, gpu_format_name(desc.format), desc.mip_levels, desc.array_layers,
                  hresult_text(result), (uint32_t)result);
-        if (result == DXGI_ERROR_DEVICE_REMOVED)
+        if (result_of(result) == k_gpu_device_lost)
             report_device_removed(d, "making an image");
         free(image);
         return 0;
@@ -3790,7 +3795,7 @@ gpu_result swapchain_create(s_d3d11 *d, uint32_t width, uint32_t height, uint32_
     if (FAILED(result)) {
         log_text(d, "d3d11: the swapchain (%ux%u) could not be made: %s %08x", width, height, hresult_text(result),
                  (uint32_t)result);
-        if (result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET)
+        if (result_of(result) == k_gpu_device_lost)
             report_device_removed(d, "making the swapchain");
         release(d->swapchain);
         return result_of(result);
@@ -3881,7 +3886,7 @@ gpu_result swapchain_present(s_d3d11 *d)
         return k_gpu_ok;
     if (FAILED(result)) {
         log_text(d, "d3d11: present failed: %s %08x", hresult_text(result), (uint32_t)result);
-        if (result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET)
+        if (result_of(result) == k_gpu_device_lost)
             report_device_removed(d, "presenting");
         return result_of(result);
     }
@@ -5277,6 +5282,7 @@ extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *
     d->log = info->log != 0 ? info->log : default_log;
     d->log_context = info->log != 0 ? info->log_context : 0;
     d->base.ops = &k_ops;
+    d->base.lost_ptr = &d->lost;
     const gpu_result result = create_device(d, info);
     if (result != k_gpu_ok) {
         backend_destroy(d);
@@ -5305,6 +5311,7 @@ extern "C" gpu_result d3d11_gpu_backend_create(const s_gpu_backend_create_info *
     caps.sampler_mirror_clamp_to_edge = 1;   // D3D11_TEXTURE_ADDRESS_MIRROR_ONCE
     caps.pipeline_library = 0;
     caps.pipeline_library_fast_link = 0;
+    caps.scene_effects = 0; // (no shader model 5.0 build of their shaders)
     caps.dynamic_draw_state = 0;
     // the universal layout's counts: each module's reflection compacts what it reads into 32 textures and 16 samplers
     caps.max_stage_samplers = 2048;

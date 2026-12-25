@@ -347,6 +347,7 @@ struct s_gpu_caps {
     uint32_t pipeline_library;        /* graphics pipelines linked from library parts (gpu_pipeline_library_*) */
     uint32_t pipeline_library_fast_link; /* an unoptimized link is cheap: link fast, optimize on a worker */
     uint32_t dynamic_draw_state;      /* pipelines take cull / depth / stencil state when bound: keyed without it */
+    uint32_t scene_effects;           /* gpu_cmd_draw_ao_shadow and gpu_cmd_cas draw something (0: they always answer 0) */
     /* the universal Xenos layout's bind counts must fit (gpu_xenos_layout checks them too) */
     uint32_t max_stage_samplers, max_stage_sampled_images, max_stage_uniform_buffers, max_dynamic_uniform_buffers;
     uint32_t max_bind_groups;
@@ -828,6 +829,9 @@ struct s_gpu_backend {
     const uint32_t *rendering_ptr;
     const uint32_t *rendering_width_ptr;
     const uint32_t *rendering_height_ptr;
+    /* Not 0 once the graphics card is gone for good: removed, hung, or its driver restarted. The backend sets it where it
+     * finds out, on whichever thread; nothing drawn after that is ever shown. */
+    const uint32_t *lost_ptr;
 };
 
 /* ---- selection (gpu_backend.cpp) ---- */
@@ -887,6 +891,8 @@ gpu_result d3d11_gpu_backend_create(const struct s_gpu_backend_create_info *info
 
 GPU_INLINE void gpu_backend_destroy(s_gpu_backend *gpu) { if (gpu != 0) gpu->ops->destroy(gpu); }
 GPU_INLINE const struct s_gpu_caps *gpu_caps(const s_gpu_backend *gpu) { return &gpu->caps; }
+GPU_INLINE int gpu_device_lost(const s_gpu_backend *gpu)
+{ return gpu != 0 && gpu->lost_ptr != 0 && __atomic_load_n(gpu->lost_ptr, __ATOMIC_ACQUIRE) != 0; }
 GPU_INLINE gpu_result gpu_wait_idle(s_gpu_backend *gpu) { return gpu->ops->wait_idle(gpu); }
 GPU_INLINE gpu_result gpu_get_pipeline_cache(s_gpu_backend *gpu, void *data, size_t *size)
 { return gpu->ops->get_pipeline_cache(gpu, data, size); }
