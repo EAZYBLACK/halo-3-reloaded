@@ -10,10 +10,10 @@ Read a row as a possible call path for an eligible biped. Parent state, update f
 
 | When | Path | Effect |
 | --- | --- | --- |
-| After scripts, before the world step | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6435) → [`object_update`](../../tu/objectslibxbox/objects.cpp#L6594) → [`object_type_update`](../../tu/objectslibxbox/object_types.cpp#L516) | Calls type updates in part order and type post-updates in reverse. This is where the mover's **post-update** runs, before the world step. |
+| After scripts, before the world step | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6436) → [`object_update`](../../tu/objectslibxbox/objects.cpp#L6595) → [`object_type_update`](../../tu/objectslibxbox/object_types.cpp#L516) | Calls type updates in part order and type post-updates in reverse. This is where the mover's **post-update** runs, before the world step. |
 | Same pass | [`mover_post_update`](../../tu/objectslibxbox/mover.cpp#L40) → [`motor_system_update`](../../tu/objectslibxbox/motor_system.cpp#L187) | Tests interruption, updates actions, rereads the current program, calls its update, then performs motor post-processing. A program change during action update matters. |
-| Before integration | [`pre_simulation_update`](../../tu/objectslibxbox/objects.cpp#L6631) → [world step](havok-contacts.md) | Captures body state for comparison with the later collision result. |
-| After world and proxy movement | [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6406) → [`object_move`](../../tu/objectslibxbox/objects.cpp#L5885) → [`objects_object_type_move`](../../tu/objectslibxbox/objects.cpp#L5874) | Runs the parts' move callbacks. The mover registers [`mover_move`](../../tu/objectslibxbox/object_types.cpp#L209). |
+| Before integration | [`pre_simulation_update`](../../tu/objectslibxbox/objects.cpp#L6632) → [world step](havok-contacts.md) | Captures body state for comparison with the later collision result. |
+| After world and proxy movement | [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6407) → [`object_move`](../../tu/objectslibxbox/objects.cpp#L5886) → [`objects_object_type_move`](../../tu/objectslibxbox/objects.cpp#L5875) | Runs the parts' move callbacks. The mover registers [`mover_move`](../../tu/objectslibxbox/object_types.cpp#L209). |
 | Same move pass | [`mover_move`](../../tu/objectslibxbox/mover.cpp#L65) → program move → [`set_program`](../../tu/objectslibxbox/motor_programs.cpp#L837) | A returned program other than none requests a transition. The 64-bit path reacquires the object and state after the callback. A valid motor request is submitted after switching programs. |
 
 ## Decision trace

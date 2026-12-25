@@ -3426,7 +3426,7 @@ void c_chud_equipment_effect_manager::noisemaker_zone_make_fake_directional_dama
 #if !defined(_XBOX) || defined(__clang__)
                         if (row->jammer_damage_sound.index != -1 && !campaign_bot_user(user_index))
 #else
-                        if (row->damage_flash_sound.index != -1)
+                        if (row->jammer_damage_sound.index != -1)
 #endif
                             unspatialized_impulse_sound_new(row->jammer_damage_sound.index, one);
                     }

@@ -74,7 +74,7 @@ A player's own weapon has its own camera ([`override_projection`](../../tu/graph
 | Why does the picture get brighter or darker? | [`c_camera_fx_values`](../../tu/graphicslibxbox/camera_fx_settings.cpp#L150) |
 | Why does glass or smoke look wrong behind something? | [`transparent_layer_and_z_sort_proc`](../../tu/graphicslibxbox/render_transparents.cpp#L33) |
 | How does camouflage bend the background? | [`render_active_camo_object_context`](../../tu/graphicslibxbox/render_objects.cpp#L1417) |
-| How does a material move or change colour? | [`evaluate_function`](../../tu/graphicslibxbox/render_method_submit.cpp#L1113) |
+| How does a material move or change colour? | [`evaluate_function`](../../tu/graphicslibxbox/render_method_submit.cpp#L1102) |
 | How wide is each window in split screen? | [`render_view_compute_window_bounds`](../../tu/graphicslibxbox/render_cameras.cpp#L194) |
 | What changes when the resolution changes? | [`rasterizer_xenon_main_check_live_resolution`](../../tu/graphicslibxbox/rasterizer_xenon_main.cpp#L524) |
 | How are letters kept? | [`hardware_cache_load_character`](../../tu/graphicslibxbox/rasterizer_text.cpp#L471) |

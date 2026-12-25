@@ -30,7 +30,7 @@ In the next six cases the victim starts with 40 shield and 100 body. At 30 Hz, p
 | Range 6.125, +2 per assist | 2.5 | 0.9375 | 4.175 | 1.67 | No | 1 |
 | Range 6, paired weapon at 93.75% power, +2 per assist | 2.5 | 0.9375 | 4.175 | 1.67 | No | 1 |
 
-The first three rows in this group use the Slayer initializer's zero assist award. All cases use summed teams. The tables round measured response values and show the cutoffs calculated from the source rule. The game code makes the actual assist decision. The paired case changes the weapon's [`dual_damage_scale`](../../tu/objectslibxbox/weapons.cpp#L5367) input through a synthetic paired state. The launch multiplier reaches the same impact scale as the longer shot.
+The first three rows in this group use the Slayer initializer's zero assist award. All cases use summed teams. The tables round measured response values and show the cutoffs calculated from the source rule. The game code makes the actual assist decision. The paired case changes the weapon's [`dual_weapon_damage_scale`](../../tu/objectslibxbox/weapons.cpp#L5367) input through a synthetic paired state. The launch multiplier reaches the same impact scale as the longer shot.
 
 Four controls remove either hit. Blocking the first shot with a wall leaves 20 body after the second hit. Blocking the second shot leaves 100 body and no shield. Leaving the corresponding trigger idle produces the same health and zero points in each pair. A blocked shot uses one round and one ID. An idle input uses neither.
 

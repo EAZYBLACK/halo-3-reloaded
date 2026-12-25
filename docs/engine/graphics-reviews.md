@@ -212,7 +212,7 @@ A beam is a row of up to 128 soft discs placed along a line. They have no life o
 
 ### Putting a material on a surface
 
-**Understood** · [`render_method_submit`](../../tu/graphicslibxbox/render_method_submit.cpp#L664)
+**Understood** · [`render_method_submit`](../../tu/graphicslibxbox/render_method_submit.cpp#L653)
 
 Before something is drawn, its material has to be handed over: shaders, pictures and numbers. This is skipped when the last thing drawn used the same material. Moving materials read a value from the game, such as shield strength or time, and turn it into a colour or shift through a curve. If a picture is missing, a plain default one is used. Finished lists of commands are kept and used again, on the console and on PC. The PC also keeps a prepared plan for each material.
 

@@ -108,7 +108,7 @@ An already active body accepted a velocity write without a wake request. Separat
 
 ### Choosing stored or physics velocity
 
-**Verified** · [`object_get_velocities`](../../tu/objectslibxbox/objects.cpp#L540)
+**Verified** · [`object_get_velocities`](../../tu/objectslibxbox/objects.cpp#L541)
 
 With access locked to a valid controlling body the fixture read its zero velocity. Unlocking or removing that body exposed the stored fall velocity. The test does not advance physics. [Test](../../port/tools/tests/biped_motion.py) and [trace](biped-motion.md).
 

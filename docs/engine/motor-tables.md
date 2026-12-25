@@ -51,4 +51,4 @@ The [CPU fixture](../../port/tools/tests/biped_motion.cpp) runs the real biped a
 | Inactive, bit 9 set, zero velocity | Yes | Yes | 0 | 0 |
 | Active | No | Yes | 1 | 0 |
 
-The fixture counts calls. It does not simulate the solver or prove that a particular player entered this state. After a teleport, compare the object velocity with the pre-step body velocity and activity, and identify which component survived the rebuild. The placement path can explicitly wake a body through [`object_set_at_rest`](../../tu/objectslibxbox/objects.cpp#L3669). A convincing diagnosis needs the first tick where those states diverge.
+The fixture counts calls. It does not simulate the solver or prove that a particular player entered this state. After a teleport, compare the object velocity with the pre-step body velocity and activity, and identify which component survived the rebuild. The placement path can explicitly wake a body through [`object_set_at_rest`](../../tu/objectslibxbox/objects.cpp#L3670). A convincing diagnosis needs the first tick where those states diverge.

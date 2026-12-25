@@ -262,6 +262,8 @@ halo-3/
 
 Halo 3 Reloaded builds on [Aaron Summers's Halo 3 port](https://github.com/summers-aaron/halo-3). The upstream code keeps its original amended MIT licence.
 
+Many of the original names for the engine's parts were found with the help of the [Halo 2 source reconstruction](https://github.com/OpenCommunityEdition/halo2) by [@killzone64](https://github.com/killzone64), [@cybersecurity](https://github.com/cybersecurity) and [@bnunu](https://github.com/bnunu). We used it only as a reference; none of its code is included here.
+
 You're welcome to reuse our fixes. If you redistribute all or a substantial part of any Reloaded contribution covered by [LICENSE](LICENSE), keep the applicable notices and include this credit with your distribution.
 
 > [Halo 3 Reloaded by Jordan (@madebyjordan)](https://github.com/madebyjordan/halo-3-reloaded)

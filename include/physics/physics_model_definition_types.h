@@ -145,11 +145,11 @@ struct physics_list_record { char shape[0x60]; };
 struct physics_mopp_record { char shape[0x40]; };
 struct physics_phantom_record { char shape[0x58]; };
 #else
-struct s_physics_model_sphere { char prefix[64]; char shape[48]; };
-struct s_physics_model_multi_sphere { char prefix[32]; char shape[160]; };
-struct s_physics_model_pill { char prefix[32]; char shape[64]; };
-struct s_physics_model_box { char prefix[80]; char shape[96]; };
-struct s_physics_model_triangle { char prefix[32]; char shape[96]; };
+struct s_physics_model_sphere { char prefix[64]; char convex_translate_shape[48]; };
+struct s_physics_model_multi_sphere { char prefix[32]; char multi_sphere_shape[160]; };
+struct s_physics_model_pill { char prefix[32]; char pill_shape[64]; };
+struct s_physics_model_box { char prefix[80]; char convex_transform_shape[96]; };
+struct s_physics_model_triangle { char prefix[32]; char triangle_shape[96]; };
 struct physics_convex_record { char prefix[32]; char shape[96]; };
 struct physics_list_record { char shape[80]; };
 struct physics_mopp_record { char shape[32]; };

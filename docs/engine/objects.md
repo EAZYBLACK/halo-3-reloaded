@@ -31,7 +31,7 @@ The table is [`object_type_definitions`](../../tu/objectslibxbox/object_types.cp
 ## The life of an object
 
 1. **Placed.** [`object_placement_create_active_zone_set_objects`](../../tu/objectslibxbox/object_placement.cpp#L1354) creates what the map lists. In multiplayer the [settings of the object](objects-reviews.md#multiplayer-settings-on-one-object) decide whether it belongs to this game type.
-2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6435), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6406)). A shot therefore leaves from where the weapon is after the movement.
+2. **Moved.** Each step the game asks every object that is awake what it wants, runs the physics, moves the objects and then fires the weapons ([`objects_update`](../../tu/objectslibxbox/objects.cpp#L6436), [`objects_move`](../../tu/objectslibxbox/objects.cpp#L6407)). A shot therefore leaves from where the weapon is after the movement.
 3. **Carried along.** Things that others stand on go first ([`object_move_in_early_mover_local_space`](../../tu/objectslibxbox/object_early_movers.cpp#L808)).
 4. **Set aside.** When another part of the map becomes active, objects that no longer fit are put away and come back later ([`object_placement_prepare_for_new_zone_set`](../../tu/objectslibxbox/object_placement.cpp#L856)).
 5. **Cleaned up.** Bodies, dropped weapons and debris go when the game needs room.

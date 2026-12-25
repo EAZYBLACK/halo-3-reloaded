@@ -6,7 +6,7 @@
 
 ## From a body back to an object
 
-During [`object_move`](../../tu/objectslibxbox/objects.cpp#L5885), [`object_respond_to_physics`](../../tu/objectslibxbox/objects.cpp#L5407) runs before the type move callbacks if a component exists. For a connected component with bodies, eligible dynamic controlling bodies write the transform. If active, the body can also write back linear velocity and, unless inertia is infinite, angular velocity. Other branches zero velocities or set rest state. [`object_set_velocities_internal`](../../tu/objectslibxbox/objects.cpp#L1854) assigns supplied fields and, unless notification is suppressed, requests simulation updates for masks 16 and 32. A notification requests work. It does not guarantee a packet.
+During [`object_move`](../../tu/objectslibxbox/objects.cpp#L5886), [`object_respond_to_physics`](../../tu/objectslibxbox/objects.cpp#L5408) runs before the type move callbacks if a component exists. For a connected component with bodies, eligible dynamic controlling bodies write the transform. If active, the body can also write back linear velocity and, unless inertia is infinite, angular velocity. Other branches zero velocities or set rest state. [`object_set_velocities_internal`](../../tu/objectslibxbox/objects.cpp#L1855) assigns supplied fields and, unless notification is suppressed, requests simulation updates for masks 16 and 32. A notification requests work. It does not guarantee a packet.
 
 The [inactive-body fixture](motor-tables.md) demonstrates a divergence **before** this refresh. It cannot establish that the same difference is present when a packet is built.
 
@@ -19,12 +19,12 @@ The [inactive-body fixture](motor-tables.md) demonstrates a divergence **before*
 
 ## Producer B. Player predictions
 
-[`simulation_game_build_player_prediction`](../../tu/networkinglibxbox/simulation_game_interface.cpp#L588) chooses an eligible unit, driven parent or edited object and obtains a predictive entity. It samples origin, orientation and [`object_get_velocities`](../../tu/objectslibxbox/objects.cpp#L540). That getter resolves the ultimate parent, then uses the first matching branch below.
+[`simulation_game_build_player_prediction`](../../tu/networkinglibxbox/simulation_game_interface.cpp#L588) chooses an eligible unit, driven parent or edited object and obtains a predictive entity. It samples origin, orientation and [`object_get_velocities`](../../tu/objectslibxbox/objects.cpp#L541). That getter resolves the ultimate parent, then uses the first matching branch below.
 
 | Condition | Returned velocity |
 | --- | --- |
 | Object physics bit 9 set | Zero, regardless of stored or body velocity |
-| [`havok_state_is_accessible`](../../tu/objectslibxbox/objects.cpp#L2788) true, component present and [`objects_havok_controlling_body`](../../tu/objectslibxbox/objects.cpp#L501) valid | Body velocity. The getter checks thread index 1 and availability of restricted region 3. It does not require the body to be active. |
+| [`havok_state_is_accessible`](../../tu/objectslibxbox/objects.cpp#L2789) true, component present and [`objects_havok_controlling_body`](../../tu/objectslibxbox/objects.cpp#L502) valid | Body velocity. The getter checks thread index 1 and availability of restricted region 3. It does not require the body to be active. |
 | Otherwise | Cached object fields |
 
 The control path stages [`simulation_game_build_player_prediction`](../../tu/networkinglibxbox/simulation_world.cpp#L1876) output for the authority. On the other side the [`valid_player_prediction_mask`](../../tu/networkinglibxbox/simulation.cpp#L1417) selects players. [`simulation_game_process_player_prediction`](../../tu/networkinglibxbox/simulation_game_interface.cpp#L638) checks the identifier, control or editing relationship, melee state, input flags and parenting before the [`simulation_evaluate_position_update`](../../tu/networkinglibxbox/simulation_game_interface.cpp#L632) call with context 2. Packet delivery, entity identifier remapping and control acknowledgements remain outside this trace.
@@ -48,7 +48,7 @@ The [context enum](../../include/simulation/simulation_game_position_update_type
 [`simulation_apply_position_update`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L433) records `PD_POSITION` for an eligible unparented position sample before applying the result. Its warp Boolean combines the two warp kinds. A false value cannot distinguish adjustment from no correction.
 
 - **Adjust velocity.** This branch needs at least one supplied velocity and excludes dead or dying bipeds. Context 2 can suppress each field independently when squared deltas are at most 0.06 linear or 0.01 angular, outside editing. [`simulation_calculate_velocity_for_velocity_adjustment`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L280) bounds the translation correction to 0.05 and the angular correction to 1. Only enabled fields are written.
-- **Warp.** [`simulation_warp_object`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L353) can preserve interpolation for nearby unparented, non-locally-predicted bipeds. It calls `object_set_position_direct` then [`object_set_velocities`](../../tu/objectslibxbox/objects.cpp#L3622). The latter requests activation and wakes significant motion. A position-only warp passes null orientation pointers but still forwards supplied velocities.
+- **Warp.** [`simulation_warp_object`](../../tu/networkinglibxbox/simulation_game_internal.cpp#L353) can preserve interpolation for nearby unparented, non-locally-predicted bipeds. It calls `object_set_position_direct` then [`object_set_velocities`](../../tu/objectslibxbox/objects.cpp#L3623). The latter requests activation and wakes significant motion. A position-only warp passes null orientation pointers but still forwards supplied velocities.
 - **Motor request.** Eligible types submit [setup_force_airborne](../../include/units/motor_request.h#L93). In the PC task index the only registration for task 6 is the dead program's [`biped_dead_handle_simulation_warp`](../../tu/objectslibxbox/motor_programs.cpp#L351). Ordinary ground and airborne programs do not gain a matching task merely because the caller submitted it. This network path is separate from the scripted player placement helper.
 
 ## Reproducible checks

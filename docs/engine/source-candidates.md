@@ -25,7 +25,7 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 | `0x1ae788` | The requested [`project_point2d`](../../tu/blamlibxbox/real_math.cpp#L1416) returns a 3D point from a 2D point and plane. [`project_point2d`](../../tu/ailibxbox/sector_geometry.cpp#L384) goes the other direction. The first signature is split by a preprocessor branch. |
 | `0x278e70` | [`set`](../../tu/blamlibxbox/game_engine_slayer_traits.cpp#L84) copies another Slayer variant. The [`set`](../../tu/blamlibxbox/game_engine_oddball_traits.cpp#L173) overload takes the built-in settings definition. |
 | `0x3171d8` | [`scripted_camera_set_animation_relative_with_speed_loop_offset`](../../tu/blamlibxbox/camera_scripting.cpp#L615) has three long arguments and a short. The [`scripted_camera_set_animation_relative_with_speed_loop_offset`](../../tu/blamlibxbox/camera_scripting.cpp#L210) overload has additional playback arguments. |
-| `0x3360f8` | The [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2633) overload has only the object and mask. Compare [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2572). |
+| `0x3360f8` | The [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2634) overload has only the object and mask. Compare [`object_reverse_compute_node_orientations_from_matrices`](../../tu/objectslibxbox/objects.cpp#L2573). |
 | `0x46c508` | [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L819) takes a UTF-32 pointer. The [`draw`](../../tu/graphicslibxbox/rasterizer_text.cpp#L683) overload takes a wide character pointer. |
 | `0x47ed60` | [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L196) and [`get_target_from_target_type`](../../tu/graphicslibxbox/rasterizer_dynamic_render_targets.cpp#L250) are alternate target branches. Inspect the second for the Xbox branch. |
 | `0x47f7a8` | [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L65) accepts the gamma ramp. The [`compute_LUT`](../../tu/graphicslibxbox/rasterizer_LUT_control.cpp#L102) overload takes the piecewise-linear form. |
@@ -44,7 +44,7 @@ The tables below record manual leads for all 35 rows outside the single-candidat
 | `0x2c0328` | Three-entry cache availability event queue [`initialize`](../../tu/blamlibxbox/tag_resource_cache_thread_lock.cpp#L80). |
 | `0x2c03a0` | Same queue's [`reset`](../../tu/blamlibxbox/tag_resource_cache_thread_lock.cpp#L101). |
 | `0x2fca88` | Area set [`player_in_set`](../../tu/blamlibxbox/game_engine_assault.cpp#L552) with explicit three-area [`player_in_set`](../../tu/blamlibxbox/game_engine_assault.cpp#L571) instantiation. |
-| `0x3372c8` | Object message queue template [`try_to_append_message_queue`](../../tu/objectslibxbox/objects.cpp#L3038). Check the instantiated message and capacity. |
+| `0x3372c8` | Object message queue template [`try_to_append_message_queue`](../../tu/objectslibxbox/objects.cpp#L3039). Check the instantiated message and capacity. |
 | `0x358c50` | Collision result assignment [`collision_result`](../../tu/objectslibxbox/projectiles.cpp#L200). |
 | `0x3b3ba0` | Verification task [`c_string_verify_task`](../../tu/networkinglibxbox/online_guide_xenon.cpp#L270) takes a file and line. |
 | `0x3cbcb0` | Session map [`request_change`](../../tu/networkinglibxbox/network_session_interface.cpp#L1528) specialization. |

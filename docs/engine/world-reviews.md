@@ -88,7 +88,7 @@ Reads the first version of the format, in which every change holds the full valu
 
 ### What does this line hit?
 
-**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1935)
+**Understood** · [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936)
 
 The question behind every bullet, camera and sight test. The line first goes through the active pieces of the world, nearest first. Then the separate building parts and objects in the rooms it passed are tested, also in rooms joined to them. The nearest hit wins, unless the caller only wants to know if there is any. The answer says what was hit, where, which way the surface faces and what it is made of. A second set of functions gives all surfaces near a point: cameras use it to stay out of walls, and teleporters to see if the exit is free. Walking uses the physics library instead.
 
@@ -240,7 +240,7 @@ Compares one ball with six planes at the same time and answers outside, partly i
 
 ### Is this object visible?
 
-**Understood** · [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L160)
+**Understood** · [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161)
 
 Each object is added only once, even when it is in several rooms. Until it is found visible it is tested again for each room, because each room is seen through a different opening. An object outside the view is still kept if its shadow falls into it. Objects that are far away fade out and are then left out.
 
@@ -338,7 +338,7 @@ Prepares the extra shapes that vehicles use to feel the ground around them. If a
 
 ### Preparing the physics shapes of objects
 
-**Understood** · [`physics_model_fixup`](../../tu/blamlibxbox/physics_model_definitions.cpp#L777)
+**Understood** · [`physics_model_fixup`](../../tu/blamlibxbox/physics_model_definitions.cpp#L776)
 
 Every movable object has a set of simple shapes, such as boxes, balls and pills, with their weights and joints. This connects them after loading. It also reports when something enters or leaves an area shape such as a gravity lift.
 

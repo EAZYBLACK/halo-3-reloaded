@@ -24,7 +24,7 @@ A **piece** is a part of a map that can be loaded separately; the line test goes
 | 4 | Recorded movements, then [match rules](game-rules.md) | [`recorded_animations_update`](../../tu/blamlibxbox/recorded_animations.cpp#L211) |
 | 5 | [Mission scripts](campaign.md) | [`hs_runtime_update`](../../tu/blamlibxbox/hs_runtime.cpp#L790) |
 | 6 | Which rooms are active | [`game_update_pvs`](../../tu/blamlibxbox/game.cpp#L1667) |
-| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6435), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2103) |
+| 7 | Objects update, then physics moves everything, then objects take their new places | [`objects_update`](../../tu/objectslibxbox/objects.cpp#L6436), [`havok_update`](../../tu/blamlibxbox/havok.cpp#L2103) |
 | 8 | Broken glass, effects, lights | [`effects_update`](../../tu/blamlibxbox/effects.cpp#L4777) |
 | 9 | Campaign scoring, checkpoint, cutscene | [`game_save_update`](../../tu/blamlibxbox/game_save.cpp#L197) |
 
@@ -44,7 +44,7 @@ In a mission only some pieces are loaded. When two loaded pieces touch, their se
 
 ## "What is there?"
 
-- **A line** ([`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1935)): bullets, cameras, and whether somebody can see you. It goes through the walls of each piece, nearest first, then the building parts and objects of the rooms it passed. The nearest hit counts.
+- **A line** ([`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936)): bullets, cameras, and whether somebody can see you. It goes through the walls of each piece, nearest first, then the building parts and objects of the rooms it passed. The nearest hit counts.
 - **Near a point**: keeping a camera out of walls, or checking that a teleporter's exit is free. Edges and corners nearby are rounded ([`collision_features_from_line`](../../tu/blamlibxbox/collision_features.cpp#L169)), so the camera slides along them as a single point. Walking uses the touching points of the physics world instead.
 - **A shape in the physics world** ([`havok_ray_cast`](../../tu/blamlibxbox/havok_utilities.cpp#L335)): "does this fit here?" and closest points.
 
@@ -62,7 +62,7 @@ These do not use the same data. A line test uses exact walls and the collision s
 
 1. Start in the camera's room with the whole screen ([`build_working_portal_stack_traverse_portals`](../../tu/blamlibxbox/visibility_portal_traversal.cpp#L767)).
 2. At each opening, cut the visible area down to the shape of that opening. If nothing is left, skip everything behind it.
-3. In each room that is left, test every object and part of the level ([`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L160)). An object outside the picture stays if its shadow falls into it.
+3. In each room that is left, test every object and part of the level ([`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161)). An object outside the picture stays if its shadow falls into it.
 4. Choose how detailed each object is, by distance and zoom ([`visibility_render_objects_compute_level_of_detail`](../../tu/blamlibxbox/visibility_render_objects.cpp#L279)).
 
 Closed doors close their opening. How much is drawn therefore depends on where the openings are, and not only on the size of the map.
@@ -101,11 +101,11 @@ When the camera jumps, look first for a change of kind without blend time, or a 
 
 | Question | Start at |
 | --- | --- |
-| Why did this shot go through, or stop? | [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1935) |
+| Why did this shot go through, or stop? | [`collision_test_vector`](../../tu/blamlibxbox/collisions.cpp#L1936) |
 | Why does a player get stuck or slide here? | [`c_character_physics_mode_ground_datum::build_composite_ground_plane`](../../tu/blamlibxbox/character_physics_mode_ground.cpp#L499) |
 | Why did I die at this place? | [`scenario_kill_trigger_volume_test_object`](../../tu/blamlibxbox/scenario_kill_trigger_volumes.cpp#L22) |
 | Why do two things not touch each other? | [`havok_initialize_collision_filter`](../../tu/blamlibxbox/havok_collision_filter.cpp#L532) |
-| Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L160) |
+| Why does something vanish at the edge of the screen? | [`c_visibility_collection::object_try_and_add_to_collection`](../../tu/blamlibxbox/visibility_collection_objects.cpp#L161) |
 | Why is a room missing behind a door? | [`portal_activation_door_portal_search_for_doors`](../../tu/blamlibxbox/visibility_portal_activation.cpp#L153) |
 | Why did the aim stick, or not? | [`aim_assist_compute`](../../tu/blamlibxbox/aim_assist.cpp#L300) |
 | Why did a tap on a button get lost? | [`player_control_latch_taps`](../../tu/blamlibxbox/player_control.cpp#L1995) |
