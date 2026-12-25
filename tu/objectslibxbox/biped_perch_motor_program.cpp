@@ -620,5 +620,3 @@ bool biped_perch_default_finished(long biped_index, c_motor_task *)
     motor->m_translation = translation;
     return true;
 }
-
-// tmp/probe (GAME-CHANGES F52): external names for the retail motor tables (retail 0x38bb18, 0x38bc88).

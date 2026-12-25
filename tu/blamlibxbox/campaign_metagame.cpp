@@ -121,7 +121,6 @@ struct e_game_results_damage_type_description;
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
 
-enum { _string_id_pgcr_no_multiplier = 0x105b6 };
 
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *), void (*k_set_allocator_function)(void *)>
 void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_copy_function, k_set_allocator_function>::allocate(

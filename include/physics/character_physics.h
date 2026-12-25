@@ -26,7 +26,7 @@ extern "C" void character_physics_update_input_datum_initialize(long object_inde
     c_character_physics_component *character_physics_component,
     const s_character_physics_definition *character_physics_definition, long havok_component_index, const c_animation_manager *animation_manager,
     float movement_scale, e_havok_group havok_group, bool connected_to_physics, bool playing_turning_animation, bool animation_control_exact_facing, bool ignore_animation_translation,
-    bool at_rest, bool use_actor_gravity, bool has_contact_with_ground, bool slipping, bool stunned, bool climb_anything,
+    bool at_rest, bool airborne, bool has_contact_with_ground, bool slipping, bool stunned, bool climb_anything,
     bool ground_plane_relative_slopes, bool magic_deceleration,
     float gravity, float boost_power, const real_vector3d *throttle, const real_point3d *position,
     const real_vector3d *forward, const real_vector3d *up, const real_vector3d *desired_facing_vector, const real_vector3d *aiming,

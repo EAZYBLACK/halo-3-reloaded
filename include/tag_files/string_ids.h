@@ -978,6 +978,7 @@ enum e_global_string_id
     _string_id_retrieving_service_record = 0x105ac,
     _string_id_retrieving_game_details_title = 0x105af,
     _string_id_retrieving_game_details = 0x105b0,
+    _string_id_pgcr_no_multiplier = 0x105b6,
     _string_id_map_image_type = 0x105b8,
     _string_id_nightmap_background = 0x105b9,
     _string_id_nightmap_overlay = 0x105ba,

@@ -126,12 +126,12 @@ const long k_mesh_part_type_entry_points[] = {
 // @rdata-end
 
 namespace {
-__forceinline bool render_mesh_game_paused()
+__forceinline bool render_mesh_cinematic_in_progress()
 {
-    bool paused = false;
+    bool in_progress = false;
     if (cinematic_globals)
-        paused = cinematic_globals->cinematic_in_progress;
-    return paused;
+        in_progress = cinematic_globals->cinematic_in_progress;
+    return in_progress;
 }
 }
 
@@ -167,7 +167,7 @@ extern "C" void render_mesh_part(const s_render_geometry *geometry,
             mode = _entry_point_static_per_vertex_color;
         } else {
             bool fast = false;
-            if (!render_mesh_game_paused() && !((players_global_data *)tls_players_globals())->reading_terminal)
+            if (!render_mesh_cinematic_in_progress() && !((players_global_data *)tls_players_globals())->reading_terminal)
                 fast = ((c_performance_throttles::m_current_throttles.throttle_flags >> 1) & 1) != 0;
             if (!fast)
                 mode = k_mesh_part_type_entry_points[kind];

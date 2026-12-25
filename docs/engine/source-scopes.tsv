@@ -121,7 +121,7 @@ tu/blamlibxbox/cache_files.cpp	377	tag_group_get_ancestor_depth	Tag group hierar
 tu/blamlibxbox/cache_files_windows.cpp	982	cache_files_initialize	Windows cache initialisation
 tu/blamlibxbox/camera.cpp	25	camera_input_inhibited	Camera response gate
 tu/blamlibxbox/camera_scripting.cpp	405	c_scripted_camera::update	Scripted camera movement
-tu/blamlibxbox/campaign_metagame.cpp	148	campaign_metagame_initialize	Campaign scoring setup
+tu/blamlibxbox/campaign_metagame.cpp	147	campaign_metagame_initialize	Campaign scoring setup
 tu/blamlibxbox/channel_base.cpp	80	c_channel_base::get_authored_duration	Authored channel duration
 tu/blamlibxbox/character_physics.cpp	700	c_character_physics_component::update	Character physics dispatch
 tu/blamlibxbox/character_physics_definitions.cpp	60	character_physics_definition_fixup	Physics definition fixups

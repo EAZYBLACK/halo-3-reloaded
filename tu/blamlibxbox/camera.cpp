@@ -11,7 +11,7 @@
 #include "tag_files/string_ids.h"
 
 
-static __forceinline long camera_responding_gate_field_64(c_gui_screen_widget *screen)
+static __forceinline long camera_get_screen_name(c_gui_screen_widget *screen)
 {
 #ifdef HALO3_64BIT
     return screen->get_name();
@@ -32,8 +32,8 @@ unsigned char camera_input_inhibited(e_controller_index controller_index)
     if (responding_screen == 0) {
         responding_unlisted = 0;
     } else {
-        long screen_type = camera_responding_gate_field_64(responding_screen);
-        responding_unlisted = (screen_type != 0x100cb && screen_type != 0x100cc && screen_type != 0x100c2);
+        long screen_type = camera_get_screen_name(responding_screen);
+        responding_unlisted = (screen_type != _string_id_observer_camera_list_screen && screen_type != _string_id_observer_camera_list_splitscreen && screen_type != _string_id_saved_film_control_pad);
     }
     return (unsigned char)(((unsigned char)main_events_pending()) | named_screen_done | responding_unlisted);
 }

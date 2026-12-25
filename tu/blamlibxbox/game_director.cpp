@@ -170,7 +170,7 @@ extern "C" void director_player_switch_gui_update(c_director *director)
     c_gui_data *datasource = 0;
     for (long index = 0; index < screen->m_datasource_count; index++)
     {
-        if (screen->m_datasource[index]->get_name() == 0x100ce)
+        if (screen->m_datasource[index]->get_name() == _string_id_camera_list_datasource)
         {
             datasource = screen->m_datasource[index];
             break;

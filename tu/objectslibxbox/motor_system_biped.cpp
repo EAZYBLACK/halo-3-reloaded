@@ -915,18 +915,18 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
 static __forceinline c_character_physics_component *motor_system_biped_initialize_component_input(
     long object_index, s_character_physics_update_input_datum *input, const s_biped_input_arguments &arguments,
     biped_datum *biped, const s_character_physics_definition *definition, long havok_component_index, const c_animation_manager *animation_manager,
-    float scale, e_havok_group havok_group, bool connected, bool facing_constrained, unsigned long biped_flags, bool animation_disabled,
-    bool at_rest, bool use_actor_gravity, bool reduced_adhesion, bool component_flag, bool stun_active, bool snap_to_ground,
-    bool reference_relative, bool limit_upward,
-    float movement_scale, float acceleration_scale,
-    const real_vector3d *forward, const real_vector3d *up, const real_vector3d *facing, const real_vector3d *aiming,
-    const real_vector3d *external_velocity, const phys_shape *shape)
+    float movement_scale, e_havok_group havok_group, bool connected_to_physics, bool playing_turning_animation, unsigned long biped_flags, bool ignore_animation_translation,
+    bool at_rest, bool airborne, bool has_contact_with_ground, bool slipping, bool stunned, bool climb_anything,
+    bool ground_plane_relative_slopes, bool magic_deceleration,
+    float gravity, float boost_power,
+    const real_vector3d *forward, const real_vector3d *up, const real_vector3d *desired_facing_vector, const real_vector3d *aiming,
+    const real_vector3d *velocity, const phys_shape *shape_switch_request)
 {
     character_physics_update_input_datum_initialize(object_index, input, arguments.component, definition, havok_component_index, animation_manager,
-        scale, havok_group, connected, facing_constrained, TEST_BIT(biped_flags, 3), animation_disabled, at_rest, use_actor_gravity,
-        reduced_adhesion, component_flag, stun_active, snap_to_ground, reference_relative, limit_upward, movement_scale,
-        acceleration_scale, &biped->unit.throttle, arguments.position,
-        forward, up, facing, aiming, external_velocity, shape);
+        movement_scale, havok_group, connected_to_physics, playing_turning_animation, TEST_BIT(biped_flags, 3), ignore_animation_translation, at_rest, airborne,
+        has_contact_with_ground, slipping, stunned, climb_anything, ground_plane_relative_slopes, magic_deceleration, gravity,
+        boost_power, &biped->unit.throttle, arguments.position,
+        forward, up, desired_facing_vector, aiming, velocity, shape_switch_request);
     return arguments.component;
 }
 
