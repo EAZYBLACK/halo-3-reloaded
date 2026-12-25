@@ -1,4 +1,4 @@
-#include "rasterizer/rasterizer_tiling_globals.h"
+#include "main/screenshot_globals_header.h"
 #include "scenario/scenario.h"
 #include "rasterizer/rasterizer_surface_globals.h"
 #include "cache/restricted_address.h"
@@ -28,7 +28,6 @@ struct s_object_marker_globals;
 struct s_rasterizer_game_states;
 #include "game/game_time_types.h"
 #include "render/screen_postprocess_settings.h"
-struct s_rasterizer_tiling_globals;
 #include "interface/chud/chud_navpoint_manager.h"
 class c_render_surface_group;
 struct s_scripted_exposure;
@@ -50,7 +49,6 @@ extern D3DXPLANE g_render_clip_planes[];
 extern float g_decal_distance_inverse;
 extern long g_decal_preplaced_render_counts[2];
 extern long g_decal_runtime_render_counts[2];
-extern bool g_render_water_flag;
 extern float shadow_fade_distance_scale;
 }
 

@@ -43,14 +43,7 @@ extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(s_objec
 // transparency pass set the hi-z stencil state only then.
 extern "C" bool g_render_hiz_stencil_enabled;
 
-struct render_objects_screen_effect_settings
-{
-    float channels[8];
-    real_rgb_color color_filter;
-    real_rgb_color color_floor;
-};
-extern "C" void screen_effect_sample(
-    const real_point3d *position, const real_vector3d *forward, render_objects_screen_effect_settings *values, long player_index);
+#include "effects/screen_effect_settings.h"
 
 extern "C" void *render_objects_get_cluster_element(s_cluster_reference reference, const char **out_name);
 

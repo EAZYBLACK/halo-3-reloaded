@@ -1,18 +1,10 @@
 #ifndef RENDER_VIEWS_LIGHTMAP_SHADOWS_VIEW_H
 #define RENDER_VIEWS_LIGHTMAP_SHADOWS_VIEW_H
 
+#include "math/oriented_bounding_box.h"
 #include "render/views/world_view.h"
 
 struct light_geometry;
-struct s_oriented_bounding_box
-{
-    real_matrix4x3 transform;
-    union
-    {
-        float extents[3];
-        real_vector3d m_extents;
-    };
-};
 
 class c_lightmap_shadows_view : public c_world_view
 {

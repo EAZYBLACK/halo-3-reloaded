@@ -3,8 +3,8 @@
 #include "visibility/visibility_globals.h"
 #include "rasterizer/rasterizer_game_states.h"
 #include "rasterizer/rasterizer_state_globals.h"
-#include "rasterizer/rasterizer_tiling_types.h"
-#include "rasterizer/rasterizer_tiling_globals.h"
+#include "main/screenshot_globals.h"
+#include "main/screenshot_globals_header.h"
 #include "memory/gameplay_tls_globals.h"
 #include "memory/tls_globals.h"
 #include "visibility/visible_items_types.h"
@@ -208,14 +208,14 @@ bool c_lightmap_shadows_view::object_shadow_visible(long object_index, s_oriente
 
     light_build_intermediate_geometry(&origin, &origin, &forward, &up, 1.0f, -1, geometry);
 
-    obb->extents[0] = geometry->cutoff_distance / 2.0f;
-    obb->extents[1] = geometry->intermediate.frustum.size.x / 2.0f;
-    obb->extents[2] = geometry->intermediate.frustum.size.y / 2.0f;
-    obb->transform.forward = forward;
-    obb->transform.up = up;
-    cross_product3d(&up, &forward, &obb->transform.left);
-    point_from_line3d(&origin, &obb->transform.forward, obb->extents[0], &obb->transform.position);
-    obb->transform.scale = k_real_one;
+    obb->m_extents.n[0] = geometry->cutoff_distance / 2.0f;
+    obb->m_extents.n[1] = geometry->intermediate.frustum.size.x / 2.0f;
+    obb->m_extents.n[2] = geometry->intermediate.frustum.size.y / 2.0f;
+    obb->m_transform.forward = forward;
+    obb->m_transform.up = up;
+    cross_product3d(&up, &forward, &obb->m_transform.left);
+    point_from_line3d(&origin, &obb->m_transform.forward, obb->m_extents.n[0], &obb->m_transform.position);
+    obb->m_transform.scale = k_real_one;
     return obb_visible(obb);
 }
 
@@ -225,19 +225,19 @@ bool obb_visible(s_oriented_bounding_box *obb)
 {
     s_visibility_input *input = g_visibility_globals.collection_input;
     real_rectangle3d rect;
-    rect.x0 = -obb->extents[0];
-    rect.x1 = obb->extents[0];
-    rect.y0 = -obb->extents[1];
-    rect.y1 = obb->extents[1];
-    rect.z0 = -obb->extents[2];
-    rect.z1 = obb->extents[2];
+    rect.x0 = -obb->m_extents.n[0];
+    rect.x1 = obb->m_extents.n[0];
+    rect.y0 = -obb->m_extents.n[1];
+    rect.y1 = obb->m_extents.n[1];
+    rect.z0 = -obb->m_extents.n[2];
+    rect.z1 = obb->m_extents.n[2];
     real_point3d edges[12][2];
     rectangle3d_build_edges(&rect, 12, edges);
     real_point3d transformed[12][2];
     for (long i = 0; i < 12; i++)
     {
-        inl_matrix4x3_transform_point(&obb->transform, &edges[i][0], &transformed[i][0]);
-        inl_matrix4x3_transform_point(&obb->transform, &edges[i][1], &transformed[i][1]);
+        inl_matrix4x3_transform_point(&obb->m_transform, &edges[i][0], &transformed[i][0]);
+        inl_matrix4x3_transform_point(&obb->m_transform, &edges[i][1], &transformed[i][1]);
     }
     bool visible = visibility_project_connected_points_clipped(
         &input->region.projections[0], input->region.projections[0].near_distance, &transformed[0][0], 24, 0, 0, 0, &rect, true, false, false);
@@ -615,7 +615,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
     render_lightmap_shadows_color_write(7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
     {
-        render_mesh_submit_rigid_matrix(&view->m_projection_bounds.transform);
+        render_mesh_submit_rigid_matrix(&view->m_projection_bounds.m_transform);
         real_vector4d bounds[2];
         render_lightmap_shadows_set_vector4d(&bounds[0], view->m_projection_bounds.m_extents.i * 2.0f,
             view->m_projection_bounds.m_extents.j * 2.0f, view->m_projection_bounds.m_extents.k * 2.0f, 1.0f);
@@ -661,7 +661,7 @@ void c_lightmap_shadows_view::render_ambient(float shadow_fade, float resolution
     g_render_static_lighting_active = saved_shadow_mode;
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     render_lightmap_shadows_color_write(7);
-    const real_matrix4x3 *bounds_matrix = &view->m_projection_bounds.transform;
+    const real_matrix4x3 *bounds_matrix = &view->m_projection_bounds.m_transform;
     render_mesh_submit_rigid_matrix(bounds_matrix);
     real_vector4d bounds[2];
     const c_lightmap_shadows_view *bounds_view = view;
@@ -903,7 +903,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
 #if !defined(_XBOX) || defined(__clang__)
     // PC: Shadow Quality (Soft) asks for the cinematics' 4x4 filter, which its own shader then stands in for
     const unsigned int shadow_quality = render_quality_shadow_mode();
-    if (inl_cinematic_in_progress() || rasterizer_tiling_get_state()->enabled ||
+    if (inl_cinematic_in_progress() || screenshot_globals_get()->in_progress ||
         shadow_quality != _port_shadow_quality_original)
         quality = 3;
     else if (scale >= 1.0f)
@@ -913,7 +913,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     else
         quality = 0;
 #else
-    if (inl_cinematic_in_progress() || rasterizer_tiling_get_state()->enabled)
+    if (inl_cinematic_in_progress() || screenshot_globals_get()->in_progress)
         quality = 3;
     else if (scale >= 1.0f)
         quality = 2;
@@ -952,7 +952,7 @@ void c_lightmap_shadows_view::submit_visibility_and_render(float shadow_fade, fl
     D3DDevice_SetRenderState_ColorWriteEnable1(c_rasterizer::get_device(), 7);
     if (c_rasterizer::set_explicit_shaders(52, _vertex_type_tiny_position, _transfer_vector_vertex_none, _entry_point_default))
     {
-        render_mesh_submit_rigid_matrix(&m_projection_bounds.transform);
+        render_mesh_submit_rigid_matrix(&m_projection_bounds.m_transform);
         real_vector4d constants[2];
         render_lightmap_shadows_set_vector4d(&constants[0], m_projection_bounds.m_extents.i, m_projection_bounds.m_extents.j,
             m_projection_bounds.m_extents.k, 1.0f);

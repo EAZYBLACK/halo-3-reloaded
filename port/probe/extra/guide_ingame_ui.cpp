@@ -232,9 +232,9 @@ static void screen_parameters(rasterizer_dynamic_screen_geometry_parameters &par
     const c_rasterizer_texture_ref &texture)
 {
     memset(static_cast<void *>(&parameters), 0, sizeof(parameters));
-    parameters.scale0.i = parameters.scale0.j = 1.0f;
-    parameters.scale1.i = parameters.scale1.j = 1.0f;
-    parameters.textures[0] = texture;
+    parameters.map_scale[0].i = parameters.map_scale[0].j = 1.0f;
+    parameters.map_texture_scale[0].i = parameters.map_texture_scale[0].j = 1.0f;
+    parameters.hardware_formats[0] = texture;
     parameters.explicit_override_index = NONE;
     parameters.framebuffer_blend_function = c_rasterizer::_alpha_blend_alpha_blend;
 }

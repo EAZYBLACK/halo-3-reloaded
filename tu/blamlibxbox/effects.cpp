@@ -236,7 +236,6 @@ s_particle_system_limits_owner *g_effect_budget_limits;
 #include "scenario/scenario_lightmap_lighting_types.h"
 #include "render/render_lighting_types.h"
 #include "render/views/player_view_types.h"
-#include "effects/effect_camera.h"
 #include "camera/director_storage_types.h"
 #include "visibility/visibility_collection.h"
 #include "visibility/visibility_projections_and_volumes.h"
@@ -251,6 +250,7 @@ s_particle_system_limits_owner *g_effect_budget_limits;
 #include "models/model_variant_types.h"
 #include "objects/crates.h"
 #include "render/water_renderer.h"
+#include "render/render.h"
 #include "scenario/scenario_resource_registry.h"
 
 
@@ -261,14 +261,6 @@ struct s_effect_lightprobe_slot {
     real_point3d m_collision_point;
     real_vector3d m_collision_normal;
     float death_delay;
-};
-
-
-struct __declspec(align(8)) s_effect_camera_info {
-    real_matrix4x3 matrix;
-    float near_distance;
-    float far_distance;
-    float fade_distance;
 };
 
 
@@ -312,18 +304,14 @@ bool g_effect_cull_nonviolent_corpses;
 c_render_batch *g_effect_damage_batch;
 // @address 0x8e6044 g_effect_location_warning_count
 int g_effect_location_warning_count;
-// @address 0x8e6048 g_effect_camera_info
-s_effect_camera_info g_effect_camera_info;
+// @address 0x8e6048 effect_weather_occlusion_bounds
+__declspec(align(8)) s_oriented_bounding_box effect_weather_occlusion_bounds;
 // @address 0x8e6088 g_effect_limit_count_index
 long g_effect_limit_count_index;
 // @address 0x8e608c g_effect_intermediate_location_count
 unsigned long g_effect_intermediate_location_count;
 // @address 0x8e6090 g_effect_render_message_count
 unsigned int g_effect_render_message_count;
-// @address 0x8e6744 g_effect_camera_active
-unsigned char g_effect_camera_active;
-// @address 0x8e68d0 g_effect_camera_world_info
-s_effect_camera_info g_effect_camera_world_info;
 // @address 0x11bcbb8 g_effect_limit_reached
 bool g_effect_limit_reached[3];
 // @address 0x11bcbbc g_event_limit_reached
@@ -1553,20 +1541,20 @@ static __forceinline const s_geometry_sample *effect_get_geometry_sample(long li
     return sample;
 }
 
-// @address 0x24c860 effect_set_camera_info
-extern "C" void effect_set_camera_info(const s_effect_camera_source *source)
+// @address 0x24c860 ?effect_update_weather_occlusion@@YAXPBVc_particle_system_definition@@@Z
+void effect_update_weather_occlusion(const c_particle_system_definition *definition)
 {
-    g_effect_camera_info.matrix.scale = 1.0f;
-    g_effect_camera_info.matrix.forward = *global_down3d;
-    g_effect_camera_info.matrix.left = *global_left3d;
-    g_effect_camera_info.matrix.up = *global_forward3d;
-    g_effect_camera_info.matrix.position = *global_origin3d;
-    float distance = ((const c_particle_system_definition *)source)->m_lod_out_distance * 1.5f;
-    if (!(g_effect_camera_info.far_distance <= distance))
-        distance = g_effect_camera_info.far_distance;
-    g_effect_camera_info.near_distance = 10.0f;
-    g_effect_camera_info.far_distance = distance;
-    g_effect_camera_info.fade_distance = distance;
+    effect_weather_occlusion_bounds.m_transform.scale = 1.0f;
+    effect_weather_occlusion_bounds.m_transform.forward = *global_down3d;
+    effect_weather_occlusion_bounds.m_transform.left = *global_left3d;
+    effect_weather_occlusion_bounds.m_transform.up = *global_forward3d;
+    effect_weather_occlusion_bounds.m_transform.position = *global_origin3d;
+    float extent = definition->m_lod_out_distance * 1.5f;
+    if (!(effect_weather_occlusion_bounds.m_extents.j <= extent))
+        extent = effect_weather_occlusion_bounds.m_extents.j;
+    effect_weather_occlusion_bounds.m_extents.i = 10.0f;
+    effect_weather_occlusion_bounds.m_extents.j = extent;
+    effect_weather_occlusion_bounds.m_extents.k = extent;
 }
 
 
@@ -3659,13 +3647,14 @@ void effect_update_lighting_samples(const effect_datum *effect)
 
 typedef char effect_m_occlusion_view_offset[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_occlusion_view) == 0x26dc))) ? 1 : -1];
 
-static __forceinline bool effects_build_camera_info(const real_point3d *position)
+static __forceinline bool effects_get_weather_occlusion_obb(const render_camera *render_camera, s_oriented_bounding_box *projection_bounds)
 {
-    if (!(g_effect_camera_info.matrix.scale <= 0.0f)) {
-        g_effect_camera_world_info = g_effect_camera_info;
-        g_effect_camera_world_info.matrix.position.x += position->x;
-        g_effect_camera_world_info.matrix.position.y += position->y;
-        g_effect_camera_world_info.matrix.position.z += position->z;
+    const real_point3d *position = &render_camera->position;
+    if (!(effect_weather_occlusion_bounds.m_transform.scale <= 0.0f)) {
+        *projection_bounds = effect_weather_occlusion_bounds;
+        projection_bounds->m_transform.position.x += position->x;
+        projection_bounds->m_transform.position.y += position->y;
+        projection_bounds->m_transform.position.z += position->z;
         return true;
     }
     return false;
@@ -3798,17 +3787,18 @@ extern "C" void effects_render(int user_index, int render_pass)
     }
     return;
 }
-// @address 0x194218 player_view_render_weather_occlusion
-extern "C" void player_view_render_weather_occlusion(c_player_view *context)
+// @address 0x194218 ?render_weather_occlusion@c_player_view@@IAAXXZ
+void c_player_view::render_weather_occlusion()
 {
-    bool active;
-    if (g_rasterizer_game_states->atmosphere_fog_enabled && effects_build_camera_info(&context->m_render_camera.position)) {
-        context->m_occlusion_view.render(&context->m_render_camera.position);
-        active = true;
+    bool available;
+    if (g_rasterizer_game_states->atmosphere_fog_enabled
+        && effects_get_weather_occlusion_obb(&m_render_camera, &c_occlusion_view::x_projection_bounds)) {
+        m_occlusion_view.render(&m_render_camera.position);
+        available = true;
     } else {
-        active = false;
+        available = false;
     }
-    g_effect_camera_active = active;
+    c_render_globals::set_weather_occlusion_available(available);
 
 }
 
@@ -4743,7 +4733,7 @@ extern "C" void effect_update_parent_particle(effect_datum *__restrict effect)
 // @address 0x107cd0 ?effects_frame_advance@@YAXM@Z
 void effects_frame_advance(float p0)
 {
-    csmemset(&g_effect_camera_info, 0, sizeof(g_effect_camera_info));
+    csmemset(&effect_weather_occlusion_bounds, 0, sizeof(effect_weather_occlusion_bounds));
     c_visible_items::clear_all();
     for (long effect_index = data_next_index(::effect_data, -1); effect_index != -1;
         effect_index = inl_data_next_index(::effect_data, effect_index))

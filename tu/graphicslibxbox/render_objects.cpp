@@ -28,7 +28,6 @@
 #include "render/render_water_globals.h"
 #include "render_methods/render_method_submit_globals.h"
 #include "rasterizer/rasterizer_viewport_state.h"
-#include "rasterizer/rasterizer_distortion_state.h"
 #include "effects/lens_flare_attachment_types.h"
 #include "rasterizer/rasterizer_main_globals.h"
 #include "render/render_camera_types.h"
@@ -109,7 +108,7 @@
 #include "render/render_transparents.h"
 #include "models/model_skinning_matrix_types.h"
 #include "render/lighting_interface.h"
-#include "rasterizer/rasterizer_tiling_state_header.h"
+#include "main/screenshot_globals_header.h"
 #include "memory/tls_data_arrays.h"
 #include "render/render_object_info.h"
 #include "objects/object_material_types.h"
@@ -157,20 +156,12 @@
 #include "sky_atm/atmosphere_fog_interface.h"
 #include "render/screen_postprocess.h"
 #include "rasterizer/rasterizer_render_target_types.h"
-#include "effects/effect_camera.h"
 #include "rasterizer/rasterizer_stipple.h"
 #include "objects/object_header.h"
 #include "objects/object_markers_inline.h"
 #include "objects/object_node_matrices_inline.h"
 #include "tag_files/tag_groups.h"
 #include "interface/chud/chud_user_data_types.h"
-// tmp/probe (GAME-CHANGES F53, the site e32eedf45 left): retail 0x828c4330 is one datum, which rasterizer_dx9_dynamic_
-// geometry.cpp now defines as its static g_rasterizer_tiling_globals behind rasterizer_tiling_get_state(); this unit
-// still names it g_render_tiling_state (rasterizer_tiling_state_header.h), which no unit defines, so on the PC it read
-// a zeroed stub (tiling never enabled for the HDR target and UI choices). Read through the accessor.
-#include "rasterizer/rasterizer_tiling_globals.h"
-// s_rasterizer_tiling_state derives from s_rasterizer_tiling_state_header, its first and only base (offset 0).
-#define g_render_tiling_state (*(volatile s_rasterizer_tiling_state_header *)rasterizer_tiling_get_state())
 
 struct s_shield_impact_parameters
 {
@@ -1342,7 +1333,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   rasterizer_set_global_shader_parameter(45);
   c_lights_view *light_block = &view->m_lights_view;
   render_lights_submit_simple_light_draw_list_to_shader(light_block->simple_light_data, light_block->m_simple_light_count);
-  bool use_second_target = c_screen_postprocess::x_editable_settings.m_postprocess || rasterizer_tiling_get_state_header()->enabled;
+  bool use_second_target = c_screen_postprocess::x_editable_settings.m_postprocess || screenshot_globals_get_header()->in_progress;
   rasterizer_setup_targets_static_lighting_alpha_blend(use_second_target, true);
   if (g_active_camo_capture_pending) {
     g_active_camo_resolve_bounds = view->get_rasterizer_camera()->window_pixel_bounds;
@@ -2139,7 +2130,6 @@ struct render_lights_state;
 // @address 0x8e6038 g_decal_runtime_render_counts
 // @address 0x8e6714 g_antialiasing_mode
 
-// @address 0x8e6741 g_render_water_flag
 // @address 0x8e6758 g_depth_render_mode
 long g_depth_render_mode;
 
@@ -2192,18 +2182,18 @@ static __forceinline void render_objects_set_atmosphere_constants()
         c_atmosphere_fog_interface::set_constant(&c_atmosphere_fog_interface::m_default_parameters, true, true);
     }
 }
-static __forceinline bool render_objects_allow_ui()
+static __forceinline bool screenshot_allow_ui_render()
 {
-    const volatile s_rasterizer_tiling_state_header &tiling = *rasterizer_tiling_get_state_header();
-    return !tiling.enabled || tiling.disabled;
+    const volatile s_screenshot_globals_header &globals = *screenshot_globals_get_header();
+    return !globals.in_progress || globals.simple_screenshot;
 }
 static __forceinline bool render_objects_use_second_target()
 {
-    return c_screen_postprocess::x_editable_settings.m_postprocess || rasterizer_tiling_get_state_header()->enabled;
+    return c_screen_postprocess::x_editable_settings.m_postprocess || screenshot_globals_get_header()->in_progress;
 }
-static __forceinline bool render_objects_tiling_enabled()
+static __forceinline bool screenshot_in_progress()
 {
-    return rasterizer_tiling_get_state_header()->enabled;
+    return screenshot_globals_get_header()->in_progress;
 }
 static __forceinline void render_objects_clear_draw_counts()
 {
@@ -2275,14 +2265,6 @@ static __forceinline void end_tiling_if_enabled()
         g_rasterizer_device->SetPixelShaderConstantF(108, zero.n, 1);
     }
 }
-static __forceinline bool render_objects_get_render_water_flag()
-{
-    return g_rasterizer_distortion_visible;
-}
-static __forceinline void render_objects_set_render_water_flag(bool enabled)
-{
-    g_render_water_flag = enabled;
-}
 static __forceinline D3DDevice *render_objects_get_device()
 {
     return g_rasterizer_device;
@@ -2295,7 +2277,7 @@ static __forceinline D3DDevice *render_objects_get_device()
 static void render_objects_apply_ambient_occlusion(c_player_view *view)
 {
     const unsigned int ao_mode = render_quality_ambient_occlusion();
-    if (ao_mode == 0u || render_objects_tiling_enabled())
+    if (ao_mode == 0u || screenshot_in_progress())
         return;
     const render_projection *proj = view->get_rasterizer_projection();
     const render_camera *cam = view->get_rasterizer_camera();
@@ -2360,9 +2342,9 @@ void c_player_view::render()
         c_water_renderer::ripple_slope();
     }
     chud_draw_turbulence(view_index);
-    render_objects_screen_effect_settings screen_effect;
+    s_screen_effect_settings screen_effect;
     screen_effect_sample(&camera->position, &rasterizer_camera.forward, &screen_effect, view_index);
-    setup_camera_fx_parameters(screen_effect.channels[0]);
+    setup_camera_fx_parameters(screen_effect.exposure_boost);
     render_objects_update_clip_planes(this);
     long light_owner = view_index;
     c_lights_view *lights = &m_lights_view;
@@ -2397,7 +2379,7 @@ void c_player_view::render()
         if (!c_rasterizer::get_is_tiling_enabled())
         {
             player_view_submit_distortions(this);
-            render_objects_set_render_water_flag(render_objects_get_render_water_flag() || water || g_water_camera_in_water != 0);
+            c_render_globals::set_distortion_history(c_render_globals::get_distortion_visible() || water || g_water_camera_in_water != 0);
         }
         submit_occlusion_tests(false, true);
         if (m_stall_cpu_to_wait_for_gpu)
@@ -2431,7 +2413,7 @@ void c_player_view::render()
     if (c_rasterizer::get_is_tiling_enabled())
     {
         player_view_submit_distortions(this);
-        render_objects_set_render_water_flag(render_objects_get_render_water_flag() || water || g_water_camera_in_water != 0);
+        c_render_globals::set_distortion_history(c_render_globals::get_distortion_visible() || water || g_water_camera_in_water != 0);
         player_view_draw_static_lighting_composite(this);
     }
     if (albedo)
@@ -2447,7 +2429,7 @@ void c_player_view::render()
             rasterizer_set_global_shader_parameter(45);
             rasterizer_set_global_shader_parameter(3);
             water_renderer_render_underwater_fog();
-            water_renderer_render_tessellation(render_objects_tiling_enabled());
+            water_renderer_render_tessellation(screenshot_in_progress());
             c_water_renderer::render_shading();
         }
         if (g_rasterizer_game_states->patchy_fog_enabled)
@@ -2476,8 +2458,8 @@ void c_player_view::render()
         c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, true, c_camera_fx_values::g_HDR_target_stops, false);
         c_screen_postprocess::resolve_frame_buffers(&get_rasterizer_camera()->window_pixel_bounds);
         rasterizer_set_global_shader_parameter(45);
-        player_view_render_weather_occlusion(this);
-        if (render_objects_allow_ui())
+        render_weather_occlusion();
+        if (screenshot_allow_ui_render())
         {
             screen_postprocess_render_view(&m_window_game_state->m_camera_fx_values, get_rasterizer_camera(), &screen_effect, antialiasing_mode,
                 &m_observer_depth_of_field, view_index);
@@ -2488,7 +2470,7 @@ void c_player_view::render()
 #endif
         }
     }
-    if (render_objects_allow_ui())
+    if (screenshot_allow_ui_render())
     {
         long user = view_index;
         c_rasterizer::set_viewport(g_rasterizer_last_rectangles.viewport, 0.0f, 1.0f);

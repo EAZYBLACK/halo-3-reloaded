@@ -1,31 +1,14 @@
 #ifndef MAIN_MAIN_SCREENSHOT_H
 #define MAIN_MAIN_SCREENSHOT_H
 
-#include "math/real_math_types.h"
-class c_player_view;
-class c_camera_fx_values;
+struct s_saved_camera;
 
-struct s_screenshot_options
-{
-    long flags;
-    c_player_view *view;
-    // Same object as rasterizer_dx9_dynamic_geometry_screenshot_parameters: the camera fx slot
-    // screenshot_render_engine_capture_screenshot_if_requested fills, then the first screen-effect channel (channels 1..7
-    // follow as hue/saturation/brightness/exposure, then filter/offset).
-    c_camera_fx_values *camera_fx;
-    float first_screen_effect_channel;
-    float hue_start, hue_end;
-    float saturation_end, saturation_start;
-    float brightness, exposure_offset, exposure_bias;
-    real_rgb_color filter, offset;
-    long width, height;
-    long tile_width, tile_height;
-    long tile_count_x, tile_count_y;
-    bool depth_of_field;
-};
-extern "C" bool screenshot_render_engine_init_tiling_settings(s_screenshot_options *parameters);
+extern "C" unsigned char init_screenshot(short width, short height);
+void screenshot_get_scales(float *scale_x, float *scale_y);
+extern "C" unsigned char screenshot_to_memory(long render_width, long render_height, unsigned long buffer_width, unsigned long buffer_height,
+    void *buffer, long buffer_bytes, s_saved_camera *out_saved_camera, long volatile *completion_fence_handle);
 
 extern "C" float g_screenspace_scale_x, g_screenspace_scale_y;
 extern "C" float g_screenspace_offset_x, g_screenspace_offset_y;
 
-#endif
+#endif // MAIN_MAIN_SCREENSHOT_H

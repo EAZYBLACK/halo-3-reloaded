@@ -35,15 +35,24 @@ public:
     static void set_skinning_constants_owned(bool owned) { m_skinning_constants_owned = owned; }
     static bool get_distortion_active() { return m_distortion_active; }
     static void set_distortion_active(bool active) { m_distortion_active = active; }
+    static bool get_distortion_visible() { return m_distortion_visible; }
+    static void set_distortion_visible(bool visible) { m_distortion_visible = visible; }
+    static bool get_distortion_history() { return m_distortion_history; }
+    static void set_distortion_history(bool history) { m_distortion_history = history; }
     static bool get_depth_fade_active() { return m_depth_fade_active; }
     static void set_depth_fade_active(bool active) { m_depth_fade_active = active; }
+    static bool get_weather_occlusion_available() { return m_weather_occlusion_available; }
+    static void set_weather_occlusion_available(bool available) { m_weather_occlusion_available = available; }
 
 private:
     static float m_frame_time;
     static unsigned long m_frame_index;
     static bool m_skinning_constants_owned;
     static bool m_distortion_active;
+    static bool m_distortion_visible;
+    static bool m_distortion_history;
     static bool m_depth_fade_active;
+    static bool m_weather_occlusion_available;
 };
 
 // Data defined in tu/graphicslibxbox/render.cpp that other units use.

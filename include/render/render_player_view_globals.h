@@ -38,7 +38,6 @@ extern unsigned short g_transparent_sort_mode;
 extern unsigned char g_render_method_submit_cache_bypass;
 extern unsigned char g_render_method_submit_cached_state_enabled;
 extern unsigned char g_render_first_person_active;
-extern bool g_rasterizer_distortion_visible;
 extern bool g_chud_text_render_target_dirty;
 }
 

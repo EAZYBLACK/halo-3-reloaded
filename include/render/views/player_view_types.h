@@ -73,6 +73,7 @@ public:
     virtual void compute_visibility();
     virtual void render_submit_visibility();
 protected:
+    void render_weather_occlusion();
     void render_static_lighting();
     void submit_occlusion_tests(bool render_objects, bool render_decals);
 protected:

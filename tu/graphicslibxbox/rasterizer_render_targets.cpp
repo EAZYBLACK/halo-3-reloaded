@@ -31,6 +31,7 @@ class c_rasterizer_texture_ref;
 #if !defined(_XBOX) || defined(__clang__)
 #include "rasterizer/rasterizer_device_globals.h"
 #endif
+#include "main/screenshot_render_engine.h"
 extern "C" {
 // @address 0x8e6714 g_antialiasing_mode
 int g_antialiasing_mode;
@@ -270,8 +271,8 @@ void c_rasterizer::set_aliased_surface_as_texture(long sampler_index, e_surface 
     c_render_surface *render_surface = c_render_surfaces_interface::get_render_surface(surface);
     c_rasterizer::get_device()->SetTexture(sampler_index, render_surface->get_d3d_texture());
 }
-// @address 0x2b6008 screenshot_render_engine_init_bloom_accumulate
-extern "C" void screenshot_render_engine_init_bloom_accumulate(unsigned long color)
+// @address 0x2b6008 ?init_bloom_accumulate@c_screenshot_render_engine@@CAXK@Z
+void c_screenshot_render_engine::init_bloom_accumulate(unsigned long color)
 {
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)30);
     c_rasterizer::clear(15, color, 1.0f, 0);

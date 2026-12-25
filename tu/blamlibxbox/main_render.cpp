@@ -1728,8 +1728,8 @@ void main_render_game()
         ui_view.c_ui_view::render();
         closed_caption_render();
         c_view::end();
-        rasterizer_dx9_dynamic_geometry_screenshot_parameters screenshot;
-        screenshot_render_engine_capture_screenshot_if_requested(&screenshot, c_player_view::x_global_player_views,
+        c_screenshot_render_engine screenshot_engine;
+        screenshot_engine.capture_screenshot_if_requested(c_player_view::x_global_player_views,
             &render_game_globals->player_window[0].m_camera_fx_values, camera_count);
         c_render_globals::set_depth_fade_active(false);
         c_render_globals::set_distortion_active(false);

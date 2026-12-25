@@ -1427,16 +1427,16 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
 }
 
 static __forceinline void render_objects_static_lighting_initialize_screen_effect(
-    render_objects_screen_effect_settings *values, const float &zero, const float &one)
+    s_screen_effect_settings *values, const float &zero, const float &one)
 {
-    values->channels[0] = zero;
-    values->channels[1] = zero;
-    values->channels[2] = zero;
-    values->channels[3] = zero;
-    values->channels[4] = zero;
-    values->channels[5] = zero;
-    values->channels[6] = zero;
-    values->channels[7] = zero;
+    values->exposure_boost = zero;
+    values->hue_left = zero;
+    values->hue_right = zero;
+    values->saturate = zero;
+    values->desaturate = zero;
+    values->contrast_enhance = zero;
+    values->gamma_enhance = zero;
+    values->gamma_reduce = zero;
     values->color_filter.red = one;
     values->color_filter.green = one;
     values->color_filter.blue = one;
@@ -1448,7 +1448,7 @@ static __forceinline void render_objects_static_lighting_initialize_screen_effec
 
 // @address 0x17aaf0 screen_effect_sample
 extern "C" void screen_effect_sample(const real_point3d *position, const real_vector3d *forward,
-    render_objects_screen_effect_settings *values, long player_index)
+    s_screen_effect_settings *values, long player_index)
 {
     const float &zero = 0.0f;
     const float &one = 1.0f;

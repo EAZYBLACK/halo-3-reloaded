@@ -1,7 +1,7 @@
 // graphicslibxbox/rasterizer_states.obj: from the records 0x14d118 0x14d4b8 0x152178 0x167948 0x167be0 0x167cc8 0x168258 0x16d438 0x16d528 0x170de8 0x175948 0x177040 0x17ec80 0x17f118 0x192020 0x195e88 0x196118 0x20eca0 0x2a3ef8 0x448910 0x448e38 0x449068
 #include "render/views/render_player_view.h"
 #include "cutscene/cinematics.h"
-#include "rasterizer/dx9/rasterizer_screenshot_types.h"
+#include "main/screenshot_render_engine.h"
 #include "rasterizer/rasterizer_shader_parameter_calls.h"
 #include "rasterizer/rasterizer_state_globals.h"
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
@@ -58,8 +58,8 @@ c_rasterizer::e_stencil_mode g_rasterizer_stencil_mode;
 
 
 #include "visibility/visibility_render_objects.h"
-#include "rasterizer/rasterizer_tiling_types.h"
-#include "rasterizer/rasterizer_tiling_globals.h"
+#include "main/screenshot_globals.h"
+#include "main/screenshot_globals_header.h"
 #include "render/render_visibility_cached_state_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "math/matrix_math_constants.h"
@@ -969,8 +969,8 @@ void rasterizer_setup_targets_distortion(const rectangle2d *bounds, unsigned cha
     c_rasterizer::set_scissor_rect(bounds);
 }
 
-// @address 0x2b5818 screenshot_render_engine_render_single_tile
-extern "C" void screenshot_render_engine_render_single_tile(const s_rasterizer_screenshot_context *context)
+// @address 0x2b5818 ?render_single_tile@c_screenshot_render_engine@@AAAXXZ
+void c_screenshot_render_engine::render_single_tile()
 {
     c_object_iterator<object_datum> iterator;
     iterator.begin(0, 0);
@@ -988,13 +988,13 @@ extern "C" void screenshot_render_engine_render_single_tile(const s_rasterizer_s
             }
         } while (iterator.next());
     }
-    void *state = context->view;
+    c_player_view *view = m_view;
     rasterizer_main_memory_globals *memory = rasterizer_memory_get_globals();
     memory->current_offset = 0;
     memory->GPU_frontend_remaining = 98304.0f;
     memory->maximum_offset = 0;
     memory->allocation_bytes = 0;
-    player_view_render_frame(static_cast<c_player_view *>(state), 0);
+    player_view_render_frame(view, 0);
     c_rasterizer::g_HDR_alpha_blend = 0;
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_HDR);
     cinematic_render(1, 0);
@@ -1002,7 +1002,7 @@ extern "C" void screenshot_render_engine_render_single_tile(const s_rasterizer_s
     c_rasterizer::set_render_target(0, c_rasterizer::_surface_accum_LDR);
     c_rasterizer::g_HDR_alpha_blend = 0;
     c_rasterizer::set_render_target(1, c_rasterizer::_surface_accum_HDR);
-    if (rasterizer_tiling_get_state()->disabled != 0) {
+    if (screenshot_globals_get()->simple_screenshot != 0) {
         D3DDevice_BlockUntilIdle(c_rasterizer::get_device());
         c_rasterizer::g_HDR_alpha_blend = 0;
         c_rasterizer::resolve_surface(c_rasterizer::_surface_accum_LDR, 0, 0, 0, 0);

@@ -16,8 +16,8 @@
 #include "rasterizer/occlusion_query_types.h"
 #include "render/shader_reference_types.h"
 #include "rasterizer/rasterizer_state_globals.h"
-#include "rasterizer/rasterizer_tiling_types.h"
-#include "rasterizer/rasterizer_tiling_globals.h"
+#include "main/screenshot_globals.h"
+#include "main/screenshot_globals_header.h"
 #include "cache/cache_files.h"
 #include "rasterizer/rasterizer_occlusion_queries.h"
 #include "render/render_visibility_collection.h"
@@ -813,7 +813,7 @@ extern "C" void lens_flare_render_internal(int user_index, int lens_flare_index,
                     float cosine = (float)cos((double)parameters.rotation);
                     float sine = (float)sin((double)parameters.rotation);
                     parameters.radius /= pow(2.0f, (float)definition->occlusion_inner_radius_scale_enum);
-                    if (!rasterizer_tiling_get_state()->enabled)
+                    if (!screenshot_globals_get()->in_progress)
                     {
                         rectangle2d window = c_player_view::get_current()->m_render_camera.window_pixel_bounds;
                         short window_width = render_lens_flares_rectangle_width(&window);

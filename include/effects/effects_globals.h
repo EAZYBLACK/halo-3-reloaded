@@ -25,7 +25,7 @@
 #include "physics/impacts.h"
 
 struct s_effect_intermediate_location;
-struct s_effect_camera_info;
+struct s_oriented_bounding_box;
 struct s_data_array;
 struct s_particle_system_limits_owner;
 
@@ -39,12 +39,11 @@ extern long g_effect_last_particle_system_index;
 extern long g_effect_last_contrail_system_index;
 extern long g_effect_last_beam_system_index;
 extern long g_effect_last_light_volume_system_index;
-extern s_effect_camera_info g_effect_camera_world_info;
 extern const char k_effect_creation_random_name[];
 extern float k_effect_non_looping_death_delay;
 extern bool g_effect_cull_nonviolent_corpses;
 extern int g_effect_location_warning_count;
-extern s_effect_camera_info g_effect_camera_info;
+extern s_oriented_bounding_box effect_weather_occlusion_bounds;
 extern long g_effect_limit_count_index;
 extern bool g_effect_limit_reached[3];
 extern bool g_event_limit_reached[3];

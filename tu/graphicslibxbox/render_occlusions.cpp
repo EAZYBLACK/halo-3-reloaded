@@ -40,12 +40,10 @@
 #include "cubemaps/cubemap_sample.h"
 
 
-struct s_effect_camera_info;
 
-extern "C" {
 // @address 0x83f770 g_view_stack
-// @address 0x8e68d0 g_effect_camera_world_info
-}
+// @address 0x8e68d0 ?x_projection_bounds@c_occlusion_view@@2Us_oriented_bounding_box@@A
+__declspec(align(8)) s_oriented_bounding_box c_occlusion_view::x_projection_bounds;
 
 
 
@@ -147,7 +145,7 @@ static __forceinline void render_occlusions()
 void c_occlusion_view::render(const real_point3d *point)
 {
     c_visible_items::push_marker();
-    memcpy(&m_projection_bounds, &g_effect_camera_world_info, sizeof(m_projection_bounds));
+    memcpy(&m_projection_bounds, &x_projection_bounds, sizeof(m_projection_bounds));
     compute_visibility(point);
     setup_camera(c_rasterizer::render_globals.k_shadow_resolution, c_rasterizer::render_globals.k_shadow_resolution);
     render_setup();

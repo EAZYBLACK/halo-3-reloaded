@@ -788,21 +788,21 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             calculate_aspect_ratio_scaling();
             real_vector2d scale = g_interface_aspect_ratio_scaling;
             rasterizer_scale_screen_vertices(vertices, 4, &scale);
-            parameters.texture_address[0] = render_data->texture_uv_offset.x != 0.0f || render_data->texture_uv_offset.y != 0.0f;
-            parameters.scale1.i = parameters.scale1.j = 1.0f;
-            parameters.scale0.i = parameters.scale0.j = 1.0f;
+            parameters.map_wrapped[0] = render_data->texture_uv_offset.x != 0.0f || render_data->texture_uv_offset.y != 0.0f;
+            parameters.map_texture_scale[0].i = parameters.map_texture_scale[0].j = 1.0f;
+            parameters.map_scale[0].i = parameters.map_scale[0].j = 1.0f;
             unsigned long sampler_mask = 0;
             if (texture.valid())
             {
-                parameters.textures[0] = texture;
+                parameters.hardware_formats[0] = texture;
                 sampler_mask |= 1;
             }
             if (secondary_texture.valid())
             {
-                parameters.textures[1] = secondary_texture;
+                parameters.hardware_formats[1] = secondary_texture;
                 sampler_mask |= 2;
-                parameters.texture_address[1] = parameters.texture_address[0];
-                parameters.secondary_scale = parameters.scale1;
+                parameters.map_wrapped[1] = parameters.map_wrapped[0];
+                parameters.map_texture_scale[1] = parameters.map_texture_scale[0];
             }
             parameters.framebuffer_blend_function = (short)PIN(render_data->frame_buffer_blend_function, 0, 12);
             parameters.explicit_override_index = shader_index;
@@ -820,7 +820,7 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
                 const c_rasterizer_globals *globals = (const c_rasterizer_globals *)tag_get(
                     'rasg', global_game_globals->rasterizer_globals_ref.index);
                 if (globals && globals->m_default_textures_refs.count() > 0) {
-                    parameters.textures[0] = globals->get_default_texture_rasterizer_texture_ref(0);
+                    parameters.hardware_formats[0] = globals->get_default_texture_rasterizer_texture_ref(0);
 
                     const float brightness = (render_data->flags & k_inactive_palette) ? 0.2f : 1.0f;
                     const float top = k_retail_swatch_rows * k_extended_swatch_pitch;

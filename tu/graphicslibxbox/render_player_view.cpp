@@ -4,7 +4,6 @@
 // graphicslibxbox/render_player_view.obj: from the records 0x147098 0x148240 0x152610 0x1528d0 0x152d40 0x153208 0x153830 0x153ac8 0x153b90 0x153c40 0x162838 0x16ad08 0x16bce0 0x16e730 0x16eb28 0x16edb0 0x170090 0x170730 0x175fb0 0x1764e0 0x177218 0x1787a8 0x1788b0 0x178b68 0x178d90 0x179140 0x1798d0 0x17bd18 0x17be18 0x17c010 0x17c680 0x17f490 0x17f7c8 0x17fdd0 0x17fe30 0x180018 0x180130 0x180eb0 0x44cc78 0x44ccb8 0x44cd20 0x44cdc0 0x44ce98 0x44d0b8 0x44d1f0 0x44d200 0x44d248 0x44d308 0x44d370 0x44d3c8 0x44d4b0 0x44d548 0x44d5e8 0x44d600 0x44f9d8
 // @address 0x75042c g_interface_aspect_ratio_scaling
 // @address 0x83f590 g_rasterizer_last_rectangles
-// @address 0x8e6740 g_rasterizer_distortion_visible
 // @address 0x8e688a g_render_method_submit_cache_bypass
 // @address 0x8e688b g_render_method_submit_cached_state_enabled
 // @flags /TP /O2 /Oc
@@ -21,7 +20,7 @@
 #include "camera/director_storage_types.h"
 #include "render/render_transparency_globals.h"
 #include "rasterizer/rasterizer_shader_gpr_globals.h"
-#include "rasterizer/rasterizer_tiling_globals.h"
+#include "main/screenshot_globals_header.h"
 #include "visibility/visible_items_types.h"
 #include "visibility/visible_items.h"
 #include "objects/light_globals.h"
@@ -81,7 +80,7 @@ class c_object_renderer;
 #include "game/game_globals.h"
 #define XVIDEO_MODE XDK_XVIDEO_MODE
 #include <xtl.h>
-#include "rasterizer/rasterizer_tiling_types.h"
+#include "main/screenshot_globals.h"
 #include "cache/restricted_memory_regions.h"
 #include "game/game.h"
 #include "objects/objects.h"
@@ -372,7 +371,7 @@ void render_player_view_setup_albedo_targets(bool unused)
 
     unsigned long clear_target = 16;
     unsigned long clear_color = 0x8d1b3c8d;
-    if (rasterizer_tiling_get_state()->enabled) clear_target = 17;
+    if (screenshot_globals_get()->in_progress) clear_target = 17;
 #ifdef HALO3_64BIT
     // Decorators replace only stencil bit 5. Clear the previous frame's object and
     // first-person bits too, before the scope reads them as heat from surface 54.
@@ -777,7 +776,7 @@ extern "C" bool rasterizer_end_albedo(const rectangle2d *rectangle)
 // @address 0x188be0 ?submit_occlusion_tests@c_player_view@@IAAX_N0@Z
 void c_player_view::submit_occlusion_tests(bool render_objects, bool render_decals)
 {
-    if (rasterizer_tiling_get_state()->enabled) return;
+    if (screenshot_globals_get()->in_progress) return;
     ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)1);
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)0);
@@ -836,7 +835,7 @@ extern "C" void player_view_draw_static_lighting_composite(const c_player_view *
         D3DDevice_FlushHiZStencil(g_rasterizer_device, D3DFHZS_SYNCHRONOUS);
         rasterizer_rebuild_hierarchical_z_buffer();
     }
-    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.m_postprocess || rasterizer_tiling_get_state()->enabled;
+    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.m_postprocess || screenshot_globals_get()->in_progress;
     c_rasterizer::setup_targets_static_lighting(params->m_render_exposure, params->m_illum_render_scale, hdr_alpha_blend, c_camera_fx_values::g_HDR_target_stops, false);
     ::c_rasterizer::set_z_buffer_mode((c_rasterizer::e_z_buffer_mode)0);
 }
@@ -1447,7 +1446,7 @@ bool render_lightmap_shadows_enabled = true;
 // @address 0x18be90 player_view_render_lightmap_shadows
 extern "C" void player_view_render_lightmap_shadows(c_player_view *p0)
 {
-    bool use_second = c_screen_postprocess::x_editable_settings.m_postprocess || (rasterizer_tiling_get_state()->enabled != 0);
+    bool use_second = c_screen_postprocess::x_editable_settings.m_postprocess || (screenshot_globals_get()->in_progress != 0);
     rasterizer_setup_targets_static_lighting_alpha_blend(use_second, true);
     if (render_lightmap_shadows_enabled)
     {
@@ -2144,16 +2143,14 @@ extern "C" {
 // @address 0x75a180 g_distortion_conditional_rendering_index
 long g_distortion_conditional_rendering_index = -1;
 }
-static __forceinline void render_player_view_set_distortion_visible(bool visible) { g_rasterizer_distortion_visible = visible; }
 static __forceinline bool render_player_view_get_distortion_active()
 {
     if (g_chud_text_render_target_dirty) {
         c_render_globals::set_distortion_active(true);
-        render_player_view_set_distortion_visible(true);
+        c_render_globals::set_distortion_visible(true);
     }
     return c_render_globals::get_distortion_active();
 }
-static __forceinline bool render_player_view_get_distortion_visible() { return g_rasterizer_distortion_visible; }
 
 // @address 0x188928 player_view_submit_distortions
 extern "C" void player_view_submit_distortions(c_player_view *player_view)
@@ -2169,7 +2166,7 @@ extern "C" void player_view_submit_distortions(c_player_view *player_view)
         c_particle_system *system = &((c_particle_system *)g_particle_system_data_array->data)[(unsigned short)entry->datum_index];
         particle_system_render(system, window_index, entry->first_person, 2);
     }
-    if (render_player_view_get_distortion_visible()) {
+    if (c_render_globals::get_distortion_visible()) {
         s_main_render_view_layout layout;
         rectangle2d bounds;
         long occlusion_result;
@@ -2411,7 +2408,7 @@ void c_player_view::render_static_lighting()
 {
     real_matrix4x3 camera;
     get_player_render_camera_orientation(&camera);
-    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.m_postprocess || rasterizer_tiling_get_state()->enabled;
+    bool hdr_alpha_blend = c_screen_postprocess::x_editable_settings.m_postprocess || screenshot_globals_get()->in_progress;
     c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, hdr_alpha_blend, c_camera_fx_values::g_HDR_target_stops, true);
     if (inl_cinematic_in_progress())
         cinematic_clear_letterbox_bars(hdr_alpha_blend);

@@ -82,6 +82,7 @@ struct simulation_update;
 #include "shell/shell.h"
 #include "memory/data_types.h"
 #include "main/levels_globals.h"
+#include "main/saved_camera.h"
 #include "multithreading/synchronization.h"
 #include "interface/user_interface_memory.h"
 #include "saved_games/saved_film_storage.h"
@@ -317,13 +318,13 @@ struct s_saved_film_game_state_header
     s_saved_film_game_state_metadata metadata;
 };
 
-// TU2 (12070): the screenshot's camera, written by the capture (main_screenshot_start_capture), stored in a
+// TU2 (12070): the screenshot's camera, written by the capture (screenshot_to_memory), stored in a
 // new 'scnc' chunk (version 2.1, 0x170 bytes) between the content header and the 'scnd' data chunk.
 struct s_blf_chunk_saved_screenshot_camera
 {
     s_blf_header header;
     long dummy_data_size;
-    char camera[0x158];
+    s_saved_camera camera;
     long game_time;
     long film_tick;
 };
@@ -2407,10 +2408,10 @@ extern "C" void screenshots_uploader_update(c_screenshots_uploader *unused)
 
 
 // @address 0x2c5740 saved_film_encode_screenshot_header
-// TU2: camera_data (0x158 bytes) goes into a new 'scnc' chunk (size 0x170, version 2.1) after the content header,
+// TU2: the saved camera (0x158 bytes) goes into a new 'scnc' chunk (size 0x170, version 2.1) after the content header,
 // with the game time and the film's storage position; the header grows 0x148 -> 0x2b8.
 extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_controller_index p2, long p3, const wchar_t *p4,
-                                                    const wchar_t *p5, __int64 p6, long flags, const void *camera_data)
+                                                    const wchar_t *p5, __int64 p6, long flags, const s_saved_camera *saved_camera)
 {
     s_saved_film_screenshot_header header;
     header.data_size = p1;
@@ -2427,7 +2428,7 @@ extern "C" void saved_film_encode_screenshot_header(char *p0, long p1, e_control
     header.camera.header.chunk_size = sizeof(s_blf_chunk_saved_screenshot_camera);
     header.camera.header.version_major = 2;
     header.camera.header.version_minor = 1;
-    memcpy(header.camera.camera, camera_data, sizeof(header.camera.camera));
+    memcpy(&header.camera.camera, saved_camera, sizeof(header.camera.camera));
     header.camera.dummy_data_size = p1;
     header.camera.game_time = game_time_get();
     header.camera.film_tick = saved_film_manager_globals.saved_film.m_current_tick;

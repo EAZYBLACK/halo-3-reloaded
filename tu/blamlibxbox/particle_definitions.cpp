@@ -27,9 +27,9 @@
 
 
 
-#include "rasterizer/rasterizer_tiling_types.h"
-#include "rasterizer/rasterizer_tiling_globals.h"
-#include "rasterizer/rasterizer_distortion_state.h"
+#include "main/screenshot_globals.h"
+#include "main/screenshot_globals_header.h"
+#include "render/render.h"
 #include "rasterizer/rasterizer_state_globals.h"
 #include "visibility/visibility_globals.h"
 
@@ -67,8 +67,8 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     real_point3d point;
     const real_point3d *position = emitter->get_position_world(&point, system, definition);
     bool first_person = (location->m_flags & 1) || (bool)((system->m_flags >> 7) & 1);
-    volatile s_rasterizer_tiling_state *tiling = rasterizer_tiling_get_state();
-    if (!first_person && !tiling->enabled) {
+    volatile s_screenshot_globals *globals = screenshot_globals_get();
+    if (!first_person && !globals->in_progress) {
         if (visibility_volume_test_sphere_planes(collection_input->region.projections[0].volume.vector_planes, position,
                 location->get_bounding_sphere_radius() + emitter_definition->m_bounding_radius) == 0) {
             emitter->set_rendered_last_frame(false);
@@ -78,7 +78,7 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     float sort_bias = definition->get_sort_bias();
     e_transparent_sort_layer sort_layer = (e_transparent_sort_layer)particle->m_sort_layer;
     if (pass == 2)
-        g_rasterizer_distortion_visible = true;
+        c_render_globals::set_distortion_visible(true);
     if (pass == 0) {
         callback(gpu, -1);
         emitter->set_rendered_last_frame(true);

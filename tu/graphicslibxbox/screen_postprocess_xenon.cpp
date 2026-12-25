@@ -34,7 +34,8 @@
 #include "rasterizer/rasterizer_render_globals_types.h"
 #include "render/depth_of_field_types.h"
 #include "cseries/cseries.h"
-#include "rasterizer/dx9/rasterizer_screenshot_types.h"
+#include "main/screenshot_render_engine.h"
+#include "render/render.h"
 #include "math/real_math.h"
 #include "math/matrix_math_types.h"
 #include "main/main_render_types.h"
@@ -52,19 +53,6 @@ struct s_range_source {
     float value;
 };
 
-struct s_screen_effect_settings {
-    float exposure_boost;
-    float hue_left;
-    float hue_right;
-    float saturate;
-    float desaturate;
-    float contrast_enhance;
-    float gamma_enhance;
-    float gamma_reduce;
-    real_rgb_color color_filter;
-    real_rgb_color color_floor;
-};
-
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0x808d30 g_water_composite_shading_constants
 // @address 0x17fda0 rasterizer_set_alpha_test_enabled
@@ -73,7 +61,6 @@ struct s_screen_effect_settings {
 // @address 0x222ec k_postprocess_real_constants
 // @address 0x8e6760 g_postprocess_exposure_offset
 // @address 0x85843c g_player_render_tuning
-// @address 0x8e6740 g_rasterizer_distortion_visible
 struct s_game_globals;
 struct cache_file_tag_instance;
 
@@ -599,13 +586,14 @@ c_rasterizer::e_surface c_screen_postprocess::blur_display(float sigma_x, float 
     }
     return (c_rasterizer::e_surface)51;
 }
-// @address 0x2b6220 screenshot_render_engine_preshrink_surface
-extern "C" void screenshot_render_engine_preshrink_surface(float *width_scale, float *height_scale, float width, float height, long surface)
+// @address 0x2b6220 ?preshrink_surface@c_screenshot_render_engine@@CAXAAM0MMW4e_surface@c_rasterizer@@@Z
+void c_screenshot_render_engine::preshrink_surface(float &current_size_x, float &current_size_y, float desired_size_x, float desired_size_y,
+    c_rasterizer::e_surface surface)
 {
-    float width_limit = width * 1.5f;
-    long width_active = *width_scale > width_limit;
-    float height_limit = height * 1.5f;
-    long height_active = *height_scale > height_limit;
+    float width_limit = desired_size_x * 1.5f;
+    long width_active = current_size_x > width_limit;
+    float height_limit = desired_size_y * 1.5f;
+    long height_active = current_size_y > height_limit;
     for (;;) {
         if (!width_active && !height_active)
             return;
@@ -637,27 +625,28 @@ extern "C" void screenshot_render_engine_preshrink_surface(float *width_scale, f
             width_factor = 0.5f;
         else
             width_factor = 1.0f;
-        float scaled_width = *width_scale * width_factor;
-        *width_scale = scaled_width;
+        float scaled_width = current_size_x * width_factor;
+        current_size_x = scaled_width;
         float height_factor;
         if (height_active != 0)
             height_factor = 0.5f;
         else
             height_factor = 1.0f;
-        float scaled_height = *height_scale * height_factor;
-        *height_scale = scaled_height;
+        float scaled_height = current_size_y * height_factor;
+        current_size_y = scaled_height;
         width_active = scaled_width > width_limit;
         height_active = scaled_height > height_limit;
     }
 }
 
-// @address 0x2b6070 screenshot_render_engine_crop_render_to_tile_size
-extern "C" void screenshot_render_engine_crop_render_to_tile_size(long surface, long surface2, long width, long height, long shader)
+// @address 0x2b6070 ?crop_render_to_tile_size@c_screenshot_render_engine@@CAXW4e_surface@c_rasterizer@@0JJJ@Z
+void c_screenshot_render_engine::crop_render_to_tile_size(c_rasterizer::e_surface surface, c_rasterizer::e_surface dest_surface,
+    long tile_width, long tile_height, long explicit_shader_index)
 {
-    if (width == c_rasterizer::render_globals.k_render_resolution_x && height == c_rasterizer::render_globals.k_render_resolution_y && surface == surface2)
+    if (tile_width == c_rasterizer::render_globals.k_render_resolution_x && tile_height == c_rasterizer::render_globals.k_render_resolution_y && surface == dest_surface)
         return;
-    float scale_x = (float)(c_rasterizer::render_globals.k_render_resolution_x - width) * 0.5f / (float)c_rasterizer::render_globals.k_render_resolution_x;
-    float scale_y = (float)(c_rasterizer::render_globals.k_render_resolution_y - height) * 0.5f / (float)c_rasterizer::render_globals.k_render_resolution_y;
+    float scale_x = (float)(c_rasterizer::render_globals.k_render_resolution_x - tile_width) * 0.5f / (float)c_rasterizer::render_globals.k_render_resolution_x;
+    float scale_y = (float)(c_rasterizer::render_globals.k_render_resolution_y - tile_height) * 0.5f / (float)c_rasterizer::render_globals.k_render_resolution_y;
     real_vector4d tex_xform;
     tex_xform.i = scale_x;
     tex_xform.j = scale_y;
@@ -670,9 +659,9 @@ extern "C" void screenshot_render_engine_crop_render_to_tile_size(long surface, 
     white.j = 1.0f;
     white.i = 1.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(3, white.n, 1);
-    c_screen_postprocess::copy(shader, (c_rasterizer::e_surface)(surface), (c_rasterizer::e_surface)(surface2),
+    c_screen_postprocess::copy(explicit_shader_index, surface, dest_surface,
         (c_rasterizer::e_sampler_filter_mode)(1), (c_rasterizer::e_sampler_address_mode)(1), 1.0f, 1.0f, 1.0f, 1.0f, 0);
-    c_rasterizer::resolve_surface((c_rasterizer::e_surface)surface2, 0, 0, 0, 0);
+    c_rasterizer::resolve_surface(dest_surface, 0, 0, 0, 0);
 }
 // @address 0x46d588 ?postprocess_bloom_buffer@c_screen_postprocess@@SA?AW4e_surface@c_rasterizer@@W423@AAVc_camera_fx_values@@W4e_splitscreen_res@3@@Z
 c_rasterizer::e_surface c_screen_postprocess::postprocess_bloom_buffer(c_rasterizer::e_surface source, c_camera_fx_values &fx_values,
@@ -743,27 +732,27 @@ extern "C" bool screen_postprocess_compute_focus_range(const s_depth_of_field *d
     return enabled != 0 || has_source;
 }
 
-// @address 0x2b63a0 screenshot_render_engine_bloom_accumulate_single_tile
-extern "C" void screenshot_render_engine_bloom_accumulate_single_tile(const rasterizer_dx9_dynamic_geometry_screenshot_parameters *view, long x, long y)
+// @address 0x2b63a0 ?bloom_accumulate_single_tile@c_screenshot_render_engine@@AAAXJJ@Z
+void c_screenshot_render_engine::bloom_accumulate_single_tile(long tile_x, long tile_y)
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(false);
     c_rasterizer::g_HDR_alpha_blend = false;
-    screenshot_render_engine_crop_render_to_tile_size(14, 14, view->dimensions[2], view->dimensions[3], 40);
+    crop_render_to_tile_size((c_rasterizer::e_surface)14, (c_rasterizer::e_surface)14, m_tile_width, m_tile_height, 40);
     c_rasterizer::g_HDR_alpha_blend = false;
     c_screen_postprocess::apply_binary_op_ex(5, (c_rasterizer::e_surface)0, (c_rasterizer::e_surface)14,
         (c_rasterizer::e_surface)21, c_rasterizer::_sampler_filter_mode_point, c_rasterizer::_sampler_address_clamp,
-        view->camera_fx->m_bloom_point, view->camera_fx->m_bloom_inherent, 1.0f, 1.0f, 0);
+        m_camera_fx_values->m_bloom_point, m_camera_fx_values->m_bloom_inherent, 1.0f, 1.0f, 0);
     c_rasterizer::resolve_surface((c_rasterizer::e_surface)21, 0, 0, 0, 0);
-    float width_scale = (float)view->dimensions[2] * 0.25f;
-    float height_scale = (float)view->dimensions[3] * 0.25f;
-    float target_width = ((float)view->dimensions[2] / (float)view->dimensions[0]) * (float)c_rasterizer::render_globals.k_render_resolution_x * 0.25f;
-    float target_height = ((float)view->dimensions[3] / (float)view->dimensions[1]) * (float)c_rasterizer::render_globals.k_render_resolution_y * 0.25f;
-    screenshot_render_engine_preshrink_surface(&width_scale, &height_scale, target_width, target_height, 21);
-    float width_ratio = width_scale / target_width;
-    float height_ratio = height_scale / target_height;
+    float current_size_x = (float)m_tile_width * 0.25f;
+    float current_size_y = (float)m_tile_height * 0.25f;
+    float target_width = ((float)m_tile_width / (float)m_screenshot_width) * (float)c_rasterizer::render_globals.k_render_resolution_x * 0.25f;
+    float target_height = ((float)m_tile_height / (float)m_screenshot_height) * (float)c_rasterizer::render_globals.k_render_resolution_y * 0.25f;
+    preshrink_surface(current_size_x, current_size_y, target_width, target_height, (c_rasterizer::e_surface)21);
+    float width_ratio = current_size_x / target_width;
+    float height_ratio = current_size_y / target_height;
     real_vector4d offset;
-    offset.i = 0.5f - (((float)x + 0.5f) * (float)view->dimensions[2]) * width_ratio / (float)view->dimensions[0];
-    offset.j = 0.5f - (((float)y + 0.5f) * (float)view->dimensions[3]) * height_ratio / (float)view->dimensions[1];
+    offset.i = 0.5f - (((float)tile_x + 0.5f) * (float)m_tile_width) * width_ratio / (float)m_screenshot_width;
+    offset.j = 0.5f - (((float)tile_y + 0.5f) * (float)m_tile_height) * height_ratio / (float)m_screenshot_height;
     offset.k = 0.0f;
     offset.l = 0.0f;
     set_pixel_shader_constant_inline(3, 1, &offset);
@@ -1219,7 +1208,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
     main_render_get_view_layout(&layout);
     const unsigned long &motion_blur_enabled = g_motion_blur_enabled;
     bool motion_blur = motion_blur_enabled && (!cinematic_in_progress_inline() || g_rasterizer_game_states->cinematic_motion_blur) &&
-        !rasterizer_tiling_get_state()->enabled && layout.window_count <= g_motion_blur_max_view_count;
+        !screenshot_globals_get()->in_progress && layout.window_count <= g_motion_blur_max_view_count;
     if (motion_blur)
     {
         real_vector3d delta;
@@ -1232,7 +1221,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
             motion_blur = false;
         }
     }
-    if (g_rasterizer_distortion_visible || motion_blur)
+    if (c_render_globals::get_distortion_visible() || motion_blur)
     {
         const rectangle2d *bounds = &player_view->rasterizer_camera.window_pixel_bounds;
         if (g_distortion_conditional_rendering_index != -1 && !motion_blur)
@@ -1261,7 +1250,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
         rasterizer_render_displacement_pass(bounds, transforms, motion_blur);
 #endif
         c_rasterizer::set_viewport(g_rasterizer_viewport_bounds, 0.0f, 1.0f);
-        g_rasterizer_distortion_visible = false;
+        c_render_globals::set_distortion_visible(false);
         if (g_distortion_conditional_rendering_index != -1 && !motion_blur)
             c_rasterizer::get_device()->EndConditionalRendering();
     }

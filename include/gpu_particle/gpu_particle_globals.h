@@ -38,7 +38,6 @@ extern unsigned char g_particle_element_alloc_success[];
 extern bool k_light_volume_update_required[];
 extern int k_light_volume_update_keys[];
 extern const s_observer_result *g_particle_render_camera;
-extern unsigned char g_effect_camera_active;
 extern s_gpu_variant_data g_particle_model_gpu_variant;
 extern s_gpu_variant_data k_particle_default_gpu_variant;
 extern unsigned char g_particle_queue_alloc_success[];

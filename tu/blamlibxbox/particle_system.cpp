@@ -527,7 +527,7 @@ extern "C" void particle_system_render(c_particle_system *system, long user_inde
         !definition->get_bit7() && (system->m_location.cluster_reference.bsp_index != -1 || particle_system_cinematic_active());
     if (should_render) {
         if (definition->get_bit13())
-            effect_set_camera_info((const s_effect_camera_source *)definition);
+            effect_update_weather_occlusion(definition);
         long location_index = system->m_first_location_index;
         if (location_index != -1) {
             do {

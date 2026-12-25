@@ -3995,7 +3995,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827644a0	-	0	0	g_geometry_sampling_diffuse_scale	0	blamlibxbox 360cache_release:geometry_sampling.obj
 0x827644ac	-	0	0	k_contrail_profile_default_tint	0	blamlibxbox 360cache_release:contrails.obj
 0x827644bc	-	0	0	g_particle_inv_render_delta	0	blamlibxbox 360cache_release:particle_system.obj
-0x82764618	-	0	0	g_rasterizer_tiling_alpha	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
+0x82764618	-	0	0	g_screenshot_gamma	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
 0x82764640	-	0	0	g_debug_camera_speed	0	blamlibxbox 360cache_release:director.obj
 0x82764658	0x826bebdc	1	1	g_matched_animation_states	0	blamlibxbox 360cache_release:animation_manager.obj
 0x82764678	-	0	0	g_looping_animation_list	0	blamlibxbox 360cache_release:animation_manager.obj
@@ -5391,7 +5391,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x828e6038	-	0	0	g_decal_runtime_render_counts	0	blamlibxbox 360cache_release:decals.obj
 0x828e6040	-	0	0	g_effect_damage_batch	0	blamlibxbox 360cache_release:effects.obj
 0x828e6044	-	0	0	g_effect_location_warning_count	0	blamlibxbox 360cache_release:effects.obj
-0x828e6048	-	0	0	g_effect_camera_info	0	blamlibxbox 360cache_release:effects.obj
+0x828e6048	-	0	0	effect_weather_occlusion_bounds	0	blamlibxbox 360cache_release:effects.obj
 0x828e6088	-	0	0	g_effect_limit_count_index	0	blamlibxbox 360cache_release:effects.obj
 0x828e608c	-	0	0	g_effect_intermediate_location_count	0	blamlibxbox 360cache_release:effects.obj
 0x828e6090	-	0	0	g_effect_render_message_count	0	blamlibxbox 360cache_release:effects.obj
@@ -5423,8 +5423,8 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x828e62e8	-	0	0	DAT_828c4290	0	blamlibxbox 360cache_release:editor_director.obj
 0x828e62f0	-	0	0	g_flying_camera_editor_speed_index	0	blamlibxbox 360cache_release:flying_camera.obj
 0x828e62f4	0x82881d34	6	6	g_assault_variant	0	blamlibxbox 360cache_release:game_engine_assault.obj
-0x828e6378	-	0	0	g_rasterizer_tiling_alignment	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
-0x828e6388	-	0	0	g_rasterizer_tiling_globals	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
+0x828e6378	-	0	0	g_screenshot_globals_alignment	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
+0x828e6388	-	0	0	screenshot_globals	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
 0x828e640c	-	0	0	g_particle_render_camera	0	graphicslibxbox 360cache_release:render_player_view.obj
 0x828e6410	-	0	0	k_contrail_default_used_flags	0	blamlibxbox 360cache_release:contrails.obj
 0x828e6414	-	0	0	g_geometry_sampling_use_sky_lighting	0	blamlibxbox 360cache_release:geometry_sampling.obj
@@ -5512,11 +5512,11 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x828e6730	-	0	0	k_rasterizer_depth_bias_table	0	graphicslibxbox 360cache_release:rasterizer_states.obj
 0x828e6738	0x828818a0	5	5	?x_current_player_view@c_player_view@@1PAV1@A	0	graphicslibxbox 360cache_release:render_view.obj
 0x828e673c	0x82881894	2	2	?m_frame_time@c_render_globals@@0MA	0	graphicslibxbox 360cache_release:render.obj
-0x828e6740	-	0	0	g_rasterizer_distortion_visible	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
-0x828e6741	-	0	0	g_render_water_flag	0	blamlibxbox 360cache_release:main_screenshot.obj
+0x828e6740	-	0	0	?m_distortion_visible@c_render_globals@@0_NA	0	graphicslibxbox 360cache_release:render.obj
+0x828e6741	-	0	0	?m_distortion_history@c_render_globals@@0_NA	0	graphicslibxbox 360cache_release:render.obj
 0x828e6742	-	0	0	?m_depth_fade_active@c_render_globals@@0_NA	0	graphicslibxbox 360cache_release:render.obj
 0x828e6743	0x8288189a	1	1	?m_skinning_constants_owned@c_render_globals@@0_NA	0	graphicslibxbox 360cache_release:render.obj
-0x828e6744	-	0	0	g_effect_camera_active	0	blamlibxbox 360cache_release:effects.obj
+0x828e6744	-	0	0	?m_weather_occlusion_available@c_render_globals@@0_NA	0	graphicslibxbox 360cache_release:render.obj
 0x828e6745	-	0	0	g_water_wireframe_enabled	0	graphicslibxbox 360cache_release:render_water.obj
 0x828e6746	-	1	1	g_render_first_person_active	0	graphicslibxbox 360cache_release:render_player_view.obj
 0x828e6747	0x82881746	1	1	?m_valid@c_render_method_data@@2_NA	0	graphicslibxbox 360cache_release:render_method_submit.obj
@@ -5561,7 +5561,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x828e68b4	-	0	0	g_dynamic_render_target_alloc_mask	0	graphicslibxbox 360cache_release:rasterizer_dynamic_render_targets.obj
 0x828e68b8	-	0	0	g_d3d_resource_allocator_device	0	graphicslibxbox 360cache_release:rasterizer_d3d_allocations.obj
 0x828e68bc	-	0	0	k_gamma_setting_black_offsets	0	graphicslibxbox 360cache_release:rasterizer_LUT_control.obj
-0x828e68d0	-	0	0	g_effect_camera_world_info	0	blamlibxbox 360cache_release:effects.obj
+0x828e68d0	-	0	0	?x_projection_bounds@c_occlusion_view@@2Us_oriented_bounding_box@@A	0	graphicslibxbox 360cache_release:render_occlusions.obj
 0x828e6910	-	0	0	g_frame_texture_flags	0	graphicslibxbox 360cache_release:render_lens_flares.obj
 0x828e6918	-	0	0	g_scene_texture_flags	0	graphicslibxbox 360cache_release:render_objects.obj
 0x828e691c	-	0	0	g_uses_scene_texture	0	graphicslibxbox 360cache_release:render_player_view.obj

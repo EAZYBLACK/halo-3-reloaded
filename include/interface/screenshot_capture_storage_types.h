@@ -1,6 +1,7 @@
 #ifndef INTERFACE_SCREENSHOT_CAPTURE_STORAGE_TYPES_H
 #define INTERFACE_SCREENSHOT_CAPTURE_STORAGE_TYPES_H
 
+#include "main/saved_camera.h"
 #include "memory/data_types.h"
 #include "multithreading/synchronized_value.h"
 
@@ -25,9 +26,9 @@ struct s_screenshot_capture_storage
     unsigned short width;
     short height;
     short rows_per_block;
-    // TU2 (12070): filled by the screenshot capture (main_screenshot_start_capture) and written into the screenshot
+    // TU2 (12070): filled by the screenshot capture (screenshot_to_memory) and written into the screenshot
     // file as the new 'scnc' chunk (saved_film_encode_screenshot_header).
-    char camera_data[0x158];
+    s_saved_camera saved_camera;
     c_synchronized_long lock;
 };
 

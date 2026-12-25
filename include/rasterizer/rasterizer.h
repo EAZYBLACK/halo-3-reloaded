@@ -295,7 +295,7 @@ private:
     friend void water_renderer_render_tessellation(bool enabled);
     friend void rasterizer_setup_targets_dynamic_light(D3DSurface *, D3DSurface *, D3DSurface *);
     friend void rasterizer_set_back_buffer_render_target(long index, long target);
-    friend void screenshot_render_engine_render_screenshot(const rasterizer_dynamic_screen_geometry_parameters *parameters);
+    friend class c_screenshot_render_engine;
     friend void render_method_submit_reset_cached_state();
     friend bool render_method_submit_volatile_per_node(long, const c_render_method *, long, bool, bool);
     friend void render_method_submit_externs(const c_render_method *, long, long, unsigned char);

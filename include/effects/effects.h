@@ -48,7 +48,7 @@ void handle_effect_render_message(s_effect_message *message, long parameter);
 
 struct effects_node_attachment;
 struct real_plane3d;
-struct s_effect_camera_source;
+class c_particle_system_definition;
 class c_light_volume_system;
 class c_contrail_system;
 typedef c_contrail_system s_effect_update_location;
@@ -58,7 +58,7 @@ extern "C" void effect_send_render_message(const s_effect_message *message);
 void effects_notify_unit_user_change(long object_index, long user_index, bool first_person);
 long effect_location_find_next_of_type(const effect_datum *effect, long location_index, short type);
 void effect_set_location_vector(long effect_index, const real_vector3d *vector);
-extern "C" void effect_set_camera_info(const s_effect_camera_source *source);
+void effect_update_weather_occlusion(const c_particle_system_definition *definition);
 extern "C" int material_effect_create_effects(const long *effect_indices, const real_point3d *position, const real_vector3d *normal,
     const real_vector3d *direction, const s_location *location, const real_plane3d *plane);
 bool screen_effect_datum_update_position(effects_node_attachment *attachment);

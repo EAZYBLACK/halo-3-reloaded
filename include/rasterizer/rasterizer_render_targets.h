@@ -13,7 +13,6 @@ struct s_rasterizer_tiling_settings;
 
 const s_rasterizer_tiling_settings *rasterizer_xenon_main_get_tiling_settings(long screen_resolution, long tiling_configuration);
 extern "C" void rasterizer_setup_targets_simple(void);
-extern "C" void screenshot_render_engine_init_bloom_accumulate(unsigned long color);
 
 class c_render_surface;
 

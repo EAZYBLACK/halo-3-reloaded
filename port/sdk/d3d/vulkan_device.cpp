@@ -2678,7 +2678,7 @@ inline void copy_upload_bytes(uint8_t *dst, const uint8_t *src, uint32_t bytes)
 }
 
 // The upload ring takes every draw's data until the frame is presented. A frame that draws far more than a shown one
-// fills it: the tiled screenshot (main_screenshot_start_capture) renders 3840x2176 as dozens of tiles in one frame, each
+// fills it: the tiled screenshot (screenshot_to_memory) renders 3840x2176 as dozens of tiles in one frame, each
 // the whole scene, and with a full ring every later draw was skipped (the screenshot's own memexport draw among them).
 // Such a frame is submitted once its ring has less than k_ring_headroom left and recording goes on in the next slot,
 // with its own ring and descriptor sets, as after any mid-frame sync (finish_frame) but without waiting. Called at a
@@ -12279,7 +12279,7 @@ struct s_xe_buffer {
 // the Endian128 of the stream constants its draws export with, xe_stream_endian). The copy is made from the memory with
 // the swap applied; a CPU lock writes it back with the swap undone (xe_export_lock, xe_buffer_lock), and once the CPU
 // holds the whole copy so (cpu_current) the memory is its contents again: the CPU may rewrite it
-// (main_screenshot_start_capture clears the buffer before each screenshot; the water writes its interaction events
+// (screenshot_to_memory clears the buffer before each screenshot; the water writes its interaction events
 // into the buffer its previous ripple export wrote), so fetches read the memory (xe_export_holding) and the next export
 // of it starts from the memory (xe_export_for).
 struct s_xe_export {

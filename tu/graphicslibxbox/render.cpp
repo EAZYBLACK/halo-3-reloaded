@@ -131,6 +131,12 @@ unsigned long c_render_globals::m_frame_index = 1;
 bool c_render_globals::m_skinning_constants_owned;
 // @address 0x8e671b ?m_distortion_active@c_render_globals@@0_NA
 bool c_render_globals::m_distortion_active;
+// @address 0x8e6740 ?m_distortion_visible@c_render_globals@@0_NA
+bool c_render_globals::m_distortion_visible;
+// @address 0x8e6741 ?m_distortion_history@c_render_globals@@0_NA
+bool c_render_globals::m_distortion_history;
+// @address 0x8e6744 ?m_weather_occlusion_available@c_render_globals@@0_NA
+bool c_render_globals::m_weather_occlusion_available;
 
 void combine_projection_and_view_matrix(const real_matrix4x3 *view, const float (* const projection)[4], float * const out)
 {

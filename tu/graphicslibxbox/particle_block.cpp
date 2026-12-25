@@ -1358,7 +1358,6 @@ extern "C" void particle_block_set_direction_constants(const c_particle_emitter_
 #if !defined(_XBOX) || defined(__clang__)
 common_gpu_vertex_buffer g_particle_gpu_vertex_buffer = { 0x10, 0x10, 0x1c0 };
 #endif
-// @address 0x8e6744 g_effect_camera_active
 
 // @address 0x1602f8 particle_block_frame_advance_all
 extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
@@ -1369,7 +1368,7 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
         c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)0);
         c_rasterizer::set_render_target(2, (c_rasterizer::e_surface)0);
         c_rasterizer::set_vertex_stream(&g_particle_gpu_vertex_buffer);
-        if (g_effect_camera_active) {
+        if (c_render_globals::get_weather_occlusion_available()) {
             c_rasterizer::set_sampler_address_mode(
                 21, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
             if (g_rasterizer_sampler_filter_modes[21] != c_rasterizer::_sampler_filter_mode_bilinear) {

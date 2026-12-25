@@ -1,4 +1,4 @@
-#include "rasterizer/rasterizer_tiling_globals.h"
+#include "main/screenshot_globals_header.h"
 #include "render/shared_shader_constants.h"
 #include "render/depth_of_field_globals.h"
 #include "rasterizer/rasterizer_surface_globals.h"
@@ -36,7 +36,6 @@ extern long g_postprocess_frame_index;
 extern float g_postprocess_exposure_offset;
 extern long g_motion_blur_max_view_count;
 extern long g_distortion_conditional_rendering_index;
-extern bool g_rasterizer_distortion_visible;
 extern __declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
 float depth_of_field_compute_blur_sigma(const s_range_source *focus);
 void rasterizer_mark_surface_resolved(c_render_surface *surface);

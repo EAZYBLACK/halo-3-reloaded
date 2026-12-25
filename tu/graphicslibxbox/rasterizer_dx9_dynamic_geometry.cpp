@@ -3,8 +3,8 @@
 // @address 0x757664 g_rasterizer_particle_submission_state
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x83f61c g_rasterizer_current_z_buffer_mode
-// @address 0x8e6378 g_rasterizer_tiling_alignment
-// @address 0x8e6388 g_rasterizer_tiling_globals
+// @address 0x8e6378 g_screenshot_globals_alignment
+// @address 0x8e6388 screenshot_globals
 // @address 0x96afd8 main_globals
 // @address 0x1147ea0 g_rasterizer_player_views
 // @address 0x1a5df8 rasterizer_device_set_sampler_filter_modes
@@ -13,10 +13,8 @@
 // @sparse_bss 0x828e6370..0x828e672c
 
 extern "C" {
-// @address 0x764618 g_rasterizer_tiling_alpha
-float g_rasterizer_tiling_alpha = 1.9500000476837158f;
-// @address 0x8e6740 g_rasterizer_distortion_visible
-bool g_rasterizer_distortion_visible;
+// @address 0x764618 g_screenshot_gamma
+float g_screenshot_gamma = 1.9500000476837158f;
 }
 // match: 0x19fee8: a literal drops the lfs for the negative scale and changes the tile-normalization fadds to fsubs.
 // @address 0xabc k_rasterizer_screen_x_offset_scale
@@ -31,15 +29,17 @@ const float k_rasterizer_screen_x_offset_scale = -2.0f;
 #include "render/render_water_globals.h"
 #include "rasterizer/rasterizer_render_target_types.h"
 #include "rasterizer/rasterizer_shader_definitions.h"
-#include "rasterizer/rasterizer_tiling_types.h"
+#include "main/screenshot_globals.h"
 #include "main/main_flag_state.h"
 #include "main/game_tick_time_samples.h"
 #include "bitmaps/bitmap_group_definitions.h"
 #include "rasterizer/rasterizer_depth_bias_globals.h"
 #include "rasterizer/rasterizer_shader_gpr_types.h"
-#include "rasterizer/rasterizer_screenshot_calls.h"
+#include "main/screenshot_render_engine.h"
 #include "rasterizer/rasterizer_viewport_state.h"
 #include "main/main_screenshot.h"
+#include "main/saved_camera.h"
+#include "render/render.h"
 #include "game/game_globals.h"
 #include "rasterizer/rasterizer_main_globals.h"
 #include <math.h>
@@ -74,7 +74,6 @@ const float k_rasterizer_screen_x_offset_scale = -2.0f;
 #include "rasterizer/rasterizer_global_definitions.h"
 #include "rasterizer/rasterizer_textures_cache.h"
 #include "render/views/player_view_types.h"
-#include "rasterizer/dx9/rasterizer_screenshot_types.h"
 #include "rasterizer/dx9/rasterizer_dynamic_screen_geometry_types.h"
 #include "render/render_cameras.h"
 #include <string.h>
@@ -265,9 +264,9 @@ void rasterizer_quad_screenspace_explicit(const point2d (&points)[4], unsigned l
     calculate_aspect_ratio_scaling();
     real_vector2d scale = g_interface_aspect_ratio_scaling;
     rasterizer_scale_screen_vertices(vertices, 4, &scale);
-    parameters.scale1.i = parameters.scale1.j = 1.0f;
-    parameters.scale0.i = parameters.scale0.j = 1.0f;
-    parameters.textures[0] = texture_ref;
+    parameters.map_texture_scale[0].i = parameters.map_texture_scale[0].j = 1.0f;
+    parameters.map_scale[0].i = parameters.map_scale[0].j = 1.0f;
+    parameters.hardware_formats[0] = texture_ref;
     parameters.explicit_override_index = NONE;
     parameters.framebuffer_blend_function = (short)alpha_blend_mode;
     parameters.point_sampled = false;
@@ -276,49 +275,49 @@ void rasterizer_quad_screenspace_explicit(const point2d (&points)[4], unsigned l
 
 extern "C" {
 
-// match: 0x1a1e88: retain one sparse static BSS layout for the shared tiling and GPR base.
-static __declspec(align(16)) unsigned char g_rasterizer_tiling_alignment[0x10];
-static __declspec(align(16)) volatile s_rasterizer_tiling_state g_rasterizer_tiling_globals;
-const void *rasterizer_dx9_dynamic_geometry_bss_padding_anchor = g_rasterizer_tiling_alignment;
+// match: 0x1a1e88: retain one sparse static BSS layout for the shared screenshot and GPR base.
+static __declspec(align(16)) unsigned char g_screenshot_globals_alignment[0x10];
+static __declspec(align(16)) volatile s_screenshot_globals screenshot_globals;
+const void *rasterizer_dx9_dynamic_geometry_bss_padding_anchor = g_screenshot_globals_alignment;
 
 }
 
-// TU2 (12070) 0x2b6e80 (a leaf, so stage 1 could not place it by pdata); TU2 also clears camera_data.
-// @address 0x2b6e80 rasterizer_tiling_initialize
-extern "C" unsigned char rasterizer_tiling_initialize(short width, short height)
+// TU2 (12070): also clears saved_camera_buffer.
+// @address 0x2b6e80 init_screenshot
+extern "C" unsigned char init_screenshot(short width, short height)
 {
-    volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    tiling->disabled = false;
-    tiling->width = width;
-    tiling->height = height;
-    tiling->pass_count = 1;
-    tiling->spare_after_enabled = false;
-    tiling->include_ui = true;
-    tiling->end_callback = 0;
-    tiling->pad_to_tile_grid = false;
-    tiling->camera_data = 0;
-    tiling->fence_destination = 0;
-    tiling->render_bloom = c_screen_postprocess::x_editable_settings.m_bloom != 0;
-    tiling->render_flares = tiling->render_bloom;
-    tiling->skip_postprocess = false;
-    tiling->tiling_initialized = true;
-    tiling->composite_tiles = true;
-    tiling->use_half_size_tiles = false;
-    tiling->reserved_tiling_flag = false;
-    tiling->screenshot_delay = 0;
+    volatile s_screenshot_globals *globals = &screenshot_globals;
+    globals->simple_screenshot = false;
+    globals->screenshot_width = width;
+    globals->screenshot_height = height;
+    globals->num_screenshots = 1;
+    globals->disable_hud = false;
+    globals->render_ui = true;
+    globals->tile_callback = 0;
+    globals->force_exact_tiling_by_expanding_size = false;
+    globals->saved_camera_buffer = 0;
+    globals->fence_destination = 0;
+    globals->calc_bloom = c_screen_postprocess::x_editable_settings.m_bloom != 0;
+    globals->composite_bloom = globals->calc_bloom;
+    globals->raw_HDR = false;
+    globals->anisotropic_override = true;
+    globals->copy_to_display_while_rendering = true;
+    globals->force_smaller_tiles = false;
+    globals->disable_first_person = false;
+    globals->delay_timer = 0;
     return 1;
 }
 
-// @address 0x2b6f08 ?rasterizer_tiling_get_scale@@YAXPAM0@Z
-void rasterizer_tiling_get_scale(float *x_scale, float *y_scale)
+// @address 0x2b6f08 ?screenshot_get_scales@@YAXPAM0@Z
+void screenshot_get_scales(float *scale_x, float *scale_y)
 {
-    const volatile s_rasterizer_tiling_state *tiling = (const s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    *x_scale = 1.0f;
-    *y_scale = 1.0f;
-    if (tiling->enabled)
+    const volatile s_screenshot_globals *globals = &screenshot_globals;
+    *scale_x = 1.0f;
+    *scale_y = 1.0f;
+    if (globals->in_progress)
     {
-        *x_scale = (float)(tiling->width / c_rasterizer::render_globals.k_render_resolution_x);
-        *y_scale = (float)(tiling->height / c_rasterizer::render_globals.k_render_resolution_y);
+        *scale_x = (float)(globals->screenshot_width / c_rasterizer::render_globals.k_render_resolution_x);
+        *scale_y = (float)(globals->screenshot_height / c_rasterizer::render_globals.k_render_resolution_y);
     }
 }
 
@@ -639,7 +638,7 @@ extern "C" void set_motion_blur_parameters()
     c_rasterizer::get_device()->SetPixelShaderConstantF(172, &constants.blur_parameters.i, 1);
     c_rasterizer::get_device()->SetPixelShaderConstantF(173, &constants.blur_scale.i, 1);
     c_rasterizer::get_device()->SetPixelShaderConstantF(174, &constants.screen_center.i, 1);
-    BOOL enabled = g_rasterizer_distortion_visible;
+    BOOL enabled = c_render_globals::get_distortion_visible();
     c_rasterizer::get_device()->SetPixelShaderConstantB(2, &enabled, 1);
 }
 
@@ -746,8 +745,8 @@ extern "C" void rasterizer_draw_screen_facing_lens_flare(
     }
 }
 
-// @address 0x2b6750 screenshot_render_engine_initialize_render_display
-extern "C" void screenshot_render_engine_initialize_render_display()
+// @address 0x2b6750 ?initialize_render_display@c_screenshot_render_engine@@CAXXZ
+void c_screenshot_render_engine::initialize_render_display()
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     real_vector4d constants;
@@ -769,18 +768,19 @@ extern "C" void screenshot_render_engine_initialize_render_display()
 
 class c_camera_fx_values;
 
-// @address 0x2b6688 screenshot_render_engine_calculate_bloom
+// @address 0x2b6688 ?calculate_bloom@c_screenshot_render_engine@@AAAXXZ
 // match: 0x2b6688: pointer __restrict qualifier prevents alias reload
-extern "C" void screenshot_render_engine_calculate_bloom(rasterizer_dx9_dynamic_geometry_screenshot_parameters * __restrict parameters)
+void c_screenshot_render_engine::calculate_bloom()
 {
-    volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    bool saved_tiling_flag = tiling->include_ui;
-    tiling->include_ui = 0;
-    screenshot_render_engine_init_bloom_accumulate(0);
+    c_screenshot_render_engine *__restrict engine = this;
+    volatile s_screenshot_globals *globals = &screenshot_globals;
+    bool saved_render_ui = globals->render_ui;
+    globals->render_ui = 0;
+    init_bloom_accumulate(0);
     long row = 0;
-    if (parameters->dimensions[5] > 0)
+    if (engine->m_tile_count_y > 0)
     {
-        long column_count = parameters->dimensions[4];
+        long column_count = engine->m_tile_count_x;
         do
         {
             long column = 0;
@@ -788,18 +788,18 @@ extern "C" void screenshot_render_engine_calculate_bloom(rasterizer_dx9_dynamic_
             {
                 do
                 {
-                    screenshot_render_engine_build_camera_view(parameters, column, row);
-                    screenshot_render_engine_render_single_tile(parameters);
-                    screenshot_render_engine_bloom_accumulate_single_tile(parameters, column, row);
-                    column_count = parameters->dimensions[4];
+                    engine->build_camera_view(column, row);
+                    engine->render_single_tile();
+                    engine->bloom_accumulate_single_tile(column, row);
+                    column_count = engine->m_tile_count_x;
                     column = column + 1;
                 } while (column < column_count);
             }
             row = row + 1;
-        } while (row < parameters->dimensions[5]);
+        } while (row < engine->m_tile_count_y);
     }
-    tiling->include_ui = saved_tiling_flag;
-    c_camera_fx_values *fx_source = parameters->camera_fx;
+    globals->render_ui = saved_render_ui;
+    c_camera_fx_values *fx_source = engine->m_camera_fx_values;
     c_screen_postprocess::s_settings *settings = &c_screen_postprocess::x_editable_settings;
     bool saved_bloom_flag = settings->m_allow_debug_display;
     settings->m_allow_debug_display = 0;
@@ -807,28 +807,27 @@ extern "C" void screenshot_render_engine_calculate_bloom(rasterizer_dx9_dynamic_
     settings->m_allow_debug_display = saved_bloom_flag;
 }
 
-// @address 0x2b6c60 ?screenshot_render_engine_render_screenshot@@YAXPBUrasterizer_dynamic_screen_geometry_parameters@@@Z
-void screenshot_render_engine_render_screenshot(const rasterizer_dynamic_screen_geometry_parameters *parameters)
+// @address 0x2b6c60 ?render_screenshot@c_screenshot_render_engine@@AAAXXZ
+void c_screenshot_render_engine::render_screenshot()
 {
-    const rasterizer_dx9_dynamic_geometry_screenshot_parameters *screenshot = (const rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters;
-    volatile s_rasterizer_tiling_state *tiling = (s_rasterizer_tiling_state *)&g_rasterizer_tiling_globals;
-    for (long pass = 0; pass < tiling->pass_count; pass++)
+    volatile s_screenshot_globals *globals = &screenshot_globals;
+    for (long screenshot_index = 0; screenshot_index < globals->num_screenshots; screenshot_index++)
     {
-        if (tiling->composite_tiles)
-            screenshot_render_engine_initialize_render_display();
-        for (long row = 0; row < screenshot->dimensions[5]; row++)
+        if (globals->copy_to_display_while_rendering)
+            initialize_render_display();
+        for (long row = 0; row < m_tile_count_y; row++)
         {
-            for (long column = 0; column < screenshot->dimensions[4]; column++)
+            for (long column = 0; column < m_tile_count_x; column++)
             {
                 bool tile_ready = true;
-                if (!tiling->disabled)
+                if (!globals->simple_screenshot)
                 {
                     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
-                    tile_ready = screenshot_render_engine_build_camera_view(screenshot, column, row);
+                    tile_ready = build_camera_view(column, row);
                 }
                 if (tile_ready)
                 {
-                    screenshot_render_engine_render_single_tile(screenshot);
+                    render_single_tile();
                 }
                 else
                 {
@@ -846,38 +845,38 @@ void screenshot_render_engine_render_screenshot(const rasterizer_dynamic_screen_
                     c_rasterizer::g_HDR_alpha_blend = 0;
                     c_rasterizer::resolve_surface((c_rasterizer::e_surface)14, 1, 0, 0, 0);
                 }
-                screenshot_render_engine_composite_single_tile(screenshot, column, row);
-                if (tiling->composite_tiles)
-                    screenshot_render_engine_copy_composited_tile_to_display(screenshot, column, row);
-                if (tiling->end_callback != 0)
-                    tiling->end_callback(column, row,
-                        screenshot->dimensions[2], screenshot->dimensions[3], screenshot->dimensions[0], screenshot->dimensions[1],
-                        pass, 9 + (tiling->skip_postprocess == false));
+                composite_single_tile(column, row);
+                if (globals->copy_to_display_while_rendering)
+                    copy_composited_tile_to_display(column, row);
+                if (globals->tile_callback != 0)
+                    globals->tile_callback(column, row,
+                        m_tile_width, m_tile_height, m_screenshot_width, m_screenshot_height,
+                        screenshot_index, 9 + (globals->raw_HDR == false));
             }
         }
     }
 }
 
-// @address 0x2b6890 screenshot_render_engine_copy_composited_tile_to_display
-extern "C" void screenshot_render_engine_copy_composited_tile_to_display(const void *parameters, long column, long row)
+// @address 0x2b6890 ?copy_composited_tile_to_display@c_screenshot_render_engine@@AAAXJJ@Z
+void c_screenshot_render_engine::copy_composited_tile_to_display(long tile_x, long tile_y)
 {
-    const rasterizer_dx9_dynamic_geometry_screenshot_parameters *screenshot = (const rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters;
-    const rasterizer_dx9_dynamic_geometry_screenshot_parameters *const *screenshot_reference = &screenshot;
+    const c_screenshot_render_engine *engine = this;
+    const c_screenshot_render_engine *const *engine_reference = &engine;
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
-    long source = 9 + !g_rasterizer_tiling_globals.skip_postprocess;
+    long source = 9 + !screenshot_globals.raw_HDR;
     real_vector4d tint;
-    tint.i = tint.j = tint.k = g_rasterizer_tiling_globals.skip_postprocess ? 0.0f : 1.0f;
-    tint.l = g_rasterizer_tiling_alpha;
+    tint.i = tint.j = tint.k = screenshot_globals.raw_HDR ? 0.0f : 1.0f;
+    tint.l = g_screenshot_gamma;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, tint.n, 1);
-    screenshot_render_engine_crop_render_to_tile_size(source, 11, screenshot->dimensions[2], screenshot->dimensions[3], 38);
+    crop_render_to_tile_size((c_rasterizer::e_surface)source, (c_rasterizer::e_surface)11, engine->m_tile_width, engine->m_tile_height, 38);
 
-    float width = (float)(*screenshot_reference)->dimensions[2];
-    float height = (float)(*screenshot_reference)->dimensions[3];
-    float scaled_width = (float)(*screenshot_reference)->dimensions[2] / (float)(*screenshot_reference)->dimensions[0]
+    float width = (float)(*engine_reference)->m_tile_width;
+    float height = (float)(*engine_reference)->m_tile_height;
+    float scaled_width = (float)(*engine_reference)->m_tile_width / (float)(*engine_reference)->m_screenshot_width
         * (float)c_rasterizer::render_globals.k_render_resolution_x;
-    float scaled_height = (float)(*screenshot_reference)->dimensions[3] / (float)(*screenshot_reference)->dimensions[1]
+    float scaled_height = (float)(*engine_reference)->m_tile_height / (float)(*engine_reference)->m_screenshot_height
         * (float)c_rasterizer::render_globals.k_render_resolution_y;
-    screenshot_render_engine_preshrink_surface(&width, &height, scaled_width, scaled_height, 11);
+    preshrink_surface(width, height, scaled_width, scaled_height, (c_rasterizer::e_surface)11);
 
     real_vector4d texture_transform;
     texture_transform.i = texture_transform.j = 0.0f;
@@ -903,8 +902,8 @@ extern "C" void screenshot_render_engine_copy_composited_tile_to_display(const v
     float width_scale = width / scaled_width;
     float height_scale = height / scaled_height;
     real_vector4d offset;
-    offset.i = 0.5f - ((float)column + 0.5f) * (float)(*screenshot_reference)->dimensions[2] * width_scale / (float)(*screenshot_reference)->dimensions[0];
-    offset.j = 0.5f - ((float)row + 0.5f) * (float)(*screenshot_reference)->dimensions[3] * height_scale / (float)(*screenshot_reference)->dimensions[1];
+    offset.i = 0.5f - ((float)tile_x + 0.5f) * (float)(*engine_reference)->m_tile_width * width_scale / (float)(*engine_reference)->m_screenshot_width;
+    offset.j = 0.5f - ((float)tile_y + 0.5f) * (float)(*engine_reference)->m_tile_height * height_scale / (float)(*engine_reference)->m_screenshot_height;
     offset.k = offset.l = 0.0f;
     c_rasterizer::set_pixel_shader_constant(3, 1, &offset);
     c_screen_postprocess::apply_binary_op_ex(30, (c_rasterizer::e_surface)11, (c_rasterizer::e_surface)0, (c_rasterizer::e_surface)1,
@@ -932,13 +931,13 @@ static __forceinline real_vector2d rasterizer_dx9_dynamic_geometry_upper_corner(
 
 // @address 0x2b6f80 rasterizer_export_screenshot_tile
 extern "C" void rasterizer_export_screenshot_tile(
-    long tile_x, long tile_y, long tile_width, long tile_height, long image_width, long image_height, long unused, long surface)
+    long tile_x, long tile_y, long tile_width, long tile_height, long image_width, long image_height, long screenshot_index, long surface)
 {
     rasterizer_vertex_screen vertices[3];
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     long surface_width = get_render_surface_width_in_pixels(surface);
     long surface_height = get_render_surface_height_in_pixels(surface);
-    D3DTexture *texture = (D3DTexture *)&g_rasterizer_tiling_globals.texture;
+    D3DTexture *texture = (D3DTexture *)&screenshot_globals.texture;
     XGTEXTURE_DESC description;
     XGGetTextureDesc(texture, 0, &description);
     real_vector4d constant_one;
@@ -950,12 +949,12 @@ extern "C" void rasterizer_export_screenshot_tile(
     constant_one.n[3] = 1.0f;
     constant_one.n[0] = 1.0f;
     c_rasterizer::get_device()->SetPixelShaderConstantF(5, constant_one.n, 1);
-    screenshot_render_engine_crop_render_to_tile_size(surface, 10, tile_width, tile_height, 38);
+    c_screenshot_render_engine::crop_render_to_tile_size((c_rasterizer::e_surface)surface, (c_rasterizer::e_surface)10, tile_width, tile_height, 38);
     float width_scale = (float)tile_width;
     float height_scale = (float)tile_height;
-    screenshot_render_engine_preshrink_surface(&width_scale, &height_scale,
+    c_screenshot_render_engine::preshrink_surface(width_scale, height_scale,
         (float)tile_width / (float)image_width * (float)description.Width,
-        (float)tile_height / (float)image_height * (float)description.Height, 10);
+        (float)tile_height / (float)image_height * (float)description.Height, (c_rasterizer::e_surface)10);
     D3DDevice *device = c_rasterizer::get_device();
     device->BeginExport(0, texture, 1);
     if (c_rasterizer::set_explicit_shaders(83, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default))
@@ -1005,10 +1004,10 @@ extern "C" void rasterizer_export_screenshot_tile(
         c_rasterizer::get_device()->SetPixelShaderConstantF(3, constant_transform.n, 1);
         constant_export.n[0] = (float)(description.RowPitch / (description.BitsPerPixel >> 3));
         constant_export.n[1] = (float)description.Height * constant_export.n[0];
-        constant_export.n[2] = g_rasterizer_tiling_alpha;
+        constant_export.n[2] = g_screenshot_gamma;
         constant_export.n[3] = 0.0f;
         c_rasterizer::get_device()->SetPixelShaderConstantF(4, constant_export.n, 1);
-        device->SetPixelShaderConstantF(5, (const float *)&g_rasterizer_tiling_globals.export_stream, 1);
+        device->SetPixelShaderConstantF(5, (const float *)&screenshot_globals.export_stream, 1);
         vertices[0].x = -1.0f;
         vertices[0].y = 1.0f;
         vertices[0].u = 0.0f;
@@ -1092,7 +1091,7 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
     }
     if (shared_shader || (pixel_shader && vertex_shader))
     {
-        if (parameters->textures[0].valid())
+        if (parameters->hardware_formats[0].valid())
         {
             if (shared_shader)
             {
@@ -1112,14 +1111,14 @@ extern "C" void rasterizer_psuedo_dynamic_screen_quad_draw(const rasterizer_dyna
                 c_rasterizer::set_vertex_shader(vertex_shader, _vertex_type_screen, _transfer_vector_vertex_none, _entry_point_default);
                 c_rasterizer::set_pixel_shader(pixel_shader, _entry_point_default);
             }
-            c_rasterizer::set_sampler_texture(0, parameters->textures[0]);
-            c_rasterizer::e_sampler_address_mode address0 = (c_rasterizer::e_sampler_address_mode)!parameters->texture_address[0];
+            c_rasterizer::set_sampler_texture(0, parameters->hardware_formats[0]);
+            c_rasterizer::e_sampler_address_mode address0 = (c_rasterizer::e_sampler_address_mode)!parameters->map_wrapped[0];
             c_rasterizer::set_sampler_address_mode(0, address0, address0, address0);
             rasterizer_dx9_dynamic_geometry_screen_filter(0, !parameters->point_sampled + 1);
-            if (parameters->textures[1].valid())
+            if (parameters->hardware_formats[1].valid())
             {
-                c_rasterizer::set_sampler_texture(1, parameters->textures[1]);
-                c_rasterizer::e_sampler_address_mode address1 = (c_rasterizer::e_sampler_address_mode)!parameters->texture_address[1];
+                c_rasterizer::set_sampler_texture(1, parameters->hardware_formats[1]);
+                c_rasterizer::e_sampler_address_mode address1 = (c_rasterizer::e_sampler_address_mode)!parameters->map_wrapped[1];
                 c_rasterizer::set_sampler_address_mode(1, address1, address1, address1);
                 rasterizer_dx9_dynamic_geometry_screen_filter(1, !parameters->point_sampled + 1);
             }
@@ -1235,7 +1234,7 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
         const rectangle2d *const *bounds_reference = &bounds;
         screen_constants.i = 1.0f / (float)((*bounds_reference)->x1 - (*bounds_reference)->x0);
         screen_constants.j = 1.0f / (float)((*bounds_reference)->y1 - (*bounds_reference)->y0);
-        rasterizer_tiling_get_scale(&screen_constants.k, &screen_constants.l);
+        screenshot_get_scales(&screen_constants.k, &screen_constants.l);
         c_rasterizer::set_pixel_shader_constant(203, 1, &screen_constants);
 
         real_vector4d texture_constants;
@@ -1259,9 +1258,6 @@ void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displaceme
     }
 }
 
-struct render_objects_static_lighting_screen_effect_settings;
-struct s_screenshot_options;
-
 extern "C" {
 
 // @address 0x74cd3f g_cinematic_restrict_scissor_rect
@@ -1273,33 +1269,32 @@ static __declspec(align(4)) s_rasterizer_shader_gpr_globals g_rasterizer_shader_
 
 }
 
-// @address 0x1a1e88 screenshot_render_engine_capture_screenshot_if_requested
-extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requested(rasterizer_dx9_dynamic_geometry_screenshot_parameters *parameters,
-    c_player_view *player_views, c_camera_fx_values *camera_fx, long flags)
+// @address 0x1a1e88 ?capture_screenshot_if_requested@c_screenshot_render_engine@@QAA_NPAVc_player_view@@PAVc_camera_fx_values@@J@Z
+bool c_screenshot_render_engine::capture_screenshot_if_requested(c_player_view *view, c_camera_fx_values *camera_fx_values, long view_count)
 {
-    parameters->camera_fx = camera_fx;
-    parameters->flags = flags;
-    long screenshot_delay = g_rasterizer_tiling_globals.screenshot_delay;
-    parameters->view = g_rasterizer_player_views;
-    if (screenshot_delay > 0)
+    m_camera_fx_values = camera_fx_values;
+    m_player_window_count = view_count;
+    long delay_timer = screenshot_globals.delay_timer;
+    m_view = g_rasterizer_player_views;
+    if (delay_timer > 0)
     {
-        parameters->active = true;
-        --g_rasterizer_tiling_globals.screenshot_delay;
+        m_allow_game_rendering = true;
+        --screenshot_globals.delay_timer;
     }
     else
     {
-        parameters->active = true;
+        m_allow_game_rendering = true;
     }
     __lwsync();
-    if (!main_globals.switch_zone_set && g_rasterizer_tiling_globals.screenshot_delay == 0
-        && g_rasterizer_tiling_globals.screenshot_active && !g_rasterizer_tiling_globals.disabled)
+    if (!main_globals.switch_zone_set && screenshot_globals.delay_timer == 0
+        && screenshot_globals.take_screenshot && !screenshot_globals.simple_screenshot)
     {
-        parameters->active = false;
-        if (screenshot_render_engine_init_tiling_settings((s_screenshot_options *)parameters))
+        m_allow_game_rendering = false;
+        if (init_tiling_settings())
         {
-            bool saved_render_flag = g_cinematic_restrict_scissor_rect;
+            bool saved_restrict_scissor_rect = g_cinematic_restrict_scissor_rect;
             g_cinematic_restrict_scissor_rect = false;
-            g_rasterizer_tiling_globals.enabled = true;
+            screenshot_globals.in_progress = true;
 #if defined(_XBOX) && !defined(__clang__)
             if (g_rasterizer_particle_submission_state.gpr_allocation != 0)
 #else
@@ -1317,26 +1312,23 @@ extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requeste
                 unsigned long allocation_flags;
                 c_rasterizer::get_device()->GetShaderGPRAllocation(&allocation_flags, &g_rasterizer_shader_gpr_globals[0], &g_rasterizer_shader_gpr_globals[1]);
             }
-            screen_effect_sample(&parameters->view->get_rasterizer_camera()->position, &parameters->view->get_rasterizer_camera()->forward,
-                (render_objects_static_lighting_screen_effect_settings *)parameters->screen_effects, 0);
-            // TU2 (12070): hand the screenshot's camera back to main_screenshot_start_capture's caller: the render_camera
-            // (0x88 bytes), then its viewport frustum bounds (+0x88) and projection (+0x98).
-            if (g_rasterizer_tiling_globals.camera_data)
+            screen_effect_sample(&m_view->get_rasterizer_camera()->position, &m_view->get_rasterizer_camera()->forward,
+                &m_screen_effects, 0);
+            // TU2 (12070): hand the screenshot's camera back to screenshot_to_memory's caller.
+            if (screenshot_globals.saved_camera_buffer)
             {
-                memcpy(g_rasterizer_tiling_globals.camera_data, parameters->view->get_rasterizer_camera(), sizeof(render_camera));
-                render_camera_build_viewport_frustum_bounds(parameters->view->get_rasterizer_camera(),
-                    (real_rectangle2d *)((char *)g_rasterizer_tiling_globals.camera_data + sizeof(render_camera)));
-                render_camera_build_projection(parameters->view->get_rasterizer_camera(),
-                    (const real_rectangle2d *)((char *)g_rasterizer_tiling_globals.camera_data + sizeof(render_camera)),
-                    (render_projection *)((char *)g_rasterizer_tiling_globals.camera_data + sizeof(render_camera) + sizeof(real_rectangle2d)),
-                    0.0f);
+                memcpy(&screenshot_globals.saved_camera_buffer->camera, m_view->get_rasterizer_camera(), sizeof(render_camera));
+                render_camera_build_viewport_frustum_bounds(m_view->get_rasterizer_camera(),
+                    &screenshot_globals.saved_camera_buffer->frustum_bounds);
+                render_camera_build_projection(m_view->get_rasterizer_camera(),
+                    &screenshot_globals.saved_camera_buffer->frustum_bounds, &screenshot_globals.saved_camera_buffer->projection, 0.0f);
             }
-            if (!g_rasterizer_tiling_globals.render_bloom && !g_rasterizer_tiling_globals.render_flares)
-                screenshot_render_engine_init_bloom_accumulate(0xff000000);
+            if (!screenshot_globals.calc_bloom && !screenshot_globals.composite_bloom)
+                init_bloom_accumulate(0xff000000);
             else
-                screenshot_render_engine_calculate_bloom((rasterizer_dx9_dynamic_geometry_screenshot_parameters *)parameters);
-            screenshot_render_engine_render_screenshot((const rasterizer_dynamic_screen_geometry_parameters *)parameters);
-            long volatile *fence_destination = g_rasterizer_tiling_globals.fence_destination;
+                calculate_bloom();
+            render_screenshot();
+            long volatile *fence_destination = screenshot_globals.fence_destination;
             if (fence_destination)
             {
                 unsigned long fence = c_rasterizer::get_device()->InsertFence();
@@ -1345,50 +1337,50 @@ extern "C" unsigned char screenshot_render_engine_capture_screenshot_if_requeste
 #else
                 g_game_state_render_fence = fence;
 #endif
-                long volatile *destination = g_rasterizer_tiling_globals.fence_destination;
+                long volatile *destination = screenshot_globals.fence_destination;
                 __lwsync();
                 InterlockedExchange(destination, fence);
             }
-            g_cinematic_restrict_scissor_rect = saved_render_flag;
+            g_cinematic_restrict_scissor_rect = saved_restrict_scissor_rect;
             g_screenspace_scale_x = 1.0f;
             g_screenspace_scale_y = 1.0f;
             g_screenspace_offset_x = 0.0f;
             g_screenspace_offset_y = 0.0f;
         }
-        g_rasterizer_tiling_globals.enabled = false;
-        g_rasterizer_tiling_globals.screenshot_active = 0;
-        g_rasterizer_tiling_globals.spare_after_enabled = false;
-        g_rasterizer_tiling_globals.include_ui = true;
-        g_rasterizer_tiling_globals.render_bloom = false;
-        g_rasterizer_tiling_globals.render_flares = false;
-        g_rasterizer_tiling_globals.skip_postprocess = false;
-        g_rasterizer_tiling_globals.disabled = false;
-        g_rasterizer_tiling_globals.tiling_initialized = false;
-        g_rasterizer_tiling_globals.composite_tiles = true;
-        g_rasterizer_tiling_globals.use_half_size_tiles = false;
-        g_rasterizer_tiling_globals.reserved_tiling_flag = false;
-        g_rasterizer_tiling_globals.end_callback = 0;
-        g_rasterizer_tiling_globals.pad_to_tile_grid = false;
-        g_rasterizer_tiling_globals.camera_data = 0;
-        g_rasterizer_tiling_globals.fence_destination = 0;
+        screenshot_globals.in_progress = false;
+        screenshot_globals.take_screenshot = 0;
+        screenshot_globals.disable_hud = false;
+        screenshot_globals.render_ui = true;
+        screenshot_globals.calc_bloom = false;
+        screenshot_globals.composite_bloom = false;
+        screenshot_globals.raw_HDR = false;
+        screenshot_globals.simple_screenshot = false;
+        screenshot_globals.anisotropic_override = false;
+        screenshot_globals.copy_to_display_while_rendering = true;
+        screenshot_globals.force_smaller_tiles = false;
+        screenshot_globals.disable_first_person = false;
+        screenshot_globals.tile_callback = 0;
+        screenshot_globals.force_exact_tiling_by_expanding_size = false;
+        screenshot_globals.saved_camera_buffer = 0;
+        screenshot_globals.fence_destination = 0;
     }
-    return parameters->active;
+    return m_allow_game_rendering;
 }
 
 // @address 0x8e6718 g_rasterizer_use_floating_point_z_buffer
 
 // match: 0x188e08: an ordinary cross-unit storage accessor keeps the owner's shared BSS base when inlined into callers.
-extern "C" volatile s_rasterizer_tiling_state *rasterizer_tiling_get_state()
+extern "C" volatile s_screenshot_globals *screenshot_globals_get()
 {
-    return &g_rasterizer_tiling_globals;
+    return &screenshot_globals;
 }
 
-const volatile s_rasterizer_tiling_state_header *rasterizer_tiling_get_state_header()
+const volatile s_screenshot_globals_header *screenshot_globals_get_header()
 {
-    return &g_rasterizer_tiling_globals;
+    return &screenshot_globals;
 }
 
-// match: 0x188e08: obtain GPR storage from the same owner as the tiling state to share their compiler anchor.
+// match: 0x188e08: obtain GPR storage from the same owner as the screenshot settings to share their compiler anchor.
 extern "C" s_rasterizer_shader_gpr_globals *rasterizer_shader_gpr_get_globals()
 {
     return &g_rasterizer_shader_gpr_globals;

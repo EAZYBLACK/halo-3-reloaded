@@ -196,11 +196,11 @@ void c_lightmap_shadows_view::setup_camera(long width, long height)
     short *render_y = camera->render_pixel_bounds.n + 2;
     render_y[-2] = 0;
     render_y[0] = pixel_height;
-    point_from_line3d(&m_projection_bounds.transform.position, &m_projection_bounds.transform.forward,
+    point_from_line3d(&m_projection_bounds.m_transform.position, &m_projection_bounds.m_transform.forward,
         -2.0f * m_projection_bounds.m_extents.i, &camera->position);
-    const real_vector3d *forward = &m_projection_bounds.transform.forward;
+    const real_vector3d *forward = &m_projection_bounds.m_transform.forward;
     camera->forward = *forward;
-    const real_vector3d *up = &m_projection_bounds.transform.up;
+    const real_vector3d *up = &m_projection_bounds.m_transform.up;
     camera->up = *up;
     camera->z_near = m_projection_bounds.m_extents.i;
     camera->z_far = m_projection_bounds.m_extents.i * 2.0f + camera->z_near;
@@ -226,10 +226,10 @@ static __forceinline real_vector3d *render_view_cross_product3d(const real_vecto
 void render_camera_build_orthogonal_projection(
     const s_oriented_bounding_box *bounds, const rectangle2d *window_bounds, render_projection *projection)
 {
-    real_vector3d forward = bounds->transform.forward;
+    real_vector3d forward = bounds->m_transform.forward;
     real_vector3d left;
     real_vector3d up;
-    render_view_cross_product3d(&forward, &bounds->transform.up, &left);
+    render_view_cross_product3d(&forward, &bounds->m_transform.up, &left);
     render_view_cross_product3d(&left, &forward, &up);
     normalize3d(&left);
     normalize3d(&up);
@@ -238,7 +238,7 @@ void render_camera_build_orthogonal_projection(
     projection->view_to_world.forward = left;
     projection->view_to_world.left = up;
     projection->view_to_world.up = forward;
-    point_from_line3d(&bounds->transform.position, &bounds->transform.forward, -bounds->m_extents.i, &projection->view_to_world.position);
+    point_from_line3d(&bounds->m_transform.position, &bounds->m_transform.forward, -bounds->m_extents.i, &projection->view_to_world.position);
     projection->view_to_world.scale = 1.0f;
     matrix4x3_inverse(&projection->view_to_world, &projection->world_to_view);
 
