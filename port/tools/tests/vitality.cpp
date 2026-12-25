@@ -181,6 +181,25 @@ void absorption_matrix() {
     assert(count == 576);
 }
 
+void screen_shake_is_not_a_hit() {
+    // A blast also calls this for players it only shakes. Beyond the damage radius their multiplier is zero.
+    reset();
+    shot.scale = 0;
+    shot.multiplier = 0;
+    shot.shake_scale = 0.4f;
+    effect.damage.damage_minimum = 80;
+    fire(240);
+    assert(victim.shield_vitality == 1 && victim.body_vitality == 1);
+    assert(!seen.shots && shot.shot_id == 7);
+    // The number is still there for the next player, who is close enough to be hurt.
+    shot.scale = 0.25f;
+    shot.multiplier = 1;
+    fire(20);
+    assert(victim.shield_vitality < 1);
+    assert(seen.shots == 1 && seen.shot_identifier == 7 && shot.shot_id == NONE);
+    effect.damage.damage_minimum = 0;
+}
+
 void precision() {
     reset();
     aim_at_head();
@@ -727,6 +746,7 @@ void report() {
 int main() {
     basic();
     absorption_matrix();
+    screen_shake_is_not_a_hit();
     precision();
     trait_settings();
     vehicle_body();

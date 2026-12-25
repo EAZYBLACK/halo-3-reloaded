@@ -3884,9 +3884,15 @@ void object_cause_damage(s_damage_data *damage_data, long object_index, short no
         {
 #if !defined(_XBOX) || defined(__clang__)
             // The port's count of shots fired and landed (port/sdk/online/mp_bots_shots.inl). Reads only.
-            port_bot_shot_landed(damage_data->damage_owner.damage_owner_player_index, object->unit.player_index, damage_data->shot_id);
-#endif
+            // A blast also comes here for players it only shakes, with a multiplier of zero. Those are not hits.
+            if (damage_data->multiplier > 0.0f)
+            {
+                port_bot_shot_landed(damage_data->damage_owner.damage_owner_player_index, object->unit.player_index, damage_data->shot_id);
+                damage_data->shot_id = NONE;
+            }
+#else
             damage_data->shot_id = NONE;
+#endif
         }
 
         if (damage_info && object_definition->model.index != NONE)
