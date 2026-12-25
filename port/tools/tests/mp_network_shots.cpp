@@ -22,7 +22,7 @@ void start(int hz,int mode) {
     simulation.options={mode,2};
     g_network_configuration={0,.66f,.1f,1.f};
     world.unit.unit.player_index=1;
-    identifiers.next_shot_identifier=701;
+    identifiers.global_shot_id=701;
     shooters[1]={};
     trigger.behavior=4;
     trigger.primary_barrel=trigger.barrel_index=0;
@@ -72,8 +72,8 @@ Report capture(int mode,bool contact=false,int type=0) {
     assert(l.results<=1);
     if (l.results) {
         auto &p=l.reported[0];
-        assert(!p.impact_valid);
-        r={p.projectile_id,false,-1,-1,{},p.conical_valid,p.conical_random_seed};
+        assert(!p.impact_data_valid);
+        r={p.projectile_creation_id,false,-1,-1,{},p.conical_data_valid,p.conical_random_seed};
     }
     if (contact) {
         r={0,true,3,0,{},true,125};
@@ -99,8 +99,8 @@ void deliver(Report report,Change change=clean,int mode=5,int shift=0,bool delet
     assert(receiver.event_payload_decode(sizeof(data),&data,&tape,true) && tape.pos==tape.size);
     if (change==stale) report.reference=109; // maps to a handle with no live object
     s_replication_allocation_block block{sizeof(data),&data};
-    distributed.event_handler.m_type_collection=&types;
-    distributed.event_handler.process_incoming_event(_simulation_event_type_weapon_fire,&report.reference,1,&block);
+    distributed.m_event_handler.m_type_collection=&types;
+    distributed.m_event_handler.process_incoming_event(_simulation_event_type_weapon_fire,&report.reference,1,&block);
     assert(!block.block_data && seen.queued==(change!=lost_queue));
     if (!seen.queued) return;
     target.nodes[0].dx+=shift;
@@ -269,7 +269,7 @@ void transitions(int hz,Report r) {
         fire::def.magazines.data[0].rounds_reload=36;
         assert(fire::weapon_magazine_start_or_continue_reload(fire::gun,0));
         fire::mag.reload_timer=hz/10+offset;
-        if (recovering) { fire::b.state_1=2; fire::b.state_timer=hz/5; }
+        if (recovering) { fire::b.state=2; fire::b.state_timer=hz/5; }
         events::deliver(r);
         assert(events::seen.interrupts==1 && events::seen.checks==1);
         assert(events::PM_QUEUE_REJECTIONS==recovering && events::seen.dispatches==!recovering);
@@ -284,7 +284,7 @@ void moving(int hz) {
         fire::start(hz,4);
         fire::step(fire::down,1);
         Report r=events::capture(4,true,type);
-        assert(r.data.impact_target_count==1);
+        assert(r.data.predicted_impact_target_count==1);
         for (int kind=0;kind<4;++kind) {
             fire::start(hz,5);
             tick(kind ? hz/10 : 0);

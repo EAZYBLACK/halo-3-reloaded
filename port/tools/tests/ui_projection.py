@@ -33,7 +33,7 @@ point2d k_authored_ui_dimensions[] = {{1152,640}, {640,480}};
 struct { int fIsWideScreen; } mode = {1};
 auto rasterizer_get_is_widescreen() { return &mode; }
 int interface_get_closest_authored_ui_aspect_ratio() { return !mode.fIsWideScreen; }
-namespace c_rasterizer { struct { int width, height; } render_globals; }
+namespace c_rasterizer { struct { int k_render_resolution_x, k_render_resolution_y; } render_globals; }
 int x_target_width, x_target_height;
 struct { float i, j; } g_interface_authoring_to_target_dimensions_scaling;
 """

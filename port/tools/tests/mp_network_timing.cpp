@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 using int64=long long;
-struct c_network_channel_simulation_interface { bool m_authority; };
+struct c_network_channel_simulation_interface { bool m_simulation_is_authority; };
 struct c_network_channel {
     bool connected() const { return true; }
     bool simulation_attached() const { return true; }
@@ -15,11 +15,13 @@ struct c_network_channel {
 };
 struct c_network_link { static bool adjust_packet_size(bool,long,long *); };
 struct s_channel_observer {
-    bool voice_active=false,stream_requires_more_bandwidth=false;
-    bool stream_packet_rate_limited=false,voice_talker=true;
-    float stream_packet_rate=0;
-    long stream_bandwidth_bps=65536;
-    unsigned long stream_last_packet_time=0;
+    struct {
+        bool active=false,saturate_stream=false;
+        bool is_load_bearing=false,is_simulation=true;
+        float current_packet_rate=0;
+        long current_bandwidth_bps=65536;
+    } stream;
+    unsigned long last_packet_slot_timestamp=0;
 };
 // Built-in thresholds plus PC broadband simulation rate. No downloaded overrides.
 struct Configuration {
@@ -63,10 +65,10 @@ Waits opportunities(int fps,bool stream,bool continuous) {
     c_network_channel channel;
     c_network_observer observer;
     auto &peer=observer.peer;
-    peer.voice_active=stream; // Stream control flag, independent of actual voice payload.
-    peer.stream_packet_rate=observer.packet_rate_get_maximum_given_bandwidth_bps(
-        peer.stream_bandwidth_bps,true,false);
-    assert(peer.stream_packet_rate==30);
+    peer.stream.active=stream; // Stream control flag, independent of actual voice payload.
+    peer.stream.current_packet_rate=observer.packet_rate_get_maximum_given_bandwidth_bps(
+        peer.stream.current_bandwidth_bps,true,false);
+    assert(peer.stream.current_packet_rate==30);
     Waits waits{};
     int sent=0;
     for(int t=0;t<(int(waits.size())+1)*tick;t+=1000*ms/fps) {

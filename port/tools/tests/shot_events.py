@@ -42,7 +42,7 @@ def records():
     folder = ROOT / "include/simulation/game_interface"
     result = []
     for unit, first, after in (
-        ("weapons", "weapon_fire_impact_target", "weapon_creation_data"),
+        ("weapons", "projectile_fire_predicted_impact_target", "weapon_creation_data"),
         ("projectiles", "projectile_impact_effect_event_data", "projectile_creation_data"),
     ):
         text = (folder / f"simulation_game_{unit}.h").read_text(encoding="utf-8")

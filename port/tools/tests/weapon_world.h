@@ -18,7 +18,7 @@ using e_unit_messages = int;
 using e_sound_type = int;
 using e_ai_sound_volume = int;
 using e_animation_frame_event_types = int;
-enum { _action_primary_weapon_primary_reload, _action_primary_weapon_secondary_reload,
+enum { _action_melee_player = 60, _action_primary_weapon_primary_reload, _action_primary_weapon_secondary_reload,
        _action_secondary_weapon_primary_reload, _action_secondary_weapon_secondary_reload,
        _unit_message_idle = 10, _unit_message_weapon_overheating, _unit_message_overheat_exit,
        _unit_message_weapon_reload_continuous_exit, _unit_message_weapon_charged, _animation_frame_event_type_primary_keyframe };
@@ -44,7 +44,7 @@ struct s_weapon_trigger_definition {
     float autofire_time, autofire_throw, lock_on_grace_period, charged_drain_rate;
 };
 struct barrel_firing_effect {
-    short shot_count_lower_bound, shot_count_upper_bound;
+    short shots_lower_bound, shots_upper_bound;
     struct { long index; } effects[4], damage_effects[4], rider_damage_effects[4];
 };
 struct s_weapon_barrel_definition {
@@ -160,8 +160,8 @@ auto &bd = def.barrels[0];
 auto &trigger = def.triggers[0];
 struct { void *data; } header_table{world.headers}, *object_header_data = &header_table;
 constexpr float k_real_zero_storage=0, weapons_timer_real_zero=0, weapons_timer_real_one=1;
-struct game_time_globals_definition { long time, ticks_per_second; float tick_length; } ticks, *game_time_globals = &ticks;
-struct { float trigger_mispredict_time, weapon_ticks_threshold, weapon_ticks_minimum, weapon_ticks_seconds; } g_network_configuration;
+struct game_time_globals_definition { long time, tick_rate; float tick_length; } ticks, *game_time_globals = &ticks;
+struct { float weapon_trigger_recent_spew_time, weapon_predicted_fire_allow_ratio, weapon_predicted_fire_always_allow_threshold, weapon_prediction_delay_timer; } g_network_configuration;
 struct { long last_loud_noise_time; } runtime;
 auto tls_object_runtime_globals() { return &runtime; }
 long datum_index_to_absolute_index(long i) { assert(i >= 0 && i < 48); return i; }
@@ -210,7 +210,7 @@ float unit_get_weapon_dual_error_theta(long,long) { return world.paired ? 1.f : 
 float unit_compute_boost_fraction(long) { return world.boosting ? 1.f : 0.f; }
 bool weapon_has_infinite_ammo(long) { return world.unlimited; }
 auto object_get(long i) { return object_header_get(i)->datum; }
-long game_tick_rate() { return ticks.ticks_per_second; }
+long game_tick_rate() { return ticks.tick_rate; }
 float game_tick_length() { return 1.f / game_tick_rate(); }
 float game_seconds_to_ticks_real(float s) { return game_tick_rate()*s; }
 long game_seconds_to_ticks_round(float s) { return std::lround(game_seconds_to_ticks_real(s)); }
@@ -262,7 +262,7 @@ struct c_model_animation { short frame_count; };
 c_model_animation *channel_animation_lookup(...) { std::abort(); }
 int object_animation_callback;
 struct c_multi_unit_passenger_iterator {
-    long passenger_index;
+    long m_passenger_unit_index;
     void begin(long) { std::abort(); }
     bool next() { return false; }
 };

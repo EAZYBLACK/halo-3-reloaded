@@ -13,15 +13,15 @@ struct throttle3 {
 using real_euler_angles2d = vector2;
 struct unit_control_data {
     throttle3 throttle;
-    int animation_seat, primary_trigger, secondary_trigger, facing, aiming, looking;
+    int animation_seat, primary_trigger, secondary_trigger, facing_vector, aiming_vector, looking_vector;
     int aiming_speed, control_flags, gaze_position, weapon_set, zoom_level, aim_assist_data;
 };
 static_assert(sizeof(unit_control_data) <= 32 * sizeof(int));
 void unit_control_clear(unit_control_data *c) { *c = {}; }
 struct s_player_motion {
-    int control_context, flags;
-    vector2 facing, throttle;
-    int weapon_set, zoom, fire[4], aim_assist;
+    int control_context, motion_flags;
+    vector2 desired_facing_angles, throttle;
+    int weapon_set, zoom_level, predicted_weapon_fire[4], predicted_aim_assist;
 };
 #define TEST_BIT(value, bit) (((value) & (1u << (bit))) != 0)
 #define SET_BIT(value, bit, flag) ((value) = (flag) ? (value) | (1u << (bit)) : (value) & ~(1u << (bit)))
@@ -35,34 +35,34 @@ void simulation_game_build_motion_data_from_control(const unit_control_data *c, 
     m->throttle = c->throttle.xy;
 }
 struct c_replication_control_view {
-    s_player_motion m_motions[32];
+    s_player_motion m_motion[32];
     unsigned long m_motion_available_send;
     bool pending;
     bool retrieve_motion(long index, s_player_motion *out) {
         assert(index == 27);
         if (!pending) return false;
         pending = false;
-        *out = m_motions[index];
+        *out = m_motion[index];
         return true;
     }
 } stream{};
-struct distributed_view { c_replication_control_view &control; } network{stream};
+struct distributed_view { c_replication_control_view &m_control_view; } network{stream};
 struct c_simulation_view {
     distributed_view *m_distributed_view = &network;
-    c_replication_control_view *get_control_view() { return &m_distributed_view->control; }
+    c_replication_control_view *get_control_view() { return &m_distributed_view->m_control_view; }
 } view;
 struct s_simulation_world_view_iterator { bool done; };
 struct c_simulation_world;
 struct c_simulation_actor {
-    long m_simulation_actor_index = -1, m_unit_index = -1, m_control_time = -1;
+    long m_simulation_actor_index = -1, m_unit_index = -1, m_current_control_time = -1;
     c_simulation_world *m_world = nullptr;
-    unit_control_data m_control{};
+    unit_control_data m_current_control{};
     void initialize(c_simulation_world *world, long index, long unit) {
         m_world = world;
         m_simulation_actor_index = index;
         m_unit_index = unit;
-        m_control_time = -1;
-        unit_control_clear(&m_control);
+        m_current_control_time = -1;
+        unit_control_clear(&m_current_control);
     }
     bool exists() const { return m_simulation_actor_index != -1; }
     long get_control_index() const { return m_simulation_actor_index + 16; }
@@ -71,7 +71,7 @@ struct c_simulation_actor {
 constexpr int _simulation_world_type_distributed_authority = 7;
 struct c_simulation_world {
     int m_world_type = _simulation_world_type_distributed_authority;
-    long next_update_number = 0;
+    long m_next_update_number = 0;
     c_simulation_actor m_actors[16];
     c_simulation_view *authority = nullptr;
     c_simulation_view *get_authority_view() { return authority; }
@@ -91,21 +91,21 @@ struct c_simulation_world {
 struct game_globals_storage { struct { int game_mode, game_simulation, map_id; } options; };
 game_globals_storage game_data{{1, 5, 0}}, *game_globals = &game_data;
 game_globals_storage *tls_game_globals() { return game_globals; }
-struct simulation_data { bool aborted; c_simulation_world *world; } sim{false, &world};
+struct simulation_data { bool simulation_aborted; c_simulation_world *world; } sim{false, &world};
 simulation_data *simulation_globals_get() { return &sim; }
-struct player_data { bool inhibited; } players{}, *players_globals = &players;
+struct player_data { bool input_inhibited; } players{}, *players_globals = &players;
 struct clock_data { long time; } clock_state{10};
 #define TLS_GAME_TIME_GLOBALS (&clock_state)
 long game_time_get() { return clock_state.time; }
 float game_ticks_to_seconds(float ticks) { return ticks / 30; }
-struct config { float simulation_actor_control_timeout; } g_network_configuration{2};
+struct config { float simulation_action_persist_time; } g_network_configuration{2};
 int warnings;
 #define csnzprintf std::snprintf
 void port_write_error(const char *) { ++warnings; }
 
 struct actor_datum {
     long unit_index = 73;
-    int flags, output_movement_type, control_flags, output_analog_primary_trigger, output_analog_secondary_trigger;
+    int flags, output_movement_type, output_control_flags, output_analog_primary_trigger, output_analog_secondary_trigger;
     throttle3 output_throttle;
     int output_facing_vector, output_aiming_vector, output_looking_vector, output_aiming_speed, output_gaze_position, frozen;
 } actor{};
@@ -160,12 +160,12 @@ static void allocation() {
     actor_unit_control(6);
     auto &slot = world.m_actors[11];
     assert(direct == 1 && updates == 1 && subject.unit.simulation_actor_datum_index == 11);
-    assert(slot.m_unit_index == 73 && slot.m_control.throttle.k == -1 && slot.m_control_time == 10);
-    sim.aborted = true;
+    assert(slot.m_unit_index == 73 && slot.m_current_control.throttle.k == -1 && slot.m_current_control_time == 10);
+    sim.simulation_aborted = true;
     clock_state.time = 11;
     actor_unit_control(6);
-    assert(direct == 1 && slot.m_control_time == 10);
-    sim.aborted = false;
+    assert(direct == 1 && slot.m_current_control_time == 10);
+    sim.simulation_aborted = false;
 }
 
 static void motion() {
@@ -180,7 +180,7 @@ static void motion() {
         stream.m_motion_available_send = 0;
         world.distributed_authority_dispatch_actor_control(1u << 11, input);
         assert(stream.m_motion_available_send == (1u << 27));
-        assert(stream.m_motions[27].flags == expected_flags);
+        assert(stream.m_motion[27].motion_flags == expected_flags);
         stream.pending = true; // Loop back the single outgoing motion without a packet codec.
         assert(receiver.generate_control(&unit, &output) && unit == 74 && output.throttle.k == expected_z);
     };
@@ -202,7 +202,7 @@ static void pose() {
     auto &u = subject.unit;
     u.throttle.k = 0;
     simulation_campaign_state_apply_pose(&subject);
-    assert(u.animation_state == _string_id_patrol && u.throttle.k == 0);
+    assert(u.desired_animation_seat == _string_id_patrol && u.throttle.k == 0);
     u.simulation_actor_datum_index = -1;
     u.predicted_simulation_actor_index = 11;
     simulation_campaign_state_apply_pose(&subject);

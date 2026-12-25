@@ -19,7 +19,7 @@ struct c_synchronized_long {
 struct s_file_handle { void *handle; };
 struct s_cache_file_header {
     char source_path[128];
-    unsigned long file_size;
+    unsigned long size;
     int creation_date, shared_map_usage, shared_creation_date[3], footer_signature;
     struct { int hashes[4]; } digest;
 };
@@ -34,11 +34,12 @@ struct {
 } cache_file_table_of_contents;
 struct s_cache_copy_request { struct { char m_string[128]; } map_name; long action; };
 struct {
-    c_synchronized_long task_done;
-    long task_id, copying_to_map_file_index;
+    c_synchronized_long copy_task_is_done;
+    long copy_task_id, copying_to_map_file_index;
     s_cache_copy_request current_request, pending_request;
 } cache_file_copy_globals;
-struct { struct { int *handler; } entries[1]; } g_optional_cache_globals;
+struct { struct { int *callback; } cache_users[1]; } g_optional_cache_globals;
+enum { _optional_cache_user_cache_file_copying };
 static int g_cache_file_copy_optional_cache_callback;
 static bool g_cache_files_stopping, CACHE_FILES_OVERRIDE, offline;
 static bool CACHE_FILES_ENABLED = true, g_utility_drive_mounted = true;
@@ -48,6 +49,7 @@ static unsigned long source_size = 4096;
 
 bool port_config_modded_maps() { return offline; }
 void cache_file_mod_log(const char *, const char *) {}
+void cache_file_header_construct(s_cache_file_header *) {}
 void cache_file_header_to_host(s_cache_file_header *) {}
 bool cache_file_header_verify(const s_cache_file_header *, const char *, bool) { ++checks; return valid; }
 long async_read_position(void *, char *, long size, int, int, int, c_synchronized_long *bytes, c_synchronized_long *)
@@ -81,7 +83,7 @@ bool cache_files_windows_read_header(const char *, s_cache_file_header *) { std:
 int CompareFileTime(const FILETIME *, const FILETIME *) { return 0; }
 s_cached_map_file *cached_map_file_get_shared(long i) { return &cache_file_table_of_contents.cached_map_files[i]; }
 void cached_map_file_close(long i) { CHECK(i >= 3 && i < 15); }
-struct s_failed_map { int failure_count; };
+struct s_failed_map { int count; };
 s_failed_map *find_failed_map(const char *) { return nullptr; }
 long cache_files_get_file_status(const char *) { return 0; }
 long cached_map_files_find_free_map(long, short) { return 6; }
@@ -100,7 +102,7 @@ bool cached_map_file_open_for_running_off_dvd(long i, const char *path)
     ++opens;
     auto &header = cache_file_table_of_contents.cached_map_files[i].header;
     std::snprintf(header.source_path, sizeof(header.source_path), "%s", path);
-    header.file_size = 4096;
+    header.size = 4096;
     return cached_map_file_read_header(i);
 }
 

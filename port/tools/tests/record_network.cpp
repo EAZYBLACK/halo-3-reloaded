@@ -74,7 +74,7 @@ struct task {
     XSESSION_SEARCHRESULT_HEADER header;
     const void *get_results_buffer() { return &header; }
 };
-struct { task *search_task,*search_by_id_task; } online_session_search_globals;
+struct { task *session_search_overlapped_task,*session_search_by_id_overlapped_task; } online_session_search_globals;
 
 struct game_globals_storage { struct { long game_mode,game_playback,game_simulation; } options; } game;
 game_globals_storage *tls_game_globals() { return &game; }

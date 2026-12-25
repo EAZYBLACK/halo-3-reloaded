@@ -86,7 +86,7 @@ struct Profile {
         simulation.options={mode,2};
         g_network_configuration={0,.66f,.1f,1.f};
         world.unit.unit.player_index=1;
-        identifiers.next_shot_identifier=701;
+        identifiers.global_shot_id=701;
         shooters[1]={};
         def=data;
         mag.rounds_loaded_delayed=mag.rounds_loaded=def.magazines.data[0].rounds_loaded_maximum;
@@ -146,8 +146,8 @@ struct Request {
     Request(int t):tick(t),primary(fire::launch.secondary),local(fire::launch.queued),count(fire::launch.results) {
         for(int j=0;j<count;++j) {
             auto &x=fire::launch.reported[j];
-            assert(!x.impact_valid); // initial update observer has no contact hints
-            results[j]={x.projectile_id,false,-1,-1,{},x.conical_valid,x.conical_random_seed};
+            assert(!x.impact_data_valid); // initial update observer has no contact hints
+            results[j]={x.projectile_creation_id,false,-1,-1,{},x.conical_data_valid,x.conical_random_seed};
         }
     }
     void enqueue(bool deny=false,bool missing=false,bool lost_target=false) const {
@@ -171,8 +171,8 @@ struct Request {
             tape.set_data(cells,tape.get_space_used_in_bytes());
             assert(receiver.event_payload_decode(sizeof(incoming),&incoming,&tape,true));
             s_replication_allocation_block allocation{sizeof(incoming),&incoming};
-            distributed.event_handler.m_type_collection=&types;
-            distributed.event_handler.process_incoming_event(_simulation_event_type_weapon_fire,
+            distributed.m_event_handler.m_type_collection=&types;
+            distributed.m_event_handler.process_incoming_event(_simulation_event_type_weapon_fire,
                 &seen.reference,1,&allocation);
             assert(!allocation.block_data);
         }
@@ -188,7 +188,7 @@ struct Request {
 void trace(const char *path,int hz,int t,int start) {
     auto &l=fire::launch;
     std::cout<<"round "<<path<<' '<<hz<<' '<<t<<' '<<fire::mag.rounds_loaded<<' '<<l.updates-start
-             <<' '<<fire::b.firing_error_fraction<<' '<<l.cone_max;
+             <<' '<<fire::b.current_error<<' '<<l.cone_max;
     if(l.updates>start) {
         auto &v=l.placements[start];
         assert(v.position.x==0 && v.position.y==0 && v.position.z==0 && v.forward.k==0);
@@ -229,7 +229,7 @@ void burst(const fire::Profile &p,int hz) {
             }
             assert(l.updates==start+1 && fire::mag.rounds_loaded==35-n);
             assert(l.cone_calls==cones+(mode==5 ? 2 : 1));
-            assert(std::fabs(fire::b.firing_error_fraction-(i+1)*5.f/hz)<.00001f);
+            assert(std::fabs(fire::b.current_error-(i+1)*5.f/hz)<.00001f);
             trace(mode==5 ? "host" : "client",hz,i,start);
             ++n;
         }
@@ -251,7 +251,7 @@ void burst(const fire::Profile &p,int hz) {
             assert(seen.checks==1 && seen.dispatches==1 && seen.errors==1);
             assert(fire::launch.updates==start+1 && fire::mag.rounds_loaded==35-start);
             float expected=(delay<0 ? start+1 : 1)*5.f/hz;
-            assert(std::fabs(fire::b.firing_error_fraction-expected)<.00001f);
+            assert(std::fabs(fire::b.current_error-expected)<.00001f);
             trace(delay<0 ? "no_update" : delay ? "delayed" : "remote",hz,tick,start);
         }
         requests[2].deliver();
@@ -363,14 +363,14 @@ void failures(const Profile &p,int hz) {
         Request event(0);
         launch.fail=true;
         event.deliver();
-        assert(launch.attempts==1 && !launch.updates && identifiers.next_shot_identifier==702);
+        assert(launch.attempts==1 && !launch.updates && identifiers.global_shot_id==702);
         assert(mag.rounds_loaded==35 && events::seen.dispatches==1);
         for(bool changed:{false,true}) {
             p.start(hz,5);
             step(0); step(down,1);
             Request dropped(0);
             dropped.deliver(changed,!changed);
-            assert(mag.rounds_loaded==35 && !launch.attempts && identifiers.next_shot_identifier==701);
+            assert(mag.rounds_loaded==35 && !launch.attempts && identifiers.global_shot_id==701);
         }
     }
     if(p.data.misfire_chance<=0) return;

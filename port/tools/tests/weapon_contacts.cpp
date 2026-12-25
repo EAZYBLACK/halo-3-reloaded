@@ -141,9 +141,9 @@ int main() {
         if(scene.hits) {
             auto &h=scene.direct[0];
             auto &d=h.data;
-            assert(h.target==target && d.damage_owner.player_index==1 && d.shot_id==id);
-            assert(d.reporting_info==44 && d.scales[0]==1);
-            std::cout<<' '<<d.flags<<' '<<int(d.reporting_info)<<' '<<d.epicenter.x<<' '<<d.epicenter.y
+            assert(h.target==target && d.damage_owner.damage_owner_player_index==1 && d.shot_id==id);
+            assert(d.damage_reporting_info==44 && d.scales[0]==1);
+            std::cout<<' '<<d.flags<<' '<<int(d.damage_reporting_info)<<' '<<d.epicenter.x<<' '<<d.epicenter.y
                      <<' '<<d.direction.i<<' '<<d.direction.j<<' '<<d.scales[0]<<' '<<d.scales[1]<<' '<<d.scales[2];
         }
 #elif defined(DAMAGE)
@@ -160,14 +160,14 @@ int main() {
         if(hits) {
             int report;
             damage_data_new(&shot,0);
-            shot.owner_data.set(1,1,1);
+            shot.damage_owner.set(1,1,1);
             shot.shot_id=short(id);
             float vx,vy;
             std::cin>>shot.flags>>report>>shot.epicenter.x>>shot.epicenter.y>>vx>>vy
                     >>shot.scales[0]>>shot.scales[1]>>shot.scales[2];
             shot.direction={{vx,vy,0}};
             shot.origin=shot.epicenter;
-            shot.reporting_info=report;
+            shot.damage_reporting_info=report;
             real_vector3d plane{{-1,0,0}};
             object_cause_damage(&shot,0,NONE,NONE,0,&plane);
             assert(seen.shot_identifier==id && seen.shot_owner==1 && seen.shot_victim==0);
@@ -178,7 +178,7 @@ int main() {
         int contact,calls;
         float shield,body;
         std::cin>>contact>>calls>>shield>>body;
-        if(id==701) { credit_rate=hz; reset(); engine.next_shot_identifier=701; }
+        if(id==701) { credit_rate=hz; reset(); engine.global_shot_id=701; }
         tick=101+at;
         int before=PM_HITS;
         if(!predicted) {

@@ -28,7 +28,7 @@ struct s_havok_vehicle_physics_definition { s_tag_block friction_points, anti_gr
 struct vehicle_definition { s_havok_vehicle_physics_definition havok_vehicle_physics; } definition;
 struct s_friction_vehicle_physics_point_datum {
     float ground_friction_velocity;
-    bool grounded, sliding, braking;
+    bool on_ground, sliding, braking;
     real_matrix4x3 matrix;
     real_point3d ground_position;
 };
@@ -52,17 +52,17 @@ struct s_vehicle_human_tank_definition {
 #include "units/vehicle_counters.h"
 struct c_vehicle_type_human_jeep {
     s_vehicle_engine engine;
-    c_vehicle_stop_counter stop_ticks;
-    c_vehicle_braking_counter braking_ticks;
+    c_vehicle_stop_counter m_stop_counter;
+    c_vehicle_braking_counter m_braking_counter;
     float turn, wheel, rear_wheel;
-    bool e_braking;
-    real_vector3d up;
+    bool m_control_e_brake;
+    real_vector3d m_grounded_up_vector;
     void update_physics(long,s_havok_vehicle_physics_instance *);
 } jeep;
 struct c_vehicle_type_human_tank {
     s_vehicle_engine m_engine;
     c_vehicle_stop_counter m_stop_counter;
-    float m_left_tread_position, m_right_tread_position, m_differential;
+    float m_left_tread, m_right_tread, m_differential;
     void compute_tread_speeds(long,float *,float *);
     void update_physics(long,s_havok_vehicle_physics_instance *);
 } tank;

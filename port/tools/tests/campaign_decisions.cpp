@@ -16,7 +16,7 @@ struct object_datum {
 } unit;
 struct player_datum { long unit_index; } player{7};
 struct save_data {
-    int save_priority, ticks_until_next_save_check, safe_count, start_time, last_save_time;
+    int save_priority, ticks_until_next_save_check, safe_interval_count, save_start_time, time_of_last_game_save;
 } request, *g_game_save_globals = &request;
 bool cinematic, lost, safe;
 int tick, queries, resets, saves, messages, records;
@@ -77,9 +77,9 @@ static void checkpoints() {
         game_save_update();
         assert(!saves && unit.body_vitality == 0.25f);
     }
-    assert(queries == 2 && request.safe_count == 2);
+    assert(queries == 2 && request.safe_interval_count == 2);
     game_save_update();
-    assert(queries == 3 && request.save_priority == 0 && request.last_save_time == 22);
+    assert(queries == 3 && request.save_priority == 0 && request.time_of_last_game_save == 22);
     assert(saves == 1 && records == 1 && messages == 1 && resets == 0);
     assert(unit.body_vitality == 1 && unit.body_stun_ticks == 0);
 
@@ -87,7 +87,7 @@ static void checkpoints() {
     game_save_update();
     safe = false;
     for (tick = 1; tick <= 11; ++tick) game_save_update();
-    assert(queries == 2 && request.safe_count == 0);
+    assert(queries == 2 && request.safe_interval_count == 0);
     cinematic = true;
     tick = 240;
     game_save_update();

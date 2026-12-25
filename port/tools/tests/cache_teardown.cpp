@@ -64,8 +64,8 @@ static struct {
 static void *global_tag_instances, *global_scenario, *global_game_globals;
 static long global_scenario_index, global_scenario_game_globals_index;
 struct s_exposed_variable {
-    void *data;
-    long identifier;
+    void *m_address;
+    long m_id;
     static s_exposed_variable *get_global_array() { static s_exposed_variable a[2]; return a; }
 };
 static s_exposed_variable *g_exposed_variable_list;
@@ -74,19 +74,19 @@ static long cache_file_get_global_tag_index(unsigned group)
 {
     return g_cache_file_globals.tags_header->global_tags[group == 'matg'];
 }
-static int releases, interops, waits;
+static int releases, interop_locations, waits;
 static void cache_file_block_until_not_busy() { ++waits; }
 static void cache_file_reset_security_globals() {}
 static void cache_files_dispose_all_tags(s_cache_file_tags_header *p)
 {
     assert(waits == 1 && p == g_cache_file_globals.tags_header && releases == 1);
-    ++interops;
+    ++interop_locations;
 }
 static void check_unpublished()
 {
     assert(!global_tag_instances && !global_scenario && !global_game_globals);
     assert(global_scenario_index == NONE && global_scenario_game_globals_index == NONE);
-    assert(!g_exposed_variable_list && !s_exposed_variable::get_global_array()[1].data);
+    assert(!g_exposed_variable_list && !s_exposed_variable::get_global_array()[1].m_address);
     assert(!g_cache_file_globals.tag_cache_base_address && !g_cache_file_globals.tags_header);
 }
 static void release_owner(const void *owner)
@@ -96,9 +96,9 @@ static void release_owner(const void *owner)
 }
 #define port_cache_release_tags release_owner
 
-struct c_shell_font_cache_scope_lock { c_shell_font_cache_scope_lock() {} };
+struct c_font_cache_scope_lock { c_font_cache_scope_lock() {} };
 static struct { bool initialized; } g_font_globals;
-static struct { c_synchronized_long active; } g_font_package_cache = {c_synchronized_long(1)};
+static struct { c_synchronized_long initialized; } g_font_package_cache = {c_synchronized_long(1)};
 static int stage;
 static void font_package_cache_flush() { assert(!g_font_package_cache.initialized.peek() && ++stage == 1); }
 static void fonts_close() { assert(++stage == 2); }
@@ -134,7 +134,7 @@ static void main_loading_dispose() { assert(++exit_step == 10); }
 
 static int attempts, succeed_at, halts;
 struct c_cache_file_tag_resource_runtime_manager {};
-static struct { c_cache_file_tag_resource_runtime_manager *manager; } g_resource_runtime_manager;
+static struct { c_cache_file_tag_resource_runtime_manager *m_live_object; } g_resource_runtime_manager;
 struct c_io_result {
     bool finished = false;
     bool succeeded() const { return finished && attempts == succeed_at; }
@@ -164,7 +164,7 @@ void check_teardown()
     header.instances[1].definition = nullptr;
     assert(!cache_files_has_scenario_globals(&header));
     cache_files_release_tag_storage(); // Failed before publication.
-    assert(releases == 1 && !interops);
+    assert(releases == 1 && !interop_locations);
     header.instances[1].definition = &game;
     g_cache_file_globals = {true, &header, &game, 37};
     global_tag_instances = global_scenario = global_game_globals = &game;
@@ -173,7 +173,7 @@ void check_teardown()
     cache_file_table_of_contents.open_map_file_index = 4;
     scenario_tags_unload();
     scenario_tags_unload();
-    assert(releases == 2 && interops == 1 && waits == 1 && !g_cache_file_globals.header);
+    assert(releases == 2 && interop_locations == 1 && waits == 1 && !g_cache_file_globals.header);
 
     file = {42, 7, handles, handles + 1};
     reenter = true;

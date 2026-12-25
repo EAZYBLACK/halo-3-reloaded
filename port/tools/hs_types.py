@@ -87,7 +87,7 @@ def dispatch(text, names, registered):
             "passthrough", "ai", ["object", "unit", "vehicle", "weapon", "device",
                                   "scenery", "effect_scenery"], [n + "_name" for n in names[65:72]]):
         raise ValueError("Review hs_cast numeric ranges")
-    cursor = text.index("long hs_cast(long thread,")
+    cursor = text.index("long hs_cast(long thread_index,")
     end = text.index("\n}", cursor)
     lines = {}
     for key, fragment in (

@@ -9,15 +9,15 @@
 struct s_integer_statistic { short value; bool flag; };
 using Stat=s_integer_statistic;
 struct s_entry { int id; };
-struct s_game_results_team_data { int team_exists,standing,final_score,id; };
-struct s_game_results_player_data { int player_exists,standing,team; };
+struct s_game_results_team_data { int exists,standing,score,id; };
+struct s_game_results_player_data { int exists,standing,team; };
 struct Stats {
     struct {
         union { Stat game_statistics[51],statistics[51]; };
         Stat medals[58],achievements[49];
-        struct { Stat values[5]; } damage_statistics[61];
+        struct { Stat statistics[5]; } damage_statistics[61];
     } player[16];
-    Stat pvp_statistics[16][16][2];
+    Stat player_vs_player[16][16][2];
     struct { Stat statistics[51]; } team[16];
 };
 struct Teams { s_game_results_team_data team[16]; };
@@ -33,20 +33,20 @@ struct s_game_results_incremental {
     bool started,finished,finalized;
     long start_time,finish_time;
     struct { s_game_results_player_data player[16]; } players;
-    struct { Stats values; } statistics;
+    Stats statistics;
     Teams teams;
     struct { s_entry machine[16]; } machines;
 } previous;
-struct s_game_results_player_data_update { bool exists,has_definition; s_game_results_player_data definition; };
+struct s_game_results_player_data_update { bool valid,data_valid; s_game_results_player_data data; };
 struct s_game_results_team_data_update {
-    bool exists,has_identifier;
+    bool valid,data_valid;
     int flag,standing,final_score;
-    s_game_results_team_data identifier[1];
+    s_game_results_team_data data[1];
 };
 struct s_game_results_statistics_update {
     bool exists,statistics_valid,statistics_58_valid,statistics_49_valid;
     Stat statistics[51],statistics_58[58],statistics_49[49];
-    struct { bool valid; Stat values[5]; } damage[61];
+    struct { bool valid; Stat statistics[5]; } damage[61];
 };
 struct s_game_results_packet_player_vs_player_statistics { bool valid; Stat statistics[2]; };
 struct s_game_results_packet_team_statistics { bool valid; Stat statistics[51]; };
@@ -66,11 +66,11 @@ struct s_network_message_distributed_game_results {
     s_game_results_incremental_update update_data[1];
 } g_network_message_decode_buffer,first,second,final,full;
 struct c_game_results_replicator {
-    s_game_results_incremental m_incremental;
-    long m_next_update_number;
-    bool m_receiving_updates,fatal_error;
+    s_game_results_incremental m_game_results_incremental;
+    long m_update_number;
+    bool m_receiving_updates,m_fatal_error;
 };
-struct c_simulation_distributed_view { c_game_results_replicator game_results; } distributed;
+struct c_simulation_distributed_view { c_game_results_replicator m_game_results_replicator; } distributed;
 struct c_simulation_view { long m_view_type,m_establishment_identifier; c_simulation_distributed_view *m_distributed_view; };
 c_simulation_view view{3,17,&distributed};
 enum { _network_channel_state_connected, _network_message_type_distributed_game_results };
@@ -84,13 +84,13 @@ void game_results_apply_achievement_update(long,Stat const *) { assert(false); }
 #include "decisions.inc"
 
 void receive(const s_network_message_distributed_game_results &m) {
-    auto *network_channel=&channel;
+    auto *incoming_channel=&channel;
     g_network_message_decode_buffer=m;
     switch (_network_message_type_distributed_game_results) {
 #include "case.inc"
     }
 }
-auto &client=distributed.game_results;
+auto &client=distributed.m_game_results_replicator;
 void attach() {
     client={};
     client.m_receiving_updates=true;
@@ -106,8 +106,8 @@ void make(s_network_message_distributed_game_results &m,long n) {
 constexpr int kills=_game_results_statistic_kills,assists=_game_results_statistic_assists;
 void check_final() {
     const auto &g=g_current_game_results;
-    assert(g.finalized && g.finished && grants==1 && !client.fatal_error);
-    assert(g.players[2].team==1 && g.teams.team[1].final_score==6);
+    assert(g.finalized && g.finished && grants==1 && !client.m_fatal_error);
+    assert(g.players[2].team==1 && g.teams.team[1].score==6);
     assert(g.statistics.player[1].statistics[kills].value==1);
     assert(g.statistics.player[2].statistics[assists].value==1);
 }
@@ -129,7 +129,7 @@ int main() {
     attach();
     view.m_establishment_identifier=18;
     receive(first);
-    assert(!client.m_next_update_number && !g.players[1].player_exists);
+    assert(!client.m_update_number && !g.players[1].exists);
     view.m_establishment_identifier=17;
     receive(first);
     receive(second);
@@ -139,18 +139,18 @@ int main() {
     attach();
     receive(first);
     receive(final);
-    assert(client.fatal_error && !g.finalized && client.m_next_update_number==1);
+    assert(client.m_fatal_error && !g.finalized && client.m_update_number==1);
     attach();
     receive(first);
     receive(second);
     receive(second);
-    assert(client.fatal_error && client.m_next_update_number==2);
+    assert(client.m_fatal_error && client.m_update_number==2);
 
     attach();
     receive(full);
     check_final();
     receive(first); // forced zero from the same establishment after finalisation
-    assert(client.m_next_update_number==1 && !client.m_incremental.finalized);
+    assert(client.m_update_number==1 && !client.m_game_results_incremental.finalized);
     check_final();
     std::puts("Results: numbered deltas, wrong session, gap, duplicate, fresh baseline and final guard passed");
 }

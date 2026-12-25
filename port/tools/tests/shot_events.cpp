@@ -105,7 +105,7 @@ void admission() {
     assert(!seen.debits && !seen.errors && !seen.dispatches && PM_QUEUE_REJECTIONS==1);
     assert(seen.queue_reports==1 && !seen.report.accepted);
     for (bool maximum:{false,true}) {
-        reset(); input.maximum=maximum; send(); seen.event.primary_trigger=false;
+        reset(); input.maximum=maximum; send(); seen.event.barrel_should_recover=false;
         assert(receive() && seen.debits==1 && seen.recovery==maximum && seen.delays==!maximum);
         assert(seen.checks==1 && seen.dispatches==1 && seen.forced==NONE);
     }
@@ -131,21 +131,21 @@ void hints() {
         owner.unit.aim_assist_data.object_index=3;
         s_simulation_action_projectile_fire_result r[6]{};
         for (int i=0;i<6;++i) {
-            r[i].projectile_id=i; r[i].impact_object_index=3; r[i].impact_valid=true;
+            r[i].projectile_creation_id=i; r[i].impact_object_index=3; r[i].impact_data_valid=true;
             r[i].impact_position.x=2+i;
         }
         r[1].impact_node_index=1;
-        r[2].conical_valid=true; r[2].conical_random_seed=125;
+        r[2].conical_data_valid=true; r[2].conical_random_seed=125;
         r[3].impact_object_index=NONE;
-        r[5].impact_valid=false;
+        r[5].impact_data_valid=false;
         input.lost_target=lost;
         send(mode==5,r,6);
-        assert(seen.event.projectile_count==4 && seen.event.impact_target_count==1);
-        assert(seen.event.tracked_data_valid);
+        assert(seen.event.predicted_projectile_fire_data_count==4 && seen.event.predicted_impact_target_count==1);
+        assert(seen.event.tracked_projectile_data_valid);
         if (mode==4) {
-            assert(seen.event.impact_targets[0].entity_index==103 && seen.event.tracked_entity_index==103);
+            assert(seen.event.predicted_impact_targets[0].impact_entity_index==103 && seen.event.tracked_entity_index==103);
         } else {
-            assert(seen.event.impact_targets[0].gamestate_index==(lost ? NONE : 13));
+            assert(seen.event.predicted_impact_targets[0].impact_gamestate_index==(lost ? NONE : 13));
             assert(seen.event.tracked_gamestate_index==(lost ? NONE : 13));
         }
         weapon.tracked_object_index=NONE; owner.unit.aim_assist_data.object_index=NONE;
@@ -153,18 +153,18 @@ void hints() {
         assert(seen.report.predicted_count==seen.count && seen.report.projectile_count==4);
         assert(weapon.tracked_object_index==(lost ? NONE : 3));
         assert(owner.unit.aim_assist_data.object_index==3);
-        if (!lost) assert(seen.hints[0].projectile_id==0 && seen.hints[0].impact_position.x==12);
+        if (!lost) assert(seen.hints[0].projectile_creation_id==0 && seen.hints[0].impact_position.x==12);
         const auto &p=seen.hints[seen.count-1];
-        assert(p.projectile_id==2 && p.conical_valid && p.conical_random_seed==125);
-        assert(p.impact_valid==!lost && (lost || p.impact_position.x==14));
+        assert(p.projectile_creation_id==2 && p.conical_random_seed_valid && p.conical_random_seed==125);
+        assert(p.impact_position_valid==!lost && (lost || p.impact_position.x==14));
     }
     reset();
     s_simulation_action_projectile_fire_result many[6]{};
     for (int i=0;i<6;++i) {
-        many[i].projectile_id=i%4; many[i].conical_valid=true; many[i].conical_random_seed=80+i;
+        many[i].projectile_creation_id=i%4; many[i].conical_data_valid=true; many[i].conical_random_seed=80+i;
     }
     send(false,many,6);
-    assert(seen.event.projectile_count==6 && receive() && seen.count==4);
+    assert(seen.event.predicted_projectile_fire_data_count==6 && receive() && seen.count==4);
     for (int i=0;i<4;++i) assert(seen.hints[i].conical_random_seed==80+i);
 }
 
@@ -176,12 +176,12 @@ void presentation() {
         a.collision_point.x=b.collision_point.x=2; a.material_index=b.material_index=7;
         long ref=13;
         switch(i) {
-        case 1: a.definition_index=b.projectile_definition_index=NONE; break;
-        case 2: a.definition_index=b.projectile_definition_index=1; break;
+        case 1: a.projectile_definition_index=b.projectile_definition_index=NONE; break;
+        case 2: a.projectile_definition_index=b.projectile_definition_index=1; break;
         case 3: a.material_effect_scale=b.material_effect_scale=-.1f; break;
-        case 4: a.error=b.error=1.1f; break;
+        case 4: a.material_effect_error=b.material_effect_error=1.1f; break;
         case 5: a.material_index=b.material_index=9; break;
-        case 6: b.node_index=1; break;
+        case 6: b.collision_node_index=1; break;
         case 7: ref=NONE; break;
         case 8: ref=19; break;
         }
@@ -222,8 +222,8 @@ void queue_delivery() {
         s_simulation_action_projectile_fire_result results[2]{};
         for (int i=0;i<n;++i) {
             auto &r=results[i];
-            r.projectile_id=i; r.impact_valid=true; r.impact_object_index=3; r.impact_position.x=2+i;
-            r.conical_valid=true; r.conical_random_seed=180+i;
+            r.projectile_creation_id=i; r.impact_data_valid=true; r.impact_object_index=3; r.impact_position.x=2+i;
+            r.conical_data_valid=true; r.conical_random_seed=180+i;
         }
         send(host,results,n);
         if (!host) {
@@ -236,11 +236,11 @@ void queue_delivery() {
             s_simulation_weapon_fire_event_data incoming{};
             tape.set_data(cells,tape.get_space_used_in_bytes());
             assert(receiver.event_payload_decode(sizeof(incoming),&incoming,&tape,true));
-            assert(tape.pos==tape.size && incoming.impact_targets[0].entity_index==103);
+            assert(tape.pos==tape.size && incoming.predicted_impact_targets[0].impact_entity_index==103);
             assert(position_bits_requested==(n==1 ? 12 : 4));
             s_replication_allocation_block block{sizeof(incoming),&incoming};
-            distributed.event_handler.m_type_collection=&types;
-            distributed.event_handler.process_incoming_event(_simulation_event_type_weapon_fire,
+            distributed.m_event_handler.m_type_collection=&types;
+            distributed.m_event_handler.process_incoming_event(_simulation_event_type_weapon_fire,
                 &seen.reference,1,&block);
             assert(!block.block_data && releases==1);
         }
@@ -252,8 +252,8 @@ void queue_delivery() {
             assert(seen.forced==(host ? 0 : NONE) && seen.errors==!host);
             for (int i=0;i<n;++i) {
                 const auto &p=seen.hints[i];
-                assert(p.projectile_id==i && p.impact_valid && p.impact_position.x==12+i);
-                assert(p.conical_valid && p.conical_random_seed==180+i);
+                assert(p.projectile_creation_id==i && p.impact_position_valid && p.impact_position.x==12+i);
+                assert(p.conical_random_seed_valid && p.conical_random_seed==180+i);
             }
         }
     }
@@ -263,7 +263,7 @@ void impact_reports() {
     for (int i=0;i<9;++i) {
         reset(i==0 ? 4 : 5);
         collision_result c{};
-        c.type=4; c.object_index=3; c.point.x=12; c.global_material.m_index=7;
+        c.type=4; c.object_index=3; c.point.x=12; c.global_material_type.m_index=7;
         real_vector3d direction{}; direction.i=1;
         switch (i) {
         case 1: input.cooperative=true; break;

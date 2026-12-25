@@ -96,22 +96,22 @@ float angle_between_vectors3d(const real_vector3d *a,const real_vector3d *b) {
 }
 
 struct s_location { long id; };
-struct s_damage_owner { long object_index, player_index, team; };
+struct s_damage_owner { long damage_owner_object_index, damage_owner_player_index, damage_owner_team_index; };
 class c_global_material_type {
 public:
     long m_index;
     bool operator==(c_global_material_type b) const { return m_index==b.m_index; }
 };
 const c_global_material_type k_global_material_type_invalid{NONE};
-struct s_global_material_definition { c_global_material_type parent_material_type; };
+struct s_global_material_definition { c_global_material_type parent_type; };
 struct tag_ref { long index; };
 struct block { long count; void *address; };
-struct s_projectile_conical_projection_definition { long yaw_count, pitch_count; float spread,exponent; };
+struct s_projectile_conical_projection_definition { long yaw_count, pitch_count; float spread,distribution_exponent; };
 struct s_projectile_material_response_definition {
-    c_global_material_type material;
-    short response, possible_response, scale_effects_by;
-    long potential_flags;
-    float chance, initial_friction, perpendicular_friction, parallel_friction, velocity_noise, angle_noise;
+    c_global_material_type material_type;
+    short default_response, possible_response, scale_effects_by;
+    long possible_response_flags;
+    float possible_response_chance_fraction, penetration_initial_friction, reflection_perpendicular_friction, reflection_parallel_friction, velocity_noise, angle_noise;
     struct { float lower, upper; } incidence_angle, velocity;
 } default_projectile_material_response;
 struct projectile_definition {
@@ -132,7 +132,7 @@ struct projectile_definition {
 };
 struct _object_definition { tag_ref model; unsigned long flags; };
 struct s_model_definition { block damage_info; };
-struct s_model_damage_info { c_global_material_type shield_material_type; unsigned long flags; };
+struct s_model_damage_info { c_global_material_type runtime_global_shield_material_type; unsigned long flags; };
 struct s_projectile_targeting_data { long object_index,model_target_index; };
 struct object_datum {
     long havok_component_index;
@@ -157,49 +157,52 @@ struct s_projectile_object_datum : object_datum {
     bits flags;
     signed char action;
     short time_of_flight_ticks, shot_id, consecutive_collision_counter;
-    long secondary_ignore_object_index, ignore_object_index, weapon_index, collision_object, collision_node;
+    long secondary_ignore_object_index, ignore_object_index, weapon_index, simulation_collision_object_index, simulation_collision_object_node_index;
     s_projectile_targeting_data targeting_data;
     long object_index, model_target_index;
     c_global_material_type hit_global_material;
     real_vector3d rotation_axis,hit_normal;
-    real_point3d collision_position, start_point;
+    real_point3d simulation_collision_object_position, start_point;
     float damage_scale, maximum_damage_distance, odometer, bounce_odometer, thrust_odometer, velocity_scale;
-    float detonation_timer,arming_time,arming_time_delta,detonation_timer_delta,supercombine_timer,super_detonation_check_timer_delta;
+    float detonation_timer,arming_time,arming_time_delta,detonation_timer_delta,super_detonation_check_timer,super_detonation_check_timer_delta;
     float guided_angular_velocity, last_thrust_speed,rotation_sine,rotation_cosine;
 };
 using unit_datum=s_projectile_object_datum;
 struct s_object_header { s_projectile_object_datum *datum; long object_type; };
-struct object_placement_data { long creator_object_index,player_index; real_point3d position; };
+struct object_placement_data { long creator_object_index,creator_player_index; real_point3d position; };
 struct s_water_physics_test_sphere_result { c_global_material_type material_type; };
 struct s_collision_test_flags { unsigned long object_flags,collision_flags; };
 constexpr s_collision_test_flags _collision_test_for_projectiles_flags{1,0}, _collision_test_for_projectiles_fat_flags{2,0};
 struct collision_result {
     long type, object_index, node_index, material_index, region_index, flags, structure_bsp_index;
-    long instance_index,breakable_surface_set_index,breakable_surface_index,surface_index,bsp_reference;
+    long instanced_geometry_instance_index,breakable_surface_set_index,breakable_surface_index,surface_index,bsp_reference;
     float fraction;
     real_point3d point;
     real_plane3d plane;
     s_location location;
-    c_global_material_type global_material;
+    c_global_material_type global_material_type;
 };
 using translate_collision_result=collision_result;
 using detonate_collision_result=collision_result;
-struct c_aoe_damage_batchifier { float radius; };
+struct c_aoe_damage_batchifier {
+    float m_flush_batch_search_radius;
+    bool get_closest_instance(...) const { std::abort(); }
+};
 struct s_damage_data {
     long definition_index;
-    long flags,shot_id,area_of_effect_spike_object,damage_creating_object_index,damage_identifier;
+    long flags,shot_id,area_of_effect_spike_object,damage_creating_object_index,melee_damage_unique_identifier;
     bool area_of_effect_spike,area_of_effect_emp;
     c_aoe_damage_batchifier *optional_batchifier;
     real_vector3d aoe_force_direction,area_of_effect_forward;
     float area_of_effect_intensity,area_of_effect_distance;
-    unsigned char reporting_info;
+    unsigned char damage_reporting_info;
     union { float scales[3]; struct { float scale,shake_scale,multiplier; }; };
     float material_effect_scale;
     union { s_damage_owner damage_owner,owner_data; };
     real_point3d origin,epicenter;
     real_vector3d direction;
     s_location location;
-    c_global_material_type material_type;
+    c_global_material_type global_material_type;
     const s_projectile_material_response_definition *material_response;
 };
 
@@ -319,7 +322,7 @@ bool collision_test_vector(s_collision_test_flags flags,bool,const real_point3d 
         hit->node_index=2;
         hit->region_index=3;
         hit->material_index=4;
-        hit->global_material={s.material};
+        hit->global_material_type={s.material};
         hit->flags=s.breakable ? 8 : 0;
     }
     return nearest<=1;
@@ -328,7 +331,7 @@ bool collision_test_vector(s_collision_test_flags flags,bool,const real_point3d 
 void damage_data_new(s_damage_data *d,long index) {
     *d={};
     d->definition_index=index;
-    d->material_type={NONE};
+    d->global_material_type={NONE};
     d->area_of_effect_spike_object=d->damage_creating_object_index=NONE;
     d->scales[0]=d->scales[1]=d->scales[2]=1;
 }
@@ -349,7 +352,7 @@ void breakable_surface_damage(long,long,long,long,s_damage_data *data,long) {
 auto object_header_get(long i) { return &scene.headers[datum_index_to_absolute_index(i)]; }
 constexpr int _object_mask_biped=1, _simulation_event_type_projectile_supercombine_request=0;
 struct s_projectile_supercombine_payload { long definition; };
-struct { struct { float delay; } event_relevance[1]; } g_network_configuration;
+struct { struct { float cancel_timer_milliseconds; } simulation_events[1]; } g_network_configuration;
 struct { long player_input_user_mapping[12]; } mapping, *player_mapping_globals=&mapping;
 long player_data;
 void *datum_try_and_get(long,long i) { return i==7 ? &player_data : nullptr; }
@@ -397,15 +400,15 @@ void _distriubuite_vector_in_cone3d(unsigned long *seed,const char *,const char 
 enum e_effect_type { _effect_type_impact, _effect_type_fizzle, _effect_type_overpenetrate,
                      _effect_type_attach, _effect_type_bounce, _effect_type_ricochet };
 enum { _effect_non_deterministic,_effect_deterministic,_string_id_forward };
-struct s_effect_vector { real_vector3d forward; real_point3d point; long marker_name; };
+struct s_effect_vector { real_vector3d forward; real_point3d position; long name; };
 struct s_effect_creation_data {
     bits m_flags;
     float scale_a,scale_b;
-    long effect_vector_count,damage_reporting_type;
+    long effect_vector_count,damage_reporting_info;
     s_effect_vector *effect_vectors;
     collision_result *collision;
 };
-struct s_sound_location { real_point3d position; real_vector3d velocity; };
+struct s_sound_location { real_point3d position; real_vector3d translational_velocity; };
 struct s_projectile_sound_data { s_sound_location sound; s_location location; };
 struct s_projectile_hit {};
 struct translate_attachment {};

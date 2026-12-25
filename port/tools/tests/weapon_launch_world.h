@@ -12,12 +12,12 @@ struct s_damage_data {
     real_point3d epicenter, origin;
     float scales[1];
     real_vector3d area_of_effect_forward;
-    unsigned char reporting_info;
+    unsigned char damage_reporting_info;
     s_damage_owner damage_owner;
 };
 struct weapons_create_projectile {
-    long definition_index, ignore_object_index, weapon_index, collision_object, collision_node;
-    real_point3d collision_position;
+    long definition_index, ignore_object_index, weapon_index, simulation_collision_object_index, simulation_collision_object_node_index;
+    real_point3d simulation_collision_object_position;
     struct { long m_storage; } flags;
     float damage_scale;
     short shot_id;
@@ -93,9 +93,9 @@ bool weapons_create_unit_is_dual_wielding(long) { return world.paired; }
 unsigned char weapons_create_reporting_info(unsigned char type, unsigned char mods) { return (type<<2)|mods; }
 #ifdef TRIGGER_TO_SCORE
 struct player_datum {
-    struct { unsigned short identifier=0xffff; unsigned char damage_reporting_info=0; long time=0; } shots[8];
+    struct { short shot_id=-1; unsigned char damage_reporting_info=0; long game_time=0; } shot_info[8];
 } shooters[3];
-struct s_game_engine_globals { unsigned short next_shot_identifier; } identifiers, *game_engine_globals=&identifiers;
+struct s_game_engine_globals { short global_shot_id; } identifiers, *game_engine_globals=&identifiers;
 auto game_engine_get() { return game_engine_globals; }
 long game_time_get() { return ticks.time; }
 player_datum *notifications_player_get(long i) { assert(i==1 || i==2); return shooters+i; }
@@ -136,7 +136,7 @@ long object_new(object_placement_data *p) {
 }
 void simulation_action_object_create(long) { ++launch.replicated; }
 bool simulation_query_object_placement(...) { return !launch.block_crate; }
-void projectile_initial_update(long id,bool valid,unsigned short seed_in,bool *valid_out,unsigned short *seed_out) {
+void projectile_initial_update(long id,bool valid,unsigned short seed_in,bool *gaze_point_valid,unsigned short *seed_out) {
     int n=int(id-first_object);
     assert(n>=0 && n<launch.spawned);
     ++launch.updates;
@@ -144,7 +144,7 @@ void projectile_initial_update(long id,bool valid,unsigned short seed_in,bool *v
     launch.initial[n]={shot.shot_id,shot.damage_scale};
     launch.has_seed[n]=valid;
     launch.seeds[n]=seed_in;
-    *valid_out=launch.return_seed;
+    *gaze_point_valid=launch.return_seed;
     *seed_out=short(700+n);
 }
 void simulation_action_weapon_fire(long,short,bool secondary,s_simulation_action_projectile_fire_result *results,

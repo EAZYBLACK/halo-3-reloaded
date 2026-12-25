@@ -57,7 +57,7 @@ void replay_deaths() {
                 assert(seen.source==(prior ? 1 : NONE));
                 if (n==6 || n==7) assert(seen.info==0);
                 if (n==8) assert(seen.info==56);
-                if (friendly) assert(roster[1].respawn_penalty_ticks==7*hz);
+                if (friendly) assert(roster[1].respawn_penalty==7*hz);
             } else {
                 assert(!seen.notifications && !seen.death_order);
             }
@@ -66,7 +66,7 @@ void replay_deaths() {
             if (player!=NONE || object!=NONE)
                 unit_record_damage(0,total,0,death,handle(player),e_game_team(unit_side),object,info);
             if (!step) {
-                assert(total==.5f && units[0].unit.attackers[0].damage==total);
+                assert(total==.5f && units[0].unit.attackers[0].damage_inflicted==total);
                 ++tick;
                 continue;
             }
@@ -88,7 +88,7 @@ void replay_deaths() {
             std::printf("%s\t%d\t%d\t%d\t%d\t%ld\t%d\t%d\t%d\t%d\t%ld\t%d\n",
                 c.name,depleted,death,requests,player,seen.killer==NONE ? -1L : seen.killer&65535,
                 k[_statborg_entry_kills],v[_statborg_entry_deaths],v[_statborg_entry_suicides],
-                k[_statborg_entry_betrayals],seen.message,roster[0].respawn_penalty_ticks+roster[1].respawn_penalty_ticks);
+                k[_statborg_entry_betrayals],seen.message,roster[0].respawn_penalty+roster[1].respawn_penalty);
 #endif
         }
         ++n;

@@ -56,9 +56,9 @@ int main() {
                 first_sweep();
                 bool recorded=p.flags.test(_projectile_collided_once_anywhere_bit) && p.flags.test(_projectile_collided_with_simulation_object_bit);
                 assert(recorded==(distance<180.f/hz) && !scene.hits);
-                if(recorded) assert(p.collision_object==target && p.collision_node==2);
-                float hit_y=recorded ? p.collision_position.y : y*distance/x;
-                float hit_z=recorded ? p.collision_position.z : z*distance/x;
+                if(recorded) assert(p.simulation_collision_object_index==target && p.simulation_collision_object_node_index==2);
+                float hit_y=recorded ? p.simulation_collision_object_position.y : y*distance/x;
+                float hit_z=recorded ? p.simulation_collision_object_position.z : z*distance/x;
                 std::cout<<hz<<' '<<id<<' '<<distance<<' '<<recorded<<' '<<hit_y<<' '<<hit_z<<'\n';
             }
         } else {

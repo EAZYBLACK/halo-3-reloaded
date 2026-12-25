@@ -36,9 +36,9 @@ struct c_global_material_type {
 
 auto &victim = objects[0];
 auto &attacker = objects[1];
-auto &defence = players[0].traits.m_shield_vitality_traits;
-auto &offence = players[1].traits.weapons;
-auto &benefit = players[1].traits.m_shield_vitality_traits;
+auto &defence = players[0].player_traits.m_shield_vitality;
+auto &offence = players[1].player_traits.weapons;
+auto &benefit = players[1].player_traits.m_shield_vitality;
 s_damage_data shot;
 s_tag_block tables[2];
 bool near(float a,float b) { return std::fabs(a-b) < 0.00001f; }
@@ -68,24 +68,24 @@ void reset(int rate = 30) {
     region = {};
     for (auto &r : responses) {
         r = {};
-        r.delay_effect.index = r.region_a = r.secondary_region_runtime_index = NONE;
+        r.response_delay_effect.index = r.region_a = r.secondary_region_runtime_index = NONE;
     }
     hit_material = {0,{0}};
     model.materials = {1,&hit_material};
     model.damage_info = {1,&info};
     info.maximum_shield_vitality = 40;
     info.maximum_body_vitality = 100;
-    info.sections = {1,&section};
-    info.shield_material_type = {1};
-    info.indirect_material_type = {0};
+    info.damage_sections = {1,&section};
+    info.runtime_global_shield_material_type = {1};
+    info.runtime_global_indirect_material_type = {0};
     info.shield_stun_time = 2;
-    info.stun_time = 1;
+    info.body_stun_time = 1;
     info.runtime_shield_recharge_velocity = 0.5f;
     info.runtime_body_recharge_velocity = 0.25f;
     info.body_recharge_fraction = 0.75f;
     tables[0] = tables[1] = {};
     materials = {};
-    materials.damage_tables = {2,tables};
+    materials.damage_table = {2,tables};
     effect = {};
     for (int i = 0; i < 2; ++i) {
         auto &o = objects[i];
@@ -101,7 +101,7 @@ void reset(int rate = 30) {
         players[i].configuration.host.team = i;
     }
     damage_data_new(&shot,0);
-    shot.owner_data.set(1,1,1);
+    shot.damage_owner.set(1,1,1);
     shot.flags = 8; // projectile collision path sets mask 8, distinct from bit 8
     shot.shot_id = 7;
 }
@@ -110,7 +110,7 @@ void reset(int rate = 30) {
 void set_shooter_team(int team) {
     players[1].configuration.host.team=team;
     attacker.unit.team=team;
-    shot.owner_data.set(1,1,team);
+    shot.damage_owner.set(1,1,team);
 }
 
 void campaign() {
@@ -162,8 +162,8 @@ void absorption_matrix() {
         for (float shield : {0.0f,0.25f,0.5f,1.0f}) {
             for (float amount : {0.0f,1.0f,9.0f,10.0f,20.0f,39.0f,40.0f,41.0f,50.0f,90.0f,140.0f,160.0f}) {
                 reset();
-                offence.m_damage_modifier = out.setting;
-                defence.m_damage_resistance = in.setting;
+                offence.m_damage_modifier_percentage_setting = out.setting;
+                defence.m_damage_resistance_percentage_setting = in.setting;
                 victim.shield_vitality = shield;
                 if (!shield) victim.m_damage_flags.set(_object_shield_depleted_bit,true);
                 fire(amount);
@@ -190,14 +190,14 @@ void precision() {
     fire(1);
     assert(dead() && seen.kills == 1 && victim.body_vitality == 0);
     assert((seen.aftermath.flags & (FLAG(0)|FLAG(6))) == (FLAG(0)|FLAG(6)));
-    assert((shot.reporting_info & 3) == 1 && seen.aftermath.special_death_type == 1);
+    assert((shot.damage_reporting_info & 3) == 1 && seen.aftermath.special_death_type == 1);
     reset();
     aim_at_head();
     fire(std::nextafter(40.0f,41.0f));
     assert(dead() && seen.kills == 1);
     reset();
     aim_at_head();
-    defence.m_headshot_immunity.m_value = 1;
+    defence.m_headshot_immunity_setting.m_value = 1;
     fire(41);
     assert(!dead() && near(victim.body_vitality,0.99f));
     reset();
@@ -228,16 +228,16 @@ void trait_settings() {
     const float rate[] = {1,-0.25f,-0.1f,-0.05f,0,0.5f,0.9f,1,1.1f,2};
     const float capacity[] = {1,0,1,2,3,4};
     for (int i=0; i<=12; ++i) {
-        defence.m_damage_resistance = offence.m_damage_modifier = i;
+        defence.m_damage_resistance_percentage_setting = offence.m_damage_modifier_percentage_setting = i;
         assert(near(defence.get_damage_resistance_percentage(),resistance[i]));
         assert(near(offence.get_damage_modifier_percentage(),modifier[i]));
     }
     for (int i=0; i<=9; ++i) {
-        defence.m_shield_recharge_rate = i;
+        defence.m_shield_recharge_rate_percentage_setting = i;
         assert(near(defence.get_shield_recharge_rate_percentage(),rate[i]));
     }
     for (int i=0; i<=5; ++i) {
-        defence.m_shield_multiplier = i;
+        defence.m_shield_multiplier_setting = i;
         assert(near(defence.get_maximum_shield_vitality(),capacity[i]));
     }
 }
@@ -261,12 +261,12 @@ void vehicle_body() {
 
 void protection() {
     reset();
-    offence.m_damage_modifier = _damage_modifier_200_percent;
-    defence.m_damage_resistance = _damage_resistance_200_percent;
+    offence.m_damage_modifier_percentage_setting = _damage_modifier_200_percent;
+    defence.m_damage_resistance_percentage_setting = _damage_resistance_200_percent;
     fire(50);
     assert(near(victim.body_vitality,0.9f) && victim.shield_vitality == 0);
     reset();
-    defence.m_damage_resistance = _damage_resistance_invulnerable;
+    defence.m_damage_resistance_percentage_setting = _damage_resistance_invulnerable;
     fire(150);
     assert(seen.shots == 1 && victim.shield_vitality == 1 && victim.body_vitality == 1);
     effect.damage.flags = FLAG(20);
@@ -274,7 +274,7 @@ void protection() {
     assert(dead());
     reset();
     set_shooter_team(0);
-    offence.m_damage_modifier = _damage_modifier_200_percent;
+    offence.m_damage_modifier_percentage_setting = _damage_modifier_200_percent;
     shot.area_of_effect_emp = 1;
     fire(10);
     assert(seen.shots == 1 && !shot.area_of_effect_emp && victim.shield_vitality == 1);
@@ -287,8 +287,8 @@ void protection() {
     assert(seen.unit_requests==2 && (seen.unit_request.flags & FLAG(4)));
     assert(near(seen.unit_request.shield_damage,.5f) && seen.unit_request.body_damage==0);
     reset();
-    shot.owner_data.set(0,0,0);
-    players[0].traits.weapons.m_damage_modifier = _damage_modifier_200_percent;
+    shot.damage_owner.set(0,0,0);
+    players[0].player_traits.weapons.m_damage_modifier_percentage_setting = _damage_modifier_200_percent;
     fire(10);
     assert(near(victim.shield_vitality,0.75f));
     reset();
@@ -298,7 +298,7 @@ void protection() {
     reset();
     shot.flags = FLAG(8);
     set_shooter_team(0);
-    offence.m_damage_modifier = _damage_modifier_200_percent;
+    offence.m_damage_modifier_percentage_setting = _damage_modifier_200_percent;
     fire(10);
     assert(near(victim.shield_vitality,0.75f));
 }
@@ -379,18 +379,18 @@ void shield_routes() {
     reset();
     victim.shield_vitality = 0.25f;
     attacker.shield_vitality = 0.5f;
-    benefit.m_vampirism = 4;
+    benefit.m_vampirism_percentage_setting = 4;
     fire(20);
     assert(near(attacker.shield_vitality,0.625f) && seen.updates[1] == 128);
     assert(near(victim.body_vitality,0.9f));
     reset();
     attacker.shield_vitality = 0.95f;
-    benefit.m_vampirism = 5;
+    benefit.m_vampirism_percentage_setting = 5;
     fire(10);
     assert(attacker.shield_vitality == 1);
     reset();
     attacker.shield_vitality = 0.5f;
-    benefit.m_vampirism = 5;
+    benefit.m_vampirism_percentage_setting = 5;
     set_shooter_team(0);
     game.options.multiplayer_variant.social_options_flags = 1;
     fire(10);
@@ -402,7 +402,7 @@ void materials_and_sections() {
     s_damage_armor_modifier armor[] = {{10,2},{20,0.5f},{30,2},{40,1}};
     s_damage_material_modifiers modifiers[] = {{3,4,armor},{4,1,armor}};
     reset();
-    materials.materials = {2,definitions};
+    materials.global_materials = {2,definitions};
     materials.material_count = 2;
     tables[0] = {2,modifiers};
     assert(damage_armor_table_lookup(3,4,10,20) == 2);
@@ -413,7 +413,7 @@ void materials_and_sections() {
     fire(30);
     assert(victim.shield_vitality == 0 && near(victim.body_vitality,0.8f));
     campaign();
-    game.options.primary_skulls = FLAG(7);
+    game.options.campaign_active_primary_skulls = FLAG(7);
     assert(damage_armor_table_lookup(3,4,10,20) == 1);
     reset();
     section.flags = FLAG(0);
@@ -434,8 +434,8 @@ void lethal() {
     assert(near(seen.stat_damage,4.5f));
     assert(victim.shield_vitality == 0 && victim.body_vitality == 0);
     s_damage_response_data repeat{};
-    object_deplete_body_internal(0,&shot,&shot.owner_data,&repeat,true,0);
-    assert(seen.kills == 1 && repeat.flags == 0);
+    object_deplete_body_internal(0,&shot,&shot.damage_owner,&repeat,true,0);
+    assert(seen.kills == 1 && repeat.being_damaged_flags == 0);
     reset();
     game.options.game_simulation = 4;
     fire(140);
@@ -478,7 +478,7 @@ void section_responses(int rate) {
     section.vitality = 1;
     section.flags = FLAG(0);
     section.responses = {3,responses};
-    responses[0].threshold = responses[1].threshold = 0.5f;
+    responses[0].damage_threshold = responses[1].damage_threshold = 0.5f;
     fire(90);
     assert(victim.state.response_flags == 3 && seen.response_count == 2 && seen.response_mask == 3);
     assert(victim.state.damage == 0 && victim.body_vitality == 1);
@@ -489,7 +489,7 @@ void section_responses(int rate) {
     section.vitality = 1;
     section.flags = FLAG(0);
     section.responses = {1,responses};
-    responses[0].delay = 0.5f;
+    responses[0].response_delay_seconds = 0.5f;
     victim.damage_owner.set(1,1,1);
     fire(140);
     assert(victim.state.delayed_response == rate/2 && seen.response_count == 0);
@@ -502,12 +502,12 @@ void section_responses(int rate) {
     section.vitality = 1;
     section.flags = FLAG(0);
     section.responses = {1,responses};
-    responses[0].delay = 0.5f;
+    responses[0].response_delay_seconds = 0.5f;
     responses[0].region_a = 0;
     responses[0].transition_region_new_state = 1;
     fire(140);
     assert(victim.state.delayed_response == rate/2);
-    region.state = 1;
+    region.region_state = 1;
     advance(rate/2);
     assert(victim.state.delayed_response == 0 && seen.response_count == 0);
 
@@ -546,18 +546,18 @@ void recovery(int rate) {
     advance(2*rate);
     assert(near(victim.shield_vitality,1) && near(victim.body_vitality,0.75f));
     reset(rate);
-    defence.m_shield_recharge_rate = _shield_recharge_rate_200_percent;
+    defence.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_200_percent;
     fire(40);
     assert(victim.shield_stun_ticks == rate);
     advance(rate + rate/2);
     assert(near(victim.shield_vitality,0.5f));
     reset(rate);
-    defence.m_shield_recharge_rate = _shield_recharge_rate_zero;
+    defence.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_zero;
     fire(40);
     advance(3*rate);
     assert(victim.shield_vitality == 0 && victim.shield_stun_ticks == 0);
     reset(rate);
-    defence.m_shield_recharge_rate = _shield_recharge_rate_negative_25_percent;
+    defence.m_shield_recharge_rate_percentage_setting = _shield_recharge_rate_negative_25_percent;
     advance(rate);
     assert(near(victim.shield_vitality,0.875f));
     reset(rate);
@@ -586,7 +586,7 @@ void seated_target() {
     // Reuse object 1 as a parent vehicle. The incoming event has no owning player.
     auto setup = [] {
         reset();
-        shot.owner_data = unknown;
+        shot.damage_owner = unknown;
         victim.parent = 1;
         victim.unit.parent_seat_index = 0;
         auto &vehicle = objects[1];
@@ -594,7 +594,7 @@ void seated_target() {
         vehicle.unit.player_index = NONE;
         vehicle.definition_index = 1;
         unit_def.seats = {1,&seat};
-        info.seats = {1,&seat_info};
+        info.damage_seat_infos = {1,&seat_info};
         seat.label = 7;
         seat_transfer = {0,0,{0.5f,0,0},{0.75f,0,0},{1,0,0}};
         seat_info = {7,1,0.25f,0,0,&seat_transfer};
@@ -602,7 +602,7 @@ void seated_target() {
     };
     for (int state=0; state<4; ++state) {
         setup();
-        region.state = state;
+        region.region_state = state;
         fire(40);
         assert(near(victim.shield_vitality,1-(state+1)*0.125f));
         assert(objects[1].shield_vitality == 1);
@@ -692,7 +692,7 @@ void report() {
     sample("precision just over boundary",std::nextafter(40.0f,41.0f));
     reset();
     aim_at_head();
-    defence.m_headshot_immunity.m_value = 1;
+    defence.m_headshot_immunity_setting.m_value = 1;
     sample("precision with immunity",41);
     reset();
     set_shooter_team(0);
@@ -701,12 +701,12 @@ void report() {
     editing = true;
     sample("edited target",140);
     reset();
-    defence.m_damage_resistance = _damage_resistance_200_percent;
+    defence.m_damage_resistance_percentage_setting = _damage_resistance_200_percent;
     sample("double resistance",140);
     reset();
     sample("ordinary lethal hit",140);
     reset();
-    stats.m_stats_started = false;
+    stats.m_track_stats = false;
     sample("statistics stopped",140);
     reset();
     game.options.game_simulation = 4;

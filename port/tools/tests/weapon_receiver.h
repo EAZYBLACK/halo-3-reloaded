@@ -39,7 +39,7 @@ void weapon_fire_barrels(long i,s_predicted_weapon_fire_data *data,long count,bo
     for (int j=0;j<count;++j) {
         auto &h=data[j];
         auto &p=h.impact_position;
-        hints[j]={h.projectile_id,h.impact_valid,{p.x,p.y,p.z},h.conical_valid,h.conical_random_seed};
+        hints[j]={h.projectile_creation_id,h.impact_position_valid,{p.x,p.y,p.z},h.conical_random_seed_valid,h.conical_random_seed};
     }
     fire::weapon_fire_barrels(fire::gun,hints,count,replay,forced);
 }

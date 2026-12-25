@@ -13,8 +13,9 @@ void game_engine_set_player_waypoint_action(long player,int state) {
     ++calls.fades;
 }
 namespace aftermath {
+enum { _action_ping = 7 };
 auto game_globals=&game;
-struct { int ticks_per_second; } clock_state, *game_time_globals=&clock_state;
+struct { int tick_rate; } clock_state, *game_time_globals=&clock_state;
 struct s_damage_effect_definition {
     struct { short category; float active_camouflage_damage,stun,maximum_stun,stun_time; } damage;
     float ai_stun_radius;
@@ -40,7 +41,7 @@ struct actor_datum { int type; };
 s_data_array *actor_data;
 struct Ref { long index; };
 struct s_game_globals_grenade { Ref item; };
-struct _item_definition { Ref detonation_damage_effect, detonating_effect; };
+struct _item_definition { Ref detonation_damage_effect, detonation_effect; };
 struct s_game_globals {
     struct {
         int count() { std::abort(); }
@@ -49,11 +50,11 @@ struct s_game_globals {
     int player_information;
 } *global_game_globals;
 struct s_damage_data {
-    float scales[1]; s_damage_owner owner; int reporting_info, location;
+    float scales[1]; s_damage_owner damage_owner; int damage_reporting_info, location;
     real_point3d epicenter,origin;
 };
 struct { Ref grunt_birthday_party_effect; } *chud_globals;
-struct Camera { struct { struct { real_point3d position; } camera_result; } observers[1]; };
+struct Camera { struct { struct { real_point3d position; } result; } observers[1]; };
 Camera *observer_get_globals() { std::abort(); }
 struct action_request {
     int type;

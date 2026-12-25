@@ -9,11 +9,10 @@
 enum e_controller_index { player };
 struct game_options {};
 struct game_player_options {};
-struct s_game_state_header {
-    struct { int gamestate_hash; } scenario;
+struct game_state_header {
+    int gamestate_hash;
     int checkpoint;
 };
-using game_state_header = s_game_state_header;
 constexpr long k_game_state_file_size = sizeof(game_state_header);
 game_state_header live, disk, cache, staging;
 struct {
@@ -32,17 +31,18 @@ struct {
 struct { bool reset_map, reset_map_random_seed, save_map_and_exit; } main_globals;
 struct {
     bool map_change_pending, map_change_pending_unload;
-    int status, map_change_timer;
-    game_options options;
+    int game_loaded_status, map_change_timer;
+    game_options pending_game_options;
 } main_game_globals;
 struct { game_options options; } game;
 struct { bool m_game_revert_occurred; } watcher;
 struct { decltype(::watcher) *watcher; } simulation = {&watcher};
-struct { struct { int get_mode() { return 0; } } saved_film; } saved_film_manager_globals;
+struct { struct { int get_film_state() { return 0; } } saved_film; } saved_film_manager_globals;
 bool g_checkpoint_protected, g_resume_menu_pending;
 bool g_game_state_checkpoint_autosave_armed, g_game_state_autosave_rollback_pending;
 int g_main_save_map_enabled = 1, g_game_state_loading_optional_cache_callback;
 enum { GUIDE_TOAST_NOTICE };
+enum { _optional_cache_user_game_state_loading, _optional_cache_user_cant_fail_blocking };
 enum Fault { none, missing, incompatible, mismatch, short_read, mixed_pair, bad_digest,
              no_memory, post_load_mismatch, write_error };
 Fault fault;
@@ -94,7 +94,7 @@ bool saved_game_files_get_saved_game_state_header_blocking(e_controller_index, g
 bool saved_game_files_get_saved_game_state_header(e_controller_index, game_state_header *out, long) {
     assert(out != &live);
     *out = disk;
-    if (fault == mixed_pair) ++out->scenario.gamestate_hash;
+    if (fault == mixed_pair) ++out->gamestate_hash;
     return fault != short_read;
 }
 struct c_synchronized_long {
@@ -129,9 +129,9 @@ void game_state_move_solo_save_to_player(game_player_options *) { assert(false);
 void main_game_change_immediate(game_options *) { game_state_try_and_load_from_persistent_storage(player); }
 
 void start(Fault problem, bool slot) {
-    live = {{0}, 0};
-    disk = {{1}, 1};
-    cache = {{2}, 2};
+    live = {0, 0};
+    disk = {1, 1};
+    cache = {2, 2};
     game_state_globals = {};
     g_game_state_async_file_state = {};
     main_globals = {};
@@ -180,7 +180,7 @@ int main() {
         assert(!main_game_globals.map_change_pending && !g_resume_menu_pending);
         assert(game_state_globals.loaded_from_persistent_storage && live.checkpoint == 1 && !menus);
         assert(game_state_should_autosave_checkpoint() && releases == slot);
-        cache = {{2}, 2};
+        cache = {2, 2};
         live.checkpoint = 3;
         quit();
         assert(writes == 1 && disk.checkpoint == 2 && notices == 0 && releases == 2 * slot);

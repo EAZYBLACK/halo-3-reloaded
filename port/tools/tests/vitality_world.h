@@ -1,23 +1,23 @@
 // Two players and two objects. The unit state is deliberately smaller than the engine's.
 // Calls into the renderer, object database, team service and network are observed or stubbed.
 struct c_player_trait_shield_vitality {
-    int m_damage_resistance, m_shield_recharge_rate, m_vampirism, m_shield_multiplier;
-    struct { int m_value; } m_headshot_immunity;
+    int m_damage_resistance_percentage_setting, m_shield_recharge_rate_percentage_setting, m_vampirism_percentage_setting, m_shield_multiplier_setting;
+    struct { int m_value; } m_headshot_immunity_setting;
     float get_damage_resistance_percentage() const;
     float get_shield_recharge_rate_percentage() const;
     float get_maximum_shield_vitality() const;
 };
 struct c_player_trait_weapons {
-    int m_damage_modifier;
+    int m_damage_modifier_percentage_setting;
     float get_damage_modifier_percentage() const;
 };
 struct player_datum {
     long unit_index;
     struct {
-        c_player_trait_shield_vitality m_shield_vitality_traits;
+        c_player_trait_shield_vitality m_shield_vitality;
         c_player_trait_weapons weapons;
         auto get_weapons_traits() { return &weapons; }
-    } traits;
+    } player_traits;
     struct { struct { union { int team; int team_index; }; } host; } configuration;
 } players[3];
 struct data_array { void *data; } player_array{players}, *player_data = &player_array;
@@ -31,7 +31,7 @@ player_datum *datum_get(player_datum *base,long i) { assert(i >= 0 && i < 2); re
 struct actor_datum { int character_index; };
 data_array *actor_data;
 struct character_vitality_properties {
-    float shield_stun_time, stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
+    float shield_stun_time, body_stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
     float current_damage_decay_delay, current_damage_decay_time;
     float recent_damage_decay_delay, recent_damage_decay_time;
 };
@@ -39,11 +39,11 @@ character_vitality_properties *character_definition_vitality_properties_get(long
 struct c_game_variant { unsigned variant_flags, social_options_flags; };
 struct game_options {
     int game_mode, game_simulation, campaign_difficulty, determinism_version;
-    unsigned primary_skulls;
+    unsigned campaign_active_primary_skulls;
     c_game_variant multiplayer_variant;
 };
 struct globals { game_options options; } game, *game_globals = &game;
-struct game_time_globals_definition { int ticks_per_second; float tick_length; int time; } time_data, *game_time_globals = &time_data;
+struct game_time_globals_definition { int tick_rate; float tick_length; int time; } time_data, *game_time_globals = &time_data;
 auto damage_update_get_game_time() { return game_time_globals; }
 using e_game_team = int;
 constexpr int _game_team_player = 1, _game_team_none = -1;
@@ -67,10 +67,10 @@ struct s_tag_block { long count; void *address; };
 struct reference { int index; };
 struct s_damage_armor_modifier { long key; float modifier; };
 struct s_damage_material_modifiers { long key, count; s_damage_armor_modifier *modifiers; };
-struct s_global_material_definition { long armor_type_a, armor_type_b; };
+struct s_global_material_definition { long general_armor, specific_armor; };
 struct s_falling_damage_definition { reference falling_damage; };
 struct material_data {
-    s_tag_block damage_tables, materials, falling_damage;
+    s_tag_block damage_table, global_materials, falling_damage;
     int material_count;
 } materials, *global_game_globals = &materials;
 struct damage_definition {
@@ -81,24 +81,24 @@ struct damage_definition {
     int category, general_damage, specific_damage, side_effect, custom_response_label;
 };
 struct s_damage_effect_definition { damage_definition damage; float aoe_spike_damage_bump; struct { float lower,upper; } radius; } effect;
-struct s_model_material { int damage_section; c_global_material_type material; } hit_material;
+struct s_model_material { int damage_section_index; c_global_material_type runtime_material_type; } hit_material;
 struct s_damage_section {
     unsigned flags;
     float vitality, recharge_rate, damage_stun_time;
     s_tag_block responses;
 } section;
 struct s_instantaneous_damage_response {
-    float threshold, total_damage_threshold, skip_fraction, delay;
-    long region_a, secondary_region_runtime_index, transition_region_new_state, secondary_region_new_state, custom_response_behavior, custom_response_label, delay_effect_marker;
-    unsigned flags;
-    reference delay_effect;
+    float damage_threshold, total_damage_threshold, skip_fraction, response_delay_seconds;
+    long region_a, secondary_region_runtime_index, transition_region_new_state, secondary_region_new_state, custom_response_behavior, custom_response_label, response_delay_effect_effect_marker_name;
+    unsigned response_flags;
+    reference response_delay_effect;
 } responses[3];
-struct object_region_information { long state; } region;
+struct object_region_information { long region_state; } region;
 void object_get_region_information(long,long *n,char **,char **,object_region_information **out) {
     *n = 1;
     *out = &region;
 }
-struct s_damage_node { int runtime_damage_part; };
+struct s_damage_node { int damage_part; };
 struct s_damage_seat_region_state_setting { float direct_damage_scale,maximum_transfer_scale,minimum_transfer_scale; };
 struct transfer {
     long region, name;
@@ -112,15 +112,15 @@ struct s_damage_seat_info {
 struct unit_seat { long label; } seat;
 long model_find_region_by_name(long,long) { assert(false); return NONE; }
 struct s_model_damage_info {
-    s_tag_block seats;
+    s_tag_block damage_seat_infos;
     unsigned flags;
     float maximum_body_vitality, maximum_shield_vitality;
-    c_global_material_type shield_material_type, indirect_material_type;
-    s_tag_block sections, nodes;
-    int indirect_damage_section;
-    reference shield_depletion_effect, shield_damaged_effect, shield_recharge_effect;
+    c_global_material_type runtime_global_shield_material_type, runtime_global_indirect_material_type;
+    s_tag_block damage_sections, runtime_nodes;
+    int indirect_damage_section_index;
+    reference shield_depleted_effect, shield_damaged_effect, shield_recharging_effect;
     float shield_damaged_effect_threshold, minimum_shield_stun_damage, shield_stun_time;
-    float minimum_stun_damage, stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
+    float minimum_body_stun_damage, body_stun_time, runtime_shield_recharge_velocity, runtime_body_recharge_velocity, body_recharge_fraction;
 } info;
 struct unit_definition { reference model; s_tag_block seats; } unit_def;
 struct biped_definition { reference area_damage_effect; } biped_def{{-1}};
@@ -181,7 +181,7 @@ struct c_tag_index { explicit c_tag_index(int = -1) {} };
 struct real_rgb_color {};
 struct effect_vector_field {};
 struct c_multi_unit_passenger_iterator {
-    int passenger_index, seat_index;
+    int m_passenger_unit_index, m_passenger_seat_index;
     void begin(long) { assert(false); }
     bool next() { return false; }
 };
@@ -266,7 +266,7 @@ void damage_section_response_fire(const s_model_damage_info *,long,const s_damag
                                     unsigned char,long,long index,s_damage_response_data *) {
     ++seen.response_count;
     seen.response_mask |= FLAG(index);
-    seen.response_owner = owner->object_index;
+    seen.response_owner = owner->damage_owner_object_index;
 }
 bool object_is_vehicle_occupied_by_object_or_player(long,bool,bool,long,bool *,long *) { return passengers; }
 void unit_damage_aftermath_compute(...) {}

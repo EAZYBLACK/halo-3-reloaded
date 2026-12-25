@@ -43,16 +43,16 @@ void reset(int rate) {
     world.world_matrix.rotation.up = up_axis;
     world.physics = &definition.havok_vehicle_physics;
     world.physics->friction_points = {4,points};
-    for (auto &p : world.friction_points) p.grounded = true;
+    for (auto &p : world.friction_points) p.on_ground = true;
     for (auto &g : gears) {
         g = {};
-        g.ratio = 0.1f;
-        g.up_scale = 0.75f;
-        g.up_time = 0.5f;
-        g.down_scale = 0.2f;
+        g.gear_ratio = 0.1f;
+        g.up_shift_engine_scale = 0.75f;
+        g.minimum_time_above_threshold_to_upshift = 0.5f;
+        g.down_shift_engine_scale = 0.2f;
     }
-    gears[0].ratio = -0.1f;
-    gears[2].ratio = 0.2f;
+    gears[0].gear_ratio = -0.1f;
+    gears[2].gear_ratio = 0.2f;
     jeep_def = {{1,100,{3,gears},{0}}, 5};
     tank_def = {jeep_def.engine,5,{4},{2}};
     jeep.engine.engine_angular_velocity = 50;
@@ -108,7 +108,7 @@ void reverse(int rate) {
     car.unit.control_flags = 0;
     linear.i = 1;
     jeep.update_physics(0,&world);
-    assert(jeep.braking_ticks.m_braking_ticks == 0);
+    assert(jeep.m_braking_counter.m_braking_ticks == 0);
     assert(near(world.friction_points[0].ground_friction_velocity,-5));
 }
 
@@ -131,7 +131,7 @@ void shifts(int rate) {
     reset(rate);
     set_input(1,0);
     engine.engine_angular_velocity = 80;
-    for (auto &p : world.friction_points) p.grounded = false;
+    for (auto &p : world.friction_points) p.on_ground = false;
     for (int i = 0; i < rate; ++i) jeep.update_physics(0,&world);
     assert(engine.gear == 1 && engine.ticks_above_shift_threshold == 0 && car.vehicle.slipping_wheels_bit_vector == 15);
 
@@ -147,11 +147,11 @@ void shifts(int rate) {
 
 void stops(int rate) {
     reset(rate);
-    auto &counter = jeep.stop_ticks;
+    auto &counter = jeep.m_stop_counter;
     linear = car.object.translational_velocity = {1,0,4};
     car.object.translational_velocity.k = 0;
     world.friction_points[0].sliding = true;
-    world.friction_points[2].grounded = false;
+    world.friction_points[2].on_ground = false;
     const int delay = rate == 30 ? 14 : 27;
     for (int i = 0; i <= delay; ++i) jeep.update_physics(0,&world);
     assert(car.vehicle.slipping_wheels_bit_vector == 5 && counter.m_stop_ticks == delay+1);

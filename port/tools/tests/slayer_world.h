@@ -53,7 +53,7 @@ template<class T> struct c_data_iterator {
 using c_player_in_game_iterator=c_data_iterator<player_datum>;
 void default_player_iterator_begin(c_player_in_game_iterator *it) { it->begin(player_data); }
 void simulation_action_game_statborg_update(unsigned long);
-struct s_simulation_gamestate_entity { long entity_index; } stat_entity;
+struct s_simulation_gamestate_entity { long simulation_entity_index; } stat_entity;
 struct EntityTable { void *data; } entity_table{&stat_entity}, *g_simulation_gamestate_entity_data=&entity_table;
 bool coop;
 int stat_index;

@@ -23,12 +23,12 @@ struct phys_capsule_shape {
     int get_vertex(int i) const { return i; }
 };
 static unit_datum actor;
-static struct { float minimum_radius; } g_havok_constants = {0.01f};
+static struct { float havok_collision_tolerance; } g_havok_constants = {0.01f};
 static struct { const biped_definition *definition; } global_tag_instances[1];
 static struct { long time; float tick_length; } timing = {60, 1.0f / 30.0f};
 static struct {
-    float position_update_distance, position_update_distance_remote;
-    float vehicle_position_update_distance, vehicle_position_update_distance_remote;
+    float simulation_position_update_object_corrective_accept_tolerance, simulation_position_update_object_predicted_accept_tolerance;
+    float simulation_position_update_vehicle_corrective_accept_tolerance, simulation_position_update_vehicle_predicted_accept_tolerance;
 } g_network_configuration = {1.5f, 1.25f, 9.0f, 7.5f};
 
 static bool predicted, linked, blocked, dead;

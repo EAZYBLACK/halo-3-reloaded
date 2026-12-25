@@ -3,7 +3,7 @@
 
 void start(bool teams=true) {
     reset();
-    stat_entity.entity_index=12; stat_index=0; coop=false;
+    stat_entity.simulation_entity_index=12; stat_index=0; coop=false;
     standings={};
     limited=false; starting=true; pending_start=false; session_count=0;
     for (int i=0;i<8;++i) roster[i].player_identifier=i;
@@ -218,7 +218,7 @@ void delivery() {
     unsigned long mask=build(snapshot,0x1ffffff);
     assert(mask==0x1030007);
     const auto host=rows_for();
-    assert(host.rows[0].score==4 && row(host,0).score==-2 && row(host,2).score==3);
+    assert(host.m_players[0].score==4 && row(host,0).score==-2 && row(host,2).score==3);
     board_start(true,3); game.options.game_simulation=4; game.game_finished=1;
     assert(!transfer(snapshot,0,2048));
     assert(!transfer(snapshot,mask,24) && !transfer(snapshot,mask,25));
@@ -231,10 +231,10 @@ void delivery() {
     assert(transfer(snapshot,mask&~partial,2048)==(mask&~partial));
     assert(tracker.m_finalized && tracker.m_stats_valid_mask==mask && !logbook.requested);
     const auto client=rows_for();
-    assert(client.count==host.count);
-    for (int i=0;i<host.count;++i) {
-        auto &a=host.rows[i]; auto &b=client.rows[i];
-        assert(a.type==b.type && a.player_index==b.player_index && a.team_index==b.team_index);
+    assert(client.m_player_count==host.m_player_count);
+    for (int i=0;i<host.m_player_count;++i) {
+        auto &a=host.m_players[i]; auto &b=client.m_players[i];
+        assert(a.player_row_type==b.player_row_type && a.game_player_index==b.game_player_index && a.team_index==b.team_index);
         assert(a.place==b.place && a.score==b.score && a.round_score==b.round_score);
     }
     assert(tracker.m_player_stats[2][6]==1 && tracker.m_team_stats[red][3]==1);

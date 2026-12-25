@@ -22,7 +22,7 @@ static float normalize3d(real_vector3d *v)
     return length;
 }
 
-struct clock_data { int ticks_per_second; float tick_length; };
+struct clock_data { int tick_rate; float tick_length; };
 static clock_data timing = {30, 1.0f / 30};
 static clock_data *game_time_globals = &timing;
 
@@ -61,7 +61,7 @@ static biped_datum actor;
 static biped_definition definition;
 static biped_ground_program_state state;
 static bool jumped, moved, predicted, recent_jump, air_call;
-static unsigned long contact_flags;
+static unsigned long m_vehicle_friction_point_sound_only;
 static int damage_checks, landing_calls;
 static bool relaxed, in_air;
 static float magnitude_squared3d(const real_vector3d *v) { return v->i*v->i + v->j*v->j + v->k*v->k; }
@@ -110,7 +110,7 @@ static bool motor_system_biped_move(long, bool air, bool recent, bool, bool,
 {
     air_call = air;
     recent_jump = recent;
-    out->flags = contact_flags;
+    out->flags = m_vehicle_friction_point_sound_only;
     return moved;
 }
 
@@ -127,7 +127,7 @@ static void check_fall_gate()
             definition.physics.ground.airborne_reaction_time_scale = multiplier;
             const int at30 = multiplier == 2 ? 11 : multiplier == 0.5f ? 3 : 5;
             const int at60 = multiplier == 2 ? 22 : multiplier == 0.5f ? 5 : 11;
-            const int threshold = timing.ticks_per_second == 30 ? at30 : at60;
+            const int threshold = timing.tick_rate == 30 ? at30 : at60;
             state.airborne_ticks = static_cast<signed char>(threshold - 1);
             assert(!biped_ground_can_fall(0));
             ++state.airborne_ticks;
@@ -162,7 +162,7 @@ static void check_motor_transitions()
     jumped = true;
     assert(biped_ground_move(0, &request) == _motor_program_airborne);
     jumped = false;
-    contact_flags = 2;
+    m_vehicle_friction_point_sound_only = 2;
     assert(biped_ground_move(0, &request) == _motor_program_none);
     assert(landing_calls == 1);
     assert(biped_airborne_move(0, &request) == _motor_program_ground);
@@ -171,7 +171,7 @@ static void check_motor_transitions()
     assert(biped_airborne_move(0, &request) == _motor_program_none);
     assert(damage_checks == 1);
     moved = true;
-    contact_flags = 1;
+    m_vehicle_friction_point_sound_only = 1;
     predicted = true;
     assert(biped_airborne_move(0, &request) == _motor_program_none);
     assert(damage_checks == 1);

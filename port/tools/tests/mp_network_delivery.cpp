@@ -22,7 +22,7 @@ struct c_bitstream {
 };
 struct c_replication_outgoing_event {
     unsigned long m_outgoing_mask=1,m_pending_acknowledgement_mask=0;
-    long m_timestamp=0,m_cancel_timer=1500,m_type=1,m_payload_size=1;
+    long m_timestamp=0,m_cancel_timer_milliseconds=1500,m_type=1,m_payload_data_size=1;
     void *m_payload_data=nullptr;
     c_replication_outgoing_event *m_next=nullptr;
     long get_entity_reference(int i) { return i ? -1 : 101; }
@@ -39,8 +39,8 @@ struct c_simulation_event_handler {
 };
 struct c_replication_event_manager {
     c_simulation_event_handler *m_client;
-    c_replication_outgoing_event *m_outgoing_events;
-    void delete_outgoing_event(void *p) { assert(p==m_outgoing_events); m_outgoing_events=nullptr; }
+    c_replication_outgoing_event *m_outgoing_event_list;
+    void delete_outgoing_event(void *p) { assert(p==m_outgoing_event_list); m_outgoing_event_list=nullptr; }
     void retire_outgoing_event(long i,c_replication_outgoing_event *p,bool ack) {
         assert(!i && !ack);
         p->m_outgoing_mask=0;
@@ -50,12 +50,12 @@ struct c_replication_event_manager {
 };
 long now_ms;
 long network_time_since(long t) { return now_ms-t; }
-struct { long event_timeout; } g_network_configuration{};
+struct { long replication_event_maximum_blocked_time; } g_network_configuration{};
 struct c_replication_event_manager_view {
     struct c_event_record { c_replication_outgoing_event *m_event; c_event_record *m_next; };
-    struct c_packet_record { long m_sequence_number; c_packet_record *m_next; c_event_record *m_events; };
+    struct c_packet_record { long m_packet_sequence_number; c_packet_record *m_next; c_event_record *m_event_list; };
     c_packet_record *m_packet_list=nullptr;
-    c_replication_event_manager *m_manager;
+    c_replication_event_manager *m_event_manager;
     long m_view_index=0,m_client_index=0,m_events_pending=1,m_events_in_transit=0,m_events_sent=0,m_packet_list_length=0;
     bool m_fatal_error=false;
     long build_outgoing_requests(const void *,long,s_replication_outgoing_request *);
@@ -79,7 +79,7 @@ struct c_network_connection {
         void close(long n) { edge=n; }
         void open(long n) { newest=n; }
     } m_incoming_window;
-    struct s_connection_incoming_packet { unsigned long data; } history[8]{};
+    struct s_connection_incoming_packet { unsigned long flags; } history[8]{};
     s_connection_incoming_packet *get_incoming_packet(long n) {
         assert(n>=101 && n<=108);
         return &history[n-101];
@@ -99,7 +99,7 @@ int main() {
         c_simulation_event_handler client;
         c_replication_event_manager m{&client,&e};
         c_replication_event_manager_view v;
-        v.m_manager=&m;
+        v.m_event_manager=&m;
         auto request=[&](long t) {
             now_ms=t;
             s_replication_outgoing_request q{};
@@ -128,17 +128,17 @@ int main() {
         } else v.notify_packet_acknowledged(10);
         v.notify_packet_retired(10,true);
         assert(!v.m_events_pending && !v.m_events_in_transit && !v.m_packet_list_length);
-        assert(v.m_events_sent==(lost!=2) && client.retired==1 && !m.m_outgoing_events);
+        assert(v.m_events_sent==(lost!=2) && client.retired==1 && !m.m_outgoing_event_list);
     }
     c_network_connection c;
     long seq;
     for (long bits:{101,108,104,104,108,101,100}) {
-        bool seen=bits>100 && (c.get_incoming_packet(bits)->data&1);
+        bool seen=bits>100 && (c.get_incoming_packet(bits)->flags&1);
         auto r=c.handle_sequence_number(true,bits,8,&seq);
         assert(seq==bits && (r==_network_read_result_success)==(bits>100));
         if (bits>100) {
             c.notify_packet_received(seq);
-            assert(c.get_incoming_packet(seq)->data&1);
+            assert(c.get_incoming_packet(seq)->flags&1);
         }
         if (seen) std::printf("Sequence gate admitted marked packet %ld\n",seq);
     }

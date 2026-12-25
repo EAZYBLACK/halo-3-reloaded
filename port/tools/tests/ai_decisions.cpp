@@ -12,20 +12,20 @@ constexpr int NONE = -1;
 struct block { int count; void *address; };
 struct s_task {
     long name;
-    int inhibit_difficulty = 0, max_body_count = 0, lifetime_count = 0;
-    float minimum_strength = -1;
+    int difficulty_inhibitions = 0, max_body_count = 0, lifetime_count = 0;
+    float min_strength = -1;
     unsigned flags = 0;
 } tasks[] = {{17}, {23}};
 struct s_objective { long name; block tasks; } definitions[] = {
     {101, {2, tasks}}, {102, {0, nullptr}}, {103, {0, nullptr}},
 };
-struct scenario { block objectives; } world{{3, definitions}}, *global_scenario = &world;
+struct scenario { block ai_objectives; } world{{3, definitions}}, *global_scenario = &world;
 void *tag_block_get_element_with_size(block *b, int index, unsigned size) {
     assert(index >= 0 && index < b->count);
     return static_cast<char *>(b->address) + size * index;
 }
-struct ai_globals_type { short next_decision_index; long current_squad; } globals{}, *ai_globals = &globals;
-struct game_time_globals_definition { int time, ticks_per_second; } timer{0, 30};
+struct ai_globals_type { short current_objective_index; long last_squad_placed; } globals{}, *ai_globals = &globals;
+struct game_time_globals_definition { int time, tick_rate; } timer{0, 30};
 #define TLS_GAME_TIME_GLOBALS (&timer)
 constexpr float k_objectives_break_timeout_seconds = 1; // No broken records in these cases.
 struct squad_datum {
@@ -104,10 +104,10 @@ void squad_set_objective(long index, short obj, short task, bool temporary) {
 static void placement_and_assignment() {
     ai_scripting_place2_internal(0x20000003, 2, true);
     ai_scripting_place2_internal(0x20000004, 0, true);
-    assert(created == 1 && globals.current_squad == 0x20000004);
+    assert(created == 1 && globals.last_squad_placed == 0x20000004);
     ai_scripting_place2_internal(0x40000001, 2, true);
     ai_scripting_place2_internal(-1, 2, true);
-    assert(created == 1 && globals.current_squad == 0x40000001);
+    assert(created == 1 && globals.last_squad_placed == 0x40000001);
 
     assert(ai_scripting_set_task(0, 101, 23) && assigned == 0);
     squad_count = 2;
@@ -123,12 +123,12 @@ static void placement_and_assignment() {
 
 static void scheduling() {
     objectives[0].first_squad_index = 0;
-    globals.next_decision_index = 2;
+    globals.current_objective_index = 2;
     winner = 0;
     objectives_update();
     assert(updates == 2 && objectives[0].changed && !objectives[1].changed && !objectives[2].changed);
     assert(records[0].current_count == 2 && records[0].current_count != squad.strength);
-    assert(attempts == 2 && probes[0] == 2 && probes[1] == 0 && globals.next_decision_index == 1);
+    assert(attempts == 2 && probes[0] == 2 && probes[1] == 0 && globals.current_objective_index == 1);
     squad.flags = 0;
     attempts = 0;
     winner = NONE;
@@ -136,15 +136,15 @@ static void scheduling() {
     assert(updates == 4 && !objectives[0].changed && records[0].current_count == 2);
     assert(attempts == 3 && probes[0] == 1 && probes[1] == 2 && probes[2] == 0);
     attempts = 0;
-    globals.next_decision_index = -1;
+    globals.current_objective_index = -1;
     winner = 0;
     objectives_update();
     assert(updates == 4 && attempts == 1 && probes[0] == 0);
     attempts = 0;
-    world.objectives.count = 0;
+    world.ai_objectives.count = 0;
     objectives_update();
     assert(attempts == 0);
-    world.objectives.count = 3;
+    world.ai_objectives.count = 3;
 }
 
 static void activation() {
@@ -174,9 +174,9 @@ static void activation() {
     assert(!objective_task_test_activation(0, 1, &empty, true, &exhausted));
     assert(r.flags.test(_task_record_latched_off_bit));
     assert(ai_scripting_set_task_condition(id, true));
-    tasks[1].minimum_strength = 0.6f;
+    tasks[1].min_strength = 0.6f;
     assert(ai_scripting_task_status(id) == 4 && !r.flags.test(_task_record_latched_off_bit));
-    tasks[1].minimum_strength = 0.5f;
+    tasks[1].min_strength = 0.5f;
     assert(ai_scripting_task_status(id) == 2);
 }
 

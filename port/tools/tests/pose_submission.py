@@ -17,7 +17,7 @@ static const int *render_objects_skinning_region_matrices(const int *p, int, lon
 static const int *render_objects_skinning_rigid_matrix(const int *p, int) { return p; }
 static void render_mesh_submit_skinning(const int *p, long count)
 { ++submissions; uploaded = p[count-1]; }
-static void draw(Mesh *mesh, const int *skinning, int entry_point)
+static void draw(Mesh *mesh, const int *skinning, int possible_redundant_skinning_mesh_constant_update)
 {
   auto mesh_part = mesh;
   long matrix_count = 1;

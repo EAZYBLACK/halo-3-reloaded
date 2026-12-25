@@ -64,10 +64,10 @@ long Example::read() const throw()
         self.assertEqual(sum(havok.values()), 2653)
         self.assertEqual(havok["no-tag", "generated"], 31)
         self.assertEqual(havok["no-tag", ""], 2)
-        self.assertEqual(len(cases), 903)
+        self.assertEqual(len(cases), 902)
         by_rva = {r["rva"]: r for r in cases}
         self.assertIn("hkSolverTimeDate.cpp:9", by_rva["0x68db18"]["locations"])
-        self.assertIn("game.cpp:1973", by_rva["0x1c9d88"]["locations"])
+        self.assertIn("game.cpp:1976", by_rva["0x1c9d88"]["locations"])
         self.assertEqual(by_rva["0x1ae788"]["candidate"], "multiple")
         unresolved = [r["rva"] for r in cases if r["candidate"] not in ("owner", "other")]
         notes = (si.ROOT / "docs/engine/source-candidates.md").read_text(encoding="utf-8")

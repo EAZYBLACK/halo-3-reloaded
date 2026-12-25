@@ -24,10 +24,10 @@ void reset(int rate=30) {
         o.forward={1,0,0};
         o.up={0,0,1};
     }
-    for (auto &m : scene.materials) m.parent_material_type={NONE};
+    for (auto &m : scene.materials) m.parent_type={NONE};
     scene.object_def.model.index=NONE;
     scene.multiplier=1;
-    for (int i=0;i<8;++i) scene.responses[i].material={i};
+    for (int i=0;i<8;++i) scene.responses[i].material_type={i};
     def.responses={8,scene.responses};
     def.targeting_flags=1<<5;
     def.initial_velocity=300;
@@ -43,7 +43,7 @@ void reset(int rate=30) {
     mapping={};
     p.damage_owner={shooter,7,1};
     p.location={9};
-    p.collision_object=NONE;
+    p.simulation_collision_object_index=NONE;
     scene.last_effect=NONE;
     global_projectile_last_damaged_ultimate_parent_index=NONE;
 }
@@ -82,7 +82,7 @@ void check_basic() {
     launch();
     assert(scene.hits==1 && scene.direct[0].target==target && scene.deletes==1);
     auto &r=scene.direct[0];
-    assert(r.data.definition_index==30 && r.data.damage_owner.player_index==7 && r.data.shot_id==101);
+    assert(r.data.definition_index==30 && r.data.damage_owner.damage_owner_player_index==7 && r.data.shot_id==101);
     assert(r.node==2 && r.region==3 && r.material==4 && r.normal.i==-1);
     assert(r.data.flags==8 && r.data.direction.i==1 && near_value(r.data.epicenter.x,4));
     assert(p.flags.test(_projectile_collided_once_anywhere_bit) && p.flags.test(_projectile_detonated_bit));
@@ -197,7 +197,7 @@ void check_obstruction() {
         reset();
         def.collision_radius=1;
         if (wide) def.targeting_flags|=1<<11;
-        if (!player) p.damage_owner.player_index=NONE;
+        if (!player) p.damage_owner.damage_owner_player_index=NONE;
         patch(float(wall),NONE);
         patch(float(side),target,0,1);
         launch();
@@ -210,7 +210,7 @@ void check_obstruction() {
     for (float radius : {0.f,.00009f,.0001f,.25f}) {
         reset();
         def.collision_radius=radius;
-        if (!player) p.damage_owner.player_index=NONE;
+        if (!player) p.damage_owner.damage_owner_player_index=NONE;
         launch();
         assert(scene.rays==(player && radius>=.0001f ? 3 : 1));
         assert(!scene.hits && !scene.deletes);
@@ -232,8 +232,8 @@ void check_obstruction() {
 
 void check_penetration() {
     reset();
-    response.response=2;
-    response.initial_friction=.5f;
+    response.default_response=2;
+    response.penetration_initial_friction=.5f;
     patch(2,target);
     patch(3,target);
     patch(5,other,1);
@@ -241,8 +241,8 @@ void check_penetration() {
     assert(scene.hits==2 && scene.direct[0].target==target && scene.direct[1].target==other);
     assert(scene.last_ignored==target && scene.rays==2 && near_value(p.relative_position.x,5));
     reset();
-    response.response=2;
-    response.initial_friction=.5f;
+    response.default_response=2;
+    response.penetration_initial_friction=.5f;
     patch(2,target);
     patch(7,other,1);
     launch();
@@ -250,14 +250,14 @@ void check_penetration() {
     advance();
     assert(scene.hits==2 && scene.direct[1].target==other);
     reset();
-    response.response=2;
+    response.default_response=2;
     patch(1,target);
     patch(2,NONE);
     launch();
     assert(scene.hits==1 && scene.deletes==1 && scene.last_effect==_effect_type_impact);
     assert(near_value(p.relative_position.x,2));
     reset();
-    response.response=2;
+    response.default_response=2;
     scene.objects[5].parent=target;
     scene.objects[6].parent=target;
     patch(1,5);
@@ -271,7 +271,7 @@ void check_penetration() {
     advance();
     assert(scene.hits==4 && scene.direct[3].target==6);
     reset();
-    response.response=2;
+    response.default_response=2;
     def.targeting_flags|=1<<4;
     def.air_maximum_damage_distance=8;
     patch(2,target);
@@ -283,7 +283,7 @@ void check_penetration() {
     assert(near_value(scene.direct[1].data.scales[0],.25f));
     assert(scene.direct[2].data.scales[0]==0);
     reset();
-    response.response=2;
+    response.default_response=2;
     for (int i=0;i<12;++i) patch(.5f*(i+1),i%2 ? other : target);
     launch();
     assert(scene.rays==10 && scene.hits==10 && scene.deletes==1);
@@ -349,7 +349,7 @@ void check_blast() {
     auto data=scene.area[0].data;
     assert(blast::area_of_effect_cause_damage(&data,NONE,NONE)==target); // player preference
     scene.hits=0;
-    data.damage_identifier=17;
+    data.melee_damage_unique_identifier=17;
     assert(blast::area_of_effect_cause_damage(&data,NONE,other)==target);
     assert(scene.hits==1 && scene.objects[target].damage_identifier==17);
     assert(blast::area_of_effect_cause_damage(&data,NONE,other)==NONE && scene.hits==1);
@@ -360,18 +360,18 @@ void check_blast() {
     launch();
     assert(scene.hits==2 && scene.direct[1].target==other && scene.direct[1].data.scale==.75f);
     setup_blast(-1,0);
-    blast::state.effect.effect_flags=1;
+    blast::state.effect.flags=1;
     spawn();
     p.damage_scale=.25f;
     advance();
     assert(scene.hits==1 && scene.direct[0].data.area_of_effect_intensity==.5f && scene.direct[0].data.scale==.25f);
     setup_blast(-1,0);
     blast::state.effect.damage.flags=8;
-    scene.objects[target].unit.team=p.damage_owner.team;
+    scene.objects[target].unit.team=p.damage_owner.damage_owner_team_index;
     launch();
     assert(!scene.hits);
     setup_blast(-1,0);
-    blast::state.effect.effect_flags=2;
+    blast::state.effect.flags=2;
     scene.objects[target].unit.player_index=NONE;
     launch();
     assert(!scene.hits);
@@ -399,8 +399,8 @@ void export_contacts() {
         else setup_blast(id==11 ? -1.f : id==14 ? 1.f : .2f,id>=13 ? 1.f : 0.f);
         if (id==6) patch(1,NONE);
         if (id==7) game.options.game_simulation=4;
-        if (id==8) p.damage_owner.team=0;
-        scene.objects[shooter].unit.team=p.damage_owner.team;
+        if (id==8) p.damage_owner.damage_owner_team_index=0;
+        scene.objects[shooter].unit.team=p.damage_owner.damage_owner_team_index;
         s_projectile_conical_projection_definition pair{1,2,0,1};
         if (id==10) def.conical_projection={1,&pair};
         spawn();
@@ -414,8 +414,8 @@ void export_contacts() {
             auto &d=r.data;
             std::printf("%ld %ld %ld %ld %ld %ld %ld %ld %ld %ld %.9g %.9g %.9g %.9g %u %.9g %.9g %.9g\n",
                         r.target,r.node,r.region,r.material,d.definition_index,d.flags,d.shot_id,
-                        d.damage_owner.object_index,d.damage_owner.player_index,d.damage_owner.team,d.scales[0],
-                        d.epicenter.x,d.direction.i,r.normal.i,unsigned(d.reporting_info),
+                        d.damage_owner.damage_owner_object_index,d.damage_owner.damage_owner_player_index,d.damage_owner.damage_owner_team_index,d.scales[0],
+                        d.epicenter.x,d.direction.i,r.normal.i,unsigned(d.damage_reporting_info),
                         d.area_of_effect_distance,d.scales[1],d.scales[2]);
         }
     }
@@ -445,7 +445,7 @@ void check_responses() {
     // Object damage precedes material response. A fizzle still has a direct hit.
     for (int type=0;type<=6;++type) {
         reset();
-        response.response=type;
+        response.default_response=type;
         def.detonation_damage={31};
         patch(4,target);
         launch();
@@ -462,23 +462,23 @@ void check_responses() {
     }
     reset();
     p.translational_velocity={0,30,0};
-    response.response=4;
-    response.perpendicular_friction=.25f;
-    response.parallel_friction=.5f;
+    response.default_response=4;
+    response.reflection_perpendicular_friction=.25f;
+    response.reflection_parallel_friction=.5f;
     patch(4,NONE,0,0,0,3);
     launch();
     assert(near_value(p.translational_velocity.i,-225) && near_value(p.translational_velocity.j,15));
     reset();
-    response.response=5;
+    response.default_response=5;
     patch(2,NONE);
     patch(-3,target,1);
     launch();
     assert(scene.hits==1 && scene.direct[0].data.scales[0]==0);
     reset();
     def.responses.count=1;
-    scene.materials[3].parent_material_type={2};
-    scene.materials[2].parent_material_type={0};
-    response.response=2;
+    scene.materials[3].parent_type={2};
+    scene.materials[2].parent_type={0};
+    response.default_response=2;
     patch(5,target,3);
     launch();
     assert(scene.last_effect==_effect_type_overpenetrate && !scene.deletes);
@@ -487,9 +487,9 @@ void check_responses() {
     game.options.game_simulation=4; // predicted contact queries shield material without applying damage
     scene.object_def.model={12};
     scene.model.damage_info={1,&scene.shield};
-    scene.shield.shield_material_type={2};
+    scene.shield.runtime_global_shield_material_type={2};
     scene.objects[target].shield_vitality=1;
-    scene.responses[2].response=1;
+    scene.responses[2].default_response=1;
     patch(4,target);
     launch();
     assert(!scene.hits && scene.last_effect==_effect_type_fizzle && p.hit_global_material.m_index==2);
@@ -503,10 +503,10 @@ void check_responses() {
         game.options.campaign_difficulty=difficulty;
         scene.headers[target].object_type=type;
         scene.objects[target].unit.player_index=5;
-        response.potential_flags=mask;
+        response.possible_response_flags=mask;
         response.possible_response=2;
         response.velocity={100,200};
-        response.chance=.5f;
+        response.possible_response_chance_fraction=.5f;
         def.initial_velocity=speed;
         scene.roll=roll;
         patch(1,target);
@@ -551,21 +551,21 @@ void check_responses() {
         assert(scene.hides==(predict && !local) && scene.deletes==!scene.hides);
         assert(scene.events==!predict);
         assert(p.flags.test(_projectile_collided_with_simulation_object_bit)==(mode!=1));
-        if (mode!=1) assert(p.collision_object==target && p.collision_node==2 && near_value(p.collision_position.x,3));
+        if (mode!=1) assert(p.simulation_collision_object_index==target && p.simulation_collision_object_node_index==2 && near_value(p.simulation_collision_object_position.x,3));
     }
     reset();
     game.options.game_simulation=5;
     scene.objects[5].parent=target;
     scene.objects[5].parent_node_index=8;
     scene.objects[5].gamestate_index=NONE;
-    response.response=2;
+    response.default_response=2;
     patch(2,5);
     patch(5,other,1);
     launch();
-    assert(p.collision_object==target && p.collision_node==8 && scene.hits==2);
+    assert(p.simulation_collision_object_index==target && p.simulation_collision_object_node_index==8 && scene.hits==2);
     reset();
     scene.predicted=true;
-    response.response=3;
+    response.default_response=3;
     patch(4,target);
     launch();
     assert(!scene.attaches && scene.last_effect==_effect_type_bounce);
@@ -589,8 +589,8 @@ void check_timers() {
         assert(scene.areas==1 && scene.deletes==1 && scene.area[0].target==NONE);
     }
     reset();
-    response.response=4;
-    response.perpendicular_friction=1;
+    response.default_response=4;
+    response.reflection_perpendicular_friction=1;
     def.detonation_maximum_time=def.detonation_minimum_time=.5f;
     def.detonation_timer_mode=2;
     patch(4,NONE).normal={0,0,1};
@@ -602,8 +602,8 @@ void check_timers() {
     advance();
     assert(p.flags.test(_projectile_counting_down_bit) && p.detonation_timer>0);
     reset();
-    response.response=2;
-    response.initial_friction=.9f;
+    response.default_response=2;
+    response.penetration_initial_friction=.9f;
     def.detonation_minimum_velocity=40;
     def.arming_time=1;
     patch(2,target);
@@ -627,7 +627,7 @@ void check_timers() {
     assert(scene.rays==2 && scene.events==1 && (scene.last_flags&16) && scene.deletes==1);
     for (bool attached : {false,true}) {
         reset();
-        response.response=3;
+        response.default_response=3;
         def.attached_detonation_damage={32};
         def.boarding_attached_detonation_damage={33};
         def.detonation_damage={34};
@@ -650,7 +650,7 @@ void check_timers() {
         assert(near_value(scene.area[0].data.origin.x,4-.000244140625f));
     }
     reset();
-    response.response=3;
+    response.default_response=3;
     patch(4,target);
     launch();
     assert(projectile_handle_parent_destroyed(round_id));
@@ -673,7 +673,7 @@ void check_combine() {
         def.super_attached_detonation_damage={40};
         def.super_detonation_damage={41};
         def.targeting_flags|=1<<3;
-        response.response=3;
+        response.default_response=3;
         patch(2,target);
         launch();
         for (int i=1;i<count;++i) {

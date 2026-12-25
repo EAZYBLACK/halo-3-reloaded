@@ -10,17 +10,17 @@ enum { _game_results_player_vs_player_statistic_kills, _game_results_player_vs_p
        _game_results_statistic_most_kills_in_a_row };
 constexpr long handle(int slot) { return slot<0 ? NONE : 0x10000+slot; }
 long datum_index_to_absolute_index(long i) { return i&0xffff; }
-struct s_player_appearance { long primary_color; wchar_t service_tag[8]; };
+struct s_player_appearance { long change_color_index[3]; wchar_t service_tag[8]; };
 struct s_player_configuration {
     struct { union { int team_index,team; }; wchar_t name[8]; } host;
     struct { s_player_appearance appearance; } client;
 };
 struct player_datum {
     short identifier;
-    union { short lives,count; };
-    short airborne_ticks;
-    int respawn_timer,respawn_penalty_ticks,flags,last_death_round_ticks;
-    long unit_index,respawn_player_index;
+    union { short remaining_lives,count; };
+    short dead_timer;
+    int respawn_timer,respawn_penalty,flags,time_of_death;
+    long unit_index,last_betrayer_player_index;
     s_player_configuration configuration;
     int player_identifier;
 } roster[8];
@@ -73,7 +73,7 @@ long game_time_get() { return tick; }
 long game_seconds_to_ticks_round(float f) { return long(f*hz+.5f); }
 float game_ticks_to_seconds(float t) { return t/hz; }
 struct Game { struct { int game_mode,determinism_version; int game_simulation; } options;
-    union { int game_finished,game_finished_state; }; } game;
+    int game_finished; } game;
 struct Allegiance { unsigned long friendly_bitvector[8]; } allegiance;
 struct Mapping { int player_input_user_mapping[8]; } mapping;
 struct Observations {

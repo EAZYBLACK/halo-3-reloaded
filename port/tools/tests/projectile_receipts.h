@@ -68,7 +68,7 @@ void replay_contacts() {
             shot.area_of_effect_distance=radial;
             shot.epicenter=shot.origin={distance,0,0};
             shot.direction={{direction,0,0}};
-            shot.reporting_info=static_cast<unsigned char>(reporting);
+            shot.damage_reporting_info=static_cast<unsigned char>(reporting);
             real_vector3d plane{{normal,0,0}};
             object_cause_damage(&shot,0,NONE,NONE,area ? NONE : 0,area ? nullptr : &plane);
             assert(shot.shot_id==NONE && seen.shots==i+1);

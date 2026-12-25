@@ -11,8 +11,8 @@
 #undef PD_EVENT
 #undef PD_ADD
 
-struct s_player_shot_info { unsigned short identifier; long time; int damage_reporting_info; };
-struct player_datum { int player_identifier; s_player_shot_info shots[8]; };
+struct s_player_shot_info { short shot_id; long game_time; int damage_reporting_info; };
+struct player_datum { int player_identifier; s_player_shot_info shot_info[8]; };
 struct s_data_array { player_datum *data; };
 static player_datum entries[16];
 static s_data_array actors = {entries};
@@ -58,8 +58,8 @@ static void bot_shot_context(s_bot_shot &shot, s_data_array *, player_datum *, b
 static void fire(int slot, unsigned short id, int kind, int tenths, bool early = false)
 {
     auto &pl = entries[slot];
-    auto &info = pl.shots[0];
-    info = {id, tick, kind << 2};
+    auto &info = pl.shot_info[0];
+    info = {(short)id, tick, kind << 2};
     pl.player_identifier = slot;
     angle = tenths;
     if (early) {

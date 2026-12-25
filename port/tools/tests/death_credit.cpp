@@ -50,13 +50,13 @@ void indirect_credit() {
     reset(); finish(NONE); expect(NONE);
     reset(); finish(0); expect(0);
     reset(); finish(4); expect(4);
-    assert(seen.grief==NONE && roster[0].respawn_player_index==handle(4) && seen.update_mask==1024);
+    assert(seen.grief==NONE && roster[0].last_betrayer_player_index==handle(4) && seen.update_mask==1024);
     reset(); mapping.player_input_user_mapping[4]=0; finish(4); expect(4);
     assert(seen.grief==handle(4));
-    reset(); roster[0].respawn_player_index=handle(3); finish(4); expect(4);
-    assert(roster[0].respawn_player_index==handle(3) && !seen.update_mask);
+    reset(); roster[0].last_betrayer_player_index=handle(3); finish(4); expect(4);
+    assert(roster[0].last_betrayer_player_index==handle(3) && !seen.update_mask);
     reset(); finish(4,100,true); expect(4,0,true);
-    assert(roster[0].respawn_player_index==NONE);
+    assert(roster[0].last_betrayer_player_index==NONE);
     for (int slot:{NONE,0,4}) {
         reset(); hit(2,30,1); hit(1,60,2); finish(slot);
         expect(1,1<<2); assert(!seen.info && seen.source==1);
@@ -70,7 +70,7 @@ void indirect_credit() {
     expect(4); // threshold is strict even when betrayal wins
     reset(); hit(1,21); hit(4,50); finish(4); expect(4,1<<1);
     reset(); hit(1,30); finish(4,100,true); expect(1);
-    assert(seen.info==0 && seen.message==0 && !roster[4].respawn_penalty_ticks);
+    assert(seen.info==0 && seen.message==0 && !roster[4].respawn_penalty);
     reset(); hit(3,60,5); hit(2,60,1); finish(NONE); expect(3,1<<2);
     reset(); hit(1,60); hit(2,10); roster[1].identifier=2; finish(NONE); expect(2);
 }
@@ -91,16 +91,16 @@ void boundaries() {
 void history() {
     auto &u=units[0].unit;
     reset(); hit(1,12,30,1); hit(1,8,1,7,9);
-    assert(u.attackers[0].damage==20 && u.attackers[0].damage_owner_object_index==1);
+    assert(u.attackers[0].damage_inflicted==20 && u.attackers[0].damage_owner_object_index==1);
     assert(u.attackers[0].game_time_stamp==(unsigned long)tick-1 && u.attacker_damage_reporting_infos[0]==9);
-    hit(3,4,0,1); assert(u.attackers[0].damage==24 && u.attackers[0].damage_owner_player_index==handle(1));
+    hit(3,4,0,1); assert(u.attackers[0].damage_inflicted==24 && u.attackers[0].damage_owner_player_index==handle(1));
     assert(u.attackers[1].damage_owner_player_index==NONE);
     reset(); hit(1,100,30); hit(2,30,20); hit(3,10,5); hit(5,5,2); hit(6,50);
     assert(u.attackers[0].damage_owner_player_index==handle(1) && u.attackers[1].damage_owner_player_index==handle(6));
     finish(NONE); expect(1,1<<6);
     reset(); hit(1,100,7*hz); hit(1,1,1); hit(2,80); finish(NONE); expect(1,1<<2);
     reset(); hit(1,10); hit(2,20); hit(1,5,0,2);
-    assert(u.attackers[0].damage==15 && u.attackers[1].damage==25);
+    assert(u.attackers[0].damage_inflicted==15 && u.attackers[1].damage_inflicted==25);
 }
 void unit_streak() {
     // This unit-level spree update runs separately from the player counters.
@@ -148,15 +148,15 @@ void notices() {
         assert(seen.message==NONE && seen.respawns==1);
     }
     reset(); finish(0); expect(0);
-    assert(seen.message==1 && roster[0].respawn_penalty_ticks==3*hz);
+    assert(seen.message==1 && roster[0].respawn_penalty==3*hz);
     reset(); finish(4); expect(4);
-    assert(seen.message==2 && roster[4].respawn_penalty_ticks==7*hz);
+    assert(seen.message==2 && roster[4].respawn_penalty==7*hz);
     reset(); finish(4,100,true); expect(4,0,true);
-    assert(seen.message==2 && roster[4].respawn_penalty_ticks==7*hz);
+    assert(seen.message==2 && roster[4].respawn_penalty==7*hz);
     reset(); roster[0].respawn_timer=1; finish(4); expect(4);
-    assert(seen.message==2 && roster[4].respawn_penalty_ticks==0);
+    assert(seen.message==2 && roster[4].respawn_penalty==0);
     reset(); hit(1,20); finish(0); expect(1);
-    assert(seen.message==0 && !roster[0].respawn_penalty_ticks && !seen.notice_flags);
+    assert(seen.message==0 && !roster[0].respawn_penalty && !seen.notice_flags);
     reset(); finish(1); expect(1);
     assert(seen.message==43 && seen.event_cause==handle(1) && seen.time_messages[41]==1);
     assert(seen.notice_flags==(1<<_game_engine_kill_flag_headshot) && seen.spree==1);
@@ -172,26 +172,26 @@ void notices() {
         // With float(1/60), three ticks round slightly above 0.05f.
         const int first=rate==30 ? 2 : 3;
         for (int ticks:{first-1,first,first+1}) {
-            reset(rate); roster[1].unit_index=NONE; roster[1].airborne_ticks=ticks;
+            reset(rate); roster[1].unit_index=NONE; roster[1].dead_timer=ticks;
             finish(1); expect(1);
             assert(seen.message==(ticks>=first ? 51 : 43));
             assert(seen.time_messages[37]==(ticks>=first));
         }
-        reset(rate); roster[1].unit_index=NONE; roster[1].airborne_ticks=rate;
+        reset(rate); roster[1].unit_index=NONE; roster[1].dead_timer=rate;
         hit(1,20); finish(NONE); expect(1);
         assert(seen.message==0 && !seen.time_messages[37]);
     }
-    reset(); roster[0].lives=1; globals.shared_team_lives[0]=2; finish(1); expect(1);
-    assert(roster[0].lives==1 && globals.shared_team_lives[0]==1 && seen.shared_updates==1);
+    reset(); roster[0].remaining_lives=1; globals.shared_team_lives[0]=2; finish(1); expect(1);
+    assert(roster[0].remaining_lives==1 && globals.shared_team_lives[0]==1 && seen.shared_updates==1);
     assert(seen.update_mask==0x200 && seen.respawns==1);
-    reset(); roster[0].lives=1; finish(1); expect(1);
-    assert(roster[0].lives==0 && !seen.shared_updates);
-    reset(); roster[0].lives=2; globals.shared_team_lives[0]=2; finish(1); expect(1);
-    assert(roster[0].lives==1 && !seen.shared_updates);
+    reset(); roster[0].remaining_lives=1; finish(1); expect(1);
+    assert(roster[0].remaining_lives==0 && !seen.shared_updates);
+    reset(); roster[0].remaining_lives=2; globals.shared_team_lives[0]=2; finish(1); expect(1);
+    assert(roster[0].remaining_lives==1 && !seen.shared_updates);
     // Deliberate direct notification, bypassing the normal predicted aftermath gate.
-    reset(); game.options.game_simulation=4; roster[0].lives=1;
+    reset(); game.options.game_simulation=4; roster[0].remaining_lives=1;
     game_engine_player_killed(handle(1),NONE,handle(0),false,sniper,true);
-    assert(roster[0].lives==1 && seen.message==NONE && seen.notifications==1 && seen.respawns==1);
+    assert(roster[0].remaining_lives==1 && seen.message==NONE && seen.notifications==1 && seen.respawns==1);
 }
 #ifdef IMPORT_DEATHS
 #include "death_receipts.h"

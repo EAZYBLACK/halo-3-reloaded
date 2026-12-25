@@ -11,10 +11,10 @@
 using phys_bool = bool;
 struct object_datum { int damage_flags, definition_index; } object;
 struct s_object_header { object_datum *datum; long object_type; } header{&object, 0};
-struct s_game_options { int game_mode, game_tick_rate; };
-struct game_globals_storage { s_game_options options; } game{{1, 30}}, *game_globals = &game;
+struct game_options { int game_mode, game_tick_rate; };
+struct game_globals_storage { game_options options; } game{{1, 30}}, *game_globals = &game;
 struct game_time_globals_definition {
-    short ticks_per_second;
+    short tick_rate;
     float tick_length, speed, rate_scale_timer, rate_scale_duration, rate_scale_initial, rate_scale_final;
     bool initialized;
 } time_data{}, *game_time_globals = &time_data;
@@ -35,7 +35,7 @@ static void body_types() {
         header.object_type = type;
         long quality = -1;
         float speed = -1;
-        havok_component_compute_deactivation_params(0, &quality, &speed, motion, group, 0.1f);
+        calculate_quality_type_and_maximum_penetration_depth(0, &quality, &speed, motion, group, 0.1f);
         assert(quality == expected && near(speed, threshold));
     };
     check(0, 6, 0, PHYS_COLLIDER_QUALITY_INVALID, 0.04f);
@@ -105,13 +105,13 @@ static void cached_world() {
     // and debug cleanup are inert here. The quality initializer and copies are real.
     game.options.game_mode = 1;
     game_time_initialize_for_new_map();
-    assert(time_data.ticks_per_second == 30 && near(time_data.tick_length, 1.0f / 30));
-    auto first = pairs(true, time_data.ticks_per_second);
+    assert(time_data.tick_rate == 30 && near(time_data.tick_length, 1.0f / 30));
+    auto first = pairs(true, time_data.tick_rate);
     havok_register_all_agents(&first);
     game_time_set_rate_scale(1.0f, 0.5f, 0);
-    assert(time_data.ticks_per_second == 60 && near(time_data.tick_length, 1.0f / 60));
+    assert(time_data.tick_rate == 60 && near(time_data.tick_length, 1.0f / 60));
     assert(near(first.m_expected_min_psi_dt, 1.0f / 30));
-    auto second = pairs(true, time_data.ticks_per_second);
+    auto second = pairs(true, time_data.tick_rate);
     constexpr int discrete = phys_dispatcher::COLLIDE_QUALITY_DISCRETE;
     float initial = first.m_quality_info[discrete].m_create_contact;
     assert(near(initial, 4 * second.m_quality_info[discrete].m_create_contact));
@@ -119,15 +119,15 @@ static void cached_world() {
     assert(near(second.m_expected_min_psi_dt, 1.0f / 30));
     assert(near(second.m_quality_info[discrete].m_create_contact, initial));
     g_havok_globals = {};
-    auto fresh = pairs(true, time_data.ticks_per_second);
+    auto fresh = pairs(true, time_data.tick_rate);
     havok_register_all_agents(&fresh);
     assert(near(fresh.m_expected_min_psi_dt, 1.0f / 60));
     assert(near(fresh.m_quality_info[discrete].m_create_contact, initial / 4));
     game_time_set_rate_scale(0.01f, 8.0f, 2.0f);
     assert(near(time_data.rate_scale_initial, 0.2f) && near(time_data.rate_scale_final, 5.0f));
-    assert(time_data.ticks_per_second == 150);
+    assert(time_data.tick_rate == 150);
     game_time_set_rate_scale(1.0f, 0.7f, 0);
-    assert(time_data.ticks_per_second == 43 && near(time_data.speed, 30.0f / 43));
+    assert(time_data.tick_rate == 43 && near(time_data.speed, 30.0f / 43));
     // A zero-duration request applies now but does not cancel an existing ramp.
     assert(time_data.rate_scale_duration == 2.0f && time_data.rate_scale_final == 5.0f);
 }

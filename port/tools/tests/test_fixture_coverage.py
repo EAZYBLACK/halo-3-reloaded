@@ -44,7 +44,7 @@ class FixtureCoverage(unittest.TestCase):
 
     def test_line_comment_in_wrapped_signature(self):
         selected, = selections({"objectslibxbox/weapons.cpp": ("weapon_barrel_can_fire_this_tick_predicted",)})
-        self.assertIn("long *__restrict recovery_ticks", selected[-1])
+        self.assertIn("long *__restrict out_recovery_ticks", selected[-1])
         self.assertTrue(selected[-1].startswith('extern "C" bool weapon_barrel_can_fire_this_tick_predicted('))
 
     def test_pointer_and_const_bodies(self):

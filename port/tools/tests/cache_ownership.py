@@ -36,19 +36,16 @@ def definitions(unit, names):
 
 def run(build, tmp):
     access = (ENGINE / "tag_resource_cache_external_access.cpp").read_text(encoding="utf-8")
-    views = access[access.index("class c_tag_resource_cache_external_access_block_allocator {"):
-                   access.index('#include "cache/tag_resource_external_access_calls.h"')]
     start = access.index("void cache_file_resource_optional_cache_backend_free_memory(c_cache_file_resource_optional_cache_backend")
     release = access[start:access.index("\n}", start) + 2]
     methods = definitions("cache_file_tag_resource_runtime.cpp", """
-        c_cache_file_resource_optional_cache_backend::set_mode c_cache_file_resource_optional_cache_backend::reset
-        c_cache_file_resource_optional_cache_backend::game_state_proc_handler_allocate
-        c_cache_file_resource_optional_cache_backend::game_state_proc_handler_release
-        tag_resource_cache_stoler_hint_pending_steal cache_file_tag_resource_runtime_bit_vector_clear
-        c_cache_file_resource_optional_cache_backend::try_and_get c_cache_file_resource_optional_cache_backend::try_and_load
+        c_cache_file_resource_optional_cache_backend::initialize c_cache_file_resource_optional_cache_backend::dispose
+        c_cache_file_resource_optional_cache_backend::try_to_allocate
+        c_cache_file_resource_optional_cache_backend::deallocate
+        tag_resource_cache_stoler_hint_pending_steal c_cache_file_resource_optional_cache_backend::try_to_steal_memory c_cache_file_resource_optional_cache_backend::try_to_steal_memory_blocking
         cache_file_resource_optional_cache_backend_try_to_steal_memory_internal
     """)
-    (tmp / "cache_slots.inl").write_text("\n".join([views, release, *methods]), encoding="utf-8")
+    (tmp / "cache_slots.inl").write_text("\n".join([release, *methods]), encoding="utf-8")
     font = definitions("font_cache.cpp", "font_cache_new font_cache_pixels_delete")
     (tmp / "font_pixels.inl").write_text("\n".join(font), encoding="utf-8")
     ai = definitions("../ailibxbox/ai.cpp", "hash_table_set_functions ai_initialize_for_saved_game ai_dispose")

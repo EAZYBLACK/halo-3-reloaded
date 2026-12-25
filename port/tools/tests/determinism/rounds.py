@@ -14,10 +14,32 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 UNIT = "tu/blamlibxbox/game_engine.cpp"
 KEYS = ("time", "round", "active", "state", "desired", "start", "seconds", "timer")
+# Names used by releases before the engine names were corrected, in order.
+RENAMED = (
+    ("game_engine_update_after_game_update_state", "game_engine_update_time"),
+    ("game_engine_server_respond_to_new_state", "game_engine_update_after_game_update_state"),
+    ("game_engine_globals->game_finished", "game_engine_globals->game_engine_has_handled_game_end"),
+    ("game_engine_globals->game_engine_state", "game_engine_globals->current_state"),
+    ("desired_game_engine_state", "desired_state"), ("timer_seconds", "round_timer_in_seconds"),
+    ("state_change_timer", "game_engine_state_timer"),
+    ("ticks_per_second", "tick_rate"), ("game_finished_state", "game_finished"), ("m_stats_started", "m_track_stats"),
+    ("m_shield_vitality_traits", "m_shield_vitality"), ("m_shield_multiplier", "m_shield_multiplier_setting"),
+    ("event_data\\.type", "event_data.event_type"), ("event_data\\.data", "event_data.event_quantity"),
+    ("event_data\\.identifier", "event_data.event_identifier"), ("event_data\\.flags", "event_data.audience_player_index"),
+    ("data_word", "territory_index"), ("g_game_results_globals\\.active", "g_game_results_globals.recording"),
+    ("g_game_results_globals\\.finished", "g_game_results_globals.recording_paused"),
+    ("iterator\\.m_iterator\\.m_iterator", "iterator.m_player_iterator.m_iterator"),
+    ("iterator\\.m_iterator\\.m_datum", "iterator.m_player_iterator.m_datum"),
+    ("player->count", "player->remaining_lives"), ("player->traits", "player->player_traits"),
+)
 
 
 def extract(text):
     """Use the production clock and state transitions with narrow test dependencies."""
+    if "game_engine_has_handled_game_end" not in text:
+        for old, name in RENAMED:
+            text = re.sub(r"\b" + old + r"\b", name, text)
+
     def method(name):
         matches = list(re.finditer(r"^[a-z][^\n(){;=]*\b" + name + r"\([^;\n]*\)\n\{", text, re.M))
         require(len(matches) == 1, f"review extraction for {name}")
@@ -44,7 +66,7 @@ def extract(text):
     winner = method("game_engine_check_for_round_winner")
     yield winner[:winner.index("    if (!round_ended)")] + "}"
     after = method("game_engine_update_after_game")
-    yield after[:after.index("    if (game_engine_globals->game_finished)")] + "}"
+    yield after[:after.index("    if (game_engine_globals->game_engine_has_handled_game_end)")] + "}"
 
 
 def replay(text, flags, minutes, tmp):

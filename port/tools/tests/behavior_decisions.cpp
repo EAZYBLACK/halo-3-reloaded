@@ -5,22 +5,22 @@
 constexpr short NONE = -1;
 struct s_behavior_arguments { short script_index, pad; float distance; };
 struct s_behavior_input { short type; };
-struct c_behavior_state { short selected_child; int activation_time; s_behavior_input impulse; };
+struct c_behavior_state { short selected_child; int activation_time; s_behavior_input input; };
 struct child_entry {
     unsigned short behavior_index;
-    void (*setup)(c_behavior_state *, const s_behavior_arguments *);
-    bool interruptible;
-    short test_type, test_index;
-    float test_seconds;
-    bool has_arguments;
-    s_behavior_arguments arguments;
+    void (*behavior_setup)(c_behavior_state *, const s_behavior_arguments *);
+    bool override;
+    short check_type, index;
+    float seconds;
+    bool static_args_valid;
+    s_behavior_arguments static_args;
 };
 struct custom_child_entry { short type, behavior_index; child_entry entry; };
-struct custom_child_list { short parent; custom_child_entry *entries; short count; };
+struct custom_child_list { short parent; custom_child_entry *children; short num_children; };
 struct precomputed_child_list { short index; signed char count; };
 precomputed_child_list g_precomputed_child_list_indices[197][25];
 child_entry *g_precomputed_child_entries[5120];
-struct Behavior_header { int type, disallowed, flags; };
+struct Behavior_header { int type, disallowed, condition_flags; };
 struct Mutex_group : Behavior_header { short num_children; child_entry *children; };
 struct Behavior : Behavior_header {
     short (*get_desire)(long, const s_behavior_input *, const s_behavior_arguments *);
@@ -87,7 +87,7 @@ static void selection() {
     };
     assert(decide(2) == 1 && score == 1 && ordinal == 0);
     assert(decide(4) == 3 && score == 2 && ordinal == 2 && setups == 1);
-    c.interruptible = false;
+    c.override = false;
     assert(decide(4, 9) == 3 && score == 3 && ordinal == 3 && setups == 1);
     assert(decide(4, 2) == 1 && state.selected_child == 1);
     global_style_vector[3] = false;
@@ -97,18 +97,18 @@ static void selection() {
     assert(decide(4) == NONE);
     ordinary.disallowed = 0;
 
-    a.test_type = 1;
-    a.test_index = 0;
-    a.test_seconds = 1;
+    a.check_type = 1;
+    a.index = 0;
+    a.seconds = 1;
     subject.behavior_check_timer[0] = 30;
     assert(decide(1) == NONE); // Strictly greater than the timeout.
     subject.behavior_check_timer[0] = 29;
     assert(decide(1) == 1 && subject.behavior_check_timer[0] == 60);
-    a.test_type = 2;
+    a.check_type = 2;
     assert(decide(1) == NONE);
     state.activation_time = 60;
     assert(decide(1) == 1);
-    a.test_type = 3;
+    a.check_type = 3;
     assert(decide(1) == NONE);
     subject.stimulus_flags = 1;
     assert(decide(1) == 1);

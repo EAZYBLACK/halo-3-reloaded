@@ -17,16 +17,19 @@ long game_engine_scoring_get_player_compound_rank(long,long);
 extern "C" long game_engine_scoring_get_team_compound_rank(long,long);
 
 struct c_gui_screen_scoreboard { enum { _scoreboard_mode_session=3, _scoreboard_mode_session_film=4 }; };
-struct c_gui_scoreboard_data::s_player_row {
-    long type,player_index,session_player_index,team_index;
-    long place,score,round_score;
-    bool dead,left;
-};
 struct c_gui_scoreboard_data {
-    long m_scoreboard_mode,count;
-    c_gui_scoreboard_data::s_player_row rows[24];
+    enum { _player_row_type_player, _player_row_type_team_bar };
+    struct s_player_row {
+        long player_row_type,game_player_index,session_player_index,team_index;
+        long place,score,round_score;
+        bool dead,left;
+    };
+    long m_current_scoreboard_mode,m_player_count;
+    s_player_row m_players[24];
     void update_for_scoreboard_mode(bool,bool);
     void update();
+    bool add_player_internal(long,long,long,const s_player_appearance *,const wchar_t *,const wchar_t *,long,long,bool,
+            long,long,long,const wchar_t *place,const wchar_t *score,const wchar_t *round_score,bool dead,bool left);
     static int scoreboard_sort_proc(const void *,const void *);
     long get_voice_for_player(long) const { return 0; }
 };
@@ -48,11 +51,12 @@ bool user_interface_session_is_local_player(long i) { return i==0; }
 long user_interface_session_get_controller_index(long) { return 0; }
 int gui_scoreboard_data_compare_names(const void *,const void *) { return 0; }
 long label(const wchar_t *s) { return std::wcstol(s,nullptr,10); }
-void gui_scoreboard_data_add_player_internal(c_gui_scoreboard_data *d,long type,long index,long session,const s_player_appearance *,
+bool c_gui_scoreboard_data::add_player_internal(long type,long index,long session,const s_player_appearance *,
         const wchar_t *,const wchar_t *,long,long team,bool,long,long,long,const wchar_t *place,const wchar_t *score,
         const wchar_t *round_score,bool dead,bool left) {
-    assert(d->count<24);
-    d->rows[d->count++]={type,index,session,team,label(place),label(score),label(round_score),dead,left};
+    assert(m_player_count<24);
+    m_players[m_player_count++]={type,index,session,team,label(place),label(score),label(round_score),dead,left};
+    return true;
 }
 
 auto *game_globals=&game;

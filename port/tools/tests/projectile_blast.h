@@ -13,7 +13,7 @@ struct s_equipment_definition { long flags; };
 struct s_damage_best_choice { long object_index; float weight; };
 struct s_area_of_effect_object { float distance_squared; long object_index; bool is_non_critical; };
 struct s_damage_effect_definition {
-    long effect_flags;
+    long flags;
     struct { float lower,upper; } radius;
     float aoe_spike_radius,shake_radius,emp_radius,ai_stun_radius;
     struct {
@@ -27,7 +27,7 @@ struct State {
     unit_definition unit;
     long candidates[10],count,lines;
 } state;
-struct { float minimum_radius; } g_havok_constants{.01f};
+struct { float havok_collision_tolerance; } g_havok_constants{.01f};
 unsigned char inactive, *g_breakable_surface_globals=&inactive;
 constexpr float k_damage_cone_epsilon=.0001f;
 constexpr s_collision_test_flags _collision_test_for_damage_obstruction_flags{3,0},_collision_test_for_damage_flags{4,0};
@@ -78,7 +78,6 @@ bool area_effect_infection_form_damage(...) { return false; }
 bool object_is_vehicle_occupied_by_object_or_player(...) { return false; }
 float arccosine(float x) { return std::acos(x); }
 void player_effect_start(...) {}
-bool damage_proximity_find_nearest(...) { std::abort(); }
 bool calculate_closest_point_and_normal_on_havok_component(...) { std::abort(); }
 bool object_test_vector(...) { std::abort(); }
 UNEXPECTED(breakable_surface_damage_area_of_effect)

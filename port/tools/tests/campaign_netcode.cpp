@@ -15,7 +15,7 @@ struct test_membership {
             struct {
                 unsigned long bits;
                 unsigned long get_unsafe() const { return bits; }
-            } status_flags;
+            } flags;
         } properties;
     } peers[4];
     // Sparse membership with the host in slot 1.
@@ -36,7 +36,7 @@ static int selection()
     CHECK(campaign_simulation_protocol(true, missing) == _network_game_simulation_protocol_synchronous);
 
     // A late remote update is enough even while the host's own status is still zero.
-    lobby.peers[3].properties.status_flags.bits = k_campaign_predicted_peer_flags;
+    lobby.peers[3].properties.flags.bits = k_campaign_predicted_peer_flags;
     missing = campaign_missing_support(&lobby);
     CHECK(missing == 0);
     CHECK(!campaign_wait_for_support(true, missing, 500));

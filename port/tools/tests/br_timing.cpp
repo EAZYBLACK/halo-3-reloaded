@@ -17,15 +17,15 @@ int main() {
         if(edge>0) patch(4,NONE,0,edge+.5f,0,.5f);
         first_sweep();
         if(client) {
-            assert(p.flags.test(_projectile_collided_with_simulation_object_bit) && p.collision_object==target);
-            assert(p.collision_node==2 && !scene.hits && near_value(p.collision_position.x,5));
-            std::cout<<p.collision_position.y<<' '<<p.collision_position.z<<'\n';
+            assert(p.flags.test(_projectile_collided_with_simulation_object_bit) && p.simulation_collision_object_index==target);
+            assert(p.simulation_collision_object_node_index==2 && !scene.hits && near_value(p.simulation_collision_object_position.x,5));
+            std::cout<<p.simulation_collision_object_position.y<<' '<<p.simulation_collision_object_position.z<<'\n';
         } else if(scene.hits) {
             auto &hit=scene.direct[0];
             auto &d=hit.data;
             assert(scene.hits==1 && hit.target==target && d.shot_id==id && near_value(d.epicenter.x,5));
-            assert(d.damage_owner.player_index==1 && d.damage_owner.team==1 && d.flags==8);
-            std::cout<<"target "<<d.scales[0]<<' '<<d.scales[1]<<' '<<d.scales[2]<<' '<<int(d.reporting_info)<<'\n';
+            assert(d.damage_owner.damage_owner_player_index==1 && d.damage_owner.damage_owner_team_index==1 && d.flags==8);
+            std::cout<<"target "<<d.scales[0]<<' '<<d.scales[1]<<' '<<d.scales[2]<<' '<<int(d.damage_reporting_info)<<'\n';
         } else {
             if(scene.contact_count) assert(edge>0 && near_value(p.relative_position.x,4));
             std::cout<<(scene.contact_count ? "cover" : "clear")<<" 0 0 0 0\n";
@@ -47,13 +47,13 @@ int main() {
         float before=victim.shield_vitality;
         if(contact=="target") {
             damage_data_new(&shot,0);
-            shot.owner_data.set(1,1,1);
+            shot.damage_owner.set(1,1,1);
             shot.shot_id=short(id);
             shot.flags=8;
             shot.scales[0]=scale;
             shot.scales[1]=shield;
             shot.scales[2]=multiplier;
-            shot.reporting_info=static_cast<unsigned char>(report);
+            shot.damage_reporting_info=static_cast<unsigned char>(report);
             fire(10); // Fixed synthetic damage to measure eligibility, not BR balance.
             assert(seen.shots==1 && seen.shot_identifier==id);
         }
@@ -95,7 +95,7 @@ void replay(int last_insert,int sixth_snapshot) {
             auto &marker=markers[inserted++];
             marker.type=capacity::_simulation_queue_element_type_event;
             ++pending.m_allocated_count;
-            pending.allocated_bytes+=sizeof(marker);
+            pending.m_allocated_size+=sizeof(marker);
             pending.enqueue(&marker);
         }
         c_simulation_queue update{};
@@ -107,7 +107,7 @@ void replay(int last_insert,int sixth_snapshot) {
             std::cout<<tick-2;
         }
     }
-    assert(moved==3 && !pending.queued_count() && !pending.allocated_bytes);
+    assert(moved==3 && !pending.queued_count() && !pending.m_allocated_size);
     std::cout<<'\n';
 }
 }
@@ -143,7 +143,7 @@ int main(int argc,char **argv) {
             fire::step(0);
             ++idle;
         }
-        assert(fire::b.firing_error_fraction==0 && fire::b.state_1==0);
+        assert(fire::b.current_error==0 && fire::b.state==0);
         if(hint) {
             r.count=1;
             r.results[0]={0,true,3,0,{},false,0};

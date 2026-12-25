@@ -33,7 +33,7 @@ struct Tag { weapon_definition *definition; } global_tag_instances[1]={{&definit
 struct game_options { int game_simulation,game_mode; };
 struct game_globals_storage { game_options options; } game;
 struct Time { int time; } clock_data;
-struct Config { struct { long delay_msec; } event_relevance[3]; } g_network_configuration{{{17}}};
+struct Config { struct { long cancel_timer_milliseconds; } simulation_events[3]; } g_network_configuration{{{17}}};
 struct Identity { real_vector3d forward; } k_real_math_identity_matrix_storage;
 struct Player { int machine_index; } player;
 struct Cases {
@@ -124,7 +124,7 @@ struct c_simulation_event_handler {
         seen.event=*static_cast<const s_simulation_weapon_fire_event_data *>(payload);
     }
 };
-struct Distributed { c_simulation_event_handler event_handler; } distributed;
+struct Distributed { c_simulation_event_handler m_event_handler; } distributed;
 struct Watcher { long get_machine_index_by_identifier(long i) { return i; } } watcher;
 struct s_simulation_queue_element;
 struct c_simulation_world {
@@ -202,7 +202,7 @@ struct s_effect_creation_data {
     float scale_a,scale_b;
     s_effect_vector *effect_vectors;
 };
-struct Sound { real_point3d position; int rotation; real_vector3d velocity; };
+struct Sound { real_point3d position; int orientation; real_vector3d translational_velocity; };
 struct s_projectile_sound_data { Sound sound; s_location location; };
 real_vector3d zero{}, *global_zero_vector3d=&zero;
 const c_global_material_type k_global_material_type_invalid{NONE};
@@ -225,7 +225,7 @@ void unattached_impulse_sound_new(long id,Sound *,float) { assert(id==60); ++see
 struct collision_result {
     long type,object_index,node_index;
     struct { real_vector3d n; } plane;
-    c_global_material_type global_material;
+    c_global_material_type global_material_type;
     real_point3d point;
 };
 real_matrix4x3 *object_get_node_matrices(long i,long *count) { assert(i==3); *count=1; return target.nodes; }

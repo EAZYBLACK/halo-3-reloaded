@@ -219,18 +219,18 @@ static bool check_checkpoints()
     s_saved_film_history_archive_record entries[16] = {};
     for (int i = 0; i < 16; ++i) {
         auto *entry = saved_film_history_record_manager_get_new_working_record(entries, true);
-        CHECK(entry == entries + i && entry->buffer_offset == i * 0x7f0000);
-        entry->value = i * 300;
-        entry->active = 1;
-        entry->flags[2] = 0;
+        CHECK(entry == entries + i && entry->history_file_position == i * 0x7f0000);
+        entry->film_tick = i * 300;
+        entry->valid = 1;
+        entry->working = 0;
     }
     CHECK(saved_film_history_record_manager_get_new_working_record(entries, false) == 0);
     CHECK(saved_film_history_record_manager_get_new_working_record(entries, true) == 0);
     for (int i = 0; i < 16; ++i)
-        CHECK(entries[i].active && entries[i].flags[0] && entries[i].value == i * 300);
-    entries[3].flags[0] = entries[10].flags[0] = 0;
+        CHECK(entries[i].valid && entries[i].chapter && entries[i].film_tick == i * 300);
+    entries[3].chapter = entries[10].chapter = 0;
     CHECK(saved_film_history_record_manager_get_new_working_record(entries, false) == &entries[3]);
-    CHECK(!entries[3].active && entries[3].flags[2] && entries[10].active);
+    CHECK(!entries[3].valid && entries[3].working && entries[10].valid);
     return true;
 }
 

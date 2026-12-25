@@ -66,7 +66,7 @@ void reset(long hz=30) {
         w.triggers[i].charging_effect_index = NONE;
     }
     trigger.barrel_index = 1;
-    world.effects.shot_count_lower_bound = world.effects.shot_count_upper_bound = 1;
+    world.effects.shots_lower_bound = world.effects.shots_upper_bound = 1;
     for (int i=0; i<4; ++i) {
         world.effects.effects[i].index = 40+i;
         world.effects.damage_effects[i].index = world.effects.rider_damage_effects[i].index = NONE;
@@ -168,7 +168,7 @@ void check_controls() {
     }
     reset();
     world.paired = true;
-    world.other.barrels[0].state_1 = 1;
+    world.other.barrels[0].state = 1;
     step(down);
     assert(!world.calls);
     world.other.barrels[0].firing_idle_ticks = 1;
@@ -177,7 +177,7 @@ void check_controls() {
     reset();
     def.barrel_count = 2;
     bd.flags = 1<<10;
-    w.barrels[1].state_1 = 2;
+    w.barrels[1].state = 2;
     w.barrels[1].state_timer = 1;
     step(down);
     assert(!world.calls);
@@ -222,7 +222,7 @@ void check_commit() {
     assert(world.empty==1 && (b.flags & 64) && world.effect==42 && !world.calls);
     assert(!weapon_barrel_can_fire(gun,0,false));
     step(down);
-    assert(b.state_1==3 && world.empty==1);
+    assert(b.state==3 && world.empty==1);
     mag.rounds_inventory = 1;
     step(0);
     assert(world.reloads==1 && !(b.flags & 64));
@@ -466,11 +466,11 @@ void check_network() {
     step(down);
     assert(mag.rounds_loaded==29 && launch.queued && !launch.spawned && !w.weapon_flags.test(0));
     s_predicted_weapon_fire_data inputs[2]{};
-    inputs[0].projectile_id=1;
-    inputs[0].impact_valid=true;
+    inputs[0].projectile_creation_id=1;
+    inputs[0].impact_position_valid=true;
     inputs[0].impact_position={3,4,0};
-    inputs[1].projectile_id=0;
-    inputs[1].conical_valid=true;
+    inputs[1].projectile_creation_id=0;
+    inputs[1].conical_random_seed_valid=true;
     inputs[1].conical_random_seed=123;
     bd.projectiles_per_shot=2;
     launch.return_seed=true;
@@ -478,15 +478,15 @@ void check_network() {
     assert(mag.rounds_loaded==29 && launch.spawned==2 && launch.notices==1 && !launch.queued);
     assert(launch.placements[0].forward.i==1 && launch.placements[1].forward.i==.6f && launch.placements[1].forward.j==.8f);
     assert(launch.has_seed[0] && launch.seeds[0]==123 && !launch.has_seed[1]);
-    assert(launch.results==2 && launch.reported[1].projectile_id==1 && launch.reported[1].conical_valid);
-    assert(launch.reported[1].conical_random_seed==701 && !launch.reported[1].impact_valid);
+    assert(launch.results==2 && launch.reported[1].projectile_creation_id==1 && launch.reported[1].conical_data_valid);
+    assert(launch.reported[1].conical_random_seed==701 && !launch.reported[1].impact_data_valid);
     reset();
     simulation.options.game_simulation=4;
     bd.prediction_type=2;
     bd.projectiles_per_shot=18;
     launch.return_seed=true;
     step(down);
-    assert(launch.updates==18 && launch.results==16 && launch.reported[15].projectile_id==15);
+    assert(launch.updates==18 && launch.results==16 && launch.reported[15].projectile_creation_id==15);
 }
 
 void check_reload() {
@@ -525,7 +525,7 @@ void check_reload() {
         assert(mag.rounds_loaded==29);
         step(0);
         assert(mag.rounds_loaded==25 && !w.predicted_delay_timer);
-        g_network_configuration.weapon_ticks_seconds=20;
+        g_network_configuration.weapon_prediction_delay_timer=20;
         weapon_set_state_update_timer(gun);
         assert(w.predicted_delay_timer==255);
     }
@@ -641,7 +641,7 @@ void check_ready() {
         def.age_rate_of_fire_penalty=2;
         w.age=age*.5f;
         b.fire_count=2;
-        b.state_1=2;
+        b.state=2;
         b.firing_idle_ticks=active;
         b.state_timer=left;
         long shots=-1, remaining=-1, recovery=-1, elapsed=-1, duration=-1;
@@ -652,7 +652,7 @@ void check_ready() {
         assert(ready==(!late && !recovering) && shots==2);
         assert(remaining==(recovering ? left : -1) && recovery==(recovering ? hz/5 : -1));
         assert(elapsed==(late ? active : -1) && duration==(late ? interval : -1));
-        g_network_configuration.weapon_ticks_minimum=.2f;
+        g_network_configuration.weapon_predicted_fire_always_allow_threshold=.2f;
         assert(weapon_barrel_can_fire_this_tick_predicted(gun,0,nullptr,nullptr,nullptr,nullptr,nullptr));
     }
 }
@@ -694,7 +694,7 @@ void check_charge() {
         weapon_handle_primary_frame_event(gun);
         weapon_handle_state_finished(gun,false);
         step(0);
-        assert(w.triggers[0].state==4 && w.triggers[0].timer==0 && !world.calls && !launch.spawned);
+        assert(w.triggers[0].state==4 && w.triggers[0].state_timer==0 && !world.calls && !launch.spawned);
         weapon_reset(gun);
         assert(w.triggers[0].state==0 && !world.calls);
     }

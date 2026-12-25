@@ -15,7 +15,7 @@ def declaration(header, name):
 
 if __name__ == "__main__":
     run("collision_quality.cpp", {
-        "blamlibxbox/havok_component.cpp": ("havok_component_compute_deactivation_params",),
+        "blamlibxbox/havok_component.cpp": ("calculate_quality_type_and_maximum_penetration_depth",),
         "hkcollide/hkCollisionDispatcher.cpp": ("phys_dispatcher::init_collision_quality",),
         "blamlibxbox/havok.cpp": ("havok_register_all_agents",),
         "blamlibxbox/game_time.cpp": ("game_time_initialize_for_new_map", "game_time_set_rate_scale_direct"),
@@ -34,8 +34,8 @@ if __name__ == "__main__":
         "void disable_debugging() {}",
         "};",
         "struct monitor {",
-        "bool dispatcher_initialized;",
-        "unsigned char cached_dispatcher[sizeof(phys_dispatcher)];",
+        "bool collision_dispatcher_buffer_initialized;",
+        "unsigned char collision_dispatcher_buffer[sizeof(phys_dispatcher)];",
         "} g_havok_globals{};",
         "void havok_clear_shape_inheritance(phys_dispatcher *) {}",
         "namespace phys_agent_register_util { void register_all_agents(phys_dispatcher *) {} }",
