@@ -93,12 +93,6 @@ enum e_action {
     k_action_count                              // 84
 };
 
-// Animation names weapon_actions.cpp plays for the primary and secondary overheat loops.
-enum e_weapon_overheat_loop_animation_name {
-    _primary_weapon_overheat_loop_animation_name = 106,
-    _secondary_weapon_overheat_loop_animation_name = 666
-};
-
 enum e_motor_program {
     _motor_program_none = -1,
     _motor_program_biped_ground = 0,

@@ -388,11 +388,11 @@ extern "C" void cinematic_game_pause_handler(unsigned char currently_paused)
         XNotifyDelayUI(0);
         if (g_sound_manager_globals->paused == 1)
             return;
-        sound_pause(_sound_pause_paused, true);
+        sound_pause(_sound_pause_state_pausing, true);
         return;
     }
     if (!(((unsigned int)g_sound_manager_globals->paused == 0))) {
-        sound_pause(_sound_pause_unpaused, false);
+        sound_pause(_sound_pause_state_resuming, false);
     }
     return;
 }

@@ -3,14 +3,14 @@
 #include "devices/device_datum.h"
 enum e_machine_flags
 {
-    _machine_flag_0 = 0,
-    _machine_flag_1 = 1,
-    _machine_flag_2 = 2,
-    _machine_flag_3 = 3,
-    _machine_flag_4 = 4,
-    _machine_flag_5 = 5,
-    _machine_flag_6 = 6,
-    _machine_flag_7 = 7
+    _machine_does_not_operate_automatically_bit = 0,
+    _machine_does_not_close_automatically_bit = 1,
+    _machine_one_sided_bit = 2,
+    _machine_one_sided_for_player_bit = 3,
+    _machine_never_appears_locked_bit = 4,
+    _machine_opened_by_melee_attack_bit = 5,
+    _machine_in_motion_bit = 6,
+    _machine_ignores_player_bit = 7
 };
 struct _machine_datum : _device_datum
 {

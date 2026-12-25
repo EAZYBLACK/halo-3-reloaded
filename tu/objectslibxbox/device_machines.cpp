@@ -120,7 +120,7 @@ static __forceinline void machine_align_rigid_bodies_to_node_positions(long mach
 {
     _machine_datum *machine = (_machine_datum *)object_get_and_verify_type(machine_index, 128);
     havok_object_keyframed_rigid_bodies_to_node_transforms(machine_index, true);
-    machine->machine_flags.set(_machine_flag_6, false);
+    machine->machine_flags.set(_machine_in_motion_bit, false);
 }
 
 // @address 0xfc1a0 ?device_update@@YA_NJ@Z
@@ -286,19 +286,19 @@ void machine_place(long machine_index, s_scenario_machine *scenario_machine)
     _machine_datum *machine =
         (_machine_datum *)object_get_and_verify_type(machine_index, 128);
     if ((scenario_machine->flags & 1) != 0)
-        machine->machine_flags.set(_machine_flag_0, true);
+        machine->machine_flags.set(_machine_does_not_operate_automatically_bit, true);
     if ((scenario_machine->flags & 32) != 0)
-        machine->machine_flags.set(_machine_flag_1, true);
+        machine->machine_flags.set(_machine_does_not_close_automatically_bit, true);
     if ((scenario_machine->flags & 2) != 0)
-        machine->machine_flags.set(_machine_flag_2, true);
+        machine->machine_flags.set(_machine_one_sided_bit, true);
     if ((scenario_machine->flags & 16) != 0)
-        machine->machine_flags.set(_machine_flag_3, true);
+        machine->machine_flags.set(_machine_one_sided_for_player_bit, true);
     if ((scenario_machine->flags & 4) != 0)
-        machine->machine_flags.set(_machine_flag_4, true);
+        machine->machine_flags.set(_machine_never_appears_locked_bit, true);
     if ((scenario_machine->flags & 8) != 0)
-        machine->machine_flags.set(_machine_flag_5, true);
+        machine->machine_flags.set(_machine_opened_by_melee_attack_bit, true);
     if ((scenario_machine->flags & 64) != 0)
-        machine->machine_flags.set(_machine_flag_7, true);
+        machine->machine_flags.set(_machine_ignores_player_bit, true);
     machine->object_flag_bits().set(_object_static_pathfinding_bit, false);
     machine->object_flag_bits().set(_object_dynamic_pathfinding_disabled_bit, false);
     long definition_index = machine->definition_index;

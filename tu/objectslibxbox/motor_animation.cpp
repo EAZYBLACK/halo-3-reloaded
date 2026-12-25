@@ -2,6 +2,7 @@
 // @address 0x22e18 literal_0_1f
 #include "math/real_constant_pool.h"
 // @flags /TP /O2 /Oc
+#include "tag_files/string_ids.h"
 #include "units/unit_animation_storage_types.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "networking/simulation_campaign_state.h"
@@ -208,10 +209,10 @@ bool motor_animation_action_loops(long mover_index, e_motor_resource resource)
     c_animation_channel *channel = motor_animation_resource_get_channel(mover_index, resource);
     long definition_index = channel->m_impulse_name;
     switch (definition_index) {
-    case 8:
-    case 9:
-    case _primary_weapon_overheat_loop_animation_name:
-    case _secondary_weapon_overheat_loop_animation_name:
+    case _string_id_global__charged_1:
+    case _string_id_global__charged_2:
+    case _string_id_global__overheated:
+    case _string_id_global__overheated_left:
         result = true;
         break;
     }

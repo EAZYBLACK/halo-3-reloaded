@@ -1444,11 +1444,11 @@ void sound_pause(e_sound_pause_state mode, bool paused)
     globals->paused = paused;
     switch (mode)
     {
-    case _sound_pause_paused:
+    case _sound_pause_state_pausing:
         for (long channel_index = 0; channel_index < sound_manager_globals_view_get()->channel_count; channel_index++)
             channel_pause((short)channel_index);
         break;
-    case _sound_pause_unpaused:
+    case _sound_pause_state_resuming:
         for (long channel_index = 0; channel_index < sound_manager_globals_view_get()->channel_count; channel_index++)
             sound_manager_channel_flush_for_restore((short)channel_index);
         ::sound_xaudio_xenon_process_events();
@@ -3152,7 +3152,7 @@ void sound_render(void)
     {
             if (globals->paused && globals->sound_completed_frame && !game_time_get_paused())
             {
-                sound_pause(_sound_pause_unpaused, false);
+                sound_pause(_sound_pause_state_resuming, false);
                 globals = sound_manager_globals_view_get();
             }
             platform_sound_get_status(globals);

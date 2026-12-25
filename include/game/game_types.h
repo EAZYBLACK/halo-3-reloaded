@@ -4,10 +4,7 @@
 enum e_game_team {
     _game_team_none = -1,
     _campaign_team_default = 0,
-    _game_team_dummy = 0,
-    game_team_prop_dialogue_placeholder = 0,
     _campaign_team_player = 1,
-    _ai_dialogue_team_player = 1,
     _campaign_team_human = 2,
     _campaign_team_covenant = 3,
     _campaign_team_flood = 4,

@@ -1,4 +1,5 @@
 // blamlibxbox/animation_manager.obj: from the records 0xc0cc8 0xd63a0 0xd6d80 0xd6f50 0xdba18 0xdcd80 0xdf7d8 0xe1ce8 0xe84a8 0xe8710 0xe9298 0xed108 0xed738 0xedf58 0x101f40 0x102318 0x102a20 0x102ac0 0x10a968 0x110730 0x11a238 0x1205d0 0x1206a0 0x120b80 0x120f60 0x1213a0 0x1215c8 0x121648 0x121790 0x121910 0x122200 0x1d38f0 0x28e078 0x28e0e0 0x28e1a8 0x28e350 0x28e4c8 0x28e698 0x28e6f8 0x28e7a8 0x28e838 0x28e8c0 0x28e980 0x28eb20 0x28ebc8 0x28ec88 0x28ed80 0x28ee88 0x28ef18 0x28ef98 0x28eff0 0x28f050 0x28f1a8 0x28f240 0x28f788 0x28f938 0x28fa80 0x28fb38 0x28ff10 0x28ffa0 0x31e108 0x3482c0
+#include "tag_files/string_ids.h"
 #include "animations/animation_manager_queries.h"
 #include "math/real_math_constants.h"
 #include "animations/animation_manager_storage.h"
@@ -126,9 +127,6 @@ struct s_animation_goal_settings;
 enum { _mixing_board_facial_animation_channel = 4 };
 
 
-enum {
-    _label_default = 0xe2,
-};
 
 
 struct label_remap {
@@ -325,15 +323,15 @@ void c_animation_manager::internal_determine_goal_state(long input_mode_name, lo
     filtered_result->weapon_type = input_weapon_type_name;
     filtered_result->state = input_state_name;
 
-    if ((input_mode_name == _label_default && (filtered_result->mode = m_goal_settings.mode) == -1) || filtered_result->mode == 1)
+    if ((input_mode_name == _string_id_global__current && (filtered_result->mode = m_goal_settings.mode) == -1) || filtered_result->mode == 1)
         filtered_result->mode = 0x8a;
 
-    if (input_weapon_class_name == _label_default)
+    if (input_weapon_class_name == _string_id_global__current)
         filtered_result->weapon_class = m_goal_settings.weapon_class;
     if (filtered_result->weapon_class == 1 || filtered_result->weapon_class == -1)
         filtered_result->weapon_class = 0x87;
 
-    if (input_weapon_type_name == _label_default)
+    if (input_weapon_type_name == _string_id_global__current)
         filtered_result->weapon_type = m_goal_settings.weapon_type;
     if (filtered_result->weapon_type == 1 || filtered_result->weapon_type == -1)
         filtered_result->weapon_type = 200;
@@ -345,7 +343,7 @@ void c_animation_manager::internal_determine_goal_state(long input_mode_name, lo
         label = remap->replacement;
     filtered_result->weapon_class = label;
 
-    if (input_state_name == _label_default && (filtered_result->state = m_goal_settings.state) == -1)
+    if (input_state_name == _string_id_global__current && (filtered_result->state = m_goal_settings.state) == -1)
         filtered_result->state = 12;
     if (filtered_result->state == 1)
         filtered_result->state = 12;

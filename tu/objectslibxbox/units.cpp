@@ -4674,7 +4674,7 @@ static __forceinline bool units_object_damage_flags_test(const unit_datum *objec
 static __forceinline void machine_try_to_open_with_damage(long machine_index)
 {
     _machine_datum *machine = (_machine_datum *)unit_get(machine_index);
-    if (((machine->machine_flags.m_storage >> _machine_flag_5) & 1))
+    if (((machine->machine_flags.m_storage >> _machine_opened_by_melee_attack_bit) & 1))
         device_set_actual_position(machine_index, 1.0f);
 }
 

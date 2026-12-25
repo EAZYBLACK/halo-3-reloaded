@@ -17,7 +17,7 @@ tu/ailibxbox/actor_moving_vehicle_directional_flying.cpp	23	actor_move_calculate
 tu/ailibxbox/actor_moving_vehicle_directional_ground.cpp	70	generate_turns	Vehicle turn generation
 tu/ailibxbox/actor_moving_vehicle_nondirectional_flying.cpp	168	actor_move_calculate_nondirectional_flying_movement	Free flight steering
 tu/ailibxbox/actor_moving_vehicle_nondirectional_ground.cpp	73	actor_move_calculate_nondirectional_ground_movement	Free ground steering
-tu/ailibxbox/actor_perception.cpp	199	actor_perception_find_target_data	Target perception data
+tu/ailibxbox/actor_perception.cpp	206	actor_perception_find_target_data	Target perception data
 tu/ailibxbox/actor_stimulus.cpp	145	actor_stimulus_allegiance_update	Allegiance stimuli
 tu/ailibxbox/actor_type_bugger.cpp	84	behavior_bugger_group_uncover_next	Drone group cover choices
 tu/ailibxbox/actor_type_elite.cpp	7	charge_when_cornered_impulse	Cornered Elite charge impulse
@@ -93,7 +93,7 @@ tu/blamlibxbox/animation_compute_orientations.cpp	455	build_object_space_correct
 tu/blamlibxbox/animation_data.cpp	11	c_animation_data::get_motion_data_for_frame	Frame capsule offsets
 tu/blamlibxbox/animation_definitions.cpp	313	animation_definitions_try_and_get_data	Animation data lookup
 tu/blamlibxbox/animation_interpolation.cpp	56	c_interpolator_control::get_ratio	Interpolation ratio
-tu/blamlibxbox/animation_manager.cpp	768	c_animation_manager::initialize	Animation manager startup
+tu/blamlibxbox/animation_manager.cpp	766	c_animation_manager::initialize	Animation manager startup
 tu/blamlibxbox/animation_search_path_iterator.cpp	10	c_animation_search_path_iterator::get_next_weapon_type	Weapon animation search
 tu/blamlibxbox/async.cpp	177	async_initialize	Async work setup
 tu/blamlibxbox/async_helpers.cpp	1142	async_create_file_callback	File creation callback
@@ -353,7 +353,7 @@ tu/blamlibxbox/sound_cache_file_definitions.cpp	35	sound_pitch_range_get_runtime
 tu/blamlibxbox/sound_classes.cpp	81	sound_classes_initialize	Sound class setup
 tu/blamlibxbox/sound_definitions.cpp	42	sound_definition_get_maximum_distance	Sound range
 tu/blamlibxbox/sound_effect_manager.cpp	376	sound_effect_manager_create_manual	Manual sound effects
-tu/blamlibxbox/sound_manager.cpp	451	sound_manager_sound_class_get_gain_db	Sound class gain
+tu/blamlibxbox/sound_manager.cpp	446	sound_manager_sound_class_get_gain_db	Sound class gain
 tu/blamlibxbox/sound_manager_platform_playback.cpp	28	game_sound_get_platform_playback_definition	Platform playback definitions
 tu/blamlibxbox/sound_math.cpp	57	calculate_simple_distance_attenuation	Distance attenuation
 tu/blamlibxbox/sound_playback_controller.cpp	222	sound_playback_controllers_initialize	Audio playback controllers
@@ -1018,7 +1018,7 @@ tu/objectslibxbox/items.cpp	57	variant_object_datum_initialize	Variant item init
 tu/objectslibxbox/leaf_system.cpp	200	leaf_system_get_is_transparent	Leaf transparency
 tu/objectslibxbox/lights.cpp	324	lights_handle_deleted_object	Light cleanup on object deletion
 tu/objectslibxbox/model_customization.cpp	61	model_customization_get_overrides_for_placement	Placement appearance overrides
-tu/objectslibxbox/motor_animation.cpp	458	motor_animation_task_get_channel	Animation channel lookup
+tu/objectslibxbox/motor_animation.cpp	454	motor_animation_task_get_channel	Animation channel lookup
 tu/objectslibxbox/motor_programs.cpp	875	mover_default_program	Motor programme updates
 tu/objectslibxbox/motor_system.cpp	187	motor_system_update	Motor initialisation
 tu/objectslibxbox/motor_system_biped.cpp	1230	motor_system_biped_physics_preupdate_moving	Biped movement before physics

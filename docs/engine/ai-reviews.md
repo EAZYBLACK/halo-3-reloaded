@@ -8,9 +8,9 @@ One entry per file for the 66 AI files that no other page rates. [How the AI wor
 
 ### How an actor notices, scores and forgets others
 
-**Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2397)
+**Understood** · [`actor_perception_update`](../../tu/ailibxbox/actor_perception.cpp#L2404)
 
-Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1070) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1649) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
+Runs once per active actor from [`actor_update`](../../tu/ailibxbox/actors.cpp#L3882). It allows at most one sight check per tick, refreshes the present target every tick and the others in turn, fills the noticing meter, and moves each known object between unnoticed, seen, just lost and remembered. [`calculate_prop_class`](../../tu/ailibxbox/actor_perception.cpp#L1077) rates the threat. [`actor_situation_update`](../../tu/ailibxbox/actor_perception.cpp#L1656) picks the target with a separate score, mostly from distance and what the enemy is doing. Sight distances and angles come from character data.
 
 ### What a group and its members remember
 
@@ -28,7 +28,7 @@ Called from [`ai_update`](../../tu/ailibxbox/ai.cpp#L2402). Membership follows d
 
 **Understood** · [`handle_sound`](../../tu/ailibxbox/event_handling.cpp#L264)
 
-Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L707).
+Offers a sound to the maker's own group or to every group in range, 30 or 40 units beyond the group's radius. [`calculate_pas`](../../tu/ailibxbox/event_handling.cpp#L202) caches which map clusters can hear the source. [`actor_handle_bump`](../../tu/ailibxbox/event_handling.cpp#L341) treats contact as certain notice. Whether one actor reacts is decided later in [`actor_audibility_at_point`](../../tu/ailibxbox/actor_perception.cpp#L714).
 
 ### Short events that trigger special reactions
 

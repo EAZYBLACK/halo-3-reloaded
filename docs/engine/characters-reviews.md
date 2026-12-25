@@ -14,9 +14,9 @@ Everything a character does with its body is an action: reloading, throwing, jum
 
 ### May this action interrupt that one?
 
-**Understood** · [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397)
+**Understood** · [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L393)
 
-A body has four places for running actions: the whole body, a light layer on top, the first weapon and the second weapon. A new action must be allowed to stop everything that uses the same place. The more important one wins. Between equals, the new one wins only if its rules say so, and not when the old one is protected and has passed its decisive moment. Some actions may be replaced by anything once they pass a marked moment. The file also starts the animations, trying one for the arms first and then one for the whole body. It puts characters into seats and takes them out again ([`motor_animation_exit_seat_immediate_internal`](../../tu/objectslibxbox/motor_animation.cpp#L1685)).
+A body has four places for running actions: the whole body, a light layer on top, the first weapon and the second weapon. A new action must be allowed to stop everything that uses the same place. The more important one wins. Between equals, the new one wins only if its rules say so, and not when the old one is protected and has passed its decisive moment. Some actions may be replaced by anything once they pass a marked moment. The file also starts the animations, trying one for the arms first and then one for the whole body. It puts characters into seats and takes them out again ([`motor_animation_exit_seat_immediate_internal`](../../tu/objectslibxbox/motor_animation.cpp#L1681)).
 
 ### Melee, boarding, staggering and other actions
 

@@ -16,9 +16,9 @@ A **layer** is one running animation of several that are mixed. An **effect** is
 
 | Order | Step | Start at |
 | --- | --- | --- |
-| 1 | The game says what the body is doing | [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L560) |
+| 1 | The game says what the body is doing | [`c_animation_manager::execute_state_change`](../../tu/blamlibxbox/animation_manager.cpp#L558) |
 | 2 | Look for the animation, from exact to general, in eight steps | [`c_animation_search_path_iterator::get_next_weapon_type`](../../tu/blamlibxbox/animation_search_path_iterator.cpp#L10) |
-| 3 | Go over with a linking animation, or blend | [`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L507) |
+| 3 | Go over with a linking animation, or blend | [`c_animation_manager::locate_transition_animation`](../../tu/blamlibxbox/animation_manager.cpp#L505) |
 | 4 | Report every marked moment that was passed | [`check_animation_frame_range_for_events`](../../tu/blamlibxbox/animation_definitions.cpp#L212) |
 | 5 | Add the layers: aiming, being hit, vehicle, face | [`c_animation_channel::internal_note_all_events`](../../tu/blamlibxbox/animation_channel.cpp#L662) |
 | 6 | Work out the angle of every bone | [`internal_compute_node_orientations_new`](../../tu/blamlibxbox/animation_compute_orientations.cpp#L998) |
@@ -59,7 +59,7 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 | 1 | Something asks for a sound | [`game_sound_update_background_sound`](../../tu/blamlibxbox/game_sound.cpp#L2878) and its neighbours |
 | 2 | Choose one of its recordings. Each gets its turn before any comes back, but a rare one can be passed over | [`sound_definition_next_permutation_deterministic`](../../tu/blamlibxbox/sound_definitions.cpp#L351) |
 | 3 | Is the recording loaded? If not, wait a little or drop it | [`sound_cache_start_loading_sound`](../../tu/blamlibxbox/xbox_sound_cache.cpp#L327) |
-| 4 | Is there room? The least important sound gives way | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2613) |
+| 4 | Is there room? The least important sound gives way | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608) |
 | 5 | Walls, doors and water between you and it | [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
 | 6 | Loudness: class, distance, walls, fades, echo | [`c_sound_xaudio_xenon_mix_master::update_source_hardware_output`](../../tu/blamlibxbox/sound_xaudio_xenon_mix_master.cpp#L262) |
 | 7 | Share it over the speakers | [`c_xaudio_voice_speaker_datum::calculate`](../../tu/blamlibxbox/sound_xaudio_xenon_3d_voice.cpp#L41) |
@@ -73,7 +73,7 @@ The steps below run in roughly this order. Some, such as the walls in between, a
 
 | Question | Start at |
 | --- | --- |
-| Why did I not hear that? | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2613), then [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
+| Why did I not hear that? | [`prioritize_sounds`](../../tu/blamlibxbox/sound_manager.cpp#L2608), then [`compute_structure_obstruction`](../../tu/blamlibxbox/game_sound_transmission.cpp#L104) |
 | Why did I not hear a bullet pass? | [`projectile_flyby_sound_try_new`](../../tu/blamlibxbox/game_sound.cpp#L2124) |
 | Why does everything ring after a grenade? | [`game_sound_player_effects_update`](../../tu/blamlibxbox/game_sound_player_effects.cpp#L105) |
 | Why did the bullet hole disappear? | [`decal_system_create_at_index`](../../tu/blamlibxbox/decals.cpp#L2527) and its limits |

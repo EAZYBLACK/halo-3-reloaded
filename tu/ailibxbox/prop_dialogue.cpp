@@ -49,7 +49,7 @@ struct s_dialogue_object;
 static __forceinline short prop_dialogue_team_get(short team)
 {
     short result = 1;
-    if (team == 1 || game_team_is_ally((e_game_team)team, _ai_dialogue_team_player))
+    if (team == 1 || game_team_is_ally((e_game_team)team, _campaign_team_player))
         result = 0;
     else
         result = 1;

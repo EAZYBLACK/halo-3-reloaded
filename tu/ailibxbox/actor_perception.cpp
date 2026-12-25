@@ -103,7 +103,14 @@
 
 
 
-enum e_actor_flags { _actor_flag_threatening_target = 0, _actor_flag_2 = 2 };
+enum e_target_flags
+{
+    _ai_target_any_target_ever_bit = 0,
+    _ai_target_region_chosen_this_tick_bit = 1,
+    _ai_target_loose_target_selection_bit = 2,
+    _ai_target_disallow_target_change_bit = 3,
+    k_target_flags_count = 4
+};
 #include "ai/prop_ref_flags.h"
 
 #include "ai/prop_view.h"
@@ -1697,7 +1704,7 @@ extern "C" void actor_situation_update(long actor_index)
         stimulus_register(actor_index, _stimulus_changed_target, 1, 3);
     }
     actor_perception_refresh_awareness_count(actor);
-    actor->target_flags &= ~FLAG(1);
+    actor->target_flags &= ~FLAG(_ai_target_region_chosen_this_tick_bit);
     actor_combat_status_update(actor_index);
 }
 
@@ -2574,7 +2581,7 @@ void actor_perception_update(long actor_index)
     }
 
     if (inl_target_get_prop_class(actor) >= 6)
-        actor->target_flags |= FLAG(_actor_flag_threatening_target);
+        actor->target_flags |= FLAG(_ai_target_any_target_ever_bit);
     actor->highest_prop_status_timer = highest_status_refresh_ticks;
     actor->highest_prop_state_timer = highest_state_refresh_ticks;
 }

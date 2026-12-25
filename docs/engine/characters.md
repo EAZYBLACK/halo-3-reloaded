@@ -29,7 +29,7 @@ An **action** is one thing a body does, such as reloading. A **marked moment** i
 | 3 | A player's melee, reloading |
 | 2 | Flinching, recoil, overheating |
 
-The table is [`g_action_usage_definitions`](../../tu/objectslibxbox/action_system.cpp#L45) and the decision is [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397). Some results:
+The table is [`g_action_usage_definitions`](../../tu/objectslibxbox/action_system.cpp#L45) and the decision is [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L393). Some results:
 
 - A grenade can cut off a melee or a reload. A melee cannot cut off a grenade throw until the throw passes a marked moment.
 - A melee can cut off a reload. Both have the same importance, and both may replace an equal.
@@ -88,7 +88,7 @@ An explosion throws a body like any other push ([`biped_accelerate`](../../tu/ob
 
 | Question | Start at |
 | --- | --- |
-| Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L397) |
+| Why did my button press do nothing? | [`motor_task_allow`](../../tu/objectslibxbox/motor_animation.cpp#L393) |
 | Why did the melee not come out? | [`unit_action_melee_player_submit`](../../tu/objectslibxbox/actions.cpp#L1885) |
 | Why did I lose the grenade when I was hit? | [`throw_grenade_interrupt`](../../tu/objectslibxbox/weapon_actions.cpp#L1016) |
 | Why can I not get out of the vehicle? | [`unit_action_vehicle_exit_submit`](../../tu/objectslibxbox/actions.cpp#L2861) |

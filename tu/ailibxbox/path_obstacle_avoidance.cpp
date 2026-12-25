@@ -529,7 +529,7 @@ extern "C" bool obstacle_object_test(long actor_index, long object_index, s_obst
             if (machine->position == 1.0f) {
                 door_open = true;
             }
-            else if (!machine->machine_flags.test(_machine_flag_0) && machine->power > 0.0f && actor) {
+            else if (!machine->machine_flags.test(_machine_does_not_operate_automatically_bit) && machine->power > 0.0f && actor) {
                 long objects = actor->root_vehicle_index != -1 ? actor->root_vehicle_index : actor->unit_index;
                 door_open = machine_door_test_object(object_index, &objects, 1);
             }

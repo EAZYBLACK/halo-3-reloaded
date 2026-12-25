@@ -365,7 +365,7 @@ long dialogue_task_find_speaker(ai_dialogue_definitions *dialogue_globals, c_dia
 
 static __forceinline short dialogue_team_get(short team_index)
 {
-    if (team_index != _ai_dialogue_team_player && !game_team_is_ally((e_game_team)team_index, _ai_dialogue_team_player))
+    if (team_index != _campaign_team_player && !game_team_is_ally((e_game_team)team_index, _campaign_team_player))
         return 1;
     else
         return 0;

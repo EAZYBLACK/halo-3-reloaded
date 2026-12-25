@@ -98,7 +98,7 @@ static __forceinline bool object_name_traversable(long name_index)
 #else
         if (((1 << object->object_type) & 0x80) && object->position <= 0.5f)
 #endif
-          result = object->power > k_real_zero_storage && !object->machine_flags.test(_machine_flag_0);
+          result = object->power > k_real_zero_storage && !object->machine_flags.test(_machine_does_not_operate_automatically_bit);
       }
     }
   }

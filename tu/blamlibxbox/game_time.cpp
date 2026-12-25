@@ -202,9 +202,9 @@ extern "C" void game_time_set_paused(bool paused, long reason)
     cinematic_game_pause_handler(game_time_get_paused());
     if (game_time_get_paused()) {
         if (g_sound_manager_globals->paused != 1)
-            sound_pause(_sound_pause_paused, true);
+            sound_pause(_sound_pause_state_pausing, true);
     } else if (g_sound_manager_globals->paused != 0) {
-        sound_pause(_sound_pause_unpaused, false);
+        sound_pause(_sound_pause_state_resuming, false);
     }
 }
 
