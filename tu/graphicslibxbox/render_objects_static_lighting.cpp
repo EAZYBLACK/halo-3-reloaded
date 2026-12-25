@@ -15,7 +15,7 @@
 // @address 0x16a4a0 ?render_object_is_first_person@@YA_NJJ@Z
 // @address 0x16be90 ?interpolate_value_perceptual@@YAMMMM@Z
 // @address 0x16bf20 ?render_object_update_change_colors@@YAXJ_N@Z
-// @address 0x180728 render_object_info_new
+// @address 0x180728 ?object_visibility_new@c_visibility_collection@@SAXPAUs_visible_object_render_visibility@@@Z
 // @address 0x18c630 object_get_cached_render_lighting
 // @address 0x24e3d0 render_static_lighting_accumulate_sample
 // @address 0x4639e8 xmmatrix_determinant
@@ -89,7 +89,7 @@
 #include "game/game_time_types.h"
 #include "effects/transparent_sort_layer_types.h"
 #include "render/render_objects_static_lighting_hierarchy_levels_types.h"
-#include "render/render_objects_static_lighting_setup_types.h"
+#include "render/render_object_info.h"
 #include "scenario/scenario.h"
 #include "cache/cache_files.h"
 #include "math/function_definitions.h"
@@ -488,23 +488,24 @@ void render_object_update_change_colors(long object_index, bool force)
     }
 }
 
-void render_object_info_new(s_render_objects_static_lighting_setup *setup)
+void c_visibility_collection::object_visibility_new(s_visible_object_render_visibility *visibility_object)
 {
-    setup->flags = 0;
-    setup->object_index = -1;
-    setup->render_data = 0;
-    setup->shader_extern_info = 0;
-    setup->scenery_instance_index = -1;
-    setup->level_of_detail = 1;
-    setup->region_count = 0;
-    memset(setup->region_permutations, 0, sizeof(setup->region_permutations));
-    memset(setup->region_zsort, 0, sizeof(setup->region_zsort));
-    s_shader_extern_info *info = setup->shader_extern_info;
-    setup->definition_index = -1;
-    setup->skinning_matrix_count = 0;
-    setup->skinning_memory_designator = -1;
-    if (info)
-        initialize_default_shader_extern_info(info);
+    s_render_object_info *info = &visibility_object->info;
+    visibility_object->flags = 0;
+    visibility_object->object_index = -1;
+    visibility_object->subpart_bitvector = 0;
+    info->render_info = 0;
+    info->lightmap_object_index = -1;
+    info->lod_index = 1;
+    info->region_count = 0;
+    memset(info->region_mesh_indices, 0, sizeof(info->region_mesh_indices));
+    memset(info->region_z_sort_offset_enum_index, 0, sizeof(info->region_z_sort_offset_enum_index));
+    s_shader_extern_info *render_info = info->render_info;
+    info->render_model_index = -1;
+    info->skinning_matrix_count = 0;
+    info->skinning_memory_designator = -1;
+    if (render_info)
+        initialize_default_shader_extern_info(render_info);
 }
 
 extern "C" const render_lighting *object_get_cached_render_lighting(long object_index)
@@ -952,7 +953,7 @@ extern "C" long render_objects_get_sky_lightprobe(long object_index, s_geometry_
             }
         }
     }
-    if (result != 0 && c_visible_items::m_items.skies.count != 0
+    if (result != 0 && c_visible_items::m_items.skies.m_count != 0
         && lighting_interface_get_default_sky_lightprobe((long *)info->light_probe_r, (long *)info->light_probe_g, (long *)info->light_probe_b,
             &info->m_dominant_light_dir, &info->dominant_light_intensity) != 0)
     {
@@ -1516,10 +1517,10 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
 
 static __forceinline long render_objects_static_lighting_allocate_visible_object()
 {
-    long index = c_visible_items::m_items.objects.count;
-    if ((unsigned long)index < c_visible_items::m_items.objects.unknown)
+    long index = c_visible_items::m_items.objects.m_count;
+    if ((unsigned long)index < c_visible_items::m_items.objects.m_maximum_count)
     {
-        ++c_visible_items::m_items.objects.count;
+        ++c_visible_items::m_items.objects.m_count;
         return index;
     }
     return -1;
@@ -1541,20 +1542,17 @@ static __forceinline const __vector4 *render_objects_static_lighting_get_active_
     return planes;
 }
 
-// @address 0x16a1d8 visibility_collection_object_add_to_items
-extern "C" long visibility_collection_object_add_to_items(long object_index, unsigned long view_index, float distance, float
-    lighting_distance,
-                            unsigned short *object_count, bool test_visibility, bool exclude_first_person, long
-                                player_index)
+// @address 0x16a1d8 ?object_add_to_items@c_visibility_collection@@KAJJJMMPAG_N1J@Z
+long c_visibility_collection::object_add_to_items(long object_index, long player_window_index, float lod_distance, float screen_pixels,
+    unsigned short *object_count, bool perform_child_object_visibility, bool ignore_first_person_objects, long ignore_first_person_user_index)
 {
     long result = -1;
-    if (!exclude_first_person || !render_object_is_first_person(player_index, object_index))
+    if (!ignore_first_person_objects || !render_object_is_first_person(ignore_first_person_user_index, object_index))
     {
         result = render_objects_static_lighting_allocate_visible_object();
         if (result != -1)
         {
-            s_render_objects_static_lighting_setup *info =
-                &c_visible_items::m_items.objects.entries[result].render_setup;
+            s_visible_object_render_visibility *visibility_object = &c_visible_items::m_items.objects.data[result];
             object_datum *object = object_get(object_index);
             bool visible = true;
             bool model_flag1 = false;
@@ -1570,7 +1568,7 @@ extern "C" long visibility_collection_object_add_to_items(long object_index, uns
                 model_flag1 = (model->flags & 2) != 0;
                 model_flag2 = (model->flags & 4) != 0;
             }
-            if (test_visibility)
+            if (perform_child_object_visibility)
             {
                 s_visibility_input *input =
                     (s_visibility_input
@@ -1581,34 +1579,34 @@ extern "C" long visibility_collection_object_add_to_items(long object_index, uns
                         render_objects_static_lighting_test_visible_object(render_objects_static_lighting_get_active_planes(input), object);
                 }
             }
-            render_object_info_new(info);
-            info->object_index = object_index;
+            object_visibility_new(visibility_object);
+            visibility_object->object_index = object_index;
             if (visible)
-                info->flags |= 1;
+                visibility_object->flags |= 1;
             else
-                info->flags &= ~1;
+                visibility_object->flags &= ~1;
             if (object->first_widget_index != -1)
-                info->flags |= 2;
+                visibility_object->flags |= 2;
             else
-                info->flags &= ~2;
+                visibility_object->flags &= ~2;
             if (model_flag1)
-                info->flags |= 4;
+                visibility_object->flags |= 4;
             else
-                info->flags &= ~4;
+                visibility_object->flags &= ~4;
             if (model_flag2)
-                info->flags |= 8;
+                visibility_object->flags |= 8;
             else
-                info->flags &= ~8;
-            if (!visibility_render_objects_get_model_info(object_index, distance, lighting_distance, view_index,
-                             (s_render_object_info *)info))
-                --c_visible_items::m_items.objects.count;
+                visibility_object->flags &= ~8;
+            if (!visibility_render_objects_get_model_info(object_index, lod_distance, screen_pixels, player_window_index,
+                             &visibility_object->info))
+                --c_visible_items::m_items.objects.m_count;
             else
                 ++*object_count;
             for (long child_index = object->first_child_object_index; child_index != -1;
                  child_index = object_get(child_index)->next_object_index)
             {
-                visibility_collection_object_add_to_items(child_index, view_index, distance, lighting_distance, object_count,
-                             test_visibility, exclude_first_person, player_index);
+                object_add_to_items(child_index, player_window_index, lod_distance, screen_pixels, object_count,
+                             perform_child_object_visibility, ignore_first_person_objects, ignore_first_person_user_index);
             }
         }
     }
@@ -1637,58 +1635,56 @@ static __forceinline void render_objects_static_lighting_object_mark_set_data(lo
 
 static __forceinline long render_objects_static_lighting_allocate_visible_hierarchy()
 {
-    long index = c_visible_items::m_items.root_objects.count;
-    if ((unsigned long)index < c_visible_items::m_items.root_objects.unknown)
+    long index = c_visible_items::m_items.root_objects.m_count;
+    if ((unsigned long)index < c_visible_items::m_items.root_objects.m_maximum_count)
     {
-        ++c_visible_items::m_items.root_objects.count;
+        ++c_visible_items::m_items.root_objects.m_count;
         return index;
     }
     return -1;
 }
 
-// @address 0x169fe8 visibility_collection_add_root_object
-extern "C" long visibility_collection_add_root_object(long object_index, const real_point3d *origin, float
-    distance_scale,
-                            unsigned long view_index, bool lit, bool shadow, bool fully_contained, long,
-                            s_lod_transparency levels, bool compute_distances,
-                            bool exclude_first_person, long player_index)
+// @address 0x169fe8 ?add_root_object@c_visibility_collection@@SAJJPBTreal_point3d@@MJ_N11JUs_lod_transparency@@11J@Z
+long c_visibility_collection::add_root_object(long object_index, const real_point3d *object_center, float object_radius,
+    long player_window_index, bool lit, bool shadow_casting, bool fully_contained, long region_cluster_memory,
+    s_lod_transparency lod_transparency, bool calculate_lod, bool ignore_first_person_objects, long ignore_first_person_user_index)
 {
     long hierarchy_index = render_objects_static_lighting_allocate_visible_hierarchy();
     if (hierarchy_index != -1)
     {
-        s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_index];
+        s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.data[hierarchy_index];
         if (render_objects_static_lighting_object_mark(object_index))
             render_objects_static_lighting_object_mark_set_data(object_index, hierarchy_index);
 
-        hierarchy->flags = (lit ? 1 : 0) | (shadow ? 2 : 0) | (fully_contained ? 4 : 0);
+        hierarchy->flags = (lit ? 1 : 0) | (shadow_casting ? 2 : 0) | (fully_contained ? 4 : 0);
         hierarchy->region_cluster_bitvector_start_index = -1;
         hierarchy->visibility_object_index_count = 0;
-        hierarchy->lod_transparency = levels;
+        hierarchy->lod_transparency = lod_transparency;
 
         object_datum *object = object_get(object_index);
-        bool test_visibility = object->object_identifier.get_source() == 4;
-        float distance = 0.0f;
-        float lighting_distance = 1280.0f;
-        if (compute_distances)
+        bool perform_child_object_visibility = object->object_identifier.get_source() == 4;
+        float lod_distance = 0.0f;
+        float screen_pixels = 1280.0f;
+        if (calculate_lod)
         {
             c_player_view *view = c_player_view::get_current();
             if (view)
             {
-                lighting_distance = render_projection_sphere_diameter_in_pixels(&view->m_render_projection, origin,
-                                                 object->scale * distance_scale);
+                screen_pixels = render_projection_sphere_diameter_in_pixels(&view->m_render_projection, object_center,
+                                                 object->scale * object_radius);
                 if (view->get_render_camera() != 0)
                 {
                     real_vector3d vector;
                     vector.j = 0.0f;
-                    vector_from_points3d(origin, &view->get_render_camera()->position, &vector);
-                    distance = magnitude3d(&vector);
+                    vector_from_points3d(object_center, &view->get_render_camera()->position, &vector);
+                    lod_distance = magnitude3d(&vector);
                 }
             }
         }
-        hierarchy->first_visibility_object_index = visibility_collection_object_add_to_items(object_index, view_index, distance,
-            lighting_distance,
-                                               &hierarchy->visibility_object_index_count, test_visibility, exclude_first_person,
-                                                   player_index);
+        hierarchy->first_visibility_object_index = object_add_to_items(object_index, player_window_index, lod_distance,
+            screen_pixels,
+                                               &hierarchy->visibility_object_index_count, perform_child_object_visibility, ignore_first_person_objects,
+                                                   ignore_first_person_user_index);
     }
     return hierarchy_index;
 }

@@ -35,6 +35,10 @@ public:
     static void postprocess_filter_unlight_non_visible_items();
     static __forceinline void render_objects_generate_visible_subparts() { generate_objects_visible_subparts(); }
     static bool postprocess_filter_isolate_shadowing_object(long object_index, bool isolate);
+    static void object_visibility_new(s_visible_object_render_visibility *visibility_object);
+    static long add_root_object(long object_index, const real_point3d *object_center, float object_radius, long player_window_index,
+        bool lit, bool shadow_casting, bool fully_contained, long region_cluster_memory, s_lod_transparency lod_transparency,
+        bool calculate_lod, bool ignore_first_person_objects, long ignore_first_person_user_index);
     c_visibility_collection *compute(e_collection_type collection_type, long flags, const visibility_projection *projections,
         long projection_count, const real_point3d *point, float separation, long unused, s_cluster_reference cluster_reference,
         long option0, long option1);
@@ -53,6 +57,9 @@ protected:
     bool object_is_visible(long object_index, long cluster_index, bool *lit, bool *shadow, bool *visible, bool *fully_contained,
         const s_object_cluster_payload *payload);
     static void generate_objects_visible_subparts();
+    static long object_add_to_items(long object_index, long player_window_index, float lod_distance, float screen_pixels,
+        unsigned short *object_count, bool perform_child_object_visibility, bool ignore_first_person_objects,
+        long ignore_first_person_user_index);
     void light_try_and_add_to_collection(long p1, long obj, bool B);
     void generate_structure_visible_subparts();
     void generate_cluster_visible_parts(s_visible_clusters *visible);

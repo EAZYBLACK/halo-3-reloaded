@@ -221,12 +221,9 @@ struct s_data_array;
 // @address 0x47fd10 ?__tls_set_g_render_object_globals_allocator@@YAXPAX@Z
 // @address 0x47fd20 ?add_object_render_context@c_object_renderer@@SAJXZ
 
-struct s_mesh_part_counter;
 struct s_render_object_info;
 // @address 0x7574fc g_first_person_object_index
 // @address 0x757500 g_first_person_physics_object_index
-
-struct s_mesh_part_counter;
 
 // 0x1643b8
 
@@ -481,21 +478,22 @@ typedef char render_objects_material_size[(sizeof(geometry_material) == 36) ? 1 
 typedef char render_objects_mesh_size[(sizeof(s_mesh) == 0x4c) ? 1 : -1];
 typedef char render_objects_mesh_type_offset[(offsetof(s_mesh, vertex_type) == 0x2e) ? 1 : -1];
 struct s_part;
-// @address 0x174428 object_renderer_submit_object_instances
-extern "C" void object_renderer_submit_object_instances(s_mesh_part_counter *counter, s_render_object_info *object_info, unsigned long flags)
+// @address 0x174428 ?submit_object_instances@c_object_renderer@@SAXPAUs_object_render_context@@PAUs_visible_object_render_visibility@@J@Z
+void c_object_renderer::submit_object_instances(s_object_render_context *render_context, s_visible_object_render_visibility *visibility_object,
+    long render_mask_flags)
 {
   render_model_definition *definition =
-      (render_model_definition *)tag_get(0, object_info->render_model_index);
+      (render_model_definition *)tag_get(0, visibility_object->info.render_model_index);
   void *address;
   if (definition->instance_mesh_index != -1 && definition->instance_placements.count > 0 &&
-      object_get_render_model_instance_bitfield_visible(object_info->object_index, &address)) {
-    ::c_object_renderer::add_context_mesh_part(counter, object_info,
-        (unsigned long *)((unsigned long *)address), definition->instance_mesh_index, -1, -1, -1, flags | 8);
+      object_get_render_model_instance_bitfield_visible(visibility_object->object_index, &address)) {
+    add_context_mesh_part(render_context, &visibility_object->info,
+        (unsigned long *)address, definition->instance_mesh_index, -1, -1, -1, render_mask_flags | 8);
   }
 }
-// @address 0x174528 ?add_context_mesh_part@c_object_renderer@@SAJPAUs_mesh_part_counter@@PAUs_render_object_info@@PAKJJJJJ@Z
-long c_object_renderer::add_context_mesh_part(struct s_mesh_part_counter *counter, struct s_render_object_info *_sym_p1,
-    unsigned long *data, long mesh_index, long part_index, long region_index, long render_method_index, long _sym_p7)
+// @address 0x174528 ?add_context_mesh_part@c_object_renderer@@SAJPAUs_object_render_context@@PAUs_render_object_info@@PAKJJJJJ@Z
+long c_object_renderer::add_context_mesh_part(s_object_render_context *render_context, s_render_object_info *info,
+    unsigned long *subpart_bitvector, long mesh_index, long part_index, long region_index, long render_method_index, long render_mask_flags)
 {
   s_render_object_globals *globals = g_render_object_globals;
   long result = -1;
@@ -507,15 +505,15 @@ long c_object_renderer::add_context_mesh_part(struct s_mesh_part_counter *counte
     result = globals->total_context_mesh_part_count;
     long index = globals->total_context_mesh_part_count++;
     s_context_mesh_part *part = &globals->context_mesh_parts[index];
-    part->flags = ((unsigned long)_sym_p7);
-    part->info = _sym_p1;
-    part->subpart_bitvector = data;
+    part->flags = render_mask_flags;
+    part->info = info;
+    part->subpart_bitvector = subpart_bitvector;
     part->part_index = part_index;
     part->mesh_index = mesh_index;
     part->region_index = region_index;
     part->render_method_template_index = render_method_index;
     part->shield_impact_parameters = 0;
-    counter->count++;
+    render_context->mesh_part_count++;
   }
   return result;
 }
@@ -539,8 +537,8 @@ static __forceinline long render_objects_add_object_render_context()
   if (globals->object_render_context_count < 1024) {
 #endif
     s_object_render_context *context = &globals->object_render_contexts[globals->object_render_context_count];
-    context->mesh_parts.upper = globals->total_context_mesh_part_count;
-    context->mesh_parts.count = 0;
+    context->first_context_mesh_part_index = globals->total_context_mesh_part_count;
+    context->mesh_part_count = 0;
     context->lighting = 0;
     context->shader_extern_info = 0;
     context_index = globals->object_render_context_count++;
@@ -560,7 +558,7 @@ void c_object_renderer::render_object_contexts(e_entry_point entry_point, long p
   long index = globals->object_render_context_starting_index[globals->marker_index];
   if (index < globals->object_render_context_count) {
     do {
-      object_renderer_render_object_context(index, entry_point, p1, 0);
+      render_object_context(index, entry_point, p1, false);
       index++;
     } while (index < globals->object_render_context_count);
   }
@@ -570,9 +568,9 @@ void c_object_renderer::render_object_contexts(e_entry_point entry_point, long p
 
 static __forceinline s_visible_object_render_visibility *render_objects_visible_list_next(c_simple_list<s_visible_object_render_visibility, 896> *list, long *index)
 {
-  if (*index < (long)list->count - 1) {
+  if (*index < (long)list->m_count - 1) {
     (*index)++;
-    return &list->entries[*index];
+    return &list->data[*index];
   }
   *index = -1;
   return 0;
@@ -591,16 +589,16 @@ void c_object_renderer::render_object_widgets(e_entry_point entry_point)
   s_visible_object_render_visibility *object = render_objects_visible_list_new(&c_visible_items::m_items.objects, &index,
       c_visible_items::get_objects_starting_index());
   for (; object != 0; object = render_objects_visible_list_next(&c_visible_items::m_items.objects, &index)) {
-    if ((object->render_setup.flags & 2) != 0)
-      widgets_render_opaque(object->render_setup.object_index, entry_point);
+    if ((object->flags & 2) != 0)
+      widgets_render_opaque(object->object_index, entry_point);
   }
 }
 
 static __forceinline s_visible_object_hierarchy *render_objects_visible_hierarchy_next(c_simple_list<s_visible_object_hierarchy, 768> *list, long *index)
 {
-  if (*index < (long)list->count - 1) {
+  if (*index < (long)list->m_count - 1) {
     (*index)++;
-    return &list->entries[*index];
+    return &list->data[*index];
   }
   *index = -1;
   return 0;
@@ -620,7 +618,7 @@ void c_object_renderer::submit_visibility(long render)
   for (; hierarchy != 0; hierarchy = render_objects_visible_hierarchy_next(hierarchies, &index)) {
     if ((hierarchy->flags & 8) != 0) {
       if (hierarchy->visibility_object_index_count != 0) {
-        object_renderer_submit_object_hierarchy(hierarchy->first_visibility_object_index, hierarchy->visibility_object_index_count, hierarchy->lod_transparency_word,
+        submit_object_hierarchy(hierarchy->first_visibility_object_index, hierarchy->visibility_object_index_count, hierarchy->lod_transparency_word,
             hierarchy->flags & 3, render);
       }
     }
@@ -1048,24 +1046,25 @@ void c_object_renderer::setup_shared_state_for_mesh_part(s_context_mesh_part *me
 #endif
     render_mesh_submit_skinning(matrices, matrix_count);
   render_method_submit_data(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
-      mesh_part->info->shader_extern_info);
+      mesh_part->info->render_info);
 }
 
-// @address 0x480cb8 render_object_context_mesh_part
-extern "C" void render_object_context_mesh_part(s_context_mesh_part *part, long p1, long p2, long entry_point)
+// @address 0x480cb8 ?render_object_context_mesh_part@c_object_renderer@@SAXPAUs_context_mesh_part@@W4e_entry_point@@J_N@Z
+void c_object_renderer::render_object_context_mesh_part(s_context_mesh_part *mesh_part, e_entry_point entry_point, long mesh_part_mask,
+    bool possible_redundant_skinning_mesh_constant_update)
 {
-  render_model_definition *definition =
-      (render_model_definition *)tag_get(0, part->info->render_model_index);
-  s_render_geometry *entries = &definition->render_geometry;
-  s_mesh *entry = &((s_mesh *)entries->meshes.address)[part->mesh_index];
-  c_object_renderer::setup_shared_state_for_mesh_part(part, (e_entry_point)entry_point);
-  if (part->info->clip_plane_masks != 0) {
+  render_model_definition *render_model =
+      (render_model_definition *)tag_get(0, mesh_part->info->render_model_index);
+  s_render_geometry *render_geometry = &render_model->render_geometry;
+  s_mesh *mesh = &((s_mesh *)render_geometry->meshes.address)[mesh_part->mesh_index];
+  setup_shared_state_for_mesh_part(mesh_part, possible_redundant_skinning_mesh_constant_update);
+  if (mesh_part->info->clip_plane_masks != 0) {
     D3DXPLANE *plane = g_render_clip_planes;
     long plane_index = 0;
     unsigned long enabled_planes = 0;
     long bit = 0;
     do {
-      if ((((1 << bit) & part->info->clip_plane_masks) != 0) && (plane_index < 6)) {
+      if ((((1 << bit) & mesh_part->info->clip_plane_masks) != 0) && (plane_index < 6)) {
         D3DDevice_SetClipPlane(g_rasterizer_device, plane_index, &plane->a);
         enabled_planes |= 1 << plane_index;
         plane_index++;
@@ -1075,13 +1074,13 @@ extern "C" void render_object_context_mesh_part(s_context_mesh_part *part, long 
     } while (bit < 32);
     D3DDevice_SetRenderState_ClipPlaneEnable(g_rasterizer_device, enabled_planes);
   }
-  if (definition->materials.count > 0) {
-    unsigned __int64 high = ((unsigned __int64)(short)part->part_index << 16) + (unsigned __int64)(short)part->mesh_index;
+  if (render_model->materials.count > 0) {
+    unsigned __int64 high = ((unsigned __int64)(short)mesh_part->part_index << 16) + (unsigned __int64)(short)mesh_part->mesh_index;
     // The cache key adds the sign-extended 32-bit geometry address.
-    const int geometry_address = static_cast<int>(address_from_pointer(entries));
+    const int geometry_address = static_cast<int>(address_from_pointer(render_geometry));
     unsigned __int64 packed = (high << 32) + (unsigned __int64)geometry_address;
-    render_method_submit_draw_mesh_part(packed, entries, entry,
-      &((s_part *)entry->parts.address)[part->part_index], p1, 0, (void *)definition->materials.address);
+    render_method_submit_draw_mesh_part(packed, render_geometry, mesh,
+      &((s_part *)mesh->parts.address)[mesh_part->part_index], entry_point, 0, (void *)render_model->materials.address);
   }
   D3DDevice_SetRenderState_ClipPlaneEnable(g_rasterizer_device, 0);
   c_render_method_data::m_valid = false;
@@ -1126,28 +1125,30 @@ extern "C" long lighting_interface_setup_object_lighting_for_entry_point(const r
     return result;
 }
 
-// @address 0x190610 render_objects_render_transparent_part
-extern "C" void render_objects_render_transparent_part(s_object_render_context *pass, long part_index)
+// @address 0x190610 ?render_transparent_object_mesh_part@c_object_renderer@@SAXPBXJ@Z
+void c_object_renderer::render_transparent_object_mesh_part(const void *user_data, long user_context)
 {
+  const s_object_render_context *context = (const s_object_render_context *)user_data;
   s_render_object_globals *globals = g_render_object_globals;
-  lighting_interface_setup_object_lighting_for_entry_point(pass->lighting, 0, 5);
-  rasterizer_set_shadow_stencil_ref(pass->model_alpha, 0, 1, 0);
-  render_object_context_mesh_part(&globals->context_mesh_parts[part_index], 8, 4, 0);
+  lighting_interface_setup_object_lighting_for_entry_point(context->lighting, 0, 5);
+  rasterizer_set_shadow_stencil_ref(context->lod_transparency.model_alpha, 0, 1, 0);
+  render_object_context_mesh_part(&globals->context_mesh_parts[user_context], _entry_point_static_prt_quadratic, 4, false);
   if (g_render_static_lighting_active == 0)
     c_rasterizer::set_stencil_mode(c_rasterizer::_stencil_mode_off);
 }
 
-// @address 0x180b20 object_renderer_render_object_context
-extern "C" void object_renderer_render_object_context(long object_index, long entry_point, long p2, char p3)
+// @address 0x180b20 ?render_object_context@c_object_renderer@@SAXJW4e_entry_point@@J_N@Z
+void c_object_renderer::render_object_context(long object_context_index, e_entry_point entry_point, long mesh_part_mask,
+    bool reset_blend_modes_per_mesh_part_for_active_camo)
 {
   s_render_object_globals *globals = g_render_object_globals;
-  s_object_render_context *context = &globals->object_render_contexts[object_index];
+  s_object_render_context *context = &globals->object_render_contexts[object_context_index];
 
   if (entry_point >= 5)
     lighting_interface_setup_object_lighting_for_entry_point(context->lighting, 0, entry_point);
 
   if (g_decorator_albedo_active != 0) {
-    if ((context->mesh_parts.flag & 1) != 0) {
+    if ((context->use_special_alpha_constant & 1) != 0) {
       if (g_rasterizer_alpha_blend_mode != 12) {
         blend_state_value blend_state = { 0xe0001 };
         g_rasterizer_alpha_blend_mode = 12;
@@ -1157,16 +1158,16 @@ extern "C" void object_renderer_render_object_context(long object_index, long en
     }
   }
 
-  int stencil_index = context->model_alpha;
-  bool entry_flag = (((unsigned int)p2 >> 10) & 1) != 0;
-  unsigned long first = context->mesh_parts.upper;
+  int stencil_index = context->lod_transparency.model_alpha;
+  bool entry_flag = (((unsigned int)mesh_part_mask >> 10) & 1) != 0;
+  unsigned long first = context->first_context_mesh_part_index;
   int current_stencil = 0;
   rasterizer_set_shadow_stencil_ref(stencil_index, 0, 1, entry_flag);
 
   bool first_part = true;
   unsigned long index = first;
-  if (first < first + context->mesh_parts.count) {
-    unsigned char apply_blend = (unsigned char)p3;
+  if (first < first + context->mesh_part_count) {
+    unsigned char apply_blend = reset_blend_modes_per_mesh_part_for_active_camo;
     s_context_mesh_part *part = &globals->context_mesh_parts[first];
     do {
       if (apply_blend != 0 && g_rasterizer_alpha_blend_mode != 0) {
@@ -1178,20 +1179,20 @@ extern "C" void object_renderer_render_object_context(long object_index, long en
         current_stencil = part_stencil;
         rasterizer_set_shadow_stencil_ref(stencil_index, part_stencil, 1, entry_flag);
       }
-      if ((part->flags & p2) != 0) {
+      if ((part->flags & mesh_part_mask) != 0) {
         if ((part->flags & 8) != 0) {
-          c_object_renderer::render_object_context_instances(part, (e_entry_point)entry_point, part->subpart_bitvector, context->lod_transparency, p2);
+          render_object_context_instances(part, entry_point, part->subpart_bitvector, context->lod_transparency_word, mesh_part_mask);
         } else {
-          render_object_context_mesh_part(part, entry_point, p2, first_part == 0);
+          render_object_context_mesh_part(part, entry_point, mesh_part_mask, !first_part);
           first_part = false;
         }
       }
       index++;
       part++;
-    } while (index < first + context->mesh_parts.count);
+    } while (index < first + context->mesh_part_count);
   }
 
-  if (g_decorator_albedo_active != 0 && (context->mesh_parts.flag & 1) != 0 && g_rasterizer_alpha_blend_mode != 11) {
+  if (g_decorator_albedo_active != 0 && (context->use_special_alpha_constant & 1) != 0 && g_rasterizer_alpha_blend_mode != 11) {
     g_rasterizer_alpha_blend_mode = 11;
     rasterizer_set_alpha_blend_mode(g_rasterizer_device, 11);
   }
@@ -1298,13 +1299,13 @@ static __forceinline s_object_marker_globals *render_objects_get_subpart_state()
 // @address 0x186188 render_objects_update_visible_subparts
 extern "C" void render_objects_update_visible_subparts(long render)
 {
-    if (c_visible_items::m_items.skies.count != 0)
+    if (c_visible_items::m_items.skies.m_count != 0)
     {
         s_lod_transparency levels = {255, 255, 255, 255};
         s_object_marker_globals *state = render_objects_get_subpart_state();
         state->object_marker_initialized = true;
         ++state->marker_magic_number;
-        visibility_collection_add_root_object(c_visible_items::m_items.skies.entries[0], global_origin3d, 999999.0f, render,
+        c_visibility_collection::add_root_object(c_visible_items::m_items.skies.data[0], global_origin3d, 999999.0f, render,
             true, true, true, -1, levels, false, false, -1);
         c_visibility_collection::render_objects_generate_visible_subparts();
         render_objects_get_subpart_state()->object_marker_initialized = false;
@@ -1435,7 +1436,7 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
     if (active_camo_value < 255)
     {
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_write);
-        object_renderer_render_object_context(context_index, 8, 4, 1);
+        render_object_context(context_index, _entry_point_static_prt_quadratic, 4, true);
         c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
     }
     else
@@ -1455,7 +1456,7 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
         D3DDevice_SetRenderState_SrcBlend(device, 6);
         D3DDevice_SetRenderState_DestBlend(device, 7);
     }
-    object_renderer_render_object_context(context_index, 12, 4, 0);
+    render_object_context(context_index, _entry_point_active_camo, 4, false);
     c_rasterizer::set_z_buffer_mode(c_rasterizer::_z_buffer_mode_read);
 }
 
@@ -1567,22 +1568,23 @@ static __forceinline unsigned long render_objects_get_uses_scene_texture(long in
         return (c_render_method::get(index)->flags >> 2) & 1;
     return 0;
 }
-// @address 0x47fdf0 object_renderer_submit_object_mesh_parts_for_active_camo
-extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(
-    s_object_render_context *context, s_render_object_info *object_info, unsigned char transparent, unsigned char lighting_flag)
+// @address 0x47fdf0 ?submit_object_mesh_parts_for_active_camo@c_object_renderer@@SAXPAUs_object_render_context@@PAUs_visible_object_render_visibility@@_N2@Z
+void c_object_renderer::submit_object_mesh_parts_for_active_camo(s_object_render_context *render_context,
+    s_visible_object_render_visibility *visibility_object, bool submit_for_shield_impact, bool is_first_person)
 {
+    s_render_object_info *object_info = &visibility_object->info;
     const render_model_definition *geometry =
         (const render_model_definition *)tag_get(0, object_info->render_model_index);
     const s_render_geometry *render_geometry = &geometry->render_geometry;
     if (geometry->materials.count > 0) {
         void *lighting;
-        if (transparent)
-            lighting = render_objects_get_lighting_definition(object_get(object_info->object_index)->definition_index, lighting_flag);
+        if (submit_for_shield_impact)
+            lighting = render_objects_get_lighting_definition(object_get(visibility_object->object_index)->definition_index, is_first_person);
         const geometry_material *index_entries = (geometry_material *)geometry->materials.address;
         long mesh_slot = 0;
-        if (object_info->mesh_count > 0) {
+        if (object_info->region_count > 0) {
             do {
-                long mesh_index = object_info->mesh_indices[mesh_slot];
+                long mesh_index = object_info->region_mesh_indices[mesh_slot];
                 if (mesh_index != 255) {
                     s_mesh *mesh = &((s_mesh *)render_geometry->meshes.address)[mesh_index];
                     for (long part_index = 0; part_index < mesh->parts.count; part_index++) {
@@ -1594,22 +1596,22 @@ extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(
                                 const c_render_method *part_tag =
                                     (const c_render_method *)tag_get(0, part_tag_index);
                                 g_scene_texture_flags |= (part_tag->flags >> 2) & 1;
-                                unsigned long *data = object_info->data;
-                                long mesh_part = c_object_renderer::add_context_mesh_part(&context->mesh_parts, object_info, data,
+                                unsigned long *subpart_bitvector = visibility_object->subpart_bitvector;
+                                long mesh_part = add_context_mesh_part(render_context, object_info, subpart_bitvector,
                                                               mesh_index, part_index, mesh_slot, entry_index, 6);
                                 if (mesh_part == -1)
                                     continue;
                                 g_active_camo_capture_pending = true;
-                                if (transparent) {
+                                if (submit_for_shield_impact) {
                                     real_point3d position = *global_origin3d;
                                     if (part->transparent_sorting_index != -1 && (mesh->flags & 2) == 0)
                                         position =
                                             ((const s_positioning *)render_geometry->positioning.address)
                                                 [part->transparent_sorting_index].position;
-                                    c_object_renderer::add_transparent_mesh_part(
+                                    add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
-                                        mesh_slot, object_info->skinning_memory_designator, context, mesh_part, &position, false, 3,
-                                        (void (*)(const void *, long))object_renderer_render_shield_impact_mesh_part);
+                                        mesh_slot, object_info->skinning_memory_designator, render_context, mesh_part, &position, false, 3,
+                                        render_shield_impact_mesh_part);
                                     g_render_object_globals->context_mesh_parts[mesh_part].shield_impact_parameters = (const s_shield_impact_parameters *)lighting;
                                 }
                             }
@@ -1617,7 +1619,7 @@ extern "C" void object_renderer_submit_object_mesh_parts_for_active_camo(
                     }
                 }
                 mesh_slot++;
-            } while (mesh_slot < object_info->mesh_count);
+            } while (mesh_slot < object_info->region_count);
         }
     }
 }
@@ -1637,25 +1639,25 @@ static __forceinline bool render_objects_submit_part_is_valid(
         materials[part->render_method_index].render_method.index != -1;
 }
 
-// @address 0x173e60 object_renderer_submit_object_mesh_parts
-extern "C" void object_renderer_submit_object_mesh_parts(s_object_render_context *context,
-    s_render_object_info * object_info, long flags,
-    bool submit_transparent, bool shield_impact, unsigned char lighting_flag)
+// @address 0x173e60 ?submit_object_mesh_parts@c_object_renderer@@SAXPAUs_object_render_context@@PAUs_visible_object_render_visibility@@J_N22@Z
+void c_object_renderer::submit_object_mesh_parts(s_object_render_context *render_context, s_visible_object_render_visibility *visibility_object,
+    long render_mask_flags, bool submit_transparents, bool submit_for_shield_impact, bool is_first_person)
 {
+    s_render_object_info *object_info = &visibility_object->info;
     const render_model_definition *render_model =
         (const render_model_definition *)tag_get(0, object_info->render_model_index);
     const s_render_geometry *render_geometry = &render_model->render_geometry;
     if (render_model->materials.count > 0) {
         const geometry_material *materials = (geometry_material *)render_model->materials.address;
-        bool first_person = (flags & 64) != 0;
-        object_datum *object = object_get(object_info->object_index);
+        bool is_sky = (render_mask_flags & 64) != 0;
+        object_datum *object = object_get(visibility_object->object_index);
         if (k_render_object_type_flag_16[object->object_type])
-            flags |= 16;
+            render_mask_flags |= 16;
         void *lighting;
-        if (shield_impact)
-            lighting = render_objects_get_lighting_definition(object->definition_index, lighting_flag);
-        for (long mesh_slot = 0; mesh_slot < object_info->mesh_count; mesh_slot++) {
-            long mesh_index = object_info->mesh_indices[mesh_slot];
+        if (submit_for_shield_impact)
+            lighting = render_objects_get_lighting_definition(object->definition_index, is_first_person);
+        for (long mesh_slot = 0; mesh_slot < object_info->region_count; mesh_slot++) {
+            long mesh_index = object_info->region_mesh_indices[mesh_slot];
             if (mesh_index != 255) {
                 s_mesh *mesh = &((s_mesh *)render_geometry->meshes.address)[mesh_index];
                 for (long part_index = 0; part_index < mesh->parts.count; part_index++) {
@@ -1668,16 +1670,16 @@ extern "C" void object_renderer_submit_object_mesh_parts(s_object_render_context
                                 materials[part->render_method_index].render_method.index);
                             g_scene_texture_flags |= uses_scene_texture;
                             is_transparent &= !is_decal;
-                            long part_flags = is_transparent ? 4 : flags;
+                            long part_flags = is_transparent ? 4 : render_mask_flags;
                             if (is_decal) {
                                 part_flags &= ~1;
                                 part_flags |= 32;
                             }
-                            long context_part = c_object_renderer::add_context_mesh_part(&context->mesh_parts, object_info, object_info->data,
+                            long context_part = add_context_mesh_part(render_context, object_info, visibility_object->subpart_bitvector,
                                 mesh_index, part_index, mesh_slot, part->render_method_index, part_flags);
                             if (context_part == -1)
                                 continue;
-                            if (submit_transparent && (flags & 1) && (is_transparent || shield_impact)) {
+                            if (submit_transparents && (render_mask_flags & 1) && (is_transparent || submit_for_shield_impact)) {
                                 real_point3d position = *global_origin3d;
                                 if (part->transparent_sorting_index != -1 && (mesh->flags & 2) == 0)
                                     position =
@@ -1688,17 +1690,17 @@ extern "C" void object_renderer_submit_object_mesh_parts(s_object_render_context
                                         ((const c_render_method *)
                                                 tag_get(0, materials[part->render_method_index].render_method.index))
                                             ->sort_layer;
-                                    c_object_renderer::add_transparent_mesh_part(
+                                    add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
-                                        mesh_slot, object_info->skinning_memory_designator, context, context_part, &position,
-                                            first_person, sort_layer,
-                                        (void (*)(const void *, long))render_objects_render_transparent_part);
+                                        mesh_slot, object_info->skinning_memory_designator, render_context, context_part, &position,
+                                            is_sky, sort_layer,
+                                        render_transparent_object_mesh_part);
                                 }
-                                if (shield_impact) {
-                                    c_object_renderer::add_transparent_mesh_part(
+                                if (submit_for_shield_impact) {
+                                    add_transparent_mesh_part(
                                         (const s_render_geometry *)render_geometry, (const s_mesh *)mesh, (const s_part *)part,
-                                        mesh_slot, object_info->skinning_memory_designator, context, context_part, &position, false, 3,
-                                        (void (*)(const void *, long))object_renderer_render_shield_impact_mesh_part);
+                                        mesh_slot, object_info->skinning_memory_designator, render_context, context_part, &position, false, 3,
+                                        render_shield_impact_mesh_part);
                                     g_render_object_globals->context_mesh_parts[context_part].shield_impact_parameters = (const s_shield_impact_parameters *)lighting;
                                 }
                             }
@@ -1710,212 +1712,209 @@ extern "C" void object_renderer_submit_object_mesh_parts(s_object_render_context
     }
 }
 
-// @address 0x173be8 object_renderer_submit_object_hierarchy_recursive
-extern "C" void object_renderer_submit_object_hierarchy_recursive(long *visibility_object_index, long *object_count,
-    unsigned long flags, s_object_render_context *context, long inherited_active_camo,
-    unsigned long submit_flags, unsigned long *special_contexts)
+// @address 0x173be8 ?submit_object_hierarchy_recursive@c_object_renderer@@SAXPAJ0JPAUs_object_render_context@@JKPAK@Z
+void c_object_renderer::submit_object_hierarchy_recursive(long *current_visibility_object_index, long *remaining_visibility_object_count,
+    long render_mask_flags, s_object_render_context *render_context, long parent_active_camo_amount, unsigned long submit_visibility_flags,
+    unsigned long *object_hierarchy_traits)
 {
-    s_visible_object_render_visibility *visibility = &c_visible_items::m_items.objects.entries[*visibility_object_index];
-    s_render_object_info *object_info = (s_render_object_info *)visibility;
-    object_datum *object = object_get(object_info->object_index);
-    bool submit_transparent = (submit_flags & 1) != 0;
-    unsigned char lighting_flag = (submit_flags >> 3) & 1;
-    bool shield_impact = submit_transparent && (submit_flags & 4) == 0 &&
-        (((visibility->render_setup.flags & 8) != 0 && ((s_shader_extern_info *)object_info->shader_extern_info)->current_shield_damage) ||
-            ((s_shader_extern_info *)object_info->shader_extern_info)->overshield_amount);
-    long active_camo_value = inherited_active_camo;
-    if (((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount != 0)
-        active_camo_value = ((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount;
-    if ((visibility->render_setup.flags & 4) != 0 || (submit_flags & 2) != 0)
-        active_camo_value = 0;
+    s_visible_object_render_visibility *visibility_object = &c_visible_items::m_items.objects.data[*current_visibility_object_index];
+    s_render_object_info *object_info = &visibility_object->info;
+    object_datum *object = object_get(visibility_object->object_index);
+    bool submit_transparents = (submit_visibility_flags & 1) != 0;
+    bool is_first_person = (submit_visibility_flags >> 3) & 1;
+    bool submit_for_shield_impact = submit_transparents && (submit_visibility_flags & 4) == 0 &&
+        (((visibility_object->flags & 8) != 0 && object_info->render_info->current_shield_damage) ||
+            object_info->render_info->overshield_amount);
+    long active_camo_amount = parent_active_camo_amount;
+    if (object_info->render_info->active_camo_amount != 0)
+        active_camo_amount = object_info->render_info->active_camo_amount;
+    if ((visibility_object->flags & 4) != 0 || (submit_visibility_flags & 2) != 0)
+        active_camo_amount = 0;
     bool submit_mesh_parts = false;
-    if ((visibility->render_setup.flags & 1) != 0)
+    if ((visibility_object->flags & 1) != 0)
     {
-        if (active_camo_value > 0)
+        if (active_camo_amount > 0)
         {
             submit_mesh_parts = false;
-            if (submit_transparent)
+            if (submit_transparents)
             {
-                const unsigned __int64 &context_flags = *special_contexts | 1;
-                *special_contexts = (unsigned long)context_flags;
+                const unsigned __int64 &context_flags = *object_hierarchy_traits | 1;
+                *object_hierarchy_traits = (unsigned long)context_flags;
             }
         }
-        else if ((submit_flags & 4) == 0 &&
-            ((s_shader_extern_info *)object_info->shader_extern_info)->cinematic_sh_light_index != -1)
+        else if ((submit_visibility_flags & 4) == 0 &&
+            object_info->render_info->cinematic_sh_light_index != -1)
         {
             submit_mesh_parts = false;
-            *special_contexts |= 2;
+            *object_hierarchy_traits |= 2;
         }
         else
         {
-            if (((s_shader_extern_info *)object_info->shader_extern_info)->tron_amount)
+            if (object_info->render_info->tron_amount)
             {
                 submit_mesh_parts = true;
-                flags = (flags & ~1) | 128;
+                render_mask_flags = (render_mask_flags & ~1) | 128;
             }
             else
             {
                 submit_mesh_parts = true;
             }
         }
-        if (shield_impact)
+        if (submit_for_shield_impact)
         {
             submit_mesh_parts = false;
-            *special_contexts |= 4;
+            *object_hierarchy_traits |= 4;
         }
-        if ((visibility->render_setup.flags & 16) != 0)
+        if ((visibility_object->flags & 16) != 0)
         {
-            if ((visibility->render_setup.flags & 32) != 0)
-                flags = (flags & ~0x300) | 0x100;
+            if ((visibility_object->flags & 32) != 0)
+                render_mask_flags = (render_mask_flags & ~0x300) | 0x100;
             else
-                flags = (flags & ~0x300) | 0x200;
+                render_mask_flags = (render_mask_flags & ~0x300) | 0x200;
         }
     }
     if (submit_mesh_parts)
     {
-        object_renderer_submit_object_mesh_parts(context, object_info, flags, submit_transparent, false, lighting_flag);
-        if (context->instance_alpha)
-            object_renderer_submit_object_instances(&context->mesh_parts, object_info, flags);
+        submit_object_mesh_parts(render_context, visibility_object, render_mask_flags, submit_transparents, false, is_first_person);
+        if (render_context->lod_transparency.instance_alpha)
+            submit_object_instances(render_context, visibility_object, render_mask_flags);
     }
     long child_object_index = object->first_child_object_index;
-    ++*visibility_object_index;
-    --*object_count;
-    while (child_object_index != -1 && *object_count > 0)
+    ++*current_visibility_object_index;
+    --*remaining_visibility_object_count;
+    while (child_object_index != -1 && *remaining_visibility_object_count > 0)
     {
-        if (c_visible_items::m_items.objects.count > *visibility_object_index)
-            object_renderer_submit_object_hierarchy_recursive(visibility_object_index, object_count, flags, context,
-                active_camo_value, submit_flags, special_contexts);
+        if (c_visible_items::m_items.objects.m_count > *current_visibility_object_index)
+            submit_object_hierarchy_recursive(current_visibility_object_index, remaining_visibility_object_count, render_mask_flags, render_context,
+                active_camo_amount, submit_visibility_flags, object_hierarchy_traits);
         child_object_index = object_get(child_object_index)->next_object_index;
     }
 }
 
-// @address 0x4800b0 object_renderer_submit_object_hierarchy_internal
-extern "C" void object_renderer_submit_object_hierarchy_internal(long *visibility_object_index, long *object_count,
-    unsigned long flags, const render_lighting *inherited_lighting,
-    long context_parameters, long inherited_active_camo, const real_point3d *sort_point,
-    unsigned long submit_flags)
+// @address 0x4800b0 ?submit_object_hierarchy_for_special_traits_recursive@c_object_renderer@@SAXPAJ0JPBUrender_lighting@@JJPBTreal_point3d@@K@Z
+void c_object_renderer::submit_object_hierarchy_for_special_traits_recursive(long *current_visibility_object_index,
+    long *remaining_visibility_object_count, long render_mask_flags, const render_lighting *root_object_lighting, long lod_transparency,
+    long parent_active_camo_amount, const real_point3d *parent_origin, unsigned long submit_visibility_flags)
 {
-    s_visible_object_render_visibility *visibility = &c_visible_items::m_items.objects.entries[*visibility_object_index];
-    s_render_object_info *object_info = (s_render_object_info *)visibility;
-    object_datum *object = object_get(object_info->object_index);
+    s_visible_object_render_visibility *visibility_object = &c_visible_items::m_items.objects.data[*current_visibility_object_index];
+    s_render_object_info *object_info = &visibility_object->info;
+    object_datum *object = object_get(visibility_object->object_index);
     const render_lighting *lighting =
-        ((s_shader_extern_info *)object_info->shader_extern_info)->cinematic_sh_light_index != -1 ?
-            &((s_shader_extern_info *)object_info->shader_extern_info)->lighting :
-            inherited_lighting;
-    bool submit_transparent = (submit_flags & 1) != 0;
-    unsigned char lighting_flag = (submit_flags >> 3) & 1;
-    bool shield_impact = submit_transparent && (submit_flags & 4) == 0 &&
-        (((visibility->render_setup.flags & 8) != 0 && ((s_shader_extern_info *)object_info->shader_extern_info)->current_shield_damage) ||
-            ((s_shader_extern_info *)object_info->shader_extern_info)->overshield_amount);
-    long active_camo_value = inherited_active_camo;
-    if (((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount != 0)
-        active_camo_value = ((s_shader_extern_info *)object_info->shader_extern_info)->active_camo_amount;
-    if ((visibility->render_setup.flags & 4) != 0 || (submit_flags & 2) != 0)
-        active_camo_value = 0;
-    s_object_render_context *context = 0;
-    if ((visibility->render_setup.flags & 1) != 0)
+        object_info->render_info->cinematic_sh_light_index != -1 ?
+            &object_info->render_info->lighting :
+            root_object_lighting;
+    bool submit_transparents = (submit_visibility_flags & 1) != 0;
+    bool is_first_person = (submit_visibility_flags >> 3) & 1;
+    bool submit_for_shield_impact = submit_transparents && (submit_visibility_flags & 4) == 0 &&
+        (((visibility_object->flags & 8) != 0 && object_info->render_info->current_shield_damage) ||
+            object_info->render_info->overshield_amount);
+    long active_camo_amount = parent_active_camo_amount;
+    if (object_info->render_info->active_camo_amount != 0)
+        active_camo_amount = object_info->render_info->active_camo_amount;
+    if ((visibility_object->flags & 4) != 0 || (submit_visibility_flags & 2) != 0)
+        active_camo_amount = 0;
+    s_object_render_context *render_context = 0;
+    if ((visibility_object->flags & 1) != 0)
     {
-        if ((visibility->render_setup.flags & 16) != 0)
+        if ((visibility_object->flags & 16) != 0)
         {
-            if ((visibility->render_setup.flags & 32) != 0)
-                flags = (flags & ~0x300) | 0x100;
+            if ((visibility_object->flags & 32) != 0)
+                render_mask_flags = (render_mask_flags & ~0x300) | 0x100;
             else
-                flags = (flags & ~0x300) | 0x200;
+                render_mask_flags = (render_mask_flags & ~0x300) | 0x200;
         }
-        if (active_camo_value > 0)
+        if (active_camo_amount > 0)
         {
-            if (submit_transparent)
+            if (submit_transparents)
             {
-                long context_index = c_object_renderer::add_object_render_context();
+                long context_index = add_object_render_context();
                 if (context_index != -1)
                 {
-                    context = &g_render_object_globals->object_render_contexts[context_index];
-                    context->lighting = lighting;
-                    context->lod_transparency = context_parameters;
-                    context->shader_extern_info = (const s_shader_extern_info *)object_info->shader_extern_info;
-                    context->mesh_parts.flag = render_objects_is_first_person_object(object_info->object_index);
-                    if (sort_point == 0)
-                        sort_point = &object_get(object_info->object_index)->bounding_center;
-                    render_objects_add_transparent_element(sort_point, 0, 0.0f, _transparent_sort_layer_normal,
-                        c_object_renderer::render_active_camo_object_context,
-                        reinterpret_cast<const void *>(static_cast<intptr_t>(context_index)), active_camo_value, 0.0f);
-                    object_renderer_submit_object_mesh_parts_for_active_camo(context, object_info, shield_impact, lighting_flag);
-                    if (context->instance_alpha)
-                        object_renderer_submit_object_instances(&context->mesh_parts, object_info, 6);
+                    render_context = &g_render_object_globals->object_render_contexts[context_index];
+                    render_context->lighting = lighting;
+                    render_context->lod_transparency_word = lod_transparency;
+                    render_context->shader_extern_info = object_info->render_info;
+                    render_context->use_special_alpha_constant = render_objects_is_first_person_object(visibility_object->object_index);
+                    if (parent_origin == 0)
+                        parent_origin = &object_get(visibility_object->object_index)->bounding_center;
+                    render_objects_add_transparent_element(parent_origin, 0, 0.0f, _transparent_sort_layer_normal,
+                        render_active_camo_object_context,
+                        reinterpret_cast<const void *>(static_cast<intptr_t>(context_index)), active_camo_amount, 0.0f);
+                    submit_object_mesh_parts_for_active_camo(render_context, visibility_object, submit_for_shield_impact, is_first_person);
+                    if (render_context->lod_transparency.instance_alpha)
+                        submit_object_instances(render_context, visibility_object, 6);
                 }
                 g_render_object_globals->currently_adding_to_context = false;
             }
         }
-        else if (((submit_flags & 4) == 0 &&
-            ((s_shader_extern_info *)object_info->shader_extern_info)->cinematic_sh_light_index != -1) || shield_impact)
+        else if (((submit_visibility_flags & 4) == 0 &&
+            object_info->render_info->cinematic_sh_light_index != -1) || submit_for_shield_impact)
         {
-            long context_index = c_object_renderer::add_object_render_context();
+            long context_index = add_object_render_context();
             if (context_index != -1)
             {
-                context = &g_render_object_globals->object_render_contexts[context_index];
-                context->lighting = lighting;
-                context->lod_transparency = context_parameters;
-                context->shader_extern_info = (const s_shader_extern_info *)object_info->shader_extern_info;
-                context->mesh_parts.flag = render_objects_is_first_person_object(object_info->object_index);
-                object_renderer_submit_object_mesh_parts(context, object_info, flags, submit_transparent, shield_impact, lighting_flag);
-                if (context->instance_alpha)
-                    object_renderer_submit_object_instances(&context->mesh_parts, object_info, flags);
+                render_context = &g_render_object_globals->object_render_contexts[context_index];
+                render_context->lighting = lighting;
+                render_context->lod_transparency_word = lod_transparency;
+                render_context->shader_extern_info = object_info->render_info;
+                render_context->use_special_alpha_constant = render_objects_is_first_person_object(visibility_object->object_index);
+                submit_object_mesh_parts(render_context, visibility_object, render_mask_flags, submit_transparents, submit_for_shield_impact, is_first_person);
+                if (render_context->lod_transparency.instance_alpha)
+                    submit_object_instances(render_context, visibility_object, render_mask_flags);
             }
             g_render_object_globals->currently_adding_to_context = false;
         }
     }
     long child_object_index = object->first_child_object_index;
-    ++*visibility_object_index;
-    --*object_count;
-    while (child_object_index != -1 && *object_count > 0)
+    ++*current_visibility_object_index;
+    --*remaining_visibility_object_count;
+    while (child_object_index != -1 && *remaining_visibility_object_count > 0)
     {
-        if (c_visible_items::m_items.objects.count > *visibility_object_index)
-            object_renderer_submit_object_hierarchy_internal(visibility_object_index, object_count, flags, inherited_lighting,
-                context_parameters, active_camo_value, sort_point, submit_flags);
+        if (c_visible_items::m_items.objects.m_count > *current_visibility_object_index)
+            submit_object_hierarchy_for_special_traits_recursive(current_visibility_object_index, remaining_visibility_object_count, render_mask_flags, root_object_lighting,
+                lod_transparency, active_camo_amount, parent_origin, submit_visibility_flags);
         child_object_index = object_get(child_object_index)->next_object_index;
     }
 }
 
-// @address 0x173a50 object_renderer_submit_object_hierarchy
-extern "C" void object_renderer_submit_object_hierarchy(long first_object, long object_count, long context_parameters,
-    unsigned long flags, unsigned long submit_flags)
+// @address 0x173a50 ?submit_object_hierarchy@c_object_renderer@@SAXJJJJK@Z
+void c_object_renderer::submit_object_hierarchy(long visibility_object_index, long visibility_object_count, long lod_transparency,
+    long render_mask_flags, unsigned long submit_visibility_flags)
 {
-    s_render_object_info *root_info = (s_render_object_info *)&c_visible_items::m_items.objects.entries[first_object];
-    long visibility_object_index = first_object;
-    long remaining_count = object_count;
+    s_visible_object_render_visibility *root_object = &c_visible_items::m_items.objects.data[visibility_object_index];
+    long remaining_count = visibility_object_count;
     unsigned long object_flags;
-    if (object_get(root_info->object_index)->object_identifier.get_source() == 4)
-        object_flags = flags | 64;
+    if (object_get(root_object->object_index)->object_identifier.get_source() == 4)
+        object_flags = render_mask_flags | 64;
     else
-        object_flags = flags & ~64;
+        object_flags = render_mask_flags & ~64;
     while (remaining_count > 0)
     {
-        long current_index = visibility_object_index;
-        long current_count = remaining_count;
-        unsigned long special_contexts = 0;
-        s_render_object_info *object_info = (s_render_object_info *)&c_visible_items::m_items.objects.entries[visibility_object_index];
-        const render_lighting *lighting =
-            &((s_shader_extern_info *)object_info->shader_extern_info)->lighting;
+        long scratch_visibility_object_index = visibility_object_index;
+        long scratch_visibility_object_count = remaining_count;
+        unsigned long object_hierarchy_traits = 0;
+        s_shader_extern_info *render_info = c_visible_items::m_items.objects.data[visibility_object_index].info.render_info;
+        const render_lighting *lighting = &render_info->lighting;
         long context_index = render_objects_add_object_render_context();
         if (context_index == -1)
         {
             g_render_object_globals->currently_adding_to_context = false;
             return;
         }
-        s_object_render_context *context = &g_render_object_globals->object_render_contexts[context_index];
-        context->lighting = lighting;
-        context->lod_transparency = context_parameters;
-        context->mesh_parts.flag = render_objects_is_first_person_object(root_info->object_index);
-        object_renderer_submit_object_hierarchy_recursive(&current_index, &current_count, object_flags, context, 0, submit_flags, &special_contexts);
+        s_object_render_context *render_context = &g_render_object_globals->object_render_contexts[context_index];
+        render_context->lighting = lighting;
+        render_context->lod_transparency_word = lod_transparency;
+        render_context->use_special_alpha_constant = render_objects_is_first_person_object(root_object->object_index);
+        submit_object_hierarchy_recursive(&scratch_visibility_object_index, &scratch_visibility_object_count, object_flags, render_context, 0, submit_visibility_flags, &object_hierarchy_traits);
         g_render_object_globals->currently_adding_to_context = false;
-        if (special_contexts != 0)
+        if (object_hierarchy_traits != 0)
         {
-            current_index = visibility_object_index;
-            current_count = remaining_count;
-            object_renderer_submit_object_hierarchy_internal(&current_index, &current_count, object_flags, lighting, context_parameters, 0, 0, submit_flags);
+            scratch_visibility_object_index = visibility_object_index;
+            scratch_visibility_object_count = remaining_count;
+            submit_object_hierarchy_for_special_traits_recursive(&scratch_visibility_object_index, &scratch_visibility_object_count, object_flags, lighting, lod_transparency, 0, 0, submit_visibility_flags);
         }
-        visibility_object_index = current_index;
-        remaining_count = current_count;
+        visibility_object_index = scratch_visibility_object_index;
+        remaining_count = scratch_visibility_object_count;
     }
 }
 
@@ -1936,13 +1935,13 @@ static __forceinline void render_objects_shield_time_constant(const s_object_ren
     constant->k = context->shader_extern_info->overshield_amount * (1.0f / 51.0f);
 }
 
-// @address 0x4804d0 object_renderer_render_shield_impact_mesh_part
-extern "C" void object_renderer_render_shield_impact_mesh_part(const void *user_data, long user_context)
+// @address 0x4804d0 ?render_shield_impact_mesh_part@c_object_renderer@@SAXPBXJ@Z
+void c_object_renderer::render_shield_impact_mesh_part(const void *user_data, long user_context)
 {
     s_render_object_globals *globals = g_render_object_globals;
     const void *const *user_data_reference = &user_data;
     const s_object_render_context *context = (const s_object_render_context *)*user_data_reference;
-    rasterizer_set_shadow_stencil_ref(context->model_alpha, 0, 1, 0);
+    rasterizer_set_shadow_stencil_ref(context->lod_transparency.model_alpha, 0, 1, 0);
     s_context_mesh_part *part = &globals->context_mesh_parts[user_context];
     const s_shield_impact_parameters *shield;
     const s_shield_impact_parameters *const *shield_override = &part->shield_impact_parameters;
@@ -2068,7 +2067,7 @@ void c_object_renderer::render_object_context_instances(
             entry_point = _entry_point_static_sh;
         render_mesh_submit_compression((const s_compression_info *)geometry->compression_infos.address);
         render_method_submit_data(31 - _CountLeadingZeros(-((long)g_active_structure_bsp_mask) & ((long)g_active_structure_bsp_mask)),
-            context_part->info->shader_extern_info);
+            context_part->info->render_info);
         long instance_count = mesh->subparts.count < model->instance_placements.count ? mesh->subparts.count : model->instance_placements.count;
         for (long instance_index = 0; instance_index < instance_count; instance_index++)
         {

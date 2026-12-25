@@ -26,9 +26,7 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
     bool time_fade, bool cached_alpha, s_lod_transparency *alphas);
 extern "C" const render_lighting *object_get_cached_render_lighting(long object_index);
 
-struct s_render_objects_static_lighting_setup;
 
-extern "C" void render_object_info_new(s_render_objects_static_lighting_setup *setup);
 
 struct s_geometry_sample;
 

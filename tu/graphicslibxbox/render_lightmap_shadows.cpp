@@ -1194,10 +1194,10 @@ void c_lightmap_shadows_view::render(long ignored_object_index)
         long root_object_count = c_visible_items::get_camera_root_objects_count();
         for (long root_index = 0; root_index < root_object_count; root_index++)
         {
-            s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[root_index];
+            s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.data[root_index];
             if (((short)hierarchy->flags & FLAG(1)) != 0 && hierarchy->visibility_object_index_count != 0)
             {
-                long object_index = c_visible_items::m_items.objects.entries[hierarchy->first_visibility_object_index].render_setup.object_index;
+                long object_index = c_visible_items::m_items.objects.data[hierarchy->first_visibility_object_index].object_index;
                 object_datum *object = object_get(object_index);
                 bool visible = false;
                 if (!object_is_hidden(object_index))

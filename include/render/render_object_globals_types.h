@@ -6,22 +6,15 @@ struct render_lighting;
 struct s_render_object_info;
 struct s_shield_impact_parameters;
 struct s_shader_extern_info;
-
-struct s_mesh_part_counter {
-  unsigned long upper : 16;
-  unsigned long count : 15;
-  unsigned long flag : 1;
-};
+#include "render/render_objects_static_lighting_hierarchy_levels_types.h"
 
 struct s_object_render_context {              // 0x10 bytes
-  s_mesh_part_counter mesh_parts;
+  unsigned long first_context_mesh_part_index : 16;
+  unsigned long mesh_part_count : 15;
+  unsigned long use_special_alpha_constant : 1;
   union {
-    long lod_transparency;
-    struct {
-      unsigned char model_alpha;
-      // PC port: byte 1 receives 0xFF / LOD fade values from lod_transparency_word; bool triggers Clang !range !{0, 2} UB.
-      unsigned char instance_alpha;
-    };
+    s_lod_transparency lod_transparency;
+    long lod_transparency_word;
   };
   const render_lighting *lighting;
   const s_shader_extern_info *shader_extern_info;

@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "render/render_objects_static_lighting_hierarchy_levels_types.h"
 #include "objects/cluster_reference.h"
-#include "render/render_objects_static_lighting_setup_types.h"
+#include "render/render_object_info.h"
 
 #pragma pack(push, 2)
 struct s_visible_object_hierarchy
@@ -22,29 +22,32 @@ struct s_visible_object_hierarchy
 #pragma pack(pop)
 struct s_visible_object_render_visibility
 {
-    s_render_objects_static_lighting_setup render_setup;
+    s_render_object_info info;
+    long object_index;
+    unsigned long *subpart_bitvector;
+    unsigned char flags;
 };
 template<class T, long capacity> struct c_simple_list
 {
-    unsigned short unknown, count;
-    T entries[capacity];
-    __forceinline long get_count() { return count; }
-    __forceinline void set_count(unsigned short value) { count = value; }
-    __forceinline void clear() { count = 0; }
+    unsigned short m_maximum_count, m_count;
+    T data[capacity];
+    __forceinline long get_count() { return m_count; }
+    __forceinline void set_count(unsigned short value) { m_count = value; }
+    __forceinline void clear() { m_count = 0; }
     __forceinline T *list_iterator_next(long *iterator)
     {
-        if (*iterator >= count - 1)
+        if (*iterator >= m_count - 1)
             return 0;
-        return &entries[++*iterator];
+        return &data[++*iterator];
     }
     __forceinline T *list_iterator_new(long *iterator, long start)
     {
         T *result;
         *iterator = start - 1;
-        if (*iterator < count - 1)
+        if (*iterator < m_count - 1)
         {
             ++*iterator;
-            result = &entries[*iterator];
+            result = &data[*iterator];
         }
         else
         {
@@ -56,12 +59,12 @@ template<class T, long capacity> struct c_simple_list
     __forceinline long add()
     {
         long result = -1;
-        if (count < unknown) result = count++;
+        if (m_count < m_maximum_count) result = m_count++;
         return result;
     }
     __forceinline T *list_iterator_next_reset(long *iterator)
     {
-        if (*iterator < count - 1) return &entries[++*iterator];
+        if (*iterator < m_count - 1) return &data[++*iterator];
         *iterator = -1;
         return 0;
     }
@@ -70,7 +73,7 @@ template<class T, long capacity> struct c_simple_list
         *iterator = start - 1;
         return list_iterator_next_reset(iterator);
     }
-    __forceinline T &operator[](long index) { return entries[index]; }
+    __forceinline T &operator[](long index) { return data[index]; }
 };
 
 struct s_visible_instance_list
@@ -126,8 +129,8 @@ struct s_visible_items
 typedef char visible_hierarchy_size[(sizeof(s_visible_object_hierarchy) == 0x10) ? 1 : -1];
 typedef char visible_hierarchy_lod_transparency_offset[(offsetof(s_visible_object_hierarchy, lod_transparency) == 0xa) ? 1 : -1];
 typedef char visible_object_size[(sizeof(void *) != 4 || ((sizeof(s_visible_object_render_visibility) == 0x58))) ? 1 : -1];
-typedef char visible_object_flags_offset[(sizeof(void *) != 4 || offsetof(s_visible_object_render_visibility, render_setup) +
-    offsetof(s_render_objects_static_lighting_setup, flags) == 0x54) ? 1 : -1];
+typedef char visible_object_index_offset[(sizeof(void *) != 4 || offsetof(s_visible_object_render_visibility, object_index) == 0x4c) ? 1 : -1];
+typedef char visible_object_flags_offset[(sizeof(void *) != 4 || offsetof(s_visible_object_render_visibility, flags) == 0x54) ? 1 : -1];
 typedef char visible_objects_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, objects) == 12292) ? 1 : -1];
 typedef char visible_lights_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, lights) == 0x1f1d4) ? 1 : -1];
 typedef char visible_skies_offset[(sizeof(void *) != 4 || offsetof(s_visible_items, skies) == 0x1f2a0) ? 1 : -1];

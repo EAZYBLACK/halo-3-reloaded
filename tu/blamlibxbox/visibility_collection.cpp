@@ -227,7 +227,7 @@ bool c_visibility_collection::postprocess_filter_isolate_shadowing_object(long o
             if ((root->flags & 8) && root->visibility_object_index_count > 0)
             {
                 s_visible_object_render_visibility &visibility = c_visible_items::m_items.objects[root->first_visibility_object_index];
-                if (visibility.render_setup.object_index == object_index)
+                if (visibility.object_index == object_index)
                 {
                     result = true;
                     root->flags |= 2;

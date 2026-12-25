@@ -310,8 +310,8 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
     while (passes-- != 0) {
         for (long variant_index = 0; variant_index < variant_region->permutations.count; variant_index++) {
             if (chosen_variant == -1 || chosen_variant == variant_index) {
-                const s_model_permutation *permutation = (const s_model_permutation *)tag_block_get_element_with_size(
-                    &variant_region->permutations, variant_index, sizeof(s_model_permutation));
+                const s_model_variant_permutation *permutation = (const s_model_variant_permutation *)tag_block_get_element_with_size(
+                    &variant_region->permutations, variant_index, sizeof(s_model_variant_permutation));
                 bool found = false;
                 long permutation_index = -1;
                 long effect = -1;
@@ -336,11 +336,11 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                         accumulated_weight += state->initial_probability;
                     }
                     if (!found) {
-                        permutation_index = permutation->index;
+                        permutation_index = permutation->runtime_permutation_index;
                         found = true;
                     }
                 } else if (type == 0 && property == 0) {
-                    permutation_index = permutation->index;
+                    permutation_index = permutation->runtime_permutation_index;
                     found = true;
                 } else {
                     for (long state_index = 0; state_index < permutation->states.count; state_index++) {
@@ -362,7 +362,7 @@ void model_find_permutation_possibilities(const s_model_variant_region *variant_
                     possibilities[*possibility_count].state_property_flags = selected_property;
                     possibilities[*possibility_count].looping_effect_definition_index = effect;
                     possibilities[*possibility_count].looping_effect_marker_name = flags;
-                    possibilities[*possibility_count].probability = permutation->weight;
+                    possibilities[*possibility_count].probability = permutation->probability;
                     ++*possibility_count;
                 }
             }

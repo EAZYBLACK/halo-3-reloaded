@@ -77,7 +77,7 @@ typedef char texture_camera_offset_check_129[(sizeof(void *) != 4 || ((offsetof(
 typedef char texture_camera_offset_check_130[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, user_index) == 0x29b4))) ? 1 : -1];
 typedef char texture_camera_offset_check_131[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_texture) == 0x29e0))) ? 1 : -1];
 typedef char texture_camera_offset_check_132[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_flags) == 0x2a04))) ? 1 : -1];
-typedef char texture_camera_offset_check_133[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_callback) == 0x2a0c))) ? 1 : -1];
+typedef char texture_camera_offset_check_133[(sizeof(void *) != 4 || ((offsetof(c_texture_camera_view, m_render_callback) == 0x2a0c))) ? 1 : -1];
 
 #include "render/render_lightmap_shadows_globals.h"
 #include "render/object_renderer.h"
@@ -119,7 +119,7 @@ void c_texture_camera_view::compute_visibility(long user_index)
         memcpy(&starting_cluster, &invalid_cluster, sizeof(starting_cluster));
         view->get_starting_cluster(&starting_cluster);
         render_visibility_camera_collection_compute(view->get_render_camera(), starting_cluster, view->get_render_projection(),
-            view->m_view_index, user_index, (view->m_flags & 0x400) != 0);
+            view->m_user_index, user_index, (view->m_flags & 0x400) != 0);
     }
 }
 
@@ -427,8 +427,8 @@ void c_texture_camera_view::render()
         c_transparency_renderer::render(true);
         c_rasterizer::set_using_albedo_sampler(true);
     }
-    if ((view->m_flags & 0x800) && view->m_callback != 0)
-        view->m_callback(view->m_callback_context);
+    if ((view->m_flags & 0x800) && view->m_render_callback != 0)
+        view->m_render_callback(view->m_callback_user_data);
 
     texture = view->m_texture;
     c_rasterizer::resolve_entire_surface(texture, 0);
@@ -476,7 +476,7 @@ float g_texture_camera_near_plane = 0.001f;
 void c_texture_camera_view::setup_camera(const s_observer_result *observer, long user_index)
 {
     render_camera *camera = &rasterizer_camera;
-    m_view_index = -1;
+    m_user_index = -1;
     memset(&this->user_index, 0, 7 * sizeof(long));
     long width = 0;
     long height = 0;

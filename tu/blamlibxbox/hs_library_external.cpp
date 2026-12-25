@@ -80,6 +80,7 @@
 #include "objects/object_definitions.h"
 #include "objects/object_runtime_tls.h"
 #include "hs/object_list_inlines.h"
+#include "models/model_material.h"
 
  static __forceinline long hs_flag_list_first(long list, long *iterator) {
     long result = -1;
@@ -469,7 +470,7 @@ void hs_damage_object_effect(long damage_effect, long object_index)
 }
 
 // 0x2bbe88
-void hs_damage_object(long object_index, long region_name, float damage_amount)
+void hs_damage_object(long object_index, long material_name, float damage_amount)
 {
     if (!game_simulation::game_is_predicted()) {
         s_falling_damage_definition *globals =
@@ -480,23 +481,23 @@ void hs_damage_object(long object_index, long region_name, float damage_amount)
             _object_definition *definition = (_object_definition *)tag_get(0, object->definition_index);
             if (definition->model.index != -1) {
                 s_model_definition *model = (s_model_definition *)tag_get(0, definition->model.index);
-                long region_count = model->materials.count;
-                long region_index;
-                for (region_index = 0; region_index < region_count; region_index++) {
-                    s_model_region *region =
-                        (s_model_region *)tag_block_get_element_with_size(
-                            &model->materials, region_index, sizeof(s_model_region));
-                    if (region->name == region_name) break;
+                long material_count = model->materials.count;
+                long material_index;
+                for (material_index = 0; material_index < material_count; material_index++) {
+                    s_model_material *material =
+                        (s_model_material *)tag_block_get_element_with_size(
+                            &model->materials, material_index, sizeof(s_model_material));
+                    if (material->name == material_name) break;
                     else continue;
                 }
-                if (region_index < region_count) {
+                if (material_index < material_count) {
                     s_damage_data damage;
                     damage_data_new(&damage, globals->script_damage.index);
                     object_get_origin(object_index, &damage.origin);
                     damage.epicenter = damage.origin;
                     damage.scales[2] = damage_amount;
                     scenario_location_from_point(&damage.location, &damage.origin);
-                    object_cause_damage(&damage, object_index, -1, -1, (short)region_index, 0);
+                    object_cause_damage(&damage, object_index, -1, -1, (short)material_index, 0);
                 }
             }
         }

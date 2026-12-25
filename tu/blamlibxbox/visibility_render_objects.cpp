@@ -16,7 +16,8 @@
 #include "render/render_objects_static_lighting.h"
 #include "visibility/visibility_render_objects.h"
 #include "render/render_visibility_collection.h"
-#include "render/render_objects_static_lighting_setup_types.h"
+#include "visibility/visibility_collection.h"
+#include "render/render_object_info.h"
 #include "cache/cache_files.h"
 #include "models/model_skinning_types.h"
 #include "models/render_model_definitions.h"
@@ -65,12 +66,12 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
     if (!ready)
         return;
     bool ok = true;
-    long hierarchy_count = c_visible_items::m_items.root_objects.count;
-    long saved_object_count = c_visible_items::m_items.objects.count;
-    if ((unsigned long)hierarchy_count < c_visible_items::m_items.root_objects.unknown) {
-        c_visible_items::m_items.root_objects.count = (unsigned short)(hierarchy_count + 1);
+    long hierarchy_count = c_visible_items::m_items.root_objects.m_count;
+    long saved_object_count = c_visible_items::m_items.objects.m_count;
+    if ((unsigned long)hierarchy_count < c_visible_items::m_items.root_objects.m_maximum_count) {
+        c_visible_items::m_items.root_objects.m_count = (unsigned short)(hierarchy_count + 1);
         if (hierarchy_count != -1) {
-            s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.entries[hierarchy_count];
+            s_visible_object_hierarchy *hierarchy = &c_visible_items::m_items.root_objects.data[hierarchy_count];
             long added = 0;
             hierarchy->flags |= 15;
             hierarchy->region_cluster_bitvector_start_index = -1;
@@ -81,9 +82,9 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                     if (processed < globals->first_person_model_count - 1)
                         c_object_renderer::submit_object_attachments(p0, instance->object_index);
                     if (definition->render_geometry.meshes.count > 0) {
-                        unsigned long item_index = c_visible_items::m_items.objects.count;
-                        if (item_index < c_visible_items::m_items.objects.unknown)
-                            c_visible_items::m_items.objects.count = (unsigned short)(item_index + 1);
+                        unsigned long item_index = c_visible_items::m_items.objects.m_count;
+                        if (item_index < c_visible_items::m_items.objects.m_maximum_count)
+                            c_visible_items::m_items.objects.m_count = (unsigned short)(item_index + 1);
                         else
 #if !defined(_XBOX) || defined(__clang__)
                         {
@@ -93,7 +94,8 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
 #else
                             item_index = 0xffffffff;
 #endif
-                        s_render_objects_static_lighting_setup *item = &c_visible_items::m_items.objects.entries[item_index].render_setup;
+                        s_visible_object_render_visibility *visibility_object = &c_visible_items::m_items.objects.data[item_index];
+                        s_render_object_info *info = &visibility_object->info;
                         bool model_uses_lighting = false;
                         // match: 0x180320: shared datum access changes register allocation at the visible-item allocation.
                         object_datum *object = (object_datum *)((s_object_header *)object_header_data->data)[(unsigned short)instance->object_index].datum;
@@ -104,26 +106,26 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                                                             ->flags >>
                                                         1) &
                                 1);
-                        render_object_info_new(item);
+                        c_visibility_collection::object_visibility_new(visibility_object);
                         long object_index = instance->object_index;
-                        long definition_index = instance->render_model_index;
-                        item->object_index = object_index;
-                        item->definition_index = definition_index;
-                        item->region_count = definition->regions.count;
-                        item->flags |= 1;
+                        long render_model_index = instance->render_model_index;
+                        visibility_object->object_index = object_index;
+                        info->render_model_index = render_model_index;
+                        info->region_count = definition->regions.count;
+                        visibility_object->flags |= 1;
                         if (object->first_widget_index != -1)
-                            item->flags |= 2;
+                            visibility_object->flags |= 2;
                         else
-                            item->flags &= ~2;
+                            visibility_object->flags &= ~2;
                         if (model_uses_lighting)
-                            item->flags |= 4;
+                            visibility_object->flags |= 4;
                         else
-                            item->flags &= ~4;
-                        item->flags = (item->flags & ~0x18) | 0x10;
+                            visibility_object->flags &= ~4;
+                        visibility_object->flags = (visibility_object->flags & ~0x18) | 0x10;
                         if (processed < globals->first_person_model_count - 1)
-                            item->flags |= 32;
+                            visibility_object->flags |= 32;
                         else
-                            item->flags &= ~32;
+                            visibility_object->flags &= ~32;
 #if defined(_WIN64) || defined(__LP64__)
                         void *regions = definition->regions.address;
 #else
@@ -131,21 +133,21 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
 #endif
                         for (long region_index = 0; region_index < definition->regions.count; region_index++) {
                             BLAM_ASSUME(region_index >= 0);
-                            item->region_permutations[region_index] = (char)((const s_render_model_region *)regions)[region_index].permutations->mesh_start_index;
+                            info->region_mesh_indices[region_index] = (unsigned char)((const s_render_model_region *)regions)[region_index].permutations->mesh_start_index;
                         }
-                        long level_of_detail = (short)item->level_of_detail;
-                        item->skinning_matrix_count = (unsigned char)render_model_get_skinning_matrix_count(
-                            definition_index, level_of_detail, (unsigned char *)item->region_permutations);
+                        long lod_index = info->lod_index;
+                        info->skinning_matrix_count = (unsigned char)render_model_get_skinning_matrix_count(
+                            render_model_index, lod_index, info->region_mesh_indices);
                         long skinning_size = 0;
-                        long matrix_count = item->skinning_matrix_count;
+                        long matrix_count = info->skinning_matrix_count;
                         if (matrix_count > 0)
                             skinning_size = ((matrix_count + (matrix_count << 1)) << 4) + 68;
                         long skinning_memory = render_visibility_allocate_reset_memory(0, 1, skinning_size);
-                        item->skinning_memory_designator = skinning_memory;
+                        info->skinning_memory_designator = skinning_memory;
                         if (skinning_memory != -1) {
                             s_model_skinning *skinning = (s_model_skinning *)visibility_render_objects_reset_memory_get(skinning_memory);
-                            render_model_build_skinning(object_index, definition_index, instance->node_matrices, (unsigned char *)item->region_permutations,
-                                level_of_detail, true, (long)item->skinning_matrix_count, skinning);
+                            render_model_build_skinning(object_index, render_model_index, instance->node_matrices, info->region_mesh_indices,
+                                lod_index, true, (long)info->skinning_matrix_count, skinning);
                         } else {
                             ok = false;
                         }
@@ -161,17 +163,17 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
                             break;
                         }
 #endif
-                        item->shader_extern_info = render_state;
+                        info->render_info = render_state;
                         if (render_state != 0) {
 #ifdef HALO3_64BIT
                             datum_get<object_render_state>(g_cached_object_render_states, cached_state)->render_frame_index =
                                 c_render_globals::get_frame_index();
 #endif
                             render_lighting *lighting = object_update_cached_render_lighting(p1, 10000.0f);
-                            item->shader_extern_info->lighting = *lighting;
+                            info->render_info->lighting = *lighting;
                         }
-                        if (item->shader_extern_info != 0)
-                            render_visibility_compute_object_state(item->object_index, (s_render_object_info *)item);
+                        if (info->render_info != 0)
+                            render_visibility_compute_object_state(visibility_object->object_index, info);
                         added++;
                     }
                 }
@@ -188,12 +190,12 @@ extern "C" void render_visibility_add_first_person_object_to_items(long p0, long
         ok = false;
     }
     if (!ok) {
-        c_visible_items::m_items.root_objects.count = (unsigned short)hierarchy_count;
-        c_visible_items::m_items.objects.count = saved_object_count;
+        c_visible_items::m_items.root_objects.m_count = (unsigned short)hierarchy_count;
+        c_visible_items::m_items.objects.m_count = saved_object_count;
     }
 }
 // @address 0x315b88 ?visibility_render_objects_get_region_zsort_offsets@@YAXJJPAUs_render_object_info@@@Z
-void visibility_render_objects_get_region_zsort_offsets(long object_index, long unused, s_render_object_info *info)
+void visibility_render_objects_get_region_zsort_offsets(long object_index, long model_definition_index, s_render_object_info *info)
 {
     const object_datum *object = datum_get<s_object_header>(object_header_data, object_index)->datum;
     const s_object_material_definition *definition = (const s_object_material_definition *)tag_get(0, object->definition_index);
@@ -202,12 +204,12 @@ void visibility_render_objects_get_region_zsort_offsets(long object_index, long 
         const s_model_variant *variant = &((const s_model_variant *)model->variants.address)[object->variant_index];
         for (long region_index = 0; region_index < model->runtime_regions.count; region_index++) {
             if (variant->runtime_variant_region_indices[region_index] != -1)
-                info->region_zsort[region_index] = ((const s_model_variant_region *)variant->regions.address)[variant->runtime_variant_region_indices[region_index]].sort_offset_enum;
+                info->region_z_sort_offset_enum_index[region_index] = ((const s_model_variant_region *)variant->regions.address)[variant->runtime_variant_region_indices[region_index]].sort_offset_enum;
             else
-                info->region_zsort[region_index] = 0;
+                info->region_z_sort_offset_enum_index[region_index] = 0;
         }
     } else {
-        memset(info->region_zsort, 0, sizeof(info->region_zsort));
+        memset(info->region_z_sort_offset_enum_index, 0, sizeof(info->region_z_sort_offset_enum_index));
     }
 }
 

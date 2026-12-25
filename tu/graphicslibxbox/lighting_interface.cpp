@@ -246,8 +246,8 @@ void c_lighting_interface::set_object_dominant_light_direction_and_intensity(con
 extern "C" unsigned char lighting_interface_get_default_sky_lightprobe(long *dst0, long *dst1, long *dst2, real_vector3d *dir, real_rgb_color *intensity)
 {
     bool result = false;
-    if (c_visible_items::m_items.skies.count != 0) {
-        long sky_index = c_visible_items::m_items.skies.entries[0];
+    if (c_visible_items::m_items.skies.m_count != 0) {
+        long sky_index = c_visible_items::m_items.skies.data[0];
         if (sky_index != -1) {
             void *obj = object_try_and_get_and_verify_type(sky_index, -1);
             if (obj != 0) {
@@ -287,9 +287,9 @@ void c_lighting_interface::setup_default_lighting()
     float light_scale[2];
     bool lighting_set = false;
 
-    if (c_visible_items::m_items.skies.count != 0)
+    if (c_visible_items::m_items.skies.m_count != 0)
     {
-        long sky_index = c_visible_items::m_items.skies.entries[0];
+        long sky_index = c_visible_items::m_items.skies.data[0];
         if (sky_index != -1)
         {
             long definition_index = OBJECT_GET(sky_index, object_datum, _object_mask_all)->definition_index;

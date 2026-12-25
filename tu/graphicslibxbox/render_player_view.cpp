@@ -1487,13 +1487,13 @@ void c_player_view::submit_attachments()
     s_visible_object_render_visibility *item = c_visible_items::m_items.objects.list_iterator_new(&iterator, c_visible_items::get_objects_starting_index());
     while (item != 0)
     {
-        ::c_object_renderer::submit_object_attachments(view, item->render_setup.object_index);
+        ::c_object_renderer::submit_object_attachments(view, item->object_index);
         item = c_visible_items::m_items.objects.list_iterator_next(&iterator);
     }
-    long object_count = c_visible_items::m_items.lights.count;
+    long object_count = c_visible_items::m_items.lights.m_count;
     for (long i = c_visible_items::get_light_starting_index(); i < object_count; ++i)
     {
-        long object = c_visible_items::m_items.lights.entries[i];
+        long object = c_visible_items::m_items.lights.data[i];
         if (object != -1)
             light_submit_lens_flares(object, g_visibility_globals.collection_input->user_index);
     }

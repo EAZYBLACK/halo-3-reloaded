@@ -85,11 +85,11 @@ struct s_model_variant_state {
     float initial_probability;
 };
 
-struct s_model_permutation {
-    long name;
-    signed char index;
+struct s_model_variant_permutation {
+    long permutation_name;
+    signed char runtime_permutation_index;
     unsigned char flags;
-    float weight;
+    float probability;
     s_tag_block states;
     signed char runtime_state_permutation_indices[12];
 };
@@ -110,8 +110,8 @@ typedef char model_node_translation_offset[(offsetof(s_model_node, default_trans
 typedef char model_node_inverse_offset[(offsetof(s_model_node, default_inverse_matrix) == 0x28) ? 1 : -1];
 typedef char model_permutation_state_size[(sizeof(s_model_variant_state) == 0x20) ? 1 : -1];
 typedef char model_permutation_state_effect_offset[(offsetof(s_model_variant_state, looping_effect) == 8) ? 1 : -1];
-typedef char model_permutation_size[(sizeof(s_model_permutation) == 0x24) ? 1 : -1];
+typedef char model_permutation_size[(sizeof(s_model_variant_permutation) == 0x24) ? 1 : -1];
 typedef char model_permutation_runtime_indices_offset[
-    (offsetof(s_model_permutation, runtime_state_permutation_indices) == 0x18) ? 1 : -1];
+    (offsetof(s_model_variant_permutation, runtime_state_permutation_indices) == 0x18) ? 1 : -1];
 
 #endif

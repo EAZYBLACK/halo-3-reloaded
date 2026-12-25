@@ -512,9 +512,9 @@ extern "C" void render_lights_iterate_lights(void *context, long unused_user_ind
     memset(values, 0, sizeof(values));
     int items[16];
     long first_index = c_visible_items::get_light_starting_index();
-    long last_index = c_visible_items::m_items.lights.count;
+    long last_index = c_visible_items::m_items.lights.m_count;
     for (long i = first_index; i < last_index; ++i) {
-        int id = c_visible_items::m_items.lights.entries[i];
+        int id = c_visible_items::m_items.lights.data[i];
         light_datum *light = datum_get<light_datum>(light_data, id);
         const light_definition *definition = (const light_definition *)global_tag_instances[datum_index_to_absolute_index(light->definition_index)].definition;
         bool static_light = (definition->flags & 1) != 0;

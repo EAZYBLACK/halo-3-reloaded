@@ -248,7 +248,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                     list->cluster_reference = cluster->cluster_reference;
                                     list->zone_index = 0;
                                     list->instance_list_index = subpart_index;
-                                    list->first_visible_instance_list_instance_index = items.instances.count;
+                                    list->first_visible_instance_list_instance_index = items.instances.m_count;
                                     list->visible_instance_list_count = 0;
                                     list->mesh_index = subpart->mesh_index;
                                     unsigned short instance_index = subpart->indices[0];
@@ -304,7 +304,7 @@ void c_visibility_collection::collect_structure_elements_from_regions()
                                         }
                                     }
                                     if (list->visible_instance_list_count == 0) {
-                                        items.instance_list.count--;
+                                        items.instance_list.m_count--;
                                     }
                                 }
                             

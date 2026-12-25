@@ -57,7 +57,7 @@ void c_visibility_collection::generate_objects_visible_subparts()
         for (long object_index = first_object; object_index < object_end; object_index++)
         {
             s_visible_object_render_visibility &visibility = c_visible_items::get_global_items().objects[object_index];
-            visibility.render_setup.render_data = 0;
+            visibility.subpart_bitvector = 0;
             hierarchy->flags |= 8;
         }
     }
@@ -197,7 +197,7 @@ void c_visibility_collection::object_try_and_add_to_collection(long object_index
                 bool add = get_collection_type() == _visibility_collection_type_camera ||
                     ((object_datum *)object_get_and_verify_type(object_index, -1))->object_identifier.get_source() != 4;
                 if (add)
-                    visibility_collection_add_root_object(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
+                    c_visibility_collection::add_root_object(object_index, &payload->bounding_sphere_center, payload->bounding_sphere_radius,
                         m_input->player_window_index, lit, shadow, fully_contained, -1, alphas, get_collection_type() == _visibility_collection_type_camera, true,
                         m_input->user_index);
             }
