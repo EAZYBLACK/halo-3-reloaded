@@ -17,6 +17,7 @@
 #include "visibility/visibility_collection_types.h"
 #include "math/real_math_types.h"
 #include "objects/light_geometry_types.h"
+#include "objects/reference_lists.h"
 #include "structures/cluster_partition_types.h"
 #include "visibility/visible_items_types.h"
 #include "visibility/visible_items.h"
@@ -296,8 +297,8 @@ static __forceinline long visibility_collection_objects_cluster_partition_get_ne
     long datum_index;
     if (*iterator != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *iterator);
-        long next = element->next;
+        const data_reference *element = (const data_reference *)datum_get(array, *iterator);
+        long next = element->next_reference_index;
         payload = element + 1;
         if (next != -1)
             __dcbt(0, datum_get(array, next));
@@ -319,8 +320,8 @@ static __forceinline long visibility_collection_objects_cluster_partition_get_fi
     long datum_index;
     if (*iterator != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *iterator);
-        long next = element->next;
+        const data_reference *element = (const data_reference *)datum_get(array, *iterator);
+        long next = element->next_reference_index;
         payload = element + 1;
         if (next != -1)
             __dcbt(0, datum_get(array, next));
@@ -347,8 +348,8 @@ static __forceinline long cluster_get_next_collideable_object_and_payload(long *
     long datum_index;
     if (*reference_index != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *reference_index);
-        long next = element->next;
+        const data_reference *element = (const data_reference *)datum_get(array, *reference_index);
+        long next = element->next_reference_index;
         next_payload = element + 1;
         *payload = (const s_object_cluster_payload *)next_payload;
         if (next != -1)
@@ -372,8 +373,8 @@ static __forceinline long cluster_get_first_noncollideable_object_and_payload(
     long datum_index;
     if (*reference_index != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *reference_index);
-        long next = element->next;
+        const data_reference *element = (const data_reference *)datum_get(array, *reference_index);
+        long next = element->next_reference_index;
         next_payload = element + 1;
         *payload = (const s_object_cluster_payload *)next_payload;
         if (next != -1)
@@ -395,8 +396,8 @@ static __forceinline long cluster_get_next_noncollideable_object_and_payload(lon
     long datum_index;
     if (*reference_index != -1)
     {
-        const s_cluster_partition_element *element = (const s_cluster_partition_element *)datum_get(array, *reference_index);
-        long next = element->next;
+        const data_reference *element = (const data_reference *)datum_get(array, *reference_index);
+        long next = element->next_reference_index;
         next_payload = element + 1;
         *payload = (const s_object_cluster_payload *)next_payload;
         if (next != -1)

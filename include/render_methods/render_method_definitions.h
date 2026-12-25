@@ -55,7 +55,17 @@ enum e_entry_point
     k_number_of_entry_points
 };
 
-struct s_rm_constant_route { unsigned short register_index; unsigned char parameter_index, constant_index; };
+struct s_render_method_routing_info
+{
+    unsigned short destination_index;
+    unsigned char source_index;
+    union
+    {
+        unsigned char bitmap_flags;
+        unsigned char shader_source_index;
+        signed char extern_type;
+    };
+};
 struct s_tag_block_index { unsigned short value; };
 struct s_render_method_postprocess_pass { s_tag_block_index bitmaps; s_tag_block_index vertex_real_constants; s_tag_block_index pixel_real_constants; };
 
@@ -82,7 +92,7 @@ struct s_render_method_postprocess_definition
     unsigned long m_bool_constants;
     s_tag_block m_entry_points;
     c_typed_tag_block<s_render_method_postprocess_pass> m_passes;
-    c_typed_tag_block<s_rm_constant_route> m_routing_info;
+    c_typed_tag_block<s_render_method_routing_info> m_routing_info;
     c_typed_tag_block<s_render_method_animated_parameter> m_overlays;
     long m_blend_mode;
     long m_flags;

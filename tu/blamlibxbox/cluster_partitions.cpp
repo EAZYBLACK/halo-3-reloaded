@@ -36,8 +36,8 @@ long cluster_partition_get_first_datum_and_payload(
     if (handle != -1) {
         int datum_size = array->size;
         char *data = array->data;
-        s_cluster_partition_element *element = (s_cluster_partition_element *)(data + (handle & 0xffff) * datum_size);
-        long next = element->next;
+        data_reference *element = (data_reference *)(data + (handle & 0xffff) * datum_size);
+        long next = element->next_reference_index;
         *payload = (char *)element + 12;
         if (next != -1)
             __dcbt(0, data + (next & 0xffff) * datum_size);
@@ -77,11 +77,11 @@ void cluster_partition_update_payload(cluster_partition *partition, long datum_i
     while (reference_index != -1) {
         long absolute_index = datum_index_to_absolute_index(reference_index);
         void *element = datum_get_absolute(partition->cluster_reference_data, absolute_index);
-        const s_cluster_partition_reference *reference = (const s_cluster_partition_reference *)element;
-        cluster = cluster_partitions_cluster_reference_from_datum_index(reference->cluster_datum);
+        const data_reference *reference = (const data_reference *)element;
+        cluster = cluster_partitions_cluster_reference_from_datum_index(reference->datum_index);
         reference_list_update_payload(
             partition->data_reference_data, cluster_partitions_get_cluster_head(partition, cluster), datum_index, payload_size, payload);
-        reference_index = reference->next;
+        reference_index = reference->next_reference_index;
     }
 }
 // @address 0xf3228 cluster_partition_disconnect
@@ -90,10 +90,10 @@ void cluster_partition_disconnect(cluster_partition *partition, long datum_index
     long datum = *first_cluster_reference;
     if (datum != -1) {
         do {
-            s_cluster_partition_reference *element =
-                (s_cluster_partition_reference *)(partition->cluster_reference_data->data + partition->cluster_reference_data->size * (datum & 0xffff));
-            unsigned short reference_value = (unsigned short)element->cluster_datum;
-            long next = element->next;
+            data_reference *element =
+                (data_reference *)(partition->cluster_reference_data->data + partition->cluster_reference_data->size * (datum & 0xffff));
+            unsigned short reference_value = (unsigned short)element->datum_index;
+            long next = element->next_reference_index;
             s_cluster_reference reference = cluster_partitions_cluster_reference_from_datum_index(reference_value);
             ::datum_delete(partition->cluster_reference_data, datum);
             long reference_index = reference.bsp_index * 256 + reference.cluster_index;

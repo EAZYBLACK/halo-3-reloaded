@@ -605,7 +605,7 @@ static __forceinline void behavior_self_preservation_setup(short impulse_behavio
 {
     new_state_data->input.type = 4;
     new_state_data->input.subtype = 8;
-    new_state_data->input.activity_index = impulse_behavior_index;
+    new_state_data->input.enum_index = impulse_behavior_index;
 }
 static __forceinline short behavior_combat_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
@@ -2169,7 +2169,7 @@ short leader_abandoned_charge_get_impulse(long actor_index, c_behavior_state *ne
             if (prop_ref->line_of_sight >= 1 && prop_state_get(prop_ref)->vehicle_index == NONE) {
                 result = 27;
                 new_data->input.type = 4;
-                new_data->input.activity_index = 36;
+                new_data->input.enum_index = 36;
             }
         }
     }
@@ -2195,7 +2195,7 @@ short charge_children_next(long charge_actor_index, c_behavior_state *state, c_b
         return -1;
     if (!data->launched_melee_attack)
         return result;
-    if (state->input.type == 4 && state->input.activity_index == 36)
+    if (state->input.type == 4 && state->input.enum_index == 36)
         return result;
     return -1;
 }
@@ -6963,7 +6963,7 @@ void behavior_cure_isolation_control(long actor_index, c_behavior_state *state)
 short behavior_posture_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    short activity = input->type == 5 ? input->enum_index : -1;
+    short activity = input->type == 5 ? input->activity_index : -1;
     short desire = 0;
     if (activity >= 0 && activity < 35) {
         if (g_activity_info[activity].type == 2 && actor->unit_index != NONE && !motor_animation_busy(actor->unit_index))
@@ -6990,7 +6990,7 @@ short behavior_posture_next(long actor_index, c_behavior_state *data, c_behavior
 short behavior_sleep_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
     short desire = 0;
-    if (input->type == 5 && input->subtype == 9 && input->enum_index == 23)
+    if (input->type == 5 && input->subtype == 9 && input->activity_index == 23)
         desire = 3;
     return desire;
 }
@@ -7010,7 +7010,7 @@ void behavior_sleep_control(long actor_index, c_behavior_state *data)
 short behavior_activity_default_get_desire(long actor_index, const s_behavior_input *input, const s_behavior_arguments *arguments)
 {
     short desire = 0;
-    if (input->type == 5 && input->enum_index >= 0 && input->enum_index < 35)
+    if (input->type == 5 && input->activity_index >= 0 && input->activity_index < 35)
         desire = 3;
     return desire;
 }
@@ -10067,7 +10067,7 @@ void behavior_cover_control(long actor_index, c_behavior_state *data)
             else {
                 if (!turning)
                     --cover->cover_ticks;
-                if (data->input.type == 4 && data->input.subtype == 8 && data->input.activity_index == 77) {
+                if (data->input.type == 4 && data->input.subtype == 8 && data->input.enum_index == 77) {
                     bool finished = !pref_unassailable(actor->target_prop_index);
                     if (finished)
                         cover->flags |= 8;
@@ -11263,7 +11263,7 @@ bool melee_activate_helper(long actor_index, c_behavior_state *data, bool leapin
         float range = 0.0f;
         float secondary_range = 0.0f;
         float duration = properties->melee_attack_timer;
-        if (data->input.type == 4 && data->input.activity_index == 36)
+        if (data->input.type == 4 && data->input.enum_index == 36)
             duration = 10.0f;
         melee->charge_end_time = game_time_globals->time + game_seconds_to_ticks_round(duration);
         melee->next_charge = -1;
@@ -12746,7 +12746,7 @@ bool behavior_go_to_perform(long actor_index, c_behavior_state *state)
 {
     bool result = false;
     actor_datum *actor = BEHAVIOR_DATUM_GET(actor_data, actor_datum, actor_index);
-    s_behavior_impulse *impulse = &state->input;
+    s_behavior_input *impulse = &state->input;
     go_to_state_data *data = (go_to_state_data *)state;
     if (impulse->type == 1) {
         if (actor->pathfinding_timeslice) {

@@ -13,8 +13,9 @@ struct data_reference
     short identifier;
     short padding;
     long datum_index;
-    long next_reference_index;
-};
+    long next_reference_index;
+};
+typedef char data_reference_size[(sizeof(data_reference) == 12) ? 1 : -1];
 
 void reference_list_remove(s_data_array *references, long *first_reference_index, long datum_index);
 s_data_array *reference_list_new(const char *name, long payload_size, long maximum_count, c_allocation_base *allocator);

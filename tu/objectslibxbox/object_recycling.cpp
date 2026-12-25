@@ -53,7 +53,7 @@ static __forceinline s_recycling_volumes *recycling_volumes_get() { return stati
 static __forceinline void recycling_switch_group(long index,long previous,long source,long destination) {
  object_datum *recycling_object=object_get(index);
  if(source!=-1) {
-  struct group *recycling_group=datum_get<struct group>(tls_recycling_groups(), source);
+  s_recycling_group *recycling_group=datum_get<s_recycling_group>(tls_recycling_groups(), source);
   if(previous==-1) recycling_group->first_member=recycling_object->next_recycling_group_member;
   else {
    object_datum *previous_object=object_get(previous);
@@ -64,7 +64,7 @@ static __forceinline void recycling_switch_group(long index,long previous,long s
   recycling_object->next_recycling_group_member=-1;
  }
  if(destination!=-1) {
-  struct group *recycling_group=datum_get<struct group>(tls_recycling_groups(), destination);
+  s_recycling_group *recycling_group=datum_get<s_recycling_group>(tls_recycling_groups(), destination);
   recycling_object->next_recycling_group_member=recycling_group->first_member;
   recycling_group->first_member=index;
   recycling_group->member_count++;
@@ -76,7 +76,7 @@ void object_recycling_group_remove_object(long object_index) {
  object_datum *recycling_object=object_get(object_index);
  long group_index=recycling_object->parent_recycling_group;
  if(group_index!=-1) {
-  struct group *recycling_group=datum_get<struct group>(tls_recycling_groups(), group_index);
+  s_recycling_group *recycling_group=datum_get<s_recycling_group>(tls_recycling_groups(), group_index);
   long current=recycling_group->first_member;
   long previous=-1;
   while(current!=-1) {
@@ -97,7 +97,7 @@ void move_recycling_object_between_groups(long object_index,long previous_object
 {
  object_datum *recycling_object=object_get(object_index);
  if(source_group_index!=-1) {
-  struct group *recycling_group=datum_get<struct group>(tls_recycling_groups(), source_group_index);
+  s_recycling_group *recycling_group=datum_get<s_recycling_group>(tls_recycling_groups(), source_group_index);
   if(previous_object_index==-1) recycling_group->first_member=recycling_object->next_recycling_group_member;
   else {
    object_datum *previous_object=object_get(previous_object_index);
@@ -108,7 +108,7 @@ void move_recycling_object_between_groups(long object_index,long previous_object
   recycling_object->next_recycling_group_member=-1;
  }
  if(dest_group_index!=-1) {
-  struct group *recycling_group=datum_get<struct group>(tls_recycling_groups(), dest_group_index);
+  s_recycling_group *recycling_group=datum_get<s_recycling_group>(tls_recycling_groups(), dest_group_index);
   long first=recycling_group->first_member;
   short count=recycling_group->member_count;
   recycling_group->first_member=object_index;
@@ -205,7 +205,7 @@ c_recycling_tolerance_flags recycling_get_target_flags(c_recycling_tolerance_fla
 }
 
 // @address 0x379c20 find_worst_object_in_group
-long find_worst_object_in_group(long filter_flags,struct group *recycling_group,long current_time)
+long find_worst_object_in_group(long filter_flags,s_recycling_group *recycling_group,long current_time)
 {
  long worst=-1;
  long worst_score=0x7fffffff;
@@ -374,7 +374,7 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 static __forceinline void object_recycling_update_group_list(s_recycling_workspace *work) {
  for (long i = 0; i < work->group_count; ++i) {
   if (work->group_list[i].index != -1) {
-   struct group *group_entry = datum_get<struct group>(tls_recycling_groups(), work->group_list[i].index);
+   s_recycling_group *group_entry = datum_get<s_recycling_group>(tls_recycling_groups(), work->group_list[i].index);
    work->group_list[i].score &= 0xffff;
    work->group_list[i].score |= group_entry->member_count << 16;
   } else work->group_list[i].score = 0;
@@ -392,7 +392,7 @@ long recycle_worst_object_available(long filter_flags, s_recycling_workspace *wo
   for (long i = 0; worst == -1 && i < working_memory->group_count; ++i) {
    if (working_memory->group_list[i].index != -1) {
     long index = working_memory->group_list[i].index;
-    struct group *recycling_group = datum_get<struct group>(tls_recycling_groups(), index);
+    s_recycling_group *recycling_group = datum_get<s_recycling_group>(tls_recycling_groups(), index);
     worst = find_worst_object_in_group(filter_flags, recycling_group, time);
    }
   }
@@ -418,7 +418,7 @@ static __forceinline void object_recycling_rectangle_reset(real_rectangle3d *rec
     rectangle->z0 = 3.402823466e+38f;
     rectangle->z1 = -3.402823466e+38f;
 }
-static __forceinline void object_recycling_group_add_object(long object_index, object_datum *object, struct group *group, long group_index)
+static __forceinline void object_recycling_group_add_object(long object_index, object_datum *object, s_recycling_group *group, long group_index)
 {
     long first = group->first_member;
     short count = group->member_count;
@@ -427,7 +427,7 @@ static __forceinline void object_recycling_group_add_object(long object_index, o
     object->parent_recycling_group = group_index;
     object->next_recycling_group_member = first;
 }
-static __forceinline void object_recycling_group_update_center(struct group *group, const real_rectangle3d *bounds)
+static __forceinline void object_recycling_group_update_center(s_recycling_group *group, const real_rectangle3d *bounds)
 {
     group->world_position.x = (bounds->x1 + bounds->x0) * 0.5f;
     group->world_position.y = (bounds->y1 + bounds->y0) * 0.5f;
@@ -435,7 +435,7 @@ static __forceinline void object_recycling_group_update_center(struct group *gro
 }
 static __forceinline void object_recycling_group_update_center(long group_index, const real_rectangle3d *bounds)
 {
-    object_recycling_group_update_center(datum_get<struct group>(tls_recycling_groups(), group_index), bounds);
+    object_recycling_group_update_center(datum_get<s_recycling_group>(tls_recycling_groups(), group_index), bounds);
 }
 
 
@@ -449,7 +449,7 @@ long setup_recycling_workspace(long filter_flags, unsigned char *working_memory,
     return 0;
 }
 
-static __forceinline void object_recycling_process_center(struct group *group, const real_rectangle3d *bounds, float half)
+static __forceinline void object_recycling_process_center(s_recycling_group *group, const real_rectangle3d *bounds, float half)
 {
     group->world_position.x = (bounds->x1 + bounds->x0) * half;
     group->world_position.y = (bounds->y1 + bounds->y0) * half;
@@ -457,7 +457,7 @@ static __forceinline void object_recycling_process_center(struct group *group, c
 }
 static __forceinline void object_recycling_process_center(long index, const real_rectangle3d *bounds, float half)
 {
-    object_recycling_process_center(datum_get<struct group>(tls_recycling_groups(), index), bounds, half);
+    object_recycling_process_center(datum_get<s_recycling_group>(tls_recycling_groups(), index), bounds, half);
 }
 // @rdata 0x82021784
 static const float object_recycling_empty_bounds_lower = FLT_MAX;
@@ -492,7 +492,7 @@ void objects_recycling_group_process(s_recycling_workspace *recycling_workspace,
     do {
         split = false;
         long group_index = entry->index;
-        struct group *group = datum_get<struct group>(tls_recycling_groups(), group_index);
+        s_recycling_group *group = datum_get<s_recycling_group>(tls_recycling_groups(), group_index);
         long first = group->first_member;
         if (group->member_count > 0) {
             real_point3d size;
@@ -504,7 +504,7 @@ void objects_recycling_group_process(s_recycling_workspace *recycling_workspace,
             if (group->member_count > 1 && size.n[axis] > k_recycling_group_split_threshold && recycling_workspace->group_count < 112) {
                 long new_index = datum_new(object_recycling_groups());
                 if (new_index != -1) {
-                    struct group *new_group = datum_get<struct group>(tls_recycling_groups(), new_index);
+                    s_recycling_group *new_group = datum_get<s_recycling_group>(tls_recycling_groups(), new_index);
                     s_recycling_entry *new_entry = &recycling_workspace->group_list[recycling_workspace->group_count++];
                     new_entry->index = new_index;
                     new_group->first_member = -1;
@@ -538,7 +538,7 @@ void objects_recycling_group_process(s_recycling_workspace *recycling_workspace,
             }
         }
     } while (split);
-    struct group *group = datum_get<struct group>(tls_recycling_groups(), entry->index);
+    s_recycling_group *group = datum_get<s_recycling_group>(tls_recycling_groups(), entry->index);
     if (group->member_count != 0) {
         const float half = 0.5f;
         object_recycling_process_reset(&entry->bounding_box);
@@ -584,14 +584,14 @@ void objects_recycling_update_membership(s_recycling_workspace *recycling_worksp
 {
     if (!recycling_workspace->membership_updated) {
         recycling_workspace->membership_updated = true;
-        c_data_iterator<group> iterator;
+        c_data_iterator<s_recycling_group> iterator;
         iterator.begin(object_recycling_groups());
         while (iterator.next())
             ::datum_delete(object_recycling_groups(), iterator.get_index());
         recycling_workspace->group_count = 0;
         long initial_index = datum_new(object_recycling_groups());
         if (initial_index != -1) {
-            struct group *initial_group = datum_get<struct group>(tls_recycling_groups(), initial_index);
+            s_recycling_group *initial_group = datum_get<s_recycling_group>(tls_recycling_groups(), initial_index);
             real_rectangle3d *bounds = &recycling_workspace->group_list[0].bounding_box;
             initial_group->first_member = -1;
             initial_group->member_count = 0;
@@ -624,11 +624,11 @@ void objects_recycling_update_membership(s_recycling_workspace *recycling_worksp
             }
             iterator.begin(object_recycling_groups());
             while (iterator.next()) {
-                struct group *source = iterator.get_datum();
-                c_data_iterator<group> other = iterator;
+                s_recycling_group *source = iterator.get_datum();
+                c_data_iterator<s_recycling_group> other = iterator;
                 long source_index = iterator.get_index();
                 while (other.next()) {
-                    struct group *destination = other.get_datum();
+                    s_recycling_group *destination = other.get_datum();
                     long destination_index = other.get_index();
                     const real_point3d *source_center = &source->world_position;
                     const real_point3d *destination_center = &destination->world_position;
@@ -672,14 +672,14 @@ void objects_recycling_update_membership(s_recycling_workspace *recycling_worksp
 void prepare_recycling_group_list(s_recycling_workspace *recycling_workspace)
 {
     recycling_workspace->group_count = 0;
-    c_data_iterator<group> iterator;
+    c_data_iterator<s_recycling_group> iterator;
     iterator.begin(object_recycling_groups());
     real_point3d player_positions[16];
     long player_count = get_player_head_positions(player_positions, 16);
     while (iterator.next()) {
         if (recycling_workspace->group_count >= 128)
             break;
-        struct group *group = iterator.get_datum();
+        s_recycling_group *group = iterator.get_datum();
         if (group->member_count > 0) {
             long distance = (long)(double)closest_player_distance_squared(&group->world_position, player_positions, player_count);
             float score = (group->member_count > 0) ? ((float)distance * 100.0f) : ((float)distance * 100.0f);
@@ -756,7 +756,7 @@ void update_active_recycling_volumes(s_recycling_workspace *recycling_workspace)
                         long group_index = datum_new(object_recycling_groups());
                         if (group_index != -1) {
                             long count = recycling_workspace->group_count;
-                            struct group *group = datum_get<struct group>(tls_recycling_groups(), group_index);
+                            s_recycling_group *group = datum_get<s_recycling_group>(tls_recycling_groups(), group_index);
                             s_recycling_entry *entry = &recycling_workspace->group_list[count];
                             recycling_workspace->group_count = count + 1;
                             entry->index = group_index;
@@ -768,7 +768,7 @@ void update_active_recycling_volumes(s_recycling_workspace *recycling_workspace)
                                 s_recycling_entry *source = &recycling_workspace->group_list[i];
                                 if (object_recycling_bounds_intersect(&entry->bounding_box, &source->bounding_box)) {
                                     long previous = -1;
-                                    for (long object_index = datum_get<struct group>(tls_recycling_groups(), source->index)->first_member; object_index != -1; ) {
+                                    for (long object_index = datum_get<s_recycling_group>(tls_recycling_groups(), source->index)->first_member; object_index != -1; ) {
                                         object_datum *object = object_get(object_index);
                                         long next_object = object->next_recycling_group_member;
                                         if (::scenario_trigger_volume_test_point(volume->trigger_volume_index, &object->bounding_center))
@@ -790,7 +790,7 @@ void update_active_recycling_volumes(s_recycling_workspace *recycling_workspace)
                                     }
                                 }
                                 while (release_count > 0 && method < 3) {
-                                    long object_index = find_worst_object_in_group(flags[method], (struct group *)group, time);
+                                    long object_index = find_worst_object_in_group(flags[method], (s_recycling_group *)group, time);
                                     if (object_index != -1) {
                                         object_activation_regions_add_region(object_index, 0);
                                         object_set_garbage(object_index, false, -1);

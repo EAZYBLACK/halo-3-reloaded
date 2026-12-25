@@ -14,7 +14,7 @@ public:
     __forceinline bool test(long bit) const { return ((unsigned long)value >> bit) & 1; }
     long value;
 };
-struct group { short identifier; short member_count; long first_member; real_point3d world_position; };
+struct s_recycling_group { short identifier; short member_count; long first_member; real_point3d world_position; };
 
 struct s_recycling_entry { unsigned long score; long index; real_rectangle3d bounding_box; };
 
@@ -45,7 +45,7 @@ void object_recycling_reset_volume_list();
 extern "C" void object_recycling_system_add_volume(long trigger_volume_index, long max_object_count, long duration);
 
 
-extern "C" long find_worst_object_in_group(long filter_flags,group *recycling_group,long current_time);
+extern "C" long find_worst_object_in_group(long filter_flags,s_recycling_group *recycling_group,long current_time);
 void __tls_set_g_recycling_groups_allocator(void *new_address);
 extern "C" long recycle_worst_object_available(long filter_flags, s_recycling_workspace *working_memory, long working_memory_size, bool *more_to_release, char *description, long description_length);
 void objects_recycling_group_process(s_recycling_workspace *recycling_workspace, long list_index);

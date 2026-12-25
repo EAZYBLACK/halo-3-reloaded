@@ -189,7 +189,7 @@ bool device_update(long device_index)
                     machine->position_velocity = opening ? maximum_velocity : -maximum_velocity;
                 if (accelerate_to_position(&machine->position, &machine->position_velocity, group->desired_value,
                         tls_game_time_globals()->tick_length, acceleration, maximum_velocity, zero, one,
-                        (definition->flags & 1) != 0))
+                        (definition->device_flags & 1) != 0))
                 {
                     device_effect_new(device_index, opening ? definition->positive_stop_effect.index : definition->negative_stop_effect.index);
                 }

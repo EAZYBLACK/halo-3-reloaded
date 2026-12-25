@@ -9,12 +9,13 @@
 
 // The impulse that pushed this behavior (+0x0c). Its object index is read by actor_flush_prop and
 // actor_handle_deleted_object; behavior_go_to_perform keeps a pointer to it and reads the point and sector.
-struct s_behavior_impulse
+struct s_behavior_input
 {
     unsigned char type;
     signed char subtype;
     union {
-        struct { short activity_index; short variant; };
+        struct { short activity_index; short variant; }; // type 5: an activity
+        short enum_index;                                 // type 4: a behavior's number
         long object_index;
         c_ai_point3d point;
     };
@@ -37,7 +38,7 @@ public:
     short child_status;
     short pad6;
     long activation_time;
-    s_behavior_impulse input;
+    s_behavior_input input;
 };
 
 typedef char behavior_state_size_must_be_0x24[(sizeof(c_behavior_state) == 0x24) ? 1 : -1];
@@ -69,7 +70,6 @@ typedef char deploy_turret_state_scripted_cs_index_offset[(offsetof(c_deploy_tur
 
 
 // Behavior inputs, arguments and child tables shared by the behavior callbacks.
-struct s_behavior_input { unsigned char type; unsigned char subtype; short pad; short enum_index; };
 
 struct s_behavior_arguments { short short_val0; short short_val1; float real_val0; };
 

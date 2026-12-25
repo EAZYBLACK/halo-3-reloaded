@@ -6,7 +6,7 @@
 
 struct device_definition : _object_definition
 {
-    unsigned long flags;
+    unsigned long device_flags;
     float power_transition_time;
     float power_acceleration_time;
     float powered_position_transition_time;

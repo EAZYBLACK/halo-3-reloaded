@@ -115,6 +115,7 @@
 #include "scenario/scenario_map_variant.h"
 #include "motor/motor_system.h"
 #include "game/player_types.h"
+#include "objects/reference_lists.h"
 #include "structures/cluster_partition_types.h"
 #include "animations/animation_interpolation.h"
 #include "physics/collision_bsp_query_types.h"
@@ -1351,8 +1352,8 @@ long cluster_partition_get_next_datum_and_payload(long *iterator, const void **p
     if (reference_index != -1) {
         int datum_size = array->size;
         char *data = (char *)array->data;
-        s_cluster_partition_element *element = (s_cluster_partition_element *)(data + (unsigned short)reference_index * datum_size);
-        long next = element->next;
+        data_reference *element = (data_reference *)(data + (unsigned short)reference_index * datum_size);
+        long next = element->next_reference_index;
         *payload = (char *)element + 12;
         if (next != -1) {
             __dcbt(0, (void *)((unsigned short)next * datum_size + (char *)data));
@@ -1456,8 +1457,8 @@ static __forceinline long cluster_partition_get_next_datum_and_payload(
     if (*reference_index != -1) {
         int datum_size = array->size;
         char *data = (char *)array->data;
-        s_cluster_partition_element *element = (s_cluster_partition_element *)(data + (*reference_index & 0xffff) * datum_size);
-        long next = element->next;
+        data_reference *element = (data_reference *)(data + (*reference_index & 0xffff) * datum_size);
+        long next = element->next_reference_index;
         *payload = (char *)element + 12;
         if (next != -1)
             __dcbt(0, data + (next & 0xffff) * datum_size);
@@ -2009,12 +2010,12 @@ static __forceinline s_cluster_reference objects_cluster_reference_iterator_next
     if (reference_index != -1) {
         int datum_size = array->size;
         char *data = (char *)array->data;
-        s_cluster_partition_reference *reference = (s_cluster_partition_reference *)(data + (reference_index & 0xffff) * datum_size);
-        long next = reference->next;
+        data_reference *reference = (data_reference *)(data + (reference_index & 0xffff) * datum_size);
+        long next = reference->next_reference_index;
         if (next != -1)
             __dcbt(0, data + (next & 0xffff) * datum_size);
         iterator->reference_index = next;
-        cluster_datum = reference->cluster_datum;
+        cluster_datum = reference->datum_index;
     } else {
         cluster_datum = -1;
     }
@@ -3173,8 +3174,8 @@ static __forceinline long cluster_partition_begin_payload_iteration(
     if (handle != -1) {
         int datum_size = array->size;
         char *data = (char *)array->data;
-        s_cluster_partition_element *element = (s_cluster_partition_element *)(data + (handle & 0xffff) * datum_size);
-        long next = element->next;
+        data_reference *element = (data_reference *)(data + (handle & 0xffff) * datum_size);
+        long next = element->next_reference_index;
         *payload = (char *)element + 12;
         if (next != -1)
             __dcbt(0, data + (next & 0xffff) * datum_size);
@@ -7525,7 +7526,7 @@ long object_new(object_placement_data *data)
                     has_animation = true;
                     needs_orientations = ((1 << definition->type) & 0x23f0) == 0;
                     if (((1 << definition->type) & 0x190) &&
-                        ((const device_definition *)tag_get(0, data->definition_index))->flags & 4)
+                        ((const device_definition *)tag_get(0, data->definition_index))->device_flags & 4)
                         needs_orientations = true;
                 }
             }

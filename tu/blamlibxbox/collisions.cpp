@@ -71,6 +71,7 @@
 #include "physics/havok_runtime_pool_types.h"
 #include "physics/collision_model_definition_types.h"
 #include "physics/collision_model_types.h"
+#include "objects/reference_lists.h"
 #include "structures/cluster_partition_types.h"
 #include "physics/collision_bsp.h"
 #if !defined(_XBOX) || defined(__clang__)
@@ -1810,9 +1811,9 @@ static __forceinline long collisions_cluster_partition_get_next_datum(const clus
     if (*iterator != -1) {
         long datum_size = array->size;
         char *data = array->data;
-        const s_cluster_partition_element *element =
-            (const s_cluster_partition_element *)(data + datum_index_to_absolute_index(*iterator) * datum_size);
-        long next = element->next;
+        const data_reference *element =
+            (const data_reference *)(data + datum_index_to_absolute_index(*iterator) * datum_size);
+        long next = element->next_reference_index;
         if (next != -1)
             __dcbt(0, data + datum_index_to_absolute_index(next) * datum_size);
         datum_index = element->datum_index;

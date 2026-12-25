@@ -162,17 +162,6 @@ enum e_binding_range
     k_binding_range_count
 };
 
-struct s_render_method_routing_info
-{
-    unsigned short destination_index;
-    unsigned char source_index;
-    union
-    {
-        unsigned char bitmap_flags;
-        signed char extern_type;
-    };
-};
-
 struct s_binding_range
 {
     const s_render_method_routing_info *first;
@@ -1302,8 +1291,8 @@ extern "C" void update_constants(long render_method_context_tag_index, real_vect
     *destination_count = 0;
     for (long index = 0; index < (long)((unsigned long)packed_range >> 10); packed_range = real_constants.value, ++index)
     {
-        const s_rm_constant_route *route = &((const s_rm_constant_route *)routing_info_block.address)[(packed_range & 0x3ff) + index];
-        const s_render_method_animated_parameter *animated = &((const s_render_method_animated_parameter *)overlay_block.address)[route->parameter_index];
+        const s_render_method_routing_info *route = &((const s_render_method_routing_info *)routing_info_block.address)[(packed_range & 0x3ff) + index];
+        const s_render_method_animated_parameter *animated = &((const s_render_method_animated_parameter *)overlay_block.address)[route->source_index];
         float value = evaluate_function(render_method_context_tag_index, animated);
         long type = animated->m_parameter_type;
         if (type == 1)
@@ -1312,9 +1301,9 @@ extern "C" void update_constants(long render_method_context_tag_index, real_vect
             animated->function.map_to_color_range_legacy(value, &color);
             float green = color.green;
             float blue = color.blue;
-            constants[route->constant_index].i = color.red;
-            constants[route->constant_index].j = green;
-            constants[route->constant_index].k = blue;
+            constants[route->shader_source_index].i = color.red;
+            constants[route->shader_source_index].j = green;
+            constants[route->shader_source_index].k = blue;
         }
         else
         {
@@ -1322,24 +1311,24 @@ extern "C" void update_constants(long render_method_context_tag_index, real_vect
             switch (type)
             {
             case 2:
-                constants[route->constant_index].j = value;
+                constants[route->shader_source_index].j = value;
             case 0:
             case 3:
-                constants[route->constant_index].i = value;
+                constants[route->shader_source_index].i = value;
                 break;
             case 4:
-                constants[route->constant_index].j = value;
+                constants[route->shader_source_index].j = value;
                 break;
             case 5:
-                constants[route->constant_index].k = value;
+                constants[route->shader_source_index].k = value;
                 break;
             case 6:
             case 8:
-                constants[route->constant_index].w = value;
+                constants[route->shader_source_index].w = value;
                 break;
             }
         }
-        render_method_submit_add_destination(route->constant_index, route->register_index, destination_indices, destination_count);
+        render_method_submit_add_destination(route->shader_source_index, route->destination_index, destination_indices, destination_count);
     }
 }
 struct s_weighted_atmosphere_parameters;
@@ -1474,10 +1463,10 @@ bool render_method_submit_volatile_per_node(long render_method_context_tag_index
                 const s_render_method_postprocess_pass *pass = &postprocess->m_passes[entry_points[entry_point] & 0x3ff];
                 for (long index = 0; index < (long)(pass->bitmaps.value >> 10); index++)
                 {
-                    const s_rm_constant_route *route = &(
-                        (const s_rm_constant_route *)postprocess->m_routing_info.address)[(pass->bitmaps.value & 0x3ff) + index];
-                    const s_render_method_animated_parameter *animated = &postprocess->m_overlays[route->parameter_index];
-                    const s_render_method_postprocess_texture *texture = &((const s_render_method_postprocess_texture *)postprocess->m_textures.address)[route->constant_index];
+                    const s_render_method_routing_info *route = &(
+                        (const s_render_method_routing_info *)postprocess->m_routing_info.address)[(pass->bitmaps.value & 0x3ff) + index];
+                    const s_render_method_animated_parameter *animated = &postprocess->m_overlays[route->source_index];
+                    const s_render_method_postprocess_texture *texture = &((const s_render_method_postprocess_texture *)postprocess->m_textures.address)[route->shader_source_index];
                     float value = evaluate_function(render_method_context_tag_index, animated);
                     const bitmap_group *group = (const bitmap_group *)tag_get(0, texture->bitmap_reference.index);
                     long bitmap_index =
@@ -1488,12 +1477,12 @@ bool render_method_submit_volatile_per_node(long render_method_context_tag_index
                     if (using_command_buffers)
                     {
                         long address_mode = texture->address_mode & 0xf;
-                        c_rasterizer::set_sampler_address_mode(route->register_index, (c_rasterizer::e_sampler_address_mode)address_mode,
+                        c_rasterizer::set_sampler_address_mode(route->destination_index, (c_rasterizer::e_sampler_address_mode)address_mode,
                             (c_rasterizer::e_sampler_address_mode)(texture->address_mode >> 4), (c_rasterizer::e_sampler_address_mode)address_mode);
-                        c_rasterizer::set_sampler_filter_mode(route->register_index, static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
+                        c_rasterizer::set_sampler_filter_mode(route->destination_index, static_cast<c_rasterizer::e_sampler_filter_mode>(texture->filter_mode));
                     }
-                    c_rasterizer::x_last_sampler_textures[route->register_index] = -1;
-                    render_method_submit_set_bitmap_texture(c_rasterizer::get_device(), 0, route->register_index, texture->bitmap_reference.index, bitmap_index);
+                    c_rasterizer::x_last_sampler_textures[route->destination_index] = -1;
+                    render_method_submit_set_bitmap_texture(c_rasterizer::get_device(), 0, route->destination_index, texture->bitmap_reference.index, bitmap_index);
                 }
                 if ((pass->vertex_real_constants.value >> 10) != 0 || (pass->pixel_real_constants.value >> 10) != 0)
                 {
@@ -1575,7 +1564,7 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
         {
             long register_index =
                 postprocess->m_routing_info[(pass->pixel_real_constants.value & 0x3ff) + index]
-                    .register_index;
+                    .destination_index;
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(pixel_mask, register_index);
         }
@@ -1583,13 +1572,13 @@ extern "C" void render_method_submit_compute_constant_masks(c_command_buffer_cac
         {
             long register_index =
                 postprocess->m_routing_info[(pass->vertex_real_constants.value & 0x3ff) + index]
-                    .register_index;
+                    .destination_index;
             rasterizer_entry->flags |= 0x200000;
             render_method_submit_constant_mask_set(vertex_mask, register_index);
         }
         for (long index = 0; index < (long)(pass->bitmaps.value >> 10); index++)
         {
-            long register_index = postprocess->m_routing_info[(pass->bitmaps.value & 0x3ff) + index].register_index;
+            long register_index = postprocess->m_routing_info[(pass->bitmaps.value & 0x3ff) + index].destination_index;
             *texture_mask |= 1 << register_index;
             rasterizer_entry->flags |= 0x200000;
         }
