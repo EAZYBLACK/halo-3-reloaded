@@ -1701,13 +1701,13 @@ long unattached_impulse_sound_new(long handle, const s_sound_location *location,
 // @address 0xb6d60 game_sound_update_timeline
 extern "C" void game_sound_update_timeline(void)
 {
-    chud_dispose_state *state = g_chud_cinematic_state;
-    if (state->definition_index != -1) {
+    s_cortana_globals *cortana_globals = g_cortana_globals;
+    if (cortana_globals->cortana_effect_index != -1) {
         s_cortana_effect_definition *definition =
-            TAG_GET('crte', s_cortana_effect_definition, state->definition_index);
-        long ticks = (long)(30.0f * ((float)(double)(game_time_get() - state->start_time) * game_tick_length()) + 0.5f);
-        long elapsed = ticks - state->last_ticks;
-        state->last_ticks = ticks;
+            TAG_GET('crte', s_cortana_effect_definition, cortana_globals->cortana_effect_index);
+        long ticks = (long)(30.0f * ((float)(double)(game_time_get() - cortana_globals->cortana_effect_start_game_tick) * game_tick_length()) + 0.5f);
+        long elapsed = ticks - cortana_globals->cortana_effect_tick;
+        cortana_globals->cortana_effect_tick = ticks;
         if (elapsed > 0) {
             long count = definition->sounds.count();
             if (count > 0) {
@@ -1719,7 +1719,7 @@ extern "C" void game_sound_update_timeline(void)
                     long sound_index = event->sound.index;
                     if (sound_index != -1) {
                         long time = event->start_tick;
-                        if (time <= g_chud_cinematic_state->last_ticks && time > g_chud_cinematic_state->last_ticks - elapsed) {
+                        if (time <= g_cortana_globals->cortana_effect_tick && time > g_cortana_globals->cortana_effect_tick - elapsed) {
                             unspatialized_impulse_sound_new(sound_index, scale);
                         }
                     }
@@ -1728,8 +1728,8 @@ extern "C" void game_sound_update_timeline(void)
                 } while ((unsigned int)remaining != 0);
             }
         }
-        state = g_chud_cinematic_state;
-        if (state->last_ticks >= state->end_ticks && state->definition_index != -1) {
+        cortana_globals = g_cortana_globals;
+        if (cortana_globals->cortana_effect_tick >= cortana_globals->cortana_effect_length && cortana_globals->cortana_effect_index != -1) {
             chud_stop_screen_effect();
         }
     }
@@ -3478,7 +3478,7 @@ void game_sound_update_listeners(float delta)
 static __forceinline void game_sound_restore_player_effects()
 {
     for (long index = 0; index < 2; index++) {
-        s_player_effect *effect = &g_player_effects_globals->effects[index];
+        s_player_effect *effect = &g_game_sound_player_effects_globals->effects[index];
         if (effect->active) {
             switch ((unsigned long)index) {
             case 0: {
@@ -3703,14 +3703,14 @@ void game_sound_update(float elapsed_time)
     game_sound_player_effects_update(elapsed_time);
     game_sound_impulses_update();
     long ducker = -1;
-    if (g_chud_cinematic_state->definition_index != -1)
+    if (g_cortana_globals->cortana_effect_index != -1)
         ducker = 2;
     else if (game_sound_looping_cinematic_in_progress())
         ducker = 0;
     else if (((game_sound_globals *)g_game_sound_globals)->scripted_dialog_timer >= game_time_get())
         ducker = 1;
     game_sound_update_set_ducker(ducker);
-    if (g_chud_cinematic_state->definition_index != -1)
+    if (g_cortana_globals->cortana_effect_index != -1)
         *game_sound_update_timeline_value() += elapsed_time;
     else
         *game_sound_update_timeline_value() -= elapsed_time;

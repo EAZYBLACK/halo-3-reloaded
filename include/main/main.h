@@ -7,7 +7,7 @@ void publish_waiting_gamestate();
 #include "main/main_render_resources.h"
 void process_published_game_state(bool value);
 void main_switch_zone_set(long zone_set_index);
-void main_reset_zone_requests(long zone_set_index);
+void main_clear_global_pending_zone_activation(long zone_set_index);
 unsigned char main_kick_startup_masking_sequence(unsigned char use_alpha_texture);
 bool main_startup_sequence(void);
 void __tls_set_g_main_gamestate_timing_data_allocator(void *allocator);
@@ -46,11 +46,6 @@ extern "C" void crash_user_input_upload_now(const char *source, long size);
 extern "C" bool minidump_writer_should_ignore_memory_region(s_main_block_writer *writer, unsigned long start, long length);
 extern "C" void main_encode_stream_block(s_main_stream_block *data);
 extern "C" void main_encode_pair_entry(unsigned __int64 *data);
-struct s_controller_signin_cache_entry;
-extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *signin_cache, long controller_index);
-extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin_cache);
-extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *signin_cache);
-extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entry *signin_cache);
 extern "C" bool minidump_writer_write_memory_region(s_main_block_writer *writer, const char *memory, long length);
 void main_loop_exit();
 void main_loop_enter();
@@ -67,5 +62,4 @@ class c_interlocked_long;
 
 extern c_interlocked_long g_render_thread_enabled;
 
-extern "C" void main_reset_saved_film_state(void);
 #endif // MAIN_MAIN_H

@@ -81,5 +81,4 @@ void __tls_set_g_render_game_globals_allocator(void *value);
 extern t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_render_game_globals_allocator> g_render_game_globals_allocator;
 
-extern "C" void restricted_region_reserve_region2_storage(void);
 #endif // CACHE_RESTRICTED_MEMORY_REGIONS_H

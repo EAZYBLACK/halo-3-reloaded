@@ -5,7 +5,7 @@
 #include "objects/light_globals.h"
 #ifndef RENDER_RENDER_OBJECTS_GLOBALS_H
 #define RENDER_RENDER_OBJECTS_GLOBALS_H
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "cutscene/cinematic_new_globals_types.h"
 #include "interface/chud/chud_manager.h"
 #include "game/player_control_globals.h"
@@ -25,18 +25,18 @@ struct D3DXPLANE;
 struct s_render_object_globals;
 struct s_object_marker_globals;
 
-struct s_effect_render_globals;
+struct s_rasterizer_game_states;
 #include "game/game_time_types.h"
 #include "render/screen_postprocess_settings.h"
 struct s_rasterizer_tiling_globals;
 #include "interface/chud/chud_navpoint_manager.h"
 class c_render_surface_group;
-struct s_camera_fx_globals;
+struct s_scripted_exposure;
 struct s_render_texture_camera_globals;
 struct s_light_render_globals;
 struct s_rasterizer_render_globals;
 struct cluster_order;
-struct render_player_view_camera_settings;
+struct s_render_game_state;
 
 extern "C" {
 extern s_object_marker_globals g_object_marker_globals[];

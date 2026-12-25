@@ -299,7 +299,7 @@ void *t_restricted_allocation_manager<3,
 
 void __tls_set_g_campaing_metagame_allocator(void *allocator)
 {
-    g_campaing_metagame_globals = (s_campaing_metagame_globals *)allocator;
+    g_campaign_metagame_runtime_globals = (s_campaign_metagame_runtime_globals *)allocator;
 }
 
 // @address 0x1201f30 g_effect_counts
@@ -471,7 +471,7 @@ template<> void t_restricted_allocation_manager<3,
     &__tls_set_g_campaing_metagame_allocator>::deallocate(void *address)
 {
     int value = m_member_index;
-    g_campaing_metagame_globals = 0;
+    g_campaign_metagame_runtime_globals = 0;
     restricted_region_free_member(3, value);
 }
 
@@ -829,7 +829,7 @@ extern "C" unsigned char player_control_compute_input_inhibition(
     inhibited |= player_control_is_ui_blocking_input(controller_index, input);
     inhibited |= main_events_pending();
     bool globals_inhibited = false;
-    s_campaing_metagame_globals *globals = g_campaing_metagame_globals;
+    s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
     if (globals)
     {
         long flags = globals->flags;

@@ -120,7 +120,7 @@
 #include "effects/effect_lightprobes.h"
 #include "render/lighting_interface.h"
 #include "objects/light_cinematic_types.h"
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "render/render_camera_projection.h"
 #include "render/render_lightmap_shadows_globals.h"
 #include "game/game_tuning_types.h"
@@ -417,7 +417,7 @@ extern "C" void render_object_compute_light_scale(long object_index, const float
                         in_progress = cinematic->in_progress;
                     float exposure;
                     if (in_progress)
-                        exposure = camera_fx_values_get_render_exposure(&view->m_window_game_state->values);
+                        exposure = camera_fx_values_get_render_exposure(&view->m_window_game_state->m_camera_fx_values);
                     else
                         exposure = view->m_render_exposure;
                     *result = sqrtf(value / exposure);
@@ -641,7 +641,7 @@ void *t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), stati
 // @address 0x538208 ?__tls_set_g_vocalization_record_allocator@@YAXPAX@Z
 void __tls_set_g_vocalization_record_allocator(void *object)
 {
-    data_set_new_base_address((s_data_array **)&g_ai_dialogue_records, (s_data_array *)object);
+    data_set_new_base_address((s_data_array **)&vocalization_record_data, (s_data_array *)object);
 }
 
 // Accumulate one lighting sample: the blend is clamped to [0, 1], the first
@@ -1081,7 +1081,7 @@ extern "C" void cinematic_sh_lighting_interface_apply_cinematic_lighting(long ob
         memcpy(negated_key_color, lighting, sizeof(*lighting));
         s_geometry_sample *sample = &entry->lighting.sample;
         float scale = entry->scale;
-        float k = camera_fx_globals->exposure_scale;
+        float k = scripted_exposure_game_globals->m_light_intensity_scale;
         float k2 = k;
         for (long i = 0; i < 9; i++)
         {

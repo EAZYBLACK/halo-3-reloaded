@@ -1,6 +1,6 @@
 // objectslibxbox/object_placement.obj: from the records 0xd5ef8 0x330920 0x330940 0x330958 0x3309a0 0x3309b8 0x3309d0 0x3309e0 0x330b08 0x330ba8 0x330bc8 0x330bd8 0x330c78 0x330c90 0x330d28 0x330fa0 0x331088 0x3319b8 0x331a98 0x331de0 0x332238 0x3322b0 0x332308 0x332388 0x332408 0x332470 0x3325b0 0x332788 0x332828 0x332840 0x33a848 0x35cb10 0x40db30
 #include "cache/restricted_memory.h"
-#include "render/water_interaction_tls.h"
+#include "objects/object_scheduler.h"
 #include "objects/object_memory_pool.h"
 #include "objects/object_name_list.h"
 #include "multithreading/thread_tls.h"
@@ -10,6 +10,7 @@
 #include "memory/data_types.h"
 #include "memory/tls_globals.h"
 #include "math/real_math_types.h"
+#include "math/integer_math.h"
 #include <ppcintrinsics.h>
 #include "cseries/cseries.h"
 #include "cseries/bit_test.h"
@@ -22,7 +23,6 @@
 #include "game/game_engine_candy_monitor.h"
 #include "memory/memory_pool.h"
 #include "objects/damage.h"
-#include "render/render_water.h"
 #include "game/game_engine_sandbox.h"
 #include "networking/logic/network_session_interface.h"
 #include "memory/data.h"
@@ -77,7 +77,7 @@ struct surface_identifier { structure_identifier structure; short surface_index;
 
 namespace {
 struct c_object_placement_globals_publisher {
-    static __forceinline void publish(void *address) { g_object_placement_globals_address = (s_object_placement_globals *)address; }
+    static __forceinline void publish(void *address) { object_placement_globals = (s_object_placement_globals *)address; }
 };
 struct c_object_placement_data_publisher {
     static __forceinline void publish(void *address) { data_set_new_base_address(&g_object_activation_regions, (s_data_array *)address); }
@@ -95,9 +95,9 @@ static __forceinline definition_tag_lookup definition_tag_lookup_get(long defini
     return result;
 }
 
-// @address 0x1202090 g_object_placement_globals_address
+// @address 0x1202090 object_placement_globals
 // @address 0x1202048 g_object_activation_regions
-__declspec(thread) s_object_placement_globals *g_object_placement_globals_address;
+__declspec(thread) s_object_placement_globals *object_placement_globals;
 __declspec(thread) s_data_array *g_object_activation_regions;
 
 // @address 0x346808 ?__tls_set_g_object_activation_regions_allocator@@YAXPAX@Z
@@ -112,8 +112,8 @@ void object_activation_regions_initialize(void)
     g_object_activation_regions = data_new("object activation regions", 128, 40, 0, (c_allocation_base *)&g_object_activation_regions_allocator);
 }
 
-// @address 0x346868 ?object_activation_regions_delete_all@@YAXXZ
-void object_activation_regions_delete_all(void)
+// @address 0x346868 ?object_activation_regions_initialize_for_new_map@@YAXXZ
+void object_activation_regions_initialize_for_new_map(void)
 {
     s_data_array *data = g_object_activation_regions;
     data->valid = 1;
@@ -125,8 +125,8 @@ static __forceinline void object_placement_data_make_invalid(s_data_array *data)
     data->valid = 0;
 }
 
-// @address 0x346880 object_activation_regions_invalidate
-extern "C" void object_activation_regions_invalidate(void)
+// @address 0x346880 object_activation_regions_dispose_from_old_map
+extern "C" void object_activation_regions_dispose_from_old_map(void)
 {
     object_placement_data_make_invalid(g_object_activation_regions);
 }
@@ -140,7 +140,7 @@ extern "C" void object_activation_regions_dispose(void)
 // @address 0x346a90 ?__tls_set_g_object_placement_globals_allocator@@YAXPAX@Z
 void __tls_set_g_object_placement_globals_allocator(void *value)
 {
-    g_object_placement_globals_address = (s_object_placement_globals *)value;
+    object_placement_globals = (s_object_placement_globals *)value;
 }
 
 typedef unsigned int uint;
@@ -169,7 +169,7 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
 
 void object_placement_initialize_for_new_map(void)
 {
-    g_object_placement_globals_address->ever_processed_structure_bsp_mask = 0;
+    object_placement_globals->ever_processed_structure_bsp_mask = 0;
 }
 
 static __forceinline long object_type_get_palette_tag_block_offset(e_object_type type)
@@ -272,7 +272,7 @@ c_static_array<long, 14> g_scenario_object_offsets;
 
 void object_placement_initialize(void)
 {
-    g_object_placement_globals_address = (s_object_placement_globals *)g_object_placement_globals_allocator.reserve_memory("object placement globals", 0, 4, 0);
+    object_placement_globals = (s_object_placement_globals *)g_object_placement_globals_allocator.reserve_memory("object placement globals", 0, 4, 0);
     long offset = 0;
     for (long object_type = 0; object_type < 14; object_type++)
     {
@@ -339,18 +339,258 @@ void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static
     &__tls_set_g_object_placement_globals_allocator>::deallocate(void *allocation)
 {
     long member_index = m_member_index;
-    g_object_placement_globals_address = 0;
+    object_placement_globals = 0;
     restricted_region_free_member(1, member_index);
 }
 
 
-// @address 0x3467e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// The object scheduler: vehicles and ragdolls refresh parts of their physics only every few ticks. Each reserves a phase, chosen
+// so that the work of all of them is spread evenly over the ticks.
+// @address 0x1201fb0 g_object_schedule_globals
+__declspec(thread) s_object_schedule_globals *g_object_schedule_globals;
+object_schedule_globals_allocation_manager g_object_schedule_globals_allocator;
+
+void __tls_set_g_object_schedule_globals_allocator(void *address)
+{
+    g_object_schedule_globals = (s_object_schedule_globals *)address;
+}
+
+// @address 0x3465a8 ?object_scheduler_initialize@@YAXXZ
+void object_scheduler_initialize(void)
+{
+    g_object_schedule_globals = (s_object_schedule_globals *)g_object_schedule_globals_allocator.reserve_memory(
+        "object schedule globals", 0, sizeof(s_object_schedule_globals), 0);
+}
+
+// @address 0x3465f0 ?object_scheduler_initialize_for_new_map@@YAXXZ
+void object_scheduler_initialize_for_new_map(void)
+{
+    memset(g_object_schedule_globals, 0, sizeof(*g_object_schedule_globals));
+}
+
+// @address 0x346608 ?object_scheduler_dispose@@YAXXZ
+void object_scheduler_dispose(void)
+{
+    g_object_schedule_globals = 0;
+}
+
+// @address 0x346620 object_scheduler_optimal_phase_index_calculate
+extern "C" long object_scheduler_optimal_phase_index_calculate(long current_phase_index, long frequency, float cost)
+{
+    int phase_index;
+    int stride;
+    float sample_value;
+    float average_cost;
+    int update_count;
+    int best_phase_index;
+    float best_phase_index_average_cost;
+    int desired_phase_index;
+    int offset;
+    float total_cost;
+    int update_index;
+    const float *sample;
+    float own_cost;
+    desired_phase_index = 0;
+    sample = 0;
+    best_phase_index = -1;
+    best_phase_index_average_cost = 3.4028234663852886e+38f;
+    if (current_phase_index != -1)
+        desired_phase_index = current_phase_index;
+    else
+        desired_phase_index = frequency - (tls_game_time_globals()->time % frequency);
+    offset = 0;
+    if (frequency > 0)
+    {
+        do
+        {
+            total_cost = 0.0f;
+            update_count = 0;
+            phase_index = (offset + desired_phase_index) % frequency;
+            update_index = phase_index;
+            if (phase_index < 30)
+            {
+                stride = frequency;
+                sample = &g_object_schedule_globals->update_cost[phase_index];
+                do
+                {
+                    if (phase_index == current_phase_index)
+                        own_cost = cost;
+                    else
+                        own_cost = 0.0f;
+                    sample_value = *sample;
+                    update_index += frequency;
+                    ++update_count;
+                    total_cost = (sample_value - own_cost) + total_cost;
+                    sample += stride;
+                } while (update_index < 30);
+                if (update_count != 0)
+                {
+                    average_cost = total_cost / (float)((double)update_count);
+                    if (!(average_cost >= best_phase_index_average_cost))
+                    {
+                        best_phase_index = phase_index;
+                        best_phase_index_average_cost = average_cost;
+                    }
+                }
+            }
+            ++offset;
+        } while (offset < frequency);
+    }
+    return best_phase_index;
+}
+
+// @address 0xe5bb0 object_scheduler_update
+extern "C" void object_scheduler_update(void)
+{
+    s_object_schedule_globals *globals = g_object_schedule_globals;
+    c_schedule_iterator iterator;
+    iterator.m_dword_index = 0;
+    iterator.m_schedules_in_use.m_storage[0] = globals->schedules_in_use.m_storage[0];
+
+    int schedule_index = iterator.next();
+    if (schedule_index != -1) {
+        do {
+            s_object_schedule *schedule = &globals->schedules[schedule_index];
+            if (game_time_globals->time - schedule->last_reservation_time > schedule->frequency) {
+                globals->schedules_in_use.set(schedule_index, false);
+            }
+            schedule_index = iterator.next();
+        } while (schedule_index != -1);
+    }
+
+    memset(globals->update_cost, 0, sizeof(globals->update_cost));
+
+    iterator.m_dword_index = 0;
+    iterator.m_schedules_in_use.m_storage[0] = globals->schedules_in_use.m_storage[0];
+
+    schedule_index = iterator.next();
+    if (schedule_index != -1) {
+        do {
+            s_object_schedule *schedule = &globals->schedules[schedule_index];
+            long update_index = schedule->phase_index;
+            if (update_index < 30) {
+                do {
+                    globals->update_cost[update_index] += schedule->cost;
+                    update_index += schedule->frequency;
+                } while (update_index < 30);
+            }
+            schedule_index = iterator.next();
+        } while (schedule_index != -1);
+    }
+}
+
+// @address 0xe5cd0 ?next@c_schedule_iterator@@QAAJXZ
+int c_schedule_iterator::next()
+{
+    int result = -1;
+    while (m_dword_index < 1) {
+        int mask = m_schedules_in_use.m_storage[m_dword_index];
+        result = 31 - _CountLeadingZeros(-mask & mask);
+        if (result != -1) {
+            m_schedules_in_use.m_storage[m_dword_index] &= ~(1 << result);
+            break;
+        }
+        m_dword_index++;
+    }
+    return result;
+}
+
+// @address 0x101830 object_scheduler_update_phase_index
+extern "C" long object_scheduler_update_phase_index(long object_index, long frequency, float cost)
+{
+    int result_phase_index = -1;
+    if (frequency >= 30)
+        frequency = 30;
+    if (frequency > 1) {
+        s_object_schedule_globals *globals = g_object_schedule_globals;
+        unsigned long *used = globals->schedules_in_use.m_storage;
+        c_schedule_iterator iterator;
+        iterator.m_dword_index = 0;
+        iterator.m_schedules_in_use.m_storage[0] = globals->schedules_in_use.m_storage[0];
+        int schedule_index = iterator.next();
+        while (schedule_index != -1) {
+            if (globals->schedules[schedule_index].object_index == object_index)
+                break;
+            schedule_index = iterator.next();
+        }
+        if (schedule_index == -1) {
+            iterator.m_dword_index = ~used[0];
+            schedule_index = bit_vector_lowest_bit_set((const unsigned long *)&iterator, 32);
+            if (schedule_index != -1) {
+                used[schedule_index >> 5] = 1 << (schedule_index & 31) | used[schedule_index >> 5];
+                globals->schedules[schedule_index].object_index = object_index;
+                globals->schedules[schedule_index].phase_index = -1;
+            }
+        }
+        if (schedule_index != -1) {
+            s_object_schedule *schedule = &globals->schedules[schedule_index];
+            short current_phase_index = schedule->phase_index;
+            int optimal_phase_index = object_scheduler_optimal_phase_index_calculate(current_phase_index, frequency, cost);
+            if (current_phase_index != -1) {
+                int update_index = current_phase_index;
+                if (update_index < 30) {
+                    float *update_cost = &globals->update_cost[update_index];
+                    do {
+                        *update_cost -= cost;
+                        update_index += frequency;
+                        update_cost += frequency;
+                    } while (update_index < 30);
+                }
+            }
+            int update_index = optimal_phase_index;
+            if (optimal_phase_index < 30) {
+                int stride = frequency * sizeof(float);
+                char *address = (char *)&globals->update_cost[optimal_phase_index];
+                do {
+                    *(float *)address += cost;
+                    update_index += frequency;
+                    address += stride;
+                } while (update_index < 30);
+            }
+            schedule->phase_index = (short)optimal_phase_index;
+            long reservation_time = game_time_globals->time;
+            schedule->cost = cost;
+            schedule->frequency = (short)frequency;
+            schedule->last_reservation_time = reservation_time;
+            result_phase_index = optimal_phase_index;
+        }
+    }
+    return result_phase_index;
+}
+
+// @address 0x346730 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_schedule_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+template<>
+void *t_restricted_allocation_manager<
+    1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_object_schedule_globals_allocator>::reserve_memory(
+    const char *name, const char *type, unsigned int size, long alignment_bits)
+{
+    // match: 0x346730: add_member gets alignment_bits re-materialized as li r7,0 instead of the incoming r7
+    __assume(alignment_bits == 0);
+    long index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_object_schedule_globals_allocator, 0, 0);
+    void *address = restricted_region_get_member_address(1, index);
+    __tls_set_g_object_schedule_globals_allocator(address);
+    m_member_index = index;
+    m_thread_id = get_current_thread_index();
+    return restricted_region_get_member_address(1, m_member_index);
+}
+
+// @address 0x3467d0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_schedule_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+template<>
+void *t_restricted_allocation_manager<
+    1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
+    &__tls_set_g_object_schedule_globals_allocator>::allocate(unsigned int size, const char *name)
+{
+    return reserve_memory(name, "", size, 0);
+}
+
+// @address 0x3467e8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_schedule_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_interaction_ripples_allocator>::deallocate(void *allocation)
+    &__tls_set_g_object_schedule_globals_allocator>::deallocate(void *allocation)
 {
     long member_index = m_member_index;
-    g_water_interaction_data_address = 0;
+    g_object_schedule_globals = 0;
     restricted_region_free_member(1, member_index);
 }
 
@@ -1117,7 +1357,7 @@ void object_placement_create_active_zone_set_objects(long mode)
     unsigned long active_structure_bsp_mask = g_active_structure_bsp_mask;
     object_placement_create_sky_objects(active_structure_bsp_mask);
     if (mode != 2) {
-        unsigned long activating_structure_bsp_mask = active_structure_bsp_mask & ~g_object_placement_globals_address->ever_processed_structure_bsp_mask;
+        unsigned long activating_structure_bsp_mask = active_structure_bsp_mask & ~object_placement_globals->ever_processed_structure_bsp_mask;
         c_static_flags<5888> existing_objects;
         existing_objects.clear();
         c_static_flags<5888> created_objects;
@@ -1170,7 +1410,7 @@ void object_placement_create_active_zone_set_objects(long mode)
             }
         }
         scenario_objects_synchronize_parent_placement(created_objects.get_writeable_bits_direct(), (char *)scenario_data);
-        g_object_placement_globals_address->ever_processed_structure_bsp_mask |= active_structure_bsp_mask;
+        object_placement_globals->ever_processed_structure_bsp_mask |= active_structure_bsp_mask;
     }
 }
 

@@ -24,7 +24,7 @@ struct s_director_info
     int camera_mode;
 };
 
-struct s_controllers
+struct s_director_globals
 {
     s_director_storage directors[4];
     s_director_info slots[4];
@@ -35,7 +35,7 @@ struct s_controllers
 
 typedef char director_storage_size[(sizeof(void *) != 4 || (sizeof(s_director_storage) == 0x160)) ? 1 : -1];
 typedef char director_storage_alignment[(sizeof(void *) != 4 || (__alignof(s_director_storage) == 4)) ? 1 : -1];
-typedef char director_slot_table_offset[(sizeof(void *) != 4 || (offsetof(s_controllers, slots) == 0x580)) ? 1 : -1];
-typedef char director_transition_offset[(sizeof(void *) != 4 || (offsetof(s_controllers, transition) == 0x5b4)) ? 1 : -1];
+typedef char director_slot_table_offset[(sizeof(void *) != 4 || (offsetof(s_director_globals, slots) == 0x580)) ? 1 : -1];
+typedef char director_transition_offset[(sizeof(void *) != 4 || (offsetof(s_director_globals, transition) == 0x5b4)) ? 1 : -1];
 
 #endif

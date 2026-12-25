@@ -2,7 +2,7 @@
 // @address 0x1201f5c x_persistent_global_data
 // @address 0x1201e7c players_globals
 // @flags /TP /O2 /Oc
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "game/player_control_globals.h"
 #include "animations/animation_playback_flags.h"
 #include "camera/camera_scripting.h"
@@ -730,10 +730,10 @@ extern "C" void terminal_start(long object_index)
     object->can_exit = false;
     players_globals->reading_terminal = true;
     player_control_globals->action_test_flags &= ~0x4000000;
-    s_camera_fx_globals *fx = camera_fx_globals;
-    float exposure_scale = fx->current_b;
+    s_scripted_exposure *fx = scripted_exposure_game_globals;
+    float exposure_scale = fx->m_exposure_blend;
     float exposure = definition->exposure;
-    render_animate_exposure_full(exposure_scale == 0.0f ? exposure : fx->current_a, exposure, exposure_scale, 1.0f, equipment_default_transition_time);
+    render_animate_exposure_full(exposure_scale == 0.0f ? exposure : fx->m_exposure_stops, exposure, exposure_scale, 1.0f, equipment_default_transition_time);
     if (definition->activation_sound.index != -1)
         scripted_sound_new_internal(definition->activation_sound.index, object_index, 1.0f, k_equipment_zero_gain, k_equipment_zero_gain, -1, NULL);
 

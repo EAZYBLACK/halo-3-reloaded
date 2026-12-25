@@ -426,7 +426,7 @@ static __forceinline void set_named_text_widget(c_gui_widget *screen, long name,
 }
 
 // TU2 (12070): network_configuration_get_player_class is gone; this pane inlines its own copy, which (unlike
-// main_update_signin_cache_entry) still checks the first rank table for the officer milestone.
+// c_spartan_program_handler::update_player_state) still checks the first rank table for the officer milestone.
 static __forceinline long service_record_get_player_class(const s_player_profile_summary *profile)
 {
     long result = 0;

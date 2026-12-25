@@ -14,8 +14,9 @@
 #include "networking/simulation_campaign_state.h"
 #include "simulation/simulation_watcher_types.h"
 #include "render/water_interaction_tls.h"
+#include "objects/object_scheduler.h"
 // @flags /TP /O2
-#include "objects/objects_tracked_object_types.h"
+#include "objects/damage_acceleration_types.h"
 #include "game/campaign_metagame_globals.h"
 #include "objects/object_reference_types.h"
 #include "interface/user_interface_clock.h"
@@ -121,7 +122,8 @@
 #include "physics/point_physics.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/xenon/rasterizer_xenon_main.h"
-#include "render/camera_fx_settings.h"
+#include "render/scripted_exposure.h"
+#include "render/render_game_state.h"
 #include "render/render.h"
 #include "render/render_objects.h"
 #include "render/render_texture_camera.h"
@@ -249,6 +251,7 @@ extern "C" {
 #include "simulation/simulation_game_update.h"
 
 #include "interface/controller_inline.h"
+#include "interface/spartan_program_handler.h"
 #include "memory/datum_index.h"
 
 // @address 0x1201e80 game_globals
@@ -682,7 +685,7 @@ const s_game_system g_game_systems[92] =
     { collision_log_initialize, collision_log_dispose },
     { levels_initialize, levels_dispose, levels_initialize_for_new_map, levels_dispose_from_old_map },
     { visibility_collection_initialize, visibility_collection_dispose },
-    { game_grief_initialize, game_grief_dispose, game_grief_reset_betrayals, game_system_empty_proc },
+    { game_grief_initialize, game_grief_dispose, game_grief_initialize_for_new_map, game_system_empty_proc },
     { achievements_initialize, achievements_dispose },
     { game_state_initialize, game_state_dispose, game_state_initialize_for_new_map, game_state_dispose_from_old_map, NULL,
         game_state_initialize_for_new_structure_bsp, game_state_dispose_from_old_structure_bsp, NULL, NULL, NULL,
@@ -704,8 +707,8 @@ const s_game_system g_game_systems[92] =
         objects_initialize_for_new_structure_bsp, objects_dispose_from_old_structure_bsp, NULL, objects_activation },
     { object_early_movers_initialize, object_early_movers_dispose, object_early_movers_initialize_for_new_map, object_early_movers_dispose_from_old_map },
     { object_scripting_initialize, object_scripting_dispose, object_scripting_initialize_for_new_map, object_scripting_dispose_from_old_map },
-    { water_interaction_ripples_initialize, water_interaction_ripples_dispose, water_interaction_ripples_clear, game_system_empty_proc },
-    { object_activation_regions_initialize, object_activation_regions_dispose, object_activation_regions_delete_all, object_activation_regions_invalidate },
+    { object_scheduler_initialize, object_scheduler_dispose, object_scheduler_initialize_for_new_map, game_system_empty_proc },
+    { object_activation_regions_initialize, object_activation_regions_dispose, object_activation_regions_initialize_for_new_map, object_activation_regions_dispose_from_old_map },
     { scenario_kill_trigger_volumes_initialize, scenario_kill_trigger_volumes_dispose, scenario_kill_trigger_volumes_initialize_for_new_map,
         scenario_kill_trigger_volumes_dispose_from_old_map },
     { scenario_sky_objects_initialize, scenario_sky_objects_dispose, scenario_sky_objects_initialize_for_new_map, scenario_sky_objects_dispose_from_old_map },
@@ -713,7 +716,7 @@ const s_game_system g_game_systems[92] =
         scenario_soft_ceilings_dispose_from_old_map },
     { campaign_metagame_initialize, campaign_metagame_dispose, campaign_metagame_initialize_for_new_map, campaign_metagame_dispose_from_old_map },
     { autosave_queue_initialize, game_system_empty_proc, autosave_queue_initialize_for_new_map, game_system_empty_proc },
-    { saved_game_files_initialize, saved_game_files_dispose, saved_game_files_reset, main_reset_saved_film_state },
+    { saved_game_files_initialize, saved_game_files_dispose, saved_game_files_initialize_for_new_map, saved_game_files_dispose_from_old_map },
     { c_rasterizer::initialize, c_rasterizer::dispose, c_rasterizer::initialize_for_new_map, c_rasterizer::dispose_from_old_map,
         NULL, c_rasterizer::initialize_for_new_structure_bsp, c_rasterizer::dispose_from_old_structure_bsp },
     { render_initialize, render_dispose, render_initialize_for_new_map, render_dispose_from_old_map, NULL, render_initialize_for_new_structure_bsp,
@@ -729,19 +732,19 @@ const s_game_system g_game_systems[92] =
     { c_water_renderer::initialize, c_water_renderer::dispose, c_water_renderer::initialize_for_new_map, c_water_renderer::dispose_from_old_map },
     { render_texture_camera_initialize, render_texture_camera_dispose, render_texture_camera_initialize_for_new_map,
         render_texture_camera_dispose_from_old_map },
-    { camera_fx_allocate_globals, game_system_empty_proc, camera_fx_initialize_globals, game_system_empty_proc },
-    { restricted_region_reserve_region2_storage, game_system_empty_proc, render_view_reset_camera_fx, game_system_empty_proc },
-    { c_decal_system::initialize, c_decal::dispose_from_game, c_decal_system::initialize_for_new_map, c_decal_system::dispose_from_old_map,
+    { s_scripted_exposure::initialize, game_system_empty_proc, s_scripted_exposure::initialize_for_new_map, game_system_empty_proc },
+    { s_render_game_state::initialize, game_system_empty_proc, s_render_game_state::initialize_for_new_map, game_system_empty_proc },
+    { c_decal_system::initialize, c_decal_system::dispose, c_decal_system::initialize_for_new_map, c_decal_system::dispose_from_old_map,
         game_system_empty_proc, c_decal_system::initialize_for_new_structure_bsp, c_decal_system::dispose_from_old_structure_bsp,
-        c_decal_system::change_pvs, NULL, decal_system_prepare_for_non_bsp_zone_set_switch, game_system_empty_proc, game_system_empty_proc },
+        c_decal_system::change_pvs, NULL, c_decal_system::prepare_for_non_bsp_zone_set_switch, game_system_empty_proc, game_system_empty_proc },
     { effects_initialize, effects_dispose, effects_initialize_for_new_map, effects_dispose_from_old_map, game_system_empty_proc,
-        effects_initialize_for_new_structure_bsp, effects_process_pending_effects, NULL, NULL, effects_prepare_for_non_bsp_zone_set_switch,
+        effects_initialize_for_new_structure_bsp, effects_dispose_from_old_structure_bsp, NULL, NULL, effects_prepare_for_non_bsp_zone_set_switch,
         game_system_empty_proc, game_system_empty_proc },
     { point_physics_initialize, point_physics_dispose, point_physics_initialize_for_new_map, point_physics_dispose_from_old_map },
-    { c_atmosphere_fog_interface::initialize, c_atmosphere_fog_interface::dispose, render_objects_reset_cached_indices,
+    { c_atmosphere_fog_interface::initialize, c_atmosphere_fog_interface::dispose, c_atmosphere_fog_interface::initialize_for_new_map,
         c_atmosphere_fog_interface::dispose_from_old_map, NULL, c_atmosphere_fog_interface::initialize_for_new_structure_bsp,
         c_atmosphere_fog_interface::dispose_from_old_structure_bsp, c_atmosphere_fog_interface::change_pvs },
-    { screen_effect_initialize, screen_effect_dispose, screen_effects_reset, screen_effects_make_invalid },
+    { screen_effect_initialize, screen_effect_dispose, screen_effect_initialize_for_new_map, screen_effect_dispose_from_old_map },
     { sound_classes_initialize, sound_classes_dispose, sound_classes_initialize_for_new_map, sound_classes_dispose_from_old_map },
     { sound_initialize, sound_dispose, sound_initialize_for_new_map, sound_dispose_from_old_map, NULL, sound_initialize_for_new_structure_bsp,
         sound_dispose_from_old_structure_bsp },
@@ -762,15 +765,15 @@ const s_game_system g_game_systems[92] =
         game_system_empty_proc, game_system_empty_proc, NULL, NULL, cinematic_prepare_for_non_bsp_zone_set_switch, game_system_empty_proc, game_system_empty_proc },
     { closed_caption_initialize, closed_caption_dispose, closed_caption_initialize_for_new_map, closed_caption_dispose_from_old_map },
     { game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, screenshots_uploader_dispose_from_old_map },
-    { user_interface_controller_clear_signin_cache, game_system_empty_proc },
+    { spartan_program_handler_initialize, game_system_empty_proc },
     { hs_initialize, hs_dispose, hs_initialize_for_new_map, hs_dispose_from_old_map },
     { recorded_animations_initialize, recorded_animations_dispose, recorded_animations_initialize_for_new_map, recorded_animations_dispose_from_old_map },
     { debug_menu_initialize, debug_menu_dispose, debug_menu_initialize_for_new_map, debug_menu_dispose_from_old_map },
     { object_placement_initialize, object_placement_dispose, object_placement_initialize_for_new_map, object_placement_dispose_from_old_map,
         object_placement_prepare_for_new_zone_set, object_placement_initialize_for_new_structure_bsp, object_placement_dispose_from_old_structure_bsp,
         NULL, NULL, object_placement_prepare_for_non_bsp_zone_set_switch },
-    { havok_initialize, havok_dispose, havok_initialize_for_new_map, havok_dispose_from_old_map, NULL, havok_handle_new_structure_bsp,
-        havok_handle_old_structure_bsp },
+    { havok_initialize, havok_dispose, havok_initialize_for_new_map, havok_dispose_from_old_map, NULL, havok_initialize_for_new_structure_bsp,
+        havok_dispose_from_old_structure_bsp },
     { object_broadphase_initialize, object_broadphase_dispose, object_broadphase_initialize_for_new_map, object_broadphase_dispose_from_old_map, NULL,
         object_broadphase_initialize_for_new_structure_bsp, object_broadphase_dispose_from_old_structure_bsp },
     { havok_proxies_initialize, havok_proxies_dispose, havok_proxies_initialize_for_new_map, havok_proxies_dispose_from_old_map },
@@ -784,11 +787,11 @@ const s_game_system g_game_systems[92] =
         scenario_interpolators_dispose_from_old_map },
     { game_save_initialize, game_save_dispose, game_save_initialize_for_new_map, game_save_dispose_from_old_map },
     { watch_window_initialize, watch_window_dispose },
-    { bink_playback_initialize, bink_playback_dispose, bink_playback_clear_playing, bink_playback_dispose_from_old_map,
-        bink_playback_handle_after_load, game_system_empty_proc, game_system_empty_proc, NULL, NULL, game_system_empty_proc, game_system_empty_proc,
+    { bink_playback_initialize, bink_playback_dispose, bink_playback_initialize_for_new_map, bink_playback_dispose_from_old_map,
+        bink_playback_prepare_for_new_zone_set, game_system_empty_proc, game_system_empty_proc, NULL, NULL, game_system_empty_proc, game_system_empty_proc,
         game_system_empty_proc },
     { game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, NULL, game_system_empty_proc, game_system_empty_proc },
-    { game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, NULL, rasterizer_xenon_memory_reset,
+    { game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, game_system_empty_proc, NULL, render_state_cache_initialize_for_new_structure_bsp,
         game_system_empty_proc },
 };
 // @rdata-end
@@ -1706,8 +1709,8 @@ extern "C" void game_update_pvs()
 
     if (memcmp(&old_activation, game_globals->cluster_activation, sizeof(old_activation)) != 0)
         for (unsigned long i = 0; i < NUMBEROF(g_game_systems); ++i)
-            if (g_game_systems[i].change_activation_proc)
-                g_game_systems[i].change_activation_proc(&old_activation,
+            if (g_game_systems[i].activation_proc)
+                g_game_systems[i].activation_proc(&old_activation,
                     (const s_game_cluster_bit_vectors *)game_globals->cluster_activation);
 }
 
@@ -2131,10 +2134,10 @@ extern "C" void game_update(long count, float *output)
     }
 }
 
-static __forceinline s_campaing_metagame_globals *game_won_metagame_globals_get(void)
+static __forceinline s_campaign_metagame_runtime_globals *game_won_metagame_globals_get(void)
 {
-    s_campaing_metagame_globals *globals = g_campaing_metagame_globals;
-    s_campaing_metagame_globals *result = 0;
+    s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
+    s_campaign_metagame_runtime_globals *result = 0;
     if (globals && (globals->flags & 2))
         result = globals;
     return result;
@@ -2217,7 +2220,7 @@ void game_create_objects(enum e_game_create_mode game_create_mode)
 
 struct s_chud_globals_definition;
 extern "C" {
-// @address 0x1152620 g_render_postprocess_color_tweaking
+// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
 
 }
 static inline long game_tick_user_unit(long user)
@@ -2254,11 +2257,11 @@ void game_tick()
             _controlfp(0x100001f, 0xfffff);
         simulation_build_update(1, &update, &metadata);
         saved_film_manager_write_simulation_update(&update);
-        g_water_interaction_event_count = 0;
-        ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
+        g_water_new_interaction_event_count = 0;
+        ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->implicit_object_count = 0;
         for (unsigned long index = 0; index < 128; ++index)
-            g_water_interaction_events[index].water_ripple_definition_index = -1;
-        g_tracked_object_globals->active = true;
+            g_water_new_interaction_events[index].water_ripple_definition_index = -1;
+        damage_globals->damage_acceleration_queue_active = true;
         simulation_apply_before_game(&update);
         levels_update();
         if ((static_cast<unsigned short>(update.flags) & 1u) != 0u)
@@ -2287,17 +2290,17 @@ void game_tick()
                 if (object != -1 && !object_try_and_get_and_verify_type(object, ~0UL))
                     cinematic_object_destroy_internal(index);
             }
-            g_render_postprocess_color_tweaking = *g_screenshot_hue_saturation;
+            g_hue_saturation_control_exposed_to_hs = *g_hue_saturation_control_in_gamestate;
             hs_runtime_update();
-            *g_screenshot_hue_saturation = g_render_postprocess_color_tweaking;
+            *g_hue_saturation_control_in_gamestate = g_hue_saturation_control_exposed_to_hs;
             game_update_pvs();
-            game_time_update_water_ripples();
+            object_scheduler_update();
 #if !defined(_XBOX) || defined(__clang__)
             simulation_netstats_phase(_net_objects);
 #endif
             object_activation_regions_update();
             objects_update();
-            objects_flush_tracked_accelerations();
+            damage_acceleration_queue_end();
             havok_proxies_update();
             havok_update();
             havok_proxies_move();
@@ -2349,7 +2352,7 @@ void game_tick()
             scripted_camera_game_tick();
         }
         else
-            objects_flush_tracked_accelerations();
+            damage_acceleration_queue_end();
         c_simulation_world::distribute_update(&update, &metadata);
         if ((static_cast<unsigned short>(update.flags) & 1u) != 0u)
             ++game_time_globals->time;

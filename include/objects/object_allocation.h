@@ -14,7 +14,7 @@ void __tls_set_g_collideable_cluster_reference_allocator(void *address);
 void __tls_set_g_noncollideable_first_data_allocator(void *address);
 void __tls_set_g_noncollideable_data_reference_allocator(void *address);
 void __tls_set_g_noncollideable_cluster_reference_allocator(void *address);
-void __tls_set_g_tracked_object_globals_allocator(void *address);
+void __tls_set_g_damage_globals_allocator(void *address);
 
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *),
     void (*k_set_allocator_function)(void *)>
@@ -105,8 +105,8 @@ extern t_noncollideable_cluster_reference_allocation_manager g_noncollideable_cl
 typedef t_restricted_allocation_manager<1,
     static_cast<void (*)(void *)>(0),
     static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracked_object_globals_allocator>
-    t_tracked_object_globals_allocation_manager;
-extern t_tracked_object_globals_allocation_manager g_tracked_object_globals_allocator;
+    &__tls_set_g_damage_globals_allocator>
+    t_damage_globals_allocation_manager;
+extern t_damage_globals_allocation_manager g_damage_globals_allocator;
 
 #endif // OBJECTS_OBJECT_ALLOCATION_H

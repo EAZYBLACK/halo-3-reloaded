@@ -20,6 +20,5 @@ void render_camera_build_orthogonal_projection(
 // The default horizontal field of view (placed by the // @address line in render_view.cpp).
 extern "C" float k_render_default_horizontal_fov;
 
-extern "C" void render_view_reset_camera_fx(void);
 
 #endif // RENDER_VIEWS_RENDER_VIEW_H

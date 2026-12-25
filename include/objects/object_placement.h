@@ -27,8 +27,8 @@ void object_placement_prepare_for_non_bsp_zone_set_switch(
     const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set, c_scenario_resource_registry *pending_zone_registry);
 
 void object_activation_regions_initialize(void);
-void object_activation_regions_delete_all(void);
-extern "C" void object_activation_regions_invalidate(void);
+void object_activation_regions_initialize_for_new_map(void);
+extern "C" void object_activation_regions_dispose_from_old_map(void);
 extern "C" void object_activation_regions_dispose(void);
 
 #include "math/matrix_math_types.h"

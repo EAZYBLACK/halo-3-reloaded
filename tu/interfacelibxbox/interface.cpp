@@ -24,9 +24,9 @@ namespace {
 static __forceinline void interface_objectives_clear()
 {
     for (long index = 0; index < 10; ++index)
-        g_objectives_state[index] = 0;
+        g_objectives->primary_objective_states[index] = 0;
     for (long index = 0; index < 10; ++index)
-        g_objectives_state[index + 10] = 0;
+        g_objectives->secondary_objective_states[index] = 0;
 }
 
 }
@@ -37,8 +37,8 @@ void interface_initialize(void)
         .reserve_memory("fp weapons", 0, 0x90c0, 0);
     g_first_person_weapon_orientation_data = g_first_person_weapon_orientations_allocator
         .reserve_memory("fp orientations", 0, 0x8000, 4);
-    g_objectives_state = (signed char *)g_objectives_allocator
-        .reserve_memory("campaign objectives", 0, 0x14, 0);
+    g_objectives = (s_current_objective_state *)g_objectives_allocator
+        .reserve_memory("campaign objectives", 0, sizeof(s_current_objective_state), 0);
 }
 
 // @address 0x233de8 ?interface_dispose@@YAXXZ

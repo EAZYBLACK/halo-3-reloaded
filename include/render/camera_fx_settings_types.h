@@ -79,6 +79,8 @@ s_real_parameter m_bling_angle;
 s_word_parameter m_bling_count;
 s_real_parameter m_self_illum_preferred;
 s_real_parameter m_self_illum_scale;
+
+void set_defaults(bool enabled);
 };
 typedef char camera_fx_settings_m_exposure_anti_bloom_offset[(offsetof(c_camera_fx_settings, m_exposure_anti_bloom) == 40) ? 1 : -1];
 typedef char camera_fx_settings_m_bloom_large_color_offset[(offsetof(c_camera_fx_settings, m_bloom_large_color) == 96) ? 1 : -1];

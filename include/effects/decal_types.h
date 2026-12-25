@@ -65,7 +65,6 @@ public:
     static const s_shader_extern_info x_shader_extern_info;
     static float shader_function_callback(long object_index, long function_name, long definition_index);
     static __forceinline void initialize_for_game();
-    static void dispose_from_game();
     void render() const;
     void choose_sprite();
     template<class t_buffer, class t_vertex> class c_mesh_allocator {

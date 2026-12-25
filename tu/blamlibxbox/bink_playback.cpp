@@ -18,7 +18,7 @@
 // @address 0x21f560 ?bink_get_memory_available@@YAXPBD_N@Z
 // @address 0x21f658 ?bink_playback_dispose@@YAXXZ
 // @address 0x21f700 bink_playback_memory_initialize
-// @address 0x21f788 bink_playback_clear_playing
+// @address 0x21f788 bink_playback_initialize_for_new_map
 // @address 0x21f7b0 bink_playback_is_playing
 // @address 0x21f870 bink_playback_get_time
 // @address 0x21fb18 ?get_memory_configuration@c_bink_optional_cache_callback@@UAAXW4e_map_memory_configuration@@PAUs_optional_cache_user_memory_configuration@@@Z
@@ -223,10 +223,11 @@ void bink_get_memory_available(const char *path, bool flag)
 void bink_playback_initialize()
 {
     g_optional_cache_globals.cache_users[_optional_cache_user_bink].callback = &g_bink_optional_cache_callback;
-    int *prediction_frames = (int *)g_bink_globals_allocator.reserve_memory("bink game state", 0, 8, 0);
-    *prediction_frames = 0;
-    int **tls = &g_bink_prediction_frames;
-    *tls = prediction_frames;
+    s_bink_shared_game_state *game_state = (s_bink_shared_game_state *)g_bink_globals_allocator.reserve_memory("bink game state", 0,
+        sizeof(s_bink_shared_game_state), 0);
+    game_state->texture_index_to_render = 0;
+    s_bink_shared_game_state **tls = &bink_game_state;
+    *tls = game_state;
     memset(&bink_globals, 0, sizeof(bink_globals));
     BinkSetMemory(bink_alloc, bink_free);
     bink_globals.active = true;
@@ -262,7 +263,7 @@ extern "C" void bink_playback_memory_dispose(void)
 }
 
 // 0x20ef48
-extern "C" void bink_playback_clear_playing(void)
+extern "C" void bink_playback_initialize_for_new_map(void)
 {
     bink_globals.playing = 0;
 }
@@ -407,15 +408,15 @@ void c_bink_optional_cache_callback::get_memory_configuration(e_map_memory_confi
     memory_configuration->maximum_priority = _optional_cache_user_can_fail;
 }
 
-// @address 0x21f7a8 bink_playback_abort_movie
-extern "C" void bink_playback_abort_movie(void)
+// @address 0x21f7a8 bink_playback_prepare_for_game_state_load
+extern "C" void bink_playback_prepare_for_game_state_load(void)
 {
     bink_playback_terminate();
 }
 
 // @address 0x78150c g_bink_optional_cache_callback
 // PC build only: on Xbox update() is the shared empty body at 0x5bec98, dispose() is
-// bink_playback_abort_movie itself, and the image holds the object's vtable word (0x3e298).
+// bink_playback_prepare_for_game_state_load itself, and the image holds the object's vtable word (0x3e298).
 #if !defined(_XBOX) || defined(__clang__)
 void c_bink_optional_cache_callback::idle(const void *)
 {
@@ -423,7 +424,7 @@ void c_bink_optional_cache_callback::idle(const void *)
 
 void c_bink_optional_cache_callback::terminate(const void *)
 {
-    bink_playback_abort_movie();
+    bink_playback_prepare_for_game_state_load();
 }
 
 c_bink_optional_cache_callback g_bink_optional_cache_callback;
@@ -775,7 +776,7 @@ extern "C" void bink_playback_start_internal(unsigned int flags)
     }
     for (long i = 0; i < 2; i++)
         bink_globals.runtime.video_frame.started[i] = true;
-    *g_bink_prediction_frames = -1;
+    bink_game_state->texture_index_to_render = -1;
     unsigned long stored_flags = bink_globals.control_flags;
     bink_globals.runtime.bink_screen_fade_amount = 1.0f;
     bink_globals.enabled = true;
@@ -800,8 +801,8 @@ extern "C" void bink_playback_start(const char *path, long index, unsigned long 
 }
 
 // 0x20ee78 (identical: tu-check 0 words, bus 0 words)
-// @address 0x21f6b8 bink_playback_handle_after_load
-extern "C" void bink_playback_handle_after_load(unsigned long, unsigned long load_flags)
+// @address 0x21f6b8 bink_playback_prepare_for_new_zone_set
+extern "C" void bink_playback_prepare_for_new_zone_set(unsigned long, unsigned long load_flags)
 {
     if (load_flags != 0)
         return;
@@ -1248,9 +1249,9 @@ void bink_try_to_decompress_frame(s_bink_runtime *runtime)
                 data += 128;
             }
             if (!(globals->control_flags & 0x100)) {
-                int *prediction = g_bink_prediction_frames;
-                prediction[0] = frame->video_frame.buffers.current_frame;
-                prediction[1] = runtime->bink->current_frame;
+                s_bink_shared_game_state *game_state = bink_game_state;
+                game_state->texture_index_to_render = frame->video_frame.buffers.current_frame;
+                game_state->last_updated_frame = runtime->bink->current_frame;
             }
             runtime->video_frame.started[index] = false;
         }
@@ -1284,7 +1285,7 @@ extern "C" void bink_playback_render_rect(const rectangle2d *rect)
     if (bink_globals.control_flags & 0x100)
         frame = bink_globals.runtime.video_frame.buffers.current_frame;
     else
-        frame = *g_bink_prediction_frames;
+        frame = bink_game_state->texture_index_to_render;
     bool playing = bink_globals.active && bink_globals.enabled;
     if (playing && (frame != -1) == true)
     {
@@ -1614,7 +1615,7 @@ extern "C" void bink_playback_update(void)
             if (bink_globals.control_flags & 0x100)
                 frame = bink_globals.runtime.video_frame.buffers.current_frame;
             else
-                frame = *g_bink_prediction_frames;
+                frame = bink_game_state->texture_index_to_render;
             if (index != frame && index >= 0 && (unsigned long)index < 2)
                 bink_globals.runtime.video_frame.started[index] = true;
         }

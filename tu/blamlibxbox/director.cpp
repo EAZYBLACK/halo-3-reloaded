@@ -272,19 +272,19 @@ void camera_globals_initialize_from_tags(void)
 }
 
 
-// @address 0x120201c g_screenshot_hue_saturation
-__declspec(thread) s_render_postprocess_color_tweaking *g_screenshot_hue_saturation;
+// @address 0x120201c g_hue_saturation_control_in_gamestate
+__declspec(thread) c_hue_saturation_control *g_hue_saturation_control_in_gamestate;
 
 void __tls_set_g_hue_saturation_control_allocator(void *allocator)
 {
-    g_screenshot_hue_saturation = static_cast<s_render_postprocess_color_tweaking *>(allocator);
+    g_hue_saturation_control_in_gamestate = static_cast<c_hue_saturation_control *>(allocator);
 }
 
 // @address 0x120205c g_director_camera_scripted
 __declspec(thread) bool *g_director_camera_scripted;
 
 // @address 0x1201f0c g_director_globals
-__declspec(thread) s_controllers *g_director_globals;
+__declspec(thread) s_director_globals *g_director_globals;
 
 
 
@@ -302,7 +302,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_director_globals = (s_controllers *)address;
+  g_director_globals = (s_director_globals *)address;
   return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
 }
 
@@ -343,9 +343,9 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 void director_initialize(void)
 {
 #ifdef HALO3_64BIT
-    g_director_globals = (s_controllers *)g_director_globals_allocator.reserve_memory("director globals", 0, sizeof(s_controllers), 3);
+    g_director_globals = (s_director_globals *)g_director_globals_allocator.reserve_memory("director globals", 0, sizeof(s_director_globals), 3);
 #else
-    g_director_globals = (s_controllers *)g_director_globals_allocator.reserve_memory("director globals", 0, 0x5c0, 0);
+    g_director_globals = (s_director_globals *)g_director_globals_allocator.reserve_memory("director globals", 0, 0x5c0, 0);
 #endif
     g_director_camera_scripted = (bool *)g_director_camera_scripted_allocator.reserve_memory(
         "director scripting", 0, 1, 0);
@@ -387,7 +387,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
 template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_hue_saturation_control_allocator>::deallocate(void *memory)
 {
-    g_screenshot_hue_saturation = 0;
+    g_hue_saturation_control_in_gamestate = 0;
     restricted_region_free_member(3, m_member_index);
 }
 
@@ -484,8 +484,8 @@ void update_vtables(void)
     }
 }
 
-// @address 0x211818 ?director_reset_all_directors@@YAXXZ
-void director_reset_all_directors(void)
+// @address 0x211818 ?director_fix_vtables_for_saved_game@@YAXXZ
+void director_fix_vtables_for_saved_game(void)
 {
     update_vtables();
 }
@@ -908,7 +908,7 @@ extern "C" void director_initialize_for_saved_game(void)
         director_script_camera(*(bool *)g_director_camera_scripted);
         for (long user_index = 0; user_index < 4; user_index++) {
             long player_index = g_director_watched_players[user_index];
-            s_controllers *globals = g_director_globals;
+            s_director_globals *globals = g_director_globals;
             c_director *director = globals->directors[user_index].get_director();
             if (get_director_mode(director) != _director_mode_saved_film)
                 director_set_mode(user_index, _director_mode_saved_film);

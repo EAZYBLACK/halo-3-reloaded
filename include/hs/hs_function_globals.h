@@ -11,7 +11,7 @@
 #define HS_HS_FUNCTION_GLOBALS_H
 
 #include "objects/cinematic_light_globals.h"
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "cutscene/cinematic_new_globals_types.h"
 #include "game/player_control_globals.h"
 #include "game/player_training_tls.h"
@@ -26,7 +26,7 @@
 #include "physics/breakable_surface_globals.h"
 #include "game/game_save_globals.h"
 #include "sound/game_sound_globals.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 #include "camera/camera_script_globals_types.h"
 struct s_memory_pool;
 
@@ -36,9 +36,9 @@ struct s_cinematic_new_globals_definition;
 struct s_player_training_entry_data;
 struct s_depth_of_field;
 struct s_object_globals;
-struct s_camera_fx_globals;
-struct s_campaing_metagame_globals;
-struct chud_dispose_state;
+struct s_scripted_exposure;
+struct s_campaign_metagame_runtime_globals;
+struct s_cortana_globals;
 struct s_cinematic_light_globals;
 
 extern "C" {

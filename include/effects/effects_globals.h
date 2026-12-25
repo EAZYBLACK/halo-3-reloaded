@@ -91,12 +91,12 @@ extern __declspec(thread) s_data_array *g_screen_effect_data;
 
 struct data_array;
 struct s_cinematic_globals_definition;
-struct s_effect_render_globals;
+struct s_rasterizer_game_states;
 #include "game/game_globals_storage.h"
 struct s_damage_owner;
 struct s_geometry_sample;
 #include "game/game_time_types.h"
-struct s_controllers;
+struct s_director_globals;
 struct s_visibility_globals;
 struct s_player_mapping_globals;
 union real_vector3d;
@@ -104,12 +104,12 @@ struct fpw_first_person;
 
 extern "C" {
 #include "ai/command_script_tls.h"
-extern __declspec(thread) s_effect_render_globals *g_effect_render_globals;
+extern __declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
 extern const float k_real_constant_pool[];
 extern const float k_random_word_normalization;
 extern __declspec(thread) fpw_first_person *g_first_person_weapon_data;
 extern const float k_real_zero_storage;
-extern __declspec(thread) s_controllers *g_director_globals;
+extern __declspec(thread) s_director_globals *g_director_globals;
 extern s_visibility_globals g_visibility_globals;
 }
 

@@ -1,10 +1,6 @@
 // interfacelibxbox/user_interface_objectives.obj: from the records 0x211d60 0x495878 0x495888 0x4959c8 0x495b10 0x495c00 0x495cf0 0x495d90 0x495da8
 // @compiler xdk6130
 #include "scenario/scenario.h"
-// @address 0x120203c g_objectives_state
-extern "C" {
-__declspec(thread) signed char *g_objectives_state;
-}
 #include "multithreading/thread_tls.h"
 // @flags /TP /O2
 #include "memory/static_arrays.h"
@@ -23,6 +19,11 @@ __declspec(thread) signed char *g_objectives_state;
 #include "cache/restricted_memory.h"
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
+
+// @address 0x120203c g_objectives
+extern "C" {
+__declspec(thread) s_current_objective_state *g_objectives;
+}
 
 // @address 0x1bafe8 ?ustrnzcat@@YAPA_WPA_WPB_WJ@Z
 // @address 0x1e6a08 ?restricted_region_free_member@@YAXJJ@Z
@@ -43,7 +44,7 @@ void __tls_set_g_player_control_globals_deterministic_allocator(void *allocation
 // @address 0x4acb68 __tls_set_g_objectives_allocator
 void __tls_set_g_objectives_allocator(void *address)
 {
-    g_objectives_state = (signed char *)address;
+    g_objectives = (s_current_objective_state *)address;
 }
 
 // @address 0x4ace00 ?primary_objectives_string_id_from_index@@YAJJ@Z
@@ -136,7 +137,7 @@ void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stati
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_objectives_state = (signed char *)address;
+  g_objectives = (s_current_objective_state *)address;
   return restricted_region_get_member_address(1, member_index);
 }
 
@@ -146,7 +147,7 @@ template <> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)
     &__tls_set_g_objectives_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
-    g_objectives_state = 0;
+    g_objectives = 0;
     restricted_region_free_member(1, value);
 }
 
@@ -171,7 +172,7 @@ void user_interface_build_secondary_objectives_text(c_static_wchar_string<256> *
         {
             if ((unsigned long)index <= 9)
             {
-                int state = g_objectives_state[index + 10];
+                int state = g_objectives->secondary_objective_states[index];
                 if (state != 0)
                 {
                     c_static_wchar_string<256> line;
@@ -226,7 +227,7 @@ void user_interface_build_primary_objectives_text(c_static_wchar_string<256> *te
         {
             if ((unsigned long)index <= 9)
             {
-                int state = g_objectives_state[index];
+                int state = g_objectives->primary_objective_states[index];
                 if (state != 0)
                 {
                     c_static_wchar_string<256> line;

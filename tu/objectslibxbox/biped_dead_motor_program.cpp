@@ -4,6 +4,7 @@
 #include "animations/animation_state_change_settings.h"
 #include "physics/havok_group_types.h"
 #include "objects/ragdoll_source_types.h"
+#include "objects/object_scheduler.h"
 #include <string.h>
 #include <math.h>
 #include "game/game_time_types.h"
@@ -324,7 +325,7 @@ void biped_move_relaxation(long object_index)
         long period=biped_dead_seconds_to_ticks_round(0.3f);
         if (biped_dead_header_byte24(biped) == 1 && biped->object.havok_component_index != NONE) {
             c_havok_component *component=havok_component_get(biped->object.havok_component_index);
-            long key=game_time_add_water_ripple(object_index,period,(float)(double)component->m_component_constraints.m_size * k_biped_relaxation_key_scale);
+            long key=object_scheduler_update_phase_index(object_index,period,(float)(double)component->m_component_constraints.m_size * k_biped_relaxation_key_scale);
             if (key == -1)
                 key=object_index & 0xffff;
             object_compute_node_matrices(object_index);

@@ -147,14 +147,14 @@ void c_saved_film_director::update(float elapsed_time)
     long target_tick = saved_film_manager_get_snippet_start_tick();
     if (target_tick != -1 && g_universal_saved_film_tick.peek() < target_tick)
     {
-        s_controllers *globals = g_director_globals;
+        s_director_globals *globals = g_director_globals;
         globals->transition = -1.0f;
         globals->transition_remaining = -1.0f;
     }
     c_observer_director::update(elapsed_time);
     if (get_camera()->get_type() == _camera_mode_authored)
     {
-        s_controllers *globals = g_director_globals;
+        s_director_globals *globals = g_director_globals;
         s_director_info *user = &globals->slots[m_user_index];
         user->perspective = director_get_effective_perspective(this);
     }

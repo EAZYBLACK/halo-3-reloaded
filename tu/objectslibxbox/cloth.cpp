@@ -126,8 +126,8 @@ void cloth_initialize_for_new_map()
 {
     data_make_valid((s_data_array *)g_cloth_data);
 }
-// @address 0x37e168 ?cloth_invalidate_all@@YAXXZ
-void cloth_invalidate_all()
+// @address 0x37e168 ?cloth_dispose_from_old_map@@YAXXZ
+void cloth_dispose_from_old_map()
 {
     g_cloth_data->valid = false;
 }

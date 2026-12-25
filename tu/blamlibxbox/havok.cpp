@@ -354,16 +354,16 @@ extern "C" bool havok_object_needs_physics(long object_index, long definition_in
     return result;
 }
 
-// @address 0x1caa60 havok_handle_new_structure_bsp
-extern "C" void havok_handle_new_structure_bsp(unsigned long structure_bsp_mask)
+// @address 0x1caa60 havok_initialize_for_new_structure_bsp
+extern "C" void havok_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
 {
-    havok_initialize_for_new_structure_bsp(structure_bsp_mask);
+    havok_initialize_for_new_structure_bsp_internal(structure_bsp_mask);
 }
 
-// @address 0x1cad78 havok_handle_old_structure_bsp
-extern "C" void havok_handle_old_structure_bsp(unsigned long structure_bsp_mask)
+// @address 0x1cad78 havok_dispose_from_old_structure_bsp
+extern "C" void havok_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
 {
-    havok_dispose_from_old_structure_bsp(structure_bsp_mask);
+    havok_dispose_from_old_structure_bsp_internal(structure_bsp_mask);
 }
 
 // @address 0x1cb500 ?havok_save_to_game_state@@YAXJ@Z
@@ -371,7 +371,7 @@ void havok_save_to_game_state(long flags)
 {
     if (flags & 0x80)
         return;
-    havok_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
+    havok_dispose_from_old_structure_bsp_internal(g_active_structure_bsp_mask);
 }
 
 // @address 0x1cb7d8 ?havok_object_new_recursive@@YAXJ@Z
@@ -622,7 +622,7 @@ void havok_initialize_all_allocated_state(bool enable)
 {
     if (!enable)
         g_havok_monitor_globals.disable_rebuilding_environment_mopp = true;
-    havok_initialize_for_new_structure_bsp(g_active_structure_bsp_mask);
+    havok_initialize_for_new_structure_bsp_internal(g_active_structure_bsp_mask);
     if (!enable)
         g_havok_monitor_globals.disable_rebuilding_environment_mopp = false;
 }
@@ -638,7 +638,7 @@ void phys_singleton<phys_error>::replace_singleton_instance(phys_error *instance
 
 void __tls_set_g_effect_lightprobe_data_allocator(void *value)
 {
-    g_effect_lightprobe_memory = static_cast<s_effect_lightprobe *>(value);
+    effect_lightprobe_data = static_cast<s_effect_lightprobe *>(value);
 }
 
 typedef void (*field_proc_t)(void *field);
@@ -866,8 +866,8 @@ void havok_dispose_from_old_map()
     g_havok_monitor_globals.can_modify_state--;
 }
 
-// @address 0x1cad80 ?havok_dispose_from_old_structure_bsp@@YAXK@Z
-void havok_dispose_from_old_structure_bsp(unsigned long structure_bsp_index)
+// @address 0x1cad80 ?havok_dispose_from_old_structure_bsp_internal@@YAXK@Z
+void havok_dispose_from_old_structure_bsp_internal(unsigned long structure_bsp_index)
 {
     bool garbage_collection_was_locked = havok_garbage_collection_locked();
     g_havok_monitor_globals.can_modify_state++;
@@ -2007,8 +2007,8 @@ static __forceinline long havok_next_active_structure_bsp(long index)
 void __cdecl havok_error_stub(char const *, void *)
 {
 }
-// @address 0x1caa68 ?havok_initialize_for_new_structure_bsp@@YAXK@Z
-void havok_initialize_for_new_structure_bsp(unsigned long /*structure_bsp_mask*/)
+// @address 0x1caa68 ?havok_initialize_for_new_structure_bsp_internal@@YAXK@Z
+void havok_initialize_for_new_structure_bsp_internal(unsigned long /*structure_bsp_mask*/)
 {
     if (!g_havok_constants.havok_batch_add_entities_disabled)
         g_havok_monitor_globals.broadphase_attachment_disabled = true;
@@ -2328,8 +2328,8 @@ void impacts_update(void)
     impacts_quicksort();
 }
 
-// @address 0x1202050 g_effect_lightprobe_memory
+// @address 0x1202050 effect_lightprobe_data
 extern "C" {
-__declspec(thread) s_effect_lightprobe *g_effect_lightprobe_memory;
+__declspec(thread) s_effect_lightprobe *effect_lightprobe_data;
 }
 // @address 0x76b844 g_runtime_state_allocation

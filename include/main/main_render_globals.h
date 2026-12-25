@@ -55,13 +55,13 @@ struct s_cinematic_globals_definition;
 struct s_main_time_globals;
 struct s_main_render_loading_globals;
 struct s_levels_globals;
-struct s_controllers;
+struct s_director_globals;
 struct fpw_first_person;
 #include "game/game_globals_storage.h"
 struct s_game_tick_time_samples;
 struct main_render_postprocess_settings;
 #include "game/game_time_types.h"
-struct render_player_view_camera_settings;
+struct s_render_game_state;
 struct D3DDevice;
 class c_player_view;
 union real_vector4d;

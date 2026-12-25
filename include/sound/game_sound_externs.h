@@ -9,13 +9,13 @@
 #include "sound/scripted_sound_constants.h"
 #include "sound/sound_data.h"
 #include "sound/game_sound_globals.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 
 struct s_data_array;
 struct ai_player_state;
 struct s_player_mapping_globals;
 struct s_cinematic_globals_definition;
-struct s_controllers;
+struct s_director_globals;
 #include "game/game_globals_storage.h"
 struct real_matrix4x3;
 #include "effects/effect_data.h"

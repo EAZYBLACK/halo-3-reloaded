@@ -107,14 +107,14 @@ static __forceinline void *restricted_memory_regions_get_member_address(long reg
 static __forceinline long restricted_memory_regions_add_member_region3(const char *name, const char *type, uint size, long alignment_bits)
 {
     long member = restricted_memory_register_member(&g_restricted_regions[3], name, type, size, alignment_bits,
-        __tls_set_g_scripted_exposure_globals_allocator, 0, 0);
+        __tls_set_g_scripted_exposure_game_globals_allocator, 0, 0);
     restricted_camera_fx_set_address(restricted_memory_regions_get_member_address(3, member));
     return member;
 }
 }
-// @address 0x464aa8 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scripted_exposure_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x464aa8 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scripted_exposure_game_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
-void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_scripted_exposure_globals_allocator>::reserve_memory(
+void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0), &__tls_set_g_scripted_exposure_game_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x464aa8: value range assumption guides branch lowering
@@ -123,17 +123,17 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
     m_thread_id = get_current_thread_index();
     return restricted_memory_regions_get_member_address(3, m_member_index);
 }
-// @address 0x464b48 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scripted_exposure_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x464b48 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scripted_exposure_game_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_scripted_exposure_globals_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_scripted_exposure_game_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
-// @address 0x464b60 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scripted_exposure_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x464b60 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scripted_exposure_game_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_scripted_exposure_globals_allocator>::deallocate(void *address)
+    &__tls_set_g_scripted_exposure_game_globals_allocator>::deallocate(void *address)
 {
     restricted_camera_fx_set_address(0);
     restricted_region_free_member(3, m_member_index);
@@ -159,11 +159,10 @@ void __tls_set_g_render_game_globals_allocator(void *value)
 {
     render_game_globals_set_address(value);
 }
-/* natural 0x44de90: reserves the 0x910-byte block for the 2-region manager. */
-// @address 0x464ca8 restricted_region_reserve_region2_storage
-extern "C" void restricted_region_reserve_region2_storage(void)
+// @address 0x464ca8 ?initialize@s_render_game_state@@SAXXZ
+void s_render_game_state::initialize()
 {
-    render_game_globals_set_address(g_render_game_globals_allocator.reserve_memory("render game globals", 0, 0x910, 0));
+    render_game_globals_set_address(g_render_game_globals_allocator.reserve_memory("render game globals", 0, sizeof(s_render_game_state), 0));
 }
 // @address 0x464de8 ?allocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_render_game_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>

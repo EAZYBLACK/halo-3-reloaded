@@ -54,6 +54,5 @@ extern "C" void screen_effect_sample(
 
 extern "C" void *render_objects_get_cluster_element(s_cluster_reference reference, const char **out_name);
 
-extern "C" void render_objects_reset_cached_indices(void);
 
 #endif // RENDER_RENDER_OBJECTS_H

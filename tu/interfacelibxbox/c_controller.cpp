@@ -70,7 +70,6 @@
 #include <wchar.h>
 // @address 0x5a5750 wcsncmp
 #include <stdlib.h>
-#include "interface/controller_signin_cache.h"
 #include "cseries/async_xoverlapped_types.h"
 #include "cseries/async_xoverlapped_memory.h"
 #include "interface/c_controller_externs.h"
@@ -317,14 +316,8 @@ unsigned __int64 c_controller_interface::get_hash_bits(long)
     return object->m_hash_bits;
 }
 
-extern "C" {
-// @address 0xa09ec0 g_controller_signin_cache
-
-
-}
-
-// TU2 (12070): TU0's controller_update_signin_cache (0x8ea58) is gone; main_update_signin_cache (0x221f88, main.cpp)
-// refills the larger per-playlist cache entries instead.
+// TU2 (12070): TU0's controller_update_signin_cache (0x8ea58) is gone; c_spartan_program_handler::update_player_states
+// (0x221f88, main.cpp) fills larger, per-playlist states instead.
 
 e_controller_index controller_get_first_signed_in_controller()
 {

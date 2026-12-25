@@ -2103,8 +2103,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x1ca760	392	caller	5/6	0x821cbda0	480	?havok_initialize@@YAXXZ	havok_initialize	blamlibxbox 360cache_release	havok.obj	
 0x1ca8e8	156	order	-	0x821cbf80	184	?havok_dispose@@YAXXZ	havok_dispose	blamlibxbox 360cache_release	havok.obj	
 0x1ca988	144	gap+sim	-	0x821cc038	168	?havok_initialize_for_new_map@@YAXXZ	havok_initialize_for_new_map	blamlibxbox 360cache_release	havok.obj	
-0x1caa68	784	callee	-	0x821cc138	620	?havok_initialize_for_new_structure_bsp@@YAXK@Z	havok_initialize_for_new_structure_bsp	blamlibxbox 360cache_release	havok.obj	
-0x1cad80	612	callee	-	0x821cc3a8	520	?havok_dispose_from_old_structure_bsp@@YAXK@Z	havok_dispose_from_old_structure_bsp	blamlibxbox 360cache_release	havok.obj	
+0x1caa68	784	callee	-	0x821cc138	620	?havok_initialize_for_new_structure_bsp_internal@@YAXK@Z	havok_initialize_for_new_structure_bsp_internal	blamlibxbox 360cache_release	havok.obj	
+0x1cad80	612	callee	-	0x821cc3a8	520	?havok_dispose_from_old_structure_bsp_internal@@YAXK@Z	havok_dispose_from_old_structure_bsp_internal	blamlibxbox 360cache_release	havok.obj	
 0x1cafe8	416	caller	-	0x821cc758	300	?havok_initialize_object_rigid_bodies@@YAXXZ	havok_initialize_object_rigid_bodies	CIL library: CIL module		
 0x1cb188	884	caller	2/5	0x821cc888	1136	?havok_initialize_havok_world@@YAXXZ	havok_initialize_havok_world	CIL library: CIL module		
 0x1cb500	28	exact	-	0x821cccf8	28	?havok_save_to_game_state@@YAXJ@Z	havok_save_to_game_state	blamlibxbox 360cache_release	havok.obj	
@@ -2864,7 +2864,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x23f1e8	20	exact	-	0x821a1bd0	20	?__tls_set_g_decal_system_allocator@@YAXPAX@Z	__tls_set_g_decal_system_allocator	blamlibxbox 360cache_release	effects.obj	
 0x23f200	312	caller	3/4	0x821aeaa0	264	?initialize@c_decal_system@@SAXXZ	c_decal_system::initialize	blamlibxbox 360cache_release	decals.obj	
 0x23f3d0	180	haiku	-	0x821aec28	184	?dispose_from_old_map@c_decal_system@@SAXXZ	?dispose_from_old_map@c_decal_system@@SAXXZ	blamlibxbox 360cache_release	decals.obj	
-0x23f488	232	haiku	-	0x821b0338	296	?dispose_from_game@c_decal@@SAXXZ	?dispose_from_game@c_decal@@SAXXZ	blamlibxbox 360cache_release	decals.obj	
+0x23f488	232	haiku	-	0x821b0338	296	?dispose@c_decal_system@@SAXXZ	?dispose@c_decal_system@@SAXXZ	blamlibxbox 360cache_release	decals.obj	
 0x23f570	96	pairing	-	0x821aed20	120	?initialize_for_new_structure_bsp@c_decal_system@@SAXK@Z	c_decal_system::initialize_for_new_structure_bsp	blamlibxbox 360cache_release	decals.obj	
 0x23f820	100	calls+shape	-	0x821aee28	100	?adopt_old_render_message_queue@c_decal_system@@SAXPAX@Z	c_decal_system::adopt_old_render_message_queue	blamlibxbox 360cache_release	decals.obj	
 0x23fb88	368	order	-	0x821af070	216	?add_cluster_to_pvs@c_decal_system@@SAXPBUs_cluster_reference@@@Z	c_decal_system::add_cluster_to_pvs	blamlibxbox 360cache_release	decals.obj	
@@ -5365,7 +5365,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x3464c0	160	callee	-	0x82108940	160	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	objectslibxbox 360cache_release	object_scripting.obj	
 0x346560	24	caller	-	0x821089e0	24	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_object_scripting_state_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	objectslibxbox 360cache_release	object_scripting.obj	
 0x346598	16	exact	-	0x820b97a0	16	?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z	__tls_set_g_interaction_ripples_allocator	graphicslibxbox 360cache_release	render_water.obj	
-0x3467e8	28	pairing	-	0x820f8450	32	?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z@@UAAXPAX@Z	t_restricted_allocation_manager<...>::deallocate	objectslibxbox 360cache_release	object_placement.obj	
+0x3467e8	28	pairing	-	0x820f8450	32	?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_object_schedule_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z	t_restricted_allocation_manager<...>::deallocate	objectslibxbox 360cache_release	object_placement.obj	
 0x346a90	16	pairing	-	0x820f6398	16	?__tls_set_g_object_placement_globals_allocator@@YAXPAX@Z	__tls_set_g_object_placement_globals_allocator	objectslibxbox 360cache_release	object_placement.obj	
 0x346aa0	160	loose	1/1	0x820f63a8	160	?object_placement_initialize@@YAXXZ	object_placement_initialize	objectslibxbox 360cache_release	object_placement.obj	
 0x346b40	24	order	-	0x820f6448	36	?object_placement_initialize_for_new_map@@YAXXZ	object_placement_initialize_for_new_map	objectslibxbox 360cache_release	object_placement.obj	
@@ -8233,7 +8233,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x464360	160	callee	-	0x820b9678	160	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	graphicslibxbox 360cache_release	render_player_view.obj	
 0x464400	24	caller	-	0x820b9718	24	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	graphicslibxbox 360cache_release	render_player_view.obj	
 0x464418	28	pairing	-	0x820b9730	32	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_render_texture_camera_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z	t_restricted_allocation_manager<...>::deallocate	graphicslibxbox 360cache_release	render_player_view.obj	
-0x4645f0	380	manual	4/4	0x820c0640	220	?animate_global_exposure_modifier@@YAXPAUs_global_modifier@@M@Z	animate_global_exposure_modifier	graphicslibxbox 360cache_release	camera_fx_settings.obj	
+0x4645f0	380	manual	4/4	0x820c0640	220	?update_scripted_exposure@s_scripted_exposure@@QAAXM@Z	s_scripted_exposure::update_scripted_exposure	graphicslibxbox 360cache_release	camera_fx_settings.obj	
 0x4648d0	468	loose	1/1	0x820c0b30	468	?get_max_historic_exposure@c_exposure@@QAAMM@Z	c_exposure::get_max_historic_exposure	graphicslibxbox 360cache_release	camera_fx_settings.obj	
 0x464b80	276	loose	1/1	0x820b2508	276	?set@c_camera_fx_values@@QAAXPBVc_camera_fx_settings@@@Z	c_camera_fx_values::set	graphicslibxbox 360cache_release	render_view.obj	
 0x465478	1292	manual	-	-	0	render_method_submit_volatile_per_shader	render_method_submit_volatile_per_shader	CIL library: CIL module		

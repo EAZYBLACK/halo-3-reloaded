@@ -38,7 +38,7 @@
 #include "render/ui_view.h"
 #include "cache/restricted_memory_regions_externs.h"
 #include "render/camera_fx_settings.h"
-#include "render/render_player_view_camera_settings.h"
+#include "render/render_game_state.h"
 #include "render/views/patchy_fog.h"
 #include "render/views/world_view_types.h"
 #include "render/views/lightmap_shadows_view.h"
@@ -285,19 +285,19 @@ void c_ui_view::render()
     user_interface_render(-1, -1, 4, &window_bounds, m_render_target, m_is_screenshot);
 }
 
-// @address 0x464cf0 render_view_reset_camera_fx
-extern "C" void render_view_reset_camera_fx()
+// @address 0x464cf0 ?initialize_for_new_map@s_render_game_state@@SAXXZ
+void s_render_game_state::initialize_for_new_map()
 {
     unsigned int users = 4;
-    render_player_view_camera_settings *settings = (render_player_view_camera_settings *)render_game_globals_address();
+    s_player_window *window = render_game_globals->player_window;
     // match: 0x464cf0: a separate value cursor keeps two induction registers.
-    char *values = (char *)&settings->values;
+    char *values = (char *)&window->m_camera_fx_values;
     do
     {
-        camera_fx_settings_initialize(&settings->settings, true);
-        ((c_camera_fx_values *)values)->set(&settings->settings);
-        ++settings;
-        values += sizeof(*settings);
+        window->m_camera_fx_settings.set_defaults(true);
+        ((c_camera_fx_values *)values)->set(&window->m_camera_fx_settings);
+        ++window;
+        values += sizeof(*window);
     } while (--users != 0);
 }
 
@@ -318,7 +318,7 @@ __forceinline c_first_person_view::c_first_person_view() {}
 
 __forceinline c_lightmap_shadows_view::c_lightmap_shadows_view() {}
 
-struct render_player_view_camera_settings;
+struct s_render_game_state;
 
 typedef char render_view_player_size[(sizeof(void *) != 4 || ((sizeof(c_player_view) == 0x29e0))) ? 1 : -1];
 

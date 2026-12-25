@@ -8,7 +8,7 @@
 // Functions defined in tu/blamlibxbox/director.cpp.
 
 void director_update(float dt);
-void director_reset_all_directors(void);
+void director_fix_vtables_for_saved_game(void);
 extern "C" void director_initialize_for_saved_game(void);
 void __tls_set_g_hue_saturation_control_allocator(void *allocator);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

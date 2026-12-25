@@ -1,7 +1,13 @@
 #ifndef AI_AI_ORDERS_H
 #define AI_AI_ORDERS_H
 
-extern "C" { extern __declspec(thread) int *g_bink_prediction_frames; }
+// Which of the two decoded movie pictures the renderer should draw, and the movie frame it holds.
+struct s_bink_shared_game_state
+{
+    long texture_index_to_render;
+    long last_updated_frame;
+};
+extern "C" { extern __declspec(thread) s_bink_shared_game_state *bink_game_state; }
 
 // Functions defined in tu/ailibxbox/ai_orders.cpp.
 

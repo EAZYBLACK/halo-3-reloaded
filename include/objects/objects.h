@@ -131,7 +131,7 @@ extern "C" void object_attach_to_marker_with_type(long parent_object_index, long
 extern "C" void object_reset(long object_index);
 extern "C" void character_physics_mode_melee_datum_dispose(const s_melee_clamp_data *clamp_data, long object_index);
 extern "C" void damage_acceleration_apply(const s_damage_acceleration *info);
-extern "C" void objects_flush_tracked_accelerations(void);
+extern "C" void damage_acceleration_queue_end(void);
 extern "C" void object_attach_to_node_with_type(long parent_index, long child_index, short node_index);
 extern "C" bool object_within_visibility_distance_of_any_camera(long object_index, float inner_radius, float outer_radius, float *fade);
 

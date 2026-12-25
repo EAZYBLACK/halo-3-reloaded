@@ -1349,7 +1349,7 @@ void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static
 
 void __tls_set_g_spawner_globals_allocator(void *allocation)
 {
-    g_swarm_nondeterministic_counter = (unsigned short *)allocation;
+    g_spawner_globals = (s_spawner_globals *)allocation;
 }
 
 static __forceinline real_matrix4x3 *lights_object_node_matrix(long object_index, short node_index)

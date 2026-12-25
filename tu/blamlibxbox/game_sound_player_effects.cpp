@@ -27,9 +27,9 @@
 
 
 #include "objects/damage_effect_definitions.h"
-// @address 0x1202068 g_player_effects_globals
+// @address 0x1202068 g_game_sound_player_effects_globals
 extern "C" {
-__declspec(thread) s_player_effects_globals *g_player_effects_globals;
+__declspec(thread) s_game_sound_player_effects_globals *g_game_sound_player_effects_globals;
 }
 
 // @address 0x24eea8 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_player_effects_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
@@ -46,14 +46,14 @@ void *t_restricted_allocation_manager<1,
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_player_effects_globals = (s_player_effects_globals *)address;
+  g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)address;
   return g_restricted_address[1] + g_restricted_regions[1].get_member_offset(member_index);
 }
 
 void game_sound_player_effects_initialize(void)
 {
-    g_player_effects_globals = (s_player_effects_globals *)g_player_effects_globals_allocator.reserve_memory(
-        "game sound player effects globals", 0, sizeof(s_player_effects_globals), 0);
+    g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)g_player_effects_globals_allocator.reserve_memory(
+        "game sound player effects globals", 0, sizeof(s_game_sound_player_effects_globals), 0);
 }
 
 // The March release map folds this empty game-system callback into the shared blr at 0x5bec98.
@@ -64,7 +64,7 @@ void game_sound_player_effects_dispose(void)
 
 void game_sound_player_effects_initialize_for_new_map(void)
 {
-    memset(g_player_effects_globals, 0, sizeof(s_player_effects_globals));
+    memset(g_game_sound_player_effects_globals, 0, sizeof(s_game_sound_player_effects_globals));
 }
 
 // @address 0x233de8 ?game_sound_player_effects_dispose_from_old_map@@YAXXZ
@@ -87,7 +87,7 @@ void t_restricted_allocation_manager<1,
     static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_player_effects_globals_allocator>::deallocate(void *memory)
 {
-    g_player_effects_globals = 0;
+    g_game_sound_player_effects_globals = 0;
     restricted_region_free_member(1, m_member_index);
 }
 
@@ -109,7 +109,7 @@ void game_sound_player_effects_update(float elapsed)
     float zero = 0.0f;
     for (int index = 0; index < 2; ++index)
     {
-        s_player_effect *effect = &g_player_effects_globals->effects[index];
+        s_player_effect *effect = &g_game_sound_player_effects_globals->effects[index];
         if (effect->active)
         {
             bool stop = false;

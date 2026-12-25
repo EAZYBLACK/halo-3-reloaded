@@ -9,7 +9,7 @@ struct s_widget_geometry;
 struct s_saved_film_history_archive_record;
 #include "game/campaign_metagame.h"
 #include "game/players_global_data.h"
-struct s_campaing_metagame_globals;
+struct s_campaign_metagame_runtime_globals;
 extern "C" void cortana_effect_draw_tentacle_geometry(long strip_index, long strip_count, float x, float y, s_widget_geometry *geometry);
 extern "C" int saved_film_history_record_manager_chapter_count(const s_saved_film_history_archive_record *entries);
 extern "C" bool campaign_metagame_is_enabled(void);

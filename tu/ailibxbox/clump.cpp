@@ -102,7 +102,7 @@ __declspec(thread) s_data_array *clump_data;
 // @address 0x10b820 ?clump_get_clump_prop@@YAJJJ@Z
 // @address 0x56f7c8 ?clump_qsort_compare_temp_props@@YAHPBX0@Z
 // @address 0x5719c0 clump_timed_entry_is_recent
-// @address 0x571a10 clump_group_state_get_search_flag
+// @address 0x571a10 group_state_searching_next_state
 // @address 0x571a60 group_state_attacking_next_state
 // @address 0x571a38 ?group_state_searching_override@@YA_NPAM0@Z
 // @address 0x571aa0 ?group_state_attacking_override@@YA_NPAM0@Z
@@ -609,7 +609,7 @@ extern "C" short clump_timed_entry_is_recent(c_clump_behavior_state *group, floa
 }
 
 // 0x557ba8
-extern "C" short clump_group_state_get_search_flag(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
+extern "C" short group_state_searching_next_state(c_clump_behavior_state *group, float *state_fractions, float *cumulative_fractions)
 {
     short result = -1;
     if (cumulative_fractions[3] == 0.0f)

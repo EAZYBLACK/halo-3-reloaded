@@ -4,6 +4,6 @@
 #include "rasterizer/rasterizer_render_target_types.h"
 #include "render/screen_postprocess_settings.h"
 
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 
 #endif

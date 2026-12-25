@@ -1,6 +1,6 @@
 #ifndef RENDER_RENDER_PLAYER_VIEW_GLOBALS_H
 #define RENDER_RENDER_PLAYER_VIEW_GLOBALS_H
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "render/render_lightmap_shadows.h"
 #include "cutscene/cinematic_globals_types.h"
 
@@ -12,8 +12,8 @@
 
 #include "math/real_math_types.h"
 
-struct render_player_view_camera_settings;
-struct s_camera_fx_globals;
+struct s_render_game_state;
+struct s_scripted_exposure;
 
 extern "C" {
 extern unsigned long g_frame_texture_flags, g_uses_scene_texture;
@@ -32,7 +32,7 @@ extern long g_last_lighting_view_index;
 extern long g_distortion_occlusion_context;
 extern float g_postprocess_exposure_offset;
 extern const float g_rasterizer_depth_bias_constant_pool[];
-extern __declspec(thread) render_player_view_camera_settings *g_player_view_camera_settings;
+extern __declspec(thread) s_render_game_state *render_game_globals;
 extern long g_transparent_sort_partition_count;
 extern unsigned short g_transparent_sort_mode;
 extern unsigned char g_render_method_submit_cache_bypass;
@@ -46,7 +46,7 @@ struct s_data_array;
 struct s_visibility_globals;
 struct s_cinematic_globals_definition;
 struct s_player_mapping_globals;
-struct s_controllers;
+struct s_director_globals;
 #include "memory/static_arrays.h"
 #include "game/game_globals_storage.h"
 #include "main/main_screenshot.h"

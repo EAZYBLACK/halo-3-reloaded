@@ -319,7 +319,7 @@ void havok_memory_garbage_collect(void)
 void havok_memory_garbage_collect_reset_allocated_state(void)
 {
     bool had_overflow_pool = g_havok_memory_globals.overflow_pool != 0;
-    havok_dispose_from_old_structure_bsp(g_active_structure_bsp_mask);
+    havok_dispose_from_old_structure_bsp_internal(g_active_structure_bsp_mask);
     havok_initialize_all_allocated_state(false);
     havok_memory_task_times()[1] = tls_game_time_globals()->time;
     if (had_overflow_pool && g_havok_memory_globals.overflow_pool == 0)

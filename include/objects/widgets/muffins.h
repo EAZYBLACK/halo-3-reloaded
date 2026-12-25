@@ -73,8 +73,8 @@ void muffins_transfer(long widget_index, long old_object_index, long new_object_
 
 extern "C" void muffin_kill_muffin(s_muffin *piece, s_muffin_datum *muffin,
     const s_muffin_type *piece_definition);
-extern "C" void muffins_initialize_data_for_new_map();
-extern "C" void muffins_dispose_data_from_old_map();
+extern "C" void muffins_initialize_for_new_map();
+extern "C" void muffins_dispose_from_old_map();
 bool muffin_create(long muffin_index, long widget_index);
 
 #endif // OBJECTS_WIDGETS_MUFFINS_H

@@ -30,7 +30,7 @@ extern float g_cloth_wind_oscillation;
 
 void cloth_initialize(void);
 void cloth_initialize_for_new_map();
-void cloth_invalidate_all();
+void cloth_dispose_from_old_map();
 void cloth_dispose();
 void cloth_render_opaque(long cloth_index, long p1);
 bool cloth_get_is_transparent(long cloth_index);

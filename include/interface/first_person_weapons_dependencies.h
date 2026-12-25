@@ -8,7 +8,7 @@
 #include "units/biped_globals.h"
 
 struct fpw_first_person;
-struct s_controllers;
+struct s_director_globals;
 #include "game/game_time_types.h"
 struct s_player_control_globals;
 

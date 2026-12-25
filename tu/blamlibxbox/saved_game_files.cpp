@@ -66,6 +66,7 @@
 #include "memory/gameplay_tls_globals.h"
 #include "memory/physical_memory_allocation.h"
 #include "saved_games/saved_film_storage.h"
+#include "saved_games/saved_film_runtime.h"
 #include "memory/tls_globals.h"
 #include "saved_games/content_catalogue_queries.h"
 #include "saved_games/content_catalogue_iteration.h"
@@ -93,6 +94,7 @@
 #include "saved_games/game_state.h"
 #include "ai/ai.h"
 #include "effects/decals.h"
+#include "effects/decal_system_types.h"
 #include "render/water_renderer.h"
 #include "game/campaign_metagame.h"
 #include "saved_games/content_catalogue_operations.h"
@@ -309,45 +311,44 @@ static __forceinline void saved_films_dispose()
 }
 }
 
-// The image's 27 after-load procs in slot order (0x74b150..0x74b1bc). The eight 0x5bec98 slots are
-// the shared empty body: procs compiled empty in release whose names did not survive (March 2007's
-// debug table has 20 entries in a different order). The void(void) and unsigned-int callees sit in
+// The image's 27 after-load procs in slot order (0x74b150..0x74b1bc). Eight steps are compiled empty in
+// release (the shared empty body at 0x5bec98). The void(void) and unsigned-int callees sit in
 // the (long) table as converted function pointers, with no adapter between.
-// @address 0x76b188 g_game_state_after_load_handlers
+// @address 0x76b188 after_load_procs
 #if !defined(_XBOX) || defined(__clang__)
 static void game_state_after_load_proc_empty(long)
 {
 }
 
-void (*g_game_state_after_load_handlers[27])(long) =
+void (*after_load_procs[27])(long) =
 {
     main_time_restore,
     object_broaphase_load_from_game_state,
-    game_state_after_load_proc_empty,
+    game_state_after_load_proc_empty,   // game_state_restore_internal
     (void (*)(long))game_options_validate_for_saved_game,
-    (void (*)(long))director_reset_all_directors,
+    (void (*)(long))director_fix_vtables_for_saved_game,
     havok_load_from_game_state,
-    game_state_after_load_proc_empty,
+    game_state_after_load_proc_empty,   // object_placement_restore
     sound_stop_all,
     game_sound_restore,
     observer_initialize_for_saved_game,
     players_initialize_for_saved_game,
     simulation_initialize_for_saved_game,
     render_objects_reset_render_state,
-    game_state_after_load_proc_empty,
-    game_state_after_load_proc_empty,
-    game_state_after_load_proc_empty,
+    game_state_after_load_proc_empty,   // recorded_animations_clear_debug_storage
+    game_state_after_load_proc_empty,   // ai_debug_initialize_for_new_map
+    game_state_after_load_proc_empty,   // structure_detail_objects_flush
     game_state_set_revert_time,
     (void (*)(long))director_initialize_for_saved_game,
     ai_initialize_for_saved_game,
-    (void (*)(long))decal_system_initialize_after_load_saved_game,
+    c_decal_system::initialize_after_load_saved_game,
     observer_initialize_after_load_saved_game,
-    game_state_after_load_proc_empty,
-    game_state_after_load_proc_empty,
-    game_state_after_load_proc_empty,
+    game_state_after_load_proc_empty,   // data_mine_usability_restore_from_gamestate
+    game_state_after_load_proc_empty,   // hs_restore_from_saved_game
+    game_state_after_load_proc_empty,   // determinism_debug_manager_initialize_for_saved_game
     (void (*)(long))c_water_renderer::initialize_for_new_map,
-    (void (*)(long))campaign_metagame_set_disabled_flag,
-    main_reset_zone_requests
+    (void (*)(long))campaign_metagame_initialize_for_saved_game,
+    main_clear_global_pending_zone_activation
 };
 #endif
 
@@ -364,7 +365,7 @@ extern "C" void game_state_call_after_load_procs(long arg)
     _InterlockedExchange(&g_game_state_locked.value, 0);
     int token = ::tag_resources_lock_game();
     for (short i = 0; (unsigned short)i < 27; ++i) {
-        g_game_state_after_load_handlers[i](arg);
+        after_load_procs[i](arg);
     }
     ::tag_resources_unlock_game((*(long *)(&token)));
     __lwsync();
@@ -442,8 +443,8 @@ void saved_game_files_initialize(void)
 }
 
 
-// @address 0x1f78c0 saved_game_files_reset
-void saved_game_files_reset(void)
+// @address 0x1f78c0 saved_game_files_initialize_for_new_map
+void saved_game_files_initialize_for_new_map(void)
 {
     g_saved_game_files_globals.flags = 0;
     g_saved_game_files_globals.saved_game_file_text_parse_data.user_index = 0;
@@ -510,6 +511,18 @@ void saved_film_manager_initialize_for_new_map(void)
     saved_film_snippet_initialize_state();
     XEnableScreenSaver(0);
     saved_films_get_globals().screensaver_enabled = 0;
+}
+
+// @address 0x1f78e8 saved_game_files_dispose_from_old_map
+extern "C" void saved_game_files_dispose_from_old_map(void)
+{
+    if (tls_game_globals()->options.game_mode != 3 && main_game_globals.reset_in_progress == 0)
+    {
+        saved_film_manager_close();
+        saved_film_history_initialize_internal();
+        XEnableScreenSaver(1);
+        saved_film_manager_globals.screensaver_enabled = true;
+    }
 }
 
 // @address 0x1f7958 ?saved_game_files_dispose@@YAXXZ

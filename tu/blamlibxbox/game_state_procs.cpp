@@ -95,14 +95,14 @@ void c_game_state_compressor_callback::terminate(const void *)
 // The image's three after-unlock procs in slot order (0x74b130..0x74b13c). March 2007's debug table
 // holds only the first two; the third slot is the shared empty body at 0x5bec98, a proc compiled
 // empty in release whose name did not survive.
-// @address 0x76b168 g_game_state_after_save_procs
+// @address 0x76b168 after_save_procs
 #if !defined(_XBOX) || defined(__clang__)
 static void game_state_unlock_proc_empty(long)
 {
 }
 
 extern "C" {
-void (*g_game_state_after_save_procs[3])(long) =
+void (*after_save_procs[3])(long) =
 {
     havok_load_from_game_state,
     object_broaphase_load_from_game_state,
@@ -118,7 +118,7 @@ extern "C" void game_state_call_after_save_procs(long arg)
     _InterlockedExchange(&g_game_state_locked.value, 0);
     long token = ::tag_resources_lock_game();
     for (short i = 0; (unsigned short)i < 3; ++i) {
-        g_game_state_after_save_procs[i](arg);
+        after_save_procs[i](arg);
     }
     ::tag_resources_unlock_game(token);
     g_game_state_proc_globals.state.set(0);
@@ -127,9 +127,9 @@ extern "C" void game_state_call_after_save_procs(long arg)
 
 // The image's four before-save procs in slot order (0x74b120..0x74b130); March 2007's
 // game_state_procs.obj table holds the same four functions in the same order.
-// @address 0x76b158 g_game_state_before_save_procs
+// @address 0x76b158 before_save_procs
 extern "C" {
-void (*g_game_state_before_save_procs[4])(long) =
+void (*before_save_procs[4])(long) =
 {
     object_broaphase_save_to_game_state,
     havok_save_to_game_state,
@@ -161,7 +161,7 @@ extern "C" void game_state_call_before_save_procs(int lock_mode)
     next = 0;
     do {
         current = (short)next;
-        g_game_state_before_save_procs[current](lock_mode);
+        before_save_procs[current](lock_mode);
         next = (short)(current + 1);
     } while ((unsigned short)next < 4);
     ::tag_resources_unlock_game(token);

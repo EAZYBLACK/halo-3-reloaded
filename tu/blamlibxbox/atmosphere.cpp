@@ -23,7 +23,7 @@
 #include "structures/structure_bsp_tag.h"
 #include "scenario/scenario_structure_bsp_reference.h"
 #include "game/player_mapping_types.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "rasterizer/rasterizer.h"
 #include "math/real_math_trigonometry.h"
 #include "sky_atm/weighted_atmosphere_parameters.h"
@@ -90,7 +90,7 @@ long atmosphere_constants_index = -1;
 // @address 0x17c7a8 ?populate_atmosphere_parameters@c_atmosphere_fog_interface@@SAXUs_cluster_reference@@PAUs_weighted_atmosphere_parameters@@@Z
 void c_atmosphere_fog_interface::populate_atmosphere_parameters(s_cluster_reference cluster, s_weighted_atmosphere_parameters *parameters)
 {
-    if (tls_effect_render_globals()->camera_relative)
+    if (tls_rasterizer_game_states()->atmosphere_fog_enabled)
     {
         datum_index sky_index = global_scenario->global_atmosphere_settings.index;
         if (sky_index != NONE)
@@ -219,7 +219,7 @@ extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_ind
 // @address 0x17cac0 ?set_constant@c_atmosphere_fog_interface@@SAXPBUs_weighted_atmosphere_parameters@@_N1@Z
 void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parameters *parameters, bool enabled, bool vertex_shader)
 {
-    if (parameters && tls_effect_render_globals()->camera_relative)
+    if (parameters && tls_rasterizer_game_states()->atmosphere_fog_enabled)
     {
         enabled = parameters && parameters->atmosphere_enabled;
         if (!enabled)
@@ -351,6 +351,12 @@ void c_atmosphere_fog_interface::dispose()
 {
 }
 
+// @address 0x24dda8 ?initialize_for_new_map@c_atmosphere_fog_interface@@SAXXZ
+void c_atmosphere_fog_interface::initialize_for_new_map()
+{
+    memset(g_rasterizer_game_states->weather_effect_indices, -1, sizeof(g_rasterizer_game_states->weather_effect_indices));
+}
+
 // @address 0x233de8 ?dispose_from_old_map@c_atmosphere_fog_interface@@SAXXZ
 void c_atmosphere_fog_interface::dispose_from_old_map()
 {
@@ -410,12 +416,12 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
             c_tag_index definition_index(weather->effect_tag.index);
             if (definition_index == -1)
                 continue;
-            if (tls_effect_render_globals()->cached_indices[palette_entry->atmosphere_setting_index] == -1)
+            if (tls_rasterizer_game_states()->weather_effect_indices[palette_entry->atmosphere_setting_index] == -1)
             {
                 long new_effect_index = effect_new_weather(definition_index);
-                tls_effect_render_globals()->cached_indices[palette_entry->atmosphere_setting_index] = new_effect_index;
+                tls_rasterizer_game_states()->weather_effect_indices[palette_entry->atmosphere_setting_index] = new_effect_index;
             }
-            long effect_index = tls_effect_render_globals()->cached_indices[palette_entry->atmosphere_setting_index];
+            long effect_index = tls_rasterizer_game_states()->weather_effect_indices[palette_entry->atmosphere_setting_index];
             if (effect_index != -1)
             {
                 union { s_cluster_reference reference; unsigned short combined; } cluster_ref;
@@ -429,11 +435,11 @@ void c_atmosphere_fog_interface::change_pvs(const s_game_cluster_bit_vectors *, 
     {
         if (!used.test(palette_index))
         {
-            long effect_index = tls_effect_render_globals()->cached_indices[palette_index];
+            long effect_index = tls_rasterizer_game_states()->weather_effect_indices[palette_index];
             if (effect_index != -1)
             {
                 effect_handle_deleted_atmosphere(effect_index);
-                tls_effect_render_globals()->cached_indices[palette_index] = -1;
+                tls_rasterizer_game_states()->weather_effect_indices[palette_index] = -1;
             }
         }
     }

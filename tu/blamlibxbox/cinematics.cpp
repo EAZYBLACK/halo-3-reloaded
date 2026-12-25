@@ -71,7 +71,7 @@
 #include "interface/controller_types.h"
 #include "rasterizer/rasterizer_video_mode_types.h"
 #include "objects/object_marker_globals_types.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 #include "cutscene/cinematic_title_types.h"
 #include "rasterizer/rasterizer_globals.h"
 #include "rasterizer/rasterizer_viewport_state.h"
@@ -282,7 +282,7 @@ extern "C" void cinematic_prepare_for_non_bsp_zone_set_switch(const s_game_non_b
             havok->can_modify_state -= 1;
         }
     }
-    if ((old_zone_set->cinematic_zone_mask | new_zone_set->cinematic_zone_mask) != new_zone_set->cinematic_zone_mask && g_chud_cinematic_state->index != -1) {
+    if ((old_zone_set->cinematic_zone_mask | new_zone_set->cinematic_zone_mask) != new_zone_set->cinematic_zone_mask && g_cortana_globals->cortana_effect_index != -1) {
         chud_stop_screen_effect();
     }
 }

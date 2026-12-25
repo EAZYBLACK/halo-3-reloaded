@@ -137,7 +137,7 @@ struct s_chud_widget_collection;
 #include "rasterizer/rasterizer_video_mode_types.h"
 #include "units/unit_interface_state_types.h"
 #include "interface/chud/chud_cortana_definition_types.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 #include "cache/restricted_memory_registration.h"
 #include "game/player_training.h"
 #include "interface/chud/chud_messaging_handle_types.h"
@@ -942,7 +942,7 @@ void c_chud_manager::initialize()
 extern "C" void chud_initialize(void)
 {
     c_chud_manager::initialize();
-    g_chud_cinematic_state = (chud_dispose_state *)g_chud_state_allocator.reserve_memory("chud",
+    g_cortana_globals = (s_cortana_globals *)g_cortana_globals_allocator.reserve_memory("chud",
         "cortana effect",
         16, 0);
 }
@@ -1264,10 +1264,10 @@ void t_restricted_allocation_manager<3,static_cast<void (*)(void *)>(0),static_c
 }
 
 // 0x487820
-// @address 0x49eaf0 ?__tls_set_g_chud_state_allocator@@YAXPAX@Z
-void __tls_set_g_chud_state_allocator(void *value)
+// @address 0x49eaf0 ?__tls_set_g_cortana_globals_allocator@@YAXPAX@Z
+void __tls_set_g_cortana_globals_allocator(void *value)
 {
-    g_chud_cinematic_state = (chud_dispose_state *)value;
+    g_cortana_globals = (s_cortana_globals *)value;
 }
 
 // 0x4878c8
@@ -1275,10 +1275,10 @@ void __tls_set_g_chud_state_allocator(void *value)
 // @address 0x49eb98 chud_stop_screen_effect
 extern "C" void chud_stop_screen_effect(void)
 {
-    if (g_chud_cinematic_state->index != -1) {
+    if (g_cortana_globals->cortana_effect_index != -1) {
         s_cortana_effect_definition *definition =
-            (s_cortana_effect_definition *)tag_get('crte', g_chud_cinematic_state->index);
-        g_chud_cinematic_state->index = -1;
+            (s_cortana_effect_definition *)tag_get('crte', g_cortana_globals->cortana_effect_index);
+        g_cortana_globals->cortana_effect_index = -1;
         g_camera_script_globals->camera_track.render_main_camera_to_texture = false;
         g_render_texture_camera_globals->active = false;
         g_render_texture_camera_globals->bink_is_active = false;
@@ -1296,11 +1296,11 @@ extern "C" void cortana_effect_play(long index)
         return;
     s_cortana_effect_definition *definition =
         (s_cortana_effect_definition *)((cache_file_tag_instance *)global_tag_instances)[(unsigned short)index].definition;
-    chud_dispose_state *record = g_chud_cinematic_state;
-    record->index = index;
-    record->ticks = 0;
-    record->start_time = game_time_globals->time;
-    record->definition_value = definition->effect_length_ticks;
+    s_cortana_globals *cortana_globals = g_cortana_globals;
+    cortana_globals->cortana_effect_index = index;
+    cortana_globals->cortana_effect_tick = 0;
+    cortana_globals->cortana_effect_start_game_tick = game_time_globals->time;
+    cortana_globals->cortana_effect_length = definition->effect_length_ticks;
     if (definition->cinematic_scene.index == -1)
         return;
     long flag_count = global_scenario->cutscene_flags.count();
@@ -1352,8 +1352,8 @@ void *c_chud_state_allocator::reserve_memory(const char *name, const char *type,
 {
     // match: 0x49fca8: value range assumption guides branch lowering
     __assume(alignment_bits == 0);
-    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_chud_state_allocator, 0, 0);
-    __tls_set_g_chud_state_allocator(restricted_region_get_member_address(3, member_index));
+    long member_index = g_restricted_regions[3].add_member(name, type, size, alignment_bits, __tls_set_g_cortana_globals_allocator, 0, 0);
+    __tls_set_g_cortana_globals_allocator(restricted_region_get_member_address(3, member_index));
     m_member_index = member_index;
     m_owner_thread_index = get_current_thread_index();
     return restricted_region_get_member_address(3, member_index);
@@ -1370,7 +1370,7 @@ void *c_chud_state_allocator::allocate(unsigned int size, const char *name)
 // @address 0x49fd60 ?deallocate@c_chud_state_allocator@@UAAXPAX@Z
 void c_chud_state_allocator::deallocate(void *allocation)
 {
-    __tls_set_g_chud_state_allocator(0);
+    __tls_set_g_cortana_globals_allocator(0);
     restricted_region_free_member(3, m_member_index);
 }
 
@@ -1775,8 +1775,8 @@ static __forceinline float chud_strip_scales(long strip_index, float *center_sca
     float strip_spacing = 53.4070778f;
     float center_offset = 21.9911499f;
     float width_offset = 28.274334f;
-    chud_dispose_state *cinematic = g_chud_cinematic_state;
-    long ticks = cinematic->ticks;
+    s_cortana_globals *cortana_globals = g_cortana_globals;
+    long ticks = cortana_globals->cortana_effect_tick;
     float wave_speed = g_chud_cinematic_strip_tuning.wave_speed;
     long rate = game_time_globals->ticks_per_second;
     float phase = (float)strip_index * strip_spacing + (float)ticks * wave_speed / (float)rate;
@@ -1791,11 +1791,11 @@ extern "C" float cortana_effect_get_fov_scale(void)
 {
     float one = 1.0f;
     float result = one;
-    chud_dispose_state *cinematic = g_chud_cinematic_state;
-    if (cinematic->index != -1)
+    s_cortana_globals *cortana_globals = g_cortana_globals;
+    if (cortana_globals->cortana_effect_index != -1)
     {
         s_cortana_effect_definition *definition =
-            (s_cortana_effect_definition *)tag_get('crte', cinematic->index);
+            (s_cortana_effect_definition *)tag_get('crte', cortana_globals->cortana_effect_index);
         if (definition->background_effect_params.s_tag_block::count != 0)
         {
             s_cortana_background_effect_params *reference = (s_cortana_background_effect_params *)definition->background_effect_params.address;
@@ -1803,7 +1803,7 @@ extern "C" float cortana_effect_get_fov_scale(void)
             {
                 real_point2d position;
                 real_point3d scratch;
-                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->fov_effect.address, cinematic->ticks, &position,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->fov_effect.address, cortana_globals->cortana_effect_tick, &position,
                     &scratch, &scratch);
                 result = position.x;
             }
@@ -1817,11 +1817,11 @@ extern "C" float chud_get_cinematic_fade(void)
 {
     float one = 1.0f;
     float result = one;
-    chud_dispose_state *cinematic = g_chud_cinematic_state;
-    if (cinematic->index != -1)
+    s_cortana_globals *cortana_globals = g_cortana_globals;
+    if (cortana_globals->cortana_effect_index != -1)
     {
         s_cortana_effect_definition *definition =
-            (s_cortana_effect_definition *)tag_get('crte', cinematic->index);
+            (s_cortana_effect_definition *)tag_get('crte', cortana_globals->cortana_effect_index);
         if (definition->background_effect_params.s_tag_block::count != 0)
         {
             s_cortana_background_effect_params *reference = (s_cortana_background_effect_params *)definition->background_effect_params.address;
@@ -1829,7 +1829,7 @@ extern "C" float chud_get_cinematic_fade(void)
             {
                 real_point2d position;
                 real_point3d scratch;
-                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->chud_alpha_effect.address, cinematic->ticks, &position,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->chud_alpha_effect.address, cortana_globals->cortana_effect_tick, &position,
                     &scratch, &scratch);
                 result = position.x;
             }
@@ -1884,11 +1884,11 @@ extern "C" void cortana_effect_build_tentacle(long strip_index, s_cortana_tentac
 // @address 0x49f2a0 cortana_effect_render_tentacles
 extern "C" void cortana_effect_render_tentacles(void)
 {
-    chud_dispose_state *cinematic = g_chud_cinematic_state;
-    if (cinematic->index != -1)
+    s_cortana_globals *cortana_globals = g_cortana_globals;
+    if (cortana_globals->cortana_effect_index != -1)
     {
         s_cortana_effect_definition *definition =
-            (s_cortana_effect_definition *)tag_get('crte', cinematic->index);
+            (s_cortana_effect_definition *)tag_get('crte', cortana_globals->cortana_effect_index);
         if (definition->texcam_effect_params.count != 0)
         {
             s_chud_cinematic_curve_set *reference = (s_chud_cinematic_curve_set *)definition->texcam_effect_params.address;
@@ -1896,7 +1896,7 @@ extern "C" void cortana_effect_render_tentacles(void)
             {
                 real_point2d position;
                 real_point3d scratch;
-                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[2].address, cinematic->ticks, &position,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[2].address, cortana_globals->cortana_effect_tick, &position,
                     &scratch, &scratch);
                 if (position.y > 0.0f && chud_globals != 0 && chud_globals->flood_texture.index != -1 &&
                     chud_globals->cinematic_strip_resource.index != -1)
@@ -2096,7 +2096,7 @@ __forceinline void c_chud_persistent_user_data::update_sounds(long user_index, c
 {
     unsigned long sound_flags = update_data->get_sound_flags();
     chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
-    if (((1UL << ((s_controllers *)g_director_globals)->slots[user_index].perspective) & 3) == 0)
+    if (((1UL << ((s_director_globals *)g_director_globals)->slots[user_index].perspective) & 3) == 0)
         sound_flags = 0;
     chud_play_sound(user_index, sound_flags, &row->sounds, m_last_sound_handles, &m_sound_flags);
 }
@@ -2122,8 +2122,7 @@ void chud_dispose_from_old_map(void)
         user_data->cortana_effect.m_near_config_flags = 0;
     }
     chud_globals = 0;
-    g_chud_cinematic_state->address = 0;
-    g_chud_cinematic_state->index = -1;
+    g_cortana_globals->cortana_effect_index = -1;
 }
 
 extern "C" void chud_texture_cam_set(bool value)
@@ -2545,7 +2544,7 @@ void c_chud_persistent_user_data::reset()
     m_flags[2] = false;
     s_chud_shared_persistent_user_data *update_data = &m_shared_data;
     chud_persistent_display_state_reset(update_data);
-    update_data->first_person_theta = ((s_controllers *)g_director_globals)->slots[m_user_index].perspective == 0 ? 1.0f : 0.0f;
+    update_data->first_person_theta = ((s_director_globals *)g_director_globals)->slots[m_user_index].perspective == 0 ? 1.0f : 0.0f;
     update_data->firebomb_before_spike = false;
 }
 
@@ -2603,8 +2602,8 @@ void chud_initialize_for_new_map(void)
         c_chud_manager::x_persistent_user_data[user_index].initialize_sounds(user_index);
     }
     c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.initialize_for_new_map();
-    memset(&g_chud_cinematic_state->index, 0, sizeof(g_chud_cinematic_state->index));
-    g_chud_cinematic_state->index = -1;
+    memset(&g_cortana_globals->cortana_effect_index, 0, sizeof(g_cortana_globals->cortana_effect_index));
+    g_cortana_globals->cortana_effect_index = -1;
 }
 
 
@@ -2768,7 +2767,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
     }
 
     float perspective_step = 1.0f / ((float)game_time_globals->ticks_per_second * 0.5f);
-    if (((s_controllers *)g_director_globals)->slots[user_index].perspective == 0)
+    if (((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
         display->first_person_theta += perspective_step;
     else
         display->first_person_theta -= perspective_step;
@@ -2955,8 +2954,8 @@ long g_chud_debug_medal_counter;
 
 static __forceinline bool chud_campaign_metagame_enabled()
 {
-    return game_globals->options.campaign_metagame_enabled && !(g_campaing_metagame_globals->flags & 0x10)
-        && !(g_campaing_metagame_globals->flags & 0x20);
+    return game_globals->options.campaign_metagame_enabled && !(g_campaign_metagame_runtime_globals->flags & 0x10)
+        && !(g_campaign_metagame_runtime_globals->flags & 0x20);
 }
 
 static __forceinline const s_campaign_metagame_definition *chud_campaign_metagame_definition_get()
@@ -3003,7 +3002,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
             while (iterator.next())
             {
                 long index = iterator.get_index();
-                s_campaing_metagame_player *owner_slot = campaign_metagame_try_and_get_owner_slot(g_campaing_metagame_globals, index, 1);
+                s_metagame_state *owner_slot = campaign_metagame_try_and_get_owner_slot(g_campaign_metagame_runtime_globals, index, 1);
                 s_campaign_metagame_player_slot *player_slot = campaign_metagame_try_and_get_player_slot(&g_campaign_metagame_player_globals, index, 1);
                 long slot;
                 if (index == player_index)
@@ -3518,9 +3517,9 @@ long c_chud_update_user_data::compute_actual_widget_state(
 // @address 0x49f3d0 cortana_effect_set_constants
 extern "C" void cortana_effect_set_constants(void)
 {
-    chud_dispose_state *cinematic = g_chud_cinematic_state;
+    s_cortana_globals *cortana_globals = g_cortana_globals;
     s_cortana_effect_definition *definition =
-        TAG_GET('crte', s_cortana_effect_definition, cinematic->index);
+        TAG_GET('crte', s_cortana_effect_definition, cortana_globals->cortana_effect_index);
     int enabled;
     union u_shader_constant
     {
@@ -3547,10 +3546,10 @@ extern "C" void cortana_effect_set_constants(void)
         if (reference != 0)
         {
             if (reference->hsv_effect.count != 0)
-                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->hsv_effect.address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->hsv_effect.address, g_cortana_globals->cortana_effect_tick,
                     &constants[1].point, 0, 0);
             if (reference->color_scale_effect.count != 0)
-                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->color_scale_effect.address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->color_scale_effect.address, g_cortana_globals->cortana_effect_tick,
                     &constants[0].point, 0, 0);
         }
     }
@@ -3560,13 +3559,13 @@ extern "C" void cortana_effect_set_constants(void)
         if (reference != 0)
         {
             if (reference->channels[0].count != 0)
-                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[0].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[0].address, g_cortana_globals->cortana_effect_tick,
                     &constants[2].point, 0, 0);
             if (reference->channels[1].count != 0)
-                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[1].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[1].address, g_cortana_globals->cortana_effect_tick,
                     &constants[14].point, &constants[12].point, &constants[13].point);
             if (reference->channels[3].count != 0)
-                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[3].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[3].address, g_cortana_globals->cortana_effect_tick,
                     &constants[15].point, 0, 0);
         }
     }
@@ -3576,14 +3575,14 @@ extern "C" void cortana_effect_set_constants(void)
         if (reference != 0)
         {
             if (reference->channels[0].count != 0)
-                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[0].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[0].address, g_cortana_globals->cortana_effect_tick,
                     &constants[5].point.xy, &constants[3].point, &constants[4].point);
             if (reference->channels[1].count != 0)
-                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[1].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->channels[1].address, g_cortana_globals->cortana_effect_tick,
                     &constants[8].point, &constants[6].point, &constants[7].point);
             if (reference->channels[2].count != 0)
             {
-                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[2].address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)reference->channels[2].address, g_cortana_globals->cortana_effect_tick,
                     &position, &constants[9].point, &constants[10].point);
                 cortana_build_hsv_constants(position.x, position.y, constants[11].vector.n);
                 enabled = 1;
@@ -3659,7 +3658,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
     real_point3d position = *global_origin3d;
     real_vector3d up = *global_up3d;
     real_vector3d left = *global_left3d;
-    s_cortana_effect_definition *definition = (s_cortana_effect_definition *)tag_get('crte', g_chud_cinematic_state->index);
+    s_cortana_effect_definition *definition = (s_cortana_effect_definition *)tag_get('crte', g_cortana_globals->cortana_effect_index);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)67);
     if (g_rasterizer_alpha_blend_mode != 0)
     {
@@ -3682,14 +3681,14 @@ extern "C" void cortana_effect_render_composite_pass(void)
         if (reference)
         {
             if (reference->hsv_effect.count)
-                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->hsv_effect.address, (g_chud_cinematic_state)->ticks,
+                chud_compute_follower_value_3d((s_chud_curve_follower *)reference->hsv_effect.address, g_cortana_globals->cortana_effect_tick,
                     &adjustments, 0, 0);
             if (reference->color_scale_effect.count)
                 chud_compute_follower_value_3d(
-                    (s_chud_curve_follower *)reference->color_scale_effect.address, (g_chud_cinematic_state)->ticks, &saturation, 0, 0);
+                    (s_chud_curve_follower *)reference->color_scale_effect.address, g_cortana_globals->cortana_effect_tick, &saturation, 0, 0);
         }
     }
-    hue_saturation_control_set_hue_saturaton_and_color_filters(g_screenshot_hue_saturation, adjustments.x, adjustments.y, adjustments.z, &filter,
+    hue_saturation_control_set_hue_saturaton_and_color_filters(g_hue_saturation_control_in_gamestate, adjustments.x, adjustments.y, adjustments.z, &filter,
         &offset);
     float screen_width = g_chud_draw_globals.virtual_width;
     float screen_height = g_chud_draw_globals.virtual_height;
@@ -3699,7 +3698,7 @@ extern "C" void cortana_effect_render_composite_pass(void)
     float vertical_radius = screen_height * 0.8f;
     real_vector2d texture_scale;
     chud_screen_set_vector2d(&texture_scale, (float)(screen_width / 128.0), (float)(screen_height / 128.0));
-    float phase = (float)(g_chud_cinematic_state)->ticks * g_chud_cinematic_strip_tuning.wave_speed
+    float phase = (float)g_cortana_globals->cortana_effect_tick * g_chud_cinematic_strip_tuning.wave_speed
         / (float)game_time_globals->ticks_per_second;
     chud_screen_set_rectangle2d(&bounds, -horizontal_radius, horizontal_radius, -vertical_radius, vertical_radius);
     real_vector2d wave;
@@ -3814,7 +3813,7 @@ extern "C" bool chud_should_draw_motion_sensor(long user_index)
         long player_index = player_mapping_globals->output_user_player_mapping[user_index];
         if (player_index != -1) {
             if ((unsigned short)player_control_globals->output_state[user_index].output.desired_zoom_level == 0xffff
-                || ((s_controllers *)g_director_globals)->slots[user_index].perspective != 0) {
+                || ((s_director_globals *)g_director_globals)->slots[user_index].perspective != 0) {
                 if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(6, user_index))
                     result = true;
             }
@@ -4091,7 +4090,7 @@ static __forceinline int chud_grenade_type_valid(long grenade_type)
 extern "C" bool chud_user_zoomed_with_binoculars(long user_index)
 {
     const long player_index = player_index_from_user_index_render(user_index);
-    if (player_index == -1 || ((s_controllers *)g_director_globals)->slots[user_index].perspective != 0)
+    if (player_index == -1 || ((s_director_globals *)g_director_globals)->slots[user_index].perspective != 0)
         return false;
     const long unit_index = player_get(player_index)->unit_index;
     if (unit_index == -1 || OBJECT_GET(unit_index, unit_datum, _object_mask_unit)->unit.zoom_level == -1)
@@ -4140,7 +4139,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         update_data->is_single_wielding = interface_state.is_single_wielding;
         update_data->is_dual_wielding = interface_state.is_dual_wielding;
         long zoom_level;
-        if (((s_controllers *)g_director_globals)->slots[user_index].perspective == 0)
+        if (((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
             zoom_level = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.zoom_level;
         else
             zoom_level = -1;
@@ -4369,7 +4368,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
 
     c_chud_persistent_user_data *persistent = c_chud_manager::x_persistent_user_data;
     bool training_active = persistent[user_index].m_flags[0];
-    if (g_chud_cinematic_state->index != -1)
+    if (g_cortana_globals->cortana_effect_index != -1)
         training_active = false;
     SET_BIT(update_data->active_flags[5], 0, training_active);
     if (update_data->zoom_level != -1 && update_data->targeted_object_index != -1)
@@ -4435,7 +4434,7 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             update_data->active_flags[11] |= 0x40;
         else
             update_data->active_flags[11] |= 0x80;
-        if (((s_controllers *)g_director_globals)->slots[user_index].perspective == 1)
+        if (((s_director_globals *)g_director_globals)->slots[user_index].perspective == 1)
             update_data->active_flags[11] |= 0x200;
         else
             update_data->active_flags[11] |= 0x100;
@@ -4554,8 +4553,8 @@ void chud_draw_screen(long user_index)
             c_chud_manager::x_persistent_user_data[user_index].m_shared_data.cortana_effect.render_debug(user_index);
         }
     }
-    if (g_chud_cinematic_state->index != -1 && chud_globals != 0 && (unsigned int)user_index <= 3
-        && chud_draw_begin(user_index, real_constant_pool_one(), 1, 0) != 0 && g_chud_cinematic_state->index != -1)
+    if (g_cortana_globals->cortana_effect_index != -1 && chud_globals != 0 && (unsigned int)user_index <= 3
+        && chud_draw_begin(user_index, real_constant_pool_one(), 1, 0) != 0 && g_cortana_globals->cortana_effect_index != -1)
     {
         cortana_effect_set_constants();
         c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)67);
@@ -4954,12 +4953,12 @@ bool chud_cortana_debug;
 // @address 0x8e6980 chud_globals
 s_chud_globals_definition *chud_globals;
 extern "C" {
-c_chud_state_allocator g_chud_state_allocator;
+c_chud_state_allocator g_cortana_globals_allocator;
 }
 
 
-// @address 0x1201ef8 g_chud_cinematic_state
-__declspec(thread) chud_dispose_state *g_chud_cinematic_state;
+// @address 0x1201ef8 g_cortana_globals
+__declspec(thread) s_cortana_globals *g_cortana_globals;
 // @address 0x1201f5c x_persistent_global_data
 __declspec(thread) c_chud_persistent_global_data *c_chud_manager::x_persistent_global_data;
 

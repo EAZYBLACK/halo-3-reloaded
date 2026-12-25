@@ -1,8 +1,8 @@
 // graphicslibxbox/rasterizer_implicit_geometry.obj: from the records 0x44e660 0x467070 0x467080 0x467118 0x4677e0 0x4678e0 0x467980 0x467998
 // @flags /TP /O2
-// @address 0x1201fd4 g_rasterizer_implicit_geometry_data
+// @address 0x1201fd4 g_rasterizer_implicit_geometry_globals
 extern "C" {
-__declspec(thread) void *g_rasterizer_implicit_geometry_data;
+__declspec(thread) void *g_rasterizer_implicit_geometry_globals;
 }
 // @address 0x8e66f0 g_rasterizer_device
 #include "rasterizer/rasterizer_main_globals.h"
@@ -130,13 +130,13 @@ static __forceinline float circle_cosine(float angle) { return (float)cos(angle)
 // @address 0x47de90 ?__tls_set_g_rasterizer_implicit_geometry_data_allocator@@YAXPAX@Z
 void __tls_set_g_rasterizer_implicit_geometry_data_allocator(void *allocator)
 {
-    g_rasterizer_implicit_geometry_data = allocator;
+    g_rasterizer_implicit_geometry_globals = allocator;
 }
 
 void *implicit_geometry_new_primitive(int object_index, const void *color, const void *transform)
 {
     void *result = 0;
-    s_rasterizer_implicit_geometry_globals *globals = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data;
+    s_rasterizer_implicit_geometry_globals *globals = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals;
     int count = globals->implicit_object_count;
     if (count < 64) {
         s_implicit_geometry_primitive *primitive = &globals->implicit_objects[count];
@@ -228,7 +228,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
             DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
             device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_circle_strip_vertex));
             D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
         }
         else if (primitive->type == _implicit_geometry_sphere)
@@ -265,7 +265,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
                 DWORD cull_mode = D3DDevice_GetRenderState_CullMode(g_rasterizer_device);
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, D3DCULL_NONE);
                 device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 126,
-                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip, sizeof(s_circle_strip_vertex));
+                ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip, sizeof(s_circle_strip_vertex));
                 D3DDevice_SetRenderState_CullMode(g_rasterizer_device, cull_mode);
             }
         }
@@ -315,7 +315,7 @@ extern "C" void rasterizer_implicit_object_render_callback(const void *context, 
 
 void initialize_circle_strip()
 {
-    s_circle_strip_vertex *vertex = ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->circle_strip;
+    s_circle_strip_vertex *vertex = ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->circle_strip;
     for (long index = 0; index < 64; ++index) {
         float fraction = (float)index / 63.0f;
         float angle = 6.2831855f * fraction;
@@ -345,7 +345,7 @@ void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), stati
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_rasterizer_implicit_geometry_data = address;
+  g_rasterizer_implicit_geometry_globals = address;
   return restricted_region_get_base_address(3) + g_restricted_regions[3].get_member_offset(member_index);
 }
 
@@ -356,7 +356,7 @@ template<>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_rasterizer_implicit_geometry_data_allocator>::deallocate(void *memory)
 {
-    g_rasterizer_implicit_geometry_data = 0;
+    g_rasterizer_implicit_geometry_globals = 0;
     restricted_region_free_member(3, m_member_index);
 }
 

@@ -80,7 +80,7 @@ namespace {
 
 static __forceinline s_ai_dialogue_queue_entry *vocalization_record_get(long index)
 {
-    s_data_array *data = (s_data_array *)g_ai_dialogue_records;
+    s_data_array *data = (s_data_array *)vocalization_record_data;
     return datum_get<s_ai_dialogue_queue_entry>(data, index);
 }
 static __forceinline unit_datum *dialogue_unit_get(long index)
@@ -100,7 +100,7 @@ static __forceinline void vocalization_record_delete(long index)
         if (dialogue->current.vocalization_record_index == index)
             dialogue->current.vocalization_record_index = -1;
     }
-    ::datum_delete((s_data_array *)g_ai_dialogue_records, index);
+    ::datum_delete((s_data_array *)vocalization_record_data, index);
 }
 }
 void multi_deletion_remove_marked(team_dialogue_state *team)
@@ -307,7 +307,7 @@ extern "C" bool dialogue_still_desirable(ai_dialogue_definitions *defs, long ind
 }
 static __forceinline s_ai_dialogue_queue_entry *ai_dialogue_queue_record_try_and_get(long index)
 {
-    s_data_array *data = (s_data_array *)g_ai_dialogue_records;
+    s_data_array *data = (s_data_array *)vocalization_record_data;
     s_ai_dialogue_queue_entry *record = 0;
     unsigned short absolute_index = (unsigned short)index;
     if (absolute_index < data->first_unallocated) {
@@ -551,7 +551,7 @@ static __forceinline short ai_dialogue_queue_duration(short speech, short delay)
 long ai_queue_dialogue(c_dialogue_event *event, long unit_index, short vocalization, long sound_index, long delay, long response_index,
     ai_information_packet *information)
 {
-    s_data_array *queue = (s_data_array *)g_ai_dialogue_records;
+    s_data_array *queue = (s_data_array *)vocalization_record_data;
     long index = datum_new(queue);
     if (index != -1) {
         s_ai_dialogue_queue_entry *record = vocalization_record_get(index);
@@ -588,7 +588,7 @@ long ai_queue_dialogue(c_dialogue_event *event, long unit_index, short vocalizat
             record->allowable_queue_delay = (short)ai_dialogue_queue_ticks(0.25f);
         record->variant_designator = ai_dialogue_queue_variant_get(unit_index);
         if (!ai_dialogue_queue_add_record((short)unit->unit.team, index)) {
-            ::datum_delete((s_data_array *)g_ai_dialogue_records, index);
+            ::datum_delete((s_data_array *)vocalization_record_data, index);
             index = -1;
         }
     }

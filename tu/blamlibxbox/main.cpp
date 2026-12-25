@@ -24,8 +24,8 @@
 #include "memory/tls_globals.h"
 #include "multithreading/thread_tls.h"
 // @flags /TP /O2 /Oz
-#include "render/camera_fx_globals_types.h"
-#include "objects/objects_tracked_object_types.h"
+#include "render/scripted_exposure.h"
+#include "objects/damage_acceleration_types.h"
 #include "main/main_debug_upload.h"
 // @split_bss
 // @sparse_bss 0x828e4a18..0x828e6984
@@ -58,7 +58,6 @@
 // @address 0x152790 ?_internal_halt_render_thread_and_lock_resources@@YAKPBDJ@Z
 // @address 0x94820 main_game_launch_default
 // @address 0x94af0 main_events_pending
-// @address 0x1f78e8 main_reset_saved_film_state
 #include <stdarg.h>
 #include <stddef.h>
 #include <float.h>
@@ -349,7 +348,7 @@ union u_main_word_pair
     } words;
 };
 
-#include "interface/controller_signin_cache.h"
+#include "interface/spartan_program_handler.h"
 #include "game/player_configuration.h"
 #include "game/date_and_time_types.h"
 #include "game/multiplayer_game_hopper.h"
@@ -1028,8 +1027,8 @@ void main_switch_zone_set_private()
     main_globals.switch_to_zone_set_index = -1;
 }
 
-// @address 0x1ba2c8 ?main_reset_zone_requests@@YAXJ@Z
-void main_reset_zone_requests(long zone_set_index)
+// @address 0x1ba2c8 ?main_clear_global_pending_zone_activation@@YAXJ@Z
+void main_clear_global_pending_zone_activation(long zone_set_index)
 {
     if (main_globals.prepare_to_switch_zone_set != 0) {
         main_globals.prepare_to_switch_zone_set = 0;
@@ -2072,7 +2071,7 @@ extern "C" void main_encode_pair_entry(unsigned __int64 *data)
 
 void __tls_set_g_water_interaction_event_allocator(void *allocator)
 {
-    g_water_interaction_events = (s_new_interaction_event *)allocator;
+    g_water_new_interaction_events = (s_new_interaction_event *)allocator;
 }
 
 // 0x211810: one pass over the four controllers. Each signed-in controller's cached profile summary is compared with the
@@ -2080,23 +2079,22 @@ void __tls_set_g_water_interaction_event_allocator(void *allocator)
 // @address 0x4ecd0 ??_7c_load_campaign_select_difficulty_screen_message@@6B@
 
 
-// @address 0xa09ec0 g_controller_signin_cache
 
 
 
 
 
-// TU2 (12070), guessed name: fills one controller's sign-in cache entry from the playlist the player is in (their
+// TU2 (12070): fills one controller's state from the playlist the player is in (their
 // hopper statistics, the playlist's rank and the leaderboard's highest skill) and works out the player's spartan
 // milestone in it, as TU0's network_configuration_get_player_class did from the global rank. False when the player
 // has no playlist statistics yet.
-// @address 0x221d38 main_update_signin_cache_entry
-extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *signin_cache, long controller_index)
+// @address 0x221d38 ?update_player_state@c_spartan_program_handler@@AAA_NW4e_controller_index@@@Z
+bool c_spartan_program_handler::update_player_state(e_controller_index controller_index)
 {
-    s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
+    s_player_state *entry = &m_player_state[controller_index];
     if (controller_index == -1)
         return false;
-    long player_index = user_interface_session_get_player_at_local_controller((e_controller_index)controller_index);
+    long player_index = user_interface_session_get_player_at_local_controller(controller_index);
     if (player_index == -1)
         return false;
     const s_player_configuration *player = user_interface_session_get_player_data(player_index);
@@ -2116,10 +2114,10 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
                 highest_skill = 1;
             else if (highest_skill >= 50)
                 highest_skill = 50;
-            entry->highest_skill = highest_skill;
+            entry->player_stats.highest_skill = highest_skill;
             if (highest_skill <= user->highest_skill)
                 highest_skill = user->highest_skill;
-            entry->highest_skill = highest_skill;
+            entry->player_stats.highest_skill = highest_skill;
             skill_valid = true;
         }
     }
@@ -2128,31 +2126,31 @@ extern "C" bool main_update_signin_cache_entry(s_controller_signin_cache_entry *
     long global_experience = 0;
     long global_rank = 0;
     long global_grade = 0;
-    entry->hopper_identifier = hopper->get_hopper_identifier();
-    entry->hopper_rank_index = hopper->get_hopper_configuration()->xlast_index;
+    entry->hopper_id = hopper->get_hopper_identifier();
+    entry->xlast_index = hopper->get_hopper_configuration()->xlast_index;
     multiplayer_game_hopper_compute_player_experience_rank_and_grade(player, &global_experience, &global_rank, &global_grade,
-        &entry->hopper_experience, &entry->hopper_rank, &entry->hopper_grade);
-    entry->games_completed = player->client.hopper_statistics.games_completed;
-    long player_class = 0;
-    if (entry->highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
-        if (entry->hopper_rank >= 7 && entry->highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
-            player_class = 4;
-        else if (entry->hopper_rank >= 5)
-            player_class = 3;
-        else if (entry->hopper_experience >= g_network_configuration.basic_training_completion_minimum_experience
-            || entry->games_completed >= g_network_configuration.basic_training_completion_minimum_games_completed)
-            player_class = 2;
-        else if (entry->hopper_rank >= 1 || entry->games_completed > 0)
-            player_class = 1;
+        &entry->player_stats.experience, &entry->player_stats.rank, &entry->player_stats.grade);
+    entry->player_stats.games_completed = player->client.hopper_statistics.games_completed;
+    e_experience_milestone milestone = _experience_milestone_none;
+    if (entry->player_stats.highest_skill != -1 && !g_network_configuration_state.download_failed && g_network_configuration_state.downloaded_data_valid) {
+        if (entry->player_stats.rank >= 7 && entry->player_stats.highest_skill >= g_network_configuration.hopper_skill_for_rank[7])
+            milestone = _experience_milestone_officer;
+        else if (entry->player_stats.rank >= 5)
+            milestone = _experience_milestone_spartan;
+        else if (entry->player_stats.experience >= g_network_configuration.basic_training_completion_minimum_experience
+            || entry->player_stats.games_completed >= g_network_configuration.basic_training_completion_minimum_games_completed)
+            milestone = _experience_milestone_training;
+        else if (entry->player_stats.rank >= 1 || entry->player_stats.games_completed > 0)
+            milestone = _experience_milestone_recruit;
     }
-    entry->player_class = player_class;
+    entry->milestone = milestone;
     return true;
 }
 
-// TU2 (12070), guessed name; replaces TU0's controller_update_signin_cache (0x8ea58). Every controller signed in to the
+// TU2 (12070); replaces TU0's controller_update_signin_cache (0x8ea58). Every controller signed in to the
 // machine as a real (not guest, not unsigned-in) user gets its entry refilled; the rest are marked not valid.
-// @address 0x221f88 main_update_signin_cache
-extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin_cache)
+// @address 0x221f88 ?update_player_states@c_spartan_program_handler@@AAAXXZ
+void c_spartan_program_handler::update_player_states()
 {
     long controller_index = 0;
     long next_controller_index;
@@ -2161,8 +2159,8 @@ extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin
         bool valid = false;
         if (controller != 0 && controller->is_signed_in_to_machine() && !controller->is_guest() &&
             !controller->is_unsigned_in_user())
-            valid = main_update_signin_cache_entry(signin_cache, controller_index);
-        signin_cache[controller_index].valid = valid;
+            valid = update_player_state((e_controller_index)controller_index);
+        m_player_state[controller_index].valid = valid;
         next_controller_index = -1;
         if ((unsigned long)controller_index <= 2)
             next_controller_index = controller_index + 1;
@@ -2170,37 +2168,37 @@ extern "C" void main_update_signin_cache(s_controller_signin_cache_entry *signin
     } while (next_controller_index != -1);
 }
 
-// TU2 (12070): ranks are kept per playlist. Each valid cache entry names a playlist and its profile slot
+// TU2 (12070): ranks are kept per playlist. Each valid state names a playlist and its profile slot
 // (c_player_profile_interface::last_played.spartan_program_best_rank); a slot that held another playlist is reset to 0, and when the
 // cached rank_grade passes the one saved in the slot the rank dialog is posted and the slot is saved with it.
 // TU0 compared the global rank against the cache and saved nothing.
-// @address 0x2221b8 main_update_profile_rank_grade
-extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *signin_cache)
+// @address 0x2221b8 ?update_ranks@c_spartan_program_handler@@AAAXXZ
+void c_spartan_program_handler::update_ranks()
 {
     long controller_index = 0;
     long next_controller_index;
     do {
-        s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
+        s_player_state *entry = &m_player_state[controller_index];
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
-            long rank_grade = (entry->hopper_rank << 2) | entry->hopper_grade;
-            const s_hopper_best_rank *saved = &player_profile->m_multiplayer.spartan_program_best_rank[entry->hopper_rank_index];
+            long rank_grade = (entry->player_stats.rank << 2) | entry->player_stats.grade;
+            const s_hopper_best_rank *saved = &player_profile->m_multiplayer.spartan_program_best_rank[entry->xlast_index];
             long saved_rank_grade = saved->best_rank_index;
-            if ((unsigned short)saved->hopper_identifier != entry->hopper_identifier) {
-                player_profile->set_spartan_program_best_rank(entry->hopper_rank_index, entry->hopper_identifier, 0, true);
+            if ((unsigned short)saved->hopper_identifier != entry->hopper_id) {
+                player_profile->set_spartan_program_best_rank(entry->xlast_index, entry->hopper_id, 0, true);
                 saved_rank_grade = 0;
             }
             if (rank_grade > saved_rank_grade &&
-                ((unsigned char)spartan_program_handler_is_rank_or_milestone_dialog_showing(signin_cache)) == 0) {
+                !is_rank_or_milestone_dialog_showing()) {
                 void *message_storage = user_interface_malloc_tracked(sizeof(c_load_campaign_select_difficulty_screen_message), 0, 0);
                 if (message_storage != 0) {
                     c_load_campaign_select_difficulty_screen_message *message =
                         new (message_storage) c_load_campaign_select_difficulty_screen_message(_string_id_spartan_rank_dialog,
                             (e_controller_index)controller_index, _console_window, _string_id_top_most,
-                            saved_rank_grade >> 2, saved_rank_grade & 3, entry->hopper_rank, entry->hopper_grade);
+                            saved_rank_grade >> 2, saved_rank_grade & 3, entry->player_stats.rank, entry->player_stats.grade);
                     ::user_interface_messaging_post(message);
                 }
-                player_profile->set_spartan_program_best_rank(entry->hopper_rank_index, entry->hopper_identifier, rank_grade, true);
+                player_profile->set_spartan_program_best_rank(entry->xlast_index, entry->hopper_id, rank_grade, true);
             }
         }
         next_controller_index = -1;
@@ -2210,41 +2208,41 @@ extern "C" void main_update_profile_rank_grade(s_controller_signin_cache_entry *
     } while (next_controller_index != -1);
 }
 
-// TU2 (12070): the spartan milestone now comes from the sign-in cache (the player's class in their playlist). When it
+// TU2 (12070): the spartan milestone now comes from the player's state in their playlist. When it
 // passes the one saved in the profile (last_played.spartan_program_best_milestone), the milestone dialog is posted, the matching
 // achievement is granted and the profile saves it. TU0 compared the global player class against the cache and
 // updated the cache too.
-// @address 0x222088 main_update_campaign_achievements
-extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entry *signin_cache)
+// @address 0x222088 ?update_milestones@c_spartan_program_handler@@AAAXXZ
+void c_spartan_program_handler::update_milestones()
 {
     long controller_index = 0;
     long next_controller_index;
     do {
-        s_controller_signin_cache_entry *entry = &signin_cache[controller_index];
+        s_player_state *entry = &m_player_state[controller_index];
         if (entry->valid) {
             c_player_profile_interface *player_profile = g_controller_globals.controllers[controller_index].get_player_profile_interface();
-            if (entry->player_class > player_profile->m_multiplayer.spartan_program_best_milestone &&
-                ((unsigned char)spartan_program_handler_is_rank_or_milestone_dialog_showing(signin_cache)) == 0) {
+            if (entry->milestone > player_profile->m_multiplayer.spartan_program_best_milestone &&
+                !is_rank_or_milestone_dialog_showing()) {
                 void *message_storage = user_interface_malloc_tracked(sizeof(c_load_object_creation_screen_message), 0, 0);
                 if (message_storage != 0) {
                     c_load_object_creation_screen_message *message = new (message_storage) c_load_object_creation_screen_message(
                         _string_id_spartan_milestone_dialog, (e_controller_index)controller_index,
-                        _console_window, _string_id_top_most, entry->player_class);
+                        _console_window, _string_id_top_most, entry->milestone);
                     ::user_interface_messaging_post(message);
                 }
-                switch (entry->player_class) {
-                case 2:
+                switch (entry->milestone) {
+                case _experience_milestone_training:
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_graduate, true);
                     break;
-                case 3:
+                case _experience_milestone_spartan:
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_unsc_spartan, true);
                     break;
-                case 4:
+                case _experience_milestone_officer:
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_spartan_officer, true);
                     break;
                 }
-                if (entry->player_class >= 0)
-                    player_profile->set_spartan_program_best_milestone((e_experience_milestone)entry->player_class, true);
+                if (entry->milestone >= 0)
+                    player_profile->set_spartan_program_best_milestone(entry->milestone, true);
             }
         }
         next_controller_index = -1;
@@ -2254,7 +2252,7 @@ extern "C" void main_update_campaign_achievements(s_controller_signin_cache_entr
     } while (next_controller_index != -1);
 }
 
-// 0x211ab8: refresh the controller sign-in cache, then post campaign-difficulty
+// 0x211ab8: refresh every controller's Spartan program state, then post campaign-difficulty
 // and profile-summary load-screen messages unless the topmost screen or the
 // current game mode hides them.
 extern "C" {
@@ -2264,7 +2262,7 @@ extern "C" {
 
 // 0x126b38 natural source
 // @address 0x136a20 main_update_effects_and_sound
-struct s_global_modifier;
+struct s_scripted_exposure;
 
 
 extern "C" void main_update_effects_and_sound(float delta_time)
@@ -2279,7 +2277,7 @@ extern "C" void main_update_effects_and_sound(float delta_time)
         }
         ::game_sound_update(delta_time);
         scenario_interpolators_frame_update(delta_time);
-        animate_global_exposure_modifier(camera_fx_globals, delta_time);
+        scripted_exposure_game_globals->update_scripted_exposure(delta_time);
     }
     c_render_globals::set_frame_time(c_render_globals::get_frame_time() + delta_time);
     g_player_effect_globals->render_time_available = delta_time;
@@ -2293,7 +2291,7 @@ void main_reset_map_private()
 {
     if (game_in_progress_inline() && !game_time_get_paused())
     {
-        main_reset_zone_requests(-1);
+        main_clear_global_pending_zone_activation(-1);
 #if !defined(_XBOX) || defined(__clang__)
         simulation_campaign_state_host_reload_begin();
 #endif
@@ -2316,11 +2314,26 @@ extern "C" void main_modify_zone_activation_private(void)
 }
 
 
-// TU2 (12070): one flag gates both updates (TU0 kept two that were always equal), the sign-in cache is refilled by
-// main_update_signin_cache, and after the rank update two Vidmaster achievements are granted: Lightswitch for rank 7
+// @address 0x222310 ?is_rank_or_milestone_dialog_showing@c_spartan_program_handler@@AAA_NXZ
+bool c_spartan_program_handler::is_rank_or_milestone_dialog_showing()
+{
+    c_gui_screen_widget *rank_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_rank_dialog);
+    c_gui_screen_widget *milestone_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_milestone_dialog);
+    bool result;
+    if ((rank_dialog == 0 || rank_dialog->transitioning_out()) && (milestone_dialog == 0 || milestone_dialog->transitioning_out()) &&
+        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_rank_dialog, _console_window) == 0 &&
+        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_milestone_dialog, _console_window) == 0)
+        result = false;
+    else
+        result = true;
+    return result;
+}
+
+// TU2 (12070): one flag gates both updates (TU0 kept two that were always equal), the states are refilled by
+// update_player_states, and after the rank update two Vidmaster achievements are granted: Lightswitch for rank 7
 // in the playlist, 7 on 7 for 7 playlist experience on the 7th day of a month.
-// @address 0x222408 main_update_profile_messages
-extern "C" void main_update_profile_messages(void *signin_cache)
+// @address 0x222408 ?update@c_spartan_program_handler@@QAAXXZ
+void c_spartan_program_handler::update()
 {
     bool show = true;
     c_gui_screen_widget *node = g_window_manager.get_topmost_screen(_console_window);
@@ -2342,20 +2355,20 @@ extern "C" void main_update_profile_messages(void *signin_cache)
             break;
         }
     }
-    main_update_signin_cache(g_controller_signin_cache);
+    update_player_states();
     if (show) {
-        main_update_campaign_achievements(g_controller_signin_cache);
-        main_update_profile_rank_grade(g_controller_signin_cache);
+        update_milestones();
+        update_ranks();
         long controller_index = 0;
         long next_controller_index;
         do {
-            s_controller_signin_cache_entry *entry = &g_controller_signin_cache[controller_index];
+            s_player_state *entry = &m_player_state[controller_index];
             if (entry->valid) {
-                if (entry->hopper_rank == 7)
+                if (entry->player_stats.rank == 7)
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_lightswitch, true);
                 s_date_and_time date_and_time;
                 game_time_get_date_and_time(&date_and_time);
-                if (date_and_time.day == 7 && entry->hopper_experience == 7)
+                if (date_and_time.day == 7 && entry->player_stats.experience == 7)
                     game_grant_achievement_to_local_player((e_controller_index)controller_index, _achievement_vidmaster_7_on_7, true);
             }
             next_controller_index = -1;
@@ -2365,22 +2378,6 @@ extern "C" void main_update_profile_messages(void *signin_cache)
         } while (next_controller_index != -1);
     }
 }
-
-extern "C" {
-
-}
-
-extern "C" void main_reset_saved_film_state(void)
-{
-    if (tls_game_globals()->options.game_mode != 3 && main_game_globals.reset_in_progress == 0)
-    {
-        saved_film_manager_close();
-        saved_film_history_initialize_internal();
-        XEnableScreenSaver(1);
-        saved_film_manager_globals.screensaver_enabled = true;
-    }
-}
-
 
 // @address 0x2bf4b0 minidump_writer_write_memory_region
 extern "C" bool minidump_writer_write_memory_region(s_main_block_writer *writer, const char *memory, long length)
@@ -2985,7 +2982,7 @@ void main_loop_body()
         bink_playback_update();
         if (g_screenshots_uploader)
             screenshots_uploader_update(g_screenshots_uploader);
-        main_update_profile_messages(g_controller_signin_cache);
+        g_spartan_program_handler.update();
         saved_film_manager_update();
 #if !defined(_XBOX) || defined(__clang__)
         simulation_netstats_phase(_net_receive);
@@ -3050,9 +3047,9 @@ void main_loop_body()
                 s_simulation_update_metadata metadata;
                 simulation_build_update(0, &update, &metadata);
                 saved_film_manager_write_simulation_update(&update);
-                g_tracked_object_globals->active = true;
+                damage_globals->damage_acceleration_queue_active = true;
                 simulation_apply_before_game(&update);
-                objects_flush_tracked_accelerations();
+                damage_acceleration_queue_end();
                 c_simulation_world::distribute_update(&update, &metadata);
                 simulation_destroy_update(&update);
             }

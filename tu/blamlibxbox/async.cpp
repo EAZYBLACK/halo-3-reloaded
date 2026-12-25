@@ -301,8 +301,8 @@ void c_cache_file_copy_optional_cache_callback::terminate(const void *)
     }
 }
 
-// @address 0x48f570 async_block_until_content_finished
-extern "C" void async_block_until_content_finished(void)
+// @address 0x48f570 user_interface_networking_memory_dispose
+extern "C" void user_interface_networking_memory_dispose(void)
 {
     for (int i = 0; i < 3; i++)
     {

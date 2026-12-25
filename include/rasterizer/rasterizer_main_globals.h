@@ -26,8 +26,8 @@ extern "C" rasterizer_main_shader_cache g_rasterizer_shared_shader_cache;
 
 struct D3DTexture;
 extern "C" void rasterizer_main_create_atlas_texture(char *base_address, long index, D3DTexture **out_texture);
-struct s_render_postprocess_color_tweaking;
-extern "C" s_render_postprocess_color_tweaking g_render_postprocess_color_tweaking;
+struct c_hue_saturation_control;
+extern "C" c_hue_saturation_control g_hue_saturation_control_exposed_to_hs;
 
 struct s_rasterizer_main_declaration;
 struct s_rasterizer_main_declaration_element;

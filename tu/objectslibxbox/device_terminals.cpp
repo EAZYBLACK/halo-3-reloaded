@@ -1,7 +1,7 @@
 // objectslibxbox/device_terminals.obj: from the records 0x3647f8 0x364818 0x364bc8 0x364d08 0x365c60 0x365e38 0x365ea8 0x366018 0x366250 0x366298 0x366430 0x495f20
 #include "game/player_control_deterministic_globals.h"
 #include "math/real_math_constants.h"
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "game/player_control_globals.h"
 #include "memory/tls_globals.h"
 #include "sound/game_sound.h"
@@ -170,8 +170,8 @@ extern "C" void terminal_end(long terminal_index)
         screen->transition_out_with_transition_type(0, _screen_transition_normal);
     players_globals->reading_terminal = false;
     player_control_globals->action_test_flags &= ~0x4000000;
-    float value_a = camera_fx_globals->current_a;
-    render_animate_exposure_full(value_a, value_a, camera_fx_globals->current_b, 0.0f, 0.5f);
+    float value_a = scripted_exposure_game_globals->m_exposure_stops;
+    render_animate_exposure_full(value_a, value_a, scripted_exposure_game_globals->m_exposure_blend, 0.0f, 0.5f);
     long sound_index = definition->scripted_sound.index;
     if (sound_index != -1)
         scripted_sound_new_internal(sound_index, terminal_index, 1.0f, k_scripted_sound_default_decibels, k_scripted_sound_default_decibels, -1, 0);

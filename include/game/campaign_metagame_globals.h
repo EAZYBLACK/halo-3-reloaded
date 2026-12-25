@@ -6,7 +6,7 @@
 
 // match: 0x229f10: byte alignment keeps the identifier copy as a byte loop instead of two word copies.
 #pragma pack(push, 1)
-struct s_campaing_metagame_player
+struct s_metagame_state
 {
   unsigned char identifier[8];
   long pending;
@@ -48,7 +48,7 @@ struct s_campaign_metagame_damage_definition
 };
 
 
-struct s_campaing_metagame_damage_event {
+struct s_campaign_metagame_damage_event {
   union {
     s_campaign_metagame_damage_definition definition;
     struct {
@@ -63,11 +63,11 @@ struct s_campaing_metagame_damage_event {
   bool multikill;
 };
 
-struct s_campaing_metagame_globals
+struct s_campaign_metagame_runtime_globals
 {
     char pad0[0x68];
-    s_campaing_metagame_player players[4];
-    c_static_array<s_campaing_metagame_damage_event, 256> events;
+    s_metagame_state players[4];
+    c_static_array<s_campaign_metagame_damage_event, 256> events;
     long event_count;
     long flags;
     float time_multiplier;
@@ -75,17 +75,17 @@ struct s_campaing_metagame_globals
 };
 
 typedef char campaign_metagame_damage_definition_size[(sizeof(s_campaign_metagame_damage_definition) == 8) ? 1 : -1];
-typedef char campaign_metagame_damage_event_size[(sizeof(s_campaing_metagame_damage_event) == 0x14) ? 1 : -1];
-typedef char campaign_metagame_event_multikill_offset[(offsetof(s_campaing_metagame_damage_event, multikill) == 0x12) ? 1 : -1];
-typedef char campaign_metagame_player_score_offset[(offsetof(s_campaing_metagame_player, score) == 0x14) ? 1 : -1];
-typedef char campaign_metagame_player_buckets_offset[(offsetof(s_campaing_metagame_player, bucket_kills) == 0x18) ? 1 : -1];
-typedef char campaign_metagame_player_timer_offset[(offsetof(s_campaing_metagame_player, timer2) == 0x3cc) ? 1 : -1];
-typedef char campaign_metagame_player_scaled_offset[(offsetof(s_campaing_metagame_player, scaled) == 0x3ec) ? 1 : -1];
-typedef char campaign_metagame_player_size[(sizeof(s_campaing_metagame_player) == 0x3f0) ? 1 : -1];
-typedef char campaign_metagame_events_offset[(offsetof(s_campaing_metagame_globals, events) == 0x1028) ? 1 : -1];
-typedef char campaign_metagame_flags_offset[(offsetof(s_campaing_metagame_globals, flags) == 0x242c) ? 1 : -1];
-typedef char campaign_metagame_globals_size[(sizeof(s_campaing_metagame_globals) == 0x2438) ? 1 : -1];
+typedef char campaign_metagame_damage_event_size[(sizeof(s_campaign_metagame_damage_event) == 0x14) ? 1 : -1];
+typedef char campaign_metagame_event_multikill_offset[(offsetof(s_campaign_metagame_damage_event, multikill) == 0x12) ? 1 : -1];
+typedef char campaign_metagame_player_score_offset[(offsetof(s_metagame_state, score) == 0x14) ? 1 : -1];
+typedef char campaign_metagame_player_buckets_offset[(offsetof(s_metagame_state, bucket_kills) == 0x18) ? 1 : -1];
+typedef char campaign_metagame_player_timer_offset[(offsetof(s_metagame_state, timer2) == 0x3cc) ? 1 : -1];
+typedef char campaign_metagame_player_scaled_offset[(offsetof(s_metagame_state, scaled) == 0x3ec) ? 1 : -1];
+typedef char campaign_metagame_player_size[(sizeof(s_metagame_state) == 0x3f0) ? 1 : -1];
+typedef char campaign_metagame_events_offset[(offsetof(s_campaign_metagame_runtime_globals, events) == 0x1028) ? 1 : -1];
+typedef char campaign_metagame_flags_offset[(offsetof(s_campaign_metagame_runtime_globals, flags) == 0x242c) ? 1 : -1];
+typedef char campaign_metagame_globals_size[(sizeof(s_campaign_metagame_runtime_globals) == 0x2438) ? 1 : -1];
 
-extern "C" __declspec(thread) s_campaing_metagame_globals *g_campaing_metagame_globals;
+extern "C" __declspec(thread) s_campaign_metagame_runtime_globals *g_campaign_metagame_runtime_globals;
 
 #endif

@@ -163,11 +163,11 @@ struct s_blf_chunk_campaign_metagame_globals
 {
     s_blf_header header;
     unsigned char valid;
-    s_campaing_metagame_globals globals;
+    s_campaign_metagame_runtime_globals globals;
 
     __forceinline s_blf_chunk_campaign_metagame_globals()
     {
-        s_campaing_metagame_damage_event *event = &globals.events[0];
+        s_campaign_metagame_damage_event *event = &globals.events[0];
         long events_remaining = 255;
         do {
             event->flags = 0;
@@ -559,7 +559,7 @@ s_blffile_webstats_multiplayer_game_result::s_blffile_webstats_multiplayer_game_
 {
 }
 
-bool game_lsp_submit_campaign_result(game_options *options, s_campaing_metagame_globals *metagame_globals,
+bool game_lsp_submit_campaign_result(game_options *options, s_campaign_metagame_runtime_globals *metagame_globals,
     s_campaign_metagame_runtime_globals_secondary *player_globals)
 {
     bool submitted;
@@ -571,7 +571,7 @@ bool game_lsp_submit_campaign_result(game_options *options, s_campaing_metagame_
     csstrnzcpy(campaign_file.author.user, "", 16);
     campaign_file.campaign.state = *options;
     store_local_players(&campaign_file.local_game_lsp);
-    s_campaing_metagame_globals *metagame_destination = &campaign_file.metagame_globals.globals;
+    s_campaign_metagame_runtime_globals *metagame_destination = &campaign_file.metagame_globals.globals;
     if (metagame_globals) {
         campaign_file.metagame_globals.valid = 1;
         *metagame_destination = *metagame_globals;

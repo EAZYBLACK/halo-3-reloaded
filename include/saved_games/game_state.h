@@ -86,7 +86,7 @@ extern c_game_state_loading_optional_cache_callback g_game_state_loading_optiona
 struct s_game_state_proc_globals;
 
 extern "C" s_game_state_proc_globals g_game_state_proc_globals;
-extern "C" void (*g_game_state_load_callbacks[5])(long);
+extern "C" void (*before_load_procs[5])(long);
 extern "C" c_game_state_compressor_callback g_game_state_compressor_optional_cache_callback;
 
 class c_synchronized_long;

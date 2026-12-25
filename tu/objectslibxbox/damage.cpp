@@ -98,8 +98,7 @@ extern "C" void port_bot_shot_landed(long owner_player_index, long victim_player
 #include "objects/scenery.h"
 #include "physics/runtime_node_rigid_body_indices_types.h"
 #include "objects/list_reference_types.h"
-#include "objects/objects_tracked_object_types.h"
-#include "objects/object_acceleration_info_types.h"
+#include "objects/damage_acceleration_types.h"
 #include "cache/cache_file_globals.h"
 #include "scenario/scenario.h"
 #include "physics/collisions.h"
@@ -637,7 +636,7 @@ extern "C" {
 static __forceinline long list_iterator_next(long *iterator)
 {
     long result;
-    s_data_array *array = g_list_object_reference_data;
+    s_data_array *array = object_list_data;
     if (*iterator != -1) {
         s_list_reference *reference = (s_list_reference *)(array->data + (unsigned short)*iterator * array->size);
         long next_index = reference->next_index;
@@ -1212,26 +1211,26 @@ extern "C" void damage_acceleration_queue(
         info.flags |= 4;
     else
         info.flags &= ~4;
-    s_objects_tracked_object_globals *globals = g_tracked_object_globals;
-    if (globals->active) {
-        if (globals->count < 64) {
-            unsigned long *changed_flags = globals->changed_flags.m_storage;
+    s_damage_globals *globals = damage_globals;
+    if (globals->damage_acceleration_queue_active) {
+        if (globals->damage_acceleration_count < 64) {
+            unsigned long *changed_flags = globals->damage_accelerations_evictable.m_storage;
             if (!valid_type)
-                changed_flags[globals->count >> 5] |= 1 << (globals->count & 31);
+                changed_flags[globals->damage_acceleration_count >> 5] |= 1 << (globals->damage_acceleration_count & 31);
             else
-                changed_flags[globals->count >> 5] &= ~(1 << (globals->count & 31));
-            memcpy(&globals->objects[globals->count], &info, sizeof(info));
-            globals->count++;
+                changed_flags[globals->damage_acceleration_count >> 5] &= ~(1 << (globals->damage_acceleration_count & 31));
+            memcpy(&globals->damage_accelerations[globals->damage_acceleration_count], &info, sizeof(info));
+            globals->damage_acceleration_count++;
             queued = true;
         }
         if (!queued && valid_type) {
-            long index = bit_vector_lowest_bit_set(globals->changed_flags.m_storage, 64);
+            long index = bit_vector_lowest_bit_set(globals->damage_accelerations_evictable.m_storage, 64);
             if (index != -1) {
-                damage_acceleration_apply((const s_damage_acceleration *)&globals->objects[index]);
-                s_objects_tracked_object_globals *restored = g_tracked_object_globals;
-                memcpy(&restored->objects[index], &info, sizeof(info));
+                damage_acceleration_apply(&globals->damage_accelerations[index]);
+                s_damage_globals *restored = damage_globals;
+                memcpy(&restored->damage_accelerations[index], &info, sizeof(info));
                 queued = true;
-                unsigned long *restored_flags = restored->changed_flags.m_storage;
+                unsigned long *restored_flags = restored->damage_accelerations_evictable.m_storage;
                 restored_flags[index >> 5] &= ~(1 << (index & 31));
             }
         }

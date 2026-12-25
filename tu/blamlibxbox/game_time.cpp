@@ -2,7 +2,6 @@
 // @flags /TP /O2
 #include "bink/bink_playback_types.h"
 #include "interface/controller_inline.h"
-#include "render/water_interaction_tls.h"
 #include "sound/sound_pause.h"
 #include "memory/tls_data_arrays.h"
 #include "sound/sound_manager_types.h"
@@ -54,11 +53,6 @@ __declspec(thread) game_time_globals_definition *game_time_globals;
 
 
 
-struct s_flags_iterator {
-    int word_index;
-    int flags[1];
-};
-
 
 // 0x80668
 
@@ -79,125 +73,6 @@ extern "C" bool game_time_get_paused(void)
             result = allowed | result;
         if (flag_test(flags, 7))
             result = allowed | result;
-    }
-    return result;
-}
-
-// @address 0xe5bb0 game_time_update_water_ripples
-extern "C" void game_time_update_water_ripples(void)
-{
-    s_water_interaction_data *data = g_water_interaction_data_address;
-    s_flags_iterator iterator;
-    iterator.word_index = 0;
-    iterator.flags[0] = data->active_ripples.m_storage[0];
-
-    int ripple_index = flags_iterator_next(&iterator);
-    if (ripple_index != -1) {
-        do {
-            s_water_interaction_ripple *ripple = &data->ripples[ripple_index];
-            if (game_time_globals->time - ripple->start_time > ripple->period) {
-                data->active_ripples.set(ripple_index, false);
-            }
-            ripple_index = flags_iterator_next(&iterator);
-        } while (ripple_index != -1);
-    }
-
-    memset(data->ripple_amplitudes, 0, sizeof(data->ripple_amplitudes));
-
-    iterator.word_index = 0;
-    iterator.flags[0] = data->active_ripples.m_storage[0];
-
-    ripple_index = flags_iterator_next(&iterator);
-    if (ripple_index != -1) {
-        do {
-            s_water_interaction_ripple *ripple = &data->ripples[ripple_index];
-            long offset = ripple->offset;
-            if (offset < 30) {
-                do {
-                    data->ripple_amplitudes[offset] += ripple->amplitude;
-                    offset += ripple->period;
-                } while (offset < 30);
-            }
-            ripple_index = flags_iterator_next(&iterator);
-        } while (ripple_index != -1);
-    }
-}
-
-// @address 0xe5cd0 flags_iterator_next
-extern "C" int flags_iterator_next(s_flags_iterator *iterator)
-{
-    int result = -1;
-    while (iterator->word_index < 1) {
-        int mask = iterator->flags[iterator->word_index];
-        result = 31 - _CountLeadingZeros(-mask & mask);
-        if (result != -1) {
-            iterator->flags[iterator->word_index] &= ~(1 << result);
-            break;
-        }
-        iterator->word_index++;
-    }
-    return result;
-}
-
-// @address 0x101830 game_time_add_water_ripple
-extern "C" int game_time_add_water_ripple(int key, int period, float amplitude)
-{
-    int result = -1;
-    if (period >= 30)
-        period = 30;
-    if (period > 1) {
-        s_water_interaction_data *data = g_water_interaction_data_address;
-        unsigned long *used = data->active_ripples.m_storage;
-        s_flags_iterator iterator;
-        iterator.word_index = 0;
-        iterator.flags[0] = data->active_ripples.m_storage[0];
-        int ripple_index = flags_iterator_next(&iterator);
-        while (ripple_index != -1) {
-            if (data->ripples[ripple_index].key == key)
-                break;
-            ripple_index = flags_iterator_next(&iterator);
-        }
-        if (ripple_index == -1) {
-            iterator.word_index = ~used[0];
-            ripple_index = bit_vector_lowest_bit_set((const unsigned long *)&iterator, 32);
-            if (ripple_index != -1) {
-                used[ripple_index >> 5] = 1 << (ripple_index & 31) | used[ripple_index >> 5];
-                data->ripples[ripple_index].key = key;
-                data->ripples[ripple_index].offset = -1;
-            }
-        }
-        if (ripple_index != -1) {
-            s_water_interaction_ripple *ripple = &data->ripples[ripple_index];
-            short old_offset = ripple->offset;
-            int new_offset = water_interaction_ripples_find_best_offset(old_offset, period, amplitude);
-            if (old_offset != -1) {
-                int offset = old_offset;
-                if (offset < 30) {
-                    float *amplitude_at = &data->ripple_amplitudes[offset];
-                    do {
-                        *amplitude_at -= amplitude;
-                        offset += period;
-                        amplitude_at += period;
-                    } while (offset < 30);
-                }
-            }
-            int offset = new_offset;
-            if (new_offset < 30) {
-                int stride = period * sizeof(float);
-                char *address = (char *)&data->ripple_amplitudes[new_offset];
-                do {
-                    *(float *)address += amplitude;
-                    offset += period;
-                    address += stride;
-                } while (offset < 30);
-            }
-            ripple->offset = (short)new_offset;
-            long start_time = game_time_globals->time;
-            ripple->amplitude = amplitude;
-            ripple->period = (short)period;
-            ripple->start_time = start_time;
-            result = new_offset;
-        }
     }
     return result;
 }

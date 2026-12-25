@@ -1,7 +1,7 @@
 // blamlibxbox/object_lists.obj: from the records 0xd5218 0x120380 0x120400 0x120570 0x263c48 0x263c60 0x263c78 0x263d40 0x263e38 0x263ed8 0x263ef8 0x263f98 0x2b3798 0x2b4530 0x509510 0x708360 0x708370
 // @flags /TP /O2
 // @address 0x1201fcc g_object_list_header_data
-// @address 0x120206c g_list_object_reference_data
+// @address 0x120206c object_list_data
 #include "memory/data_types.h"
 #include <ppcintrinsics.h>
 #include <stdlib.h>
@@ -26,7 +26,7 @@
 #include "memory/datum_index_inlines.h"
 
 __declspec(thread) s_data_array *g_object_list_header_data;
-__declspec(thread) s_data_array *g_list_object_reference_data;
+__declspec(thread) s_data_array *object_list_data;
 
 namespace {
 struct s_object_list_header_data_publisher
@@ -66,9 +66,9 @@ void object_list_gc(void)
             }
             ::datum_delete(tls_object_list_header_data(), object_list_index);
         }
-        s_data_array *object_list_data = tls_object_list_header_data();
-        object_list_index = datum_absolute_index_to_index(object_list_data,
-            data_next_absolute_index(object_list_data, (object_list_index + 1) & 0xffff));
+        s_data_array *header_data = tls_object_list_header_data();
+        object_list_index = datum_absolute_index_to_index(header_data,
+            data_next_absolute_index(header_data, (object_list_index + 1) & 0xffff));
     }
 }
 

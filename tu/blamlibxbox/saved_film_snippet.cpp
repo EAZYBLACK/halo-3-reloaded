@@ -99,7 +99,7 @@ static __forceinline bool saved_film_snippet_user_is_active(long user_index)
 
 static __forceinline c_saved_film_director *saved_film_snippet_get_director(long user_index)
 {
-    s_controllers *globals = g_director_globals;
+    s_director_globals *globals = g_director_globals;
     s_director_storage *storage = globals->directors + user_index;
     return static_cast<c_saved_film_director *>(storage->get_director());
 }
@@ -218,7 +218,7 @@ void saved_film_manager_perform_revert(void *finished_flag)
         if (saved_film_snippet_user_is_active(user_index) &&
             g_director_globals->directors[user_index].get_director()->get_type() == 1)
         {
-            s_controllers *globals = g_director_globals;
+            s_director_globals *globals = g_director_globals;
             static_cast<c_saved_film_director *>(globals->directors[user_index].get_director())->m_speed_controled_by_trigger = false;
             float value = -g_camera_globals.saved_film_rewind_fade_in_time;
             globals->transition = value;

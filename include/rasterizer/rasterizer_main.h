@@ -8,13 +8,13 @@
 
 struct XVIDEO_MODE;
 
-// Holds g_effect_render_globals ("rasterizer game states") in restricted region 3; its allocate and deallocate
+// Holds g_rasterizer_game_states ("rasterizer game states") in restricted region 3; its allocate and deallocate
 // and its region setter live in tu/graphicslibxbox/render_objects.cpp.
-void __tls_set_g_effect_render_globals(void *value);
+void __tls_set_g_rasterizer_game_states_allocator(void *value);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals> g_effect_render_globals_allocator;
+    &__tls_set_g_rasterizer_game_states_allocator> g_rasterizer_game_states_allocator;
 template<> void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits);
+    &__tls_set_g_rasterizer_game_states_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits);
 
 extern "C" bool g_rasterizer_video_mode_needs_init;
 extern "C" XVIDEO_MODE g_rasterizer_video_mode;

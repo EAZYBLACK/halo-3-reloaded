@@ -19,7 +19,7 @@
 #include "hs/hs_thread_deterministic_data.h"
 #include "objects/object_memory_pool.h"
 #include "objects/object_name_list.h"
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "physics/physics_constants_tls.h"
 #include "interface/chud/chud_manager.h"
 #include "game/player_control_globals.h"
@@ -151,8 +151,8 @@
 #include "devices/device_group.h"
 #include "ai/ai_player_types.h"
 #include "animations/animation_manager.h"
-#include "game/render_postprocess_color_tweaking_types.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "rasterizer/hue_saturation_control.h"
+#include "interface/chud/cortana_globals_types.h"
 #include "objects/light_sh_data_types.h"
 #include "cache/cache_files.h"
 #include "hs/hs_function.h"
@@ -241,7 +241,7 @@
 #include "sound/game_sound_player_effects_types.h"
 #include "game/player_training_types.h"
 #include "interface/chud/chud_persistent_global_data.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "cseries/async_xoverlapped_globals.h"
 #include "hs/hs_function_dependencies.h"
 #include "simulation/simulation_queue_global_events.h"
@@ -269,7 +269,7 @@
 // @address 0x12020cc ?g_observer_globals@@3PAUs_observer_globals@@A
 // @address 0x1201f5c x_persistent_global_data
 // @address 0x76b8d0 g_geometry_globals
-// @address 0x1201f1c g_effect_render_globals
+// @address 0x1201f1c g_rasterizer_game_states
 // @address 0x12020d8 g_first_person_weapon_data
 // @address 0x27778 k_achievement_name_ids
 // @address 0x12020c0 g_cinematic_light_globals
@@ -283,11 +283,11 @@ struct s_cinematic_new_globals_definition;
 struct s_player_training_entry_data;
 struct s_depth_of_field;
 struct s_object_globals;
-struct s_camera_fx_globals;
+struct s_scripted_exposure;
 struct ai_player_state;
-struct s_campaing_metagame_globals;
-struct s_effect_render_globals;
-struct chud_dispose_state;
+struct s_campaign_metagame_runtime_globals;
+struct s_rasterizer_game_states;
+struct s_cortana_globals;
 struct s_cinematic_light_globals;
 
 struct s_memory_pool;
@@ -757,9 +757,9 @@ static __forceinline void user_interface_primary_objectives_show_up_to(long obje
 {
     if (objective_index >= 0 && objective_index < 10) {
         for (long i = 0; i <= objective_index; ++i) {
-            signed char *objectives = g_objectives_state;
-            if (objectives[i] == 0)
-                objectives[i] = 2;
+            s_current_objective_state *objectives = g_objectives;
+            if (objectives->primary_objective_states[i] == 0)
+                objectives->primary_objective_states[i] = 2;
         }
     }
 }
@@ -767,23 +767,23 @@ static __forceinline void user_interface_primary_objectives_finish_up_to(long ob
 {
     if (objective_index >= 0 && objective_index < 10) {
         for (long i = 0; i <= objective_index; ++i)
-            g_objectives_state[i] = 3;
+            g_objectives->primary_objective_states[i] = 3;
     }
 }
 static __forceinline void user_interface_secondary_objective_show(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives_state[objective_index + 10] = 2;
+        g_objectives->secondary_objective_states[objective_index] = 2;
 }
 static __forceinline void user_interface_secondary_objective_finish(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives_state[objective_index + 10] = 3;
+        g_objectives->secondary_objective_states[objective_index] = 3;
 }
 static __forceinline void user_interface_secondary_objective_make_unavailable(long objective_index)
 {
     if (objective_index >= 0 && objective_index < 10)
-        g_objectives_state[objective_index + 10] = 1;
+        g_objectives->secondary_objective_states[objective_index] = 1;
 }
 }
 
@@ -987,7 +987,7 @@ static __forceinline void input_feedback_suppress(bool suppress)
 }
 static __forceinline void render_autoexposure_instant(long frames)
 {
-    camera_fx_globals->instant_autoexposure = frames;
+    scripted_exposure_game_globals->g_exposure_adapt_instantly_frames = frames;
 }
 }
 
@@ -2781,15 +2781,15 @@ extern "C" void render_texture_camera_enable_dynamic_lights_evaluate(short funct
 }
 
 
-// @address 0x1152620 g_render_postprocess_color_tweaking
+// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
 namespace {
 static __forceinline void render_postprocess_reset_color_tweaking()
 {
-    g_render_postprocess_color_tweaking.hue_shift = 0.0f;
-    g_render_postprocess_color_tweaking.saturation = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.red = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.green = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.blue = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_hue = 0.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_saturation = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_filter_red = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_filter_green = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_filter_blue = 1.0f;
 }
 }
 
@@ -5914,8 +5914,8 @@ extern "C" void campaign_metagame_enabled_evaluate(short function_index, long th
     hs_value result;
     result.long_value = 0;
     result.boolean_value = game_globals->options.campaign_metagame_enabled != 0
-        && !(g_campaing_metagame_globals->flags & 0x10)
-        && !(g_campaing_metagame_globals->flags & 0x20);
+        && !(g_campaign_metagame_runtime_globals->flags & 0x10)
+        && !(g_campaign_metagame_runtime_globals->flags & 0x20);
     hs_return(thread_index, result.long_value);
 }
 
@@ -12559,8 +12559,8 @@ void scripting_sound_class_enable_ducker_evaluate(short function_index, long thr
 namespace {
 static __forceinline void scripted_game_sound_player_effects_set_global_effect_scale(long effect_index, float scale)
 {
-    if (g_player_effects_globals->effects[1].active && g_player_effects_globals->effects[1].definition_index == effect_index)
-        g_player_effects_globals->effects[1].value.scale = scale;
+    if (g_game_sound_player_effects_globals->effects[1].active && g_game_sound_player_effects_globals->effects[1].definition_index == effect_index)
+        g_game_sound_player_effects_globals->effects[1].value.scale = scale;
 }
 }
 
@@ -12980,7 +12980,7 @@ extern "C" void rasterizer_game_state_set_atmosphere_fog_enable_evaluate(short f
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->camera_relative = arguments[0].boolean_value;
+        g_rasterizer_game_states->atmosphere_fog_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
@@ -12991,7 +12991,7 @@ extern "C" void rasterizer_game_state_set_motion_blur_enable_evaluate(short func
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->motion_blur_enabled = arguments[0].boolean_value;
+        g_rasterizer_game_states->motion_blur_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
@@ -13002,7 +13002,7 @@ extern "C" void rasterizer_game_state_set_weather_enable_evaluate(short function
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->first_person_hidden = arguments[0].boolean_value;
+        g_rasterizer_game_states->weather_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
@@ -13013,7 +13013,7 @@ extern "C" void rasterizer_game_state_set_patchy_fog_enable_evaluate(short funct
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->patchy_fog = arguments[0].boolean_value;
+        g_rasterizer_game_states->patchy_fog_enabled = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
@@ -13117,11 +13117,11 @@ void closed_caption_enable_evaluate(short function_index, long thread_index, boo
 // @address 0x2ef8e0 ?user_interface_objectives_clear_evaluate@@YAXFJ_N@Z
 void user_interface_objectives_clear_evaluate(short function_index, long thread_index, bool initialize)
 {
-    signed char *objectives = g_objectives_state;
+    s_current_objective_state *objectives = g_objectives;
     for (long index = 0; index < 10; ++index)
-        objectives[index] = 0;
+        objectives->primary_objective_states[index] = 0;
     for (long index = 0; index < 10; ++index)
-        objectives[index + 10] = 0;
+        objectives->secondary_objective_states[index] = 0;
     hs_return(thread_index, 0);
 }
 
@@ -13595,9 +13595,9 @@ namespace {
 static __forceinline void render_enable_autoexposure(bool enable)
 {
     if (!enable)
-        camera_fx_globals->flags |= 8;
+        scripted_exposure_game_globals->m_flags |= 8;
     else
-        camera_fx_globals->flags &= ~8;
+        scripted_exposure_game_globals->m_flags &= ~8;
 }
 }
 
@@ -13632,12 +13632,12 @@ extern "C" void render_animate_exposure_evaluate(short function_index, long thre
     if (arguments) {
         float seconds = arguments[1].real_value;
         float exposure = arguments[0].real_value;
-        float current = camera_fx_globals->current_b;
+        float current = scripted_exposure_game_globals->m_exposure_blend;
         float start;
         if (current == 0.0f)
             start = exposure;
         else
-            start = camera_fx_globals->current_a;
+            start = scripted_exposure_game_globals->m_exposure_stops;
         render_animate_exposure_full(start, exposure, current, 1.0f, seconds);
         hs_return(thread_index, 0);
     }
@@ -13649,8 +13649,8 @@ void render_animate_exposure_fade_out_evaluate(short function_index, long thread
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        float exposure = camera_fx_globals->current_a;
-        render_animate_exposure_full(exposure, exposure, camera_fx_globals->current_b, 0.0f, arguments[0].real_value);
+        float exposure = scripted_exposure_game_globals->m_exposure_stops;
+        render_animate_exposure_full(exposure, exposure, scripted_exposure_game_globals->m_exposure_blend, 0.0f, arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14486,7 +14486,7 @@ extern "C" void cortana_tag_reference_get_scene_evaluate(short function_index, l
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
         long value = -1;
-        long index = g_chud_cinematic_state->index;
+        long index = g_cortana_globals->cortana_effect_index;
         if (index != -1)
             value = ((s_cortana_effect_definition *)tag_get(0, index))->cinematic_scene.index;
         hs_return(thread_index, value);
@@ -14642,7 +14642,7 @@ extern "C" void rasterizer_game_state_set_cinematic_motion_blur_enable_evaluate(
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        g_effect_render_globals->enabled = arguments[0].boolean_value;
+        g_rasterizer_game_states->cinematic_motion_blur = arguments[0].boolean_value;
         hs_return(thread_index, 0);
     }
 }
@@ -16217,7 +16217,7 @@ void scripted_game_sound_player_effects_set_global_effect_evaluate(short functio
         float scale = arguments[1].real_value;
         long playback_index = game_sound_find_platform_playback_by_label(label);
         if (playback_index != -1) {
-            s_player_effect *globals = &g_player_effects_globals->effects[1];
+            s_player_effect *globals = &g_game_sound_player_effects_globals->effects[1];
             if (globals->active) {
                 long effect_index = globals->sound_effect_index;
                 if (effect_index != -1)

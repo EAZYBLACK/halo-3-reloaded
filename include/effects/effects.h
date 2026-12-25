@@ -91,7 +91,7 @@ extern "C" void effect_generate_lens_flares(long effect_index, long user_index);
 void event_create_particle_systems(long effect_index, long event_index);
 extern "C" void aoe_damage_batchifier_flush(c_render_batch *batch);
 extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_effect_update_location *record, float value);
-extern "C" void effects_flush_pending_effects();
+extern "C" void handle_effect_reverse_messages();
 void event_generate_parts(long effect_index, long event_index, bool create);
 void event_generate_part(long effect_index, long event_index, unsigned char *part_counter, const effect_part_definition *part,
     long location_index, bool unattached, const real_matrix4x3 *matrix, float scale);
@@ -113,7 +113,6 @@ long effect_new_attached_from_marker_name(c_tag_index definition_index, const s_
     long object_index, short node_index, long marker_name, float scale_a, float scale_b, const real_rgb_color *change_color,
     const effect_vector_field *vector_field, long region_permutation_index, long deterministic);
 
-void effects_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
 
 class c_tag_index;
 long effect_new_weather(c_tag_index definition_index);
@@ -123,5 +122,5 @@ void effects_dispose(void);
 void effects_initialize_for_new_map(void);
 void effects_dispose_from_old_map(void);
 void effects_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);
-extern "C" void effects_process_pending_effects(unsigned long structure_bsp_mask);
+extern "C" void effects_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
 #endif // EFFECTS_EFFECTS_H

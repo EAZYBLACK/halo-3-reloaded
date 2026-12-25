@@ -133,7 +133,7 @@ typedef real_vector3d vector3;
 #include "rasterizer/rasterizer_render_globals_types.h"
 
 
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 // @address 0x8e6760 g_postprocess_exposure_offset
 float g_postprocess_exposure_offset;
 
@@ -169,10 +169,10 @@ const s_observer_result *g_particle_render_camera;
 }
 
 // @address 0x1201ea4 g_render_texture_camera_globals
-// @address 0x1202094 g_player_view_camera_settings
+// @address 0x1202094 render_game_globals
 extern "C" {
 __declspec(thread) s_render_texture_camera_globals *g_render_texture_camera_globals;
-__declspec(thread) render_player_view_camera_settings *g_player_view_camera_settings;
+__declspec(thread) s_render_game_state *render_game_globals;
 }
 
 #include "visibility/visibility_collection.h"
@@ -421,9 +421,9 @@ void rasterizer_setup_render_target_globals_with_exposure(float exposure, float 
 // @address 0x17bd58 camera_fx_values_get_render_exposure
 float camera_fx_values_get_render_exposure(c_camera_fx_values *camera_fx_values)
 {
-    float blend = camera_fx_globals->current_b;
+    float blend = scripted_exposure_game_globals->m_exposure_blend;
     double power = pow(2.0,
-        (double)((1.0f - blend) * camera_fx_values->current + camera_fx_globals->current_a * blend + camera_fx_globals->exposure_offset +
+        (double)((1.0f - blend) * camera_fx_values->current + scripted_exposure_game_globals->m_exposure_stops * blend + scripted_exposure_game_globals->m_exposure_bias +
             camera_fx_values->m_exposure_boost + g_postprocess_exposure_offset));
     float scale = (float)power;
     return c_screen_postprocess::x_editable_settings.m_tone_curve_white_point * scale * 0.66943294f;
@@ -525,8 +525,8 @@ void c_rasterizer::disown_vertex_shader_constants(long start_register, long coun
 
 float render_player_view_compute_exposure_multiplier(c_camera_fx_values *camera_fx_values)
 {
-    float blend = camera_fx_globals->current_b;
-    float exposure = (1.0f - blend) * camera_fx_values->current + camera_fx_globals->current_a * blend + camera_fx_globals->exposure_offset;
+    float blend = scripted_exposure_game_globals->m_exposure_blend;
+    float exposure = (1.0f - blend) * camera_fx_values->current + scripted_exposure_game_globals->m_exposure_stops * blend + scripted_exposure_game_globals->m_exposure_bias;
     return (float)pow(2.0, (double)(camera_fx_values->m_self_illum_exposure - exposure));
 }
 
@@ -911,7 +911,7 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     window_index = index;
     view_index = controller;
     controller_index = controller_index_from_user_index(view_index);
-    m_window_game_state = &g_player_view_camera_settings[user];
+    m_window_game_state = &render_game_globals->player_window[user];
 }
 // @address 0x17ad80 ?setup_camera_fx_parameters@c_player_view@@QAAXM@Z
 void c_player_view::setup_camera_fx_parameters(float value)
@@ -933,12 +933,12 @@ void c_player_view::setup_camera_fx_parameters(float value)
     if (global_game_globals && global_game_globals->default_camera_fx_settings.index != -1)
         game_settings = (const c_camera_fx_settings *)instances[DATUM_INDEX_TO_ABSOLUTE_INDEX(
             global_game_globals->default_camera_fx_settings.index)].definition;
-    this->m_window_game_state->values.update(
-        (const c_camera_fx_settings *)this->m_window_game_state, palette, scenario_settings, game_settings, value);
-    float range = render_player_view_compute_exposure_multiplier(&this->m_window_game_state->values);
-    this->m_lights_view.exposure = camera_fx_globals->exposure_scale * range;
-    this->m_render_exposure = camera_fx_values_get_render_exposure(&this->m_window_game_state->values);
-    this->m_illum_render_scale = render_player_view_compute_exposure_multiplier(&this->m_window_game_state->values);
+    this->m_window_game_state->m_camera_fx_values.update(
+        &this->m_window_game_state->m_camera_fx_settings, palette, scenario_settings, game_settings, value);
+    float range = render_player_view_compute_exposure_multiplier(&this->m_window_game_state->m_camera_fx_values);
+    this->m_lights_view.exposure = scripted_exposure_game_globals->m_light_intensity_scale * range;
+    this->m_render_exposure = camera_fx_values_get_render_exposure(&this->m_window_game_state->m_camera_fx_values);
+    this->m_illum_render_scale = render_player_view_compute_exposure_multiplier(&this->m_window_game_state->m_camera_fx_values);
 }
 
 
@@ -1453,7 +1453,7 @@ extern "C" void player_view_render_lightmap_shadows(c_player_view *p0)
     {
         long r = p0->view_index;
         long unit_index = -1;
-        s_controllers *g = g_director_globals;
+        s_director_globals *g = g_director_globals;
         if (g->slots[r].perspective == 0)
         {
             long first_person_unit_index = -1;
@@ -1937,7 +1937,7 @@ void c_player_view::render_first_person()
         m_first_person_view.rasterizer_camera = rasterizer_camera;
 
         long user = view_index;
-        s_controllers *g = g_director_globals;
+        s_director_globals *g = g_director_globals;
         if (user != -1 && g->slots[user].perspective == 0)
         {
             long unit = player_mapping_globals->output_user_unit_mapping[user];
@@ -2530,7 +2530,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
     render_player_view_setup_first_person_camera(first_person_view, true);
 
     long user_index = view->view_index;
-    s_controllers *director_globals = (s_controllers *)g_director_globals;
+    s_director_globals *director_globals = (s_director_globals *)g_director_globals;
     if (user_index != -1 && director_globals->slots[user_index].perspective == 0)
     {
         long player_index = player_mapping_globals->output_user_unit_mapping[user_index];

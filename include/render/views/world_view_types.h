@@ -8,7 +8,7 @@
 #include "render/render_simple_lights.h"
 #include "render/camera_fx_values.h"
 
-#include "render/render_player_view_camera_settings.h"
+#include "render/render_game_state.h"
 
 #include "render/views/patchy_fog.h"
 #include "visibility/visibility_projection_types.h"

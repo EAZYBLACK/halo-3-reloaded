@@ -1,15 +1,15 @@
 // graphicslibxbox/camera_fx_settings.obj: from the records 0x16ae48 0x16b4b8 0x16b908 0x16ba68 0x16bc40 0x44d620 0x44d630 0x44d678 0x44d6d0 0x44d778 0x44d7d8 0x44d958 0x44dab8
-// @address 0x1201ee0 camera_fx_globals
+// @address 0x1201ee0 scripted_exposure_game_globals
 // @flags /TP /O2 /Oc
-#include "render/camera_fx_globals_types.h"
-__declspec(thread) s_camera_fx_globals *camera_fx_globals;
+#include "render/scripted_exposure.h"
+__declspec(thread) s_scripted_exposure *scripted_exposure_game_globals;
 #include "cseries/cseries.h"
 #include "render/camera_fx_settings.h"
 #include "render/camera_fx_values.h"
 #include "render/screen_postprocess.h"
 #include "camera/camera_fx_settings.h"
 #include "camera/cinematic_lightmap_shadow.h"
-// @address 0x4645f0 ?animate_global_exposure_modifier@@YAXPAUs_global_modifier@@M@Z
+// @address 0x4645f0 ?update_scripted_exposure@s_scripted_exposure@@QAAXM@Z
 // @address 0x4648d0 ?get_max_historic_exposure@c_exposure@@QAAMM@Z
 #include <float.h>
 #include "memory/tls_globals.h"
@@ -80,10 +80,10 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
     }
     exposure.previous = exposure.current;
     target = MIN(MAX(target, minimum), maximum);
-    s_camera_fx_globals *globals = camera_fx_globals;
-    if ((unsigned char)((~globals->flags >> 1) & 1))
+    s_scripted_exposure *globals = scripted_exposure_game_globals;
+    if ((unsigned char)((~globals->m_flags >> 1) & 1))
         camera_fx_settings_update_exposure_buffer(exposure, target);
-    bool instantly = (unsigned char)((~globals->flags >> 1) & 1) && (globals->flags & 1);
+    bool instantly = (unsigned char)((~globals->m_flags >> 1) & 1) && (globals->m_flags & 1);
     if (instantly) {
         exposure.current = (float)(0.1 * exposure.current + 0.9 * target);
     } else {
@@ -94,7 +94,7 @@ void c_camera_fx_settings::s_real_exposure_parameter::calculate_new_value(c_expo
             float delta = fabsf(current - target) * 0.05f;
             if (blend > delta)
                 blend = delta;
-            if (!c_screen_postprocess::x_editable_settings.m_auto_exposure_lock && (unsigned char)((~(camera_fx_globals)->flags >> 1) & 1))
+            if (!c_screen_postprocess::x_editable_settings.m_auto_exposure_lock && (unsigned char)((~(scripted_exposure_game_globals)->m_flags >> 1) & 1))
                 exposure.current = (1.0f - blend) * current + blend * target;
         }
 #ifndef HALO3_64BIT
@@ -141,10 +141,10 @@ static __forceinline void camera_fx_settings_update_real(const c_camera_fx_setti
 {
     *current = camera_fx_settings_step(parameter, *current, target).value;
 }
-static __forceinline float camera_fx_settings_apply_global_exposure(const s_camera_fx_globals *globals, float current, float offset, float scale)
+static __forceinline float camera_fx_settings_apply_global_exposure(const s_scripted_exposure *globals, float current, float offset, float scale)
 {
-    float blended = (1.0f - globals->current_b) * current + globals->current_a * globals->current_b;
-    return (blended + globals->exposure_offset - offset) * scale + offset;
+    float blended = (1.0f - globals->m_exposure_blend) * current + globals->m_exposure_stops * globals->m_exposure_blend;
+    return (blended + globals->m_exposure_bias - offset) * scale + offset;
 }
 // @address 0x17aec0 ?update@c_camera_fx_values@@QAAPBUs_real_exposure_parameter@c_camera_fx_settings@@PBV3@PBUstructure_camera_fx_palette_entry@@00M@Z
 const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::update(
@@ -224,7 +224,7 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
         const c_camera_fx_settings::s_real_parameter *exposure_scale = camera_fx_settings_select(base, tag, c, d, &c_camera_fx_settings::m_self_illum_scale);
         camera_fx_settings_update_real(exposure_scale, &self->m_self_illum_scale, exposure_scale->target);
     }
-    s_camera_fx_globals *globals = camera_fx_globals;
+    s_scripted_exposure *globals = scripted_exposure_game_globals;
     self->m_self_illum_exposure = camera_fx_settings_apply_global_exposure(globals, self->current, self->m_self_illum_preferred, self->m_self_illum_scale);
     return exposure;
 }
@@ -305,85 +305,85 @@ inline float c_camera_fx_settings::s_real_parameter::calculate_new_value(float c
     return limited_change + current_value;
 }
 
-// @address 0x464438 __tls_set_g_scripted_exposure_globals_allocator
-void __tls_set_g_scripted_exposure_globals_allocator(void *value)
+// @address 0x464438 __tls_set_g_scripted_exposure_game_globals_allocator
+void __tls_set_g_scripted_exposure_game_globals_allocator(void *value)
 {
-    camera_fx_globals = (s_camera_fx_globals *)value;
+    scripted_exposure_game_globals = (s_scripted_exposure *)value;
 }
 
-// @address 0x464448 camera_fx_allocate_globals
-extern "C" void camera_fx_allocate_globals(void)
+// @address 0x464448 ?initialize@s_scripted_exposure@@SAXXZ
+void s_scripted_exposure::initialize()
 {
-    camera_fx_globals = (s_camera_fx_globals *)g_camera_fx_globals_allocator.reserve_memory("scripted exposure globals", 0, sizeof(s_camera_fx_globals), 0);
+    scripted_exposure_game_globals = (s_scripted_exposure *)g_scripted_exposure_game_globals_allocator.reserve_memory("scripted exposure globals", 0, sizeof(s_scripted_exposure), 0);
 }
 
-// @address 0x464490 camera_fx_initialize_globals
-extern "C" void camera_fx_initialize_globals(void)
+// @address 0x464490 ?initialize_for_new_map@s_scripted_exposure@@SAXXZ
+void s_scripted_exposure::initialize_for_new_map()
 {
-    camera_fx_globals->flags = 0;
-    camera_fx_globals->exposure_scale = 1.0f;
-    camera_fx_globals->exposure_offset = 0.0f;
-    camera_fx_globals->current_b = 0.0f;
-    camera_fx_globals->current_a = 0.0f;
-    camera_fx_globals->start_a = 0.0f;
-    camera_fx_globals->target_a = 0.0f;
-    camera_fx_globals->start_b = 0.0f;
-    camera_fx_globals->target_b = 0.0f;
-    camera_fx_globals->start_time = 0;
-    camera_fx_globals->end_time = 0;
-    camera_fx_globals->pulse_ticks = 0;
-    camera_fx_globals->hold_ticks = 0;
+    scripted_exposure_game_globals->m_flags = 0;
+    scripted_exposure_game_globals->m_light_intensity_scale = 1.0f;
+    scripted_exposure_game_globals->m_exposure_bias = 0.0f;
+    scripted_exposure_game_globals->m_exposure_blend = 0.0f;
+    scripted_exposure_game_globals->m_exposure_stops = 0.0f;
+    scripted_exposure_game_globals->g_original_exposure_stops = 0.0f;
+    scripted_exposure_game_globals->g_target_exposure_stops = 0.0f;
+    scripted_exposure_game_globals->g_original_exposure_blend = 0.0f;
+    scripted_exposure_game_globals->g_target_exposure_blend = 0.0f;
+    scripted_exposure_game_globals->g_exposure_animation_start_time = 0;
+    scripted_exposure_game_globals->g_exposure_animation_end_time = 0;
+    scripted_exposure_game_globals->g_exposure_adapt_instantly_frames = 0;
+    scripted_exposure_game_globals->g_disable_autoexposure_frames = 0;
 }
 
 // @address 0x4644e8 render_animate_exposure_full
 extern "C" void render_animate_exposure_full(float start_a, float target_a, float start_b, float target_b, float duration_seconds)
 {
-    camera_fx_globals->flags |= 4;
-    camera_fx_globals->start_b = start_b;
-    camera_fx_globals->target_b = target_b;
-    camera_fx_globals->start_a = start_a;
-    camera_fx_globals->target_a = target_a;
-    camera_fx_globals->start_time = tls_game_time_globals()->time;
-    camera_fx_globals->end_time = camera_fx_globals->start_time + (long)ceilf((float)tls_game_time_globals()->ticks_per_second * duration_seconds);
+    scripted_exposure_game_globals->m_flags |= 4;
+    scripted_exposure_game_globals->g_original_exposure_blend = start_b;
+    scripted_exposure_game_globals->g_target_exposure_blend = target_b;
+    scripted_exposure_game_globals->g_original_exposure_stops = start_a;
+    scripted_exposure_game_globals->g_target_exposure_stops = target_a;
+    scripted_exposure_game_globals->g_exposure_animation_start_time = tls_game_time_globals()->time;
+    scripted_exposure_game_globals->g_exposure_animation_end_time = scripted_exposure_game_globals->g_exposure_animation_start_time + (long)ceilf((float)tls_game_time_globals()->ticks_per_second * duration_seconds);
 }
 
 // @address 0x464590 render_exposure_set_environment_darken
 extern "C" void render_exposure_set_environment_darken(float scale)
 {
-    camera_fx_globals->exposure_offset = -scale;
-    camera_fx_globals->exposure_scale = (float)pow(2.0, (double)scale);
+    scripted_exposure_game_globals->m_exposure_bias = -scale;
+    scripted_exposure_game_globals->m_light_intensity_scale = (float)pow(2.0, (double)scale);
 }
 
-void animate_global_exposure_modifier(s_global_modifier *modifier, float delta_time)
+void s_scripted_exposure::update_scripted_exposure(float)
 {
-    if (modifier->flags & 4) {
-        long start_time = modifier->start_time;
-        long end_time = modifier->end_time;
+    if (m_flags & 4) {
+        long start_time = g_exposure_animation_start_time;
+        long end_time = g_exposure_animation_end_time;
         long duration = end_time - start_time;
         long time = tls_game_time_globals()->time;
         if (time < end_time && duration > 0) {
             float fraction = (float)(time - start_time) / (float)duration;
             float blend = (float)((3.0 - fraction * 2.0) * fraction * fraction);
-            modifier->current_a = (float)((1.0 - blend) * modifier->start_a + modifier->target_a * blend);
-            modifier->current_b = (float)((1.0 - blend) * modifier->start_b + modifier->target_b * blend);
+            m_exposure_stops = (float)((1.0 - blend) * g_original_exposure_stops + g_target_exposure_stops * blend);
+            m_exposure_blend = (float)((1.0 - blend) * g_original_exposure_blend + g_target_exposure_blend * blend);
         } else {
-            modifier->current_a = modifier->target_a;
-            modifier->current_b = modifier->target_b;
-            modifier->flags &= ~4;
-            modifier->hold_ticks = 3;
+            m_exposure_stops = g_target_exposure_stops;
+            m_exposure_blend = g_target_exposure_blend;
+            m_flags &= ~4;
+            g_disable_autoexposure_frames = 3;
         }
     }
-    if (modifier->current_b > 0.0f || (modifier->flags & 8) != 0 || modifier->hold_ticks > 0)
-        modifier->flags |= 2;
+    if (m_exposure_blend > 0.0f || (m_flags & 8) != 0 || g_disable_autoexposure_frames > 0)
+        m_flags |= 2;
     else
-        modifier->flags &= ~2;
-    if (modifier->hold_ticks > 0)
-        modifier->hold_ticks--;
-    if (modifier->pulse_ticks > 0) {
-        modifier->pulse_ticks--;
-        modifier->flags |= 1;
+        m_flags &= ~2;
+    if (g_disable_autoexposure_frames > 0)
+        g_disable_autoexposure_frames--;
+    if (g_exposure_adapt_instantly_frames > 0) {
+        g_exposure_adapt_instantly_frames--;
+        m_flags |= 1;
     } else {
-        modifier->flags &= ~1;
+        m_flags &= ~1;
     }
 }
 
@@ -414,28 +414,28 @@ static __forceinline void camera_fx_settings_init_color(c_camera_fx_settings::s_
     p->green = 1.0f;
     p->blue = 1.0f;
 }
-// @address 0x464770 camera_fx_settings_initialize
-extern "C" void camera_fx_settings_initialize(c_camera_fx_settings *s, bool enabled)
+// @address 0x464770 ?set_defaults@c_camera_fx_settings@@QAAX_N@Z
+void c_camera_fx_settings::set_defaults(bool)
 {
     unsigned short flags = 1;
-    s->m_exposure.set(0.0f, 0.05f, 0.05f, flags | 6);
-    s->m_exposure.target_min = -6.0f;
-    s->m_exposure.target_max = 6.0f;
-    s->m_exposure.auto_exposure_delay = 0.5f;
-    s->m_auto_exposure_sensitivity.set(0.0f, flags);
-    s->m_exposure_anti_bloom.set(1.0f, flags);
-    s->m_bloom_point.set(1.5f, 0.1f, 0.15f, flags);
-    s->m_bloom_inherent.set(0.06f, 0.01f, 0.15f, flags);
-    s->m_bloom_intensity.set(1.0f, 0.05f, 0.25f, flags);
-    s->m_bloom_large_color.set(1.0f, 1.0f, 1.0f, flags);
-    s->m_bloom_medium_color.set(1.0f, 1.0f, 1.0f, flags);
-    s->m_bloom_small_color.set(1.0f, 1.0f, 1.0f, flags);
-    s->m_bling_intensity.set(1.0f, 0.05f, 0.25f, flags);
-    s->m_bling_size.set(250.0f, 2.0f, 0.25f, flags);
-    s->m_bling_angle.set(45.0f, 10.0f, 0.1f, flags);
-    s->m_bling_count.set(3, flags);
-    s->m_self_illum_preferred.set(0.0f, 0.05f, 0.2f, flags);
-    s->m_self_illum_scale.set(1.0f, 0.05f, 0.1f, flags);
+    m_exposure.set(0.0f, 0.05f, 0.05f, flags | 6);
+    m_exposure.target_min = -6.0f;
+    m_exposure.target_max = 6.0f;
+    m_exposure.auto_exposure_delay = 0.5f;
+    m_auto_exposure_sensitivity.set(0.0f, flags);
+    m_exposure_anti_bloom.set(1.0f, flags);
+    m_bloom_point.set(1.5f, 0.1f, 0.15f, flags);
+    m_bloom_inherent.set(0.06f, 0.01f, 0.15f, flags);
+    m_bloom_intensity.set(1.0f, 0.05f, 0.25f, flags);
+    m_bloom_large_color.set(1.0f, 1.0f, 1.0f, flags);
+    m_bloom_medium_color.set(1.0f, 1.0f, 1.0f, flags);
+    m_bloom_small_color.set(1.0f, 1.0f, 1.0f, flags);
+    m_bling_intensity.set(1.0f, 0.05f, 0.25f, flags);
+    m_bling_size.set(250.0f, 2.0f, 0.25f, flags);
+    m_bling_angle.set(45.0f, 10.0f, 0.1f, flags);
+    m_bling_count.set(3, flags);
+    m_self_illum_preferred.set(0.0f, 0.05f, 0.2f, flags);
+    m_self_illum_scale.set(1.0f, 0.05f, 0.1f, flags);
 }
 
 float c_exposure::get_max_historic_exposure(float seconds)
@@ -454,6 +454,6 @@ float c_exposure::get_max_historic_exposure(float seconds)
   return result;
 }
 
-camera_fx_settings_allocation_manager g_camera_fx_globals_allocator;
+camera_fx_settings_allocation_manager g_scripted_exposure_game_globals_allocator;
 
 

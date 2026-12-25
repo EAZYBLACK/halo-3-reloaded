@@ -1122,7 +1122,7 @@ void ai_dispose_from_old_map()
         tracking_data->valid = false;
         actor_data->valid = false;
         swarms_dispose_from_old_map();
-        g_ai_dialogue_records->valid = false;
+        vocalization_record_data->valid = false;
         flocks_dispose_from_old_map();
         ai_globals->ai_initialized_for_map = false;
     }
@@ -1393,7 +1393,7 @@ void ai_handle_allegiance_status_changed(e_game_team team_a, e_game_team team_b,
 
 // @address 0x7e41d4 g_ai_dialogue_records_allocator
 // @address 0x7e41c8 g_team_dialogue_state_layout
-// @address 0x7e41f8 g_swarm_nondeterministic_counter_layout
+// @address 0x7e41f8 g_spawner_globals_allocator
 // @address 0x7e41e0 g_swarm_data_allocator
 // @address 0x7e41ec g_swarm_spawner_allocator
 // @address 0x7e5ea0 g_ai_clumps_allocator
@@ -1448,9 +1448,9 @@ void ai_initialize()
         (s_swarm_spawner *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
             &__tls_set_g_swarm_spawners_allocator> *)&g_swarm_spawner_allocator)
             ->reserve_memory("swarm_spawner", 0, 600, 0);
-    g_swarm_nondeterministic_counter = (unsigned short *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0),
-        static_cast<void (*)(void *)>(0), &__tls_set_g_spawner_globals_allocator> *)&g_swarm_nondeterministic_counter_layout)
-        ->reserve_memory("spawner_globals", 0, 2, 0);
+    g_spawner_globals = (s_spawner_globals *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0),
+        static_cast<void (*)(void *)>(0), &__tls_set_g_spawner_globals_allocator> *)&g_spawner_globals_allocator)
+        ->reserve_memory("spawner_globals", 0, sizeof(s_spawner_globals), 0);
     prop_data = data_new("prop", 0x100, 0xc4, 0, (c_allocation_base *)&g_ai_props_allocator);
     prop_ref_data = data_new("prop_ref", 0x400, 0x3c, 0, (c_allocation_base *)&g_ai_prop_ref_allocator);
     tracking_data = data_new("tracking", 100, 0x100, 0, (c_allocation_base *)&g_ai_prop_view_allocator);
@@ -1480,7 +1480,7 @@ void ai_initialize()
     g_team_dialogue_state = (team_dialogue_state *)((t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0),
         static_cast<void (*)(void *)>(0), &__tls_set_g_team_dialogue_state_allocator> *)&g_team_dialogue_state_layout)
         ->reserve_memory("vocalization timers", 0, 0xfb8, 0);
-    g_ai_dialogue_records = data_new("vocalization records", 0xf, 0x5c, 0, (c_allocation_base *)&g_ai_dialogue_records_allocator);
+    vocalization_record_data = data_new("vocalization records", 0xf, 0x5c, 0, (c_allocation_base *)&g_ai_dialogue_records_allocator);
     actor_move_initialize();
     behaviors_initialize();
     g_flocks_data = data_new("flocks", 10, 76, 0, (c_allocation_base *)&g_ai_flocks_allocator);
@@ -1507,7 +1507,7 @@ void ai_initialize_for_new_map()
         entry->lifetime_ticks = 0;
         entry->object_index = -1;
     } while (spawner_index < 5);
-    *(unsigned short *)g_swarm_nondeterministic_counter = 0;
+    g_spawner_globals->creatures_count = 0;
     data_make_valid(prop_data);
     data_make_valid(prop_ref_data);
     data_make_valid(tracking_data);
@@ -1528,7 +1528,7 @@ void ai_initialize_for_new_map()
         memset(&g_team_dialogue_state[dialogue_team_index], 0, sizeof(*g_team_dialogue_state));
         dialogue_team_index = (short)(dialogue_team_index + 1);
     } while (dialogue_team_index < 2);
-    data_make_valid(g_ai_dialogue_records);
+    data_make_valid(vocalization_record_data);
     reset_team_index = 0;
     r9_base = (char *)g_team_dialogue_state;
     do {
@@ -1800,7 +1800,7 @@ static __forceinline actor_datum *ai_death_actor_get(long index)
 }
 static __forceinline s_vocalization_record *ai_death_record_get(long index)
 {
-    return datum_get<s_vocalization_record>(g_ai_dialogue_records, index);
+    return datum_get<s_vocalization_record>(vocalization_record_data, index);
 }
 
 static __forceinline void ai_death_set_state(long actor_index)

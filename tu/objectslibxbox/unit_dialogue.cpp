@@ -348,7 +348,7 @@ static __forceinline s_vocalization_record *unit_dialogue_next_vocalization_for_
     team_dialogue_state *team = team_dialogue_state_get((short)unit->unit.team);
     s_vocalization_record *vocalization = 0;
     for (long index = team->first; index != -1; ) {
-        s_vocalization_record *record = datum_get<s_vocalization_record>(g_ai_dialogue_records, index);
+        s_vocalization_record *record = datum_get<s_vocalization_record>(vocalization_record_data, index);
         if (record->speaker_unit_index == unit_index && !record->remove && !record->started) {
             vocalization = record;
             break;

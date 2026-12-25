@@ -11,17 +11,12 @@ void render_mesh_part_no_material(const s_render_geometry *geometry, long mesh_i
 
 void __tls_set_g_contrail_location_allocator(void *object);
 void __tls_set_g_leaf_system_data_allocator(void *object);
-extern "C" void decal_system_initialize_after_load_saved_game(void);
 
 union real_point3d;
 union real_vector3d;
 struct s_cluster_reference;
 struct s_decals_cluster_request;
 
-struct s_game_non_bsp_zone_set;
-class c_scenario_resource_registry;
-extern "C" void decal_system_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
-    c_scenario_resource_registry *pending_zone_registry);
 extern "C" void decal_system_remove_cluster_from_pvs(const s_cluster_reference *cluster_reference);
 extern "C" void decals_add_visible_system_decals(const s_decals_cluster_request *request);
 extern "C" long decal_system_create_at_index(unsigned char type, long system_index, long definition_index, long ignore_object_index, bool preplaced,

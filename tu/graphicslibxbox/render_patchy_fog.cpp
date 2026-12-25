@@ -1,7 +1,7 @@
 // graphicslibxbox/render_patchy_fog.obj: from the records 0x180f18 0x4569e8 0x456b20
 // @flags /TP /O2 /Oc
 #include "tag_files/tag_types.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 // @address 0x46d7f8 ?set_rasterizer_state@c_patchy_fog@@CAXPBUs_tag_reference@@@Z
 #define NOD3D
 #include <xtl.h>
@@ -249,7 +249,7 @@ static __forceinline XMVECTOR patchy_fog_sheet_offset(unsigned long index)
 static __forceinline bool patchy_fog_populate(patchy_fog_atmosphere **atmosphere)
 {
     *atmosphere=0;
-    bool enabled=tls_effect_render_globals()->camera_relative;
+    bool enabled=tls_rasterizer_game_states()->atmosphere_fog_enabled;
     if(enabled)
     {
         long index=global_scenario->global_atmosphere_settings.index;

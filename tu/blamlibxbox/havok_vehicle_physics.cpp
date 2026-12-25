@@ -11,6 +11,7 @@
 #include "math/matrix_math.h"
 #include "game/game_globals_storage.h"
 #include "objects/object_datum.h"
+#include "objects/object_scheduler.h"
 #include "objects/object_header.h"
 #include "objects/object_placement.h"
 #include "phys/phys_dynamics.h"
@@ -252,7 +253,7 @@ bool havok_vehicle_physics_instance_new(s_havok_vehicle_physics_instance *instan
     BLAM_ASSUME(object != NULL);
     long update_period = (long)(vehicle_update_frequency_seconds_get(object_index) * (float)time_globals->ticks_per_second + 0.5f);
     bool result = false;
-    long update_offset = game_time_add_water_ripple(object_index, update_period, (float)definition->friction_points.count);
+    long update_offset = object_scheduler_update_phase_index(object_index, update_period, (float)definition->friction_points.count);
     bool update = object->vehicle.last_physics_cache_update_time == -1 || time_globals->time - object->vehicle.last_physics_cache_update_time >= update_period;
     instance->cache_invalid = update;
     long staggered;

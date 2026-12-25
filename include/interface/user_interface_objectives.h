@@ -18,6 +18,12 @@ class t_restricted_allocation_manager;
 extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_objectives_allocator> g_objectives_allocator;
 
-extern "C" __declspec(thread) signed char *g_objectives_state;
+// How far along each campaign objective is, for the list in the pause menu (0 hidden, 1 unavailable, 2 shown, 3 done).
+struct s_current_objective_state
+{
+    signed char primary_objective_states[10];
+    signed char secondary_objective_states[10];
+};
+extern "C" __declspec(thread) s_current_objective_state *g_objectives;
 extern "C" const wchar_t k_objectives_line_break[];
 #endif // INTERFACE_USER_INTERFACE_OBJECTIVES_H

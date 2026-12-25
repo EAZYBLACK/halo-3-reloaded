@@ -17,7 +17,7 @@ struct s_game_engine_globals;
 #include "ai/actor_globals.h"
 struct s_cinematic_globals_definition;
 struct s_player_mapping_globals;
-struct s_controllers;
+struct s_director_globals;
 struct s_render_texture_camera_globals;
 
 #include "game/game_time_types.h"
@@ -27,7 +27,7 @@ struct s_render_texture_camera_globals;
 #include "game/game_engine_globals.h"
 #include "game/player_mapping_globals.h"
 extern "C" {
-extern __declspec(thread) s_controllers *g_director_globals;          // director globals
+extern __declspec(thread) s_director_globals *g_director_globals;          // director globals
 extern __declspec(thread) unsigned long *g_deterministic_random_seed_ptr;
 }
 

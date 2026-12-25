@@ -16,6 +16,6 @@ extern "C" c_rasterizer_xenon_memory *rasterizer_xenon_memory_create();
 struct D3DSurface;
 extern "C" void rasterizer_setup_targets_dynamic_light(D3DSurface *render_target0, D3DSurface *render_target1, D3DSurface *depth_stencil);
 
-extern "C" void rasterizer_xenon_memory_reset(unsigned long structure_bsp_mask);
+extern "C" void render_state_cache_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);
 
 #endif // RASTERIZER_XENON_RASTERIZER_XENON_MAIN_H

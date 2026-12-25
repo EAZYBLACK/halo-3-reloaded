@@ -153,14 +153,14 @@ void muffins_delete(long muffin_index)
     ::datum_delete(tls_muffin_data(), muffin_index);
 }
 
-// @address 0x382018 muffins_initialize_data_for_new_map
-void muffins_initialize_data_for_new_map()
+// @address 0x382018 muffins_initialize_for_new_map
+void muffins_initialize_for_new_map()
 {
     data_make_valid(tls_muffin_data());
 }
 
-// @address 0x382030 muffins_dispose_data_from_old_map
-void muffins_dispose_data_from_old_map()
+// @address 0x382030 muffins_dispose_from_old_map
+void muffins_dispose_from_old_map()
 {
     tls_muffin_data()->valid = false;
 }

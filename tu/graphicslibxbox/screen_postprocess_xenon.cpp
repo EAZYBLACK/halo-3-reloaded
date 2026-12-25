@@ -2,7 +2,7 @@
 // @flags /TP /O2 /Oc
 #define NOD3D
 #include "memory/datum_index.h"
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "rasterizer/rasterizer_viewport_state.h"
 #include "render/render_camera_types.h"
 #include "math/real_math_types.h"
@@ -944,8 +944,8 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
 
 static __forceinline float screen_postprocess_xenon_get_display_exposure_stops(const c_camera_fx_values *fx)
 {
-    s_camera_fx_globals *globals = camera_fx_globals;
-    return (1.0f - globals->current_b) * fx->current + globals->current_a * globals->current_b + globals->exposure_offset +
+    s_scripted_exposure *globals = scripted_exposure_game_globals;
+    return (1.0f - globals->m_exposure_blend) * fx->current + globals->m_exposure_stops * globals->m_exposure_blend + globals->m_exposure_bias +
         fx->m_exposure_boost + g_postprocess_exposure_offset;
 }
 // @address 0x194310 screen_postprocess_render_view
@@ -954,7 +954,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     c_rasterizer::end_high_quality_blend();
-    hue_saturation_control_set_hue_saturaton_and_color_filters(g_screenshot_hue_saturation, color->hue_right - color->hue_left,
+    hue_saturation_control_set_hue_saturaton_and_color_filters(g_hue_saturation_control_in_gamestate, color->hue_right - color->hue_left,
         color->saturate - color->desaturate, color->contrast_enhance, &color->filter, &color->color_floor);
     float exposure_scale = PIN(color->gamma_enhance + 1.0f - color->gamma_reduce, 0.01f, 10.0f);
     real_vector4d exposure_constant;
@@ -1218,7 +1218,7 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
     s_main_render_view_layout layout;
     main_render_get_view_layout(&layout);
     const unsigned long &motion_blur_enabled = g_motion_blur_enabled;
-    bool motion_blur = motion_blur_enabled && (!cinematic_in_progress_inline() || g_effect_render_globals->enabled) &&
+    bool motion_blur = motion_blur_enabled && (!cinematic_in_progress_inline() || g_rasterizer_game_states->cinematic_motion_blur) &&
         !rasterizer_tiling_get_state()->enabled && layout.window_count <= g_motion_blur_max_view_count;
     if (motion_blur)
     {

@@ -36,7 +36,8 @@ struct s_saved_game_file_text_parser_input;
 
 extern "C" bool saved_film_manager_get_last_recorded_film(char *path);
 extern "C" void saved_game_files_initialize(void);
-extern "C" void saved_game_files_reset(void);
+extern "C" void saved_game_files_initialize_for_new_map(void);
+extern "C" void saved_game_files_dispose_from_old_map(void);
 extern "C" void saved_film_manager_initialize_for_new_map(void);
 extern "C" void saved_game_files_update(void);
 extern "C" void saved_game_files_remove_corrupt_content_item(long controller_index, long content_item_index);

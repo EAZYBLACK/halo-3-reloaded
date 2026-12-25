@@ -28,6 +28,6 @@ extern "C" float mission_dialogue_play_line_at_point(const real_point3d *, const
 
 class c_gui_screen_widget;
 #include "game/game_globals_storage.h"
-struct s_campaing_metagame_globals;
+struct s_campaign_metagame_runtime_globals;
 
 #endif // INTERFACE_GUI_SCREEN_CARNAGE_REPORT_EXTERNS_H

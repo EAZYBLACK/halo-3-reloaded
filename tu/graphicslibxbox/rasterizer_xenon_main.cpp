@@ -840,8 +840,8 @@ extern "C" void rasterizer_setup_targets_dynamic_light(D3DSurface *render_target
     c_rasterizer::refresh_tiling_render_targets();
 }
 
-// @address 0x465988 rasterizer_xenon_memory_reset
-extern "C" void rasterizer_xenon_memory_reset(unsigned long structure_bsp_mask)
+// @address 0x465988 render_state_cache_initialize_for_new_structure_bsp
+extern "C" void render_state_cache_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
 {
     g_rasterizer_xenon_memory.reset();
 }

@@ -126,16 +126,16 @@ static __forceinline void build_saturation_matrix(float saturation, XMMATRIX *ma
 
 // @address 0x194a60 hue_saturation_control_set_hue_saturaton_and_color_filters
 extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(
-    const s_render_postprocess_color_tweaking *parameters, float hue_delta, float saturation_delta,
+    const c_hue_saturation_control *parameters, float hue_delta, float saturation_delta,
     float brightness, const real_rgb_color *filter, const real_rgb_color *offset)
 {
-    float hue = (float)fmod((double)(parameters->hue_shift + hue_delta), 360.0);
+    float hue = (float)fmod((double)(parameters->m_current_hue + hue_delta), 360.0);
     if (hue < 0.0f)
         hue += 360.0f;
-    float saturation = RASTERIZER_HUE_SATURATION_PIN(parameters->saturation + saturation_delta, -10.0f, 10.0f);
-    float red = filter->red * RASTERIZER_HUE_SATURATION_PIN(parameters->color_filter.red, 0.0f, 1.0f);
-    float green = filter->green * RASTERIZER_HUE_SATURATION_PIN(parameters->color_filter.green, 0.0f, 1.0f);
-    float blue = filter->blue * RASTERIZER_HUE_SATURATION_PIN(parameters->color_filter.blue, 0.0f, 1.0f);
+    float saturation = RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_saturation + saturation_delta, -10.0f, 10.0f);
+    float red = filter->red * RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_filter_red, 0.0f, 1.0f);
+    float green = filter->green * RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_filter_green, 0.0f, 1.0f);
+    float blue = filter->blue * RASTERIZER_HUE_SATURATION_PIN(parameters->m_current_filter_blue, 0.0f, 1.0f);
     float brightness_squared = brightness * brightness;
     float scale = brightness_squared * 10.0f + 1.0f;
     XMMATRIX filter_matrix;
@@ -155,7 +155,7 @@ extern "C" void hue_saturation_control_set_hue_saturaton_and_color_filters(
 }
 
 // @address 0x75a194 g_default_hue_saturation_parameters
-s_render_postprocess_color_tweaking g_default_hue_saturation_parameters = { 0.0f, 1.0f, { 1.0f, 1.0f, 1.0f } };
-// @address 0x1152620 g_render_postprocess_color_tweaking
-s_render_postprocess_color_tweaking g_render_postprocess_color_tweaking = g_default_hue_saturation_parameters;
+c_hue_saturation_control g_default_hue_saturation_parameters = { 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
+c_hue_saturation_control g_hue_saturation_control_exposed_to_hs = g_default_hue_saturation_parameters;
 

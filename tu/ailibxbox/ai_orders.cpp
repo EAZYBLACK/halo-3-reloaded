@@ -9,12 +9,12 @@
 #include "cache/restricted_memory.h"
 #include "cache/restricted_memory_registration.h"
 
-// @address 0x1202060 g_bink_prediction_frames
-__declspec(thread) int *g_bink_prediction_frames;
+// @address 0x1202060 bink_game_state
+__declspec(thread) s_bink_shared_game_state *bink_game_state;
 
 void __tls_set_g_bink_globals_allocator(void *allocator)
 {
-    g_bink_prediction_frames = static_cast<int *>(allocator);
+    bink_game_state = static_cast<s_bink_shared_game_state *>(allocator);
 }
 
 
@@ -37,7 +37,7 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
   int owner = get_current_thread_index();
   m_thread_id = owner;
   m_member_index = member_index;
-  g_bink_prediction_frames = static_cast<int *>(address);
+  bink_game_state = static_cast<s_bink_shared_game_state *>(address);
   return restricted_region_get_base_address(3) + restricted_region_get_member_offset(3, member_index);
 }
 // @address 0x2214c0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_bink_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
@@ -55,6 +55,6 @@ template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>
     &__tls_set_g_bink_globals_allocator>::deallocate(void *address)
 {
     const long &member_index = +m_member_index;
-    g_bink_prediction_frames = 0;
+    bink_game_state = 0;
     restricted_region_free_member(3, member_index);
 }

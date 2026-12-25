@@ -3,8 +3,8 @@
 
 
 
-extern "C" { extern void (*g_game_state_after_save_procs[3])(long); }
-extern "C" { extern void (*g_game_state_before_save_procs[4])(long); }
+extern "C" { extern void (*after_save_procs[3])(long); }
+extern "C" { extern void (*before_save_procs[4])(long); }
 
 struct s_optional_cache_globals;
 extern "C" {

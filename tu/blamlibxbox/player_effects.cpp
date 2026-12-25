@@ -1,5 +1,5 @@
 // blamlibxbox/player_effects.obj: from the records 0x11a8c0 0x12bf98 0x179248 0x18ee00 0x23e3e0 0x23e428 0x23e4b8 0x23e610 0x23e7e0 0x23e908 0x23ea30 0x23eb20 0x23ec88 0x23ed80 0x23ee80 0x23f188 0x23f258 0x23f2f8
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 // @flags /TP /O2 /Oc
 #include "game/player_control_globals.h"
 // @address 0x367a0 k_random_direction_table
@@ -701,18 +701,18 @@ static void player_effect_apply_camera_effect_matrix_eased(long user_index, real
             player_effect_shake_scalar(user_index, k_shake_stream_scripted + 5, leftover) * script->max_translation[2] * intensity);
     } else {
         player_effect_apply_damage_camera_interpolated(user_index, leftover, matrix);
-        if (g_chud_cinematic_state->index == -1) return;
+        if (g_cortana_globals->cortana_effect_index == -1) return;
         effect = k_real_math_identity_matrix_storage;
         float translation = 0.0f, rotation = 0.0f;
         s_cortana_effect_definition *definition
-            = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_chud_cinematic_state->index)].definition;
+            = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_cortana_globals->cortana_effect_index)].definition;
         if (definition->background_effect_params.count() && definition->background_effect_params.address &&
             ((s_cortana_background_effect_params *)definition->background_effect_params.address)->shake_effect.count) {
             real_point2d point; real_point3d offset;
             chud_compute_follower_value_2d(
                 (s_cortana_effect_3d *)((s_cortana_background_effect_params *)definition->background_effect_params.address)
                     ->shake_effect.address,
-                g_chud_cinematic_state->frame, &point, &offset, &offset);
+                g_cortana_globals->cortana_effect_tick, &point, &offset, &offset);
             translation = point.x; rotation = point.y;
         }
         get_shake_matrix_eased(user_index, k_shake_stream_cortana_rotation, leftover, translation, rotation, &effect);
@@ -783,18 +783,18 @@ void player_effect_apply_camera_effect_matrix(long user_index, real_matrix4x3 *m
             float rotation = MAX(datum->camera_shake.rotation * amount, 0.0f);
             get_shake_matrix(translation, rotation, &effect); matrix4x3_compute_product(matrix, &effect, matrix);
         }
-        if (g_chud_cinematic_state->index == -1) return;
+        if (g_cortana_globals->cortana_effect_index == -1) return;
         effect = k_real_math_identity_matrix_storage;
         float translation = 0.0f, rotation = 0.0f;
         s_cortana_effect_definition *definition
-            = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_chud_cinematic_state->index)].definition;
+            = (s_cortana_effect_definition *)global_tag_instances[datum_index_to_absolute_index(g_cortana_globals->cortana_effect_index)].definition;
         if (definition->background_effect_params.count() && definition->background_effect_params.address &&
             ((s_cortana_background_effect_params *)definition->background_effect_params.address)->shake_effect.count) {
             real_point2d point; real_point3d offset;
             chud_compute_follower_value_2d(
                 (s_cortana_effect_3d *)((s_cortana_background_effect_params *)definition->background_effect_params.address)
                     ->shake_effect.address,
-                g_chud_cinematic_state->frame, &point, &offset, &offset);
+                g_cortana_globals->cortana_effect_tick, &point, &offset, &offset);
             translation = point.x; rotation = point.y;
         }
         get_shake_matrix(translation, rotation, &effect);

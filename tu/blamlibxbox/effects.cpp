@@ -115,7 +115,7 @@ __declspec(thread) s_data_array *g_event_data;
 #include "structures/cluster_bit_vectors.h"
 #include "effects/effects_globals.h"
 // @address 0x1202038 g_beam_gpu_row_data
-// @address 0x1201f1c g_effect_render_globals
+// @address 0x1201f1c g_rasterizer_game_states
 // @address 0xb34 k_random_word_normalization
 #if !defined(_XBOX) || defined(__clang__)
 extern "C" {
@@ -139,7 +139,7 @@ const float k_random_word_normalization = 0.000015259022f;
 // @address 0x1201ff8 g_beam_location_data
 // @address 0x1202014 g_light_volume_data
 // @address 0x1202018 g_beam_data
-__declspec(thread) s_effect_render_globals *g_effect_render_globals;
+__declspec(thread) s_rasterizer_game_states *g_rasterizer_game_states;
 __declspec(thread) fpw_first_person *g_first_person_weapon_data;
 __declspec(thread) s_data_array *g_screen_effect_data;
 __declspec(thread) s_data_array *g_beam_location_data;
@@ -204,7 +204,7 @@ s_particle_system_limits_owner *g_effect_budget_limits;
 #endif
 
 #include "effects/effect_location_types.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "effects/effect_creation_data.h"
 #include "geometry/geometry_sampling_types.h"
 #include "gpu_particle/constant_entry_types.h"
@@ -441,7 +441,7 @@ static __forceinline long effects_restricted_region_add_counts_member(const char
 {
     long member = g_restricted_regions[2].add_member(name, type, size, alignment, __tls_set_g_effect_lightprobe_data_allocator, 0, 0);
     void *address = restricted_region_get_member_address(2, member);
-    g_effect_lightprobe_memory = static_cast<s_effect_lightprobe *>(address);
+    effect_lightprobe_data = static_cast<s_effect_lightprobe *>(address);
     return member;
 }
 static __forceinline long effects_restricted_region_add_effect_counts_member(const char *name, const char *type, unsigned int size, long alignment)
@@ -572,7 +572,7 @@ void effects_dispose()
     if (g_event_data) g_event_data = 0;
     if ((void *)g_effect_location_data) g_effect_location_data = 0;
     if ((void *)g_effect_lightprobe_slot_data) g_effect_lightprobe_slot_data = 0;
-    if (g_effect_lightprobe_memory) g_effect_lightprobe_memory = 0;
+    if (effect_lightprobe_data) effect_lightprobe_data = 0;
     if ((void *)g_effect_counts) g_effect_counts = 0;
     g_effect_render_message_count = 0;
 }
@@ -687,7 +687,7 @@ template<> void *t_restricted_allocation_manager<2, static_cast<field_proc_t>(0)
 template<> __forceinline void t_restricted_allocation_manager<2, static_cast<field_proc_t>(0), static_cast<field_proc_t>(0),
     &__tls_set_g_effect_lightprobe_data_allocator>::free_memory()
 {
-    g_effect_lightprobe_memory = 0;
+    effect_lightprobe_data = 0;
     restricted_region_free_member(2, m_member_index);
 }
 // @address 0x24d570 ?deallocate@?$t_restricted_allocation_manager@$01$0A@$0A@$1?__tls_set_g_effect_lightprobe_data_allocator@@YAXPAX@Z@@UAAXPAX@Z
@@ -1358,7 +1358,7 @@ bool effect_update_visibility(long effect_index)
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
     bool culled = true;
     if (effect->flags.test(_effect_weather_bit)) {
-        culled = g_effect_render_globals->first_person_hidden == 0;
+        culled = g_rasterizer_game_states->weather_enabled == 0;
     } else if (inl_cinematic_in_progress() || definition->flags.test(_effect_can_penetrate_walls_bit)) {
         culled = false;
     } else if (effects_cluster_visibility_valid(effect)) {
@@ -1557,7 +1557,7 @@ static __forceinline const s_geometry_sample *effect_get_geometry_sample(long li
 {
     const s_geometry_sample *sample = debug_effects_lightprobe_sampling ? 0 : &c_geometry_sampler::m_default_lightprobe_sample;
     if (lightprobe_index != -1) {
-        const s_effect_lightprobe *lightprobe = &g_effect_lightprobe_memory[datum_index_to_absolute_index(lightprobe_index)];
+        const s_effect_lightprobe *lightprobe = &effect_lightprobe_data[datum_index_to_absolute_index(lightprobe_index)];
         const s_geometry_sample *lightprobe_sample = debug_effects_lightprobe_sampling ? 0 : &lightprobe->sample;
         if (lightprobe->flags.test(0))
             sample = lightprobe->flags.test(1) ? &lightprobe->sample : lightprobe_sample;
@@ -1607,7 +1607,7 @@ void effects_initialize_for_new_map(void)
     s_data_array *effect_data;
     s_data_array *event_data;
     s_data_array *effect_location_data;
-    s_data_array *effect_lightprobe_data;
+    s_data_array *lightprobe_slot_data;
     int reset_count;
     s_effect_counts *effect_counts;
     long *deterministic_location_count_address;
@@ -1627,9 +1627,9 @@ void effects_initialize_for_new_map(void)
     effect_location_data = (s_data_array *)g_effect_location_data;
     effect_location_data->valid = 1;
     data_delete_all((s_data_array *)effect_location_data);
-    effect_lightprobe_data = (s_data_array *)g_effect_lightprobe_slot_data;
-    effect_lightprobe_data->valid = 1;
-    data_delete_all((s_data_array *)effect_lightprobe_data);
+    lightprobe_slot_data = (s_data_array *)g_effect_lightprobe_slot_data;
+    lightprobe_slot_data->valid = 1;
+    data_delete_all((s_data_array *)lightprobe_slot_data);
     c_particle_system::initialize_for_map();
     c_contrail_system::initialize_for_map();
     light_volume_system_initialize_for_map();
@@ -3131,21 +3131,16 @@ void effects_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask)
     effects_bsp_walk_system((s_data_array *)g_beam_system_data);
 }
 
-// March body is empty; the release image folds it into the shared bare blr at 0x5bec98.
-// @address 0x233de8 ?effects_dispose_from_old_structure_bsp@@YAXK@Z
-void effects_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
+// @address 0x244368 effects_dispose_from_old_structure_bsp
+extern "C" void effects_dispose_from_old_structure_bsp(unsigned long structure_bsp_mask)
 {
-}
-// @address 0x244368 effects_process_pending_effects
-extern "C" void effects_process_pending_effects(unsigned long structure_bsp_mask)
-{
-    effects_flush_pending_effects();
+    handle_effect_reverse_messages();
 }
 // @address 0x244370 effects_prepare_for_non_bsp_zone_set_switch
 extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
     c_scenario_resource_registry *pending_zone_registry)
 {
-    effects_flush_pending_effects();
+    handle_effect_reverse_messages();
     for (long effect_index = ::data_next_index(effect_data, -1); effect_index != -1;
         effect_index = inl_data_next_index(::effect_data, effect_index))
     {
@@ -3623,7 +3618,7 @@ void effect_update_lighting_samples(const effect_datum *effect)
     if (effect->lightprobe_slot_index != -1)
     {
         const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
-        s_effect_lightprobe *lightprobe = &g_effect_lightprobe_memory[datum_index_to_absolute_index(effect->lightprobe_slot_index)];
+        s_effect_lightprobe *lightprobe = &effect_lightprobe_data[datum_index_to_absolute_index(effect->lightprobe_slot_index)];
         s_geometry_sample *sample = &lightprobe->sample;
         const s_effect_lightprobe_slot *slot =
             datum_get<s_effect_lightprobe_slot>(g_effect_lightprobe_slot_data, effect->lightprobe_slot_index);
@@ -3697,7 +3692,7 @@ extern "C" void effect_submit_contrail_systems(long user_index, long pass)
 {
     if (pass == 1) {
         bool valid_user = false;
-        if (user_index != -1 && ((s_controllers *)g_director_globals)->slots[user_index].perspective == 0)
+        if (user_index != -1 && ((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
             valid_user = true;
         long user = valid_user ? user_index : -1;
         c_data_iterator<c_contrail_system> iterator;
@@ -3770,7 +3765,7 @@ extern "C" void light_volume_systems_submit_all(int user_index, int render_pass)
     c_data_iterator<c_light_volume_system> contrail_iterator;
     if (render_pass != 1) return;
     viewer_valid = 0;
-    if (user_index != -1 && ((s_controllers *)g_director_globals)->slots[user_index].perspective == 0)
+    if (user_index != -1 && ((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
         viewer_valid = 1;
     submit_user = ((unsigned char)viewer_valid != 0) ? user_index : -1;
     contrail_iterator.m_iterator.absolute_index = -1;
@@ -3797,7 +3792,7 @@ extern "C" void effects_render(int user_index, int render_pass)
     c_data_iterator<c_beam_system> beam_iterator;
     if (render_pass != 1 && render_pass != 3) return;
     valid_effect_user = 0;
-    if (user_index != -1 && ((s_controllers *)g_director_globals)->slots[user_index].perspective == 0)
+    if (user_index != -1 && ((s_director_globals *)g_director_globals)->slots[user_index].perspective == 0)
         valid_effect_user = 1;
     effective_user = valid_effect_user ? user_index : -1;
     beam_iterator.m_iterator.absolute_index = -1;
@@ -3819,7 +3814,7 @@ extern "C" void effects_render(int user_index, int render_pass)
 extern "C" void player_view_render_weather_occlusion(c_player_view *context)
 {
     bool active;
-    if (g_effect_render_globals->camera_relative && effects_build_camera_info(&context->render_camera_state.position)) {
+    if (g_rasterizer_game_states->atmosphere_fog_enabled && effects_build_camera_info(&context->render_camera_state.position)) {
         context->m_occlusion_view.render(&context->render_camera_state.position);
         active = true;
     } else {
@@ -4130,7 +4125,7 @@ extern "C" void effects_initialize()
         (c_allocation_base *)&g_effect_location_data_allocator);
     g_effect_lightprobe_slot_data = (s_data_array *)data_new("effect geometry sample", 128, sizeof(s_effect_lightprobe_slot), 0,
         (c_allocation_base *)&g_effect_lightprobe_slot_data_allocator);
-    g_effect_lightprobe_memory = static_cast<s_effect_lightprobe *>(g_effect_lightprobe_allocator.reserve_memory("effect lightprobes", 0, 0xfe00, 0));
+    effect_lightprobe_data = static_cast<s_effect_lightprobe *>(g_effect_lightprobe_allocator.reserve_memory("effect lightprobes", 0, 0xfe00, 0));
     g_effect_counts = (s_effect_counts *)g_effect_counts_allocator.reserve_memory("effect counts", 0, sizeof(s_effect_counts) * 2, 0);
     t_message_queue<s_effect_message, 512> *queue =
         (t_message_queue<s_effect_message, 512> *)g_effect_message_queue_allocator.reserve_memory(
@@ -4818,7 +4813,7 @@ long effect_new_from_object(class c_tag_index p0, struct s_damage_owner const *p
 void effects_update()
 {
     g_effect_damage_batch = 0;
-    effects_flush_pending_effects();
+    handle_effect_reverse_messages();
     float delta_time = game_time_globals->tick_length;
     for (long slot_index = ::data_next_index((s_data_array *)g_effect_lightprobe_slot_data, -1); slot_index != -1;
         slot_index = inl_data_next_index((s_data_array *)g_effect_lightprobe_slot_data, slot_index))
@@ -5236,8 +5231,8 @@ static __forceinline s_effect_pool_node *effects_async_reverse_list(s_effect_poo
     }
     return result;
 }
-// @address 0x1261d8 effects_flush_pending_effects
-extern "C" void effects_flush_pending_effects()
+// @address 0x1261d8 handle_effect_reverse_messages
+extern "C" void handle_effect_reverse_messages()
 {
     s_effect_pool_node *list = (s_effect_pool_node *)InterlockedFlushSList(&g_effect_pending_pool.pending);
     __lwsync();
@@ -5468,7 +5463,7 @@ void handle_effect_render_message(s_effect_message *message, long parameter)
             effect_datum *effect = (effect_datum *)effect_datum_try_and_get(::effect_data, message->m_effect_datum_index);
             if (effect)
             {
-                s_effect_lightprobe *lightprobe = &g_effect_lightprobe_memory
+                s_effect_lightprobe *lightprobe = &effect_lightprobe_data
                     [datum_index_to_absolute_index(effect->lightprobe_slot_index)];
                 lightprobe->flags.m_storage &= ~3;
                 effect_update_lighting_samples(effect);

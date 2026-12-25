@@ -1229,8 +1229,8 @@ void c_gui_campaign_metagame_data::get_column_names(long *const column_names, lo
 // @address 0x510240 ?get_integer_value@c_gui_campaign_metagame_data@@UAA_NJJPAJ@Z
 bool c_gui_campaign_metagame_data::get_integer_value(long element_index, long value_name, long *value)
 {
-    s_campaing_metagame_globals *globals = g_campaing_metagame_globals;
-    s_campaing_metagame_globals *metagame = 0;
+    s_campaign_metagame_runtime_globals *globals = g_campaign_metagame_runtime_globals;
+    s_campaign_metagame_runtime_globals *metagame = 0;
     if (globals && (globals->flags & 2))
         metagame = globals;
     s_campaign_metagame_runtime_globals_secondary *slots = 0;
@@ -1240,7 +1240,7 @@ bool c_gui_campaign_metagame_data::get_integer_value(long element_index, long va
     if (metagame && slots && element_index >= 0 && element_index < player_count) {
         long player_index = element_to_player[element_index];
         if ((unsigned long)player_index <= 3) {
-            const s_campaing_metagame_player *player = &metagame->players[player_index];
+            const s_metagame_state *player = &metagame->players[player_index];
             const s_campaign_metagame_player_slot *slot = &slots->stats[player_index];
             int datum_index = player_find_by_identifier(player->identifier);
             if (datum_index != -1) {
@@ -1288,8 +1288,8 @@ bool c_gui_campaign_metagame_data::get_integer_value(long element_index, long va
 // @address 0x510640 ?get_text_value@c_gui_campaign_metagame_data@@UAA_NJJPAV?$c_static_wchar_string@$0EAA@@@@Z
 bool c_gui_campaign_metagame_data::get_text_value(long element_index, long value_name, c_static_wchar_string<1024> *value)
 {
-    s_campaing_metagame_globals *globals = 0;
-    s_campaing_metagame_globals *metagame = g_campaing_metagame_globals;
+    s_campaign_metagame_runtime_globals *globals = 0;
+    s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
     if (metagame && (metagame->flags & 2))
         globals = metagame;
     bool result = false;
@@ -1319,8 +1319,8 @@ static __forceinline void gui_screen_carnage_report_iterator_begin(c_data_iterat
 void c_gui_screen_carnage_report::dispose()
 {
     bool metagame_finished = false;
-    if (g_campaing_metagame_globals != 0) {
-        long flags = g_campaing_metagame_globals->flags;
+    if (g_campaign_metagame_runtime_globals != 0) {
+        long flags = g_campaign_metagame_runtime_globals->flags;
         if ((flags & 2) != 0)
             metagame_finished = (((unsigned long)flags >> 3) & 1);
     }
@@ -1434,9 +1434,9 @@ void c_gui_screen_carnage_report::update_render_state_for_list(c_gui_list_widget
 // @address 0x50ff80 ?initialize@c_gui_campaign_metagame_data@@UAA_NJ@Z
 bool c_gui_campaign_metagame_data::initialize(long name)
 {
-    s_campaing_metagame_globals *metagame = 0;
-    if (g_campaing_metagame_globals != 0 && (g_campaing_metagame_globals->flags & 2) != 0)
-        metagame = g_campaing_metagame_globals;
+    s_campaign_metagame_runtime_globals *metagame = 0;
+    if (g_campaign_metagame_runtime_globals != 0 && (g_campaign_metagame_runtime_globals->flags & 2) != 0)
+        metagame = g_campaign_metagame_runtime_globals;
     bool result = false;
     if (metagame != 0) {
         result = true;
@@ -1611,14 +1611,14 @@ bool c_gui_screen_carnage_report::handle_list_item_chosen(
         if (list_name == _player_select_string_player_list) {
             c_gui_game_results_data *results_data = (c_gui_game_results_data *)find_data(_player_select_string_player_list, 0);
             if (results_data) {
-                s_campaing_metagame_globals *metagame = g_campaing_metagame_globals;
+                s_campaign_metagame_runtime_globals *metagame = g_campaign_metagame_runtime_globals;
                 if (metagame && (metagame->flags & 2)) {
                     unsigned long slot = list_item->get_element_handle();
                     if (slot <= 3) {
                         unsigned long player_index = results_data->player_indices[slot];
                         if (player_index <= 3) {
                             game_options *options = &game_globals->options;
-                            const s_campaing_metagame_player *player = &metagame->players[player_index];
+                            const s_metagame_state *player = &metagame->players[player_index];
                             if (options) {
                                 for (short index = 0; index < 16; ++index) {
                                     const game_player_options *candidate = &options->players[index];

@@ -1675,7 +1675,7 @@ void main_render_game()
         unsigned long event_count = 0;
         if (g_main_render_timing_data->game_dt >= 0.00001f)
         {
-            for (unsigned long index = 0; index < 128 && g_water_interaction_events[index].water_ripple_definition_index != -1; ++index)
+            for (unsigned long index = 0; index < 128 && g_water_new_interaction_events[index].water_ripple_definition_index != -1; ++index)
                 event_count = index + 1;
             if (event_count)
                 last_water_interaction = game_time_globals->time;
@@ -1730,7 +1730,7 @@ void main_render_game()
         c_view::end();
         rasterizer_dx9_dynamic_geometry_screenshot_parameters screenshot;
         screenshot_render_engine_capture_screenshot_if_requested(&screenshot, c_player_view::x_global_player_views,
-            &g_player_view_camera_settings->values, camera_count);
+            &render_game_globals->player_window[0].m_camera_fx_values, camera_count);
         c_render_globals::set_depth_fade_active(false);
         c_render_globals::set_distortion_active(false);
     }

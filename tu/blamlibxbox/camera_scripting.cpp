@@ -2,7 +2,7 @@
 #include "objects/object_name_list.h"
 // blamlibxbox/camera_scripting.obj: from the records 0x153458 0x290bf8 0x290d70 0x290ed0 0x290ee0 0x290f80 0x291198 0x291370 0x2913f8 0x291630 0x291770 0x2918d0 0x291948 0x291a38 0x291ab0 0x291b40 0x292930 0x292a18 0x292d28 0x292e38 0x292ee8 0x2930a8 0x2930d8 0x2930e8 0x293278 0x293318 0x293330 0x2b93b0 0x301180 0x301278 0x301330 0x3015a0 0x3016c8 0x3018e0 0x3019f0
 #include "math/real_math_constants.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 // @flags /TP /O2
 #include "cutscene/cinematic_new_globals_types.h"
 #include "camera/observer_globals_types.h"
@@ -824,7 +824,7 @@ void scripted_camera_game_tick(void)
                 hs_cinematic_shot *shot = &((hs_cinematic_shot *)definition->shots.address)[track->shot_index];
                 if (track->frame >= shot->frame_count && definition->shots.count > track->shot_index + 1)
                     track->frame = shot->frame_count - 1;
-                if ((g_chud_cinematic_state->tag != -1 || track->texture) && shot->frame_count > 0
+                if ((g_cortana_globals->cortana_effect_index != -1 || track->texture) && shot->frame_count > 0
                     && track->frame >= 0 && track->frame < shot->frame_count) {
                     if (track->frame >= 0 && track->frame < shot->frame_count)
                         cinematic_camera_update_texture_camera(&shot->frames[track->frame]);

@@ -1,6 +1,6 @@
 #ifndef RENDER_RENDER_STATIC_LIGHTING_STORAGE_H
 #define RENDER_RENDER_STATIC_LIGHTING_STORAGE_H
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 
 struct s_data_array;
 extern "C" {

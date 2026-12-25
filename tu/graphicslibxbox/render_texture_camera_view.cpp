@@ -4,7 +4,7 @@
 #include "cseries/cseries.h"
 #define XVIDEO_MODE XDK_XVIDEO_MODE
 #include <xtl.h>
-#include "render/camera_fx_globals_types.h"
+#include "render/scripted_exposure.h"
 #include "camera/observer_globals_types.h"
 #include "render/render_object_storage.h"
 #include "render/render_simple_lights.h"
@@ -343,7 +343,7 @@ void c_texture_camera_view::render()
     if (view->m_flags & 0x20)
     {
         render_texture_camera_clear_simple_lights(&view->m_lights_view, 0);
-        view->m_lights_view.exposure = camera_fx_globals->exposure_scale;
+        view->m_lights_view.exposure = scripted_exposure_game_globals->m_light_intensity_scale;
         if (view->m_flags & 0x200)
             render_texture_camera_build_simple_lights(&view->m_lights_view);
         c_rasterizer::end_high_quality_blend();

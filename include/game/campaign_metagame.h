@@ -17,8 +17,8 @@ extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_inde
 void campaign_metagame_update();
 extern "C" bool campaign_metagame_is_enabled(void);
 
-struct s_campaing_metagame_player;
-struct s_campaing_metagame_globals;
+struct s_metagame_state;
+struct s_campaign_metagame_runtime_globals;
 #include "game/campaign_metagame_player_types.h"
 
 extern "C" void campaign_metagame_initialize_for_new_map(void);
@@ -32,7 +32,7 @@ extern "C" float campaign_metagame_get_player_count_scale(void);
 extern "C" float campaign_metagame_get_skull_bonus(void);
 extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);
 extern "C" void campaign_metagame_add_negative_points(long player_index, float points);
-extern "C" s_campaing_metagame_player *campaign_metagame_try_and_get_owner_slot(s_campaing_metagame_globals *globals, long index,
+extern "C" s_metagame_state *campaign_metagame_try_and_get_owner_slot(s_campaign_metagame_runtime_globals *globals, long index,
     unsigned char allocate);
 extern "C" s_campaign_metagame_player_slot *campaign_metagame_try_and_get_player_slot(s_campaign_metagame_runtime_globals_secondary *globals,
     long player_index, int allocate);
@@ -45,7 +45,7 @@ class t_restricted_allocation_manager;
 void __tls_set_g_campaing_metagame_allocator(void *allocation);
 extern t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_campaing_metagame_allocator> g_campaing_metagame_allocator;
-extern "C" void campaign_metagame_set_disabled_flag(unsigned int flags);
+extern "C" void campaign_metagame_initialize_for_saved_game(unsigned int flags);
 
 void campaign_metagame_initialize(void);
 void campaign_metagame_dispose(void);

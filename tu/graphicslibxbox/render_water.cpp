@@ -3,8 +3,7 @@
 // @address 0x8e66f0 g_rasterizer_device
 // @address 0x83f624 g_rasterizer_alpha_blend_mode
 // @address 0x808d30 g_water_composite_shading_constants
-// @address 0x1201fe0 g_water_interaction_events
-// @address 0x1201fb0 g_water_interaction_data_address
+// @address 0x1201fe0 g_water_new_interaction_events
 // @address 0x32f30 k_real_constants_minus_one
 // @compiler xdk6021
 // @address 0x5ba480 D3DArrayTexture_GetArraySize
@@ -15,7 +14,7 @@ struct D3DDevice;
 struct D3DVertexBuffer;
 
 
-long g_water_interaction_event_count = 0;
+long g_water_new_interaction_event_count = 0;
 
 #include "geometry/geometry_definitions.h"
 #include "cseries/pointer_utilities.h"
@@ -100,8 +99,7 @@ long g_water_interaction_event_count = 0;
 
 real_vector4d g_water_composite_shading_constants;
 
-__declspec(thread) s_water_interaction_data *g_water_interaction_data_address;
-__declspec(thread) s_new_interaction_event *g_water_interaction_events;
+__declspec(thread) s_new_interaction_event *g_water_new_interaction_events;
 
 #pragma bitfield_order(push)
 #pragma bitfield_order(lsb_to_msb)
@@ -277,109 +275,16 @@ typedef unsigned int uint;
 typedef char water_ripple_definition_size[(sizeof(s_water_ripple_definition) == 0x4c) ? 1 : -1];
 typedef char water_ripple_foam_radius_offset[(offsetof(s_water_ripple_definition, foam_out_radius) == 0x3c) ? 1 : -1];
 
-void __tls_set_g_interaction_ripples_allocator(void *address)
-{
-    g_water_interaction_data_address = (s_water_interaction_data *)address;
-}
-
-// @address 0x3465a8 ?water_interaction_ripples_initialize@@YAXXZ
-void water_interaction_ripples_initialize(void)
-{
-    g_water_interaction_data_address = (s_water_interaction_data *)g_water_interaction_event_allocator.reserve_memory(
-        "object schedule globals", 0, sizeof(s_water_interaction_data), 0);
-}
-
-extern "C" {
-// @address 0x5a4760 memset
-}
-
-// @address 0x3465f0 ?water_interaction_ripples_clear@@YAXXZ
-void water_interaction_ripples_clear(void)
-{
-    memset(g_water_interaction_data_address, 0, sizeof(*g_water_interaction_data_address));
-}
-
-// @address 0x346608 ?water_interaction_ripples_dispose@@YAXXZ
-void water_interaction_ripples_dispose(void)
-{
-    g_water_interaction_data_address = 0;
-}
-
-// @address 0x346620 water_interaction_ripples_find_best_offset
-extern "C" int water_interaction_ripples_find_best_offset(int current_offset, int offset_count, float reuse_bias)
-{
-    int candidate_offset;
-    int stride;
-    float sample_value;
-    float average_score;
-    int sample_count;
-    int best_offset;
-    float best_score;
-    int start_offset;
-    int trial_index;
-    float total_score;
-    int sample_index;
-    const float *sample;
-    float bias;
-    start_offset = 0;
-    sample = 0;
-    best_offset = -1;
-    best_score = 3.4028234663852886e+38f;
-    if (current_offset != -1)
-        start_offset = current_offset;
-    else
-        start_offset = offset_count - (tls_game_time_globals()->time % offset_count);
-    trial_index = 0;
-    if (offset_count > 0)
-    {
-        do
-        {
-            total_score = 0.0f;
-            sample_count = 0;
-            candidate_offset = (trial_index + start_offset) % offset_count;
-            sample_index = candidate_offset;
-            if (candidate_offset < 30)
-            {
-                stride = offset_count;
-                sample = &g_water_interaction_data_address->ripple_amplitudes[candidate_offset];
-                do
-                {
-                    if (candidate_offset == current_offset)
-                        bias = reuse_bias;
-                    else
-                        bias = 0.0f;
-                    sample_value = *sample;
-                    sample_index += offset_count;
-                    ++sample_count;
-                    total_score = (sample_value - bias) + total_score;
-                    sample += stride;
-                } while (sample_index < 30);
-                if (sample_count != 0)
-                {
-                    average_score = total_score / (float)((double)sample_count);
-                    if (!(average_score >= best_score))
-                    {
-                        best_offset = candidate_offset;
-                        best_score = average_score;
-                    }
-                }
-            }
-            ++trial_index;
-        } while (trial_index < offset_count);
-    }
-    return best_offset;
-}
-
 static __forceinline void water_interaction_events_dispose(void)
 {
-    if (g_water_interaction_events) {
+    if (g_water_new_interaction_events) {
         for (unsigned int event_index = 0; event_index < 128; ++event_index) {
-            s_new_interaction_event *event = &g_water_interaction_events[event_index];
+            s_new_interaction_event *event = &g_water_new_interaction_events[event_index];
             event->water_ripple_definition_index = -1;
         }
     }
 #if !defined(_XBOX) || defined(__clang__)
-    g_water_interaction_event_count = 0;
+    g_water_new_interaction_event_count = 0;
 #endif
 }
 
@@ -470,9 +375,9 @@ void c_water_renderer::initialize_for_new_map()
 void c_water_renderer::game_interation_event_add(long type, const real_point3d *position,
     const real_vector3d *direction, const real_vector3d *velocity)
 {
-    if ((unsigned long)g_water_interaction_event_count < 128) {
-        s_new_interaction_event *event = &g_water_interaction_events[g_water_interaction_event_count];
-        ++g_water_interaction_event_count;
+    if ((unsigned long)g_water_new_interaction_event_count < 128) {
+        s_new_interaction_event *event = &g_water_new_interaction_events[g_water_new_interaction_event_count];
+        ++g_water_new_interaction_event_count;
         event->water_ripple_definition_index = type;
         event->position = *position;
         event->object_velocity = *direction;
@@ -636,37 +541,11 @@ void c_water_renderer::ripple_slope()
 }
 
 
-// @address 0x346730 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-template<>
-void *t_restricted_allocation_manager<
-    1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_interaction_ripples_allocator>::reserve_memory(
-    const char *name, const char *type, unsigned int size, long alignment_bits)
-{
-    // match: 0x346730: add_member gets alignment_bits re-materialized as li r7,0 instead of the incoming r7
-    __assume(alignment_bits == 0);
-    long index = g_restricted_regions[1].add_member(name, type, size, alignment_bits, __tls_set_g_interaction_ripples_allocator, 0, 0);
-    void *address = restricted_region_get_member_address(1, index);
-    __tls_set_g_interaction_ripples_allocator(address);
-    m_member_index = index;
-    m_thread_id = get_current_thread_index();
-    return restricted_region_get_member_address(1, m_member_index);
-}
-
-// @address 0x3467d0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_interaction_ripples_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
-template<>
-void *t_restricted_allocation_manager<
-    1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_interaction_ripples_allocator>::allocate(unsigned int size, const char *name)
-{
-    return reserve_memory(name, "", size, 0);
-}
-
 #if !defined(_XBOX) || defined(__clang__)
 // Keep events a skipped render frame left unread when the next publish overwrites its mirror.
 static void water_interaction_events_pre_overwrite(void *mirror_allocation)
 {
-    s_new_interaction_event *primary = g_water_interaction_events;
+    s_new_interaction_event *primary = g_water_new_interaction_events;
     const s_new_interaction_event *mirror = static_cast<const s_new_interaction_event *>(mirror_allocation);
     if (!primary || !mirror || primary == mirror)
         return;
@@ -679,19 +558,19 @@ static void water_interaction_events_pre_overwrite(void *mirror_allocation)
         primary[count] = mirror[index];
         ++count;
     }
-    g_water_interaction_event_count = count;
+    g_water_new_interaction_event_count = count;
 }
 
 // Drain primary after copying so interpolated publishes cannot replay the same events.
 static void water_interaction_events_post_copy(void *mirror_allocation)
 {
-    s_new_interaction_event *primary = g_water_interaction_events;
+    s_new_interaction_event *primary = g_water_new_interaction_events;
     if (!primary || primary == mirror_allocation)
         return;
 
     for (long index = 0; index < 128 && primary[index].water_ripple_definition_index != -1; ++index)
         primary[index].water_ripple_definition_index = -1;
-    g_water_interaction_event_count = 0;
+    g_water_new_interaction_event_count = 0;
 }
 #endif
 
@@ -878,7 +757,7 @@ void t_restricted_allocation_manager<
     &__tls_set_g_water_interaction_event_allocator>::deallocate(void *memory)
 {
     long value = m_member_index;
-    g_water_interaction_events = 0;
+    g_water_new_interaction_events = 0;
     restricted_region_free_member(3, value);
 }
 
@@ -1446,8 +1325,8 @@ void c_water_renderer::render_water_part(const s_render_geometry *render_geometr
 // @address 0x461800 ?initialize@c_water_renderer@@SAXXZ
 void c_water_renderer::initialize()
 {
-    g_water_interaction_events = (s_new_interaction_event *)
-        g_water_interaction_events_allocator.reserve_memory("interaction ripples",
+    g_water_new_interaction_events = (s_new_interaction_event *)
+        g_water_interaction_event_allocator.reserve_memory("interaction ripples",
             0, sizeof(s_new_interaction_event) * 128, 0);
     water_interaction_events_dispose();
     bool success = g_water_ripple_globals.vertex_buffer.create((c_rasterizer_vertex_buffer::e_vertex_buffer_declaration)28, 2048);
@@ -1459,7 +1338,7 @@ void c_water_renderer::initialize()
         for (unsigned long vertex_index = 0; vertex_index < 2048; ++vertex_index)
             vertices[vertex_index].life = -1.0f;
         water_vertex_buffer_unlock(&g_water_ripple_globals.vertex_buffer);
-        g_water_interaction_event_count = 0;
+        g_water_new_interaction_event_count = 0;
         for (unsigned long buffer_index = 0; buffer_index < 2; ++buffer_index)
         {
             s_ripple_particle *buffer_vertices = (s_ripple_particle *)
@@ -1600,7 +1479,7 @@ extern "C" void water_renderer_ripple_add(unsigned long event_count)
     for (unsigned long event_index = 0; event_index < event_count; ++event_index)
     {
         s_ripple_particle *ripple = &ripples[event_index];
-        s_new_interaction_event *event = &g_water_interaction_events[event_index];
+        s_new_interaction_event *event = &g_water_new_interaction_events[event_index];
         // match: 0x461c20: tag_get changes constant-base register allocation.
         const s_water_ripple_definition *definition =
             (const s_water_ripple_definition *)global_tag_instances[datum_index_to_absolute_index(event->water_ripple_definition_index)].definition;
@@ -1921,8 +1800,7 @@ void render_water_set_enabled_flags(bool interaction, bool refraction)
     g_water_refraction_requested = refraction;
 }
 
-water_interaction_allocation_manager g_water_interaction_event_allocator;
-water_allocation_manager g_water_interaction_events_allocator;
+water_allocation_manager g_water_interaction_event_allocator;
 
 // match: 0x461c20: ripple counters share one base at +0x20/+0x24.
 // The extern overlay emits no storage; rasterizer_main owns the scalar at +0.

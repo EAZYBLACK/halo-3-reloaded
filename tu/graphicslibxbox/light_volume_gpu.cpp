@@ -182,16 +182,16 @@ extern "C" void screen_effect_initialize(void)
     g_screen_effect_data = data_new("screen_effect", 64, 44, 0, (c_allocation_base *)&g_screen_effect_data_allocator);
 }
 
-// @address 0x24e188 screen_effects_reset
-extern "C" void screen_effects_reset(void)
+// @address 0x24e188 screen_effect_initialize_for_new_map
+extern "C" void screen_effect_initialize_for_new_map(void)
 {
     s_data_array *data = (s_data_array *)g_screen_effect_data;
     data->valid = 1;
     data_delete_all(data);
 }
 
-// @address 0x24e1a0 screen_effects_make_invalid
-extern "C" void screen_effects_make_invalid(void)
+// @address 0x24e1a0 screen_effect_dispose_from_old_map
+extern "C" void screen_effect_dispose_from_old_map(void)
 {
     s_data_array *data = (s_data_array *)g_screen_effect_data;
     data->valid = 0;

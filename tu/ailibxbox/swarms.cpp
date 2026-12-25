@@ -83,7 +83,7 @@ extern "C" {
 }
 // @address 0x1201f24 g_swarm_data
 // @address 0x1201fbc g_swarm_spawners
-// @address 0x1202080 g_swarm_nondeterministic_counter
+// @address 0x1202080 g_spawner_globals
 // @flags /TP /O2 /Oc
 // @address 0x236f88 ?__tls_set_g_scenario_kill_trigger_volumes_state_allocator@@YAXPAX@Z
 // @address 0x541800 swarm_spawner_new_from_defintion
@@ -92,7 +92,7 @@ extern "C" {
 
 __declspec(thread) s_data_array *g_swarm_data;
 __declspec(thread) s_swarm_spawner *g_swarm_spawners;
-__declspec(thread) unsigned short *g_swarm_nondeterministic_counter;
+__declspec(thread) s_spawner_globals *g_spawner_globals;
 
 struct s_scenario_object_block {
     long count;
@@ -298,8 +298,8 @@ bool swarm_add_creature(long swarm_index, long creature_index)
             creature_set_actively_controlled(creature_index, true);
             unsigned char nondeterministic = (creature->creature.flags >> 9) & 1;
             if (nondeterministic != 0) {
-                unsigned short *count = (unsigned short *)g_swarm_nondeterministic_counter;
-                *count = *count + 1;
+                s_spawner_globals *globals = g_spawner_globals;
+                globals->creatures_count = globals->creatures_count + 1;
             }
             added = true;
             swarm->member_count++;
@@ -343,7 +343,7 @@ template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>
 template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_spawner_globals_allocator>::deallocate(void *allocation)
 {
-    g_swarm_nondeterministic_counter = 0;
+    g_spawner_globals = 0;
     restricted_region_free_member(1, m_member_index);
 }
 
@@ -562,8 +562,8 @@ bool swarm_remove_creature(long swarm_index, long creature_index, bool delete_cr
         swarm->member_count--;
         unsigned char nondeterministic = (creature->creature.flags >> 9) & 1;
         if (nondeterministic != 0) {
-            short *count = (short *)g_swarm_nondeterministic_counter;
-            *count = *count - 1;
+            s_spawner_globals *globals = g_spawner_globals;
+            globals->creatures_count = globals->creatures_count - 1;
         }
         if (swarm->member_count == 0 && delete_empty_swarm) {
             if (swarm->actor_index != -1)
@@ -772,7 +772,7 @@ short swarm_spawner_new(swarm_spawner_definition *definition)
     if (spawner_index != -1)
     {
         bool success = false;
-        if (*(short *)g_swarm_nondeterministic_counter < 25)
+        if (g_spawner_globals->creatures_count < 25)
         {
             if (definition != 0) swarm_spawner_new_from_defintion(definition, (s_swarm_spawner *)&g_swarm_spawners[spawner_index]);
             actor_starting_location_definition starting_location;
@@ -1723,6 +1723,6 @@ typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), sta
 c_swarm_spawner_allocator g_swarm_spawner_allocator;
 typedef t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_spawner_globals_allocator> c_swarm_nondeterministic_counter_allocator;
-c_swarm_nondeterministic_counter_allocator g_swarm_nondeterministic_counter_layout;
+c_swarm_nondeterministic_counter_allocator g_spawner_globals_allocator;
 }
 

@@ -590,21 +590,6 @@ extern "C" void window_manager_render_fade(c_window_manager *window_manager)
     }
 }
 
-// @address 0x222310 spartan_program_handler_is_rank_or_milestone_dialog_showing
-extern "C" unsigned char spartan_program_handler_is_rank_or_milestone_dialog_showing(void)
-{
-    c_gui_screen_widget *rank_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_rank_dialog);
-    c_gui_screen_widget *milestone_dialog = g_window_manager.get_screen_by_name(_console_window, _string_id_spartan_milestone_dialog);
-    int result;
-    if ((rank_dialog == 0 || rank_dialog->transitioning_out()) && (milestone_dialog == 0 || milestone_dialog->transitioning_out()) &&
-        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_rank_dialog, _console_window) == 0 &&
-        c_window_manager::is_screen_queued_to_be_loaded(_string_id_spartan_milestone_dialog, _console_window) == 0)
-        result = 0;
-    else
-        result = 1;
-    return result;
-}
-
 // @address 0x486560 ?user_interface_controller_initialize@@YAXXZ
 void user_interface_controller_initialize()
 {

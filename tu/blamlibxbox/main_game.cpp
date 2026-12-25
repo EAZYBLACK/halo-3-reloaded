@@ -122,7 +122,7 @@ const main_game_callback k_main_game_map_memory_callbacks[8] =
     { optional_cache_memory_dispose, optional_cache_memory_initialize },
     { network_memory_shared_dispose, network_memory_shared_initialize },
     { user_interface_memory_dispose, user_interface_memory_initialize },
-    { async_block_until_content_finished, map_memory_initialize_empty },
+    { user_interface_networking_memory_dispose, map_memory_initialize_empty },
     { online_files_memory_dispose, online_files_memory_initialize },
     { bink_playback_memory_dispose, bink_playback_memory_initialize },
     { saved_film_manager_memory_dispose, saved_film_manager_memory_initialize },
@@ -990,12 +990,14 @@ extern "C" unsigned char main_game_load_map(game_options *options)
 
 struct s_effect_message;
 // The effect-message flush callback is intentionally empty.
-
+static void main_game_ignore_effect_message(s_effect_message *, long)
+{
+}
 
 static __forceinline void main_game_effects_flush_messages()
 {
     ((t_message_queue<s_effect_message, 512> *)g_effect_message_queue)->process_messages(
-        (void (*)(s_effect_message *, long))effects_dispose_from_old_structure_bsp, 0);
+        main_game_ignore_effect_message, 0);
 }
 
 // @address 0x1f3528 ?main_game_change_immediate@@YA_NPBUgame_options@@@Z

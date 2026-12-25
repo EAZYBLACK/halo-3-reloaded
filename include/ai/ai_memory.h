@@ -42,7 +42,7 @@ extern t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), stat
 
 extern "C" {
 extern char g_team_dialogue_state_layout, g_ai_dialogue_records_allocator;
-extern char g_swarm_data_allocator, g_swarm_spawner_allocator, g_swarm_nondeterministic_counter_layout;
+extern char g_swarm_data_allocator, g_swarm_spawner_allocator, g_spawner_globals_allocator;
 extern char g_ai_clumps_allocator, g_ai_joint_state_allocator, g_ai_flocks_allocator;
 #include "ai/ai_player_tls.h"
 }

@@ -1,7 +1,7 @@
 // graphicslibxbox/render_lightmap_shadows.obj: from the records 0x153280 0x17c0f8 0x17c170 0x17d6f8 0x17ed60 0x45d798 0x45d8d8 0x45db78 0x17f180
 #include "render/render_lightmap_shadows_globals.h"
 #include "visibility/visibility_globals.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "rasterizer/rasterizer_state_globals.h"
 #include "rasterizer/rasterizer_tiling_types.h"
 #include "rasterizer/rasterizer_tiling_globals.h"
@@ -89,7 +89,7 @@ struct s_shadow_bounds_vertices
     short vertices[56][4];
     float following_constants[2];
 };
-// @address 0x1201f1c g_effect_render_globals
+// @address 0x1201f1c g_rasterizer_game_states
 // @address 0x85843c g_player_render_tuning
 // @flags /TP /O2 /J /Oc
 // @address 0x474618 ?render_lightmap_shadow_calculate_radius@@YAXJPBTreal_point3d@@PBTreal_vector3d@@PAM2_N3@Z
@@ -270,7 +270,7 @@ void render_objects_prepare_for_window(long user_index)
     }
 
     g_first_person_object_index = -1;
-    g_motion_blur_enabled = g_effect_render_globals->motion_blur_enabled;
+    g_motion_blur_enabled = g_rasterizer_game_states->motion_blur_enabled;
     if (user_index != -1 && ((1UL << tls_director_globals()->slots[user_index].perspective) & 3) != 0)
     {
         long unit_index = tls_player_mapping_globals()->output_user_unit_mapping[user_index];
@@ -351,7 +351,7 @@ extern "C" void atmosphere_fog_interface_compute_scattering(const s_weighted_atm
     const real_point3d *point, const real_point3d *eye, float distance_bias, real_linear_rgb_color *transmittance,
     real_linear_rgb_color *inscattering)
 {
-    if (g_effect_render_globals->camera_relative && parameters->atmosphere_enabled)
+    if (g_rasterizer_game_states->atmosphere_fog_enabled && parameters->atmosphere_enabled)
     {
         real_vector3d direction;
         render_lightmap_shadows_fog_vector(eye, point, &direction);

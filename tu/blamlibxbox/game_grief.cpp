@@ -52,8 +52,8 @@ void game_grief_dispose(void)
 {
 }
 
-// @address 0x233b48 ?game_grief_reset_betrayals@@YAXXZ
-void game_grief_reset_betrayals(void)
+// @address 0x233b48 ?game_grief_initialize_for_new_map@@YAXXZ
+void game_grief_initialize_for_new_map(void)
 {
     g_game_grief_globals.reprieve_time = 0;
     for (long player_index = 0; player_index < 4; player_index++) {

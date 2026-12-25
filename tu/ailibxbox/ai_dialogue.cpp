@@ -19,7 +19,7 @@ const float k_real_constant_pool_half[] = { 0.5f };
 #include "items/projectile_definitions.h"
 #include "multithreading/thread_tls.h"
 #include "ai/ai_dialogue_globals.h"
-// @address 0x1201efc g_ai_dialogue_records
+// @address 0x1201efc vocalization_record_data
 // @address 0x1202058 g_team_dialogue_state
 #include "ai/character_weapon_properties.h"
 #include "ai/actor_nearby_iterator_types.h"
@@ -138,7 +138,7 @@ const float k_real_constant_pool_half[] = { 0.5f };
 #include "game/game_time_access.h"
 #include "game/game_globals_inline.h"
 
-__declspec(thread) s_data_array *g_ai_dialogue_records;
+__declspec(thread) s_data_array *vocalization_record_data;
 __declspec(thread) team_dialogue_state *g_team_dialogue_state;
 
 extern "C" {
@@ -1006,7 +1006,7 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 {
     int member_index = g_restricted_regions[1].add_member(name, "", size, 0, __tls_set_g_vocalization_record_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[1].get_member_offset(member_index);
-    data_set_new_base_address((s_data_array **)&g_ai_dialogue_records, (s_data_array *)(restricted_region_get_base_address(1) + offset));
+    data_set_new_base_address((s_data_array **)&vocalization_record_data, (s_data_array *)(restricted_region_get_base_address(1) + offset));
     m_member_index = member_index;
     m_thread_id = get_current_thread_index();
     return restricted_region_get_base_address(1) + g_restricted_regions[1].get_member_offset(member_index);
@@ -1016,7 +1016,7 @@ template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)
 template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
     &__tls_set_g_vocalization_record_allocator>::deallocate(void *memory)
 {
-    g_ai_dialogue_records = 0;
+    vocalization_record_data = 0;
     restricted_region_free_member(1, m_member_index);
 }
 
@@ -1646,7 +1646,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
     if (information->listener_object_index != NONE)
         target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
     if (item->vocalization_record_index != NONE)
-        record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, item->vocalization_record_index);
+        record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, item->vocalization_record_index);
     if (unit->unit.actor_index != NONE)
         actor = datum_get<actor_datum>(tls_actor_data(), unit->unit.actor_index);
 
@@ -1979,7 +1979,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
         }
         if (valid && event->record_im_responding_to_index != NONE)
         {
-            s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, event->record_im_responding_to_index);
+            s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, event->record_im_responding_to_index);
             if (ai_dialogue_unit_get_dialogue_variant(unit_index) == record->variant_designator)
                 valid = false;
         }
@@ -2333,7 +2333,7 @@ short dialogue_unit_can_vocalize(ai_dialogue_definitions *definitions, c_dialogu
 bool dialogue_reply_event(long unit_index, long object_index, long reply_record_index, c_dialogue_option *, long *)
 {
     ai_dialogue_definitions *definitions = dialogue_globals_get_inline();
-    s_data_array *record_data = (s_data_array *)g_ai_dialogue_records;
+    s_data_array *record_data = (s_data_array *)vocalization_record_data;
     s_vocalization_record *record = datum_get<s_vocalization_record>(record_data, reply_record_index);
     void *object = object_try_and_get_and_verify_type(object_index, -1);
     short vocalization_index = record->vocalization_index;
@@ -2563,7 +2563,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
     ai_information_packet *packet = (ai_information_packet *)information;
     if (record_index != NONE)
     {
-        s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, record_index);
+        s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, record_index);
         bool *notified = &record->notified;
         *notified = true;
         dialogue_reply_event(unit_index, record->ai_packet.listener_object_index, record_index, 0, 0);
@@ -2624,7 +2624,7 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
                 s_vocalization_record *record = 0;
                 float seconds = 1.5f;
                 if (record_index != NONE)
-                    record = datum_get<s_vocalization_record>((s_data_array *)g_ai_dialogue_records, record_index);
+                    record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, record_index);
                 if (record)
                     seconds = ai_dialogue_ticks_to_seconds(record->duration) + 1.0f;
                 if (actor->glance_priority <= 1)

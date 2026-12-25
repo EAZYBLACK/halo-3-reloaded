@@ -486,7 +486,7 @@ group_behavior_state k_task_group_state_definitions[] =
 {
     { 0, 0, 0 },
     { 1, 0, clump_timed_entry_is_recent },
-    { 2, group_state_searching_override, clump_group_state_get_search_flag },
+    { 2, group_state_searching_override, group_state_searching_next_state },
     { 3, group_state_attacking_override, group_state_attacking_next_state },
 };
 

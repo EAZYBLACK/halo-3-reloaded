@@ -126,8 +126,7 @@
 #include "objects/object_marker_globals_types.h"
 #include "cache/render_model_region_types.h"
 #include "game/date_and_time_types.h"
-#include "objects/objects_tracked_object_types.h"
-#include "objects/object_acceleration_info_types.h"
+#include "objects/damage_acceleration_types.h"
 #include "cache/cache_files.h"
 #include "effects/effect_vector_types.h"
 #include "math/function_definitions.h"
@@ -236,9 +235,9 @@
 // @address 0x1202030 g_object_name_list
 // @flags /TP /O2 /Oc
 // @address 0x1202078 g_object_message_queue
-// @address 0x1201f58 g_tracked_object_globals
+// @address 0x1201f58 damage_globals
 extern "C" {
-__declspec(thread) s_objects_tracked_object_globals *g_tracked_object_globals;
+__declspec(thread) s_damage_globals *damage_globals;
 __declspec(thread) s_memory_pool *g_object_memory_pool;
 __declspec(thread) void *g_recycling_volumes;
 __declspec(thread) t_message_queue<s_object_render_thread_message, 2048> *g_object_message_queue;
@@ -288,7 +287,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x127078 ?object_get_change_color@@YA_NJJPATreal_rgb_color@@@Z
 // @address 0x130d60 ?object_start_interpolation@@YA_NJM@Z
 // @address 0x1ca6c0 ?get_object_postion_controlling_rigid_body_index@c_havok_component@@QBA?BFXZ
-// @address 0x1222b0 ?objects_untrack_object@@YAXJ@Z
+// @address 0x1222b0 ?damage_acceleration_queue_handle_deleted_object@@YAXJ@Z
 // @address 0x24e2a8 ?screen_effect_datum_get_attached_object_index@@YAJPAUeffects_node_attachment@@@Z
 // @address 0x24e2f8 ?screen_effect_new@@YAXJJFPBTreal_point3d@@@Z
 // @address 0xf2f78 ?object_header_block_allocate@@YA_NJFFF@Z
@@ -307,8 +306,8 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x330cb8 object_attach_to_marker_with_type
 // @address 0x3304c0 find_first_predicted_object_recursive
 // @address 0x330ba8 objects_cluster_reference_get_next
-// @address 0x354340 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
-// @address 0x34c198 ?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z
+// @address 0x354340 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_damage_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x34c198 ?__tls_set_g_damage_globals_allocator@@YAXPAX@Z
 // @address 0x335d68 object_place
 // @address 0x335de0 object_find_initial_location
 // @address 0x3366f0 objects_unregister_scenario_object
@@ -341,7 +340,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x117688 ?object_force_inside_bsp@@YA_NJPBTreal_point3d@@J@Z
 // @address 0x1ca3e8 water_physics_object_material_physics_drag_class_get
 // @address 0x336520 ?adopt_old_object_render_message_queue@@YAXPAX@Z
-// @address 0x3543e0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x3543e0 ?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_damage_globals_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 // @address 0x336188 ?object_reverse_compute_node_orientations_from_matrices@@YAXJPAKPBUrender_model_definition@@JPAUreal_orientation@@@Z
 // @address 0x336058 ?object_freeze_node_orientations@@YAXJ_N@Z
 
@@ -1246,15 +1245,15 @@ bool c_object_iterator_base::object_iterator_next_with_match_flags_internal()
 }
 
 // 0x1123e8
-// objects that a deleted object leaves: every slot naming it is cleared and marked changed
-void objects_untrack_object(long object_index)
+// a deleted object's queued pushes are dropped, and their places may be reused
+void damage_acceleration_queue_handle_deleted_object(long object_index)
 {
-    s_objects_tracked_object_globals *globals = (s_objects_tracked_object_globals *)g_tracked_object_globals;
-    if (globals->active) {
-        for (long index = 0; index < globals->count; index++) {
-            if (globals->objects[index].object_index == object_index) {
-                globals->objects[index].object_index = -1;
-                globals->changed_flags.set(index, true);
+    s_damage_globals *globals = damage_globals;
+    if (globals->damage_acceleration_queue_active) {
+        for (long index = 0; index < globals->damage_acceleration_count; index++) {
+            if (globals->damage_accelerations[index].object_index == object_index) {
+                globals->damage_accelerations[index].object_index = -1;
+                globals->damage_accelerations_evictable.set(index, true);
             }
         }
     }
@@ -3049,36 +3048,36 @@ template<class t_message, long k_count> long t_message_queue<t_message, k_count>
 
 
 // 0x3362c8
-void __tls_set_g_tracked_object_globals_allocator(void *allocator)
+void __tls_set_g_damage_globals_allocator(void *allocator)
 {
-    g_tracked_object_globals = (s_objects_tracked_object_globals *)allocator;
+    damage_globals = (s_damage_globals *)allocator;
 }
 
 // 0x33e470
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracked_object_globals_allocator>::reserve_memory(
+    &__tls_set_g_damage_globals_allocator>::reserve_memory(
     const char *name, const char *type, unsigned int size, long alignment_bits)
 {
     // match: 0x354340: zero-alignment assumption folds the member-registration path
     __assume(alignment_bits == 0);
-    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_tracked_object_globals_allocator> >(
-        1, name, type, size, alignment_bits, __tls_set_g_tracked_object_globals_allocator, 0, 0);
+    m_member_index = restricted_region_add_member<t_restricted_allocator_publisher<__tls_set_g_damage_globals_allocator> >(
+        1, name, type, size, alignment_bits, __tls_set_g_damage_globals_allocator, 0, 0);
     m_thread_id = get_current_thread_index();
     return restricted_region_get_member_address(1, m_member_index);
 }
 
 // 0x33e510
 template<> void *t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracked_object_globals_allocator>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_damage_globals_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x3543f8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x3543f8 ?deallocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_damage_globals_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<> void t_restricted_allocation_manager<1, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_tracked_object_globals_allocator>::deallocate(void *address)
+    &__tls_set_g_damage_globals_allocator>::deallocate(void *address)
 {
-    g_tracked_object_globals = 0;
+    damage_globals = 0;
     restricted_region_free_member(1, m_member_index);
 }
 
@@ -3294,15 +3293,15 @@ static widget_type_definition g_widget_types[] = {
       0, (void (*)(float))antennas_update, antenna_render_debug, 0, 0,
       (void (*)(const void *, long))antenna_render_transparent, antenna_get_sorting_position, 0 },
     { 'clwd', 1, cloth_initialize, cloth_initialize_for_new_map,
-      cloth_invalidate_all, cloth_dispose, cloth_new, cloth_delete,
+      cloth_dispose_from_old_map, cloth_dispose, cloth_new, cloth_delete,
       0, cloth_update, cloth_render_debug, cloth_render_opaque,
       cloth_get_is_transparent, cloth_render_transparent, cloth_get_sorting_position, 0 },
     { 'lswd', 4, leaf_system_initialize, leaf_system_initialize_for_new_map,
       leaf_system_dispose_from_old_map, leaf_system_dispose, leaf_system_new, leaf_system_delete,
       0, leaf_system_update, leaf_system_render_debug, leaf_system_render_opaque,
       leaf_system_get_is_transparent, 0, leaf_system_get_location, leaf_system_unattached_visible_render },
-    { 'mffn', 0, muffins_initialize, muffins_initialize_data_for_new_map,
-      muffins_dispose_data_from_old_map, muffins_dispose, muffins_new, muffins_delete,
+    { 'mffn', 0, muffins_initialize, muffins_initialize_for_new_map,
+      muffins_dispose_from_old_map, muffins_dispose, muffins_new, muffins_delete,
       muffins_transfer, muffins_update, muffins_render_debug, muffins_render_opaque,
       muffins_get_is_transparent, 0, 0, 0 }
 };
@@ -3443,7 +3442,7 @@ static __forceinline void objects_recycling_initialize_for_new_map()
 void objects_initialize_for_new_map()
 {
     memset(object_globals, 0, sizeof(s_object_globals));
-    memset(g_tracked_object_globals, 0, sizeof(*g_tracked_object_globals));
+    memset(damage_globals, 0, sizeof(*damage_globals));
     objects_widgets_initialize_for_new_map();
     objects_object_types_initialize_for_new_map();
     objects_lights_initialize_for_new_map();
@@ -4657,7 +4656,7 @@ void (*object_deleted_procs[11])(long) = {
     effects_handle_deleted_object,
     object_recycling_group_remove_object,
     game_engine_update_user_directors,
-    objects_untrack_object,
+    damage_acceleration_queue_handle_deleted_object,
 };
 #endif
 // @address 0x330558 ?object_pre_delete_recursive@@YAXJ_N@Z
@@ -4759,7 +4758,7 @@ void objects_initialize(void)
     short widget_index;
     void *render_data;
     long render_index;
-    g_tracked_object_globals = (s_objects_tracked_object_globals *)g_tracked_object_globals_allocator.reserve_memory("damage globals",
+    damage_globals = (s_damage_globals *)g_damage_globals_allocator.reserve_memory("damage globals",
         0, 0x810, 0);
     widget_data = data_new("widget", 64, 12, 0, (c_allocation_base *)&g_widget_data_allocator);
     widget_index = 0;
@@ -5760,20 +5759,19 @@ extern "C" void damage_acceleration_apply(const s_damage_acceleration *info)
 }
 
 // 0x102b88
-// flushes every queued tracked-object acceleration, then empties the queue
-// @address 0x112a50 objects_flush_tracked_accelerations
-extern "C" void objects_flush_tracked_accelerations(void)
+// applies every queued push, then closes the queue
+// @address 0x112a50 damage_acceleration_queue_end
+extern "C" void damage_acceleration_queue_end(void)
 {
-    for (long index = 0; index < ((s_objects_tracked_object_globals *)g_tracked_object_globals)->count; index++) {
-        if (((s_objects_tracked_object_globals *)g_tracked_object_globals)->objects[index].object_index != -1)
-            damage_acceleration_apply((const s_damage_acceleration *)&((s_objects_tracked_object_globals
-                *)g_tracked_object_globals)->objects[index]);
+    for (long index = 0; index < damage_globals->damage_acceleration_count; index++) {
+        if (damage_globals->damage_accelerations[index].object_index != -1)
+            damage_acceleration_apply(&damage_globals->damage_accelerations[index]);
     }
-    s_objects_tracked_object_globals *globals = (s_objects_tracked_object_globals *)g_tracked_object_globals;
-    globals->count = 0;
-    globals->changed_flags.m_storage[0] = 0;
-    globals->changed_flags.m_storage[1] = 0;
-    globals->active = false;
+    s_damage_globals *globals = damage_globals;
+    globals->damage_acceleration_count = 0;
+    globals->damage_accelerations_evictable.m_storage[0] = 0;
+    globals->damage_accelerations_evictable.m_storage[1] = 0;
+    globals->damage_acceleration_queue_active = false;
 }
 
 // @address 0x3303c0 ?object_reinitialize_from_placement@@YAXJPAUobject_placement_data@@_N@Z
@@ -7706,4 +7704,4 @@ t_collideable_cluster_reference_allocation_manager g_collideable_cluster_referen
 t_noncollideable_first_data_allocation_manager g_noncollideable_first_data_allocator;
 t_noncollideable_data_reference_allocation_manager g_noncollideable_data_reference_allocator;
 t_noncollideable_cluster_reference_allocation_manager g_noncollideable_cluster_reference_allocator;
-t_tracked_object_globals_allocation_manager g_tracked_object_globals_allocator;
+t_damage_globals_allocation_manager g_damage_globals_allocator;

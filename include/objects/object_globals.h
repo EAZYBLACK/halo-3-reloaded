@@ -1,4 +1,4 @@
-#include "objects/objects_tracked_object_types.h"
+#include "objects/damage_acceleration_types.h"
 #ifndef OBJECTS_OBJECT_GLOBALS_H
 #define OBJECTS_OBJECT_GLOBALS_H
 

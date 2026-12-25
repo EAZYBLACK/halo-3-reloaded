@@ -38,15 +38,15 @@ bool prepare_bink_movie_for_playback_async(s_bink_runtime *runtime, const s_bink
 extern "C" void bink_draw_frame(void);
 extern "C" void bink_playback_update_internal(long unused);
 extern "C" void bink_playback_bind_frame_textures(long index);
-extern "C" void bink_playback_abort_movie(void);
+extern "C" void bink_playback_prepare_for_game_state_load(void);
 
 // Data defined in tu/blamlibxbox/bink_playback.cpp that other units use.
 extern _bink_globals bink_globals;
 
 void bink_playback_initialize();
 void bink_playback_dispose(void);
-extern "C" void bink_playback_clear_playing(void);
+extern "C" void bink_playback_initialize_for_new_map(void);
 void bink_playback_dispose_from_old_map();
-extern "C" void bink_playback_handle_after_load(unsigned long, unsigned long load_flags);
+extern "C" void bink_playback_prepare_for_new_zone_set(unsigned long, unsigned long load_flags);
 
 #endif // BINK_BINK_PLAYBACK_H

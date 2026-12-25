@@ -1752,7 +1752,7 @@ typedef void (*field_proc_t)(void *field);
 // @address 0x2114b0 ?__tls_set_g_director_globals_allocator@@YAXPAX@Z
 void __tls_set_g_director_globals_allocator(void *address)
 {
-    g_director_globals = (s_controllers *)address;
+    g_director_globals = (s_director_globals *)address;
 }
 void __tls_set_g_game_engine_globals_allocator(void *address)
 {

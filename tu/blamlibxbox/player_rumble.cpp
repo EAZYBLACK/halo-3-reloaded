@@ -8,7 +8,7 @@
 #include "multithreading/thread_tls.h"
 #include "input/input_globals.h"
 #include "interface/chud/chud.h"
-#include "interface/chud/chud_dispose_state_types.h"
+#include "interface/chud/cortana_globals_types.h"
 #include "cache/restricted_memory_registration.h"
 #include "cache/restricted_memory_regions_inline.h"
 #include <string.h>
@@ -204,18 +204,18 @@ rumble_data rumble_calculate(player_rumble_datum *datum)
         x = position.x;
     }
 
-    chud_dispose_state *cinematic = chud_cinematic_state();
-    long cinematic_index = cinematic->index;
-    if (cinematic_index != -1) {
+    s_cortana_globals *cortana_globals = tls_cortana_globals();
+    long cortana_effect_index = cortana_globals->cortana_effect_index;
+    if (cortana_effect_index != -1) {
         s_cortana_effect_definition *definition =
-            (s_cortana_effect_definition *)tag_get('crte', cinematic_index);
+            (s_cortana_effect_definition *)tag_get('crte', cortana_effect_index);
         float add_x = 0.0f;
         float add_y = 0.0f;
         if (definition->background_effect_params.count() != 0) {
             s_cortana_background_effect_params *effect = definition->background_effect_params.begin();
             if (effect != 0 && effect->rumble_effect.count != 0) {
                 real_point3d offset;
-                chud_compute_follower_value_2d((s_cortana_effect_3d *)effect->rumble_effect.address, cinematic->ticks, &position, &offset, &offset);
+                chud_compute_follower_value_2d((s_cortana_effect_3d *)effect->rumble_effect.address, cortana_globals->cortana_effect_tick, &position, &offset, &offset);
                 add_x = position.x;
                 add_y = position.y;
             }

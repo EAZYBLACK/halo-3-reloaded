@@ -15,6 +15,7 @@ public:
     static void populate_atmosphere_parameters(s_cluster_reference cluster, s_weighted_atmosphere_parameters *parameters);
     static void initialize();
     static void dispose();
+    static void initialize_for_new_map();
     static void dispose_from_old_map();
     static void initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);
     static void dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);

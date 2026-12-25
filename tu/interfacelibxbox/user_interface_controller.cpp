@@ -9,7 +9,7 @@
 // @address 0x994e8 dpad_button_tabbed
 // @address 0x9b070 controller_index_from_user_index
 // @address 0x9d808 ?user_interface_controller_is_player_profile_valid@@YA_NW4e_controller_index@@@Z
-// @tu0-address 0x211678 user_interface_controller_clear_signin_cache
+// @tu0-address 0x211678 spartan_program_handler_initialize
 // @address 0x486ba8 ?user_interface_controller_update_network_properties@@YAXW4e_controller_index@@@Z
 // @address 0x486c78 ?user_interface_controller_get_first_xbox_live_signed_in_non_guest@@YA?AW4e_controller_index@@XZ
 // @address 0x486d60 ?user_interface_controller_get_player_profile_name@@YAPB_WW4e_controller_index@@@Z
@@ -62,6 +62,7 @@
 #include "interface/gui_screens/main_menu/gui_screen_main_menu.h"
 #include "interface/controller_inline.h"
 #include "interface/gui_screen_mapeditor_externs.h"
+#include "interface/spartan_program_handler.h"
 #include "main/game_preferences_game_setup_inline.h"
 #include "game/game_state_accessors.h"
 
@@ -92,13 +93,8 @@ static const long k_ui_right_stick = 1;
 struct s_user_interface_shared_globals;
 
 // @address 0xf84c08 g_network_session_interface_local_users
-struct s_controller_signin_cache {
-  __forceinline s_controller_signin_cache() { memset(entries, 0, sizeof(entries)); }
-  char entries[0x90];   // TU2 (12070): four 0x24-byte entries; TU0: four 0x10-byte entries
-};
-extern "C" {
-s_controller_signin_cache g_controller_signin_cache;
-}
+// @address 0xa09ec0 g_spartan_program_handler
+c_spartan_program_handler g_spartan_program_handler;
 
 typedef char ui_banhammer_controller_size[(sizeof(s_network_banhammer_controller_data) == 0xfd8) ? 1 : -1];
 typedef char ui_banhammer_activity_offset[(offsetof(s_network_banhammer_controller_data, button_input_changed_time) == 0xf8c) ? 1 : -1];
@@ -176,9 +172,9 @@ bool user_interface_controller_is_player_profile_valid(e_controller_index index)
   return controller_in_use(controller);
 }
 
-void user_interface_controller_clear_signin_cache(void)
+void spartan_program_handler_initialize(void)
 {
-  memset(&g_controller_signin_cache, 0, sizeof(g_controller_signin_cache));
+  g_spartan_program_handler.initialize();
 }
 
 static __forceinline e_network_interface_user_state network_session_interface_get_local_user_state(long user_index)

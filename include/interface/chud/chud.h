@@ -68,7 +68,7 @@ extern "C" void chud_compute_follower_value_2d(s_cortana_effect_3d *follower, un
 class c_chud_state_allocator;
 struct s_chud_cinematic_strip_tuning;
 
-extern "C" c_chud_state_allocator g_chud_state_allocator;
+extern "C" c_chud_state_allocator g_cortana_globals_allocator;
 extern "C" s_chud_cinematic_strip_tuning g_chud_cinematic_strip_tuning;
 extern bool chud_cortana_debug;
 extern "C" bool g_chud_metagame_debug_enabled;

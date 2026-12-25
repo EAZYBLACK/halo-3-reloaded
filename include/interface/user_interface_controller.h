@@ -24,7 +24,6 @@ void user_interface_controller_reset(e_controller_index controller_index);
 void user_interface_controller_get_player_configuration(e_controller_index controller_index, s_player_identifier *identifier,
     s_player_configuration *configuration);
 
-extern "C" void user_interface_controller_clear_signin_cache(void);
 void event_manager_update(unsigned long milliseconds);
 extern "C" long calculate_campaign_completion(c_player_profile_interface *configuration_profile);
 

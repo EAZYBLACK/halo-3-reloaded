@@ -22,6 +22,10 @@ public:
     static void dispose_from_old_structure_bsp(unsigned long structure_bsp_mask);
     static void adopt_old_render_message_queue(void *);
     static void dispose_from_old_map();
+    static void dispose();
+    static void prepare_for_non_bsp_zone_set_switch(const struct s_game_non_bsp_zone_set *old_zone_set, const s_game_non_bsp_zone_set *new_zone_set,
+        class c_scenario_resource_registry *pending_zone_registry);
+    static void initialize_after_load_saved_game(long flags);
     static void add_cluster_to_pvs(const s_cluster_reference *cluster_reference);
     static __forceinline void reset_render_message_queue();
     static void change_pvs(const s_game_cluster_bit_vectors *old_pvs, const s_game_cluster_bit_vectors *new_pvs, bool update);

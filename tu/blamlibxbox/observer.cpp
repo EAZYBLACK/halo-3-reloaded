@@ -576,7 +576,7 @@ template<> void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>
 // 0x23e278
 void __tls_set_g_player_effects_globals_allocator(void *allocator)
 {
-    g_player_effects_globals = (s_player_effects_globals *)allocator;
+    g_game_sound_player_effects_globals = (s_game_sound_player_effects_globals *)allocator;
 }
 
 static const long k_observer_state_count = 13;

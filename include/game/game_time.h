@@ -11,13 +11,8 @@ void game_time_set_rate_scale_direct(float rate_scale);
 void __tls_set_g_cinematic_globals_allocator(void *allocation);
 bool game_time_update(float world_seconds_elapsed, float *game_seconds_elapsed_out, long *game_ticks_elapsed_out);
 extern "C" bool game_time_get_paused(void);
-extern "C" void game_time_update_water_ripples(void);
-extern "C" int game_time_add_water_ripple(int key, int period, float amplitude);
 extern "C" void game_time_set_paused(bool set, long reason);
 
-struct s_flags_iterator;
-
-extern "C" int flags_iterator_next(s_flags_iterator *iterator);
 extern "C" void game_time_update_paused_flags(void);
 extern "C" unsigned char saved_film_manager_seeking(long *out);
 

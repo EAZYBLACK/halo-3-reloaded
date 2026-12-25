@@ -657,8 +657,8 @@ typedef c_decal::c_mesh_allocator<c_rasterizer_vertex_buffer, rasterizer_vertex_
 typedef c_decal::c_mesh_allocator<c_rasterizer_index_buffer, unsigned short> t_decal_index_allocator;
 
 
-// @address 0x23f770 decal_system_initialize_after_load_saved_game
-extern "C" void decal_system_initialize_after_load_saved_game(void)
+// @address 0x23f770 ?initialize_after_load_saved_game@c_decal_system@@SAXJ@Z
+void c_decal_system::initialize_after_load_saved_game(long)
 {
     c_data_iterator<void> cursor;
     int empty_pvs[128];
@@ -756,8 +756,8 @@ void c_decal_system::dispose_from_old_structure_bsp(unsigned long structure_mask
     }
 }
 
-// @address 0x23f6c8 decal_system_prepare_for_non_bsp_zone_set_switch
-extern "C" void decal_system_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *,
+// @address 0x23f6c8 ?prepare_for_non_bsp_zone_set_switch@c_decal_system@@SAXPBUs_game_non_bsp_zone_set@@0PAVc_scenario_resource_registry@@@Z
+void c_decal_system::prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp_zone_set *, const s_game_non_bsp_zone_set *,
     c_scenario_resource_registry *pending_zone_registry)
 {
     c_data_iterator<void> cursor;
@@ -981,8 +981,8 @@ __forceinline void c_decal::c_mesh_allocator<t_buffer, t_vertex>::dispose_gpu_bl
     clear_cache();
 }
 
-// @address 0x23f488 ?dispose_from_game@c_decal@@SAXXZ
-void c_decal::dispose_from_game()
+// @address 0x23f488 ?dispose@c_decal_system@@SAXXZ
+void c_decal_system::dispose()
 {
     g_decal_array = 0;
     g_decal_preplaced_index_allocator.dispose_gpu_block(g_decal_preplaced_index_allocator.get_cache());

@@ -41,7 +41,7 @@ public:
     void create_frame_textures(long view_index);
     void setup_camera(long user_index, long window_count, long window_index, long controller_index,
         const struct s_observer_result *observer, bool unused);
-    render_player_view_camera_settings *m_window_game_state;
+    s_render_game_state::s_player_window *m_window_game_state;
     float m_render_exposure, m_illum_render_scale;
     render_player_view_observer_flags m_observer_depth_of_field;
     c_patchy_fog m_patchy_fog;
@@ -96,7 +96,6 @@ typedef char player_view_size[(sizeof(void *) != 4 || ((sizeof(c_player_view) ==
 typedef char verified_exposure_range[
     (sizeof(void *) != 4 || ((offsetof(c_player_view, m_lights_view) + offsetof(c_lights_view, exposure) == 0x2168))) ? 1 : -1];
 
-typedef char verified_values[(offsetof(render_player_view_camera_settings, values) == 0xe4) ? 1 : -1];
 typedef char verified_m_window_game_state[(sizeof(void *) != 4 || ((offsetof(c_player_view, m_window_game_state) == 0x298))) ? 1 : -1];
 typedef char verified_last_position[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_position) == 0x60c))) ? 1 : -1];
 typedef char verified_view_matrix[(sizeof(void *) != 4 || ((offsetof(c_player_view, last_view_matrix) == 0x634))) ? 1 : -1];

@@ -2223,7 +2223,7 @@ static __forceinline long game_engine_sandbox_player_get_user(long player_index)
 }
 static __forceinline c_director *director_for_user(long user_index)
 {
-  return ((s_controllers *)g_director_globals)->directors[user_index].get_director();
+  return ((s_director_globals *)g_director_globals)->directors[user_index].get_director();
 }
 static __forceinline void game_engine_sandbox_director_camera_reset(c_director *director)
 {

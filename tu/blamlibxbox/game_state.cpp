@@ -1331,14 +1331,14 @@ s_contrail_layout g_rasterizer_particle_submission_state = { g_game_state_render
 #endif
 
 // The image's five after-load handlers in slot order (0x74b13c..0x74b150).
-// @address 0x76b174 g_game_state_load_callbacks
+// @address 0x76b174 before_load_procs
 extern "C" {
-void (*g_game_state_load_callbacks[5])(long) =
+void (*before_load_procs[5])(long) =
 {
     havok_save_to_game_state,
     game_state_reset_mapping,
     game_sound_clear,
-    (void (*)(long))bink_playback_abort_movie,
+    (void (*)(long))bink_playback_prepare_for_game_state_load,
     simulation_prepare_to_load_saved_game
 };
 }
@@ -1356,7 +1356,7 @@ extern "C" void game_state_call_before_load_procs(int arg)
     g_game_state_proc_globals.state.set(1);
     token = ::tag_resources_lock_game();
     for (short i = 0; (unsigned short)i < 5; ++i)
-        g_game_state_load_callbacks[i](arg);
+        before_load_procs[i](arg);
     ::tag_resources_unlock_game(token);
     _InterlockedExchange(&g_game_state_locked.value, 1);
     marks = (int *)&game_state_current_header()->scenario.gamestate_hash;
@@ -1428,10 +1428,10 @@ extern "C" void saved_film_manager_notify_gamestate_decompression_after_load_pro
             if (!game_state_user_is_active(user))
                 continue;
             // match: 0x1f2340: a plain pointer local swaps the directors[user] address add to add r3,r11,r30.
-            s_controllers *const &controllers = tls_director_globals();
+            s_director_globals *const &controllers = tls_director_globals();
             c_director *user_director = controllers->directors[user].get_director();
             if (user_director->get_type() == 1) {
-                s_controllers *g = tls_director_globals();
+                s_director_globals *g = tls_director_globals();
                 c_saved_film_director *director = static_cast<c_saved_film_director *>(g->directors[user].get_director());
                 director->m_speed_controled_by_trigger = false;
                 float f0 = -g_camera_globals.saved_film_rewind_fade_in_time;
@@ -1656,7 +1656,7 @@ static void game_state_move_solo_save_to_player(const game_player_options *local
     }
     for (long i = 0; i < 4; i++) {
         // Campaign scoring finds the player's score by the identifier.
-        unsigned char *scored_player = g_campaing_metagame_globals->players[i].identifier;
+        unsigned char *scored_player = g_campaign_metagame_runtime_globals->players[i].identifier;
         if (memcmp(scored_player, &saved_player.player_identifier, sizeof(s_player_identifier)) == 0)
             memcpy(scored_player, &local_player->player_identifier, sizeof(s_player_identifier));
     }
@@ -1763,8 +1763,8 @@ extern "C" void game_state_process_pending_changes()
 {
     if (main_game_globals.map_advance_pending) {
         bool metagame_blocks_change = false;
-        if (g_campaing_metagame_globals != 0) {
-            long flags = g_campaing_metagame_globals->flags;
+        if (g_campaign_metagame_runtime_globals != 0) {
+            long flags = g_campaign_metagame_runtime_globals->flags;
             if ((flags & 2) != 0)
                 metagame_blocks_change = ((unsigned long)flags >> 3) & 1;
         }

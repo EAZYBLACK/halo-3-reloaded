@@ -15,6 +15,6 @@ typedef t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), sta
 extern t_implicit_geometry_allocation_manager g_rasterizer_implicit_geometry_data_allocator;
 
 extern "C" {
-extern __declspec(thread) void *g_rasterizer_implicit_geometry_data;
+extern __declspec(thread) void *g_rasterizer_implicit_geometry_globals;
 }
 #endif

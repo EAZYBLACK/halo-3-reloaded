@@ -13,7 +13,7 @@ struct s_object_placement_globals {
 typedef char object_placement_globals_size[(sizeof(s_object_placement_globals) == 4) ? 1 : -1];
 
 extern "C" {
-extern __declspec(thread) s_object_placement_globals *g_object_placement_globals_address;
+extern __declspec(thread) s_object_placement_globals *object_placement_globals;
 extern __declspec(thread) s_data_array *g_object_activation_regions;
 }
 

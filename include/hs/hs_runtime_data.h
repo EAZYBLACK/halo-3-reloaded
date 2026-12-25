@@ -45,7 +45,7 @@ static __forceinline s_data_array *&tls_hs_thread_tracking_data() { return g_hs_
 static __forceinline s_data_array *&tls_hs_thread_non_deterministic_data() { return g_hs_thread_non_deterministic_data; }
 static __forceinline s_data_array *&tls_hs_distributed_global_data() { return g_hs_distributed_global_data; }
 static __forceinline s_data_array *&tls_object_list_header_data() { return g_object_list_header_data; }
-static __forceinline s_data_array *&tls_list_object_reference_data() { return g_list_object_reference_data; }
+static __forceinline s_data_array *&tls_list_object_reference_data() { return object_list_data; }
 
 // Whether the script runtime globals have been initialized.
 static __forceinline bool hs_runtime_initialized()

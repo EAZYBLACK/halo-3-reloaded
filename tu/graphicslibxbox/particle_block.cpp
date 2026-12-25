@@ -1463,7 +1463,7 @@ static __forceinline const s_geometry_sample *particle_block_get_geometry_sample
 {
     const s_geometry_sample *sample = &c_geometry_sampler::m_default_lightprobe_sample;
     if (lightprobe_index != -1) {
-        const s_effect_lightprobe *lightprobe = &g_effect_lightprobe_memory[datum_index_to_absolute_index(lightprobe_index)];
+        const s_effect_lightprobe *lightprobe = &effect_lightprobe_data[datum_index_to_absolute_index(lightprobe_index)];
         if (lightprobe->flags.test(0))
             sample = lightprobe->flags.test(1) ? &lightprobe->sample : &lightprobe->sample;
     }

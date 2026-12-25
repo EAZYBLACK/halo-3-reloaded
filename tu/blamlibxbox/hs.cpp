@@ -602,7 +602,7 @@ hs_global_external *hs_external_globals[] = {
 #else
 #include "hs/hs_types.h"
 #include "camera/camera_globals.h"
-#include "game/render_postprocess_color_tweaking_types.h"
+#include "rasterizer/hue_saturation_control.h"
 #include "rasterizer/rasterizer.h"
 #include "render/camera_fx_values.h"
 #include "render/views/simple_view_types.h"
@@ -641,7 +641,7 @@ extern bool g_render_camera_cinematic_widescreen_scale_enabled;
 extern float g_render_far_plane;
 extern bool g_render_hiz_stencil_enabled;
 extern unsigned char g_render_method_submit_cache_bypass;
-extern s_render_postprocess_color_tweaking g_render_postprocess_color_tweaking;
+extern c_hue_saturation_control g_hue_saturation_control_exposed_to_hs;
 extern float g_sound_master_gain[];
 extern bool g_sound_transmission_enabled;
 extern float g_texture_camera_exposure;
@@ -940,11 +940,11 @@ static hs_global_external s_hs_global_external_records[1261] = {
     { _hs_type_boolean, 0 },
     { _hs_type_real, 0 },
     { _hs_type_boolean, 0 },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.hue_shift },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.saturation },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.color_filter.red },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.color_filter.green },
-    { _hs_type_real, &g_render_postprocess_color_tweaking.color_filter.blue },
+    { _hs_type_real, &g_hue_saturation_control_exposed_to_hs.m_current_hue },
+    { _hs_type_real, &g_hue_saturation_control_exposed_to_hs.m_current_saturation },
+    { _hs_type_real, &g_hue_saturation_control_exposed_to_hs.m_current_filter_red },
+    { _hs_type_real, &g_hue_saturation_control_exposed_to_hs.m_current_filter_green },
+    { _hs_type_real, &g_hue_saturation_control_exposed_to_hs.m_current_filter_blue },
     { _hs_type_real, 0 },
     { _hs_type_real, &g_geometry_sampling_diffuse_scale },
     { _hs_type_boolean, &g_geometry_sampling_use_sky_lighting },

@@ -49,7 +49,7 @@
 #include "rasterizer/xenon/rasterizer_buffer_resource_types.h"
 #include "gpu_particle/particle_block_queue_types.h"
 #include "gpu_particle/queued_gpu_buffer.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "rasterizer/rasterizer_hue_saturation.h"
 #include "rasterizer/lens_flare_entry_types.h"
 #include "rasterizer/lens_flare_globals_types.h"
@@ -162,14 +162,14 @@ enum {
     k_rasterizer_main_resource_texture = 3,
     k_rasterizer_main_resource_volume_texture = 17,
 };
-// @address 0x1201f1c g_effect_render_globals
+// @address 0x1201f1c g_rasterizer_game_states
 // @address 0x76b8d0 g_geometry_globals
 // @address 0x75a248 ?render_globals@c_rasterizer@@2Us_rasterizer_render_globals@@A
 // @address 0x258e8 k_observer_default_aspect_ratio
 // @address 0x83f590 g_rasterizer_last_rectangles
 // @address 0x5beb98 D3DQuery_Release
-// @address 0x120201c g_screenshot_hue_saturation
-// @address 0x1201fd4 g_rasterizer_implicit_geometry_data
+// @address 0x120201c g_hue_saturation_control_in_gamestate
+// @address 0x1201fd4 g_rasterizer_implicit_geometry_globals
 // @address 0x4674c8 rasterizer_main_pack_grid_vertex_state
 // @address 0x5b9668 D3DDevice_CreateVertexDeclaration
 // @address 0x5bacd8 D3DVolumeTexture_LockBox
@@ -230,24 +230,24 @@ void c_rasterizer::cleanup_d3d_states(bool block_until_idle)
 }
 
 
-// @address 0x7dbfc4 ?g_effect_render_globals_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_render_globals@@YAXPAX@Z@@A
+// @address 0x7dbfc4 ?g_rasterizer_game_states_allocator@@3V?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@A
 // @address 0x7201a8 ??__Eg_effect_render_globals_allocator@@YAXXZ
 // @address 0x722b20 ??__Fg_effect_render_globals_allocator@@YAXXZ
 t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals> g_effect_render_globals_allocator;
+    &__tls_set_g_rasterizer_game_states_allocator> g_rasterizer_game_states_allocator;
 
-// @address 0x45e698 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_render_globals@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
+// @address 0x45e698 ?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
+    &__tls_set_g_rasterizer_game_states_allocator>::reserve_memory(const char *name, const char *type, unsigned int size, long alignment_bits)
 {
-    int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_effect_render_globals, 0, 0);
+    int member_index = g_restricted_regions[3].add_member(name, type, size, 0, __tls_set_g_rasterizer_game_states_allocator, 0, 0);
     unsigned int offset = g_restricted_regions[3].get_member_offset(member_index);
     void *address = g_restricted_address[3] + offset;
     int owner = get_current_thread_index();
     m_thread_id = owner;
     m_member_index = member_index;
-    g_effect_render_globals = static_cast<s_effect_render_globals *>(address);
+    g_rasterizer_game_states = static_cast<s_rasterizer_game_states *>(address);
     return g_restricted_address[3] + g_restricted_regions[3].get_member_offset(member_index);
 }
 
@@ -1023,7 +1023,7 @@ extern "C" void rasterizer_main_recreate_surfaces_for_resize(void)
 
 extern "C" {
 // @address 0x858a50 g_lens_flare_globals
-// @address 0x1152620 g_render_postprocess_color_tweaking
+// @address 0x1152620 g_hue_saturation_control_exposed_to_hs
 }
 
 static __forceinline void rasterizer_main_lens_flares_reset()
@@ -1035,25 +1035,25 @@ static __forceinline void rasterizer_main_lens_flares_reset()
 
 static __forceinline void rasterizer_main_reset_color_tweaking()
 {
-    g_render_postprocess_color_tweaking.hue_shift = 0.0f;
-    g_render_postprocess_color_tweaking.saturation = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.red = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.green = 1.0f;
-    g_render_postprocess_color_tweaking.color_filter.blue = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_hue = 0.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_saturation = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_filter_red = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_filter_green = 1.0f;
+    g_hue_saturation_control_exposed_to_hs.m_current_filter_blue = 1.0f;
 }
 
 static __forceinline void rasterizer_main_profile_initialize_for_new_map()
 {
-    s_effect_render_globals *globals = g_effect_render_globals;
+    s_rasterizer_game_states *globals = g_rasterizer_game_states;
     if (globals) {
         globals->motion_blur_enabled = true;
-        globals->camera_relative = true;
-        globals->patchy_fog = true;
-        globals->first_person_hidden = true;
-        globals->enabled = false;
+        globals->atmosphere_fog_enabled = true;
+        globals->patchy_fog_enabled = true;
+        globals->weather_enabled = true;
+        globals->cinematic_motion_blur = false;
     }
-    if (g_screenshot_hue_saturation)
-        *g_screenshot_hue_saturation = g_default_hue_saturation_parameters;
+    if (g_hue_saturation_control_in_gamestate)
+        *g_hue_saturation_control_in_gamestate = g_default_hue_saturation_parameters;
 }
 
 // @address 0x45e4a0 ?initialize_for_new_map@c_rasterizer@@SAXXZ
@@ -1075,7 +1075,7 @@ void c_rasterizer::dispose_from_old_map()
         rasterizer_main_lens_flares_reset();
         c_atmosphere_fog_interface::disable_atmosphere();
         rasterizer_main_reset_color_tweaking();
-        ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data)->implicit_object_count = 0;
+        ((s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals)->implicit_object_count = 0;
     }
 }
 
@@ -2613,9 +2613,9 @@ void rasterizer_main_fill_glow_texture(void *context, unsigned char *pixels, lon
 void c_rasterizer::initialize()
 {
     rasterizer_text_cache_initialize();
-    g_rasterizer_implicit_geometry_data = g_rasterizer_implicit_geometry_data_allocator.reserve_memory(
+    g_rasterizer_implicit_geometry_globals = g_rasterizer_implicit_geometry_data_allocator.reserve_memory(
         "rasterizer", "implicit geometry data", sizeof(s_rasterizer_implicit_geometry_globals), 0);
-    memset(g_rasterizer_implicit_geometry_data, 0, sizeof(s_rasterizer_implicit_geometry_globals));
+    memset(g_rasterizer_implicit_geometry_globals, 0, sizeof(s_rasterizer_implicit_geometry_globals));
     initialize_circle_strip();
     rasterizer_main_initialize_loading_resources(&g_main_render_loading_globals.loading);
     rasterizer_main_initialize_loading_camera_curves((real_point2d **)&g_main_render_loading_globals.camera_curves);
@@ -2875,16 +2875,16 @@ static __forceinline void rasterizer_main_initialize_memory()
 
 static __forceinline void rasterizer_main_initialize_profile_storage()
 {
-    g_effect_render_globals = static_cast<s_effect_render_globals *>(g_effect_render_globals_allocator.reserve_memory(
+    g_rasterizer_game_states = static_cast<s_rasterizer_game_states *>(g_rasterizer_game_states_allocator.reserve_memory(
         "rasterizer game states", 0, 0x208, 0));
-    g_effect_render_globals->motion_blur_enabled = true;
-    g_effect_render_globals->camera_relative = true;
-    g_effect_render_globals->patchy_fog = true;
-    g_effect_render_globals->first_person_hidden = true;
-    g_effect_render_globals->enabled = false;
-    g_screenshot_hue_saturation = static_cast<s_render_postprocess_color_tweaking *>(
+    g_rasterizer_game_states->motion_blur_enabled = true;
+    g_rasterizer_game_states->atmosphere_fog_enabled = true;
+    g_rasterizer_game_states->patchy_fog_enabled = true;
+    g_rasterizer_game_states->weather_enabled = true;
+    g_rasterizer_game_states->cinematic_motion_blur = false;
+    g_hue_saturation_control_in_gamestate = static_cast<c_hue_saturation_control *>(
         g_hue_saturation_control_allocator.reserve_memory("hue saturation control", 0, 20, 0));
-    *g_screenshot_hue_saturation = g_default_hue_saturation_parameters;
+    *g_hue_saturation_control_in_gamestate = g_default_hue_saturation_parameters;
 }
 
 // @address 0x45e0c8 ?shell_initialize@c_rasterizer@@SAX_N0@Z

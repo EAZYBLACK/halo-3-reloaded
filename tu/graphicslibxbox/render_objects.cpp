@@ -115,7 +115,7 @@
 #include "objects/object_material_types.h"
 #include "models/model_types.h"
 #include "sky_atm/sky_atm_parameters_types.h"
-#include "effects/effect_render_globals.h"
+#include "rasterizer/rasterizer_game_states.h"
 #include "rasterizer/xenon/rasterizer_device_types.h"
 #include "rasterizer/rasterizer_vertex_definitions.h"
 #include "render_methods/render_method_definitions.h"
@@ -359,7 +359,7 @@ extern "C" void *render_objects_get_cluster_element(s_render_objects_bsp_referen
   void *result = 0;
   if (out_name != 0)
     *out_name = 0;
-  if (g_effect_render_globals->camera_relative != 0) {
+  if (g_rasterizer_game_states->atmosphere_fog_enabled != 0) {
     long bsp_index = reference.bsp_index;
     if (bsp_index != -1 && render_objects_bsp_is_active(bsp_index)) {
       ::scenario *scenario = (::scenario *)global_scenario;
@@ -409,7 +409,7 @@ static __forceinline bool render_objects_cluster_references_equal(s_cluster_refe
 // @address 0x175000 atmosphere_fog_interface_compute_cluster_weights
 extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_reference cluster_reference, const real_point3d *point)
 {
-  if (g_effect_render_globals->camera_relative == 0)
+  if (g_rasterizer_game_states->atmosphere_fog_enabled == 0)
     return;
   ::scenario *scenario = (::scenario *)global_scenario;
   if (scenario->global_atmosphere_settings.index == -1)
@@ -660,33 +660,27 @@ extern "C" float render_objects_compute_falloff_weight(float p0, float p1, float
     return (float)pow((double)t, (double)p2);
 }
 
-// @address 0x24dda8 render_objects_reset_cached_indices
-extern "C" void render_objects_reset_cached_indices(void)
+// @address 0x45dc88 ?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z
+void __tls_set_g_rasterizer_game_states_allocator(void *value)
 {
-    memset(g_effect_render_globals->cached_indices, -1, sizeof(g_effect_render_globals->cached_indices));
+    g_rasterizer_game_states = (s_rasterizer_game_states *)value;
 }
 
-// @address 0x45dc88 ?__tls_set_g_effect_render_globals@@YAXPAX@Z
-void __tls_set_g_effect_render_globals(void *value)
-{
-    g_effect_render_globals = (s_effect_render_globals *)value;
-}
-
-// @address 0x45e738 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_render_globals@@YAXPAX@Z@@UAAPAXIPBD@Z
+// @address 0x45e738 ?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z
 template<>
 void *t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals>::allocate(unsigned int size, const char *name)
+    &__tls_set_g_rasterizer_game_states_allocator>::allocate(unsigned int size, const char *name)
 {
     return reserve_memory(name, "", size, 0);
 }
 
-// @address 0x45e750 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_effect_render_globals@@YAXPAX@Z@@UAAXPAX@Z
+// @address 0x45e750 ?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_rasterizer_game_states_allocator@@YAXPAX@Z@@UAAXPAX@Z
 template<>
 void t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),
-    &__tls_set_g_effect_render_globals>::deallocate(void *allocation)
+    &__tls_set_g_rasterizer_game_states_allocator>::deallocate(void *allocation)
 {
     int value = m_member_index;
-    g_effect_render_globals = 0;
+    g_rasterizer_game_states = 0;
     restricted_region_free_member(3, value);
 }
 
@@ -1273,7 +1267,7 @@ extern "C" void player_view_queue_patchy_fog(c_player_view *view)
 {
     const s_sky_atm_parameters_definition *parameters = 0;
     render_camera *camera = &view->render_camera_state;
-    if (g_effect_render_globals->camera_relative)
+    if (g_rasterizer_game_states->atmosphere_fog_enabled)
     {
         long index = global_scenario->global_atmosphere_settings.index;
         if (index != -1)
@@ -1376,7 +1370,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
     globals->object_render_context_count = globals->object_render_context_starting_index[globals->marker_index + 1];
     globals->total_context_mesh_part_count = globals->context_mesh_part_starting_index[globals->marker_index + 1];
   }
-  s_rasterizer_implicit_geometry_globals *submit_list = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_data;
+  s_rasterizer_implicit_geometry_globals *submit_list = (s_rasterizer_implicit_geometry_globals *)g_rasterizer_implicit_geometry_globals;
   for (long index = 0; index < submit_list->implicit_object_count; index++) {
     s_implicit_geometry_primitive *entry = &submit_list->implicit_objects[index];
     render_objects_add_transparent_element(&entry->transform.position, 0, 0.0f, _transparent_sort_layer_normal,
@@ -2446,7 +2440,7 @@ void c_player_view::render()
             water_renderer_render_tessellation(render_objects_tiling_enabled());
             c_water_renderer::render_shading();
         }
-        if (g_effect_render_globals->patchy_fog)
+        if (g_rasterizer_game_states->patchy_fog_enabled)
             player_view_queue_patchy_fog(this);
         render_objects_render_transparent_pass(this);
         const long render_user_index = view_index;
@@ -2475,7 +2469,7 @@ void c_player_view::render()
         player_view_render_weather_occlusion(this);
         if (render_objects_allow_ui())
         {
-            screen_postprocess_render_view(&m_window_game_state->values, get_rasterizer_camera(), &screen_effect, antialiasing_mode,
+            screen_postprocess_render_view(&m_window_game_state->m_camera_fx_values, get_rasterizer_camera(), &screen_effect, antialiasing_mode,
                 &m_observer_depth_of_field, view_index);
 #if !defined(_XBOX) || defined(__clang__)
             // the finished 3D view, before the HUD and text: FXAA / SMAA when Anti-Aliasing asks (off: nothing)
