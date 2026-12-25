@@ -19,8 +19,8 @@ extern "C" int __cdecl port_blam_thumb_acquire(const blam_file *, const void **,
 extern "C" void __cdecl port_blam_thumb_release(const void *);
 
 namespace {
-const long k_items = _start_menu_string_start_menu_items;
-const long k_label = _start_menu_string_display_name;
+const long k_items = _start_menu_string_sidebar;
+const long k_label = _start_menu_string_item;
 const long k_hint = _start_menu_string_description;
 const long k_value = _string_id_value;
 const long k_display_group = 0x10012;
@@ -293,7 +293,7 @@ public:
     void reload_assets() override
     {
         // Favourites has fixed category headings. Blam pages are in API order.
-        m_definition.widget_identifier = _start_menu_string_start_menu_file_share;
+        m_definition.widget_identifier = _start_menu_string_start_menu_hq_service_record_file_share;
         c_gui_screen_widget::reload_assets();
         m_name = BLAM_FILES;
     }
@@ -488,9 +488,9 @@ public:
                 long index = item->get_element_handle();
                 if (index < 0 || (browser->state > 0 && (unsigned)index < browser->page.count)) continue;
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_type, false);
-                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, false);
                 gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, false);
-                auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text_widget, _start_menu_string_display_name);
+                gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, false);
+                auto *label = (c_gui_text_widget *)item->get_child_widget(_gui_text_widget, _start_menu_string_item);
                 if (label && index < m_slots_used) {
                     label->set_visible(true);
                     label->set_text(index == next ? L">>" : index == previous ? L"<<" :
@@ -503,7 +503,7 @@ public:
             (unsigned)list->get_focused_element_handle() < browser->page.count;
         if (info) info->set_visible(file_selected);
         if (info) {
-            auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
+            auto *preview = (c_gui_custom_bitmap_widget *)info->get_child_widget(_gui_bitmap_widget, _start_menu_string_map);
             if (preview && file_selected && list->get_data())
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(preview, list->get_data(),
                     list->get_focused_element_handle(), 1);
@@ -514,7 +514,7 @@ public:
             for (auto *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item;
                  item = gui_widget_get_next_list_item_widget(item, true)) {
                 long index = item->get_element_handle();
-                show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant),
+                show_thumb((c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_map),
                     index >= 0 && browser->state > 0 && (unsigned)index < browser->page.count ? &browser->page.files[index] : nullptr);
             }
         }

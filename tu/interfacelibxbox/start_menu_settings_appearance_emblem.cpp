@@ -14,7 +14,8 @@
 #include "interface/gui_screen_widget_legacy.h"
 #include "interface/c_player_profile.h"
 #include "interface/controller_types.h"
-enum e_emblem_list_name { _emblem_foreground_list = 0x10594, _emblem_background_list = 0x10595 };
+#include "tag_files/string_ids.h"
+enum e_emblem_list_name { _emblem_foreground = 0x10594, _emblem_background = 0x10595 };
 
 enum e_emblem_navigation_component { _emblem_previous_color = 14, _emblem_next_color = 15 };
 
@@ -65,11 +66,11 @@ void c_start_menu_settings_appearance_emblem::post_initialize() {
     c_controller_interface *controller = controller_get(controller_index);
     c_player_profile_interface *profile = get_player_profile_interface(controller);
     s_emblem_info emblem = profile->m_appearance.emblem_info;
-    c_gui_widget *foreground_list = get_child_widget(_gui_list_widget, _emblem_foreground_list);
-    c_gui_widget *background_list = get_child_widget(_gui_list_widget, _emblem_background_list);
+    c_gui_widget *foreground_list = get_child_widget(_gui_list_widget, _emblem_foreground);
+    c_gui_widget *background_list = get_child_widget(_gui_list_widget, _emblem_background);
     if (foreground_list != 0 && background_list != 0) {
-        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(0x10327, emblem.foreground_emblem_index, true);
-        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(0x10327, emblem.background_emblem_index, true);
+        ((c_gui_list_widget *)foreground_list)->set_focused_datasource_element_from_value(_string_id_image_index, emblem.foreground_emblem_index, true);
+        ((c_gui_list_widget *)background_list)->set_focused_datasource_element_from_value(_string_id_image_index, emblem.background_emblem_index, true);
     }
 }
 // @address 0x4d3f88 ?update@c_start_menu_settings_appearance_emblem@@UAAXK@Z
@@ -80,7 +81,7 @@ void c_start_menu_settings_appearance_emblem::update(unsigned long current_milli
             c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
             if (data) {
                 long value = -1;
-                if (data->get_string_id_value(0, 0x10012, &value)) gui_screen_widget_load_display_group_by_name(this, 0, value);
+                if (data->get_string_id_value(0, _string_id_display_group, &value)) gui_screen_widget_load_display_group_by_name(this, 0, value);
             }
         }
     }
@@ -107,15 +108,15 @@ bool c_start_menu_settings_appearance_emblem::handle_list_item_chosen(
     bool handled = false;
     bool foreground = false;
     switch (list_name) {
-    case _emblem_foreground_list:
+    case _emblem_foreground:
         foreground = true;
-    case _emblem_background_list: {
+    case _emblem_background: {
         c_controller_interface *controller = controller_get(message->get_controller());
         c_player_profile_interface *profile = get_player_profile_interface(controller);
         s_emblem_info info = get_emblem_info(profile);
         long element = list_item_widget->get_element_handle();
         long image = -1;
-        if (datasource->get_integer_value(element, 0x10327, &image)) {
+        if (datasource->get_integer_value(element, _string_id_image_index, &image)) {
             bool valid = image >= 0;
             if (valid) {
                 if (foreground) info.foreground_emblem_index = (unsigned char)image;

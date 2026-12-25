@@ -52,6 +52,7 @@
 #include "game/game_time_inline.h"
 #include "game/game_globals_inline.h"
 #include "math/random_math_range.h"
+#include "tag_files/string_ids.h"
 // @address 0x36504 k_scripted_sound_default_decibels
 // @address 0x1201f5c x_persistent_global_data
 // @address 0x1201e7c players_globals
@@ -65,21 +66,6 @@
 // @address 0x37c318 ?device_terminal_compute_function_value@@YA_NJJJPAMPA_N1@Z
 // @address 0x4ad210 ?get_scroll_rate@c_gui_screen_terminal@@QBAMXZ
 
-enum
-{
-    _string_id_terminal_error = 0x3ea,
-    _string_id_activation = 0x3eb,
-    _string_id_layer0_x = 0x3ec,
-    _string_id_layer0_y = 0x3ed,
-    _string_id_layer1_x = 0x3ee,
-    _string_id_layer1_y = 0x3ef,
-    _string_id_hex_intensity = 0x3f0,
-    _string_id_overlay_intensity = 0x3f1,
-    _string_id_reading_mode = 0x3f2,
-    _string_id_frame_color = 0x3f3,
-    _string_id_scroll_speed = 0x3f4,
-    _string_id_terminal_screen = 0x104cd
-};
 
 class c_load_terminal_screen_message : public c_load_screen_message
 {
@@ -438,11 +424,11 @@ extern "C" bool device_terminal_allow_interaction(long terminal_index, const rea
 }
 
 // @rdata 0x82024774 alias
-static const long device_terminals_primary_labels[5] = { 0x104fc, 0x104fd, 0x104fe, 0x104ff, 0x10500 };
+static const long device_terminals_primary_labels[5] = { _string_id_error_window0, _string_id_error_window1, _string_id_error_window2, _string_id_error_window3, _string_id_error_window4 };
 // @rdata 0x82024844 alias
-static const long device_terminals_secondary_labels[3] = { 0x104d1, 0x104d4, 0x104d3 };
+static const long device_terminals_secondary_labels[3] = { _string_id_military, _string_id_public, _string_id_private };
 // @rdata 0x82024850 alias
-static const long device_terminals_icon_labels[10] = { 0x104d1, 0x104d4, 0x104d3, 0x104d6, 0x104d7, 0x104d8, 0x104d9, 0x104da, 0x105be, 0x105bd };
+static const long device_terminals_icon_labels[10] = { _string_id_military, _string_id_public, _string_id_private, _string_id_librarian, _string_id_didact, _string_id_mendicant, _string_id_offensive, _string_id_gravemind, _string_id_fleet, _string_id_spark };
 
 static __forceinline long device_terminals_get_label(const long *const &labels, short index)
 {
@@ -499,9 +485,9 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     terminal->m_state_timer = 0;
     gui_screen_terminal_set_screen_index(terminal, 0);
     terminal->m_prescreen_delay_ticks = (short)game_seconds_to_ticks_round(1.0f);
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, 0x104ce);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_text_widget, _string_id_main);
     child->set_visible(false);
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x104db);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_start_icon);
     icon_flags = 0;
     if (display)
         icon_flags = display->story_content_flags;
@@ -528,7 +514,7 @@ static __forceinline void device_terminals_screen_set_final_state(c_gui_screen_t
     }
     if (!display)
         return;
-    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, 0x105bc);
+    child = ((c_gui_widget *)terminal)->get_child_widget(_gui_bitmap_widget, _string_id_terminals_images);
     if (!child)
         return;
     image_widget = (c_gui_custom_bitmap_widget *)child;
@@ -621,7 +607,7 @@ bool device_terminal_update(long terminal_index)
         {
             void *memory = user_interface_malloc_tracked(sizeof(c_load_terminal_screen_message), 0, 0);
             c_load_terminal_screen_message *message =
-                memory ? new (memory) c_load_terminal_screen_message(k_any_controller, _console_window, 0x1000c, terminal_index) : 0;
+                memory ? new (memory) c_load_terminal_screen_message(k_any_controller, _console_window, _string_id_top_most, terminal_index) : 0;
             if (message)
                 user_interface_messaging_post(message);
             player_control_globals->action_test_flags &= ~0x4000000;

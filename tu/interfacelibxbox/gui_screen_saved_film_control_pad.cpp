@@ -38,6 +38,7 @@
 #include "interface/gui_screens/saved_film/gui_screen_saved_film_control_pad.h"
 #include "saved_games/saved_film_recording_state.h"
 #include "interface/c_gui_list_item_widget.h"
+#include "tag_files/string_ids.h"
 // @address 0x4f70f0 ?update_enabled_menu_items@c_saved_film_control_pad@@QAAXXZ
 // @address 0x4f6b08 ?post_initialize@c_saved_film_control_pad@@UAAXXZ
 // @address 0x49c830 ?post_initialize@c_gui_screen_widget@@UAAXXZ
@@ -76,37 +77,37 @@ static __forceinline long saved_film_control_pad_current_tick()
 // Disable film controls that are unavailable in the current playback and recording state.
 void c_saved_film_control_pad::update_enabled_menu_items()
 {
-    c_gui_data *data = saved_film_control_pad_find_data(this, 0x1055e);
+    c_gui_data *data = saved_film_control_pad_find_data(this, _string_id_saved_film_control_buttons);
     if (data == 0)
         return;
 
     long slot_count = saved_film_manager_get_snippet_state();
     data->clear_disabled_elements();
-    data->set_disabled_element(0x10010, _film_control_save_secondary);
-    data->set_disabled_element(0x10010, 0x10564);
+    data->set_disabled_element(_string_id_item, _film_control_take_screenshot_upload);
+    data->set_disabled_element(_string_id_item, _string_id_take_screenshot_disabled);
     if (saved_film_control_pad_current_tick() == 0)
     {
-        data->set_disabled_element(0x10010, _film_control_pause);
-        data->set_disabled_element(0x10010, _film_control_play);
+        data->set_disabled_element(_string_id_item, _film_control_pause_film);
+        data->set_disabled_element(_string_id_item, _film_control_play_film);
     }
     else
     {
         if (!(saved_film_manager_globals.playback_game_speed <= 0.0f))
-            data->set_disabled_element(0x10010, _film_control_play);
+            data->set_disabled_element(_string_id_item, _film_control_play_film);
         else
-            data->set_disabled_element(0x10010, _film_control_pause);
-        data->set_disabled_element(0x10010, _film_control_reset_speed);
+            data->set_disabled_element(_string_id_item, _film_control_pause_film);
+        data->set_disabled_element(_string_id_item, _film_control_replay_film);
     }
     switch (slot_count)
     {
     case _saved_film_snippet_state_recording:
     case _saved_film_snippet_state_recorded_and_ready:
-        data->set_disabled_element(0x10010, _film_control_start_recording);
-        data->set_disabled_element(0x10010, _film_control_set_end);
+        data->set_disabled_element(_string_id_item, _film_control_record_clip);
+        data->set_disabled_element(_string_id_item, _film_control_end_preview);
         break;
     case _saved_film_snippet_state_previewing:
-        data->set_disabled_element(0x10010, _film_control_start_recording);
-        data->set_disabled_element(0x10010, _film_control_set_start);
+        data->set_disabled_element(_string_id_item, _film_control_record_clip);
+        data->set_disabled_element(_string_id_item, _film_control_stop_recording);
         break;
     case _saved_film_snippet_state_none:
     case _saved_film_snippet_state_recording_waiting_for_seek:
@@ -121,8 +122,8 @@ void c_saved_film_control_pad::update_enabled_menu_items()
     case _saved_film_snippet_state_commiting_initiate_metadata_update:
     case _saved_film_snippet_state_commiting_wait_for_metadata_update:
     case _saved_film_snippet_state_resetting:
-        data->set_disabled_element(0x10010, _film_control_set_start);
-        data->set_disabled_element(0x10010, _film_control_set_end);
+        data->set_disabled_element(_string_id_item, _film_control_stop_recording);
+        data->set_disabled_element(_string_id_item, _film_control_end_preview);
         break;
     default:
         return;
@@ -190,11 +191,11 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
     const c_controller_input_message *message, long list_name, c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == 0x1055f)
+    if (list_name == _string_id_button_list)
     {
         long selected[4];
         selected[0] = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), 0x10010, selected))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_item, selected))
         {
             handled = true;
             switch (selected[0])
@@ -205,8 +206,8 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
             case _film_control_skip_forward:
                 saved_film_manager_request_revert(2);
                 break;
-            case _film_control_save_primary:
-            case _film_control_save_secondary:
+            case _film_control_take_screenshot:
+            case _film_control_take_screenshot_upload:
                 {
                     e_controller_index controller_index = message->m_controller;
                     c_controller_interface *controller = controller_get(controller_index);
@@ -221,7 +222,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                                 {
                                     e_controller_index message_controller = message->m_controller;
                                     c_load_screen_message *screen_message = new (memory)
-                                        c_load_screen_message(0x10572, message_controller, get_render_window(), 0x1000c);
+                                        c_load_screen_message(_string_id_saved_film_take_screenshot, message_controller, get_render_window(), _string_id_top_most);
                                     if (screen_message)
                                     {
                                         ::user_interface_messaging_post(screen_message);
@@ -238,7 +239,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                             m_screen_index);
                     break;
                 }
-            case _film_control_start_recording:
+            case _film_control_record_clip:
                 {
                     e_controller_index controller_index = message->m_controller;
                     if (content_file_share_enabled() && controller_get(controller_index)->is_signed_in_to_machine())
@@ -247,16 +248,16 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                         ::user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                     break;
                 }
-            case _film_control_play:
+            case _film_control_play_film:
                 saved_film_manager_set_playback_game_speed(1.0f);
                 break;
-            case _film_control_pause:
+            case _film_control_pause_film:
                 saved_film_manager_set_playback_game_speed(0.0f);
                 break;
-            case _film_control_reset_speed:
+            case _film_control_replay_film:
                 saved_film_manager_replay_film();
                 break;
-            case _film_control_set_start:
+            case _film_control_stop_recording:
                 if (saved_film_manager_get_snippet_state() != _saved_film_snippet_state_recording || !saved_film_manager_snippets_available() || saved_film_snippet_globals.current_state != _saved_film_snippet_state_recording)
                     break;
                 if (!saved_film_snippet_stop_recording())
@@ -270,14 +271,14 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                 else
                     saved_film_manager_playback_lock_set(0.0f, 1);
                 break;
-            case _film_control_set_end:
+            case _film_control_end_preview:
                 if (saved_film_manager_get_snippet_state() != _saved_film_snippet_state_previewing || !saved_film_manager_snippets_available() || saved_film_snippet_globals.current_state != _saved_film_snippet_state_previewing ||
                     g_universal_saved_film_tick.value <= saved_film_manager_get_snippet_start_tick())
                     break;
                 saved_film_snippet_globals.current_state = _saved_film_snippet_state_recorded_and_ready;
                 saved_film_manager_playback_lock_set(0.0f, 1);
                 break;
-            case _film_control_exit:
+            case _film_control_eject:
                 {
                     void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
                     if (!memory)
@@ -285,7 +286,7 @@ bool c_saved_film_control_pad::handle_list_item_chosen(
                     e_controller_index controller_index = message->m_controller;
                     long name = m_name;
                     c_load_dialog_screen_message *dialog = new (memory)
-                        c_load_dialog_screen_message(controller_index, get_render_window(), name, _film_control_exit_dialog, name);
+                        c_load_dialog_screen_message(controller_index, get_render_window(), name, _film_control_in_game_exit_film_playback, name);
                     if (!dialog)
                         break;
                     dialog->set_parent_screen_index(m_screen_index);
@@ -307,7 +308,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
     bool handled = false;
     switch (dialog_result_message->m_dialog_name)
     {
-    case _film_control_exit_dialog:
+    case _film_control_in_game_exit_film_playback:
         if (dialog_result_message->m_dialog_result == _gui_dialog_choice_first)
         {
             if (g_screenshots_uploader && g_screenshots_uploader->m_screenshots_uploader_task != _screenshots_uploader_task_none)
@@ -318,7 +319,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
                     long name = m_name;
                     e_controller_index controller = dialog_result_message->m_controller;
                     c_load_dialog_screen_message *dialog = new (memory) c_load_dialog_screen_message(controller,
-                        get_render_window(), m_name, _film_control_upload_exit_dialog, name);
+                        get_render_window(), m_name, _film_control_screenshot_uploading_end_session, name);
                     if (dialog)
                         ::user_interface_messaging_post(dialog);
                 }
@@ -328,7 +329,7 @@ bool c_saved_film_control_pad::handle_dialog_result(const c_dialog_result_messag
         }
         handled = true;
         break;
-    case _film_control_upload_exit_dialog:
+    case _film_control_screenshot_uploading_end_session:
         if (dialog_result_message->m_dialog_result == _gui_dialog_choice_first)
         {
             screenshots_uploader_end_screenshot_upload(g_screenshots_uploader);
@@ -350,8 +351,8 @@ static __forceinline c_screenshots_uploader *saved_film_control_pad_playback()
 void c_saved_film_control_pad::update(unsigned long current_milliseconds)
 {
     long state = saved_film_manager_get_snippet_state();
-    c_gui_data *data = saved_film_control_pad_find_data(this, 0x1055e);
-    c_gui_widget *list = this->get_child_widget(_gui_list_widget, 0x1055f);
+    c_gui_data *data = saved_film_control_pad_find_data(this, _string_id_saved_film_control_buttons);
+    c_gui_widget *list = this->get_child_widget(_gui_list_widget, _string_id_button_list);
     c_gui_screen_widget::update(current_milliseconds);
     update_enabled_menu_items();
     if (data && list)
@@ -365,7 +366,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
         {
             long handle = item->get_element_handle();
             long button_name;
-            if (handle == -1 || !data->get_string_id_value(handle, 0x10010, &button_name))
+            if (handle == -1 || !data->get_string_id_value(handle, _string_id_item, &button_name))
                 continue;
             for (c_gui_widget *bitmap = gui_widget_get_first_child_widget_by_type(item, _gui_bitmap_widget); bitmap;
                 bitmap = gui_widget_get_next_widget_of_type(bitmap, _gui_bitmap_widget))
@@ -379,7 +380,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
             switch (state)
             {
             case _saved_film_snippet_state_none:
-                if (button_name == _film_control_save_primary)
+                if (button_name == _film_control_take_screenshot)
                 {
                     if (saved_film_control_pad_playback() && saved_film_control_pad_playback()->m_screenshots_uploader_task != 0)
                         item->set_enabled(false);
@@ -388,13 +389,13 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 }
                 break;
             case _saved_film_snippet_state_recording:
-                if (button_name == _film_control_set_start)
+                if (button_name == _film_control_stop_recording)
                     item->set_enabled(true);
                 else
                     item->set_enabled(false);
                 break;
             case _saved_film_snippet_state_previewing:
-                if (button_name == _film_control_set_end && g_universal_saved_film_tick.value > saved_film_manager_get_snippet_start_tick())
+                if (button_name == _film_control_end_preview && g_universal_saved_film_tick.value > saved_film_manager_get_snippet_start_tick())
                 {
                     item->set_enabled(true);
                     break;
@@ -411,7 +412,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 item->set_enabled(false);
             if (button_name == _film_control_skip_forward && !saved_film_manager_can_revert(_saved_film_revert_forwards))
                 item->set_enabled(false);
-            if (button_name == _film_control_start_recording)
+            if (button_name == _film_control_record_clip)
             {
                 bool enabled = game_in_progress() && tls_game_globals()->options.game_mode == 2 &&
                     tls_game_globals()->options.game_playback == 1 && tls_player_mapping_globals()->active_output_user_count == 1 &&
@@ -419,22 +420,22 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
                 if (!enabled)
                     item->set_enabled(false);
             }
-            if (button_name == _film_control_save_primary)
+            if (button_name == _film_control_take_screenshot)
             {
                 bool enabled = game_in_progress() && tls_game_globals()->options.game_playback == 1 &&
                     tls_player_mapping_globals()->active_output_user_count == 1;
                 if (!enabled)
                     item->set_enabled(false);
             }
-            if (button_name == _film_control_reset_speed && tls_game_globals()->options.game_mode == 1)
+            if (button_name == _film_control_replay_film && tls_game_globals()->options.game_mode == 1)
                 item->set_enabled(false);
         }
     }
-    list = this->get_child_widget(_gui_list_widget, 0x1055f);
+    list = this->get_child_widget(_gui_list_widget, _string_id_button_list);
     if (list)
     {
         long datasource_name = ((c_gui_list_widget *)list)->m_datasource_name;
-        set_text_widget_string_id_from_datasource(0x1002b, datasource_name, ((c_gui_list_widget *)list)->get_focused_element_handle(), 0x10010);
+        set_text_widget_string_id_from_datasource(_string_id_status, datasource_name, ((c_gui_list_widget *)list)->get_focused_element_handle(), _string_id_item);
     }
 
     if (m_previous_state != 4 && state == 4)
@@ -442,7 +443,7 @@ void c_saved_film_control_pad::update(unsigned long current_milliseconds)
         void *memory = ::user_interface_malloc_tracked(sizeof(c_load_screen_message), (char const *)(0), 0);
         if (memory)
         {
-            c_load_screen_message *message = new(memory) c_load_screen_message(0x1056e, _saved_film_no_controller, get_render_window(), 0x1000c);
+            c_load_screen_message *message = new(memory) c_load_screen_message(_string_id_saved_film_snippet, _saved_film_no_controller, get_render_window(), _string_id_top_most);
             if (message)
             {
                 ::user_interface_messaging_post(message);

@@ -42,6 +42,7 @@
 #include "interface/c_gui_list_item_widget.h"
 #include "cseries/cseries.h"
 #include "interface/gui_start_menu_hq_service_record_file_share_externs.h"
+#include "tag_files/string_ids.h"
 class c_gui_data;
 // @address 0x49b620 ?user_interface_get_bytes_size_string@@YA_NJPAV?$c_static_wchar_string@$0EAA@@@@Z
 // @address 0x9a3c0 ?ustrnzcpy@@YAPA_WPA_WPB_WJ@Z
@@ -383,7 +384,7 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
         const s_gui_file_share_slot *slot = &m_slots[element_handle];
         switch (value_name)
         {
-        case _start_menu_string_display_name:
+        case _start_menu_string_item:
             *value = element_handle + 1;
             result = true;
             break;
@@ -480,7 +481,7 @@ void c_gui_start_menu_hq_service_record_file_share::post_initialize()
 c_gui_bitmap_widget *c_gui_start_menu_hq_service_record_file_share::create_bitmap_widget(
     const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _start_menu_string_game_variant)
+    if (definition->widget_identifier == _start_menu_string_map)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -498,7 +499,7 @@ static bool parse_xml_file_share_user_name(void *context, wchar_t *buffer, long 
 void c_gui_start_menu_hq_service_record_file_share::initialize()
 {
     m_owner_xuid = get_owner_xuid();
-    if (m_name == _start_menu_string_start_menu_file_share)
+    if (m_name == _start_menu_string_start_menu_hq_service_record_file_share)
     {
         add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<quota-used", this, parse_xml_quota_used));
         add_game_tag_parser(new(0, 0, _ui_allocation_marker_dummy) c_magic_string_game_tag_parser(L"<quota-total", this, parse_xml_quota_total));
@@ -513,7 +514,7 @@ void c_gui_start_menu_hq_service_record_file_share::initialize()
                 c_magic_string_game_tag_parser(L"<bnet-pro-help", this, parse_xml_file_share_user_name));
         m_share_xuid = m_target_player_xuid;
     }
-    else if (m_name == _start_menu_string_start_menu_bungie_file_share)
+    else if (m_name == _start_menu_string_start_menu_hq_service_record_file_share_bungie)
     {
         add_game_tag_parser(new (0, 0, _ui_allocation_marker_dummy)
                 c_magic_string_game_tag_parser(L"<current-progress", this, (bool (*)(void *, wchar_t *, long))parse_xml_current_progress));
@@ -646,7 +647,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_show_child
 // @address 0x4c8be8 ?update_slots@c_gui_start_menu_hq_service_record_file_share@@AAAXXZ
 void c_gui_start_menu_hq_service_record_file_share::update_slots()
 {
-    c_gui_widget *list = get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_widget *list = get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     if (!list)
         return;
     c_gui_data *data = ((c_gui_list_widget *)list)->get_data();
@@ -656,7 +657,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
     s_queued_work_item_status status;
     for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item; item = gui_widget_get_next_list_item_widget(item, true))
     {
-        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_game_variant);
+        c_gui_custom_bitmap_widget *bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(_gui_bitmap_widget, _start_menu_string_map);
         long element_handle = item->get_element_handle();
         const s_file_share_enumerator_slot *slot;
         if (element_handle != -1)
@@ -671,8 +672,8 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
         bool has_second = false;
         get_bnet_status_for_slot((c_gui_list_widget *)list, element_handle, &has_first, &has_second);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_type, occupied && !has_first);
-        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, occupied && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_game_variant, occupied && !has_first);
+        gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_map, occupied && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_transfers, transferring && !has_first);
         long frame = transferring && gui_start_menu_hq_service_record_file_share_is_in_progress(status.status_state);
         c_gui_bitmap_widget *icon =
@@ -685,7 +686,7 @@ void c_gui_start_menu_hq_service_record_file_share::update_slots()
             _start_menu_string_background_color, !occupied && !transferring && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_empty, !occupied && !transferring && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_text_widget,
-            _start_menu_string_display_name, !occupied && !transferring && !has_first);
+            _start_menu_string_item, !occupied && !transferring && !has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_text_widget, _start_menu_string_bnet_pro_text, has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_bnet_pro_background, has_first);
         gui_start_menu_hq_service_record_file_share_show_child(item, _gui_bitmap_widget, _start_menu_string_bnet_pro_logo, has_first);
@@ -946,7 +947,7 @@ static __forceinline void gui_start_menu_hq_service_record_file_share_set_child_
 // @address 0x4c9350 ?update_info_pane@c_gui_start_menu_hq_service_record_file_share@@AAAXXZ
 void c_gui_start_menu_hq_service_record_file_share::update_info_pane()
 {
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     bool has_first = false;
     bool empty_slot = false;
     if (list)
@@ -1030,7 +1031,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
 {
     bool handled = false;
     long element_handle = list_item_widget->get_element_handle();
-    if (element_handle >= 0 && element_handle < 25 && list_name == _start_menu_string_start_menu_items)
+    if (element_handle >= 0 && element_handle < 25 && list_name == _start_menu_string_sidebar)
     {
         const s_file_share_enumerator_slot *slot = ((const c_online_files_enumerator *)&m_enumerator)->get_file_share_slot(element_handle);
         long has_saved_film = 0;
@@ -1103,14 +1104,14 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                         {
                             c_static_wchar_string<1024> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_over_quota_message].get_string());
                             if (name.length() > 0)
-                                g_gui_error_manager.post_error_with_custom_message(0x20008, 0, name.m_string, message->get_controller(), false, true);
+                                g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_over_limit_custom_message, 0, name.m_string, message->get_controller(), false, true);
                         }
                         else
                             user_interface_play_sound(_ui_sound_error, m_definition.sound_override_reference_index);
                     }
                 }
                 else
-                    g_gui_error_manager.post_error_with_custom_message(0x20082, 0, 0, message->get_controller(), false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_file_share_upload_requires_gold_or_pro, 0, 0, message->get_controller(), false, true);
             }
             handled = true;
         }
@@ -1129,7 +1130,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                 else if (marketplace->m_subscription_status == c_player_marketplace::_subscription_status_subscribed)
                 {
                     e_controller_index error_controller = get_any_responding_controller();
-                    g_gui_error_manager.post_error_with_custom_message(0x20006, 0, marketplace->m_subscription_info_valid ? marketplace->m_subscription_message[c_player_marketplace::_message_type_currently_subscribed_message].get_string() : 0,
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_bnet_currently_subscribed_custom_message, 0, marketplace->m_subscription_info_valid ? marketplace->m_subscription_message[c_player_marketplace::_message_type_currently_subscribed_message].get_string() : 0,
                         error_controller, false, true);
                     handled = true;
                 }
@@ -1161,7 +1162,7 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
     long controller_state = g_player_marketplace[controller_index].m_subscription_details_cookie;
     c_gui_widget *preview_group = get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     c_gui_data *data = list ? list->get_data() : 0;
     long fallback;
     e_controller_index current_controller = get_any_responding_controller();
@@ -1199,7 +1200,7 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     update_slots();
     gui_start_menu_hq_service_record_file_share_update_quota(this);
     update_info_pane();
-    set_child_enabled(_gui_list_widget, _start_menu_string_start_menu_items, !m_enumerator.is_busy());
+    set_child_enabled(_gui_list_widget, _start_menu_string_sidebar, !m_enumerator.is_busy());
     set_child_visible(_gui_group_widget, _start_menu_string_in_progress, m_enumerator.is_busy());
     unsigned __int64 owner_xuid = get_owner_xuid();
     bool is_owner = owner_xuid != 0 && owner_xuid == m_share_xuid;
@@ -1224,7 +1225,7 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
         if (preview_group)
         {
             c_gui_custom_bitmap_widget *preview = (c_gui_custom_bitmap_widget *)preview_group->get_child_widget(
-                _gui_bitmap_widget, _start_menu_string_game_variant);
+                _gui_bitmap_widget, _start_menu_string_map);
             if (preview)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(preview, data, list->get_focused_element_handle(), 1);
         }

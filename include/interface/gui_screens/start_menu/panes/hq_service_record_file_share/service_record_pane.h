@@ -4,6 +4,7 @@
 #include "cseries/cseries.h"
 #include "interface/gui_data.h"
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
+#include "tag_files/string_ids.h"
 
 class c_gui_start_menu_hq_service_record_pane : public c_start_menu_pane_screen_widget
 {
@@ -64,7 +65,7 @@ public:
         if (VALID_INDEX(element_handle, 4))
         {
             long sprite_index;
-            result = get_integer_value(element_handle, 0x3f5, &sprite_index);
+            result = get_integer_value(element_handle, _string_id_image, &sprite_index);
         }
         return result;
     }

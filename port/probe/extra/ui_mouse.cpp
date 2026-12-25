@@ -616,7 +616,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
     auto *start = static_cast<c_start_menu_screen_widget *>(parent);
     if (!start->m_is_rooted || start->m_breadcrumbs.count() != 1)
         return false;
-    auto *tabs = start->get_child_list_widget(_start_menu_string_start_menu_sidebar);
+    auto *tabs = start->get_child_list_widget(_start_menu_string_top_menu);
     if (!tabs || !tabs->get_data())
         return false;
 
@@ -681,7 +681,7 @@ bool handle_tab_title(c_gui_screen_widget *screen, const pointer_hit &hit, port_
             return true;
         }
         long pane_name = -1;
-        if (data->get_string_id_value(target_handle, _start_menu_string_screen_name, &pane_name) &&
+        if (data->get_string_id_value(target_handle, _start_menu_string_target, &pane_name) &&
             pane_name != -1 && pane_name != 0) {
             const bool go_right = steps_right > 0 && (steps_left == 0 || steps_right <= steps_left);
             tabs->set_focused_element_handle(target_handle, true);

@@ -71,6 +71,7 @@
 #include "interface/gui_simple_selected_item.h"
 
 #include "interface/gui_game_variant_datasource_types.h"
+#include "tag_files/string_ids.h"
 class c_gui_selected_item;
 
 #include "game/game_variant.h"
@@ -160,35 +161,6 @@ namespace custom_presets
 }
 #endif
 
-// Value ids for the category and subitem datasources (gui column string ids).
-// Key and result names verified against the cache string table (set 1).
-enum
-{
-    _string_id_category = 254,
-    _string_id_title = 0x29d,
-    _string_id_description = 0x29e,
-    _string_id_locked = 0x1fa,
-    _string_id_item_disabled = 0x102ff,
-    _string_id_has_unique_id = 0x1030a,
-    _string_id_image_index = 0x10327,
-    _string_id_disabled = 0x103d7,
-    _string_id_item_valid = 0x105bb,
-    _string_id_image_name = 0x10326,
-    _string_id_no_hdd = 0x102e1,
-    _string_id_no_items = 0x102e2,
-    _string_id_item_can_be_saved = 0x10309,
-    _string_id_item_saved = 0x1030a,
-    _string_id_item_built_in = 0x1030b,
-    _string_id_item_options = 0x1030c,
-    _string_id_recent_games_no_hdd = 0x102e9,
-    _string_id_recent_games_no_items = 0x102ea,
-    _string_id_game_variant_can_be_saved = 0x10315,
-    _string_id_game_variant_saved = 0x10316,
-    _string_id_game_variant_built_in = 0x10317,
-    _string_id_game_variant_options = 0x10318,
-    _string_id_gametype_image = 0x10328,
-    _string_id_gametype_variant_image = 0x10329,
-};
 
 // 0x4ed7d0
 
@@ -330,9 +302,9 @@ long c_gui_game_variant_category_datasource::get_game_engine_sort_order(c_gui_da
     {
         long engine_type = -1;
         long engine_sort_order = -1;
-        if (datasource->get_integer_value(element_handle, 0x1000e, &engine_type) &&
+        if (datasource->get_integer_value(element_handle, _string_id_game_engine_index, &engine_type) &&
             engine_type == game_engine_index &&
-            datasource->get_integer_value(element_handle, 0x1000f, &engine_sort_order))
+            datasource->get_integer_value(element_handle, _string_id_sort_order, &engine_sort_order))
         {
             sort_order = engine_sort_order;
             break;
@@ -386,7 +358,7 @@ bool c_gui_game_variant_category_datasource::get_integer_value(long element_hand
                 *value = m_game_variants[element_handle].game_engine_type;
             valid = true;
             break;
-        case _string_id_disabled:
+        case _string_id_special_status:
             *value = m_game_variants[element_handle].special_item_type;
             valid = true;
             break;
@@ -448,13 +420,13 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
             valid = true;
             break;
         }
-        case _string_id_item_disabled: {
+        case _string_id_corrupt_file: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             *value = -(item->get_corrupt() == 0);
             valid = true;
             break;
         }
-        case _string_id_has_unique_id: {
+        case _string_id_item_saved: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             if (item->get_location() == _gui_stored_item_location_autosave_queue) {
                 s_ui_saved_game_item_metadata metadata;
@@ -468,7 +440,7 @@ bool c_gui_game_variant_subitem_selectable_item_datasource::get_integer_value(lo
                 break;
             }
         }
-        case _string_id_item_valid: {
+        case _string_id_new: {
             c_gui_game_variant_selected_item *item = &m_game_variants[element_handle];
             *value = -(item->get_is_new() == 0);
             valid = true;
@@ -704,9 +676,9 @@ bool c_gui_game_variant_selected_item::get_game_variant(c_game_variant *game_var
                         if (blf_file.copy_to_and_validate(game_variant, &valid)) {
                             result = true;
                             if (!valid)
-                                g_gui_error_manager.post_error_with_custom_message(0x2004f, 0, 0, (e_controller_index)m_controller_index, false, true);
+                                g_gui_error_manager.post_error_with_custom_message(_string_id_pregame_selected_game_variant_invalid, 0, 0, (e_controller_index)m_controller_index, false, true);
                         } else {
-                            g_gui_error_manager.post_error_with_custom_message(0x2004f, 0, 0, (e_controller_index)m_controller_index, false, true);
+                            g_gui_error_manager.post_error_with_custom_message(_string_id_pregame_selected_game_variant_invalid, 0, 0, (e_controller_index)m_controller_index, false, true);
                         }
                     }
                 }

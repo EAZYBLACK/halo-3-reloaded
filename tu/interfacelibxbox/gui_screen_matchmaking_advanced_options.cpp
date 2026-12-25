@@ -36,6 +36,7 @@
 #include "interface/c_gui_list_item_widget.h"
 #include "interface/user_interface_messages.h"
 #include "cseries/crt_xdk.h"
+#include "tag_files/string_ids.h"
 
 
 struct s_hopper_information;
@@ -145,7 +146,7 @@ void c_gui_screen_matchmaking_advanced_options::post_initialize()
     if (list != 0 && data != 0) {
         for (long element_handle = data->get_first_element_handle(); element_handle != NONE; element_handle = data->get_next_element_handle(element_handle)) {
             long search_preference;
-            if (data->get_integer_value(element_handle, 0x10a, &search_preference)) {
+            if (data->get_integer_value(element_handle, _string_id_value, &search_preference)) {
                 if (::user_interface_matchmaking_squad_get_search_preference() == search_preference)
                     transfer_focus_to_list(list, element_handle, 0, 0);
             }
@@ -170,10 +171,10 @@ void c_gui_screen_matchmaking_advanced_options::update(unsigned long current_mil
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference);
     c_gui_data *data = list ? list->get_data() : 0;
     long description = NONE;
-    if (list && data && data->get_string_id_value(list->get_focused_element_handle(), 670, &description))
-        set_text_widget_string_id(670, description);
+    if (list && data && data->get_string_id_value(list->get_focused_element_handle(), _string_id_description, &description))
+        set_text_widget_string_id(_string_id_description, description);
     else
-        set_text_widget_string_id(670, 0x103e4);
+        set_text_widget_string_id(_string_id_description, _string_id_search_preference_value_description);
     update_histogram();
     ::user_interface_matchmaking_update_hopper_statistics_for_screen(&m_statistics_downloader, &m_current_hopper_id, &m_hopper_statistics);
     c_gui_screen_widget::update(current_milliseconds);
@@ -199,7 +200,7 @@ void c_gui_screen_matchmaking_advanced_options::update_choices()
                 data->clear_disabled_elements();
                 if (::user_interface_matchmaking_get_hopper_information(hopper, &buf) && buf.is_ranked)
                     return;
-                data->set_disabled_element(0x29c, _matchmaking_advanced_options_string_search_preference_skill);
+                data->set_disabled_element(_string_id_name, _matchmaking_advanced_options_string_search_preference_skill);
                 return;
             }
             index = index + 1;
@@ -219,14 +220,14 @@ bool c_gui_screen_matchmaking_advanced_options::handle_list_item_chosen(
         if ((unsigned char)::network_life_cycle_squad_local_peer_is_leader() != 0) {
             if (this->get_child_widget(_gui_list_widget, _matchmaking_advanced_options_string_search_preference) != 0) {
                 long selection = -1;
-                if (datasource->get_integer_value(list_item_widget->get_element_handle(), 266, &selection)) {
+                if (datasource->get_integer_value(list_item_widget->get_element_handle(), _string_id_value, &selection)) {
                     if ((unsigned int)selection <= 3)
                         user_interface_matchmaking_squad_set_search_preference(selection);
                 }
                 transition_out_with_transition_type(0, _screen_transition_normal);
             }
         } else {
-            g_gui_error_manager.post_error_with_custom_message(131143, 0, 0, message->get_controller(), false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_party_leader_only, 0, 0, message->get_controller(), false, true);
         }
         result = true;
     }
@@ -283,14 +284,14 @@ void c_gui_screen_matchmaking_advanced_options::update_histogram()
         {
             m_histogram_download_completed = false;
         }
-        set_child_visible(_gui_group_widget, 0x100b3, m_histogram_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
+        set_child_visible(_gui_group_widget, _string_id_in_progress, m_histogram_downloader.get_download_status() == 1 || histogram->m_async_task_id != -1);
         long status = m_histogram_downloader.get_download_status();
-        set_child_visible(_gui_bitmap_widget, 0x1003a, status == 3 || status == 4);
+        set_child_visible(_gui_bitmap_widget, _string_id_failed, status == 3 || status == 4);
     }
     else
     {
-        set_child_visible(_gui_group_widget, 0x100b3, false);
-        set_child_visible(_gui_bitmap_widget, 0x1003a, false);
+        set_child_visible(_gui_group_widget, _string_id_in_progress, false);
+        set_child_visible(_gui_bitmap_widget, _string_id_failed, false);
     }
 }
 

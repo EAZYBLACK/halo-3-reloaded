@@ -132,19 +132,19 @@ struct s_game_browser_join_status
 enum e_game_browser_column
 {
     _game_browser_column_compatible = 252,
-    _game_browser_column_slot_count_a = 0x10335,
-    _game_browser_column_slot_count_b = 0x10336,
-    _game_browser_column_slot_count_c = 0x10337,
-    _game_browser_column_slot_count_d = 0x10338,
-    _game_browser_column_player_count = 0x10339,
-    _game_browser_column_available_slots = 0x1033a,
-    _game_browser_column_connectivity = 0x1033b,
-    _game_browser_column_mode = 0x10072,
+    _game_browser_column_open_public_slot_count = 0x10335,
+    _game_browser_column_open_private_slot_count = 0x10336,
+    _game_browser_column_current_public_player_count = 0x10337,
+    _game_browser_column_current_private_player_count = 0x10338,
+    _game_browser_column_current_player_count = 0x10339,
+    _game_browser_column_maximum_player_count = 0x1033a,
+    _game_browser_column_connectivity_rating = 0x1033b,
+    _game_browser_column_game_mode = 0x10072,
     _game_browser_column_name = 0x29c,
     _game_browser_column_map = 0x270,
     _game_browser_column_game = 0x10342,
-    _game_browser_column_player_count_text = 0x10343,
-    _game_browser_column_join_mode = 0x10344,
+    _game_browser_column_players = 0x10343,
+    _game_browser_column_privacy = 0x10344,
 };
 
 enum e_browser_list_sort_column
@@ -167,23 +167,23 @@ long c_games_datasource::get_current_item_count_internal()
 void c_games_datasource::get_column_names(long *const column_names, long *column_count)
 {
     *column_count = 0;
-    column_names[*column_count] = _game_browser_column_slot_count_a;
+    column_names[*column_count] = _game_browser_column_open_public_slot_count;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_slot_count_b;
+    column_names[*column_count] = _game_browser_column_open_private_slot_count;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_slot_count_c;
+    column_names[*column_count] = _game_browser_column_current_public_player_count;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_slot_count_d;
+    column_names[*column_count] = _game_browser_column_current_private_player_count;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_player_count;
+    column_names[*column_count] = _game_browser_column_current_player_count;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_available_slots;
+    column_names[*column_count] = _game_browser_column_maximum_player_count;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_connectivity;
+    column_names[*column_count] = _game_browser_column_connectivity_rating;
     ++*column_count;
     column_names[*column_count] = _game_browser_column_compatible;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_mode;
+    column_names[*column_count] = _game_browser_column_game_mode;
     ++*column_count;
     column_names[*column_count] = _game_browser_column_name;
     ++*column_count;
@@ -191,9 +191,9 @@ void c_games_datasource::get_column_names(long *const column_names, long *column
     ++*column_count;
     column_names[*column_count] = _game_browser_column_map;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_player_count_text;
+    column_names[*column_count] = _game_browser_column_players;
     ++*column_count;
-    column_names[*column_count] = _game_browser_column_join_mode;
+    column_names[*column_count] = _game_browser_column_privacy;
     ++*column_count;
 }
 
@@ -426,31 +426,31 @@ bool c_games_datasource::get_integer_value(long element_handle, long value_name,
         const s_network_squad_status_data *status =
             user_interface_available_squad_get_status(element->networking_squad_index);
         switch (value_name) {
-        case _game_browser_column_slot_count_a:
+        case _game_browser_column_open_public_slot_count:
             *value = status ? (short)status->game_details.open_public_slot_count : 0;
             result = true;
             break;
-        case _game_browser_column_slot_count_b:
+        case _game_browser_column_open_private_slot_count:
             *value = status ? status->game_details.open_private_slot_count : 0;
             result = true;
             break;
-        case _game_browser_column_slot_count_c:
+        case _game_browser_column_current_public_player_count:
             *value = status ? status->game_details.current_public_players : 0;
             result = true;
             break;
-        case _game_browser_column_slot_count_d:
+        case _game_browser_column_current_private_player_count:
             *value = status ? status->game_details.current_private_players : 0;
             result = true;
             break;
-        case _game_browser_column_player_count:
+        case _game_browser_column_current_player_count:
             *value = status ? status->game_details.player_count : 0;
             result = true;
             break;
-        case _game_browser_column_available_slots:
+        case _game_browser_column_maximum_player_count:
             *value = status ? status->game_details.open_private_slot_count + (short)status->game_details.open_public_slot_count : 0;
             result = true;
             break;
-        case _game_browser_column_connectivity:
+        case _game_browser_column_connectivity_rating:
             *value = 0;
             result = true;
             break;
@@ -474,41 +474,41 @@ bool c_games_datasource::get_string_id_value(long element_handle, long value_nam
         const s_network_squad_status_data *status =
             user_interface_available_squad_get_status(element->networking_squad_index);
         switch (value_name) {
-        case _game_browser_column_mode:
+        case _game_browser_column_game_mode:
             if (status) {
                 *value = 249;
                 switch (status->game_details.game_mode) {
                 case 0:
-                    *value = 0x10074;
+                    *value = _string_id_campaign;
                     break;
                 case 2:
                     if (status->game_details.campaign_id != -1)
-                        *value = 0x10074;
+                        *value = _string_id_campaign;
                     else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10)
-                        *value = 0x10077;
+                        *value = _string_id_custom_game;
                     break;
                 case 1:
-                    *value = 0x10073;
+                    *value = _string_id_matchmaking;
                     break;
                 case 3:
-                    *value = 0x10078;
+                    *value = _string_id_mapeditor;
                     break;
                 case 4:
-                    *value = 0x10079;
+                    *value = _string_id_theater;
                     break;
                 default:
                     switch (status->game_details.network_game_type) {
                     case 1:
                         if (status->game_details.campaign_id != -1)
-                            *value = 0x10074;
+                            *value = _string_id_campaign;
                         else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10)
-                            *value = 0x10077;
+                            *value = _string_id_custom_game;
                         break;
                     case 2:
-                        *value = 0x10073;
+                        *value = _string_id_matchmaking;
                         break;
                     case 3:
-                        *value = 0x10213;
+                        *value = _string_id_film;
                         break;
                     default:
                         *value = 0;
@@ -564,7 +564,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             break;
         case _game_browser_column_game:
             if (status->game_details.campaign_id != -1) {
-                gui_game_browser_global_string_get(0x10075, buffer);
+                gui_game_browser_global_string_get(_string_id_coop, buffer);
                 result = true;
             } else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10) {
                 switch (status->game_details.game_engine_type) {
@@ -615,7 +615,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
                 }
             }
             break;
-        case _game_browser_column_player_count_text:
+        case _game_browser_column_players:
             if (status) {
                 short total_a = status->game_details.current_private_players + status->game_details.current_public_players;
                 short total_b = total_a + status->game_details.open_private_slot_count + (short)status->game_details.open_public_slot_count;
@@ -623,20 +623,20 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
                 result = true;
             }
             break;
-        case _game_browser_column_join_mode:
+        case _game_browser_column_privacy:
             if (status) {
                 switch (status->game_details.session_privacy_mode) {
                 case 0:
-                    gui_game_browser_global_string_get(0x10b, buffer);
+                    gui_game_browser_global_string_get(_string_id_open, buffer);
                     break;
                 case 1:
-                    gui_game_browser_global_string_get(0x10c, buffer);
+                    gui_game_browser_global_string_get(_string_id_friends_only, buffer);
                     break;
                 case 2:
-                    gui_game_browser_global_string_get(0x10d, buffer);
+                    gui_game_browser_global_string_get(_string_id_invitation_only, buffer);
                     break;
                 case 3:
-                    gui_game_browser_global_string_get(0x10e, buffer);
+                    gui_game_browser_global_string_get(_string_id_closed, buffer);
                     break;
                 default:
                     gui_game_browser_global_string_get(249, buffer);
@@ -869,8 +869,8 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
     c_gui_widget *list = get_child_widget(_gui_list_widget, wanted);
     if (games != 0 && list != 0) {
         for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, 5); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
-            c_gui_widget *first_tint = item->get_child_widget(_gui_bitmap_widget, 0x10127);
-            c_gui_widget *second_tint = item->get_child_widget(_gui_bitmap_widget, 0x103b8);
+            c_gui_widget *first_tint = item->get_child_widget(_gui_bitmap_widget, _string_id_base_color);
+            c_gui_widget *second_tint = item->get_child_widget(_gui_bitmap_widget, _string_id_base_color_hilite);
             long element_handle = item->get_element_handle();
             long squad_index;
             s_player_appearance appearance;
@@ -906,17 +906,17 @@ bool parse_game_browser_title(void *context, wchar_t *buffer, long buffer_length
     switch (game_browser->get_type())
     {
     case 0:
-        success = game_browser->get_string_by_string_id(0x1033c, &title);
+        success = game_browser->get_string_by_string_id(_string_id_system_link_games, &title);
         if (success == true)
             title.copy_to(buffer, buffer_length);
         break;
     case 1:
-        success = game_browser->get_string_by_string_id(0x1033d, &title);
+        success = game_browser->get_string_by_string_id(_string_id_friends_games, &title);
         if (success == true)
             title.copy_to(buffer, buffer_length);
         break;
     case 2:
-        success = game_browser->get_string_by_string_id(0x1033e, &title);
+        success = game_browser->get_string_by_string_id(_string_id_xbox_live_games, &title);
         if (success == true)
             title.copy_to(buffer, buffer_length);
         break;

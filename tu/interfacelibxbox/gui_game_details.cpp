@@ -1099,7 +1099,7 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
                     overlapped_task_start_internal(&m_invite_task, "..\\interface\\gui_screens\\game_details\\gui_game_details.cpp", 681);
                     datasource->set_disabled_element(_game_details_string_name, _game_details_string_option_invite);
                     datasource->enable_element(_game_details_string_name, _game_details_string_option_cantinvite);
-                    g_gui_error_manager.post_error_with_custom_message(0x2007e, 0, 0, k_any_controller, false, false);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_toast_invite_sent, 0, 0, k_any_controller, false, false);
                 }
                 handled = 1;
                 break;

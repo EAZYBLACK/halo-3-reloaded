@@ -127,7 +127,7 @@ void c_gui_error_manager::initialize_for_new_map()
     }
     if (!utility_drive_cleared_message_shown && g_utility_drive_was_formatted)
     {
-        post_error_with_custom_message(0x20080, 0, 0, k_any_controller, false, true);
+        post_error_with_custom_message(_string_id_utility_drive_was_cleared, 0, 0, k_any_controller, false, true);
         utility_drive_cleared_message_shown = true;
     }
 }

@@ -115,6 +115,7 @@
 #include "interface/user_interface_allocation.h"
 #include "ai/squad_iterator_types.h"
 #include "sound/sound_class_definitions.h"
+#include "tag_files/string_ids.h"
 
 class c_message;
 class c_game_results;
@@ -272,8 +273,8 @@ bool c_gui_primary_skulls_data::get_integer_value(long element_handle, long valu
 // @address 0x24658 k_primary_skull_string_ids
 #if !defined(_XBOX) || defined(__clang__)
 const long k_primary_skull_string_ids[2][9] = {
-    { 0x10483, 0x10484, 0x10485, 0x10486, 0x10487, 0x10488, 0x10489, 0x1048a, 0x1048b },
-    { 0x10491, 0x10492, 0x10493, 0x10494, 0x10495, 0x10496, 0x10497, 0x10498, 0x10499 },
+    { _string_id_skull_01_title, _string_id_skull_02_title, _string_id_skull_03_title, _string_id_skull_04_title, _string_id_skull_05_title, _string_id_skull_06_title, _string_id_skull_07_title, _string_id_skull_08_title, _string_id_skull_09_title },
+    { _string_id_skull_01, _string_id_skull_02, _string_id_skull_03, _string_id_skull_04, _string_id_skull_05, _string_id_skull_06, _string_id_skull_07, _string_id_skull_08, _string_id_skull_09 },
 };
 #endif
 
@@ -360,8 +361,8 @@ bool c_gui_secondary_skulls_data::get_integer_value(long element_handle, long va
 // @address 0x246a0 k_secondary_skull_string_ids
 #if !defined(_XBOX) || defined(__clang__)
 const long k_secondary_skull_string_ids[2][5] = {
-    { 0x1048c, 0x1048d, 0x1048e, 0x1048f, 0x10490 },
-    { 0x1049a, 0x1049b, 0x1049c, 0x1049d, 0x1049e },
+    { _string_id_skull_10_title, _string_id_skull_11_title, _string_id_skull_12_title, _string_id_skull_13_title, _string_id_skull_14_title },
+    { _string_id_skull_10, _string_id_skull_11, _string_id_skull_12, _string_id_skull_13, _string_id_skull_14 },
 };
 #endif
 
@@ -1485,7 +1486,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 if (muted)
                 {
                     e_controller_index responding = get_any_responding_controller();
-                    g_gui_error_manager.post_error_with_custom_message(0x2001c, 0, 0, responding, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_guide_player_muted_in_guide, 0, 0, responding, false, true);
                 }
                 else
                 {
@@ -1501,7 +1502,7 @@ bool c_gui_player_select_screen_widget::handle_list_item_chosen(
                 if (muted)
                 {
                     e_controller_index responding = get_any_responding_controller();
-                    g_gui_error_manager.post_error_with_custom_message(0x2001c, 0, 0, responding, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_guide_player_muted_in_guide, 0, 0, responding, false, true);
                 }
                 else
                 {
@@ -1963,7 +1964,7 @@ void scale_and_position_rectangle_for_display_resolution(e_gui_widget_type widge
 // @address 0x4e5e80 gui_player_select_screen_widget_set_per_hopper_experience
 extern "C" void gui_player_select_screen_widget_set_per_hopper_experience(c_gui_player_select_screen_widget *screen)
 {
-    if (((c_gui_widget *)screen)->get_name() != 0x100af)
+    if (((c_gui_widget *)screen)->get_name() != _string_id_player_select)
         return;
     c_gui_widget *group = (c_gui_widget *)gui_widget_get_first_child_widget_by_type((c_gui_widget *)screen, _gui_group_widget);
     c_gui_widget *text_widget = (c_gui_widget *)gui_widget_get_first_child_widget_by_type(group, _gui_text_widget);

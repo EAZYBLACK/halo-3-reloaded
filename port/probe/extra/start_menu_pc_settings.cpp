@@ -44,8 +44,8 @@ extern "C" bool start_menu_pc_controls_view_input(c_gui_screen_widget *pane, con
 namespace {
 const long k_look_inversion = 0x10114;
 const long k_display_group = 0x10012;
-const long k_items = _start_menu_string_start_menu_items;
-const long k_label = _start_menu_string_display_name;
+const long k_items = _start_menu_string_sidebar;
+const long k_label = _start_menu_string_item;
 const long k_hint = _start_menu_string_description;
 const long k_value = _string_id_value;
 

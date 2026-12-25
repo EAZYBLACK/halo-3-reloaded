@@ -366,7 +366,7 @@ void c_start_menu_settings_appearance_model::initialize_datasource()
     {
         c_player_profile_interface *p = controller_get((e_controller_index)controller_index)->get_player_profile_interface();
         long data_index = -1;
-        c_gui_data *base = get_data(_start_menu_string_start_menu_game_items, &data_index);
+        c_gui_data *base = get_data(_start_menu_string_sidebar_items, &data_index);
         if (base)
         {
             void *memory = ::user_interface_malloc_tracked(sizeof(c_settings_appearance_model_sidebar_items_datasource), 0, 0);
@@ -489,7 +489,7 @@ bool get_model_customization_selection_name(c_gui_screen_widget *screen_widget, 
 bool get_current_model_selection_area_and_item_index(c_gui_screen_widget *screen_widget, long *area_name, long *current_selection_index)
 {
     bool success = false;
-    c_gui_list_widget *list = (c_gui_list_widget *)screen_widget->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_list_widget *list = (c_gui_list_widget *)screen_widget->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     c_gui_widget *focused = screen_widget->get_focused_widget();
     if (list && focused)
     {

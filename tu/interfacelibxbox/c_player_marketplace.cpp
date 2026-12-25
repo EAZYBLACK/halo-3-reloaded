@@ -21,6 +21,7 @@
 #include "interface/user_interface_window_manager.h"
 #include <new>
 #include <string.h>
+#include "tag_files/string_ids.h"
 // @address 0xf84c08 g_network_session_interface_local_users
 // @address 0x76b578 g_current_language
 // @address 0x7e2694 c_player_marketplace::m_downloader
@@ -94,7 +95,7 @@ void c_player_marketplace::transition_state(c_controller_interface *controller, 
         if (m_progress_dialog_start_time != -1)
         {
             success = true;
-            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x100b3);
+            c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress);
             if (screen)
                 screen->transition_out_with_transition_type(0, _screen_transition_normal);
             m_progress_dialog_start_time = -1;
@@ -118,7 +119,7 @@ void c_player_marketplace::transition_state(c_controller_interface *controller, 
                 break;
             void *memory = ::user_interface_malloc_tracked(sizeof(c_load_in_progress_screen_message), (char const *)(0), 0);
             c_load_in_progress_screen_message *message = memory
-                ? new (memory) c_load_in_progress_screen_message(m_controller_index, _console_window, 0x100ef, 0x100f0) : 0;
+                ? new (memory) c_load_in_progress_screen_message(m_controller_index, _console_window, _string_id_bnet_pro_updating_subscription_title, _string_id_bnet_pro_updating_subscription_message) : 0;
             if (message)
             {
                 ::user_interface_messaging_post(message);

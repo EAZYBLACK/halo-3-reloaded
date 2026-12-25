@@ -39,6 +39,7 @@
 #include "interface/gui_screens/dialog/gui_screen_dialog.h"
 #include "scenario/scenario.h"
 #include "interface/user_interface_utilities.h"
+#include "tag_files/string_ids.h"
 class c_gui_data;
 #include "interface/c_gui_list_widget.h"
 #include "scenario/scenario_tag.h"
@@ -133,7 +134,7 @@ extern "C" long gui_data_find_element_handle_from_string_id_value(c_gui_data *da
          element_handle = data->get_next_element_handle(element_handle))
     {
         long element_name = -1;
-        if (data->get_string_id_value(element_handle, 668, &element_name) && element_name == value)
+        if (data->get_string_id_value(element_handle, _string_id_name, &element_name) && element_name == value)
         {
             result = element_handle;
             break;
@@ -391,7 +392,7 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
     for (long handle = categories->get_first_element_handle(); handle != -1; handle = categories->get_next_element_handle(handle))
     {
         long category;
-        categories->get_string_id_value(handle, 668, &category);
+        categories->get_string_id_value(handle, _string_id_name, &category);
         void *memory = user_interface_malloc_tracked(sizeof(c_gui_placeable_object_datasource), 0, 0);
         c_gui_placeable_object_datasource *source = memory ? new (memory) c_gui_placeable_object_datasource(category)
             : 0;
@@ -409,7 +410,7 @@ void c_sandbox_object_menu_screen_widget::initialize_datasource()
     if (local_last_selected_category)
     {
         long selected = gui_data_find_element_handle_from_string_id_value(categories, 668, local_last_selected_category);
-        if (selected != -1 && categories->get_string_id_value(selected, 668, &m_category))
+        if (selected != -1 && categories->get_string_id_value(selected, _string_id_name, &m_category))
         {
             c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
             if (list)
@@ -452,8 +453,8 @@ void c_sandbox_budget_summary_screen_widget::initialize_datasource()
             {
                 long budget_index = -1;
                 long object_definition = -1;
-                source->get_string_id_value(handle, 668, &budget_index);
-                source->get_string_id_value(handle, 266, &object_definition);
+                source->get_string_id_value(handle, _string_id_name, &budget_index);
+                source->get_string_id_value(handle, _string_id_value, &object_definition);
                 if (object_definition != 0 && object_definition != -1)
                 {
                     void *range_memory = user_interface_malloc_tracked(sizeof(c_gui_budget_range_datasource), 0, 0);
@@ -541,7 +542,7 @@ bool c_sandbox_object_menu_screen_widget::handle_controller_input_message(const 
                             handle = next;
                     }
                 }
-                if (categories->get_string_id_value(handle, 668, &m_category))
+                if (categories->get_string_id_value(handle, _string_id_name, &m_category))
                 {
                     c_gui_list_widget *list = gui_screen_sandbox_menu_get_child_list_widget(this, 254);
                     if (list)

@@ -107,6 +107,7 @@
 #include "networking/logic/network_session_interface.h"
 #include "networking/online/online_achievements.h"
 #include "interface/c_player_profile_externs.h"
+#include "tag_files/string_ids.h"
 struct s_code { union { wchar_t text[4]; __int64 bits; }; };
 
 
@@ -896,7 +897,7 @@ void c_player_profile_interface::update_service_tag()
                     overlapped_task_start_internal(&m_string_verify_task, "..\\interface\\c_player_profile.cpp", 209);
                 } else {
                     set_service_tag_failed_verification(true, true);
-                    g_gui_error_manager.post_error(0x2005f, (e_controller_index)m_controller_index, false);
+                    g_gui_error_manager.post_error(_string_id_service_tag_verification_failed, (e_controller_index)m_controller_index, false);
                 }
             } else {
                 m_string_verify_task.reset();

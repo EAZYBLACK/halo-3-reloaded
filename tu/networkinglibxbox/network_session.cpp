@@ -51,6 +51,7 @@
 #include "networking/bandwidth_configuration_host_preference_types.h"
 #include "networking/session/network_session_membership.h"
 #include "networking/session/network_session.h"
+#include "tag_files/string_ids.h"
 class c_network_channel;
 struct s_transport_session_description;
 enum e_transport_platform;
@@ -746,7 +747,7 @@ bool c_network_session::peer_request_player_remove(long user_index)
 #endif
             if (network_session5_guide_opened() && m_session_membership.m_shared_network_membership.peer_count > 1 &&
                 m_session_membership.m_shared_network_membership.player_count > 0)
-                g_gui_error_manager.post_error_with_custom_message(0x20066, 0, 0, k_any_controller, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_signed_out_while_in_live_session, 0, 0, k_any_controller, false, true);
             disband_and_reestablish_as_host(false);
         }
         if (is_host()) {

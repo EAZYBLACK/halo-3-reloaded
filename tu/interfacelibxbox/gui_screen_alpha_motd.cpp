@@ -115,7 +115,7 @@ void c_gui_screen_alpha_motd::post_initialize()
 {
     c_gui_screen_widget::post_initialize();
 
-    c_gui_text_widget *text_widget = get_child_text_widget(0x10005);
+    c_gui_text_widget *text_widget = get_child_text_widget(_string_id_message);
     if (text_widget != 0) {
         wchar_t text[4096];
         text[0] = 0;

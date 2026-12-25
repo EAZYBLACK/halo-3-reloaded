@@ -46,8 +46,8 @@ class c_gui_selected_item;
 void c_gui_screen_in_progress::update(unsigned long current_milliseconds)
 {
     c_gui_screen_widget::update(current_milliseconds);
-    set_text_widget_string_id(0x29d, m_title);
-    set_text_widget_string_id(0x10005, m_message);
+    set_text_widget_string_id(_string_id_title, m_title);
+    set_text_widget_string_id(_string_id_message, m_message);
 }
 
 // @address 0x4d93e8 ?update@c_gui_spartan_milestone@@UAAXK@Z
@@ -57,7 +57,7 @@ void c_gui_spartan_milestone::update(unsigned long current_milliseconds)
     c_gui_data *data = 0;
     for (long index = 0; index < m_datasource_count; index++)
     {
-        if (m_datasource[index]->get_name() == 0x1006c)
+        if (m_datasource[index]->get_name() == _string_id_spartan_milestone_items)
         {
             data = m_datasource[index];
             break;
@@ -69,7 +69,7 @@ void c_gui_spartan_milestone::update(unsigned long current_milliseconds)
         if (element != -1)
         {
             long title;
-            while (!data->get_integer_value(element, 0x10a, &title) || title != m_player_milestone)
+            while (!data->get_integer_value(element, _string_id_value, &title) || title != m_player_milestone)
             {
                 element = data->get_next_element_handle(element);
                 if (element == -1)
@@ -77,10 +77,10 @@ void c_gui_spartan_milestone::update(unsigned long current_milliseconds)
             }
             if (element != -1)
             {
-                c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, 0x3f5);
+                c_gui_widget *sprite = get_child_widget(_gui_bitmap_widget, _string_id_image);
                 if (sprite != 0)
                 {
-                    if (data->get_integer_value(element, 0x3f5, &title))
+                    if (data->get_integer_value(element, _string_id_image, &title))
                     {
                         sprite->set_visible(true);
                         ((c_gui_bitmap_widget *)sprite)->set_sprite_frame(title);
@@ -96,8 +96,8 @@ void c_gui_spartan_milestone::update(unsigned long current_milliseconds)
                         sprite->set_visible(false);
                     }
                 }
-                set_text_widget_string_id_from_datasource(0x29d, 0x1006c, element, 0x29d);
-                set_text_widget_string_id_from_datasource(0x29e, 0x1006c, element, 0x29e);
+                set_text_widget_string_id_from_datasource(_string_id_title, _string_id_spartan_milestone_items, element, _string_id_title);
+                set_text_widget_string_id_from_datasource(_string_id_description, _string_id_spartan_milestone_items, element, _string_id_description);
             }
         }
     }
@@ -139,7 +139,7 @@ void c_gui_spartan_milestone::update_player_strip()
     long hopper_grade = 0;
     multiplayer_game_hopper_compute_player_experience_rank_and_grade(info, &global_experience, &global_rank, &global_grade,
         &hopper_experience, &hopper_rank, &hopper_grade);
-    widget = get_child_widget(_gui_text_widget, 686);
+    widget = get_child_widget(_gui_text_widget, _string_id_player_name);
     if (widget)
         ((c_gui_text_widget *)widget)->set_text(info->host.name);
     text[0] = 0;
@@ -151,9 +151,9 @@ void c_gui_spartan_milestone::update_player_strip()
     {
         title[0] = 0;
         ((c_static_wchar_string<256> *)title)->print(L"%s - %s", text, info->client.appearance.service_tag);
-        gui_screen_widget_set_text_widget_text(this, 0x103cd, title);
+        gui_screen_widget_set_text_widget_text(this, _string_id_service_tag, title);
     }
-    widget = get_child_widget(_gui_bitmap_widget, 0x103bc);
+    widget = get_child_widget(_gui_bitmap_widget, _string_id_experience);
     if (widget)
     {
         widget->set_visible(true);
@@ -165,7 +165,7 @@ void c_gui_spartan_milestone::update_player_strip()
         ((c_gui_bitmap_widget *)widget)->set_sprite_frame(value);
         ((c_gui_bitmap_widget *)widget)->m_definition.flags |= 0x400;
     }
-    widget = get_child_widget(_gui_bitmap_widget, 0x103ba);
+    widget = get_child_widget(_gui_bitmap_widget, _string_id_skill_level);
     if (widget)
     {
         bool has_value = info->host.hopper_stats_valid;
@@ -173,7 +173,7 @@ void c_gui_spartan_milestone::update_player_strip()
         if (has_value)
             ((c_gui_bitmap_widget *)widget)->set_sprite_frame(info->host.hopper_skill_display);
     }
-    widget = get_child_widget(_gui_text_widget, 0x103af);
+    widget = get_child_widget(_gui_text_widget, _string_id_player_rank_and_grade);
     if (widget)
     {
         row_text[0] = 0;
@@ -188,7 +188,7 @@ void c_gui_spartan_milestone::update_player_strip()
             widget->set_visible(false);
         }
     }
-    widget = get_child_widget(_gui_text_widget, 0x103ac);
+    widget = get_child_widget(_gui_text_widget, _string_id_total_xp);
     if (widget)
     {
         category_text[0] = 0;
@@ -230,9 +230,9 @@ void c_gui_spartan_rank::initialize()
 void c_gui_spartan_rank::update(unsigned long current_milliseconds)
 {
     c_gui_screen_widget::update(current_milliseconds);
-    unsigned long timeout = (unsigned long)get_constants_datasource_integer(0x1006f);
-    c_gui_widget *first_widget = get_child_widget(_gui_group_widget, 0x10070);
-    c_gui_widget *second_widget = get_child_widget(_gui_group_widget, 0x10071);
+    unsigned long timeout = (unsigned long)get_constants_datasource_integer(_string_id_spartan_rank_display_time);
+    c_gui_widget *first_widget = get_child_widget(_gui_group_widget, _string_id_spartan_old_rank_group);
+    c_gui_widget *second_widget = get_child_widget(_gui_group_widget, _string_id_spartan_new_rank_group);
     set_responds_to_controller_events(false);
     update_player_strip();
     if (first_widget != 0)
@@ -257,7 +257,7 @@ void c_gui_screen_spartan_dialog::update_render_state(unsigned long current_mill
             if (configuration != 0)
             {
                 unsigned char team_color = (unsigned char)configuration->client.appearance.change_color_index[0];
-                tint_widget_to_change_color(get_child_widget(_gui_bitmap_widget, 0x10127), (signed char)team_color, false);
+                tint_widget_to_change_color(get_child_widget(_gui_bitmap_widget, _string_id_base_color), (signed char)team_color, false);
             }
         }
     }
@@ -281,7 +281,7 @@ void c_gui_spartan_rank::update_player_strip()
         transition_out_with_transition_type(0, _screen_transition_normal);
         return;
     }
-    widget = get_child_widget(_gui_text_widget, 686);
+    widget = get_child_widget(_gui_text_widget, _string_id_player_name);
     if (widget)
         ((c_gui_text_widget *)widget)->set_text(info->host.name);
     text[0] = 0;
@@ -293,7 +293,7 @@ void c_gui_spartan_rank::update_player_strip()
     {
         title[0] = 0;
         ((c_static_wchar_string<256> *)title)->print(L"%s - %s", text, info->client.appearance.service_tag);
-        gui_screen_widget_set_text_widget_text(this, 0x103cd, title);
+        gui_screen_widget_set_text_widget_text(this, _string_id_service_tag, title);
     }
 }
 
@@ -301,7 +301,7 @@ void c_gui_spartan_rank::update_player_strip()
 void c_gui_spartan_rank::update_medal(c_gui_group_widget *group_widget, e_experience_rank rank, e_experience_grade grade)
 {
     wchar_t text[1024];
-    c_gui_widget *sprite = ((c_gui_widget *)group_widget)->get_child_widget(_gui_bitmap_widget, 0x3f5);
+    c_gui_widget *sprite = ((c_gui_widget *)group_widget)->get_child_widget(_gui_bitmap_widget, _string_id_image);
     if (sprite != 0)
     {
         int frame = -1;
@@ -318,7 +318,7 @@ void c_gui_spartan_rank::update_medal(c_gui_group_widget *group_widget, e_experi
             sprite->set_visible(false);
         }
     }
-    c_gui_widget *text_widget = ((c_gui_widget *)group_widget)->get_child_widget(_gui_text_widget, 0x29d);
+    c_gui_widget *text_widget = ((c_gui_widget *)group_widget)->get_child_widget(_gui_text_widget, _string_id_title);
     if (text_widget != 0)
     {
         text[0] = 0;

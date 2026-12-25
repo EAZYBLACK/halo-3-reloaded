@@ -553,7 +553,7 @@ bool oddball_reset_ball(long ball_index)
         long parent_index;
         if (oddball_find_ball_spawn_position(ball_index, &position, &spawn_index, &parent_index)) {
             game_engine_multiplayer_weapon_reset(weapon->weapon_index, &position);
-            object_attach_to_marker_with_type(parent_index, 0x40004, weapon->weapon_index, 0x40004);
+            object_attach_to_marker_with_type(parent_index, _string_id_spawn, weapon->weapon_index, _string_id_spawn);
             ::simulation_action_object_update(weapon->weapon_index, 2048);
             s_game_engine_globals *globals = tls_game_engine_globals();
             globals->oddball.ball_timers[ball_index] = 0;
@@ -850,7 +850,7 @@ void oddball_create_ball(long ball_index)
                 get_oddball_globals()->ball_positions[ball_index] = position;
                 simulation_action_game_engine_globals_update(384);
                 game_engine_multiplayer_weapon_register(object_index, (short)ball_index);
-                object_attach_to_marker_with_type(parent_index, 0x40004, object_index, 0x40004);
+                object_attach_to_marker_with_type(parent_index, _string_id_spawn, object_index, _string_id_spawn);
                 s_game_engine_event_data event;
                 event.event_type = 4; event.event = 1;
                 event.event_identifier = -1; event.audience_player_index = -1; event.cause_player_index = -1; event.cause_team_index = -1;

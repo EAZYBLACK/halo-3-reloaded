@@ -17,34 +17,9 @@
 
 #include "interface/user_interface.h"
 #include "text/unicode.h"
-enum
-{
-    _string_id_category = 254,
-    _string_id_title = 0x29d,
-    _string_id_description = 0x29e,
-    _string_id_image_name = 0x10326,
-    _string_id_image_index = 0x10327,
-    _string_id_advertisement_mode_image = 0x10331,
-    _string_id_network_mode = 0x1038c,
-    _string_id_network_mode_xbox_live_private = 0x1038e,
-    _string_id_network_mode_xbox_live_private_description = 0x1038f,
-    _string_id_network_mode_system_link = 0x10390,
-    _string_id_network_mode_system_link_description = 0x10391,
-    _string_id_network_mode_offline = 0x10392,
-    _string_id_network_mode_offline_description = 0x10393,
-    _string_id_network_mode_xbox_live_advertise_anyone = 0x10394,
-    _string_id_network_mode_xbox_live_advertise_anyone_description = 0x10395,
-    _string_id_network_mode_xbox_live_advertise_friends = 0x10396,
-    _string_id_network_mode_xbox_live_advertise_friends_description = 0x10397,
-    _string_id_network_mode_xbox_live_advertise_invite_only = 0x10398,
-    _string_id_network_mode_xbox_live_advertise_invite_only_description = 0x10399,
-    _string_id_network_mode_system_link_advertise = 0x1039c,
-    _string_id_network_mode_system_link_advertise_description = 0x1039d,
-    _string_id_network_mode_system_link_browse = 0x1039e,
-    _string_id_network_mode_system_link_browse_description = 0x1039f,
-};
 #include "interface/gui_selected_items_network_mode.h"
 #include <new>
+#include "tag_files/string_ids.h"
 typedef char network_mode_item_metadata_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_metadata) == 0x18))) ? 1 : -1];
 typedef char network_mode_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_network_mode_selected_item) == 0x198))) ? 1 : -1];
 typedef char network_mode_category_names_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_network_mode_category_datasource, m_network_mode_text) == 0x10c) )) ? 1 : -1];

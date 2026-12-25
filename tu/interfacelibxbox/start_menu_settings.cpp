@@ -566,7 +566,7 @@ bool c_gui_start_menu_hq_screenshots::handle_list_item_chosen(
                         else
                         {
                             c_gui_error_manager *error_manager = &g_gui_error_manager;
-                            error_manager->post_error_with_custom_message(0x20013, 0, 0, message->get_controller(), false, true);
+                            error_manager->post_error_with_custom_message(_string_id_content_item_corrupt, 0, 0, message->get_controller(), false, true);
                         }
                         handled = true;
                     }
@@ -738,7 +738,7 @@ void c_gui_start_menu_hq_screenshots::update(unsigned long current_milliseconds)
     {
         long count = m_screenshots_handler->m_saved_screenshot_count;
         bool more_items = item->get_element_handle() < count;
-        gui_screen_widget_load_display_group_by_name(this, 1, more_items ? 0x10056 : 0x10048);
+        gui_screen_widget_load_display_group_by_name(this, 1, more_items ? _string_id_button_key_a_select_b_done_x_options : _string_id_button_key_default);
     }
     if (button_key)
         button_key->set_visible(!busy && has_items);
@@ -888,7 +888,7 @@ public:
         for (long i = 0; i < m_native_count; ++i)
         {
             long pane;
-            if (c_gui_tag_datasource::get_string_id_value(i, _start_menu_string_screen_name, &pane) &&
+            if (c_gui_tag_datasource::get_string_id_value(i, _start_menu_string_target, &pane) &&
                 pane == _start_menu_string_start_menu_settings_display)
             {
                 m_display_row = i;
@@ -919,9 +919,9 @@ public:
             ++category;
         if (category == m_category_count)
             category = m_all_count; // Reset skips the hidden Keyboard & Mouse category
-        if (column == _start_menu_string_name || column == _start_menu_string_display_name)
+        if (column == _start_menu_string_name || column == _start_menu_string_item)
             *value = PORT_SETTINGS_TITLE_ID + category;
-        else if (column == _start_menu_string_screen_name && category < m_category_count)
+        else if (column == _start_menu_string_target && category < m_category_count)
             *value = PORT_SETTINGS_PANE_ID + category;
         else if (column == k_display_group_column && m_display_group != NONE)
             *value = m_display_group;
@@ -975,7 +975,7 @@ void c_start_menu_settings::initialize_datasource()
 {
     m_pc_reset_state = _pc_reset_idle;
     c_gui_screen_widget::initialize_datasource();
-    c_gui_list_widget *list = get_child_list_widget(_start_menu_string_start_menu_items);
+    c_gui_list_widget *list = get_child_list_widget(_start_menu_string_sidebar);
     long index;
     if (!list || !get_data(list->m_datasource_name, &index))
         return;
@@ -1033,7 +1033,7 @@ void c_start_menu_settings::update(unsigned long current_milliseconds)
     child = get_child_widget(_gui_text_widget, _start_menu_string_start_menu_game_campaign);
     if (child)
         child->set_visible(false);
-    child = get_child_widget(_gui_text_widget, _start_menu_string_start_menu_game_cooperative);
+    child = get_child_widget(_gui_text_widget, _start_menu_string_start_menu_game_saved_film);
     if (child)
         child->set_visible(false);
     child = get_child_widget(_gui_text_widget, _start_menu_string_start_menu_game_editor);
@@ -1046,7 +1046,7 @@ void c_start_menu_settings::update(unsigned long current_milliseconds)
         selected->set_visible(true);
     c_start_menu_pane_screen_widget::update(current_milliseconds);
 #if !defined(_XBOX) || defined(__clang__)
-    c_gui_list_widget *list = get_child_list_widget(_start_menu_string_start_menu_items);
+    c_gui_list_widget *list = get_child_list_widget(_start_menu_string_sidebar);
     c_gui_group_widget *group = m_current_display_group_widgets[_display_group_type_group];
     int count;
     port_settings_categories(&count);
@@ -1076,7 +1076,7 @@ bool c_start_menu_settings::handle_list_item_chosen(
 {
 #if !defined(_XBOX) || defined(__clang__)
     long choice;
-    if (list_name == _start_menu_string_start_menu_items && datasource &&
+    if (list_name == _start_menu_string_sidebar && datasource &&
         datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice) && choice >= PORT_SETTINGS_TITLE_ID)
     {
         int count;
@@ -1096,8 +1096,8 @@ bool c_start_menu_settings::handle_list_item_chosen(
     }
     m_pc_reset_state = _pc_reset_idle;
     long pane = NONE;
-    if (list_name == _start_menu_string_start_menu_items && datasource && port_input_last_source_is_kbm() &&
-        datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_screen_name, &pane) &&
+    if (list_name == _start_menu_string_sidebar && datasource && port_input_last_source_is_kbm() &&
+        datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_target, &pane) &&
         pane == _start_menu_string_start_menu_settings_controls && list_item_widget->get_enabled())
     {
         // Game Controls opens on its Keyboard & Mouse view for a player using the keyboard and mouse
@@ -1126,7 +1126,7 @@ bool c_start_menu_settings::handle_list_item_chosen(
         }
     }
     bool mode = active && session->options.game_mode == 3;
-    if (list_name == _start_menu_string_start_menu_items)
+    if (list_name == _start_menu_string_sidebar)
     {
         long choice = -1;
         if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice) &&
@@ -1134,7 +1134,7 @@ bool c_start_menu_settings::handle_list_item_chosen(
         {
             if (!mode)
             {
-                g_gui_error_manager.post_error_with_custom_message(0x2000f, 0, 0, message->get_controller(), false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_can_not_view_in_game, 0, 0, message->get_controller(), false, true);
                 handled = true;
             }
         }
@@ -1202,7 +1202,7 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
     {
         c_static_wchar_string<1024> name;
         name.m_string[0] = 0;
-        if (!get_string_by_string_id(0x2005e, &name))
+        if (!get_string_by_string_id(_string_id_service_tag_reserved, &name))
             return;
         c_static_string<256> upper_name;
         upper_name.m_string[0] = 0;
@@ -1210,7 +1210,7 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
         start_menu_settings_uppercase(upper_name.m_string);
         if (upper_name.index_of(ascii_code) == -1)
         {
-            if (!get_string_by_string_id(0x2005c, &name))
+            if (!get_string_by_string_id(_string_id_service_tag_disallowed, &name))
                 return;
             c_static_string<256> upper_description;
             upper_description.m_string[0] = 0;
@@ -1224,16 +1224,16 @@ void c_start_menu_settings_appearance::set_service_tag(e_controller_index contro
                     profile->set_desired_service_tag(tag, true);
                 return;
             }
-            g_gui_error_manager.post_error_with_custom_message(0x2005c, 0, 0, (e_controller_index)controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_service_tag_disallowed, 0, 0, (e_controller_index)controller_index, false, true);
         }
         else
         {
-            g_gui_error_manager.post_error_with_custom_message(0x2005e, 0, 0, (e_controller_index)controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_service_tag_reserved, 0, 0, (e_controller_index)controller_index, false, true);
         }
     }
     else
     {
-        g_gui_error_manager.post_error_with_custom_message(0x2005d, 0, 0, (e_controller_index)controller_index, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_service_tag_invalid_format, 0, 0, (e_controller_index)controller_index, false, true);
     }
 }
 
@@ -1261,7 +1261,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
         }
     }
     bool mode = active && session->options.game_mode == 3;
-    if (list_name == _start_menu_string_start_menu_items)
+    if (list_name == _start_menu_string_sidebar)
     {
         long choice = -1;
         if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _start_menu_string_name, &choice))
@@ -1282,7 +1282,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
                                 c_static_wchar_string<1024> description;
                                 title.m_string[0] = 0;
                                 description.m_string[0] = 0;
-                                if (get_string_by_string_id(0x10112, &title) && get_string_by_string_id(0x10113, &description))
+                                if (get_string_by_string_id(_string_id_service_tag_keyboard_name, &title) && get_string_by_string_id(_string_id_service_tag_keyboard_description, &description))
                                 {
                                     c_player_profile_interface *profile = controller->get_player_profile_interface();
                                     m_virtual_keyboard_task->m_controller_index = message->get_controller();
@@ -1305,7 +1305,7 @@ bool c_start_menu_settings_appearance::handle_list_item_chosen(
                     }
                     else
                     {
-                        g_gui_error_manager.post_error_with_custom_message(0x2000f, 0, 0, message->get_controller(), false, true);
+                        g_gui_error_manager.post_error_with_custom_message(_string_id_can_not_view_in_game, 0, 0, message->get_controller(), false, true);
                         handled = true;
                     }
                 }

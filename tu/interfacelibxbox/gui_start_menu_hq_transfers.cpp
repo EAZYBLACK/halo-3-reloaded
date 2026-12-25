@@ -245,7 +245,7 @@ bool c_active_transfers_datasource::get_text_value(long element_handle, long val
 void c_gui_start_menu_hq_transfers::update_render_state(unsigned long current_milliseconds)
 {
     c_gui_widget::update_render_state(current_milliseconds);
-    c_gui_widget *list_widget = get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_widget *list_widget = get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     if (list_widget == 0)
         return;
     c_gui_data *data = ((c_gui_list_widget *)list_widget)->get_data();
@@ -285,7 +285,7 @@ void c_gui_start_menu_hq_transfers::initialize_datasource()
 // @address 0x4cac88 ?create_bitmap_widget@c_gui_start_menu_hq_transfers@@UAAPAVc_gui_bitmap_widget@@PBUs_runtime_bitmap_widget_definition@@@Z
 c_gui_bitmap_widget *c_gui_start_menu_hq_transfers::create_bitmap_widget(const s_runtime_bitmap_widget_definition *definition)
 {
-    if (definition->widget_identifier == _start_menu_string_game_variant)
+    if (definition->widget_identifier == _start_menu_string_map)
         return new(0, 0, _ui_allocation_marker_dummy) c_gui_custom_bitmap_widget();
     return new(0, 0, _ui_allocation_marker_dummy) c_gui_bitmap_widget();
 }
@@ -306,7 +306,7 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
 {
     c_start_menu_pane_screen_widget::update(current_milliseconds);
     c_gui_widget *screen = this;
-    c_gui_widget *list = screen->get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
+    c_gui_widget *list = screen->get_child_widget(_gui_list_widget, _start_menu_string_sidebar);
     c_gui_data *data;
     if (list != 0)
         data = ((c_gui_list_widget *)list)->get_data();
@@ -329,7 +329,7 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
         c_gui_widget *selected_group = screen->get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
         for (c_gui_widget *item = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget); item != 0; item = gui_widget_get_next_list_item_widget(item, true)) {
             c_gui_custom_bitmap_widget *progress_bitmap = (c_gui_custom_bitmap_widget *)item->get_child_widget(
-                _gui_bitmap_widget, _start_menu_string_game_variant);
+                _gui_bitmap_widget, _start_menu_string_map);
             s_queued_work_item_status status;
             bool valid = transfers->get_transfer_status(item->get_element_handle(), &status);
             item->set_child_visible(_gui_bitmap_widget, _start_menu_string_transfers, valid);
@@ -344,7 +344,7 @@ void c_gui_start_menu_hq_transfers::update(unsigned long current_milliseconds)
         }
         if (selected_group != 0) {
             c_gui_custom_bitmap_widget *selected_bitmap = (c_gui_custom_bitmap_widget *)selected_group->get_child_widget(
-                _gui_bitmap_widget, _start_menu_string_game_variant);
+                _gui_bitmap_widget, _start_menu_string_map);
             if (selected_bitmap != 0)
                 gui_custom_bitmap_widget_set_map_image_from_metadata_datasource(
                     selected_bitmap, data, ((c_gui_list_widget *)list)->get_focused_element_handle(), 1);
@@ -367,7 +367,7 @@ bool c_gui_start_menu_hq_transfers::handle_list_item_chosen(const c_controller_i
                                                          c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == _start_menu_string_start_menu_items) {
+    if (list_name == _start_menu_string_sidebar) {
         long transfer_index = list_item_widget->get_element_handle();
         const c_online_files_active_transfer_tracker *transfers = c_online_file_manager::get()->get_active_transfers();
         s_queued_work_item_status status;

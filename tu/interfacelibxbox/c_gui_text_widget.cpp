@@ -491,10 +491,10 @@ void c_gui_text_widget::update(unsigned long current_milliseconds)
     {
         c_static_wchar_string<1024> prefix;
         c_static_wchar_string<1024> decorated;
-        c_gui_text_widget_global_string_get(0x10019, &prefix);
+        c_gui_text_widget_global_string_get(_string_id_list_selection_left_bracket, &prefix);
         decorated.append(prefix.get_string());
         decorated.append(string.get_string());
-        c_gui_text_widget_global_string_get(0x1001a, &prefix);
+        c_gui_text_widget_global_string_get(_string_id_list_selection_right_bracket, &prefix);
         decorated.append(prefix.get_string());
         this->set_text_internal(decorated.get_string(), &source_data, force);
     }

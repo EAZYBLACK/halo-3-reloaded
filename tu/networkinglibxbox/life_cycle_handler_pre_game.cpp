@@ -45,6 +45,7 @@
 #include "networking/network_configuration_types.h"
 #include "networking/network_configuration.h"
 #include "networking/logic/life_cycle/life_cycle_session.h"
+#include "tag_files/string_ids.h"
 // @address 0x4abc00 ?clear_error@c_gui_error_manager@@QAAXJW4e_controller_index@@PB_W@Z
 
 enum e_network_game_start_mode;
@@ -196,8 +197,8 @@ void c_life_cycle_state_handler_pre_game::exit(c_life_cycle_state_handler *handl
         state->get_session_parameters()->m_parameters.game_start_status.set(&request);
     }
     ::network_squad_session_request_campaign_quit(0, -1);
-    g_gui_error_manager.clear_error(0x20049, k_any_controller, 0);
-    g_gui_error_manager.clear_error(0x20048, k_any_controller, 0);
+    g_gui_error_manager.clear_error(_string_id_player_quit_from_campaign_error, k_any_controller, 0);
+    g_gui_error_manager.clear_error(_string_id_player_dropped_from_campaign_error, k_any_controller, 0);
 }
 
 struct s_network_leaderboard_globals;

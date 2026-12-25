@@ -83,6 +83,7 @@
 #include "game/game_engine_list.h"
 #include "game/game_engine_sandbox_engine.h"
 #include "game/game_engine_sandbox_dependencies.h"
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "../../port/sdk/input/port_input.h"
 
@@ -638,22 +639,22 @@ void c_sandbox_engine::player_delete_object(long player_index, long map_variant_
 // Transition the sandbox screens for the selected player.
 static __forceinline void game_engine_sandbox_update_player_screens(long player_index)
 {
-  c_gui_screen_widget *screen = g_window_manager.get_screen_by_name((e_window_index)player_index, 0x10533);
+  c_gui_screen_widget *screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_objects_menu);
   if (screen)
     screen->transition_out_with_transition_type(0, _screen_transition_normal);
-  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, 0x10534);
+  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_objects_menu_splitscreen);
   if (screen)
     screen->transition_out_with_transition_type(0, _screen_transition_normal);
-  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, 0x10535);
+  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_object_properties_panel);
   if (screen)
     screen->transition_out_with_transition_type(0, _screen_transition_normal);
-  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, 0x10536);
+  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_object_properties_panel_splitscreen);
   if (screen)
     screen->transition_out_with_transition_type(0, _screen_transition_normal);
-  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, 0x10531);
+  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_budget_screen);
   if (screen)
     screen->transition_out_with_transition_type(0, _screen_transition_normal);
-  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, 0x10532);
+  screen = g_window_manager.get_screen_by_name((e_window_index)player_index, _string_id_sandbox_budget_screen_splitscreen);
   if (screen)
     screen->transition_out_with_transition_type(0, _screen_transition_normal);
 }
@@ -2413,7 +2414,7 @@ void sandbox_engine_update_live_player(const c_game_engine *unused, long player_
         action.player_absolute_index = datum_index_to_absolute_index(player_index);
         action.map_variant_index = object->map_variant_index;
         simulation_queue_sandbox_event_insert(&action);
-        c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, 0x10535);
+        c_gui_screen_widget *screen = window_manager->get_screen_by_name(_console_window, _string_id_sandbox_object_properties_panel);
         if (screen)
           screen->transition_out_with_transition_type(0, _screen_transition_normal);
       }

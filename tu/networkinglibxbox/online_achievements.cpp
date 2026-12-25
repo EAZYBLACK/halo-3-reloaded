@@ -25,6 +25,7 @@
 #include "networking/online/online_globals_types.h"
 #include "interface/c_window_manager.h"
 #include "interface/user_interface_window_manager.h"
+#include "tag_files/string_ids.h"
 // @flags /TP /O2 /Oc
 // @address 0x3baaa0 ?start@c_achievements_enumerate_overlapped_task@@UAAKPAX@Z
 // @address 0x3bab80 ?success@c_achievements_enumerate_overlapped_task@@UAAXK@Z
@@ -348,7 +349,7 @@ void achievements_update(float world_seconds_elapsed)
   if (overlapped_task_start_internal((c_overlapped_task *)globals->enumeration_task, "..\\networking\\online\\online_achievements.cpp", 625))
    globals->pending_enumerations[enumeration_controller] = 0;
  }
- c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x10081);
+ c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_start_menu);
  if (game_time_get_paused() || online_guide_is_active() || screen)
   globals->achievement_wait_for_cinematics_finished_timer = 0.0f;
  else if (achievement_game_suppressed())

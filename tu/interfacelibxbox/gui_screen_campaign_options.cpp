@@ -21,6 +21,7 @@
 #include "interface/gui_screens/campaign/gui_screen_campaign_options.h"
 #include "interface/gui_screens/start_menu/panes/hq_screenshots/load_screenshots_viewer_screen_message.h"
 #include "networking/logic/storage/network_http_buffer_downloader.h"
+#include "tag_files/string_ids.h"
 // @address 0x4a0c18 ?get_any_responding_controller@c_gui_widget@@QBA?AW4e_controller_index@@XZ
 // @address 0x4a3180 ?get_child_widget@c_gui_widget@@QAAPAV1@W4e_gui_widget_type@@J@Z
 // @address 0x49e1d8 ?add_game_tag_parser@c_gui_screen_widget@@IAAXPAVc_game_tag_parser@@@Z
@@ -369,7 +370,7 @@ void c_screenshots_viewer_screen_widget::update(unsigned long current_millisecon
                     m_current_screenshot_index = m_desired_screenshot_index;
                 } else {
                     e_controller_index controller = get_any_responding_controller();
-                    g_gui_error_manager.post_error_with_custom_message(0x20013, 0, 0, controller, false, true);
+                    g_gui_error_manager.post_error_with_custom_message(_string_id_content_item_corrupt, 0, 0, controller, false, true);
                     transition_out_with_transition_type(0, _screen_transition_normal);
                     m_desired_screenshot_index = -1;
                 }

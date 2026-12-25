@@ -116,7 +116,7 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long value
     bool result = false;
     if (element_handle >= 0 && element_handle < m_camera_entries.count()) {
         switch (value_name) {
-        case _camera_column_player_color:
+        case _camera_column_base_color:
             if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
@@ -125,7 +125,7 @@ bool c_camera_list_datasource::get_integer_value(long element_handle, long value
                 }
             }
             break;
-        case _camera_column_team:
+        case _camera_column_team_color:
             if (m_camera_entries[element_handle].type == _camera_type_player && m_camera_entries[element_handle].index != NONE) {
                 player_datum *player = (player_datum *)datum_try_and_get(tls_player_data(), m_camera_entries[element_handle].index);
                 if (player) {
@@ -236,13 +236,13 @@ extern "C" void observer_camera_list_screen_update_list_widgets(c_observer_camer
         c_gui_widget *widget = gui_widget_get_first_child_widget_by_type(list, _gui_list_item_widget);
         if (widget != 0) {
             do {
-                c_gui_widget *child = widget->get_child_widget(_gui_bitmap_widget, _camera_column_player_color);
+                c_gui_widget *child = widget->get_child_widget(_gui_bitmap_widget, _camera_column_base_color);
                 if (child != 0) {
                     long column;
                     if ((unsigned char)game_engine_has_teams() != 0)
-                        column = _camera_column_team;
+                        column = _camera_column_team_color;
                     else
-                        column = _camera_column_player_color;
+                        column = _camera_column_base_color;
                     long color_index = -1;
                     if (screen->m_camera_list_datasource->get_integer_value(widget->get_element_handle(), column, &color_index))
                         tint_widget_to_change_color(child, color_index, game_engine_has_teams());

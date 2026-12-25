@@ -77,6 +77,7 @@
 #include "game/game_options.h"
 #include "interface/gui_selected_items_game_variant.h"
 #include "interface/gui_selected_items_saved_film.h"
+#include "tag_files/string_ids.h"
 
 
 struct s_saved_film_description;
@@ -285,7 +286,7 @@ void c_gui_pregame_setup_manager::change_advertisement_mode(e_gui_network_sessio
     if (current_session_class != desired_session_class && user_interface_squad_get_machine_count() > 1) {
         void *memory = user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), 0, 0);
         if (memory == 0) return;
-        c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(k_any_controller, _console_window, 0x1000c, 0x30006, 0x10022);
+        c_load_dialog_screen_message *message = new (memory) c_load_dialog_screen_message(k_any_controller, _console_window, _string_id_top_most, _string_id_action_will_cause_leave_party, _string_id_pregame_setup_manager);
         if (message == 0) return;
         message->set_dispose_on_success_screen_index(source_screen_index_to_dispose);
         m_network_mode_change_request = advertisement_mode;
@@ -898,7 +899,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             }
             break;
         }
-        g_gui_error_manager.post_error(0x2004e, k_any_controller, false);
+        g_gui_error_manager.post_error(_string_id_pregame_selected_map_variant_invalid, k_any_controller, false);
         source_screen_index_to_dispose = -1;
         break;
     }
@@ -929,7 +930,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
                 }
                 break;
             }
-            g_gui_error_manager.post_error(0x2004f, k_any_controller, false);
+            g_gui_error_manager.post_error(_string_id_pregame_selected_game_variant_invalid, k_any_controller, false);
             source_screen_index_to_dispose = -1;
             break;
         }
@@ -944,7 +945,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         case _network_mode_choice_xbox_live_advertise_anyone:
             if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())
             {
-                g_gui_error_manager.post_error(0x20067, controller_index, false);
+                g_gui_error_manager.post_error(_string_id_switched_to_live_with_no_live_connection, controller_index, false);
                 source_screen_index_to_dispose = -1;
                 break;
             }
@@ -954,7 +955,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         case _network_mode_choice_xbox_live_advertise_friends:
             if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())
             {
-                g_gui_error_manager.post_error(0x20067, controller_index, false);
+                g_gui_error_manager.post_error(_string_id_switched_to_live_with_no_live_connection, controller_index, false);
                 source_screen_index_to_dispose = -1;
                 break;
             }
@@ -964,7 +965,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         case _network_mode_choice_xbox_live_advertise_invite_only:
             if (gui_pregame_setup_manager_any_online_user() && !online_is_connected_to_live())
             {
-                g_gui_error_manager.post_error(0x20067, controller_index, false);
+                g_gui_error_manager.post_error(_string_id_switched_to_live_with_no_live_connection, controller_index, false);
                 source_screen_index_to_dispose = -1;
                 break;
             }
@@ -974,7 +975,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         case _network_mode_choice_system_link_advertise:
             if (get_alpha_is_internal_beta())
             {
-                g_gui_error_manager.post_error(0x20001, controller_index, false);
+                g_gui_error_manager.post_error(_string_id_alpha_network_mode_disabled, controller_index, false);
                 source_screen_index_to_dispose = -1;
                 break;
             }
@@ -984,7 +985,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         case 5:
             if (get_alpha_is_internal_beta())
             {
-                g_gui_error_manager.post_error(0x20001, controller_index, false);
+                g_gui_error_manager.post_error(_string_id_alpha_network_mode_disabled, controller_index, false);
                 source_screen_index_to_dispose = -1;
                 break;
             }
@@ -995,15 +996,15 @@ void c_gui_pregame_setup_manager::set_selected_item(
         {
             if (get_alpha_is_internal_beta())
             {
-                g_gui_error_manager.post_error(0x20001, controller_index, false);
+                g_gui_error_manager.post_error(_string_id_alpha_network_mode_disabled, controller_index, false);
                 source_screen_index_to_dispose = -1;
                 break;
             }
             void *memory = user_interface_malloc_tracked(sizeof(c_load_game_browser_screen_message), 0, 0);
             if (memory)
             {
-                c_load_game_browser_screen_message *message = new (memory) c_load_game_browser_screen_message(0x10334,
-                    controller_index, _console_window, 0x1000c, 0, _browser_type_default);
+                c_load_game_browser_screen_message *message = new (memory) c_load_game_browser_screen_message(_string_id_game_browser,
+                    controller_index, _console_window, _string_id_top_most, 0, _browser_type_default);
                 user_interface_messaging_post(message);
             }
             break;
@@ -1099,7 +1100,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
             cleared_film.category = 6;
             user_interface_squad_set_film_internal(&cleared_film, network_squad_session_get_session_class() == 2);
             if (::network_life_cycle_squad_local_peer_is_leader())
-                g_gui_error_manager.post_error(0x20050, k_any_controller, false);
+                g_gui_error_manager.post_error(_string_id_pregame_selected_film_invalid, k_any_controller, false);
             source_screen_index_to_dispose = -1;
         }
         break;

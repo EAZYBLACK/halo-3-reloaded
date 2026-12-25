@@ -2507,7 +2507,7 @@ void user_interface_update_console_scoreboard(void)
     c_gui_screen_scoreboard *owner = c_gui_screen_scoreboard::get_scoreboard_screen(k_any_controller);
     if (owner != 0)
     {
-        c_gui_widget *comp = ((c_gui_widget *)owner)->get_child_widget(_gui_text_widget, 0x29d);
+        c_gui_widget *comp = ((c_gui_widget *)owner)->get_child_widget(_gui_text_widget, _string_id_title);
         if (comp != 0)
         {
             s_animation_transform *sub = comp->get_animated_state();
@@ -3412,7 +3412,7 @@ bool game_engine_get_hud_interface_state(long user_index, game_engine_interface_
             s_multiplayer_globals_definition *multiplayer_globals = (s_multiplayer_globals_definition *)(tag_get('mulg',
                 global_game_globals->multiplayer_globals_index));
             string_list_get_normal_string(((s_multiplayer_universal_globals_definition *)multiplayer_globals->universal.address)->strings_index,
-                0x4000b, &text);
+                _string_id_sudden_death, &text);
             if (state_data->timed_game)
             {
                 ustrnzcat(text.m_string, state_data->time_left_string, 256);

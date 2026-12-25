@@ -50,6 +50,7 @@
 #include "rasterizer/rasterizer_dynamic_render_target_types.h"
 #include "memory/data_typed_access.h"
 #include "math/color_math.h"
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "port_cui_canvas.h"
 #include "game/extended_player_colors.h"
@@ -202,7 +203,7 @@ void c_gui_bitmap_widget::update_render_state(unsigned long current_milliseconds
         if (screen && m_definition.value_override_list != 0 && m_definition.value_override_list != -1)
         {
             c_gui_widget *list = 0;
-            if (m_definition.value_override_list == 0x10007)
+            if (m_definition.value_override_list == _string_id_focused_list)
             {
                 if (!screen->m_suppress_focus && screen->m_current_focused_widget)
                     list = gui_widget_get_parent_list(screen->m_current_focused_widget);
@@ -462,7 +463,7 @@ void c_gui_bitmap_widget::assemble_render_data(s_gui_widget_render_data *render_
     {
         for (c_gui_widget *w = this; w != 0; w = w->m_parent.get_value())
         {
-            if (w->m_name == 0x1038c || w->m_name == 0x10331)
+            if (w->m_name == _string_id_network_mode || w->m_name == _string_id_advertisement_mode_image)
             {
                 is_network_mode_live_logo = true;
                 break;

@@ -63,6 +63,7 @@
 #include "saved_games/saved_game_file_types.h"
 #include "interface/gui_selected_items_game_variant.h"
 #include "game/game_engine_variant_lookup.h"
+#include "tag_files/string_ids.h"
 class c_content_catalogue_item_iterator {
     s_content_item *m_datum;
     s_data_iterator m_iterator;
@@ -1174,14 +1175,14 @@ extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue
     }
     if (remaining <= 0) {
         if (game_content_type != _game_content_type_shot)
-            g_gui_error_manager.post_error_with_custom_message(0x2008e, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_content_out_of_slots, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
         else
-            g_gui_error_manager.post_error_with_custom_message(0x2008f, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_content_out_of_slots_for_screenshot, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
     } else if (remaining <= 6) {
         if (game_content_type != _game_content_type_shot)
-            g_gui_error_manager.post_error_with_custom_message(0x20090, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_content_almost_out_of_slots, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
         else
-            g_gui_error_manager.post_error_with_custom_message(0x20091, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
+            g_gui_error_manager.post_error_with_custom_message(_string_id_content_almost_out_of_slots_for_screenshot, 0, 0, (e_controller_index)catalogue->m_controller_index, false, true);
     }
     return remaining;
 }
@@ -1194,9 +1195,9 @@ extern "C" bool content_catalogue_verify_name_or_show_error(
     c_static_wchar_string<256> trimmed_name(display_name);
     content_catalogue_trim_trailing_whitespace((unsigned short *)trimmed_name.m_string);
     if (trimmed_name.length() == 0) {
-        g_gui_error_manager.post_error_with_custom_message(0x20005, 0, 0, controller_index, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_blank_name, 0, 0, controller_index, false, true);
     } else if (!(unsigned char)content_catalogue_content_item_name_unique(catalogue, trimmed_name.m_string, game_content_type)) {
-        g_gui_error_manager.post_error_with_custom_message(0x20088, 0, 0, controller_index, false, true);
+        g_gui_error_manager.post_error_with_custom_message(_string_id_save_game_name_taken, 0, 0, controller_index, false, true);
     } else {
         result = true;
     }

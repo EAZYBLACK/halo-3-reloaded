@@ -86,6 +86,7 @@
 #include "sound/game_sound.h"
 #include "bink/bink_playback.h"
 #include "physics/havok.h"
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "gpu_particle/contrail_layout_types.h"
 #include "rasterizer/rasterizer_shader_gpr_types.h"
@@ -1772,7 +1773,7 @@ extern "C" void main_game_change_update()
         }
         if (metagame_blocks_change == 0) {
             if (game_is_playback()) {
-                c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x100b9);
+                c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_carnage_report);
                 if (screen != 0)
                     screen->transition_out_with_transition_type(0, _screen_transition_normal);
             } else {

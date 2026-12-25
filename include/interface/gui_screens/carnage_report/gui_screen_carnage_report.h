@@ -88,7 +88,7 @@ enum e_carnage_report_string_id
     _carnage_report_string_normal = 0xad,
     _carnage_report_string_heroic = 0x11a,
     _carnage_report_string_legendary = 0x11b,
-    _carnage_report_string_sniper = 0x1ba,
+    _carnage_report_string_all = 0x1ba,
     _carnage_report_string_colors = 0x10009,
     _carnage_report_string_widget_name = 0x10026,
     _carnage_report_string_button_key_default = 0x10048,

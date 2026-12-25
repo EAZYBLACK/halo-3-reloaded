@@ -121,7 +121,7 @@ struct e_game_results_damage_type_description;
 #include "networking/network_configuration.h"
 #include "networking/network_configuration_types.h"
 
-enum { _string_id_multiplier_default = 0x105b6 };
+enum { _string_id_pgcr_no_multiplier = 0x105b6 };
 
 template<long k_region_index, void (*k_adopt_function)(void *), void (*k_post_copy_function)(void *), void (*k_set_allocator_function)(void *)>
 void *t_restricted_allocation_manager<k_region_index, k_adopt_function, k_post_copy_function, k_set_allocator_function>::allocate(
@@ -865,7 +865,7 @@ extern "C" void parse_multiplier_helper(
     }
     else
     {
-        screen->get_string_by_string_id(_string_id_multiplier_default, &string);
+        screen->get_string_by_string_id(_string_id_pgcr_no_multiplier, &string);
     }
     string.copy_to(buffer, buffer_length);
 }
@@ -1061,7 +1061,7 @@ extern "C" void metagame_postgame_start(void)
     if (memory == 0)
         return;
     c_load_screen_message *message = new (memory)
-        c_load_screen_message(0x100b9, k_any_controller, _console_window, 0x1000c);
+        c_load_screen_message(_string_id_carnage_report, k_any_controller, _console_window, _string_id_top_most);
     if (message == 0)
         return;
     ::user_interface_messaging_post(message);

@@ -22,6 +22,7 @@
 #include "interface/gui_widget_hierarchy.h"
 #include <new>
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
+#include "tag_files/string_ids.h"
 #if !defined(_XBOX) || defined(__clang__)
 #include "port_start_menu_settings.h"
 #include "port_blam_menu.h"
@@ -56,11 +57,11 @@ extern "C" void start_menu_pane_screen_widget_handle_controller_input(c_start_me
 // @address 0x5024a8 ?update@c_start_menu_pane_screen_widget@@UAAXK@Z
 void c_start_menu_pane_screen_widget::update(unsigned long current_milliseconds)
 {
-    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, 0x1010a);
+    c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _string_id_sidebar);
     if (list && list->within_focus_chain()) {
         c_gui_data *source = list->get_data();
         long value = -1;
-        if (source && source->get_string_id_value(list->get_focused_element_handle(), 0x10012, &value))
+        if (source && source->get_string_id_value(list->get_focused_element_handle(), _string_id_display_group, &value))
             gui_screen_widget_load_display_group_by_name(this, 0, value);
     }
     if (m_automatic_button_key != -1) {
@@ -125,7 +126,7 @@ bool c_start_menu_pane_screen_widget::controller_event_should_go_to_parent(const
         c_gui_widget *focused = get_focused_widget();
         if (parent && focused && focused->m_type == 5 && gui_widget_get_parent_list(focused)) {
             c_gui_widget *list = (c_gui_widget *)gui_widget_get_parent_list(focused);
-            if (list->name == _start_menu_string_start_menu_items || (unsigned long)(list->name - 0x10594) <= 1) {
+            if (list->name == _start_menu_string_sidebar || (unsigned long)(list->name - 0x10594) <= 1) {
                 bool handle = false;
                 long event = message->m_event_type;
                 long component = message->m_component;
@@ -155,22 +156,22 @@ bool c_start_menu_pane_screen_widget::handle_list_item_chosen(const c_controller
     c_gui_list_item_widget *list_item_widget, c_gui_data *datasource)
 {
     bool handled = false;
-    if (list_name == 0x1010a) {
+    if (list_name == _string_id_sidebar) {
         long unused = -1;
         long element = list_item_widget->get_element_handle();
-        if (datasource->get_string_id_value(element, 0x29c, &unused)) {
+        if (datasource->get_string_id_value(element, _string_id_name, &unused)) {
             long name = -1;
-            if (datasource->get_string_id_value(element, 0x10011, &name) && name != -1 && name != 0) {
+            if (datasource->get_string_id_value(element, _string_id_target, &name) && name != -1 && name != 0) {
                 c_start_menu_screen_widget *screen = (c_start_menu_screen_widget *)get_parent_screen();
                 if (screen) {
                     screen->load_pane(name, false, _screen_transition_custom0, -1, -1, m_appearance_camera_zoom, m_appearance_camera_yaw);
                     list_item_widget->start_animation_at_time(_animation_state_custom0, (unsigned long)-1, true);
                 }
                 handled = true;
-            } else if (datasource->get_string_id_value(element, 0x10006, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
+            } else if (datasource->get_string_id_value(element, _string_id_spinner, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
                 (gui_widget_get_parent_list(list_item_widget))->invoke_submenu(name, -1, false);
                 handled = true;
-            } else if (datasource->get_string_id_value(element, 0x10064, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
+            } else if (datasource->get_string_id_value(element, _string_id_alert, &name) && name != -1 && name != 0 && list_item_widget->get_enabled()) {
                 g_gui_error_manager.post_error_with_custom_message(name, 0, 0, message->get_controller(), false, true);
                 handled = true;
             }
@@ -202,13 +203,13 @@ extern "C" unsigned char start_menu_pane_is_valid_type(const c_gui_widget *widge
             return true;
 #endif
         switch (widget->get_name()) {
-        case _start_menu_string_start_menu_game_saved_film:
-        case _start_menu_string_start_menu_service_record:
-        case _start_menu_string_start_menu_file_share:
-        case _start_menu_string_start_menu_bungie_file_share:
+        case _start_menu_string_start_menu_hq:
+        case _start_menu_string_start_menu_hq_service_record:
+        case _start_menu_string_start_menu_hq_service_record_file_share:
+        case _start_menu_string_start_menu_hq_service_record_file_share_bungie:
         case _start_menu_string_start_menu_hq_screenshots:
         case _start_menu_string_start_menu_hq_transfers:
-        case _start_menu_string_start_menu_hq:
+        case _start_menu_string_start_menu_settings:
         case _start_menu_string_start_menu_settings_controls:
         case _start_menu_string_start_menu_settings_controls_button:
         case _start_menu_string_start_menu_settings_controls_thumbstick:

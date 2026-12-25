@@ -3,13 +3,14 @@
 
 #include "shell/shell.h"
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
+#include "tag_files/string_ids.h"
 
 class c_start_menu_game_multiplayer : public c_start_menu_pane_screen_widget
 {
 public:
     __forceinline c_start_menu_game_multiplayer(long name) : c_start_menu_pane_screen_widget(name)
     {
-        m_automatic_button_key = 0x10047; // a_confirm_b_cancel
+        m_automatic_button_key = _string_id_a_confirm_b_cancel; // a_confirm_b_cancel
         m_appearance_camera_zoom = 0.0f;
         m_appearance_camera_yaw = 0.0f;
     }

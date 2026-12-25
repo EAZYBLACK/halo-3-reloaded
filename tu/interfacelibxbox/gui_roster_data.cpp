@@ -130,7 +130,7 @@ c_gui_roster_data::s_player_row *c_gui_roster_data::add_player_internal(
 // @address 0x502de8 ?get_column_names@c_gui_roster_data@@UAAXQAJPAJ@Z
 void c_gui_roster_data::get_column_names(long *const column_names, long *column_count) {
     *column_count = 0;
-    column_names[*column_count] = _roster_data_column_type;
+    column_names[*column_count] = _roster_data_column_player_row_type;
     ++*column_count;
     column_names[*column_count] = _roster_data_column_player_index;
     ++*column_count;
@@ -138,9 +138,9 @@ void c_gui_roster_data::get_column_names(long *const column_names, long *column_
     ++*column_count;
     column_names[*column_count] = _roster_data_column_base_color;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_controller;
+    column_names[*column_count] = _roster_data_column_controller_index;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_voice;
+    column_names[*column_count] = _roster_data_column_voice_output;
     ++*column_count;
     column_names[*column_count] = _roster_data_column_button_x;
     ++*column_count;
@@ -154,13 +154,13 @@ void c_gui_roster_data::get_column_names(long *const column_names, long *column_
     ++*column_count;
     column_names[*column_count] = _roster_data_column_player_found;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_rank;
+    column_names[*column_count] = _roster_data_column_experience;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_skill;
+    column_names[*column_count] = _roster_data_column_skill_level;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_state;
+    column_names[*column_count] = _roster_data_column_party_bar_length;
     ++*column_count;
-    column_names[*column_count] = _roster_data_column_disabled;
+    column_names[*column_count] = _roster_data_column_special_status;
     ++*column_count;
     // TU2 (12070)
     column_names[*column_count] = _roster_data_column_matchmaking;
@@ -225,7 +225,7 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             *value = row->player_configuration.host.team_index;
             result = true;
             break;
-        case _roster_data_column_controller:
+        case _roster_data_column_controller_index:
             *value = row->local_controller_index;
             result = true;
             break;
@@ -233,19 +233,19 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             *value = row->player_configuration.client.appearance.change_color_index[0];
             result = true;
             break;
-        case _roster_data_column_voice:
+        case _roster_data_column_voice_output:
             *value = row->voice_state;
             result = true;
             break;
-        case _roster_data_column_type:
+        case _roster_data_column_player_row_type:
             *value = row->player_row_type;
             result = true;
             break;
-        case _roster_data_column_disabled:
+        case _roster_data_column_special_status:
             *value = row->special_status;
             result = true;
             break;
-        case _roster_data_column_rank: {
+        case _roster_data_column_experience: {
             // TU2 (12070): both ranks come from the new helper (0 when the stats aren't valid, so an
             // unranked row shows icon [0][0] instead of none); matchmaking rows show the computed rank.
             long global_experience = 0;
@@ -270,11 +270,11 @@ bool c_gui_roster_data::get_integer_value(long element_handle, long value_name, 
             *value = row->in_matchmaking ? 1 : 0;
             result = true;
             break;
-        case _roster_data_column_skill:
+        case _roster_data_column_skill_level:
             *value = row->skill;
             result = true;
             break;
-        case _roster_data_column_state:
+        case _roster_data_column_party_bar_length:
             *value = row->party_bar_length;
             result = true;
             break;

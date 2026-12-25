@@ -57,6 +57,7 @@
 #include "networking/online/online_globals_types.h"
 #include "cseries/async.h"
 #include "saved_games/saved_film_globals.h"
+#include "tag_files/string_ids.h"
 // @address 0x970410 saved_film_manager_globals
 
 
@@ -130,16 +131,16 @@ bool gui_screen_take_screenshot_parse_campaign_difficulty(void *context, wchar_t
     switch (difficulty)
     {
     case 0:
-        take_screenshot_global_string_get(281, &string);
+        take_screenshot_global_string_get(_string_id_easy, &string);
         break;
     case 1:
         take_screenshot_global_string_get(173, &string);
         break;
     case 2:
-        take_screenshot_global_string_get(282, &string);
+        take_screenshot_global_string_get(_string_id_heroic, &string);
         break;
     case 3:
-        take_screenshot_global_string_get(283, &string);
+        take_screenshot_global_string_get(_string_id_legendary, &string);
         break;
     default:
         take_screenshot_global_string_get(173, &string);
@@ -161,7 +162,7 @@ bool parse_xml_game_engine_type(void *context, wchar_t *buffer, long buffer_leng
     string.clear();
     if (tls_game_globals()->options.game_mode == 1)
     {
-        take_screenshot_global_string_get(0x10075, &string);
+        take_screenshot_global_string_get(_string_id_coop, &string);
     }
     else if (tls_game_globals()->options.game_mode == 2)
     {
@@ -269,10 +270,10 @@ void c_saved_film_take_screenshot::dispose()
     if (memory != 0)
     {
         c_load_screen_message *message = new (memory)
-            c_load_screen_message(0x100c2, k_any_controller, _console_window, get_name());
+            c_load_screen_message(_string_id_saved_film_control_pad, k_any_controller, _console_window, get_name());
         if (message != 0)
         {
-            message->set_focus_on_load_by_name(_take_screenshot_string_button_list, 0x10010, _film_control_save_primary);
+            message->set_focus_on_load_by_name(_take_screenshot_string_button_list, _string_id_item, _film_control_take_screenshot);
             user_interface_messaging_post(message);
         }
     }
@@ -321,7 +322,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
     {
     case 2:
         {
-            c_gui_screen_widget *progress = g_window_manager.get_screen_by_name(_screenshot_console_window, 0x100b3);
+            c_gui_screen_widget *progress = g_window_manager.get_screen_by_name(_screenshot_console_window, _string_id_in_progress);
             if (progress) gui_screen_take_screenshot_virtual_reset(progress);
         }
         break;
@@ -443,7 +444,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
         {
             c_load_in_progress_screen_message *message = new (0, 0, _ui_allocation_marker_dummy)
                 c_load_in_progress_screen_message(m_controller_index,
-                    get_render_window(), 0x100e9, 0x100ea);
+                    get_render_window(), _string_id_screenshot_save_progress_title, _string_id_screenshot_save_progress_message);
             if (message)
             {
                 message->set_parent_screen_index(m_screen_index);
@@ -477,7 +478,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             if (m_save_screenshot_task != -1) m_state = 8;
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20056, 0, 0, m_controller_index, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_screenshot_failed, 0, 0, m_controller_index, false, true);
                 m_state = 2;
             }
         }
@@ -500,7 +501,7 @@ void c_saved_film_take_screenshot::update(unsigned long current_milliseconds)
             }
             else
             {
-                g_gui_error_manager.post_error_with_custom_message(0x20056, 0, 0, m_controller_index, false, true);
+                g_gui_error_manager.post_error_with_custom_message(_string_id_save_screenshot_failed, 0, 0, m_controller_index, false, true);
                 m_state = 2;
             }
             gui_screen_take_screenshot_virtual_reset(this);
@@ -519,7 +520,7 @@ bool c_saved_film_take_screenshot::handle_list_item_chosen(const c_controller_in
     {
         long code = -1;
         if (datasource->get_string_id_value(
-                list_item_widget->get_element_handle(), 0x10010, &code) != 0)
+                list_item_widget->get_element_handle(), _string_id_item, &code) != 0)
         {
             handled = true;
             if (code - 0x10000 - 0x578 != 0)
@@ -757,18 +758,18 @@ void c_saved_film_snippet_screen::dispose()
     if (memory == 0)
         return;
     c_load_screen_message *message = new (memory)
-        c_load_screen_message(0x100c2, k_any_controller, _console_window, get_name());
+        c_load_screen_message(_string_id_saved_film_control_pad, k_any_controller, _console_window, get_name());
     if (message == 0)
         return;
     long string_id;
     long state = saved_film_manager_get_snippet_state();
     if (state == 5 || state == 6)
-        string_id = _film_control_set_end;
+        string_id = _film_control_end_preview;
     else if (!(saved_film_manager_globals.playback_game_speed <= 0.0f))
-        string_id = _film_control_pause;
+        string_id = _film_control_pause_film;
     else
-        string_id = _film_control_play;
-    message->set_focus_on_load_by_name(_take_screenshot_string_button_list, 0x10010, string_id);
+        string_id = _film_control_play_film;
+    message->set_focus_on_load_by_name(_take_screenshot_string_button_list, _string_id_item, string_id);
     user_interface_messaging_post(message);
 }
 
@@ -797,7 +798,7 @@ bool c_saved_film_snippet_screen::handle_list_item_chosen(const c_controller_inp
     if (list_name == _take_screenshot_string_snippet_option_list)
     {
         long selected_name = -1;
-        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), 0x10010, &selected_name))
+        if (datasource->get_string_id_value(list_item_widget->get_element_handle(), _string_id_item, &selected_name))
         {
             handled = true;
             switch (selected_name)

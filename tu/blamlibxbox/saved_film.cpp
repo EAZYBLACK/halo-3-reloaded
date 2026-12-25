@@ -212,6 +212,7 @@ struct simulation_update;
 #include "saved_games/game_state_header_types.h"
 #include "main/main_idle.h"
 #include "main/main_halt.h"
+#include "tag_files/string_ids.h"
 
 #ifdef HALO3_64BIT
 #include "saved_games/game_state_constants.h"
@@ -1187,7 +1188,7 @@ extern "C" void screenshots_uploader_end_screenshot_upload(c_screenshots_uploade
 extern "C" void screenshots_uploader_end_progress_spinner(c_screenshots_uploader *uploader)
 {
     if (uploader->m_progress_spinner_active != 0) {
-        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x100b4);
+        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress_mini);
         if (screen != 0)
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
         uploader->m_progress_spinner_active = 0;
@@ -2148,7 +2149,7 @@ extern "C" void saved_film_snippet_dispose_virtual_keyboard_task(void)
 extern "C" void dispose_progress_spinner_if_active(void)
 {
     if (saved_film_snippet_globals.progress_spinner_active != 0) {
-        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), 0x100b4);
+        c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(static_cast<e_window_index>(4), _string_id_in_progress_mini);
         if (screen != 0)
             screen->transition_out_with_transition_type(0, _screen_transition_normal);
         saved_film_snippet_globals.progress_spinner_active = 0;
@@ -2288,7 +2289,7 @@ class c_gui_widget;
 extern "C" void screenshots_uploader_start_progress_spinner(c_screenshots_uploader *uploader, long error)
 {
     screenshots_uploader_end_progress_spinner(uploader);
-    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, 0x100b4);
+    c_gui_screen_widget *screen = g_window_manager.get_screen_by_name(_console_window, _string_id_in_progress_mini);
     if (screen != 0)
     {
         gui_widget_set_use_alternate_ambient_state((c_gui_widget *)screen, 1);
@@ -2303,7 +2304,7 @@ extern "C" void screenshots_uploader_start_progress_spinner(c_screenshots_upload
         if (storage != 0)
         {
             c_load_in_progress_mini_screen_message *message =
-                new (storage) c_load_in_progress_mini_screen_message(0x100b4, uploader->m_controller_index, _console_window, 0x100ed, 0x100ee, 0, 1);
+                new (storage) c_load_in_progress_mini_screen_message(_string_id_in_progress_mini, uploader->m_controller_index, _console_window, _string_id_blind_upload_title, _string_id_blind_upload_message, 0, 1);
             ::user_interface_messaging_post(message);
             unsigned long current_time = g_user_interface_globals.m_current_milliseconds.value;
             _ReadWriteBarrier();
@@ -2715,7 +2716,7 @@ extern "C" void saved_film_manager_load_pending_gamestate()
 // @address 0x1f26f8 saved_film_manager_load_pending_gamestate
 static __forceinline void saved_film_post_save_error()
 {
-    g_gui_error_manager.post_error_with_custom_message(0x20052, 0, 0, (e_controller_index)saved_film_snippet_globals.controller_index, false, true);
+    g_gui_error_manager.post_error_with_custom_message(_string_id_save_film_failed, 0, 0, (e_controller_index)saved_film_snippet_globals.controller_index, false, true);
 }
 // The string lookups stay at the call sites: passing a buffer through an inline helper stops the four 1024-wchar locals sharing two stack slots.
 // @address 0x291cb8 saved_film_snippet_update
@@ -2725,19 +2726,19 @@ extern "C" unsigned char saved_film_snippet_update()
     switch (saved_film_snippet_globals.current_state) {
     case _saved_film_snippet_state_commiting_invoking_title_keyboard: {
         if (!saved_film_snippet_globals.virtual_keyboard_task->busy() && !g_message_globals.m_xbox_guide_active
-            && !gui_error_manager_get_error(&g_gui_error_manager, k_any_controller, 0x20005, 0)
-            && !gui_error_manager_get_error(&g_gui_error_manager, k_any_controller, 0x20088, 0)) {
+            && !gui_error_manager_get_error(&g_gui_error_manager, k_any_controller, _string_id_blank_name, 0)
+            && !gui_error_manager_get_error(&g_gui_error_manager, k_any_controller, _string_id_save_game_name_taken, 0)) {
             c_static_wchar_string<16> name;
             c_static_wchar_string_1024 title;
             title.string[0] = 0;
             const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
-                string_list_get_interface_string(globals->ui_string_list.index, 0x10573, &title);
+                string_list_get_interface_string(globals->ui_string_list.index, _string_id_saved_film_title_keyboard_name, &title);
             c_static_wchar_string_1024 description;
             description.string[0] = 0;
             globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
-                string_list_get_interface_string(globals->ui_string_list.index, 0x10574, &description);
+                string_list_get_interface_string(globals->ui_string_list.index, _string_id_saved_film_title_keyboard_description, &description);
             saved_film_snippet_build_auto_name(saved_film_snippet_globals.controller_index, &name);
             saved_film_snippet_globals.virtual_keyboard_task->reset();
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_controller_index =
@@ -2801,12 +2802,12 @@ extern "C" unsigned char saved_film_snippet_update()
             title.string[0] = 0;
             const s_user_interface_shared_globals *globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
-                string_list_get_interface_string(globals->ui_string_list.index, 0x10575, &title);
+                string_list_get_interface_string(globals->ui_string_list.index, _string_id_saved_film_description_keyboard_name, &title);
             c_static_wchar_string_1024 message;
             message.string[0] = 0;
             globals = ::user_interface_shared_tag_globals_try_and_get();
             if (globals && globals->ui_string_list.index != -1)
-                string_list_get_interface_string(globals->ui_string_list.index, 0x10576, &message);
+                string_list_get_interface_string(globals->ui_string_list.index, _string_id_saved_film_description_keyboard_description, &message);
             saved_film_snippet_build_auto_description(saved_film_snippet_globals.controller_index, &description);
             ((c_virtual_keyboard_task *)saved_film_snippet_globals.virtual_keyboard_task)->m_controller_index =
                 (e_controller_index)saved_film_snippet_globals.controller_index;
@@ -2862,7 +2863,7 @@ extern "C" unsigned char saved_film_snippet_update()
         void *storage = user_interface_malloc_tracked(sizeof(c_load_in_progress_mini_screen_message), 0, 0);
         if (storage) {
             c_load_in_progress_mini_screen_message *message =
-                new (storage) c_load_in_progress_mini_screen_message(0x100b4, k_any_controller, _console_window, 0x100f3, 0x100f4, 0, 1);
+                new (storage) c_load_in_progress_mini_screen_message(_string_id_in_progress_mini, k_any_controller, _console_window, _string_id_film_snippet_saving_title, _string_id_film_snippet_saving_message, 0, 1);
             ::user_interface_messaging_post(message);
             saved_film_snippet_globals.progress_spinner_active = 1;
         }

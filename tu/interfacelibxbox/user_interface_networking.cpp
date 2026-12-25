@@ -83,6 +83,7 @@
 #include "interface/gui_screens/dialog/gui_screen_dialog.h"
 #include "saved_games/saved_game_files.h"
 #include "saved_games/campaign_autosave.h"
+#include "tag_files/string_ids.h"
 
 enum e_network_session_privacy;
 enum e_session_game_start_status;
@@ -467,13 +468,13 @@ void user_interface_networking_join_update(void)
             desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_closed_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_party_open_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_strict_nat;
+            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_open_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_party_moderate_nat:
             desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_moderate_nat;
             break;
         case _life_cycle_join_result_unable_to_connect_party_strict_nat:
-            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_open_nat;
+            desired_alert = _user_interface_networking_string_join_failed_unable_to_connect_party_strict_nat;
             break;
         case _life_cycle_join_result_player_not_online_enabled:
             desired_alert = _user_interface_networking_string_join_failed_party_member_not_online_enabled;
@@ -1001,7 +1002,7 @@ void user_interface_join_remote_session(bool join_to_public_slots, e_network_ses
     if (dialog_name != -1) {
         void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
         c_load_dialog_screen_message *message = memory ? new (memory, s_user_interface_networking_placement()) c_load_dialog_screen_message(
-            k_any_controller, _console_window, 0x1000c, dialog_name, 0x100d0) : 0;
+            k_any_controller, _console_window, _string_id_top_most, dialog_name, _string_id_joining_message) : 0;
         if (message != 0) {
             uinl_join_globals.dialog_name = dialog_name;
             uinl_join_globals.join_to_public_slots = join_to_public_slots;
@@ -1395,7 +1396,7 @@ void user_interface_network_dialogs_update()
                 void *memory = ::user_interface_malloc_tracked(sizeof(c_load_dialog_screen_message), (char const *)(0), 0);
                 c_load_dialog_screen_message *message = memory
                     ? new (memory, s_user_interface_networking_placement())
-                          c_load_dialog_screen_message(controller_index, _console_window, 0x1000c, dialog, 0x10021)
+                          c_load_dialog_screen_message(controller_index, _console_window, _string_id_top_most, dialog, _string_id_networking)
                     : 0;
                 if (message) {
                     globals.current_screen_name = message->get_screen_name();

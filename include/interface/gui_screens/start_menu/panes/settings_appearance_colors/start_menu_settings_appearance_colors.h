@@ -27,12 +27,12 @@ private:
 
 enum e_appearance_color_selector
 {
-    _appearance_color_primary = 0x10129,
-    _appearance_color_secondary = 0x1012a,
-    _appearance_color_tertiary = 0x1012b,
-    _appearance_color_emblem_primary = 0x1012c,
-    _appearance_color_emblem_secondary = 0x1012d,
-    _appearance_color_emblem_background = 0x1012e,
+    _appearance_color_armor1 = 0x10129,
+    _appearance_color_armor2 = 0x1012a,
+    _appearance_color_armor3 = 0x1012b,
+    _appearance_color_emblem1 = 0x1012c,
+    _appearance_color_emblem2 = 0x1012d,
+    _appearance_color_emblem3 = 0x1012e,
 };
 
 extern "C" bool parse_xml_armor1(void *context, wchar_t *buffer, long buffer_length);

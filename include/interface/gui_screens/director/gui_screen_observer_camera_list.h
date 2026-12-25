@@ -52,8 +52,8 @@ enum e_camera_type {
 };
 
 enum e_camera_column {
-    _camera_column_player_color = 0x10127,
-    _camera_column_team = 0x10013
+    _camera_column_base_color = 0x10127,
+    _camera_column_team_color = 0x10013
 };
 
 struct s_camera_entry {
