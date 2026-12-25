@@ -78,16 +78,16 @@ static __forceinline void sound_cache_sound_hardware_unlock(s_sound_permutation_
         --sound->hardware_reference_count;
 }
 
-// March 82a8da78/82a8dba8; flags 3 and 4 gate the two sample bounds.
+// March 82a8da78/82a8dba8; two flags gate the two sample bounds.
 static __forceinline bool sound_cache_sound_uses_xma2(s_sound_permutation_chunk *permutation)
 {
-    return permutation->test_flag(5);
+    return permutation->test_flag(_sound_chunk_use_xma2_bit);
 }
 
 static __forceinline void sound_cache_sound_get_xma2_info(s_sound_permutation_chunk *permutation, s_xma2_packet_info *info)
 {
-    info->block_sample_start = permutation->test_flag(3) ? permutation->xma2_source_buffer_sample_start : 0;
-    info->block_sample_end = permutation->test_flag(4) ? permutation->xma2_source_buffer_sample_end : 0;
+    info->block_sample_start = permutation->test_flag(_sound_chunk_use_xma_start_bit) ? permutation->xma2_source_buffer_sample_start : 0;
+    info->block_sample_end = permutation->test_flag(_sound_chunk_use_xma_end_bit) ? permutation->xma2_source_buffer_sample_end : 0;
 }
 
 #if defined(_M_PPCBE) || defined(_XBOX)

@@ -21,7 +21,6 @@ struct s_unit_speech
     short sound_timer;
     short ai_delay_timer;
     short post_delay_timer;
-    short pad56;
     long impulse_sound_index;
 };
 

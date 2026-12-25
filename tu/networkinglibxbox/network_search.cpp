@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include "networking/logic/network_search.h"
 #include "networking/logic/network_recruiting_search.h"
-#include "networking/session_tracker_types.h"
+#include "networking/logic/logic_session_tracker_types.h"
 #include "networking/transport/transport_security.h"
 #include "cseries/crt_xdk.h"
 #include "shell/shell_types.h"
@@ -86,7 +86,7 @@ static __forceinline bool slot_active(const s_available_session *slot)
 }
 static __forceinline bool slot_ready(const s_available_session *slot)
 {
-  return slot_active(slot) && slot->status_data.network_platform == 0;
+  return slot_active(slot) && slot->status_data.header.network_platform == 0;
 }
 
 static __forceinline bool network_search_physical_link_available()
@@ -191,7 +191,7 @@ static __forceinline void network_search_recruiting_search_end()
   // match: 0x419ad0: direct flag-byte access preserves the elapsed-time/flag-test schedule.
   if (g.seeker.flags.m_storage & 4)
     g.seeker.flags.m_storage &= ~4;
-  ((c_session_tracker *)&session_tracker_globals)->release_storage();
+  session_tracker_globals.session_tracker.release_storage();
   g.seeker.flags.m_storage &= ~1;
   // match: 0x419ad0: spelled `= false`, the zero is hoisted into nonvolatile r28 and the frame grows 112->128B
   g.enabled = (bool)(_rotl(g.seeker.flags.m_storage & ~1u, 32) & 1);

@@ -6,9 +6,9 @@
 extern "C" unsigned int content_item_get_string_length(const unsigned short *string);
 
 struct s_content_item;
-struct s_saved_game_item_metadata_packed;
+struct s_saved_game_item_metadata;
 
-extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata_packed *metadata);
+extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata *metadata);
 
 class c_content_catalogue;
 enum e_game_content_type;

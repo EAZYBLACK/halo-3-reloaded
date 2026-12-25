@@ -19,7 +19,7 @@
 #include "interface/user_interface_text.h"
 #include "interface/user_interface_allocation.h"
 #include "cseries/placement_new.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 
 #include "interface/user_interface_messages.h"
 #include "interface/user_interface_session.h"
@@ -63,19 +63,18 @@ void c_gui_screen_pregame_lobby_mapeditor::initialize()
 void c_gui_screen_pregame_lobby_mapeditor::post_initialize()
 {
     c_gui_screen_pregame_lobby::post_initialize();
-    const unsigned char *state = global_preferences_get_game_setup_storage()->storage;
-    if (!state[0xe539]) {
+    const s_gui_game_setup_storage *last_game_setup = global_preferences_get_game_setup_storage();
+    if (!last_game_setup->mapeditor.dirtied_in_game) {
         return;
     }
-    s_gui_game_setup_storage copy;
-    memcpy(&copy, state, sizeof(copy));
-    copy.storage[0xe539] = 0;
-    // Copy the map-editor variant over the multiplayer variant slot and the 0x110 bytes after it.
-    memcpy(&copy.multiplayer_settings.map_variant.variant, &copy.map_editor_settings.map_variant,
-        sizeof(c_map_variant) + 0x110);
-    global_preferences_set_last_game_setup(&copy);
-    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, 2);
-    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, 3);
+    // The map was edited during the last game: the custom games lobby opens with it too.
+    s_gui_game_setup_storage setup;
+    memcpy(&setup, last_game_setup, sizeof(setup));
+    setup.mapeditor.dirtied_in_game = false;
+    memcpy(&setup.multiplayer.map_variant_settings, &setup.mapeditor.map_variant_settings, sizeof(setup.multiplayer.map_variant_settings));
+    global_preferences_set_last_game_setup(&setup);
+    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, _gui_game_mode_multiplayer);
+    gui_pregame_setup_manager_restore_from_last(&g_gui_pregame_setup_manager, _gui_game_mode_mapeditor);
 }
 
 // @address 0x4dea80 ?update@c_gui_screen_pregame_lobby_mapeditor@@UAAXK@Z

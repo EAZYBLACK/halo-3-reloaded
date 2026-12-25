@@ -117,7 +117,7 @@ void game_sound_deterministic_dispose_from_old_map(void)
 {
 }
 
-struct sound_chunk;
+struct s_sound_permutation_chunk;
 namespace {
 static __forceinline const s_cache_file_sound_pitch_range *game_sound_deterministic_pitch_range_get(
     const s_cache_file_sound_definition *definition, long pitch_range_index)

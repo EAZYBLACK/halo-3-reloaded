@@ -88,7 +88,7 @@ def declarations():
     stat = (ROOT / "tu/blamlibxbox/game_statborg.cpp").read_text(encoding="utf-8")
     types = (ROOT / "include/game/game_statborg_globals.h").read_text(encoding="utf-8")
     entity = (ROOT / "tu/networkinglibxbox/simulation_game_statborg.cpp").read_text(encoding="utf-8")
-    state = entity.index("struct s_statborg_entry\n")
+    state = entity.index("struct s_simulation_game_statborg_data\n")
     state_end = entity.index("\n};", entity.index("struct s_simulation_game_statborg_state_data", state)) + 3
     start = slayer.index("    short m_score_to_win;")
     return "\n".join((

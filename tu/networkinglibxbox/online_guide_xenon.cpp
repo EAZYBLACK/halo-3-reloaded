@@ -883,10 +883,10 @@ void online_guide_update_get_game_details(void)
         ((s_network_squad_status_data *)&status)))
                 {
                 long minimum_build = k_network_compatible_version;
-                if (online_guide_xenon_build_compatible(status.executable_type, status.executable_version, status.compatible_version, minimum_build)) {
+                if (online_guide_xenon_build_compatible(status.header.executable_type, status.header.executable_version, status.header.compatible_version, minimum_build)) {
                     long player_index = 0;
-                    for (long i = 0; i < status.details.player_count; ++i) {
-                        if (status.details.players[i].configuration_data.client.xuid == g_online_guide_globals.xuid)
+                    for (long i = 0; i < status.game_details.player_count; ++i) {
+                        if (status.game_details.players[i].configuration_data.client.xuid == g_online_guide_globals.xuid)
                             player_index = i;
                     }
                     void *memory = user_interface_malloc_tracked(sizeof(c_load_game_details_screen_message), 0, 0);

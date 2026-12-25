@@ -10,7 +10,7 @@
 
 #include "objects/object_header_access.h"
 
-static __forceinline void *object_header_block_get(const void *object, const s_object_block_reference *reference) {
+static __forceinline void *object_header_block_get(const void *object, const object_header_block_reference *reference) {
     return (char *)object + reference->offset;
 }
 

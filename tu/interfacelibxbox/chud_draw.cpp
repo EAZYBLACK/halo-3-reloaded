@@ -120,7 +120,7 @@ struct s_font_header;
 struct D3DPixelShader;
 struct D3DVertexShader;
 struct s_entry;
-struct chud_navpoints_widget_geometry;
+struct s_widget_geometry;
 
 // String ids of the chud text widgets that read the persistent display state.
 enum
@@ -235,7 +235,7 @@ struct s_chud_loading_vertex
 // @address 0xbc528 ?object_try_and_get_and_verify_type@@YAPAXJK@Z
 // @address 0xfa350 ?evaluate_scalar@c_function_definition@@QBAMMM@Z
 // @address 0x177580 ?set_constants@c_curved_hud_test@@QAAXJ@Z
-// @address 0x195b40 chud_draw_has_active_timed_slots
+// @address 0x195b40 ?something_to_draw@c_chud_directional_damage@@QAA_NJ@Z
 // @address 0x4b7e10 ??$chud_apply_widget_animation_definition_template@Treal_euler_angles3d@@Us_chud_keyframe_rotation@@@@YAXPAUs_chud_animation@@MMMPATreal_euler_angles3d@@@Z
 // @address 0x196c80 ??$chud_apply_widget_animation_definition_template@Treal_vector2d@@Us_chud_keyframe_scale@@@@YAXPAUs_chud_animation@@MMMPATreal_vector2d@@@Z
 // @address 0x196ec0 ??$chud_apply_widget_animation_definition_template@MUs_chud_keyframe_scalar@@@@YAXPAUs_chud_animation@@MMMPAM@Z
@@ -331,15 +331,15 @@ static __forceinline t_keyframe *chud_draw_animation_keyframe_get(s_chud_animati
     return (t_keyframe *)tag_block_get_element_with_size(&animation->keyframe_block, index, sizeof(t_keyframe));
 }
 
-extern "C" bool chud_draw_has_active_timed_slots(s_directional_damage *entries, long index)
+bool c_chud_directional_damage::something_to_draw(long user_index)
 {
     bool result = false;
-    if (g_director_globals->director_info[index].perspective == 0)
+    if (g_director_globals->director_info[user_index].perspective == 0)
     {
         long time = game_time_globals->time;
         for (long slot = 0; slot < 4; slot++)
         {
-            if (entries[slot].end_time > time)
+            if (m_instances[slot].end_time > time)
             {
                 result = true;
                 break;
@@ -804,7 +804,7 @@ bool chud_bitmap_widget_compute_bitmap_info(long group_index, long sequence_inde
             bitmap_index = MIN(MAX(sequence->first_bitmap_index, 0), group->bitmaps.count - 1);
             if (sequence->sprites.count > 0)
             {
-                bitmap_sprite *sprite = (bitmap_sprite *)tag_block_get_element_with_size(&sequence->sprites, sprite_index, sizeof(bitmap_sprite));
+                bitmap_group_sprite *sprite = (bitmap_group_sprite *)tag_block_get_element_with_size(&sequence->sprites, sprite_index, sizeof(bitmap_group_sprite));
                 bounds = sprite->bounds;
                 bitmap_index = sprite->bitmap_index;
                 sprite_spacing = group->sprite_spacing;
@@ -1499,7 +1499,7 @@ extern "C" void chud_get_crosshair_screen_position(long user_index, real_point2d
     // match: 0x4b7c50: without __restrict the window_pixel_bounds halfword loads at 0x34/0x36 swap order and the two subtracts swap operands
     render_camera * __restrict camera = &view->rasterizer_camera;
     rectangle2d *bounds = &camera->window_pixel_bounds;
-    point.y = -observer_globals->observers[user_index].camera_result.magic_crosshair_offset;
+    point.y = -observer_globals->observers[user_index].result.magic_crosshair_offset;
     render_camera_view_to_screen(camera, &view->rasterizer_projection, bounds, point.n, &viewport_point);
     float fv1;
     float fv2;
@@ -1565,7 +1565,7 @@ bool chud_text_widget_compute_geometry(s_chud_draw_widget_data *draw, s_widget_g
         if (chud_text_widget_compute_string(draw, render, &string))
         {
             long font = chud_draw_font_to_font_id(widget->font);
-            if (chud_build_text_geometry((chud_navpoints_widget_geometry *)geometry, string.get_string(), font, false, 1.0f, 0))
+            if (chud_build_text_geometry(geometry, string.get_string(), font, false, 1.0f, 0))
             {
                 chud_compute_geometry_common(placement, geometry);
                 result = true;
@@ -1581,7 +1581,7 @@ static __forceinline void chud_draw_blip_shape_get_bounds(s_chud_globals_definit
     {
         bitmap_group *definition = (bitmap_group *)tag_get('blip', table->blip_texture_reference.index);
         bitmap_group_sequence *blip_shape = (bitmap_group_sequence *)tag_block_get_element_with_size(&definition->sequences, shape, sizeof(bitmap_group_sequence));
-        bitmap_sprite *shape_bounds = (bitmap_sprite *)tag_block_get_element_with_size(&blip_shape->sprites, 0, sizeof(bitmap_sprite));
+        bitmap_group_sprite *shape_bounds = (bitmap_group_sprite *)tag_block_get_element_with_size(&blip_shape->sprites, 0, sizeof(bitmap_group_sprite));
         *bounds = shape_bounds->bounds;
     }
     else
@@ -2264,7 +2264,7 @@ extern "C" void chud_draw_text_widget(int p0, s_chud_draw_widget_data *draw, boo
 // directly: flags.set(1, true) reorders the direction/camera_forward float loads and swaps the fsubs/fmadds operands.
 #define CHUD_DRAW_LOOPING_SOUND_STOP(sound_index) \
     if ((sound_index) != -1) \
-        ((game_looping_sound_datum *)game_looping_sound_data.m_data->data)[(sound_index) & 0xffff].flags.m_storage |= 2
+        ((game_looping_sound_datum *)game_looping_sound_data.m_data->data)[(sound_index) & 0xffff].flags.m_storage |= 1 << _game_looping_sound_unattached_stop_bit
 #define CHUD_DRAW_LOOPING_SOUND_SET_SCALE(sound_index, sound_scale) \
     if ((sound_index) != -1) \
         ((game_looping_sound_datum *)game_looping_sound_data.m_data->data)[(sound_index) & 0xffff].scale = (sound_scale)
@@ -2512,12 +2512,12 @@ static __forceinline float chud_anchor_direction_error(s_observer_globals *obser
 #if !defined(_XBOX) || defined(__clang__)
     if (anchor == _chud_draw_anchor_crosshair && port_config_centered_crosshair() &&
         chud_user_zoomed_with_binoculars(user_index))
-        return (float)tan(0.5f * observer->observers[user_index].camera_result.vertical_field_of_view) *
+        return (float)tan(0.5f * observer->observers[user_index].result.vertical_field_of_view) *
             global_game_globals->player_control[0].crosshair_location.y;
 #else
     (void)anchor;
 #endif
-    return observer->observers[user_index].camera_result.magic_crosshair_offset;
+    return observer->observers[user_index].result.magic_crosshair_offset;
 }
 
 // @address 0x4b2d58 chud_compute_anchor_basis
@@ -3305,11 +3305,11 @@ extern "C" void chud_draw_widget(long user_index, s_chud_runtime_widget_datum *w
     }
 }
 
-// @address 0x4b75d0 chud_directional_damage_generate_damage_flash_texture
-extern "C" bool chud_directional_damage_generate_damage_flash_texture(s_directional_damage *entries, long user_index)
+// @address 0x4b75d0 ?generate_damage_flash_texture@c_chud_directional_damage@@QAA_NJ@Z
+bool c_chud_directional_damage::generate_damage_flash_texture(long user_index)
 {
     bool result = false;
-    if (chud_draw_has_active_timed_slots(entries, user_index) && g_render_enable_screen_flashes)
+    if (something_to_draw(user_index) && g_render_enable_screen_flashes)
     {
         s_widget_geometry geometry;
         geometry.texture_handle = -1;
@@ -3327,14 +3327,14 @@ extern "C" bool chud_directional_damage_generate_damage_flash_texture(s_directio
         geometry.texture_handle = -1;
         for (long index = 0; index < 4; ++index)
         {
-            s_directional_damage *damage = &entries[index];
+            s_instance *damage = &m_instances[index];
             real_vector4d color;
             real_vector4d position;
             if (damage->end_time > game_time_globals->time)
             {
                 c_curved_hud_test curved_test;
-                chud_point_tracker_prepare_for_draw(&damage->tracker, 1.25f);
-                real_point2d point = damage->tracker.m_position_screenspace;
+                chud_point_tracker_prepare_for_draw(&damage->point_tracker, 1.25f);
+                real_point2d point = damage->point_tracker.m_position_screenspace;
                 float x;
                 float y;
                 curved_test.inverse_transform(&point, &x, &y);
@@ -3444,7 +3444,7 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
                         usnzprintf(text, 128, L"%s", manager->m_distanced_text);
                         real_rectangle2d clip;
                         set_real_rectangle2d(&clip, 0.0f, (manager->m_distanced_text_width + 1.0f) * manager->distanced_theta, 0.0f, 1000.0f);
-                        if (chud_build_text_geometry((chud_navpoints_widget_geometry *)&geometry, text, 6, false, 1.0f, &clip))
+                        if (chud_build_text_geometry(&geometry, text, 6, false, 1.0f, &clip))
                         {
                             geometry.x1 = manager->m_distanced_text_width * manager->distanced_theta;
                             float offset = 14.0f * scale;
@@ -3466,7 +3466,7 @@ extern "C" void chud_navpoint_manager_draw(c_chud_navpoint_manager *manager, lon
                             usnzprintf(text, 128, k_two_string_format, manager->named_player_name, navpoint->text);
                             set_real_rectangle2d(&clip, (1.0f - manager->name_theta) * manager->named_player_name_width, 1000.0f, 0.0f, 1000.0f);
                         }
-                        if (chud_build_text_geometry((chud_navpoints_widget_geometry *)&geometry, selected ? text : navpoint->text, 6,
+                        if (chud_build_text_geometry(&geometry, selected ? text : navpoint->text, 6,
                                 false, 1.0f, selected ? &clip : 0))
                         {
                             if (selected)
@@ -3772,7 +3772,7 @@ void c_chud_messaging_manager::draw(long user_index)
     {
         s_normal_message *message = &m_normal_messages[message_index];
         if (message->valid && message->precached &&
-            chud_build_text_geometry((chud_navpoints_widget_geometry *)&message_geometry, message->text, 6, true, message->flash + 1.0f, 0))
+            chud_build_text_geometry(&message_geometry, message->text, 6, true, message->flash + 1.0f, 0))
         {
             float offset_scale = g_chud_draw_globals.current_curvature_info->message_height;
             float height_scale = g_chud_draw_globals.current_curvature_info->message_scale;
@@ -3799,7 +3799,7 @@ void c_chud_messaging_manager::draw(long user_index)
     {
         s_chud_state_text *state = &m_state_messages[state_index];
         if (state->valid && state->precached &&
-            chud_build_text_geometry((chud_navpoints_widget_geometry *)&state_geometry, state->text, 6, true, state->character_scale, 0))
+            chud_build_text_geometry(&state_geometry, state->text, 6, true, state->character_scale, 0))
         {
             float scale = g_chud_draw_globals.current_curvature_info->state_message_scale;
             real_matrix4x3 basis;
@@ -3895,7 +3895,7 @@ static __forceinline real_rectangle2d *chud_draw_scale_rectangle(const real_rect
     return result;
 }
 
-static inline void chud_draw_update_damage_parameters(const s_directional_damage *damage,
+static inline void chud_draw_update_damage_parameters(const c_chud_directional_damage::s_instance *damage,
     const float &alpha, s_widget_geometry *geometry, s_chud_render_data *render_data)
 {
     const float *inputs[2] = { &damage->arrow_yaw, &damage->arrow_alpha };
@@ -3907,10 +3907,10 @@ static inline void chud_draw_update_damage_parameters(const s_directional_damage
     *outputs[channel] = scales[channel] * *inputs[channel];
 }
 
-// @address 0x19da38 chud_directional_damage_draw
-extern "C" void chud_directional_damage_draw(s_directional_damage *entries, long user_index)
+// @address 0x19da38 ?draw@c_chud_directional_damage@@QAAXJ@Z
+void c_chud_directional_damage::draw(long user_index)
 {
-    if (chud_draw_has_active_timed_slots(entries, user_index) && g_render_enable_screen_flashes)
+    if (something_to_draw(user_index) && g_render_enable_screen_flashes)
     {
         chud_table_row *definition = &(chud_globals->skins)[chud_get_active_skin_index(user_index)];
         D3DDevice *device = c_rasterizer::get_device();
@@ -3946,9 +3946,9 @@ extern "C" void chud_directional_damage_draw(s_directional_damage *entries, long
             float alpha = render_data.chud_scalar_output_ef.l;
             for (long index = 0; index < 4; ++index)
             {
-                if (entries[index].end_time > game_time_globals->time && !(entries[index].arrow_alpha <= 0.0f))
+                if (m_instances[index].end_time > game_time_globals->time && !(m_instances[index].arrow_alpha <= 0.0f))
                 {
-                    chud_draw_update_damage_parameters(&entries[index], alpha, &geometry, &render_data);
+                    chud_draw_update_damage_parameters(&m_instances[index], alpha, &geometry, &render_data);
                     if (chud_apply_render_data(&render_data, false))
                         chud_draw_widget_geometry(&geometry, &basis, false, false);
                 }

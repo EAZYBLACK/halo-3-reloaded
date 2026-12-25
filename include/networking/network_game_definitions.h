@@ -15,10 +15,7 @@ void squad_status_encode(c_bitstream *packet, const s_network_squad_status_data 
 bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *status_data);
 
 struct s_game_results_player_data;
-struct s_network_session_qos_status_header;
 
-extern "C" bool network_session_qos_status_header_verify(const s_network_session_qos_status_header *header);
-extern "C" bool network_session_qos_status_header_decode(c_bitstream *packet, s_network_session_qos_status_header *header);
 extern "C" void game_results_decode_player_data(c_bitstream *packet, s_game_results_player_data *player);
 
 struct s_network_game_definitions_client_configuration;

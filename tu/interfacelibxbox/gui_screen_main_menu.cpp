@@ -53,7 +53,7 @@
 #include "interface/user_interface_window_manager.h"
 #include "interface/c_window_manager.h"
 #include "interface/c_gui_list_item_widget.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "interface/gui_screens/campaign/campaign_select_difficulty_message.h"
 #include "main/game_preferences_game_setup.h"
 #include "main/game_preferences_game_setup_copy.h"
@@ -597,10 +597,10 @@ bool c_main_menu_screen_widget::handle_list_item_chosen(
                                     }
                                     s_gui_game_setup_storage setup;
                                     global_preferences_get_last_game_setup(&setup);
-                                    setup.campaign_settings.valid = true;
-                                    setup.campaign_settings.difficulty = options.campaign_difficulty;
-                                    setup.campaign_settings.campaign_id = options.campaign_id;
-                                    setup.campaign_settings.map_id = options.map_id;
+                                    setup.campaign.valid = true;
+                                    setup.campaign.difficulty = options.campaign_difficulty;
+                                    setup.campaign.campaign_id = options.campaign_id;
+                                    setup.campaign.map_id = options.map_id;
                                     global_preferences_set_last_game_setup(&setup);
                                     gui_screen_main_menu_set_campaign_controller(save_controller);
                                     if (user_interface_networking_enter_pregame_location(0)) {

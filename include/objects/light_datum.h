@@ -13,7 +13,6 @@ struct light_state {
     real_vector3d forward;
     real_vector3d up;
 };
-typedef light_state s_lights_placement;
 typedef char light_state_size_check[(sizeof(light_state) == 0x40) ? 1 : -1];
 typedef char light_state_forward_check[(offsetof(light_state, forward) == 0x28) ? 1 : -1];
 struct light_datum {
@@ -48,7 +47,7 @@ struct light_datum {
             real_vector3d forward;
             real_vector3d up;
         };
-        s_lights_placement state;
+        light_state state;
     };
     float size_modifier;
     // Always 0.0 here and never read back. The March 2007 build computed a

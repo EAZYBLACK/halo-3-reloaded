@@ -38,7 +38,7 @@
 #include "cseries/async_xoverlapped_memory.h"
 #include "saved_games/content_item_task_types.h"
 #include "saved_games/marketplace_asset_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "cseries/crt_xdk.h"
 #include "multithreading/synchronization_types.h"
 

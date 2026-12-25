@@ -12464,9 +12464,9 @@ static __forceinline void scripted_looping_sound_set_alternate(long definition_i
         if (looping_sound_index != -1) {
             game_looping_sound_datum *looping_sound = datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index);
             if (alternate)
-                looping_sound->flags.set(4, true);
+                looping_sound->flags.set(_game_looping_sound_alternate_bit, true);
             else
-                looping_sound->flags.set(4, false);
+                looping_sound->flags.set(_game_looping_sound_alternate_bit, false);
         }
     }
 }

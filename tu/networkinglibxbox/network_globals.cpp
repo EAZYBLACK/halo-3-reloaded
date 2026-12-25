@@ -532,7 +532,7 @@ extern "C" void network_update(void)
         network_bandwidth_update();
         network_broadcast_search_update();
         network_recruiting_search_update();
-        ((c_session_tracker *)&session_tracker_globals)->update();
+        session_tracker_globals.session_tracker.update();
         network_session_interface_update();
         network_join_update();
         if (g_network_life_cycle_globals.initialized)
@@ -960,7 +960,7 @@ void network_initialize()
             success = success && network_leaderboard_initialize();
             success = success && network_globals_initialize_arbitration();
             success = success && network_globals_initialize_bandwidth(observer);
-            success = success && ((c_session_tracker *)&session_tracker_globals)->initialize(false);
+            success = success && session_tracker_globals.session_tracker.initialize(false);
             if (success)
             {
                 memset(&g_online_arbitration_globals, 0, sizeof(g_online_arbitration_globals));
@@ -1056,8 +1056,8 @@ void network_dispose()
         network_search_end();
         memset(&g_recruiting_search_globals, 0, sizeof(g_recruiting_search_globals));
         network_broadcast_search_dispose();
-        if (((c_session_tracker *)&session_tracker_globals)->m_flags.test(_session_tracker_initialized_bit))
-            ((c_session_tracker *)&session_tracker_globals)->release_storage();
+        if (session_tracker_globals.session_tracker.m_flags.test(_session_tracker_initialized_bit))
+            session_tracker_globals.session_tracker.release_storage();
         for (long session_index = 0; session_index < 3; ++session_index)
             network_globals_destroy_session(&network_life_cycle_session_storage()[session_index]);
         c_network_observer *observer = network_life_cycle_observer_storage();

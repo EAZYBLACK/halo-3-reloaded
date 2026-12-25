@@ -60,9 +60,9 @@ public:
             char description[128];
             char author[16];
             long file_type;
-            bool author_is_online;
-            // The compiler pads here before author_id, as in s_saved_game_item_metadata.
-            unsigned __int64 author_id;
+            bool author_is_xuid_online;
+            // The compiler pads here before author_xuid, as in s_saved_game_item_metadata.
+            unsigned __int64 author_xuid;
             unsigned __int64 size_in_bytes;
             unsigned __int64 date;
             long length_seconds;
@@ -70,8 +70,8 @@ public:
             long map_id;
             long game_engine_type;
             long campaign_difficulty;
-            short campaign_insertion_point;
-            short campaign_survival_enabled;
+            unsigned short hopper_id;
+            short pad;
             unsigned __int64 game_id;
             unsigned char flags;
             unsigned char round_time_limit_minutes;
@@ -178,7 +178,7 @@ typedef char game_variant_off_name[(offsetof(c_game_variant, m_name) == 0x14) ? 
 typedef char game_variant_off_checksum[(offsetof(c_game_variant, m_checksum) == 8) ? 1 : -1];
 typedef char game_variant_off_unique_id[(offsetof(c_game_variant, unique_id) == 0x0c) ? 1 : -1];
 typedef char game_variant_off_description[(offsetof(c_game_variant, description) == 0x34) ? 1 : -1];
-typedef char game_variant_off_author_id[(offsetof(c_game_variant, author_id) == 0xcc) ? 1 : -1];
+typedef char game_variant_off_author_id[(offsetof(c_game_variant, author_xuid) == 0xcc) ? 1 : -1];
 typedef char game_variant_off_game_id[(offsetof(c_game_variant, game_id) == 0xfc) ? 1 : -1];
 typedef char game_variant_off_flags[(offsetof(c_game_variant, flags) == 0x104) ? 1 : -1];
 typedef char game_variant_off_round_time_limit_minutes[(offsetof(c_game_variant, round_time_limit_minutes) == 0x105) ? 1 : -1];

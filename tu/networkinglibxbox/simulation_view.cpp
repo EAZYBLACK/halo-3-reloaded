@@ -134,7 +134,7 @@ typedef c_replication_scheduler s_simulation_replication_scheduler;
 class c_simulation_entity_database;
 struct s_entity_definition;
 
-// The same memory as s_network_message_view_establishment (networking/messages/network_messages_simulation.h), seen the way the code here uses it.
+// s_network_message_view_establishment (networking/messages/network_messages_simulation.h) with room for the map signature.
 struct s_view_message
 {
     long establishment_mode;

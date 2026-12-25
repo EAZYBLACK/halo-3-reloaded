@@ -643,7 +643,7 @@ void players_compute_combined_pvs(s_game_cluster_bit_vectors *pvs, bool use_obse
             long player_index = iterator.iterator.index;
             for (long user_index = player_get_first_output_user(player_index); user_index != NONE;
                 user_index = player_mapping_get_next_output_user(player_index, user_index))
-                cluster_references[cluster_reference_count++] = observer_get_globals()->observers[user_index].camera_result.location.cluster_reference;
+                cluster_references[cluster_reference_count++] = observer_get_globals()->observers[user_index].result.location.cluster_reference;
         } else {
             cluster_references[cluster_reference_count++] = player->cluster_reference;
         }

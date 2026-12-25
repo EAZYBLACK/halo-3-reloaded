@@ -25,6 +25,8 @@ private:
     unsigned char m_storage;
 };
 
+struct s_game_engine_infection_variant_definition;
+
 class c_game_engine_infection_variant : public c_game_engine_base_variant
 {
 protected:
@@ -36,7 +38,8 @@ public:
     virtual void encode(c_bitstream *packet) const;
     virtual void decode(c_bitstream *packet);
     virtual bool can_be_cast_to(e_game_engine_type engine_type, const void **variant) const;
-    void set(const c_game_engine_infection_variant *variant, bool force);
+    void set(const c_game_engine_infection_variant *variant);
+    void set(const s_game_engine_infection_variant_definition *definition);
 
     // Padding between the base variant fields and the infection fields.
     char m_base_padding[4];
@@ -44,7 +47,7 @@ public:
     signed char m_safe_havens;
     signed char m_next_zombie;
     signed char m_initial_zombie_count;
-    unsigned short m_safe_haven_movement_time;
+    short m_safe_haven_movement_time;
     signed char m_zombie_kill_points;
     signed char m_infection_points;
     signed char m_safe_haven_arrival_points;

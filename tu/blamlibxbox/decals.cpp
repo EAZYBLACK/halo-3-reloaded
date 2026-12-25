@@ -181,9 +181,6 @@ c_decal::c_vertex_allocator c_decal::x_runtime_vertex_allocator(2048);
 c_decal::c_index_allocator c_decal::x_runtime_index_allocator(8192);
 
 
-// The same memory as s_instance_bucket (geometry/render_geometry_mesh_types.h), seen the way the code here uses it.
-struct s_decals_instance_bucket_element { long mesh_index; s_tag_block instances; };
-
 struct s_decal_cylinder {
     real_matrix4x3 orientation;
     float radius;
@@ -232,7 +229,7 @@ private:
     s_mesh *m_cluster_mesh;
     unsigned long m_instance_bucket_count;
     unsigned long m_instance_bucket_index;
-    s_decals_instance_bucket_element *m_instance_bucket;
+    s_instance_bucket *m_instance_bucket;
     c_static_flags_no_init<4096> m_considered_instances;
     unsigned long m_instance_index_count;
     unsigned long m_instance_index_index;
@@ -416,8 +413,8 @@ inline bool c_instanced_geometry_iterator::next_instance_bucket()
 {
     if (m_instance_bucket_index < m_instance_bucket_count)
     {
-        m_instance_bucket = TAG_BLOCK_GET_ELEMENT(&m_cluster_mesh->instance_buckets, m_instance_bucket_index, s_decals_instance_bucket_element);
-        m_instance_index_count = m_instance_bucket->instances.count;
+        m_instance_bucket = TAG_BLOCK_GET_ELEMENT(&m_cluster_mesh->instance_buckets, m_instance_bucket_index, s_instance_bucket);
+        m_instance_index_count = m_instance_bucket->instances.count();
         m_instance_bucket_index++;
         return next_instance();
     }
@@ -1582,7 +1579,7 @@ void c_decal::choose_sprite()
                     &bitmap->sequences, _random_range(get_local_random_seed_address(), 0, 0, 0, 0, (unsigned long)bitmap->sequences.count));
             if (sequence)
             {
-                const bitmap_sprite *sprite = decals_bitmap_get_element<bitmap_sprite>(
+                const bitmap_group_sprite *sprite = decals_bitmap_get_element<bitmap_group_sprite>(
                     &sequence->sprites, _random_range(get_local_random_seed_address(), 0, 0, 0, 0, (unsigned long)sequence->sprites.count));
                 m_sprite_corner.x = sprite->bounds.x0;
                 m_sprite_corner.y = sprite->bounds.y0;

@@ -29,7 +29,7 @@
 #include "cache/tag_resource_cache_new.h"
 #include "main/game_preferences_types.h"
 #include "main/game_preferences_game_setup.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "game/game_state_accessors.h"
 // @address 0x8c3f05 g_utility_drive_mounted
 // @address 0x76b8d0 g_resource_runtime_manager
@@ -50,7 +50,7 @@ extern "C" { loading_map_path_cache g_loading_map_path_cache; }
 extern "C" void loading_get_campaign_map(int *campaign_id, int *map_id)
 {
     const s_gui_game_setup_storage::s_campaign_settings *setup =
-        &global_preferences_get_game_setup_storage()->campaign_settings;
+        &global_preferences_get_game_setup_storage()->campaign;
     int current_campaign_id = setup->campaign_id;
     int current_map_id = setup->map_id;
     char valid = setup->valid;

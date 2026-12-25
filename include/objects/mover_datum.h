@@ -8,9 +8,9 @@
 struct mover_datum
 {
     object_datum object;
-    s_object_block_reference motor_tasks;
-    s_object_block_reference motor_state;
-    s_object_block_reference action;
+    object_header_block_reference motor_tasks;
+    object_header_block_reference motor_state;
+    object_header_block_reference action;
 };
 
 typedef char mover_datum_size[(sizeof(mover_datum) == 0x16c) ? 1 : -1];

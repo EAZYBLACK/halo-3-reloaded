@@ -66,8 +66,8 @@ __declspec(thread) s_data_array *g_event_data;
 #include "camera/observer_proximity.h"
 #include "physics/water_physics_types.h"
 #include "cseries/cseries.h"
-// match: 0x33bd78: this unit has to declare aoe_damage_batchifier_add_damage_instance before object_new (found by image check)
-#include "effects/effect_damage_batch.h"
+// match: 0x33bd78: this unit has to declare c_aoe_damage_batchifier::add_damage_instance before object_new (found by image check)
+#include "effects/effect_damage_batch_types.h"
 #include "objects/objects.h"
 #include "scenario/scenario.h"
 #include "simulation/game_interface/simulation_game_action.h"
@@ -271,7 +271,6 @@ struct effect_marker_list {
 };
 
 
-struct c_render_batch;
 struct s_damage_data;
 class c_decal_system;
 struct data_array;
@@ -299,7 +298,7 @@ s_effects_particle_system_list g_particle_system_lists[4];
 // @address 0x8e4a26 effects_corpse_nonviolent
 bool effects_corpse_nonviolent;
 // @address 0x8e6040 global_batchifier_pointer
-c_render_batch *global_batchifier_pointer;
+c_aoe_damage_batchifier *global_batchifier_pointer;
 // @address 0x8e6044 g_effect_location_warning_count
 int g_effect_location_warning_count;
 // @address 0x8e6048 effect_weather_occlusion_bounds
@@ -815,7 +814,7 @@ void effect_detach(long handle)
 static __forceinline void effect_looping_sound_stop(long looping_sound_index)
 {
     game_looping_sound_datum *sound = datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index);
-    sound->flags.set(1, true);
+    sound->flags.set(_game_looping_sound_unattached_stop_bit, true);
 }
 static __forceinline void effects_stop_looping_sound(effect_datum *effect)
 {
@@ -1875,23 +1874,23 @@ static __forceinline long game_looping_sound_new(long definition_index, long eff
     long looping_sound_index = datum_new(game_looping_sound_data);
     if (looping_sound_index != -1) {
         game_looping_sound_datum *sound = datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index);
-        sound->type = 3;
-        sound->state = 3;
+        sound->type = _game_looping_sound_effect;
+        sound->state = _game_looping_sound_inactive;
         sound->flags.clear();
-        sound->flags.set(9, true);
+        sound->flags.set(_game_looping_sound_audible_last_frame_bit, true);
         sound->scale = 0.0f;
         sound->definition_index = definition_index;
         sound->playback_designator = -1;
         sound->object_attachment_index = -1;
-        sound->timeout = effect_index;
-        sound->flags.set(0, true);
+        sound->effect.effect_index = effect_index;
+        sound->flags.set(_game_looping_sound_not_attachment_bit, true);
     }
     return looping_sound_index;
 }
 // @address 0x2452a8 ?effect_start@@YAXJ@Z
 void effect_start(long effect_index)
 {
-    c_render_batch batch;
+    c_aoe_damage_batchifier batch;
     global_batchifier_pointer = &batch;
     effect_datum *effect = datum_get<effect_datum>(::effect_data, effect_index);
     const effect_definition *definition = TAG_GET('effe', const effect_definition, effect->definition_index);
@@ -1919,7 +1918,7 @@ void effect_start(long effect_index)
     }
     global_batchifier_pointer = 0;
     effect->flags.set(_effect_event_started_bit, true);
-    aoe_damage_batchifier_flush(&batch);
+    batch.flush();
 }
 
 static __forceinline effect_location_datum *effects_next_location_instance(const effect_datum *effect, long *location_index, short type)
@@ -2723,82 +2722,72 @@ void effect_marker_list_get_marker(object_marker *marker, const effect_marker_li
 
 }
 
-// @address 0x353d78 aoe_damage_batchifier_find_or_add_batch_index
-extern "C" long aoe_damage_batchifier_find_or_add_batch_index(c_render_batch *cache, const s_damage_data *request)
+// @address 0x353d78 ?find_or_add_batch_index@c_aoe_damage_batchifier@@AAAJPBUs_damage_data@@@Z
+long c_aoe_damage_batchifier::find_or_add_batch_index(const s_damage_data *damage_data)
 {
     long result = -1;
-    long entry_count = cache->count;
-    for (long entry_index = 0; entry_index < cache->count; entry_index++) {
-        const s_effect_damage_batch_entry *entry = &cache->entries[entry_index];
-        if (entry->damage_effect_definition_index == request->definition_index &&
-            memcmp(&entry->owner, &request->damage_owner, sizeof(s_damage_owner)) == 0 &&
-            entry->damage_reporting_info == request->damage_reporting_info &&
-            !(distance_squared3d(&request->origin, &entry->position) >= 2.25f)) {
-            long node_index;
-            for (node_index = 0; node_index < entry->valid_cluster_count; node_index++) {
-                if (request->location.cluster_index == entry->valid_clusters[node_index])
+    long batch_count = m_batch_count;
+    for (long batch_index = 0; batch_index < m_batch_count; batch_index++) {
+        const s_batch *batch = &m_batches[batch_index];
+        if (batch->damage_effect_definition_index == damage_data->definition_index &&
+            memcmp(&batch->damage_owner, &damage_data->damage_owner, sizeof(s_damage_owner)) == 0 &&
+            batch->damage_reporting_info == damage_data->damage_reporting_info &&
+            !(distance_squared3d(&damage_data->origin, &batch->origin) >= 2.25f)) {
+            long cluster;
+            for (cluster = 0; cluster < batch->valid_cluster_count; cluster++) {
+                if (damage_data->location.cluster_index == batch->valid_clusters[cluster])
                     break;
             }
-            if (node_index != entry->valid_cluster_count) {
-                result = entry_index;
+            if (cluster != batch->valid_cluster_count) {
+                result = batch_index;
                 break;
             }
         }
     }
-    if (result == -1 && entry_count < 8) {
-        result = cache->count++;
-        cache->entries[result].instance_count = 0;
+    if (result == -1 && batch_count < k_maximum_batches) {
+        result = m_batch_count++;
+        m_batches[result].instance_count = 0;
     }
     return result;
 }
 
-// @address 0x353ec8 aoe_damage_batchifier_add_damage_instance_internal
-extern "C" void aoe_damage_batchifier_add_damage_instance_internal(
-    c_render_batch *cache, long record_index, long entry_index, const s_damage_data *request)
+// @address 0x353ec8 ?add_damage_instance_internal@c_aoe_damage_batchifier@@AAAXJJPBUs_damage_data@@@Z
+void c_aoe_damage_batchifier::add_damage_instance_internal(long instance_index, long batch_index, const s_damage_data *damage_data)
 {
-    s_effect_damage_batch_record *record = &cache->records[record_index];
-    s_effect_damage_batch_entry *entry = &cache->entries[entry_index];
-    record->position = request->origin;
-    record->entry_index = entry_index;
-    record->radius = request->scales[0];
-    if (entry->instance_count == 0) {
-        entry->damage_effect_definition_index = request->definition_index;
-        entry->owner = request->damage_owner;
-        entry->damage_reporting_info = request->damage_reporting_info;
-        entry->position = request->origin;
-        entry->location = request->location;
-        entry->valid_cluster_count = structure_clusters_in_sphere(
-            entry->location.cluster_reference, &entry->position, 1.5f, 4, (s_cluster_reference *)entry->valid_clusters, 0);
+    s_instance *instance = &m_instances[instance_index];
+    s_batch *batch = &m_batches[batch_index];
+    instance->origin = damage_data->origin;
+    instance->batch_index = batch_index;
+    instance->scale = damage_data->scales[0];
+    if (batch->instance_count == 0) {
+        batch->damage_effect_definition_index = damage_data->definition_index;
+        batch->damage_owner = damage_data->damage_owner;
+        batch->damage_reporting_info = damage_data->damage_reporting_info;
+        batch->origin = damage_data->origin;
+        batch->location = damage_data->location;
+        batch->valid_cluster_count = structure_clusters_in_sphere(
+            batch->location.cluster_reference, &batch->origin, 1.5f, 4, (s_cluster_reference *)batch->valid_clusters, 0);
     }
-    entry->instance_count++;
+    batch->instance_count++;
 }
 
-static __forceinline long effects_damage_batch_new_record(c_render_batch *cache)
-{
-    long record_index = cache->record_count;
-    if (record_index < 128) {
-        cache->record_count = record_index + 1;
-        return record_index;
-    }
-    return -1;
-}
-// @address 0x353fd0 aoe_damage_batchifier_add_damage_instance
-extern "C" bool aoe_damage_batchifier_add_damage_instance(c_render_batch *cache, const s_damage_data *request)
+// @address 0x353fd0 ?add_damage_instance@c_aoe_damage_batchifier@@QAA_NPBUs_damage_data@@@Z
+bool c_aoe_damage_batchifier::add_damage_instance(const s_damage_data *damage_data)
 {
     bool success = false;
-    long record_index = effects_damage_batch_new_record(cache);
-    if (record_index != -1) {
-        long entry_index = aoe_damage_batchifier_find_or_add_batch_index(cache, request);
-        if (entry_index != -1) {
-            aoe_damage_batchifier_add_damage_instance_internal(cache, record_index, entry_index, request);
+    long instance_index = get_new_instance_index();
+    if (instance_index != -1) {
+        long batch_index = find_or_add_batch_index(damage_data);
+        if (batch_index != -1) {
+            add_damage_instance_internal(instance_index, batch_index, damage_data);
             success = true;
         } else {
-            cache->record_count--;
+            undo_new_instance_index();
         }
     }
     if (!success) {
-        aoe_damage_batchifier_flush(cache);
-        success = aoe_damage_batchifier_add_damage_instance(cache, request);
+        flush();
+        success = add_damage_instance(damage_data);
     }
     return success;
 }
@@ -4588,39 +4577,38 @@ extern "C" void effects_render_pass(long user_index, long pass)
 }
 
 
-// @address 0x354070 aoe_damage_batchifier_flush
-extern "C" void aoe_damage_batchifier_flush(c_render_batch *batch)
+// @address 0x354070 ?flush@c_aoe_damage_batchifier@@QAAXXZ
+void c_aoe_damage_batchifier::flush()
 {
-    c_render_batch *cache = batch;
-    long index = 0;
-    if (batch->count > 0) {
-        s_effect_damage_batch_entry *entry = cache->entries;
+    long batch_index = 0;
+    if (m_batch_count > 0) {
+        s_batch *batch = m_batches;
         do {
             s_damage_data damage;
-            damage_data_new(&damage, entry->damage_effect_definition_index);
+            damage_data_new(&damage, batch->damage_effect_definition_index);
             damage.scales[0] = 1.0f;
-            damage.damage_owner = entry->owner;
-            damage.location = entry->location;
-            damage.epicenter = entry->position;
-            damage.optional_batchifier = (c_aoe_damage_batchifier *)batch;
-            damage.origin = entry->position;
-            damage.damage_reporting_info = entry->damage_reporting_info;
+            damage.damage_owner = batch->damage_owner;
+            damage.location = batch->location;
+            damage.epicenter = batch->origin;
+            damage.optional_batchifier = this;
+            damage.origin = batch->origin;
+            damage.damage_reporting_info = batch->damage_reporting_info;
             damage.direction = global_identity4x3->up;
             damage.area_of_effect_forward = global_identity4x3->up;
             const s_damage_effect_definition *effect_definition =
-                TAG_GET('jpt!', const s_damage_effect_definition, entry->damage_effect_definition_index);
-            batch->selected_index = index;
-            batch->minimum_distance = effect_definition->radius.lower;
+                TAG_GET('jpt!', const s_damage_effect_definition, batch->damage_effect_definition_index);
+            m_flush_batch_index = batch_index;
+            m_flush_batch_falloff = effect_definition->radius.lower;
             float maximum_distance = effect_definition->radius.upper;
-            batch->maximum_distance = maximum_distance;
-            batch->search_radius = maximum_distance + 1.5f;
+            m_flush_batch_cutoff = maximum_distance;
+            m_flush_batch_search_radius = maximum_distance + 1.5f;
             area_of_effect_cause_damage(&damage, -1, -1);
-            index++;
-            entry++;
-        } while (index < batch->count);
+            batch_index++;
+            batch++;
+        } while (batch_index < m_batch_count);
     }
-    batch->count = 0;
-    batch->count2 = 0;
+    m_batch_count = 0;
+    m_instance_count = 0;
 }
 
 static __forceinline float effects_common_dot(const real_vector3d *a, const real_vector3d *b)
@@ -4801,7 +4789,7 @@ void effects_update()
                 ::datum_delete((s_data_array *)g_effect_lightprobe_slot_data, slot_index);
         }
     }
-    c_render_batch batch1;
+    c_aoe_damage_batchifier batch1;
     global_batchifier_pointer = &batch1;
     long index = inl_data_next_index(::effect_data, -1);
     for (; index != -1; index = inl_data_next_index(::effect_data, index)) {
@@ -4816,8 +4804,8 @@ void effects_update()
             effect_update_time(index, delta_time);
     }
     global_batchifier_pointer = 0;
-    aoe_damage_batchifier_flush(&batch1);
-    c_render_batch batch2;
+    batch1.flush();
+    c_aoe_damage_batchifier batch2;
     global_batchifier_pointer = &batch2;
     for (; index != -1; index = inl_data_next_index(::effect_data, index)) {
         unsigned char done = effect_update_object(index);
@@ -4827,7 +4815,7 @@ void effects_update()
             effect_update_time(index, delta_time);
     }
     global_batchifier_pointer = 0;
-    aoe_damage_batchifier_flush(&batch2);
+    batch2.flush();
     screen_effect_update(delta_time);
 }
 
@@ -5629,7 +5617,7 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
             damage.direction = matrix->forward;
             damage.area_of_effect_forward = matrix->forward;
             if (global_batchifier_pointer && effects_part_test_flag(part, 7))
-                aoe_damage_batchifier_add_damage_instance(global_batchifier_pointer, &damage);
+                global_batchifier_pointer->add_damage_instance(&damage);
             else
                 area_of_effect_cause_damage(&damage, -1, -1);
         }

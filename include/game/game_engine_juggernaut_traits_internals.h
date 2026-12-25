@@ -4,8 +4,6 @@
 #include "game/game_engine_variant_definitions.h"
 #include "game/game_engine_traits.h"
 
-class c_game_engine_vip_variant;
-
 // VIP settings extend the base variant definition with scoring, selection and player traits.
 struct s_game_engine_vip_variant_definition
 {
@@ -28,10 +26,5 @@ struct s_game_engine_vip_variant_definition
     long vip_influence_traits;
     long vip_traits;
 };
-
-extern "C" {
-void game_engine_vip_variant_set_from_definition(
-    c_game_engine_vip_variant *variant, const s_game_engine_vip_variant_definition *definition);
-}
 
 #endif

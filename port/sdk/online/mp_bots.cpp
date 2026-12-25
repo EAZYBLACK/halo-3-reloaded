@@ -112,7 +112,7 @@
 #include "units/vehicle_definitions.h"
 #include "units/vehicle_alien_scout_definitions.h"
 #include "scenario/scenario_trigger_volumes.h"
-#include "objects/object_soft_ceiling_queries.h"
+#include "scenario/scenario_soft_ceilings.h"
 #include "items/equipment.h"
 #include "items/equipment_definitions.h"
 #include "objects/crate_definitions.h"

@@ -36,7 +36,7 @@ void c_game_variant::recreate_variant_vtable_for_game_engine_index(e_game_engine
     memset(variant_storage, 0x53, sizeof(void *));
 }
 
-extern "C" void game_engine_base_variant_set_metadata(void *v, const s_saved_game_item_metadata_packed *metadata)
+extern "C" void game_engine_base_variant_set_metadata(void *v, const s_saved_game_item_metadata *metadata)
 {
     memcpy(&((c_game_engine_base_variant *)v)->m_metadata, metadata, sizeof(*metadata));
 }
@@ -157,7 +157,7 @@ static bool check_rules(int engine, int span)
     }
     CHECK(decoded.get_active_variant()->get_built_in());
 
-    s_saved_game_item_metadata_packed metadata = {};
+    s_saved_game_item_metadata metadata = {};
     metadata.unique_id = 12345;
     metadata.file_type = decoded.file_type;
     metadata.game_engine_index = engine;

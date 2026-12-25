@@ -37,16 +37,9 @@
 #include "memory/tls_globals.h"
 #include "game/player_mapping_types.h"
 
-// The same memory as player_rumble_impulse (effects/rumble_entry_types.h), seen the way the code here uses it.
-struct s_rumble_entry_data
-{
-    long damage_response_index;
-    long class_index;
-    float rumble_scale;
-};
 struct player_rumble_datum
 {
-    s_rumble_entry_data impulse[8];
+    player_rumble_impulse impulse[8];
     float scales[8];
     real_point2d target;
 };

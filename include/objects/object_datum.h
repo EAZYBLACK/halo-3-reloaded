@@ -150,36 +150,36 @@ struct object_datum {
     // Tracks the object type parts whose datum_new has run and delete_proc has not.
     c_static_flags_no_init<16> types_created;
     short pad130;
-    s_object_block_reference original_node_orientations;
-    s_object_block_reference node_orientations;
+    object_header_block_reference original_node_orientations;
+    object_header_block_reference node_orientations;
     union {
-        s_object_block_reference node_matrices;
-        s_object_block_reference nodes;
+        object_header_block_reference node_matrices;
+        object_header_block_reference nodes;
         struct {
             short node_matrices_size;
             short node_matrices_offset;
         };
     };
     union {
-        s_object_block_reference region_information;
-        s_object_block_reference regions;
+        object_header_block_reference region_information;
+        object_header_block_reference regions;
         struct {
             short region_information_size;
             short region_information_offset;
         };
     };
-    s_object_block_reference attachments;
+    object_header_block_reference attachments;
     union {
-        s_object_block_reference damage_sections;
+        object_header_block_reference damage_sections;
         struct {
             short damage_section_bytes;
             short damage_section_offset;
         };
     };
-    s_object_block_reference change_colors;
-    s_object_block_reference animation;
+    object_header_block_reference change_colors;
+    object_header_block_reference animation;
     union {
-        s_object_block_reference multiplayer_properties;
+        object_header_block_reference multiplayer_properties;
         struct {
             short multiplayer_properties_size;
             short multiplayer_data_offset;

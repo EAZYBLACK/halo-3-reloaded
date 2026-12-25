@@ -40,7 +40,7 @@
 #include "rasterizer/rasterizer_video_mode_types.h"
 #include "shell/shell_types.h"
 #include "memory/data_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "input/input_abstraction_types.h"
 #include "interface/ui_allocation_marker_types.h"
 #include "input/input_abstraction.h"
@@ -710,10 +710,10 @@ extern "C" bool gui_screen_take_screenshot_begin_capture(s_screenshot_capture_st
         storage->height = height;
         if ((unsigned char)saved_film_manager_has_pending_global_state_change() == 0)
         {
-            storage->slot = saved_film_scratch_memory_try_and_acquire(&g_saved_film_scratch_memory, 1);
+            storage->slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_take_screenshot);
             if (storage->slot != 0)
             {
-                const s_saved_film_async_state *slot_state = (const s_saved_film_async_state *)storage->slot;
+                const c_saved_film_scratch_memory::s_system_data *slot_state = storage->slot;
                 long texture_width = (width + 63) & ~63;
                 long texture_height = (height + 63) & ~63;
                 storage->texture_size = XGSetTextureHeader(texture_width, texture_height, 1, 4, 0x18280086, 1, 0, -1, 0, 0, 0, 0);

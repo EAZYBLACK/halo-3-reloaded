@@ -99,7 +99,6 @@ extern "C" {
 #include "interface/gui_selected_item_metadata.h"
 
 #include "saved_games/saved_game_item_metadata.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
 #include "saved_games/saved_game_files_operations.h"
 
 #include "multithreading/compiler_barrier.h"
@@ -156,7 +155,7 @@ extern "C" void saved_game_item_metadata_set(s_saved_game_item_metadata *compact
     compact->game_engine_index = record->game_engine_index;
     compact->campaign_difficulty = record->campaign_difficulty;
     compact->hopper_id = record->hopper_id;
-    compact->campaign_survival_enabled = record->campaign_survival_enabled;
+    compact->pad = record->pad;
     compact->game_id = record->game_id;
 }
 
@@ -917,7 +916,7 @@ extern "C" void gui_screen_pregame_selection_handle_x_button_press_on_autosave_q
         desc.task.source = (s_file_reference *)&g_pregame_selection_file_transfer_storage[1];
         memcpy(&g_pregame_selection_file_transfer_storage[1], &source_file, offsetof(s_file_reference, handle));
         desc.task.destination = (s_file_reference *)&g_pregame_selection_file_transfer_storage[273];
-        desc.task.metadata = (s_saved_game_item_metadata_packed *)&g_pregame_selection_file_transfer_storage[552];
+        desc.task.metadata = (s_saved_game_item_metadata *)&g_pregame_selection_file_transfer_storage[552];
         s_saved_game_item_metadata *destination_metadata =
             (s_saved_game_item_metadata *)&g_pregame_selection_file_transfer_storage[552];
         s_saved_game_item_metadata *source_metadata = (s_saved_game_item_metadata *)compact_metadata;

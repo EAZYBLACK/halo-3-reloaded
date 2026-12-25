@@ -116,7 +116,7 @@ extern "C" void port_bot_shot_landed(long owner_player_index, long victim_player
 #include "objects/damage_data.h"
 #include "objects/damage_effect_definitions.h"
 #include <math.h>
-#include "objects/damage_proximity_types.h"
+#include "effects/effect_damage_batch_types.h"
 #include "objects/damage_response_data.h"
 #include "objects/damage_dependencies.h"
 #include "units/biped_definitions.h"
@@ -732,7 +732,6 @@ void damage_seat_get_transfer_info(long index, struct s_damage_seat_info * info,
  }
 }
 
-struct c_aoe_damage_batchifier;
 // @address 0x3532c0 ?object_determine_rider_damage_scale@@YAMPAUs_damage_data@@JJ@Z
 float object_determine_rider_damage_scale(struct s_damage_data * damage, long rider_index, long vehicle_index)
 {
@@ -803,30 +802,30 @@ static __forceinline float damage_proximity_saturate(float value) {
     return ((value > 0.0f ? value : 0.0f) < 1.0f) ? (value > 0.0f ? value : 0.0f) : 1.0f;
 }
 
-// @address 0x3541e0 damage_proximity_find_nearest
-extern "C" bool damage_proximity_find_nearest(c_aoe_damage_batchifier *object, const real_point3d *point, real_point3d *nearest_point, float *out_weight) {
+// @address 0x3541e0 ?get_closest_instance@c_aoe_damage_batchifier@@QAA_NPBTreal_point3d@@PAT2@PAM@Z
+bool c_aoe_damage_batchifier::get_closest_instance(const real_point3d *bounding_sphere_center, real_point3d *out_epicenter, float *out_composite_scale) {
     bool result = false;
-    if (object->flush_batch_index >= 0 && object->flush_batch_index < object->batch_count) {
+    if (m_flush_batch_index >= 0 && m_flush_batch_index < m_batch_count) {
         float nearest_distance = 1000.0f;
         float total_weight = 0.0f;
-        for (long i = 0; i < object->instance_count; i++) {
-            if (object->instances[i].batch_index == object->flush_batch_index) {
-                float dx = point->x - object->instances[i].position.x;                float dy = point->y - object->instances[i].position.y;
-
-                float dz = point->z - object->instances[i].position.z;
+        for (long i = 0; i < m_instance_count; i++) {
+            if (m_instances[i].batch_index == m_flush_batch_index) {
+                float dx = bounding_sphere_center->x - m_instances[i].origin.x;
+                float dy = bounding_sphere_center->y - m_instances[i].origin.y;
+                float dz = bounding_sphere_center->z - m_instances[i].origin.z;
                 float squared = dx * dx;
                 squared = dz * dz + squared;
                 squared = dy * dy + squared;
                 float distance = sqrtf(squared);
-                if (distance < object->flush_batch_cutoff) {
+                if (distance < m_flush_batch_cutoff) {
                     if (distance < nearest_distance) {
                         nearest_distance = distance;
-                        *nearest_point = object->instances[i].position;
+                        *out_epicenter = m_instances[i].origin;
                     }
-                    float range = object->flush_batch_cutoff - object->flush_batch_falloff;
+                    float range = m_flush_batch_cutoff - m_flush_batch_falloff;
                     float weight;
                     if (range > 0.0f) {
-                        weight = 1.0f - (distance - object->flush_batch_falloff) / range;
+                        weight = 1.0f - (distance - m_flush_batch_falloff) / range;
                         weight = damage_proximity_saturate(weight);
                     } else {
                         weight = 1.0f;
@@ -836,7 +835,7 @@ extern "C" bool damage_proximity_find_nearest(c_aoe_damage_batchifier *object, c
             }
         }
         total_weight = damage_proximity_saturate(total_weight);
-        *out_weight = total_weight;
+        *out_composite_scale = total_weight;
         result = total_weight > 0.0f;
     }
     return result;
@@ -2032,7 +2031,7 @@ extern "C" void area_of_effect_cause_damage_to_object(s_damage_data *damage, lon
         if (proximity != 0) {
             real_point3d origin;
             object_get_origin(object_index, &origin);
-            if (!damage_proximity_find_nearest(proximity, &origin, &damage->epicenter, &proximity_weight)) {
+            if (!proximity->get_closest_instance(&origin, &damage->epicenter, &proximity_weight)) {
                 discard = true;
                 proximity_weight = 0.0f;
             }
@@ -2931,7 +2930,7 @@ void handle_vehicle_damage_transfer(s_damage_data *damage_data, long vehicle_ind
                     damage_seat_get_transfer_info(vehicle_index, damage_seat, &settings);
                     if (damage_data->optional_batchifier) {
                         real_point3d nearest_point;
-                        damage_proximity_find_nearest(damage_data->optional_batchifier, &passenger->bounding_center, &nearest_point, &transferred.multiplier);
+                        damage_data->optional_batchifier->get_closest_instance(&passenger->bounding_center, &nearest_point, &transferred.multiplier);
                     } else {
                         float multiplier;
                         if (!(effect->damage.flags & (1 << 11)) || (info->flags & (1 << 14))) {
@@ -2998,14 +2997,14 @@ static __forceinline long damage_response_get_weapon(long object_index)
     return weapon_slot == NONE ? NONE : unit->unit.weapon_object_indices[weapon_slot];
 }
 
-static __forceinline char *damage_response_header_block_get(long object_index, const s_object_block_reference *reference)
+static __forceinline char *damage_response_header_block_get(long object_index, const object_header_block_reference *reference)
 {
     object_datum *object = (object_datum *)OBJECT_GET(object_index, s_damage_object_datum, ~0UL);
     return (char *)object + reference->offset;
 }
 
 static __forceinline char *damage_response_header_block_get_with_count(
-    long object_index, const s_object_block_reference *reference, unsigned long element_size, long *count)
+    long object_index, const object_header_block_reference *reference, unsigned long element_size, long *count)
 {
     *count = reference->size / element_size;
     return damage_response_header_block_get(object_index, reference);

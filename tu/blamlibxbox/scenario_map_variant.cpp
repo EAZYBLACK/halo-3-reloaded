@@ -230,28 +230,22 @@ static __forceinline const s_variant_object_datum *scenario_map_variant_game_opt
 
 // the object placement the properties are applied to
 
-void map_variant_set_placement_properties(const s_variant_multiplayer_object_properties_definition *properties, s_scenario_object_placement *placement)
+void map_variant_set_placement_properties(const s_variant_multiplayer_object_properties_definition *properties, s_scenario_multiplayer_object_properties *placement)
 {
-  placement->game_engine_placement_flags = properties->game_engine_flags.get_unsafe();
+  placement->game_engine_placement_flags.set_unsafe(properties->game_engine_flags.get_unsafe());
   bool symmetric = properties->flags.test(_variant_placement_symmetric_bit);
   if (symmetric && properties->flags.test(_variant_placement_asymmetric_bit))
-    placement->game_engine_symmetric_placement = 0;
+    placement->game_engine_symmetric_placement = _game_engine_symmetric_placement_default;
   else
-    placement->game_engine_symmetric_placement = !symmetric + 1;
-  if (properties->flags.test(_map_variant_unique_spawn_bit))
-    placement->spawn_flags |= 1;
-  else
-    placement->spawn_flags &= ~1;
-  if (properties->flags.test(_map_variant_not_initially_placed_bit))
-    placement->spawn_flags |= 2;
-  else
-    placement->spawn_flags &= ~2;
+    placement->game_engine_symmetric_placement = (e_game_engine_symmetric_placement)(!symmetric + 1);
+  placement->spawn_flags.set(_placement_unique_spawn_bit, properties->flags.test(_map_variant_unique_spawn_bit));
+  placement->spawn_flags.set(_placement_not_initially_placed_bit, properties->flags.test(_map_variant_not_initially_placed_bit));
   if (properties->team_affiliation != _map_variant_team_designator_invalid)
-    placement->team_designator = properties->team_affiliation;
-  placement->teleporter_channel = properties->shared_storage;
+    placement->team_designator = (e_multiplayer_team_designator)properties->team_affiliation.get();
+  placement->teleporter_channel = (e_teleporter_channel)properties->shared_storage;
   placement->spawn_order = properties->shared_storage;
   placement->spawn_time_seconds = properties->spawn_time_in_seconds;
-  placement->override_shape = properties->shape;
+  placement->override_shape = (e_multiplayer_object_boundary_shape)properties->shape;
   placement->override_boundary_width_or_radius = properties->boundary_width;
   placement->override_boundary_box_length = properties->boundary_box_length;
   placement->override_boundary_positive_height = properties->boundary_positive_height;
@@ -391,7 +385,7 @@ long map_variant_find_quota_index(c_map_variant *map_variant, long definition_in
   return result;
 }
 
-struct s_saved_game_item_metadata_packed;
+struct s_saved_game_item_metadata;
 
 // 0x1d08b0
 // @address 0x1e0708 map_variant_lossily_compare_to
@@ -520,16 +514,16 @@ const s_scenario_multiplayer_object_properties *map_variant_get_object_scenario_
     switch (local.kind) {
     case 1:
     case 2:
-      result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_unit_placement *)base)->multiplayer;
+      result = &((const s_scenario_unit_placement *)base)->multiplayer;
       break;
     case 3:
-      result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_equipment *)base)->multiplayer;
+      result = &((const s_scenario_equipment *)base)->multiplayer;
       break;
     case 6:
-      result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_scenery_placement *)base)->multiplayer;
+      result = &((const s_scenario_scenery_placement *)base)->multiplayer;
       break;
     case _object_type_crate:
-      result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_crate_placement *)base)->multiplayer;
+      result = &((const s_scenario_crate_placement *)base)->multiplayer;
       break;
     }
   }
@@ -782,16 +776,16 @@ const s_scenario_multiplayer_object_properties *scenario_multiplayer_object_prop
         switch (type) {
         case _object_type_vehicle:
         case _object_type_weapon:
-          result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_unit_placement *)placement)->multiplayer;
+          result = &((const s_scenario_unit_placement *)placement)->multiplayer;
           break;
         case _object_type_equipment:
-          result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_equipment *)placement)->multiplayer;
+          result = &((const s_scenario_equipment *)placement)->multiplayer;
           break;
         case _object_type_scenery:
-          result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_scenery_placement *)placement)->multiplayer;
+          result = &((const s_scenario_scenery_placement *)placement)->multiplayer;
           break;
         case _object_type_crate:
-          result = (const s_scenario_multiplayer_object_properties *)&((const s_scenario_crate_placement *)placement)->multiplayer;
+          result = &((const s_scenario_crate_placement *)placement)->multiplayer;
           break;
         }
       }
@@ -1391,7 +1385,7 @@ static __forceinline void scenario_map_variant_swap_quota(s_variant_quota *quota
 // 0x1cff58
 void c_map_variant::encode(c_bitstream *packet) const
 {
-  saved_game_item_metadata_encode((const s_saved_game_item_metadata_packed *)&m_metadata, packet);
+  saved_game_item_metadata_encode(&m_metadata, packet);
   packet->write_integer("map-variant-version", m_map_variant_version, 8);
   packet->write_integer("map-variant-checksum", m_original_map_signature_hash, 32);
   packet->write_integer("number-of-scenario-objects", m_number_of_scenario_objects, 10);
@@ -1970,7 +1964,7 @@ static __forceinline void scenario_map_variant_read_small_raw_data(c_bitstream *
 // @address 0x1e01e0 map_variant_decode
 extern "C" unsigned char map_variant_decode(c_map_variant *map_variant, c_bitstream *packet)
 {
-  saved_game_item_metadata_decode((s_saved_game_item_metadata_packed *)&map_variant->m_metadata, packet);
+  saved_game_item_metadata_decode(&map_variant->m_metadata, packet);
   map_variant->m_map_variant_version = (short)packet->read_integer("map-variant-version", 8);
   map_variant->m_original_map_signature_hash = packet->read_integer("map-variant-checksum", 32);
   map_variant->m_number_of_scenario_objects = (short)packet->read_integer("number-of-scenario-objects", 10);

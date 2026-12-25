@@ -288,11 +288,11 @@ float c_particle_location::calc_lod_amount(long user_index) const
         return 1.0f;
     if (user_index != -1) {
         const real_point3d *position = &m_matrix.position;
-        float dy = m_matrix.position.y - g_observer_globals->observers[user_index].camera_result.position.y;
-        float dz = position->z - g_observer_globals->observers[user_index].camera_result.position.z;
-        float dx = position->x - g_observer_globals->observers[user_index].camera_result.position.x;
+        float dy = m_matrix.position.y - g_observer_globals->observers[user_index].result.position.y;
+        float dz = position->z - g_observer_globals->observers[user_index].result.position.z;
+        float dx = position->x - g_observer_globals->observers[user_index].result.position.x;
         return particle_system_lod::compute_distance_fade(system,
-            __fsqrts(dx * dx + (dz * dz + dy * dy)) * g_observer_globals->observers[user_index].camera_result.field_of_view_scale);
+            __fsqrts(dx * dx + (dz * dz + dy * dy)) * g_observer_globals->observers[user_index].result.field_of_view_scale);
     }
     float result = 0.0f;
     long user = particle_system_first_active_user();
@@ -302,13 +302,13 @@ float c_particle_location::calc_lod_amount(long user_index) const
         float z = m_matrix.position.z;
         const s_observer_globals *observers = g_observer_globals;
         do {
-            const real_point3d *camera = &observers->observers[user].camera_result.position;
+            const real_point3d *camera = &observers->observers[user].result.position;
             float dx = x - camera->x;
             float dz = z - camera->z;
             float dy = y - camera->y;
             float dx_squared = dx * dx;
             float value = particle_system_lod::compute_distance_fade(system,
-                __fsqrts(dy * dy + (dz * dz + dx_squared)) * observers->observers[user].camera_result.field_of_view_scale);
+                __fsqrts(dy * dy + (dz * dz + dx_squared)) * observers->observers[user].result.field_of_view_scale);
             if (!(result > value))
                 result = value;
             user = players_next_active_user(user);

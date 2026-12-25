@@ -24,7 +24,7 @@
 #include "tag_files/string_ids.h"
 #include "interface/c_gui_bitmap_widget.h"
 #include "interface/gui_pregame_setup_manager_types.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "interface/gui_widget.h"
 #include "interface/c_gui_list_widget.h"
 #include "interface/gui_data.h"
@@ -121,7 +121,7 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
         const c_gui_difficulty_selected_item *item = (const c_gui_difficulty_selected_item *)data->get_gui_selected_item(list->get_focused_element_handle());
         if (item) {
             s_gui_game_setup_storage setup;
-            s_gui_game_setup_storage::s_campaign_settings &campaign_settings = setup.campaign_settings;
+            s_gui_game_setup_storage::s_campaign_settings &campaign_settings = setup.campaign;
             long difficulty = item->m_difficulty;
             c_player_profile_interface *profile = controller_get(controller)->get_player_profile_interface();
             if (profile && difficulty >= 0)
@@ -130,8 +130,8 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
             case 0:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
                 campaign_settings.difficulty = difficulty;
-                campaign_settings.campaign_id = (e_campaign_id)(1);
-                campaign_settings.map_id = (e_map_id)(3005);
+                campaign_settings.campaign_id = 1;
+                campaign_settings.map_id = 3005;
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
                 if (user_interface_networking_enter_pregame_location(0))
@@ -140,8 +140,8 @@ void c_gui_screen_campaign_select_difficulty::difficulty_chosen_immediate(e_cont
             case 1:
                 GUI_SCREEN_CAMPAIGN_SELECT_DIFFICULTY_GET_LAST_SETUP(setup);
                 campaign_settings.difficulty = difficulty;
-                campaign_settings.campaign_id = (e_campaign_id)(m_campaign);
-                campaign_settings.map_id = (e_map_id)(m_map);
+                campaign_settings.campaign_id = m_campaign;
+                campaign_settings.map_id = m_map;
                 campaign_settings.valid = true;
                 global_preferences_set_last_game_setup(&setup);
                 if (user_interface_networking_enter_pregame_location(0))

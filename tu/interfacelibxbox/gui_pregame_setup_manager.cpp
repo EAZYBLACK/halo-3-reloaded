@@ -57,7 +57,7 @@
 #include "interface/user_interface_sound.h"
 #include "networking/logic/network_session_game_setup.h"
 #include "interface/user_interface_session_game_setup.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "main/global_preferences_scope_lock.h"
 #include "main/game_preferences_types.h"
 #include "main/game_preferences_defaults.h"
@@ -88,8 +88,6 @@ struct s_user_interface_session_privacy_request;
 struct s_map_variant_validation;
 
 
-struct s_pregame_stored_matchmaking_setup { unsigned short valid; unsigned short hopper_identifier; };
-
 union u_options_buffer {
     char options_storage[sizeof(game_options)];
     __forceinline game_options &options() { return *(game_options *)options_storage; }
@@ -104,30 +102,7 @@ struct s_pregame_setup_work {
     };
     __forceinline c_game_variant &variant() { return *(c_game_variant *)variant_storage; }
     u_options_buffer options_buffer;                         // +1120
-    int request_mode;                                        // +64624
-    u_pregame_setup_data request_setup;                      // +64628
-};
-
-struct s_pregame_stored_campaign_setup
-{
-    long valid;
-    long campaign_id;
-    long map_id;
-    long difficulty;
-    // Preferences serialize all seven words; the final three are copied intact and never interpreted here.
-    long pad10;
-    long pad14;
-    long pad18;
-};
-
-// The same memory as s_gui_game_setup_storage (interface/gui_screen_pregame_lobby_mapeditor_types.h), seen the way the code here uses it.
-struct s_pregame_stored_setup_layout
-{
-    s_pregame_stored_campaign_setup campaign;
-    s_pregame_stored_matchmaking_setup matchmaking;
-    s_custom_setup_data multiplayer;
-    s_mapeditor_setup_data mapeditor;
-    s_theater_setup_data theater;
+    s_gui_single_game_setup_storage request;                 // +64624
 };
 
 class c_gui_pregame_selected_item_calls
@@ -138,86 +113,6 @@ public:
     virtual void get_name(char *buffer, long buffer_size) const;
     virtual const wchar_t *get_description() const;
 };
-
-struct s_pregame_setup_item_source
-{
-    bool valid;
-    long location;
-    s_player_identifier owner;
-    char file_path[256];
-};
-
-struct s_pregame_setup_map
-{
-    char variant[0xe090];
-    s_pregame_setup_item_source only_local;
-};
-
-struct s_pregame_setup_custom
-{
-    long valid;
-    c_game_variant variant;
-    s_pregame_setup_item_source variant_source;
-    s_pregame_setup_map map;
-};
-
-struct s_pregame_setup_mapeditor
-{
-    long valid;
-    long location;
-    s_pregame_setup_map map;
-};
-
-struct s_pregame_setup_theater
-{
-    long valid;
-    long location;
-    s_player_identifier owner;
-    long film_category;
-    long campaign_id;
-    long map_id;
-    long difficulty;
-    char name[256];
-    wchar_t description[128];
-    long controller_index;
-    long length_seconds;
-    game_options options;
-    long game_engine_index;
-    long game_variant_index;
-};
-
-// The same memory as s_gui_game_setup_storage (interface/gui_screen_pregame_lobby_mapeditor_types.h), seen the way the code here uses it.
-struct s_pregame_setup_storage
-{
-    s_pregame_stored_campaign_setup campaign;
-    s_pregame_stored_matchmaking_setup matchmaking;
-    s_pregame_setup_custom multiplayer;
-    s_pregame_setup_mapeditor mapeditor;
-    s_pregame_setup_theater theater;
-};
-
-struct s_pregame_setup_selection
-{
-    long mode;
-    union
-    {
-        s_pregame_stored_campaign_setup campaign;
-        s_pregame_stored_matchmaking_setup matchmaking;
-        char custom_storage[sizeof(s_pregame_setup_custom)];
-        s_pregame_setup_mapeditor mapeditor;
-        char theater_storage[sizeof(s_pregame_setup_theater)];
-    };
-    __forceinline s_pregame_setup_custom &custom() { return *(s_pregame_setup_custom *)custom_storage; }
-    __forceinline s_pregame_setup_theater &theater() { return *(s_pregame_setup_theater *)theater_storage; }
-};
-
-typedef char theater_setup_size[(sizeof(s_theater_setup_data) == 64064) ? 1 : -1];
-
-typedef char theater_setup_film_description_offset[(offsetof(s_theater_setup_data, film_description) == 0x10) ? 1 : -1];
-
-typedef char pregame_campaign_setup_size[(sizeof(s_pregame_stored_campaign_setup) == 0x1c) ? 1 : -1];
-
-typedef char pregame_storage_multiplayer_offset[(offsetof(s_pregame_stored_setup_layout, multiplayer) == 0x20) ? 1 : -1];
 
 typedef char pregame_selected_item_type_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_simple_selected_item, m_selection_type) == 0x8))) ? 1 : -1];
 
@@ -236,26 +131,6 @@ typedef char pregame_selected_item_hopper_offset[
 
 typedef char pregame_selected_item_film_category_offset[
     (sizeof(void *) != 4 || ((offsetof(c_gui_saved_film_selected_item, m_saved_film_category) == 0x2b0))) ? 1 : -1];
-
-typedef char pregame_campaign_id_offset[(offsetof(s_campaign_setup_data, campaign_id) == 4) ? 1 : -1];
-
-typedef char pregame_campaign_size[(sizeof(s_campaign_setup_data) == 0x10) ? 1 : -1];
-
-typedef char pregame_matchmaking_hopper_offset[(offsetof(s_matchmaking_setup_data, hopper) == 2) ? 1 : -1];
-
-typedef char pregame_matchmaking_size[(sizeof(s_matchmaking_setup_data) == 4) ? 1 : -1];
-
-typedef char pregame_custom_variant_offset[(offsetof(s_custom_setup_data, variant) == 4) ? 1 : -1];
-
-typedef char pregame_custom_selection_offset[(offsetof(s_custom_setup_data, selection) == 0x26c) ? 1 : -1];
-
-typedef char pregame_custom_selection1_offset[(offsetof(s_custom_setup_data, selection1) == 0xe40c) ? 1 : -1];
-
-typedef char pregame_custom_size[(sizeof(s_custom_setup_data) == 58648) ? 1 : -1];
-
-typedef char pregame_mapeditor_selection_offset[(offsetof(s_mapeditor_setup_data, selection) == 0xe09c) ? 1 : -1];
-
-typedef char pregame_mapeditor_size[(sizeof(s_mapeditor_setup_data) == 57768) ? 1 : -1];
 
 typedef char pregame_manager_size[(sizeof(c_gui_pregame_setup_manager) == 0xfa54) ? 1 : -1];
 
@@ -491,16 +366,15 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
     c_game_variant &variant = work_data.variant();
     s_level_datum &level = work_data.level;
     u_options_buffer &options_buffer = work_data.options_buffer;
-    int &request_mode = work_data.request_mode;
-    u_pregame_setup_data &request_setup = work_data.request_setup;
+    s_gui_single_game_setup_storage &request = work_data.request;
     for (unsigned int remaining = 8; remaining != 0; --remaining)
         *item_locked++ = false;
     if (!network_squad_session_set_ui_game_mode((e_gui_game_mode)setup->game_mode))
         return;
-    request_mode = setup->game_mode;
-    switch (request_mode) {
+    request.game_mode = setup->game_mode;
+    switch (request.game_mode) {
     case _gui_game_mode_campaign: {
-        s_campaign_setup_data *campaign = &setup->data.campaign;
+        s_gui_game_setup_storage::s_campaign_settings *campaign = &setup->campaign();
         long campaign_id = 1;
         long map_id = 0xbbd;
         long difficulty = -1;
@@ -574,12 +448,12 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         if (!setup_valid) {
             if (!(campaign->valid && campaign->campaign_id >= 0
                 && campaign->difficulty >= 0 && campaign->difficulty < 4 && campaign->map_id >= 0)) {
-                request_setup.campaign.campaign_id = _campaign_id_pre_game_fallback;
-                request_setup.campaign.map_id = _map_id_pre_game_fallback;
-                request_setup.campaign.difficulty = _campaign_difficulty_level_normal;
-                request_setup.campaign.valid = 1;
-                global_preferences_update_last_game_setup(&request_mode);
-                campaign = &request_setup.campaign;
+                request.campaign().campaign_id = _campaign_id_pre_game_fallback;
+                request.campaign().map_id = _map_id_pre_game_fallback;
+                request.campaign().difficulty = _campaign_difficulty_level_normal;
+                request.campaign().valid = 1;
+                global_preferences_update_last_game_setup(&request);
+                campaign = &request.campaign();
             }
             difficulty = campaign->difficulty;
             if (campaign->campaign_id == 1 && campaign->map_id == 0xbbd) {
@@ -622,35 +496,35 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         break;
     }
     case _gui_game_mode_multiplayer: {
-        s_custom_setup_data *custom = &setup->data.custom();
+        s_gui_game_setup_storage::s_multiplayer_settings *multiplayer = &setup->multiplayer();
         bool valid = true;
-        valid = valid && custom->valid;
-        if (valid && custom->selection_valid)
-            valid = valid && (custom->selection == -1 || (custom->selection >= 0 && custom->selection < 3));
-        valid = valid && game_engine_variant_is_valid(&custom->variant);
-        if (valid && custom->selection1_valid)
-            valid = valid && (custom->selection1 == -1 || (custom->selection1 >= 0 && custom->selection1 < 3));
-        valid = valid && map_variant_is_valid((const s_map_variant_validation *)custom->map_variant_data);
+        valid = valid && multiplayer->valid;
+        if (valid && multiplayer->game_variant_settings.only_local.valid)
+            valid = valid && (multiplayer->game_variant_settings.only_local.location == -1 || (multiplayer->game_variant_settings.only_local.location >= 0 && multiplayer->game_variant_settings.only_local.location < 3));
+        valid = valid && game_engine_variant_is_valid(&multiplayer->game_variant_settings.variant);
+        if (valid && multiplayer->map_variant_settings.only_local.valid)
+            valid = valid && (multiplayer->map_variant_settings.only_local.location == -1 || (multiplayer->map_variant_settings.only_local.location >= 0 && multiplayer->map_variant_settings.only_local.location < 3));
+        valid = valid && map_variant_is_valid((const s_map_variant_validation *)&multiplayer->map_variant_settings.map_variant);
         if (!valid) {
             if (game_engine_tag_defined_variant_get_default_variant_count(_game_engine_slayer) > 0)
-                game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &request_setup.custom().variant);
+                game_engine_tag_defined_variant_get_built_in_variant(_game_engine_slayer, 0, &request.multiplayer().game_variant_settings.variant);
             else
-                build_default_game_variant(&request_setup.custom().variant, _game_engine_slayer);
-            memset(&request_setup.custom().selection_valid, 0, sizeof(s_pregame_setup_item_source));
-            request_setup.custom().selection_valid = 1;
-            request_setup.custom().selection = 0;
+                build_default_game_variant(&request.multiplayer().game_variant_settings.variant, _game_engine_slayer);
+            memset(&request.multiplayer().game_variant_settings.only_local, 0, sizeof(s_gui_game_setup_storage::s_only_local));
+            request.multiplayer().game_variant_settings.only_local.valid = true;
+            request.multiplayer().game_variant_settings.only_local.location = _gui_stored_item_location_built_in;
             long map = levels_get_default_multiplayer_map_id();
 
-            ((c_map_variant *)request_setup.custom().map_variant_data)->create_default((e_map_id)map);
-            memset(&request_setup.custom().selection1_valid, 0, sizeof(s_pregame_setup_item_source));
-            request_setup.custom().selection1_valid = 1;
-            request_setup.custom().selection1 = -1;
-            request_setup.custom().valid = 1;
-            global_preferences_update_last_game_setup(&request_mode);
-            custom = &request_setup.custom();
+            request.multiplayer().map_variant_settings.map_variant.create_default((e_map_id)map);
+            memset(&request.multiplayer().map_variant_settings.only_local, 0, sizeof(s_gui_game_setup_storage::s_only_local));
+            request.multiplayer().map_variant_settings.only_local.valid = true;
+            request.multiplayer().map_variant_settings.only_local.location = _gui_selected_item_location_none;
+            request.multiplayer().valid = 1;
+            global_preferences_update_last_game_setup(&request);
+            multiplayer = &request.multiplayer();
         }
         user_interface_set_desired_multiplayer_mode(_network_session_class_system_link);
-        if (!user_interface_squad_set_game_variant(&custom->variant)) {
+        if (!user_interface_squad_set_game_variant(&multiplayer->game_variant_settings.variant)) {
             variant.m_game_engine_index = 0;
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
             memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
@@ -660,7 +534,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
                 build_default_game_variant(&variant, _game_engine_slayer);
             user_interface_squad_set_game_variant(&variant);
         }
-        if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)custom->map_variant_data)) {
+        if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&multiplayer->map_variant_settings.map_variant)) {
             new (options_buffer.map_variant_space) c_map_variant();
             long map = levels_get_default_multiplayer_map_id();
             ((c_map_variant *)options_buffer.map_variant_space)->create_default((e_map_id)map);
@@ -669,12 +543,12 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         break;
     }
     case _gui_game_mode_matchmaking: {
-        s_matchmaking_setup_data *matchmaking = &setup->data.matchmaking;
+        s_gui_game_setup_storage::s_matchmaking_settings *matchmaking = &setup->matchmaking();
         if (!matchmaking->valid) {
-            request_setup.matchmaking.valid = 1;
-            request_setup.matchmaking.hopper = 0xFFFF;
-            global_preferences_update_last_game_setup(&request_mode);
-            matchmaking = &request_setup.matchmaking;
+            request.matchmaking().valid = 1;
+            request.matchmaking().hopper_id = 0xFFFF;
+            global_preferences_update_last_game_setup(&request);
+            matchmaking = &request.matchmaking();
         }
         long controller = 0;
         long next;
@@ -695,31 +569,31 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
             controller = next;
         } while (next != -1);
         ::user_interface_squad_set_start_mode(_network_game_start_mode_matchmaking);
-        user_interface_matchmaking_set_hopper((short)matchmaking->hopper);
+        user_interface_matchmaking_set_hopper((short)matchmaking->hopper_id);
         break;
     }
     case _gui_game_mode_mapeditor: {
-        s_mapeditor_setup_data *editor = &setup->data.mapeditor;
+        s_gui_game_setup_storage::s_mapeditor_settings *mapeditor = &setup->mapeditor();
         bool valid = true;
-        valid = valid && editor->valid;
-        if (valid && editor->selection_valid)
-            valid = valid && (editor->selection == -1 || (editor->selection >= 0 && editor->selection < 3));
-        valid = valid && map_variant_is_valid((const s_map_variant_validation *)editor->map_variant_data);
+        valid = valid && mapeditor->valid;
+        if (valid && mapeditor->map_variant_settings.only_local.valid)
+            valid = valid && (mapeditor->map_variant_settings.only_local.location == -1 || (mapeditor->map_variant_settings.only_local.location >= 0 && mapeditor->map_variant_settings.only_local.location < 3));
+        valid = valid && map_variant_is_valid((const s_map_variant_validation *)&mapeditor->map_variant_settings.map_variant);
         if (!valid) {
             long map = levels_get_default_multiplayer_map_id();
-            ((c_map_variant *)request_setup.mapeditor.map_variant_data)->create_default((e_map_id)map);
-            memset(&request_setup.mapeditor.selection_valid, 0, sizeof(s_pregame_setup_item_source));
-            request_setup.mapeditor.selection_valid = 1;
-            request_setup.mapeditor.selection = -1;
-            request_setup.mapeditor.valid = 1;
-            global_preferences_update_last_game_setup(&request_mode);
-            editor = &request_setup.mapeditor;
+            request.mapeditor().map_variant_settings.map_variant.create_default((e_map_id)map);
+            memset(&request.mapeditor().map_variant_settings.only_local, 0, sizeof(s_gui_game_setup_storage::s_only_local));
+            request.mapeditor().map_variant_settings.only_local.valid = true;
+            request.mapeditor().map_variant_settings.only_local.location = _gui_selected_item_location_none;
+            request.mapeditor().valid = 1;
+            global_preferences_update_last_game_setup(&request);
+            mapeditor = &request.mapeditor();
         }
         variant.m_game_engine_index = 0;
         memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
         memset(variant.variant_storage, 0, sizeof(variant.variant_storage));
         user_interface_set_desired_multiplayer_mode(_network_session_class_system_link);
-        if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)editor->map_variant_data)) {
+        if (!user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&mapeditor->map_variant_settings.map_variant)) {
             new (options_buffer.map_variant_space) c_map_variant();
             long map = levels_get_default_multiplayer_map_id();
             ((c_map_variant *)options_buffer.map_variant_space)->create_default((e_map_id)map);
@@ -736,14 +610,14 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         break;
     }
     case _gui_game_mode_theater: {
-        memset(&request_setup.theater.film_description, 0, sizeof(request_setup.theater.film_description));
-        request_setup.theater.film_description.category = 0;
-        request_setup.theater.film_description.campaign_id = -1;
-        request_setup.theater.film_description.map_id = -1;
-        request_setup.theater.film_description.difficulty = _campaign_difficulty_level_normal;
-        request_setup.theater.film_description.controller_index = -1;
-        request_setup.theater.valid = 1;
-        global_preferences_update_last_game_setup(&request_mode);
+        memset(&request.theater().film_description, 0, sizeof(request.theater().film_description));
+        request.theater().film_description.category = 0;
+        request.theater().film_description.campaign_id = -1;
+        request.theater().film_description.map_id = -1;
+        request.theater().film_description.difficulty = _campaign_difficulty_level_normal;
+        request.theater().film_description.controller_index = -1;
+        request.theater().valid = 1;
+        global_preferences_update_last_game_setup(&request);
         long controller = 0;
         long next;
         const wchar_t *name;
@@ -764,7 +638,7 @@ extern "C" void gui_pregame_setup_manager_restore_game_setup_internal(c_gui_preg
         } while (next != -1);
         ::user_interface_squad_set_start_mode(_network_game_start_mode_film);
         e_network_session_class session_class = network_squad_session_get_session_class();
-        user_interface_squad_set_film_internal(&request_setup.theater.film_description.category, session_class == _network_session_class_xbox_live);
+        user_interface_squad_set_film_internal(&request.theater().film_description.category, session_class == _network_session_class_xbox_live);
         break;
     }
     // match: 0x4ba4e8: unreachable hint omits dead branch check
@@ -830,14 +704,14 @@ bool user_interface_networking_enter_pregame_location(long game_mode)
 }
 
 // @address 0x4ba2b8 gui_pregame_setup_manager_save_game_setup
-extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void *stored_setup, s_gui_single_game_setup_storage *storage)
+extern "C" void gui_pregame_setup_manager_save_game_setup(
+    long game_mode, const s_gui_game_setup_storage *previous_storage, s_gui_single_game_setup_storage *out_storage)
 {
-    const s_pregame_stored_setup_layout *source = static_cast<const s_pregame_stored_setup_layout *>(stored_setup);
-    switch (mode)
+    switch (game_mode)
     {
     case _gui_game_mode_campaign:
     {
-        s_campaign_setup_data *campaign = &storage->data.campaign;
+        s_gui_game_setup_storage::s_campaign_settings *campaign = &out_storage->campaign();
         network_life_cycle_session_get_map((e_campaign_id *)&campaign->campaign_id, (e_map_id *)&campaign->map_id);
         campaign->difficulty = user_interface_game_settings_get_campaign_difficulty();
         campaign->valid = 1;
@@ -845,58 +719,62 @@ extern "C" void gui_pregame_setup_manager_save_game_setup(long mode, const void 
     }
     case _gui_game_mode_multiplayer:
     {
-        s_custom_setup_data *custom = &storage->data.custom();
+        s_gui_game_setup_storage::s_multiplayer_settings *multiplayer = &out_storage->multiplayer();
         const c_game_variant *game_variant = user_interface_game_settings_get_game_variant();
         const c_map_variant *map_variant = (const c_map_variant *)user_interface_game_settings_get_map_variant();
-        custom->selection_valid = 0;
+        multiplayer->game_variant_settings.only_local.valid = false;
         if (game_variant != 0)
         {
-            custom->variant.copy_from_and_validate(game_variant);
-            if (source->multiplayer.variant.is_equal_to(game_variant))
-                memcpy(&custom->selection_valid, &source->multiplayer.selection_valid, sizeof(s_pregame_setup_item_source));
+            multiplayer->game_variant_settings.variant.copy_from_and_validate(game_variant);
+            if (previous_storage->multiplayer.game_variant_settings.variant.is_equal_to(game_variant))
+                memcpy(&multiplayer->game_variant_settings.only_local, &previous_storage->multiplayer.game_variant_settings.only_local,
+                    sizeof(multiplayer->game_variant_settings.only_local));
         }
-        custom->selection1_valid = 0;
+        multiplayer->map_variant_settings.only_local.valid = false;
         if (map_variant != 0)
         {
-            memcpy(custom->map_variant_data, map_variant, sizeof(*map_variant));
-            if (map_variant_is_equal_to(source->multiplayer.map_variant_data, map_variant))
-                memcpy(&custom->selection1_valid, &source->multiplayer.selection1_valid, sizeof(s_pregame_setup_item_source));
+            memcpy(&multiplayer->map_variant_settings.map_variant, map_variant, sizeof(*map_variant));
+            // The original compares the first map with itself, so this is always true.
+            if (map_variant_is_equal_to(&previous_storage->multiplayer.map_variant_settings.map_variant, map_variant))
+                memcpy(&multiplayer->map_variant_settings.only_local, &previous_storage->multiplayer.map_variant_settings.only_local,
+                    sizeof(multiplayer->map_variant_settings.only_local));
         }
         else
         {
-            ((c_map_variant *)custom->map_variant_data)->create_default((e_map_id)levels_get_default_multiplayer_map_id());
+            multiplayer->map_variant_settings.map_variant.create_default((e_map_id)levels_get_default_multiplayer_map_id());
         }
-        custom->valid = 1;
+        multiplayer->valid = 1;
         break;
     }
     case _gui_game_mode_matchmaking:
     {
-        s_matchmaking_setup_data *matchmaking = &storage->data.matchmaking;
-        matchmaking->hopper = network_squad_session_get_hopper();
+        s_gui_game_setup_storage::s_matchmaking_settings *matchmaking = &out_storage->matchmaking();
+        matchmaking->hopper_id = network_squad_session_get_hopper();
         matchmaking->valid = 1;
         break;
     }
     case _gui_game_mode_mapeditor:
     {
-        s_mapeditor_setup_data *editor = &storage->data.mapeditor;
+        s_gui_game_setup_storage::s_mapeditor_settings *mapeditor = &out_storage->mapeditor();
         const c_map_variant *map_variant = (const c_map_variant *)user_interface_game_settings_get_map_variant();
-        editor->selection_valid = 0;
+        mapeditor->map_variant_settings.only_local.valid = false;
         if (map_variant != 0)
         {
-            memcpy(editor->map_variant_data, map_variant, sizeof(*map_variant));
-            if (map_variant_is_equal_to(source->mapeditor.map_variant_data, map_variant))
-                memcpy(&editor->selection_valid, &source->mapeditor.selection_valid, sizeof(s_pregame_setup_item_source));
+            memcpy(&mapeditor->map_variant_settings.map_variant, map_variant, sizeof(*map_variant));
+            if (map_variant_is_equal_to(&previous_storage->mapeditor.map_variant_settings.map_variant, map_variant))
+                memcpy(&mapeditor->map_variant_settings.only_local, &previous_storage->mapeditor.map_variant_settings.only_local,
+                    sizeof(mapeditor->map_variant_settings.only_local));
         }
         else
         {
-            ((c_map_variant *)editor->map_variant_data)->create_default((e_map_id)levels_get_default_multiplayer_map_id());
+            mapeditor->map_variant_settings.map_variant.create_default((e_map_id)levels_get_default_multiplayer_map_id());
         }
-        editor->valid = 1;
+        mapeditor->valid = 1;
         break;
     }
     case _gui_game_mode_theater:
     {
-        s_theater_setup_data *theater = &storage->data.theater;
+        s_gui_game_setup_storage::s_theater_settings *theater = &out_storage->theater();
         const s_saved_film_description *film = ((s_saved_film_description *)::user_interface_game_settings_get_film());
         if (film != 0)
         {
@@ -935,10 +813,10 @@ void c_gui_pregame_setup_manager::set_selected_item(
 {
     const c_gui_simple_selected_item *selection = (const c_gui_simple_selected_item *)selected_item;
     const c_gui_pregame_selected_item_calls *calls = (const c_gui_pregame_selected_item_calls *)selected_item;
-    const s_pregame_setup_storage *last_setup = (const s_pregame_setup_storage *)global_preferences_get_game_setup_storage();
+    const s_gui_game_setup_storage *last_setup = global_preferences_get_game_setup_storage();
     bool setup_changed = false;
-    s_pregame_setup_selection setup;
-    setup.mode = network_life_cycle_squad_session_get_ui_game_mode();
+    s_gui_single_game_setup_storage setup;
+    setup.game_mode = network_life_cycle_squad_session_get_ui_game_mode();
     switch (selected_item->get_selection_type())
     {
     case _gui_selection_type_level:
@@ -951,10 +829,10 @@ void c_gui_pregame_setup_manager::set_selected_item(
                     (e_campaign_id)((const c_gui_level_selected_item *)selected_item)->m_campaign_id,
                     (e_map_id)((const c_gui_level_selected_item *)selected_item)->m_map_id))
         {
-            setup.campaign = last_setup->campaign;
+            setup.campaign() = last_setup->campaign;
             setup_changed = true;
-            setup.campaign.campaign_id = ((const c_gui_level_selected_item *)selected_item)->m_campaign_id;
-            setup.campaign.map_id = ((const c_gui_level_selected_item *)selected_item)->m_map_id;
+            setup.campaign().campaign_id = ((const c_gui_level_selected_item *)selected_item)->m_campaign_id;
+            setup.campaign().map_id = ((const c_gui_level_selected_item *)selected_item)->m_map_id;
             m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
             network_squad_session_set_campaign_insertion_point(((const c_gui_level_selected_item *)selected_item)->m_insertion_point);
         }
@@ -967,9 +845,9 @@ void c_gui_pregame_setup_manager::set_selected_item(
     case _gui_selected_item_difficulty:
         if (network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)((const c_gui_difficulty_selected_item *)selected_item)->m_difficulty))
         {
-            setup.campaign = last_setup->campaign;
+            setup.campaign() = last_setup->campaign;
             setup_changed = true;
-            setup.campaign.difficulty = ((const c_gui_difficulty_selected_item *)selected_item)->m_difficulty;
+            setup.campaign().difficulty = ((const c_gui_difficulty_selected_item *)selected_item)->m_difficulty;
             m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
         }
         else
@@ -979,18 +857,18 @@ void c_gui_pregame_setup_manager::set_selected_item(
         break;
     case _gui_selected_item_map:
     {
-        s_pregame_setup_map *map_setup;
-        if (setup.mode == _gui_game_mode_multiplayer)
+        s_gui_game_setup_storage::s_map_variant_settings *map_setup;
+        if (setup.game_mode == _gui_game_mode_multiplayer)
         {
-            memcpy(&setup.custom(), &last_setup->multiplayer, sizeof(setup.custom()));
-            map_setup = &setup.custom().map;
+            memcpy(setup.multiplayer_storage, &last_setup->multiplayer, sizeof(setup.multiplayer_storage));
+            map_setup = &setup.multiplayer().map_variant_settings;
         }
         else
         {
-            memcpy(&setup.mapeditor, &last_setup->mapeditor, sizeof(setup.mapeditor));
-            map_setup = &setup.mapeditor.map;
+            memcpy(setup.mapeditor_storage, &last_setup->mapeditor, sizeof(setup.mapeditor_storage));
+            map_setup = &setup.mapeditor().map_variant_settings;
         }
-        c_map_variant *map_variant = (c_map_variant *)map_setup->variant;
+        c_map_variant *map_variant = &map_setup->map_variant;
         setup_changed = true;
         memset(&map_setup->only_local, 0, sizeof(map_setup->only_local));
         map_setup->only_local.valid = true;
@@ -1035,14 +913,14 @@ void c_gui_pregame_setup_manager::set_selected_item(
             {
                 if (user_interface_squad_set_game_variant(&game_variant))
                 {
-                    setup.custom() = last_setup->multiplayer;
+                    setup.multiplayer() = last_setup->multiplayer;
                     setup_changed = true;
-                    memset(&setup.custom().variant_source, 0, sizeof(setup.custom().variant_source));
-                    setup.custom().variant_source.valid = true;
-                    game_variant_copy_from_unsafe(&setup.custom().variant, &game_variant);
-                    setup.custom().variant_source.location = calls->get_location();
-                    calls->get_name(setup.custom().variant_source.file_path, 256);
-                    controller_get((e_controller_index)controller_index)->get_player_identifier(&setup.custom().variant_source.owner);
+                    memset(&setup.multiplayer().game_variant_settings.only_local, 0, sizeof(setup.multiplayer().game_variant_settings.only_local));
+                    setup.multiplayer().game_variant_settings.only_local.valid = true;
+                    game_variant_copy_from_unsafe(&setup.multiplayer().game_variant_settings.variant, &game_variant);
+                    setup.multiplayer().game_variant_settings.only_local.location = calls->get_location();
+                    calls->get_name(setup.multiplayer().game_variant_settings.only_local.file_path, 256);
+                    controller_get((e_controller_index)controller_index)->get_player_identifier(&setup.multiplayer().game_variant_settings.only_local.owner);
                     m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
                 }
                 else
@@ -1137,9 +1015,9 @@ void c_gui_pregame_setup_manager::set_selected_item(
         if (user_interface_matchmaking_set_hopper(((const c_gui_hopper_selected_item *)selected_item)->m_information.hopper_identifier))
         {
             setup_changed = true;
-            setup.matchmaking = last_setup->matchmaking;
+            setup.matchmaking() = last_setup->matchmaking;
             user_interface_matchmaking_squad_set_search_preference(0);
-            setup.matchmaking.hopper_identifier = ((const c_gui_hopper_selected_item *)selected_item)->m_information.hopper_identifier;
+            setup.matchmaking().hopper_id = ((const c_gui_hopper_selected_item *)selected_item)->m_information.hopper_identifier;
             m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
         }
         else
@@ -1153,39 +1031,39 @@ void c_gui_pregame_setup_manager::set_selected_item(
         setup.theater() = last_setup->theater;
         setup_changed = true;
         if (((const c_gui_saved_film_selected_item *)selected_item)
-                ->get_film_details(&setup.theater().options, &setup.theater().game_engine_index,
-                    &setup.theater().game_variant_index))
+                ->get_film_details(&setup.theater().game_options, &setup.theater().length_in_ticks,
+                    &setup.theater().start_tick))
         {
             setup.theater().location = calls->get_location();
             controller_get((e_controller_index)controller_index)->get_player_identifier(&setup.theater().owner);
-            setup.theater().controller_index = controller_index;
-            setup.theater().film_category = ((const c_gui_saved_film_selected_item *)selected_item)->get_saved_film_category();
-            setup.theater().campaign_id = selection->m_metadata.campaign_id;
-            setup.theater().difficulty = selection->m_metadata.campaign_difficulty;
-            setup.theater().map_id = selection->m_metadata.map_id;
-            setup.theater().length_seconds = selection->m_metadata.length_seconds;
-            memset(setup.theater().name, 0, sizeof(setup.theater().name));
-            calls->get_name(setup.theater().name, 256);
-            memset(setup.theater().description, 0, sizeof(setup.theater().description));
-            wchar_t *description = setup.theater().description;
+            setup.theater().film_description.controller_index = controller_index;
+            setup.theater().film_description.category = ((const c_gui_saved_film_selected_item *)selected_item)->get_saved_film_category();
+            setup.theater().film_description.campaign_id = selection->m_metadata.campaign_id;
+            setup.theater().film_description.difficulty = selection->m_metadata.campaign_difficulty;
+            setup.theater().film_description.map_id = selection->m_metadata.map_id;
+            setup.theater().film_description.length_seconds = selection->m_metadata.length_seconds;
+            memset(setup.theater().film_description.film_path, 0, sizeof(setup.theater().film_description.film_path));
+            calls->get_name(setup.theater().film_description.film_path, 256);
+            memset(setup.theater().film_description.film_name, 0, sizeof(setup.theater().film_description.film_name));
+            wchar_t *description = setup.theater().film_description.film_name;
             ustrnzcpy_inline(description, calls->get_description(), 128);
             m_selected_from_recent_list[selected_item->get_selection_type()] = locked;
-            if (saved_film_manager_film_valid(controller_index, setup.theater().name))
+            if (saved_film_manager_film_valid(controller_index, setup.theater().film_description.film_path))
             {
-                user_interface_squad_set_film_internal(&setup.theater().film_category, network_squad_session_get_session_class() == 2);
-                network_squad_session_set_saved_film_game_options(setup.theater().game_engine_index, setup.theater().game_variant_index, &setup.theater().options);
-                if (setup.theater().options.campaign_id == -1)
+                user_interface_squad_set_film_internal(&setup.theater().film_description, network_squad_session_get_session_class() == 2);
+                network_squad_session_set_saved_film_game_options(setup.theater().length_in_ticks, setup.theater().start_tick, &setup.theater().game_options);
+                if (setup.theater().game_options.campaign_id == -1)
                 {
-                    user_interface_squad_set_game_variant(&setup.theater().options.multiplayer_variant);
+                    user_interface_squad_set_game_variant(&setup.theater().game_options.multiplayer_variant);
                     // TU2 (12070) 0x4b9468: a map variant that fails verification now fails the film.
-                    if (setup.theater().options.map_variant.m_map_id != _map_id_none)
+                    if (setup.theater().game_options.map_variant.m_map_id != _map_id_none)
                     {
-                        film_valid = user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&setup.theater().options.map_variant);
+                        film_valid = user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&setup.theater().game_options.map_variant);
                     }
-                    else if (setup.theater().options.map_id != _map_id_none)
+                    else if (setup.theater().game_options.map_id != _map_id_none)
                     {
                         c_map_variant map_variant;
-                        map_variant.create_default(setup.theater().options.map_id);
+                        map_variant.create_default(setup.theater().game_options.map_id);
                         film_valid = user_interface_squad_set_multiplayer_map((s_user_interface_session_privacy_request *)&map_variant);
                     }
                     else
@@ -1195,12 +1073,12 @@ void c_gui_pregame_setup_manager::set_selected_item(
                 }
                 else
                 {
-                    user_interface_squad_set_map((e_campaign_id)setup.theater().options.campaign_id, setup.theater().options.map_id);
-                    network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)setup.theater().options.campaign_difficulty);
-                    network_squad_session_set_campaign_active_primary_skulls(setup.theater().options.campaign_active_primary_skulls);
-                    network_squad_session_set_campaign_active_secondary_skulls(setup.theater().options.campaign_active_secondary_skulls);
-                    network_squad_session_set_campaign_metagame_scoring(setup.theater().options.campaign_metagame_scoring);
-                    network_squad_session_set_campaign_insertion_point(setup.theater().options.campaign_insertion_point);
+                    user_interface_squad_set_map((e_campaign_id)setup.theater().game_options.campaign_id, setup.theater().game_options.map_id);
+                    network_squad_session_set_campaign_difficulty((e_campaign_difficulty_level)setup.theater().game_options.campaign_difficulty);
+                    network_squad_session_set_campaign_active_primary_skulls(setup.theater().game_options.campaign_active_primary_skulls);
+                    network_squad_session_set_campaign_active_secondary_skulls(setup.theater().game_options.campaign_active_secondary_skulls);
+                    network_squad_session_set_campaign_metagame_scoring(setup.theater().game_options.campaign_metagame_scoring);
+                    network_squad_session_set_campaign_insertion_point(setup.theater().game_options.campaign_insertion_point);
                 }
             }
             else
@@ -1231,7 +1109,7 @@ void c_gui_pregame_setup_manager::set_selected_item(
         __assume(0);
     }
     if (setup_changed)
-        global_preferences_update_last_game_setup((int *)&setup);
+        global_preferences_update_last_game_setup(&setup);
     if (parent_screen_index != -1)
     {
         c_gui_screen_widget *screen = g_window_manager.get_screen_by_screen_index(parent_screen_index);

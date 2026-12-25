@@ -846,17 +846,17 @@ void c_chud_cinematic_fade::set_fade(float target, float duration)
 }
 
 // @address 0x488778 ?start@c_chud_directional_damage@@QAAXPBTreal_vector3d@@MFMMMPATreal_argb_color@@@Z
-void c_chud_directional_damage::start(const real_vector3d *direction, float duration, short type, float intensity,
-    float first, float second, real_argb_color *color)
+void c_chud_directional_damage::start(const real_vector3d *direction, float duration, short fade_function, float size,
+    float inner_scale, float outer_scale, real_argb_color *color)
 {
-    s_directional_damage *damage=&instances[get_oldest_index()];
+    s_instance *damage=&m_instances[get_oldest_index()];
     damage->direction=*direction;
-    damage->fade_function=type;
+    damage->fade_function=fade_function;
     damage->creation_time=game_time_get();
     damage->end_time=damage->creation_time+game_seconds_to_ticks_round(duration);
-    damage->size=intensity;
-    damage->inner_scale=first;
-    damage->outer_scale=second;
+    damage->size=size;
+    damage->inner_scale=inner_scale;
+    damage->outer_scale=outer_scale;
     damage->color=*color;
 }
 
@@ -1116,7 +1116,7 @@ template<> void t_restricted_allocation_manager<3, &main_thread_combine_timing_d
 static __forceinline void chud_unattached_looping_sound_stop(long sound_index)
 {
     game_looping_sound_datum *sound = &((game_looping_sound_datum *)game_looping_sound_data->data)[(unsigned short)sound_index];
-    sound->flags.set(1, true);
+    sound->flags.set(_game_looping_sound_unattached_stop_bit, true);
 }
 static __forceinline chud_sound_element_definition *chud_sound_block_get_element(s_tag_block *block, long index)
 {
@@ -1914,9 +1914,9 @@ extern "C" void cortana_effect_render_tentacles(void)
         }
     }
 }
-static __forceinline const s_observer_camera_result *chud_user_observer_camera(long user_index)
+static __forceinline const s_observer_result *chud_user_observer_camera(long user_index)
 {
-    return &g_observer_globals->observers[user_index].camera;
+    return &g_observer_globals->observers[user_index].result;
 }
 static __forceinline rectangle2d *chud_set_rectangle2d(rectangle2d *rectangle, short x0, short y0, short x1, short y1)
 {
@@ -1996,13 +1996,13 @@ struct c_chud_messaging_manager;
 
 
 
-static __forceinline void chud_directional_damage_reset(c_chud_directional_damage *damage)
+__forceinline void c_chud_directional_damage::reset()
 {
     for (long i = 0; i < 4; i++)
     {
-        s_directional_damage *entry = &damage->instances[i];
-        entry->tracker.m_active = false;
-        entry->tracker.m_behind_camera_yaw_sign = 0.0f;
+        s_instance *entry = &m_instances[i];
+        entry->point_tracker.m_active = false;
+        entry->point_tracker.m_behind_camera_yaw_sign = 0.0f;
         entry->creation_time = 0;
         entry->end_time = 0;
         entry->arrow_alpha = 0.0f;
@@ -2531,7 +2531,7 @@ void c_chud_persistent_user_data::reset()
         m_persistent_definitions[i].chud_definition_index = -1;
         m_persistent_definitions[i].weapon_index = -1;
     }
-    chud_directional_damage_reset(&m_directional_damage);
+    m_directional_damage.reset();
     m_cinematic_fade.set_fade(1.0f, 0.0f);
     m_motion_sensor.reset();
     m_navpoint_manager.reset();
@@ -2769,7 +2769,7 @@ void c_chud_persistent_user_data::update_from_update_data(long user_index, c_chu
         display->first_person_theta += perspective_step;
     else
         display->first_person_theta -= perspective_step;
-    display->first_person_theta = chud_user_observer_camera(user_index)->view_value;
+    display->first_person_theta = chud_user_observer_camera(user_index)->view_offset.i;
 
     display->firebomb_before_spike = false;
     if (c_chud_manager::x_persistent_global_data->m_chud_scripting_globals.scripting_class_is_active(8, user_index) &&
@@ -4492,10 +4492,10 @@ extern "C" bool chud_generate_damage_flash_texture(long user_index)
     {
         c_chud_persistent_user_data &user = c_chud_manager::x_persistent_user_data[user_index];
         long i = 0;
-        while (i < NUMBEROF(user.m_directional_damage.instances) &&
-            user.m_directional_damage.instances[i].end_time <= game_time_globals->time)
+        while (i < NUMBEROF(user.m_directional_damage.m_instances) &&
+            user.m_directional_damage.m_instances[i].end_time <= game_time_globals->time)
             ++i;
-        if (i == NUMBEROF(user.m_directional_damage.instances))
+        if (i == NUMBEROF(user.m_directional_damage.m_instances))
             return false;
         float base_scale = user.m_cinematic_fade.get_fade();
         if (chud_draw_begin((int)user_index, chud_scaled_fade(user_index, base_scale), 0, 0) != 0)
@@ -4508,7 +4508,7 @@ extern "C" bool chud_generate_damage_flash_texture(long user_index)
                 g_rasterizer_alpha_blend_mode = 0;
                 D3DDevice_SetRenderState_AlphaBlendEnable(g_rasterizer_device, 0);
             }
-            result = chud_directional_damage_generate_damage_flash_texture(user.m_directional_damage.instances, user_index);
+            result = user.m_directional_damage.generate_damage_flash_texture(user_index);
             if (result)
                 c_rasterizer::resolve_surface((c_rasterizer::e_surface)25, 0, 0, 0, 0);
             c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
@@ -4890,16 +4890,16 @@ void c_chud_directional_damage::update(long user_index, float dt)
     }
     for (long index = 0; index < 4; index++)
     {
-        s_directional_damage *damage = &instances[index];
+        c_chud_directional_damage::s_instance *damage = &m_instances[index];
         long time = game_time_get();
         if (damage->end_time > time)
         {
-            const s_observer_camera_result *camera = chud_user_observer_camera(user_index);
+            const s_observer_result *camera = chud_user_observer_camera(user_index);
             damage->fade_alpha = transition_function_evaluate(damage->fade_function,
                 1.0f - (float)(time - damage->creation_time) / (float)(damage->end_time - damage->creation_time));
             real_point3d point;
             point_from_line3d(&camera->position, &damage->direction, -1.0f, &point);
-            damage->tracker.update(&point, true);
+            damage->point_tracker.update(&point, true);
             damage->arrow_alpha = damage->fade_alpha;
             float cosine = (float)cos(15.0 * 0.017453292f);
             float facing = dot_product3d(&damage->direction, &camera->forward);

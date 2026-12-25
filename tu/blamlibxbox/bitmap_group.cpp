@@ -189,7 +189,7 @@ extern "C" real_rectangle2d *bitmap_group_get_sprite_bounds_from_sequence(long b
                 bitmap_group_sequence *sequence = &((bitmap_group_sequence *)group->sequences.address)[sequence_index % group->sequences.count];
                 if (sequence->sprites.count)
                 {
-                    bitmap_sprite *sprite = &((bitmap_sprite *)sequence->sprites.address)[frame_index % sequence->sprites.count];
+                    bitmap_group_sprite *sprite = &((bitmap_group_sprite *)sequence->sprites.address)[frame_index % sequence->sprites.count];
                     bounds = &sprite->bounds;
                 }
             }
@@ -215,7 +215,7 @@ long bitmap_group_get_bitmap_index_from_sequence(long bitmap_group_index, short 
                 }
                 else if (sequence->sprites.count)
                 {
-                    bitmap_sprite *sprite = &((bitmap_sprite *)sequence->sprites.address)[frame_index];
+                    bitmap_group_sprite *sprite = &((bitmap_group_sprite *)sequence->sprites.address)[frame_index];
                     bitmap_index = sprite->bitmap_index;
                 }
                 if (bitmap_index == -1)

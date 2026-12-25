@@ -10,6 +10,8 @@ enum e_oddball_variant_flags
     k_oddball_variant_flags
 };
 
+struct s_game_engine_oddball_variant_definition;
+
 class c_game_engine_oddball_variant : public c_game_engine_base_variant
 {
 protected:
@@ -24,6 +26,7 @@ public:
     virtual long get_score_to_win_round() const;
     virtual void custom_team_score_stats(long team_index, long first_value, long last_value) const;
     void set(const c_game_engine_oddball_variant *variant);
+    void set(const s_game_engine_oddball_variant_definition *definition);
 
     __forceinline bool get_auto_ball_pickup() const { return m_flags.test(_oddball_variant_flags_auto_ball_pickup); }
     __forceinline void set_auto_ball_pickup(bool auto_ball_pickup) { m_flags.set(_oddball_variant_flags_auto_ball_pickup, auto_ball_pickup); }

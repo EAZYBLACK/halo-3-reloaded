@@ -10,7 +10,7 @@ c_gui_scoreboard_data rows_for(long mode=2) {
     d.update();
     return d;
 }
-const s_gui_scoreboard_player_row &row(const c_gui_scoreboard_data &d,int slot) {
+const c_gui_scoreboard_data::s_player_row &row(const c_gui_scoreboard_data &d,int slot) {
     for (int i=0;i<d.count;++i)
         if (!d.rows[i].type && d.rows[i].player_index==handle(slot)) return d.rows[i];
     assert(false);

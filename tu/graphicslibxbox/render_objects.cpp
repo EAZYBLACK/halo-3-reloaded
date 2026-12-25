@@ -1462,7 +1462,7 @@ void c_object_renderer::render_active_camo_object_context(const void *context, l
 // 0x165998 support (kept after all accepted bodies so sibling numbering never shifts)
 
 static __forceinline void *render_objects_object_header_block_get_with_count(
-    long object_index, const s_object_block_reference *reference, unsigned int element_size, long *count)
+    long object_index, const object_header_block_reference *reference, unsigned int element_size, long *count)
 {
     object_datum *object = object_get(object_index);
     *count = reference->size / element_size;
@@ -2247,7 +2247,7 @@ static __forceinline void render_objects_render_hud_damage(long user_index)
             c_chud_persistent_user_data *const &damage_users = chud_persistent_user_data();
             const long &damage_offset = user_index * sizeof(c_chud_persistent_user_data);
             c_chud_persistent_user_data *damage_user = (c_chud_persistent_user_data *)((char *)damage_users + damage_offset);
-            chud_directional_damage_draw(damage_user->m_directional_damage.instances, user_index);
+            damage_user->m_directional_damage.draw(user_index);
         }
     }
 }

@@ -2,6 +2,7 @@
 #include "interface/c_player_marketplace.h"
 // @flags /TP /O2 /Oc
 #include "shell/shell.h"
+#include "tag_files/files_windows_types.h"
 #include "interface/gui_screens/start_menu/panes/hq_service_record_file_share/gui_start_menu_hq_service_record_file_share.h"
 #include "interface/user_interface_device_selection.h"
 #include "interface/gui_widget_types.h"

@@ -5,17 +5,10 @@
 
 #include "ai/prop_state.h"
 #include "ai/prop_view.h"
+#include "ai/Zone.h"
 
 // Remembered search areas: behavior pursuit_discard_area/pursuit_area_discarded
 // read five packed zone/area pairs at +0x3a and the current area at +0x50.
-#pragma pack(push, 2)
-// The same memory as zone_area_ref (ai/Zone.h), seen the way the code here uses it.
-union s_prop_search_area
-{
-    struct { short zone_index; short area_index; };
-    long pursuit_area;
-};
-#pragma pack(pop)
 
 // A single AI prop: salience, ownership, dialogue, and search state.
 struct prop_datum {
@@ -45,10 +38,10 @@ struct prop_datum {
     short magic_sight_ticks;                     // (prop_status_get_ineffability)
     short comment_timer;
     short remind_timer;
-    s_prop_search_area discarded_pursuit_areas[5];
+    zone_area_ref discarded_pursuit_areas[5];
     signed char current_pursuit_index;
     signed char num_discarded_areas;
-    s_prop_search_area pursuit_area;
+    zone_area_ref pursuit_area;
     prop_state state;
 };
 typedef prop_datum s_prop_datum;

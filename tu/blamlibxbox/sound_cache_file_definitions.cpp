@@ -83,10 +83,10 @@ void cache_file_sound_definitions_initialize_for_new_map() {
   long index=cache_file_get_global_tag_index('ugh!');
   g_sound_cache_file_gestalt.data=TAG_GET('ugh!', s_sound_cache_file_gestalt_definition, index);
   for(long i=0;i<g_sound_cache_file_gestalt.data->chunks.count();i++) {
-   sound_chunk *chunk=&g_sound_cache_file_gestalt.data->chunks[i];
-   if(chunk->file_offset_internal!=-1 && !chunk->test_flag(1)) {
+   s_sound_permutation_chunk *chunk=&g_sound_cache_file_gestalt.data->chunks[i];
+   if(chunk->file_offset_internal!=-1 && !chunk->test_flag(_sound_chunk_using_tag_cache_bit)) {
     chunk->cache_block_index=-1;
-    chunk->set_flag(1,true);
+    chunk->set_flag(_sound_chunk_using_tag_cache_bit,true);
    }
   }
  }

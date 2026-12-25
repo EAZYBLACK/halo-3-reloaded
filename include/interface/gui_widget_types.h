@@ -29,40 +29,16 @@ public:
     __forceinline t_type *get_value() { return static_cast<t_type *>(get_corrected_value()); }
 };
 
-#pragma pack(push, 2)
-// The same memory as rectangle2d (math/real_math_types.h), seen the way the code here uses it.
-struct s_gui_rectangle {
-    union {
-        short values[4];
-        struct {
-            short top;
-            short left;
-            short bottom;
-            short right;
-        };
-        struct {
-            short y0;
-            short x0;
-            short y1;
-            short x1;
-        };
-    };
-};
-#pragma pack(pop)
-
-// The same memory as s_tag_reference (tag_files/tag_types.h), seen the way the code here uses it.
-struct s_gui_tag_reference {
-    unsigned long group_tag;
-    TAG_POINTER(const char) name;
-    long name_length;
-    long index;
-    __forceinline s_gui_tag_reference() { memset(this, 0, sizeof(*this)); }
-#if defined(_WIN64) || defined(__LP64__)
-    __forceinline s_gui_tag_reference(unsigned long tag) : group_tag(tag), name_length(0), index(-1) { name = ""; }
-#else
-    __forceinline s_gui_tag_reference(unsigned long tag) : group_tag(tag), name(""), name_length(0), index(-1) {}
-#endif
-};
+// A reference of the given kind that points at no tag.
+static __forceinline s_tag_reference gui_widget_empty_tag_reference(unsigned long group_tag)
+{
+    s_tag_reference reference;
+    reference.group_tag = group_tag;
+    reference.name = "";
+    reference.name_length = 0;
+    reference.index = -1;
+    return reference;
+}
 
 union gui_real_rectangle2d {
     real_point2d vertex[4];
@@ -83,8 +59,6 @@ struct s_gui_widget_render_data {
 };
 
 typedef char gui_wtypes_size_robust[(sizeof(void *) != 4 || ((sizeof(c_robust_pointer<void>) == 12))) ? 1 : -1];
-typedef char gui_wtypes_size_rect[(sizeof(s_gui_rectangle) == 8) ? 1 : -1];
-typedef char gui_wtypes_size_tagref[(sizeof(s_gui_tag_reference) == 16) ? 1 : -1];
 typedef char gui_wtypes_size_realrect[(sizeof(gui_real_rectangle2d) == 0x20) ? 1 : -1];
 typedef char gui_wtypes_size_rdata[(sizeof(s_gui_widget_render_data) == 0x2c) ? 1 : -1];
 

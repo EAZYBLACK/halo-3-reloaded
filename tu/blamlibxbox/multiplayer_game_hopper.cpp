@@ -1968,16 +1968,18 @@ extern "C" e_session_game_start_error multiplayer_game_hopper_check_required_fil
             long leaderboard_status = 2;
             for (long user_index = 0; user_index < 4; user_index++)
             {
-                const s_leaderboard_user *user =
+                const s_network_leaderboard_query_user_statistics *user =
                     &network_leaderboard_globals.query_user_stats[user_index];
                 if (user->valid)
                 {
-                    if (user->failure_count > 0)
+                    if (user->queried_stats.failure_count > 0)
                     {
                         leaderboard_status = 3;
                         break;
                     }
-                    if (user->state != 3 && user->state != 4 && user->state != 5)
+                    if (user->queried_stats.state != _network_leaderboard_statistics_ready
+                        && user->queried_stats.state != _network_leaderboard_statistics_ready_refresh_desired
+                        && user->queried_stats.state != _network_leaderboard_statistics_ready_refresh_in_progress)
                         leaderboard_status = 1;
                 }
             }

@@ -4,7 +4,7 @@
 struct ai_information_packet
 {
     short dialogue_index;
-    short padding;
+    short pad0;
     long listener_object_index;
     ai_information_data information_data;
 };

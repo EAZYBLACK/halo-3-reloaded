@@ -173,7 +173,7 @@ static __forceinline void life_cycle_handler_matchmaking_find_match_seeker_searc
     if (seeker->m_flags.m_storage & 4) {
         seeker->m_flags.m_storage &= ~4;
     }
-    ((c_session_tracker *)&session_tracker_globals)->release_storage();
+    session_tracker_globals.session_tracker.release_storage();
     seeker->m_flags.m_storage &= ~1;
 }
 
@@ -288,7 +288,7 @@ void c_life_cycle_state_handler_matchmaking_find_match::update_joining()
             if (m_seeker.m_flags.m_storage & 4)
                 m_seeker.m_flags.m_storage &= ~4;
             m_seeker.m_flags.m_storage &= ~16;
-            ((c_session_tracker *)&session_tracker_globals)->clear();
+            session_tracker_globals.session_tracker.clear();
         }
         if (!life_cycle_handler_matchmaking_find_match_flag(m_flags.m_storage, 1) && !stale && can_join &&
             !network_join_is_join_to_squad_in_progress()) {

@@ -538,7 +538,7 @@ void c_lights_view::fade_and_process_highest_priority_visible_lights(long unused
             ((const s_cinematic_scene *)global_tag_instances[datum_index_to_absolute_index(cinematic_new_globals->cinematic_tag_index)].definition)->type == 0)
         {
             for (int i = 0; i < count; ++i) {
-                s_nondeterministic_light_player_state *state =
+                s_nondeterministic_light_data::s_player_window *state =
                     &g_nondeterministic_light_data[datum_index_to_absolute_index(items[i])].window[view_index];
                 state->fade_out_pause_frames = 0;
                 state->fade = 255;
@@ -553,7 +553,7 @@ void c_lights_view::fade_and_process_highest_priority_visible_lights(long unused
     for (int i = 0; i < count; ++i) {
         float value = values[i];
         s_nondeterministic_light_data *entry = &g_nondeterministic_light_data[datum_index_to_absolute_index(items[i])];
-        s_nondeterministic_light_player_state *player = &entry->window[view_index];
+        s_nondeterministic_light_data::s_player_window *player = &entry->window[view_index];
         if (!(value < threshold) && maximum > 0) {
             if (player->fade_out_pause_frames)
                 player->fade_out_pause_frames--;

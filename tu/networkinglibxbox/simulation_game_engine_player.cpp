@@ -410,17 +410,17 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_encode(boo
         helper.finish_component();
         if (helper.write_component_header(8, "netdebug-exists"))
         {
-            packet->write_bool("is-host", data->is_host);
-            if (data->is_host)
+            packet->write_bool("is-host", data->netdebug_data.is_host);
+            if (data->netdebug_data.is_host)
             {
-                packet->write_integer("host-estimated-bps", data->host_estimated_bps, 16);
-                packet->write_integer("host-transmission-rate", data->host_transmission_rate, 16);
-                packet->write_integer("host-transmission-bps", data->host_transmission_bps, 16);
+                packet->write_integer("host-estimated-bps", data->netdebug_data.host_estimated_bps, 16);
+                packet->write_integer("host-transmission-rate", data->netdebug_data.host_transmission_rate, 16);
+                packet->write_integer("host-transmission-bps", data->netdebug_data.host_transmission_bps, 16);
             }
-            packet->write_integer("client-rtt-msec", data->client_rtt_msec, 16);
-            packet->write_integer("client-packet-rate", data->client_packet_rate, 16);
-            packet->write_integer("client-bandwidth-bps", data->client_bandwidth_bps, 16);
-            packet->write_integer("client-packet-loss", data->client_packet_loss, 7);
+            packet->write_integer("client-rtt-msec", data->netdebug_data.client_rtt_msec, 16);
+            packet->write_integer("client-packet-rate", data->netdebug_data.client_packet_rate, 16);
+            packet->write_integer("client-bandwidth-bps", data->netdebug_data.client_bandwidth_bps, 16);
+            packet->write_integer("client-packet-loss", data->netdebug_data.client_packet_loss, 7);
         }
         helper.finish_component();
         if (helper.write_component_header(9, "lives-remaining-exists"))
@@ -503,20 +503,20 @@ bool c_simulation_game_engine_player_entity_definition::entity_update_decode(boo
     }
     if (packet->read_bool("netdebug-exists"))
     {
-        long *netdebug_words = (long *)&data->is_host;
+        long *netdebug_words = (long *)&data->netdebug_data.is_host;
         for (long netdebug_index = 0; netdebug_index < 4; netdebug_index++)
             netdebug_words[netdebug_index] = 0;
-        data->is_host = packet->read_bool("is-host");
-        if (data->is_host)
+        data->netdebug_data.is_host = packet->read_bool("is-host");
+        if (data->netdebug_data.is_host)
         {
-            data->host_estimated_bps = (unsigned short)packet->read_integer("host-estimated-bps", 16);
-            data->host_transmission_rate = (unsigned short)packet->read_integer("host-transmission-rate", 16);
-            data->host_transmission_bps = (unsigned short)packet->read_integer("host-transmission-bps", 16);
+            data->netdebug_data.host_estimated_bps = (unsigned short)packet->read_integer("host-estimated-bps", 16);
+            data->netdebug_data.host_transmission_rate = (unsigned short)packet->read_integer("host-transmission-rate", 16);
+            data->netdebug_data.host_transmission_bps = (unsigned short)packet->read_integer("host-transmission-bps", 16);
         }
-        data->client_rtt_msec = (unsigned short)packet->read_integer("client-rtt-msec", 16);
-        data->client_packet_rate = (unsigned short)packet->read_integer("client-packet-rate", 16);
-        data->client_bandwidth_bps = (unsigned short)packet->read_integer("client-bandwidth-bps", 16);
-        data->client_packet_loss = (unsigned short)packet->read_integer("client-packet-loss", 7);
+        data->netdebug_data.client_rtt_msec = (unsigned short)packet->read_integer("client-rtt-msec", 16);
+        data->netdebug_data.client_packet_rate = (unsigned short)packet->read_integer("client-packet-rate", 16);
+        data->netdebug_data.client_bandwidth_bps = (unsigned short)packet->read_integer("client-bandwidth-bps", 16);
+        data->netdebug_data.client_packet_loss = (unsigned short)packet->read_integer("client-packet-loss", 7);
         mask |= 256;
     }
     if (packet->read_bool("lives-remaining-exists"))

@@ -67,19 +67,6 @@ private:
     long sort;
 };
 
-struct s_gui_map_saved_game_queue : s_saved_game_queue
-{
-    __forceinline s_gui_map_saved_game_queue() : s_saved_game_queue(-1, -1) {}
-    ~s_gui_map_saved_game_queue(); // cancels the enumeration and waits for it
-
-    __forceinline bool active() const { return m_state.peek() != 0 && m_state.peek() != 3; }
-};
-
-typedef char gui_map_queue_m_find_file_data_offset[(sizeof(void *) != 4 || ((offsetof(s_gui_map_saved_game_queue, m_find_file_data) == 0x3680))) ? 1 : -1];
-typedef char gui_map_queue_thread_id_offset[(sizeof(void *) != 4 || ((offsetof(s_gui_map_saved_game_queue, thread_id) == 0x3a08))) ? 1 : -1];
-typedef char gui_map_queue_done_offset[(sizeof(void *) != 4 || ((offsetof(s_gui_map_saved_game_queue, done) == 0x3a0c))) ? 1 : -1];
-typedef char gui_map_queue_size[(sizeof(void *) != 4 || ((sizeof(s_gui_map_saved_game_queue) == 0x3a18))) ? 1 : -1];
-
 class c_gui_map_subitem_selectable_item_datasource : public c_gui_ordered_data {
 public:
     virtual void get_column_names(long *const names, long *count);
@@ -112,7 +99,7 @@ protected:
     long m_map_count;
     long m_controller_index;
     unsigned char m_enumeration_complete;
-    s_gui_map_saved_game_queue m_autosave_enumerator;
+    c_autosave_queue_enumerator m_autosave_enumerator;
 };
 
 #endif // INTERFACE_GUI_SELECTED_ITEMS_MAP_H

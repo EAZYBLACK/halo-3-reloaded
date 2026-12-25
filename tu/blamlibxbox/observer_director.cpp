@@ -289,7 +289,7 @@ extern "C" long game_director_get_dead_desired_camera_mode(long unit_index, long
 
 
 
-static __forceinline const s_observer_result_fields *observer_director_get_camera(long user_index)
+static __forceinline const s_observer_result *observer_director_get_camera(long user_index)
 {
     return &g_observer_globals->observers[user_index].result;
 }
@@ -303,7 +303,7 @@ extern "C" void observer_director_check_for_teleport(c_observer_director *direct
     if (!g_observer_globals->observers[director->m_user_index].result_valid)
         return;
     bool zone_switched = false;
-    const s_observer_result *camera_result = &g_observer_globals->observers[director->m_user_index].camera_result;
+    const s_observer_result *camera_result = &g_observer_globals->observers[director->m_user_index].result;
     real_point3d position = camera_result->position;
     s_location location;
     scenario_location_from_point(&location, &position);

@@ -58,7 +58,6 @@
 #include "units/unit_inventory_inline.h"
 #include "tag_files/string_ids.h"
 
-struct unit_dialogue_information_packet;
 struct ai_information_packet;
 // @address 0x3ab418 ?animation_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 // @address 0x3ab8f8 ?unit_enter_finished@@YA_NJPAVc_motor_task@@@Z

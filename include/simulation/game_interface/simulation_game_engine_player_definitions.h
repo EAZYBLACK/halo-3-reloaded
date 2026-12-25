@@ -5,6 +5,7 @@
 #include "networking/simulation/simulation_event_definition.h"
 #include "game/player_traits.h"
 #include "math/real_math_types.h"
+#include "simulation/simulation_player_netdebug_data_types.h"
 
 struct s_simulation_game_engine_player_state_data
 {
@@ -21,14 +22,7 @@ struct s_simulation_game_engine_player_state_data
     bool sitting_out;
     short dead_camera_target_player_absolute_index;
     real_vector3d desired_aiming_vector;
-    bool is_host;
-    unsigned short host_estimated_bps;
-    unsigned short host_transmission_rate;
-    unsigned short host_transmission_bps;
-    unsigned short client_rtt_msec;
-    unsigned short client_packet_rate;
-    unsigned short client_bandwidth_bps;
-    unsigned short client_packet_loss;
+    s_simulation_player_netdebug_data netdebug_data;
 };
 struct s_simulation_game_engine_player_creation_data
 {

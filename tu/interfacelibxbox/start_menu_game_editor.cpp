@@ -61,7 +61,7 @@
 #include "animations/animation_manager.h"
 #include "interface/gui_screens/start_menu/panes/game_editor/start_menu_game_editor.h"
 #include "tag_files/file_reference.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "saved_games/saved_game_files_context_types.h"
 #include "game/map_variant.h"
 #include "interface/user_interface_error_manager.h"
@@ -82,22 +82,10 @@
 #include "game/game_engine_util.h"
 #include "game/map_variant_object_properties_types.h"
 #include "main/levels_globals.h"
+#include "interface/gui_selected_items.h"
 #include "game/game_engine_sandbox_dependencies.h"
 #include "interface/gui_screens/start_menu/start_menu_string_ids.h"
 #include "memory/datum_index.h"
-
-struct s_start_menu_game_editor_save_request
-{
-    int mode;
-    s_mapeditor_settings setup;
-    unsigned char remaining_settings[0xfa40 - sizeof(s_mapeditor_settings)];
-};
-
-struct s_start_menu_game_editor_preferences
-{
-    char header[0xe538];
-    s_mapeditor_settings saved_setup;
-};
 
 struct s_start_menu_game_editor_saved_context
 {
@@ -309,33 +297,32 @@ extern "C" void start_menu_game_editor_begin_save_current_edited_variant(c_start
 {
     wchar_t variant_description[128];
     s_file_reference reference;
-    if (editor->m_operation != 0 || editor->m_write_variant_task != -1)
+    if (editor->m_asynchronous_operation != 0 || editor->m_write_variant_task != -1)
         return;
     c_content_catalogue *catalogue = &content_catalogues().user_catalogues[
         controller_get((e_controller_index)controller_index)->get_controller_index()];
     if (content_catalogue_has_storage_device(catalogue)) {
-        const s_start_menu_game_editor_preferences *preferences =
-            (const s_start_menu_game_editor_preferences *)global_preferences_get_game_setup_storage();
-        editor->m_multiplayer_setup = preferences->saved_setup;
-        if (editor->m_multiplayer_setup.file.valid != 0 && editor->m_multiplayer_setup.file.location == 1) {
-            s_file_reference *file = file_reference_create_from_path(&reference, editor->m_multiplayer_setup.file.path, false);
+        const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
+        editor->m_multiplayer_setup = preferences->mapeditor;
+        if (editor->m_multiplayer_setup.map_variant_settings.only_local.valid && editor->m_multiplayer_setup.map_variant_settings.only_local.location == _gui_stored_item_location_saved_game_file) {
+            s_file_reference *file = file_reference_create_from_path(&reference, editor->m_multiplayer_setup.map_variant_settings.only_local.file_path, false);
             long catalogue_item_index = content_catalogue_content_item_try_and_get_from_file_reference(
                 &content_catalogues().user_catalogues[controller_index], file);
-            editor->m_content_item.set(catalogue_item_index);
-            if (editor->m_content_item.peek() != -1) {
+            editor->m_content_item_index.set(catalogue_item_index);
+            if (editor->m_content_item_index.peek() != -1) {
                 const c_map_variant *variant = &game_engine_globals->runtime_map_variant;
                 utf8_string_to_wchar_string((const utf8 *)variant->m_metadata.description, variant_description, 128, 0);
                 start_menu_game_editor_setup_map_variant_for_write(editor, &editor->m_variant_on_disk, variant->m_metadata.display_name,
                     variant_description, variant->m_map_id, variant);
-                long write_catalogue_item_index = editor->m_content_item.peek();
+                long write_catalogue_item_index = editor->m_content_item_index.peek();
                 editor->m_write_variant_task = saved_game_files_write(controller_index,
                     write_catalogue_item_index, 10, &editor->m_variant_on_disk, sizeof(editor->m_variant_on_disk),
                     &editor->m_async_success, &editor->m_async_complete);
             }
         }
         if (editor->m_write_variant_task != -1) {
-            editor->m_operation = 1;
-            editor->m_operation_controller = (e_controller_index)controller_index;
+            editor->m_asynchronous_operation = 1;
+            editor->m_asynchronous_operation_controller = (e_controller_index)controller_index;
             start_menu_game_editor_load_progress_ui(editor, (e_controller_index)controller_index);
         }
     } else {
@@ -402,25 +389,24 @@ extern "C" void gui_start_menu_hq_screenshots_options_update_progress(c_gui_star
 // @address 0x4c3398 ??0c_start_menu_game_editor@@QAA@J@Z
 c_start_menu_game_editor::c_start_menu_game_editor(long name) :
     c_start_menu_pane_screen_widget(name, NONE),
-    m_operation(0),
+    m_asynchronous_operation(0),
     m_confirmation_action(NONE),
     m_confirmation_result(0),
-    m_operation_controller(_controller_index_none),
+    m_asynchronous_operation_controller(_controller_index_none),
     m_keyboard_task(c_virtual_keyboard_task::get_instance(
         "..\\interface\\gui_screens\\start_menu\\panes\\game_editor\\start_menu_game_editor.cpp",
         52, _controller_index_none, 0, 0, 0, 256, 0)),
     m_async_success(c_synchronized_long::s_defer_initialization()),
     m_async_complete(c_synchronized_long::s_defer_initialization()),
-    m_content_item(c_synchronized_long::s_defer_initialization())
+    m_content_item_index(c_synchronized_long::s_defer_initialization())
 {
     memset(m_virtual_keyboard_results_buffer, 0, sizeof(m_virtual_keyboard_results_buffer));
-    ((c_map_variant *)m_multiplayer_setup.map_variant_storage)->c_map_variant::c_map_variant();
-    m_create_variant_task = NONE;
+    m_create_new_variant_task = NONE;
     m_write_new_variant_task = NONE;
     m_write_variant_task = NONE;
     m_async_success.c_synchronized_long::c_synchronized_long(0);
     m_async_complete.c_synchronized_long::c_synchronized_long(0);
-    m_content_item.c_synchronized_long::c_synchronized_long(NONE);
+    m_content_item_index.c_synchronized_long::c_synchronized_long(NONE);
     m_progress_dialog_start_time_milliseconds = 0;
     m_automatic_button_key = _string_id_a_confirm_b_cancel;
 }
@@ -510,9 +496,9 @@ void c_start_menu_game_editor::initialize_datasource()
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_enter_editor_mode);
         else
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_exit_editor_mode);
-        const s_start_menu_game_editor_preferences *preferences = (const s_start_menu_game_editor_preferences *)global_preferences_get_game_setup_storage();
-        m_multiplayer_setup = preferences->saved_setup;
-        if (m_multiplayer_setup.file.location != 1)
+        const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
+        m_multiplayer_setup = preferences->mapeditor;
+        if (m_multiplayer_setup.map_variant_settings.only_local.location != _gui_stored_item_location_saved_game_file)
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_save_map);
         if (!::network_life_cycle_squad_local_peer_is_leader())
             data->set_disabled_element(_start_menu_string_name, _start_menu_string_lobby_privacy);
@@ -550,13 +536,13 @@ extern "C" void start_menu_game_editor_setup_map_variant_for_write(c_start_menu_
     const c_map_variant *variant)
 {
     e_controller_index controller = ((const c_gui_widget *)screen)->get_any_responding_controller();
-    saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&file->get_metadata(), controller, 10, name, description,
+    saved_game_item_metadata_initialize(&file->get_metadata(), controller, 10, name, description,
         map_variant_get_unique_id(variant), 0xe1f0);
     variant->save_to(&file->variant.map_variant);
     file->get_metadata().map_id = map_id;
     map_variant_validate_for_all_engines(&file->variant.map_variant);
     map_variant_quantize(&file->variant.map_variant);
-    map_variant_set_metadata(&file->variant.map_variant, (const s_saved_game_item_metadata_packed *)&file->get_metadata());
+    map_variant_set_metadata(&file->variant.map_variant, &file->get_metadata());
     file->variant.map_variant.m_map_id = map_id;
 }
 
@@ -583,7 +569,7 @@ void c_start_menu_game_editor::update(unsigned long current_milliseconds)
             }
         }
     }
-    switch (m_operation) {
+    switch (m_asynchronous_operation) {
     case 0: {
         c_gui_widget *widget = get_child_widget(_gui_screen_widget, _string_id_in_progress);
         if (widget && !((c_gui_screen_widget *)widget)->transitioning_out()) {
@@ -951,12 +937,12 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
 {
     wchar_t name[256];
     struct { wchar_t title[1024]; wchar_t description[1024]; } text;
-    s_start_menu_game_editor_save_request request;
+    s_gui_single_game_setup_storage request;
     s_start_menu_game_editor_saved_context context;
     s_level_datum level;
     e_map_id map_id;
 
-    if (screen->m_operation != 0)
+    if (screen->m_asynchronous_operation != 0)
         return;
     c_virtual_keyboard_task **task_slot = &screen->m_keyboard_task;
     if (*task_slot == 0)
@@ -966,20 +952,20 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     if (busy)
         return;
     const c_map_variant *variant = start_menu_game_editor_game_variant();
-    const s_start_menu_game_editor_preferences *preferences =
-        (const s_start_menu_game_editor_preferences *)global_preferences_get_game_setup_storage();
-    const s_mapeditor_settings *source = &preferences->saved_setup;
-    if (source->setup_type == 0)
+    const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
+    const s_gui_game_setup_storage::s_mapeditor_settings *source = &preferences->mapeditor;
+    if (!source->valid)
     {
         memset(&request, 0, sizeof(request));
         e_map_id default_map = variant->m_map_id;
-        request.mode = 3;
-        ((c_map_variant *)request.setup.map_variant_storage)->create_default(default_map);
-        memset(&request.setup.file, 0, sizeof(request.setup.file));
-        request.setup.file.valid = 1;
-        request.setup.file.location = -1;
-        request.setup.setup_type = 1;
-        global_preferences_update_last_game_setup((int *)&request);
+        request.game_mode = _gui_game_mode_mapeditor;
+        request.mapeditor().map_variant_settings.map_variant.create_default(default_map);
+        s_gui_game_setup_storage::s_only_local *only_local = &request.mapeditor().map_variant_settings.only_local;
+        memset(only_local, 0, sizeof(*only_local));
+        only_local->valid = true;
+        only_local->location = _gui_selected_item_location_none;
+        request.mapeditor().valid = true;
+        global_preferences_update_last_game_setup(&request);
     }
     text.title[0] = 0;
     text.description[0] = 0;
@@ -1032,8 +1018,8 @@ extern "C" void start_menu_game_editor_begin_save_as_current_edited_variant(c_st
     if (overlapped_task_start_internal((c_overlapped_task *)*task_slot,
             "..\\interface\\gui_screens\\start_menu\\panes\\game_editor\\start_menu_game_editor.cpp" /* __FILE__ */, 0x4d1))
     {
-        screen->m_operation = 2;
-        screen->m_operation_controller = controller_index;
+        screen->m_asynchronous_operation = 2;
+        screen->m_asynchronous_operation_controller = controller_index;
         return;
     }
     c_virtual_keyboard_task *task = *task_slot;
@@ -1056,16 +1042,15 @@ extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_e
             complete = true;
             if (screen->m_async_success.peek() == 1)
             {
-                s_start_menu_game_editor_save_request request;
-                const s_start_menu_game_editor_preferences *preferences =
-                    (const s_start_menu_game_editor_preferences *)global_preferences_get_game_setup_storage();
-                request.mode = 3;
-                memcpy(&request.setup, &preferences->saved_setup, sizeof(request.setup));
-                start_menu_game_editor_game_variant()->save_to((c_map_variant *)request.setup.map_variant_storage);
-                map_variant_validate_for_all_engines((c_map_variant *)request.setup.map_variant_storage);
-                map_variant_quantize((c_map_variant *)request.setup.map_variant_storage);
-                request.setup.map_variant_edited = 1;
-                global_preferences_update_last_game_setup(&request.mode);
+                s_gui_single_game_setup_storage request;
+                const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
+                request.game_mode = _gui_game_mode_mapeditor;
+                memcpy(request.mapeditor_storage, &preferences->mapeditor, sizeof(request.mapeditor_storage));
+                start_menu_game_editor_game_variant()->save_to(&request.mapeditor().map_variant_settings.map_variant);
+                map_variant_validate_for_all_engines(&request.mapeditor().map_variant_settings.map_variant);
+                map_variant_quantize(&request.mapeditor().map_variant_settings.map_variant);
+                request.mapeditor().dirtied_in_game = true;
+                global_preferences_update_last_game_setup(&request);
             }
             else
             {
@@ -1081,14 +1066,14 @@ extern "C" void start_menu_game_editor_update_save_operation(c_start_menu_game_e
     }
     if (complete)
     {
-        if (screen->m_content_item.peek() != -1)
+        if (screen->m_content_item_index.peek() != -1)
         {
-            c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_operation_controller);
-            content_catalogue_content_item_unmount(catalogue, screen->m_content_item.peek(), false);
+            c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_asynchronous_operation_controller);
+            content_catalogue_content_item_unmount(catalogue, screen->m_content_item_index.peek(), false);
             __lwsync();
-            _InterlockedExchange(&screen->m_content_item.value, -1);
+            _InterlockedExchange(&screen->m_content_item_index.value, -1);
         }
-        screen->m_operation = 0;
+        screen->m_asynchronous_operation = 0;
         screen->m_confirmation_action = -1;
         screen->m_confirmation_result = 0;
     }
@@ -1123,12 +1108,12 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
                     if (content_catalogue_verify_name_or_show_error(catalogue, controller, name, 1))
                     {
                     ustrnzcpy(screen->m_virtual_keyboard_results_buffer, name, 256);
-                    screen->m_create_variant_task = saved_game_files_create(screen->m_operation_controller,
-                        screen->m_virtual_keyboard_results_buffer, 10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item);
-                    if (screen->m_create_variant_task != -1)
+                    screen->m_create_new_variant_task = saved_game_files_create(screen->m_asynchronous_operation_controller,
+                        screen->m_virtual_keyboard_results_buffer, 10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item_index);
+                    if (screen->m_create_new_variant_task != -1)
                     {
                         game_engine_set_map_info_name(start_menu_game_editor_game_variant(), screen->m_virtual_keyboard_results_buffer);
-                        start_menu_game_editor_load_progress_ui(screen, screen->m_operation_controller);
+                        start_menu_game_editor_load_progress_ui(screen, screen->m_asynchronous_operation_controller);
                         complete = false;
                     }
                     else
@@ -1145,10 +1130,10 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
         switch (screen->m_confirmation_result)
         {
         case 1:
-            screen->m_create_variant_task = saved_game_files_create(screen->m_operation_controller, screen->m_virtual_keyboard_results_buffer,
-                10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item);
-            if (screen->m_create_variant_task != -1)
-                start_menu_game_editor_load_progress_ui(screen, screen->m_operation_controller);
+            screen->m_create_new_variant_task = saved_game_files_create(screen->m_asynchronous_operation_controller, screen->m_virtual_keyboard_results_buffer,
+                10, &screen->m_async_success, &screen->m_async_complete, &screen->m_content_item_index);
+            if (screen->m_create_new_variant_task != -1)
+                start_menu_game_editor_load_progress_ui(screen, screen->m_asynchronous_operation_controller);
             else
             {
                 g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
@@ -1164,21 +1149,21 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             break;
         }
     }
-    else if (screen->m_create_variant_task != -1)
+    else if (screen->m_create_new_variant_task != -1)
     {
         if (screen->m_async_complete.peek() == 1)
         {
             if (screen->m_async_success.peek() == 1)
             {
-                if (screen->m_content_item.peek() != -1)
+                if (screen->m_content_item_index.peek() != -1)
                 {
                     const wchar_t *name = screen->m_keyboard_task->m_result_text;
                     const c_map_variant *variant = start_menu_game_editor_game_variant();
                     utf8_string_to_wchar_string((const utf8 *)variant->m_metadata.description, description, 128, 0);
                     s_blffile_map_variant *file = &screen->m_variant_on_disk;
                     start_menu_game_editor_setup_map_variant_for_write(screen, file, name, description, variant->m_map_id, variant);
-                    screen->m_write_new_variant_task = saved_game_files_write(screen->m_operation_controller,
-                        screen->m_content_item.peek(), 10, file, sizeof(*file), &screen->m_async_success,
+                    screen->m_write_new_variant_task = saved_game_files_write(screen->m_asynchronous_operation_controller,
+                        screen->m_content_item_index.peek(), 10, file, sizeof(*file), &screen->m_async_success,
                         &screen->m_async_complete);
                     if (screen->m_write_new_variant_task == -1)
                     {
@@ -1194,7 +1179,7 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             }
             else
                 g_gui_error_manager.post_error_with_custom_message(0x20054, 0, 0, k_any_controller, false, true);
-            screen->m_create_variant_task = -1;
+            screen->m_create_new_variant_task = -1;
         }
     }
     else if (screen->m_write_new_variant_task != -1)
@@ -1204,25 +1189,24 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
             complete = true;
             if (screen->m_async_success.peek() == 1)
             {
-                if (screen->m_content_item.peek() != -1)
+                if (screen->m_content_item_index.peek() != -1)
                 {
-                    c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_operation_controller);
-                    if (screen->m_content_item.peek() != -1)
+                    c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_asynchronous_operation_controller);
+                    if (screen->m_content_item_index.peek() != -1)
                     {
-                        s_start_menu_game_editor_save_request request;
-                        const s_start_menu_game_editor_preferences *preferences =
-                            (const s_start_menu_game_editor_preferences *)global_preferences_get_game_setup_storage();
-                        request.mode = 3;
-                        memcpy(&request.setup, &preferences->saved_setup, sizeof(request.setup));
-                        s_mapeditor_settings *setup = &request.setup;
-                        content_catalogue_content_item_get_game_file_path(catalogue, screen->m_content_item.peek(), setup->file.path, 256);
-                        setup->file.valid = true;
-                        setup->file.location = 1;
-                        request.setup.map_variant_edited = 1;
-                        start_menu_game_editor_game_variant()->save_to((c_map_variant *)request.setup.map_variant_storage);
-                        map_variant_validate_for_all_engines((c_map_variant *)request.setup.map_variant_storage);
-                        map_variant_quantize((c_map_variant *)request.setup.map_variant_storage);
-                        global_preferences_update_last_game_setup(&request.mode);
+                        s_gui_single_game_setup_storage request;
+                        const s_gui_game_setup_storage *preferences = global_preferences_get_game_setup_storage();
+                        request.game_mode = _gui_game_mode_mapeditor;
+                        memcpy(request.mapeditor_storage, &preferences->mapeditor, sizeof(request.mapeditor_storage));
+                        s_gui_game_setup_storage::s_only_local *only_local = &request.mapeditor().map_variant_settings.only_local;
+                        content_catalogue_content_item_get_game_file_path(catalogue, screen->m_content_item_index.peek(), only_local->file_path, 256);
+                        only_local->valid = true;
+                        only_local->location = _gui_stored_item_location_saved_game_file;
+                        request.mapeditor().dirtied_in_game = true;
+                        start_menu_game_editor_game_variant()->save_to(&request.mapeditor().map_variant_settings.map_variant);
+                        map_variant_validate_for_all_engines(&request.mapeditor().map_variant_settings.map_variant);
+                        map_variant_quantize(&request.mapeditor().map_variant_settings.map_variant);
+                        global_preferences_update_last_game_setup(&request);
                     }
                 }
             }
@@ -1238,14 +1222,14 @@ extern "C" void start_menu_game_editor_update_save_as_new_operation(c_start_menu
     }
     if (complete)
     {
-        if (screen->m_content_item.peek() != -1)
+        if (screen->m_content_item_index.peek() != -1)
         {
-            c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_operation_controller);
-            content_catalogue_content_item_unmount(catalogue, screen->m_content_item.peek(), false);
+            c_content_catalogue *catalogue = start_menu_game_editor_catalogue(screen->m_asynchronous_operation_controller);
+            content_catalogue_content_item_unmount(catalogue, screen->m_content_item_index.peek(), false);
             __lwsync();
-            _InterlockedExchange(&screen->m_content_item.value, -1);
+            _InterlockedExchange(&screen->m_content_item_index.value, -1);
         }
-        screen->m_operation = 0;
+        screen->m_asynchronous_operation = 0;
         screen->m_confirmation_action = -1;
         screen->m_confirmation_result = 0;
     }

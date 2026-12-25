@@ -8,7 +8,7 @@
 #include "game/materials.h"
 #include <stddef.h>
 
-struct c_aoe_damage_batchifier;
+class c_aoe_damage_batchifier;
 struct s_projectile_material_response_definition;
 
 // Damage event data shared by damage, action and weapon code.

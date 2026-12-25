@@ -13,19 +13,19 @@ struct lights_game_globals_definition
 
 typedef char lights_game_globals_size[(sizeof(lights_game_globals_definition) == 64) ? 1 : -1];
 
-struct s_nondeterministic_light_player_state
-{
-    unsigned char fade;
-    unsigned char fade_out_pause_frames;
-};
-
 struct s_nondeterministic_light_data
 {
+    struct s_player_window
+    {
+        unsigned char fade;
+        unsigned char fade_out_pause_frames;
+    };
+
     long magic_number;
     long light_index;
     float priority;
     float distance_fade;
-    s_nondeterministic_light_player_state window[4];
+    s_player_window window[4];
 };
 
 // March 2007 TLS: ?lights_game_globals@@3PAUlights_game_globals_definition@@A,

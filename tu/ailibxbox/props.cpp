@@ -367,7 +367,7 @@ extern "C" void prop_view_new(prop_view *view)
     view->orphan_hint_vector_as_point = k_real_math_origin3d;
     view->orphaned_time = -1;
     view->advancing_ticks = 0;
-    view->pursuit_location_type = 0;
+    view->location.type = 0;
     view->orphan_inspection_ticks = 0;
     view->orphan_visibility = 0;
     view->flags = 6;
@@ -512,7 +512,7 @@ void __tls_set_g_prop_ref_data_allocator(void *object)
 static __forceinline void props_view_reset_search(prop_view *view)
 {
     short flags = (short)view->flags;
-    view->pursuit_location_type = 0;
+    view->location.type = 0;
     view->orphan_inspection_ticks = 0;
     view->orphan_visibility = 0;
     flags &= ~8;

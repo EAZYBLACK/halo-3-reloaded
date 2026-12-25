@@ -29,16 +29,16 @@ enum e_creature_flags {
 };
 
 struct _creature_datum {
-    s_object_block_reference motor_tasks;                   // (March mover_new: c_motor_task array)
-    s_object_block_reference motor_state;                 // (creature_new: c_motor_program_state)
-    s_object_block_reference action;                        // (March mover_new)
+    object_header_block_reference motor_tasks;                   // (March mover_new: c_motor_task array)
+    object_header_block_reference motor_state;                 // (creature_new: c_motor_program_state)
+    object_header_block_reference action;                        // (March mover_new)
     union {
         unsigned short flags;
         c_flags_no_init<e_creature_flags, unsigned short, 10> m_flags;
     };
     short team;
     long ai_state_type;                                         // (0 swarm, 1 flock)
-    s_object_block_reference ai_state_storage;
+    object_header_block_reference ai_state_storage;
     s_creature_control_data control;
     real_vector3d turning_velocity;                         // creature_update_turning: angular velocity of the facing
     float bank;

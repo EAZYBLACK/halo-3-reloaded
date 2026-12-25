@@ -221,7 +221,7 @@ extern "C" {
 typedef char navpoints_draw_string_size[(sizeof(void *) != 4 || ((sizeof(c_draw_string) == 0x100))) ? 1 : -1];
 
 // @address 0x4b5100 chud_build_text_geometry
-extern "C" bool chud_build_text_geometry(chud_navpoints_widget_geometry *geometry, const wchar_t *string, long font_index,
+extern "C" bool chud_build_text_geometry(s_widget_geometry *geometry, const wchar_t *string, long font_index,
     unsigned char centered, float scale, const real_rectangle2d *clip)
 {
     geometry->quad_count = 0;

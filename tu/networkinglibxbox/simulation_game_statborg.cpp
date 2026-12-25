@@ -19,15 +19,15 @@ class c_bitstream;
 #include "simulation/game_interface/simulation_game_statborg_entity_definition.h"
 
 #include "memory/bitstream.h"
-struct s_statborg_entry
+struct s_simulation_game_statborg_data
 {
     short stats[11];
     bool total_score_is_final_score;
 };
 struct s_simulation_game_statborg_state_data
 {
-    s_statborg_entry player_data[16];
-    s_statborg_entry team_data[8];
+    s_simulation_game_statborg_data player_data[16];
+    s_simulation_game_statborg_data team_data[8];
     bool finalized;
 };
 

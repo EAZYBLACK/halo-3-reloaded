@@ -50,7 +50,7 @@ struct _biped_datum {
     // Filler between the physics component and the simulation interpolation block; no in-tree reader uses these bytes.
     char interpolation_padding[0x540 - 0x53c];
     // Simulation interpolation storage.
-    s_object_block_reference simulation_interpolation_storage;
+    object_header_block_reference simulation_interpolation_storage;
     real_point3d root_offset;
     real_vector3d ground_fit_normal;
     float pivot_on_foot_scale;

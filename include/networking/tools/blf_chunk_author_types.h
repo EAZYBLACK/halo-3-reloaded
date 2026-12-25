@@ -5,18 +5,14 @@
 #include "networking/tools/blf_header_types.h"
 
 #pragma pack(push, 4)
-// Wire storage is also used by campaign files initialized explicitly in place.
-struct s_blf_chunk_author_data
+struct s_blf_chunk_author
 {
     s_blf_header header;
     char program_name[16];
     unsigned __int64 program_build_number;
     char program_build_string[28];
     char user[16];
-};
 
-struct s_blf_chunk_author : s_blf_chunk_author_data
-{
     s_blf_chunk_author();
     __forceinline void initialize()
     {
@@ -30,6 +26,5 @@ struct s_blf_chunk_author : s_blf_chunk_author_data
 #pragma pack(pop)
 
 typedef char blf_chunk_author_size[(sizeof(long) != 4 || sizeof(s_blf_chunk_author) == 0x50) ? 1 : -1];
-typedef char blf_chunk_author_data_size[(sizeof(long) != 4 || sizeof(s_blf_chunk_author_data) == 0x50) ? 1 : -1];
 
 #endif // NETWORKING_TOOLS_BLF_CHUNK_AUTHOR_TYPES_H

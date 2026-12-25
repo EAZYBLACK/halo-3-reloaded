@@ -459,10 +459,10 @@ static __forceinline void actor_type_scarab_pursuit_calculate(
                 if (sector.valid())
                 {
                     s_cluster_reference cluster = scenario_cluster_reference_from_point(sector.m_bsp_index, &point);
-                    view->pursuit.type = 1;
-                    actor_type_scarab_pursuit_set_point(&view->pursuit.position, &point, -1, sector.m_bsp_index);
-                    view->pursuit.sector_ref = sector;
-                    view->pursuit.static_cluster_ref = cluster;
+                    view->location.type = 1;
+                    actor_type_scarab_pursuit_set_point(&view->location.position, &point, -1, sector.m_bsp_index);
+                    view->location.sector_ref = sector;
+                    view->location.static_cluster_ref = cluster;
                     result = true;
                 }
             }

@@ -120,7 +120,7 @@ void c_dead_camera::update(long, float dt, s_observer_command *command)
 				&& flag_test(OBJECT_GET(this->m_target_object_index, biped_datum, _object_mask_biped)->biped.flags, (int)_biped_falling_to_his_death_bit))
 			{
 				this->m_unit_fell_to_death = true;
-				this->m_falling_camera_position = g_observer_globals->observers[this->m_user_index].camera_result.position;
+				this->m_falling_camera_position = g_observer_globals->observers[this->m_user_index].result.position;
 			}
 			if (this->m_unit_fell_to_death)
 			{

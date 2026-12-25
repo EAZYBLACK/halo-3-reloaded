@@ -365,7 +365,7 @@ void c_user_interface_main_menu_music::change_state_update()
   else if (m_looping_sound_index != -1)
   {
     game_looping_sound_datum *datum = datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index);
-    datum->flags.set(1, true);
+    datum->flags.set(_game_looping_sound_unattached_stop_bit, true);
     m_looping_sound_index = -1;
     m_msecs_when_stopped = (int)GetTickCount();
   }
@@ -454,7 +454,7 @@ extern "C" void user_interface_dispose_from_old_map(void)
   }
   {
     c_font_cache_scope_lock lock;
-    gui_custom_bitmap_storage_manager_dispose_from_old_map(&g_gui_custom_bitmap_storage_manager);
+    g_gui_custom_bitmap_storage_manager.dispose_from_old_map();
     for (long window_index = 0; window_index < k_number_of_windows; window_index++) {
       while (g_window_manager.m_current_channel_count[window_index].peek() > 0)
         g_window_manager.dispose_screen(g_window_manager.m_channels[window_index][0]);
@@ -755,30 +755,30 @@ extern "C" void user_interface_get_number_of_render_windows(long user,long *__re
 
 struct s_synchronization_globals;
 // match: intrinsic pragma selects hardware instruction form
-// @address 0x4bdc10 gui_custom_bitmap_storage_manager_dispose_from_old_map
-extern "C" void gui_custom_bitmap_storage_manager_dispose_from_old_map(s_gui_custom_bitmap_storage_globals *storage)
+// @address 0x4bdc10 ?dispose_from_old_map@c_gui_custom_bitmap_storage_manager@@QAAXXZ
+void c_gui_custom_bitmap_storage_manager::dispose_from_old_map()
 {
-  c_data_iterator<gui_custom_bitmap_storage_slot> iterator;
+  c_data_iterator<s_bitmap_storage_handle_datum> iterator;
   bool freed;
   do {
     internal_critical_section_enter(20);
-    iterator.begin(storage->m_bitmap_storage_items);
+    iterator.begin(m_bitmap_storage_items);
     freed = false;
     if (iterator.next()) {
-      gui_custom_bitmap_storage_slot *slot = iterator.get_datum();
-      if (slot->state != 1) {
-        c_gui_custom_bitmap_storage_item *item = &slot->item;
-        gui_custom_bitmap_storage_release_texture(item);
+      s_bitmap_storage_handle_datum *slot = iterator.get_datum();
+      if (slot->state != _bitmap_storage_state_loading) {
+        c_gui_custom_bitmap_storage_item *item = &slot->storage_item;
+        item->clear();
         internal_critical_section_enter(20);
         void *buffer = (void *)item->m_bitmap_pixel_buffer_allocation;
         if (buffer != 0) {
           user_interface_free(buffer);
           item->m_bitmap_pixel_buffer_allocation = 0;
         }
-        item->m_initialized = false;
+        item->m_bitmap_initialized = false;
         _InterlockedDecrement(&g_synch_globals.critical_sections[20].lock_count.value);
         RtlLeaveCriticalSection(&g_synch_globals.critical_sections[20].critical_section);
-        ::datum_delete(storage->m_bitmap_storage_items, iterator.get_index());
+        ::datum_delete(m_bitmap_storage_items, iterator.get_index());
       }
       freed = true;
     }
@@ -787,9 +787,9 @@ extern "C" void gui_custom_bitmap_storage_manager_dispose_from_old_map(s_gui_cus
     if (freed)
       SwitchToThread();
   } while (freed);
-  if (storage->m_d3dx_scratch_buffer != 0) {
-    user_interface_free(storage->m_d3dx_scratch_buffer);
-    storage->m_d3dx_scratch_buffer = 0;
+  if (m_d3dx_scratch_buffer != 0) {
+    user_interface_free(m_d3dx_scratch_buffer);
+    m_d3dx_scratch_buffer = 0;
   }
 }
 
@@ -893,5 +893,5 @@ s_user_interface_globals g_user_interface_globals;
 
 extern "C" {
 // @address 0x11bc930 g_gui_custom_bitmap_storage_manager
-s_gui_custom_bitmap_storage_globals g_gui_custom_bitmap_storage_manager;
+c_gui_custom_bitmap_storage_manager g_gui_custom_bitmap_storage_manager;
 }

@@ -406,7 +406,7 @@ static __forceinline bool devices_device_has_animation(long object_index)
     return devices_device_get(object_index)->animation.offset != -1;
 }
 
-static __forceinline void *devices_device_block_get(long object_index, const s_object_block_reference *reference)
+static __forceinline void *devices_device_block_get(long object_index, const object_header_block_reference *reference)
 {
     return (char *)devices_device_get(object_index) + reference->offset;
 }

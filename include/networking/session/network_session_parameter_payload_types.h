@@ -23,7 +23,6 @@ struct s_network_session_parameter_synchronous_out_of_sync
 };
 typedef char network_session_privacy_mode_size[(sizeof(s_network_session_privacy_mode) == 0x10) ? 1 : -1];
 typedef char network_session_synchronous_out_of_sync_size[(sizeof(s_network_session_parameter_synchronous_out_of_sync) == 2) ? 1 : -1];
-// The same memory as s_saved_film_description (saved_games/saved_film_description.h), seen the way the code here uses it.
 struct s_network_session_parameter_saved_film
 {
     s_saved_film_description film;

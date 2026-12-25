@@ -5,7 +5,6 @@
 #include "game/player_traits.h"
 #include "memory/bitstream.h"
 #include "game/game_engine_ctf_variant.h"
-// @address 0x279b70 game_engine_oddball_variant_set_from_definition
 // @address 0x279d48 ?encode@c_game_engine_oddball_variant@@UBAXPAVc_bitstream@@@Z
 // @address 0x279e28 ?decode@c_game_engine_oddball_variant@@UAAXPAVc_bitstream@@@Z
 // @address 0x27a4d0 ?encode@c_game_engine_ctf_variant@@UBAXPAVc_bitstream@@@Z
@@ -24,9 +23,8 @@
 
 #include "game/game_engine_ctf_variant_copy.h"
 
-extern "C" {
-void game_engine_oddball_variant_set_from_definition(
-    c_game_engine_oddball_variant *variant, const s_game_engine_oddball_variant_definition *settings)
+// @address 0x279b70 ?set@c_game_engine_oddball_variant@@QAAXPBUs_game_engine_oddball_variant_definition@@@Z
+void c_game_engine_oddball_variant::set(const s_game_engine_oddball_variant_definition *definition)
 {
     int team_scoring_setting;
     short signed_score_to_win;
@@ -47,95 +45,93 @@ void game_engine_oddball_variant_set_from_definition(
     unsigned short score_to_win;
     unsigned short ball_spawn_delay;
     unsigned short ball_inactive_respawn_delay;
-    game_engine_base_variant_set(variant,
-        settings, _game_engine_oddball);
-    team_scoring_setting = ((short)settings->team_scoring);
+    game_engine_base_variant_set(this, definition, _game_engine_oddball);
+    team_scoring_setting = ((short)definition->team_scoring);
     if (!(((unsigned int)team_scoring_setting > 3))) {
-        variant->m_team_scoring_method = team_scoring_setting;
+        m_team_scoring_method = team_scoring_setting;
     } else {
-        variant->m_team_scoring_method = 0;
+        m_team_scoring_method = 0;
     }
-    if (!(((unsigned int)(settings->flags & 1) == 0))) {
-        flags_after_first_option = (variant->m_flags.m_storage | 1);
+    if (!(((unsigned int)(definition->flags & 1) == 0))) {
+        flags_after_first_option = (m_flags.m_storage | 1);
     } else {
-        flags_after_first_option = (variant->m_flags.m_storage & -2);
+        flags_after_first_option = (m_flags.m_storage & -2);
     }
     // match: 0x279b70: retain the intermediate flag store; removing volatile shortens the function by 4 bytes.
-    static_cast<volatile unsigned long &>(variant->m_flags.m_storage) = flags_after_first_option;
-    if (!((((unsigned char)(((unsigned int)settings->flags >> 1) & 1)) == 0))) {
-        flags_after_second_option = (variant->m_flags.m_storage | 2);
+    static_cast<volatile unsigned long &>(m_flags.m_storage) = flags_after_first_option;
+    if (!((((unsigned char)(((unsigned int)definition->flags >> 1) & 1)) == 0))) {
+        flags_after_second_option = (m_flags.m_storage | 2);
     } else {
-        flags_after_second_option = (variant->m_flags.m_storage & -3);
+        flags_after_second_option = (m_flags.m_storage & -3);
     }
-    variant->m_flags.m_storage = flags_after_second_option;
-    score_to_win = settings->score_to_win;
+    m_flags.m_storage = flags_after_second_option;
+    score_to_win = definition->score_to_win;
     signed_score_to_win = ((short)score_to_win);
     if (signed_score_to_win < -1 || signed_score_to_win > 0x3e8)
         score_to_win = 200;
-    variant->m_score_to_win = score_to_win;
-    carrying_points_value = ((signed char)settings->carrying_points);
+    m_score_to_win = score_to_win;
+    carrying_points_value = ((signed char)definition->carrying_points);
     carrying_points = carrying_points_value;
     if (carrying_points >= -10 && carrying_points <= 10)
     {
-        variant->m_carrying_points = carrying_points_value;
+        m_carrying_points = carrying_points_value;
     }
     else
     {
-        variant->m_carrying_points = 1;
+        m_carrying_points = 1;
     }
-    kill_points_byte = settings->kill_points;
+    kill_points_byte = definition->kill_points;
     kill_points = ((signed char)kill_points_byte);
     if (kill_points >= -10 && kill_points <= 10)
     {
-        variant->m_kill_points = kill_points_byte;
+        m_kill_points = kill_points_byte;
     }
     else
     {
-        variant->m_kill_points = 0;
+        m_kill_points = 0;
     }
-    ball_kill_points_byte = settings->ball_kill_points;
+    ball_kill_points_byte = definition->ball_kill_points;
     ball_kill_points = ((signed char)ball_kill_points_byte);
     if (ball_kill_points >= -10 && ball_kill_points <= 10)
     {
-        variant->m_ball_kill_points = ball_kill_points_byte;
+        m_ball_kill_points = ball_kill_points_byte;
     }
     else
     {
-        variant->m_ball_kill_points = 0;
+        m_ball_kill_points = 0;
     }
-    carrier_kill_points_byte = settings->carrier_kill_points;
+    carrier_kill_points_byte = definition->carrier_kill_points;
     carrier_kill_points = ((signed char)carrier_kill_points_byte);
     if (carrier_kill_points >= -10 && carrier_kill_points <= 10)
     {
-        variant->m_carrier_kill_points = carrier_kill_points_byte;
+        m_carrier_kill_points = carrier_kill_points_byte;
     }
     else
     {
-        variant->m_carrier_kill_points = 0;
+        m_carrier_kill_points = 0;
     }
-    ball_count_byte = settings->ball_count;
+    ball_count_byte = definition->ball_count;
     ball_count = ((signed char)ball_count_byte);
     if (ball_count >= 1 && ball_count <= 3)
     {
-        variant->m_ball_count = ball_count_byte;
+        m_ball_count = ball_count_byte;
     }
     else
     {
-        variant->m_ball_count = 1;
+        m_ball_count = 1;
     }
-    ball_spawn_delay = settings->ball_spawn_delay;
+    ball_spawn_delay = definition->ball_spawn_delay;
     signed_ball_spawn_delay = ((short)ball_spawn_delay);
     if (signed_ball_spawn_delay < 0 || signed_ball_spawn_delay > 120)
         ball_spawn_delay = 5;
-    variant->m_ball_spawn_delay = ball_spawn_delay;
-    ball_inactive_respawn_delay = settings->ball_inactive_respawn_delay;
+    m_ball_spawn_delay = ball_spawn_delay;
+    ball_inactive_respawn_delay = definition->ball_inactive_respawn_delay;
     signed_ball_inactive_respawn_delay = ((short)ball_inactive_respawn_delay);
     if (signed_ball_inactive_respawn_delay < 0 || signed_ball_inactive_respawn_delay > 120)
         ball_inactive_respawn_delay = 30;
-    variant->m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
-    variant->m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(settings->carrier_player_traits), 1);
+    m_ball_inactive_respawn_delay = ball_inactive_respawn_delay;
+    m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), 1);
     return;
-}
 }
 
 void c_game_engine_oddball_variant::encode(c_bitstream *packet) const

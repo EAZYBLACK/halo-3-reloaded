@@ -893,7 +893,7 @@ void c_player_view::setup_camera(long user, long count, long index, long control
     render_camera_build(camera, observer);
     if (observer)
     {
-        const s_observer_depth_of_field *const &source = &observer->flags;
+        const s_observer_depth_of_field *const &source = &observer->depth_of_field;
         s_observer_depth_of_field *const &destination = &m_observer_depth_of_field;
         *destination = *source;
     }

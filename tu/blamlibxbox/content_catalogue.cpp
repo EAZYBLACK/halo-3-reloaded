@@ -35,7 +35,7 @@
 #include "saved_games/content_critical_section_types.h"
 #include "saved_games/content_item_task_types.h"
 #include "networking/logic/network_session_interface.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "saved_games/game_content_types.h"
 #include "memory/data.h"
 #include "cseries/crt_xdk.h"
@@ -636,7 +636,7 @@ extern "C" void content_catalogue_trim_whitespace(unsigned short *string)
 
 
 // @address 0x1f9fa8 ui_saved_game_item_metadata_set
-extern "C" void ui_saved_game_item_metadata_set(s_ui_saved_game_item_metadata *metadata, const s_saved_game_item_metadata_packed *packed)
+extern "C" void ui_saved_game_item_metadata_set(s_ui_saved_game_item_metadata *metadata, const s_saved_game_item_metadata *packed)
 {
     memset(metadata, 0, sizeof(*metadata));
     metadata->unique_id = packed->unique_id;
@@ -654,7 +654,7 @@ extern "C" void ui_saved_game_item_metadata_set(s_ui_saved_game_item_metadata *m
     metadata->game_engine_index = packed->game_engine_index;
     metadata->campaign_difficulty = packed->campaign_difficulty;
     metadata->hopper_id = packed->hopper_id;
-    metadata->campaign_survival_enabled = packed->campaign_survival_enabled;
+    metadata->pad = packed->pad;
     metadata->game_id = packed->game_id;
 }
 
@@ -1036,7 +1036,7 @@ extern "C" void content_catalogue_update_enumeration_task(c_content_catalogue *c
 
 // @address 0x295f80 content_catalogue_content_item_get_saved_game_metadata
 extern "C" bool content_catalogue_content_item_get_saved_game_metadata(
-    const c_content_catalogue *catalogue, long content_item_index, s_saved_game_item_metadata_packed *metadata)
+    const c_content_catalogue *catalogue, long content_item_index, s_saved_game_item_metadata *metadata)
 {
     bool result = false;
     internal_critical_section_enter(21);
@@ -1110,7 +1110,7 @@ extern "C" int content_catalogue_content_item_name_unique(c_content_catalogue *c
     long count;
     s_level_datum level;
     e_saved_game_file_type file_type = game_content_type_to_saved_game_file_type((e_game_content_type)content_type);
-    if (file_type == _saved_game_file_type_map) {
+    if (file_type == _saved_game_map_variant) {
         bool found = false;
         count = 50;
         levels_get_multiplayer_map_ids(unique_ids, &count);
@@ -1161,7 +1161,7 @@ extern "C" long content_catalogue_get_free_slots_for_content(c_content_catalogue
     long remaining = game_content_type != _game_content_type_shot ? 100 : 50;
     if (content_catalogue_has_storage_device(catalogue) && catalogue->m_flags.test(1) && catalogue->m_content_item_data_array != 0 && catalogue->m_content_item_data_array->valid) {
         for (long index = content_catalogue_first_content_item_index(catalogue); index != -1; index = content_catalogue_next_content_item_index(catalogue, index)) {
-            s_saved_game_item_metadata_packed metadata;
+            s_saved_game_item_metadata metadata;
             if (!content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))
                 continue;
             if (game_content_type == _game_content_type_shot) {

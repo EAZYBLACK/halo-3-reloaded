@@ -10,9 +10,8 @@
 struct game_state_header;
 struct s_file_reference;
 struct s_saved_game_item_metadata;
-struct s_saved_game_item_metadata_packed;
 
-bool saved_game_read_metadata_from_file(s_file_reference *file, s_saved_game_item_metadata_packed *out_metadata);
+bool saved_game_read_metadata_from_file(s_file_reference *file, s_saved_game_item_metadata *out_metadata);
 void saved_game_files_write_saved_game_state(const game_state_header *header, long header_size, const void *buffer, long buffer_size);
 
 class c_content_catalogue;
@@ -22,12 +21,12 @@ struct c_aligned_buffered_file_writer;
 extern "C" void game_state_call_after_load_procs(long arg);
 extern "C" void saved_game_files_delete_saved_game_state_blocking(long controller_index);
 extern "C" bool aligned_buffered_file_writer_read_current_block_into_buffer(c_aligned_buffered_file_writer *writer);
-extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_game_item_metadata_packed *metadata);
-bool content_catalogue_content_item_set_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata_packed *metadata);
+extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_game_item_metadata *metadata);
+bool content_catalogue_content_item_set_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata *metadata);
 extern "C" bool content_catalogue_content_item_get_game_file_path(const c_content_catalogue *catalogue, long content_item_index, char *path, long path_size);
 extern "C" void saved_game_files_uniquify_name(long controller_index, long file_type, wchar_t *name, unsigned long name_size);
 extern "C" void autosave_queue_save_current_map_to_queue(bool);
-extern "C" bool saved_game_metadata_is_valid(const s_saved_game_item_metadata_packed *metadata);
+extern "C" bool saved_game_metadata_is_valid(const s_saved_game_item_metadata *metadata);
 
 class c_bitstream;
 struct s_saved_game_file_text_parser_input;
@@ -39,16 +38,16 @@ extern "C" void saved_game_files_dispose_from_old_map(void);
 extern "C" void saved_film_manager_initialize_for_new_map(void);
 extern "C" void saved_game_files_update(void);
 extern "C" void saved_game_files_remove_corrupt_content_item(long controller_index, long content_item_index);
-extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);
+extern "C" int saved_game_write_metadata_to_file(s_file_reference *reference, const s_saved_game_item_metadata *metadata, int file_type);
 extern "C" bool saved_game_files_get_default_film_save_description(long controller_index, unsigned long type, const wchar_t *first_string, const wchar_t *second_string,
     long campaign_difficulty, wchar_t *output, long output_capacity);
 extern "C" bool saved_game_item_metadata_get_metadata_integer(const s_saved_game_item_metadata *metadata, long property, long *out_value);
-extern "C" long saved_game_files_compute_film_type(const s_saved_game_item_metadata_packed *metadata);
-extern "C" void saved_game_item_metadata_encode(const s_saved_game_item_metadata_packed *metadata, c_bitstream *stream);
-extern "C" void saved_game_item_metadata_decode(s_saved_game_item_metadata_packed *metadata, c_bitstream *stream);
+extern "C" long saved_game_files_compute_film_type(const s_saved_game_item_metadata *metadata);
+extern "C" void saved_game_item_metadata_encode(const s_saved_game_item_metadata *metadata, c_bitstream *stream);
+extern "C" void saved_game_item_metadata_decode(s_saved_game_item_metadata *metadata, c_bitstream *stream);
 extern "C" long saved_game_files_set_async_result(unsigned char success, long unused, volatile long *result, volatile long *complete);
-bool saved_game_read_metadata_from_open_file_internal(s_file_reference *reference, s_saved_game_item_metadata_packed *metadata);
-extern "C" int saved_game_write_metadata_to_open_file_internal(s_file_reference *reference, const s_saved_game_item_metadata_packed *metadata, int file_type);
+bool saved_game_read_metadata_from_open_file_internal(s_file_reference *reference, s_saved_game_item_metadata *metadata);
+extern "C" int saved_game_write_metadata_to_open_file_internal(s_file_reference *reference, const s_saved_game_item_metadata *metadata, int file_type);
 extern "C" void saved_game_files_register_text_parsers(const s_saved_game_file_text_parser_input *context);
 extern "C" void saved_game_files_unregister_text_parsers(void);
 extern "C" bool saved_game_files_parse_map_variant_name(void *context, wchar_t *output, long capacity);
@@ -56,7 +55,7 @@ extern "C" bool saved_game_files_parse_game_variant_name(void *context, wchar_t 
 extern "C" bool saved_game_files_parse_campaign_map_name(void *context, wchar_t *output, long capacity);
 extern "C" bool saved_game_files_parse_campaign_difficulty(void *context, wchar_t *output, long capacity);
 extern "C" bool saved_game_files_does_file_exist(long controller_index, unsigned __int64 unique_id);
-extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *file, const s_saved_game_item_metadata_packed *metadata, int file_type);
+extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *file, const s_saved_game_item_metadata *metadata, int file_type);
 
 class c_synchronized_long;
 

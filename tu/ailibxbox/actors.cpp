@@ -106,7 +106,7 @@
 #include "game/game_allegiance.h"
 #include "ai/task_actor_iterator_types.h"
 #include "ai/actor_array_types.h"
-#include "units/unit_dialogue_sound_permutation_types.h"
+#include "sound/game_sound_deterministic_permutation.h"
 #include "ai/unit_dialogue_types.h"
 #include "ai/objective_storage.h"
 #include "ai/objective_definitions.h"
@@ -1507,7 +1507,7 @@ static __forceinline prop_view *s_flush_prop_view_get(const prop_ref_datum *ref)
 }
 static __forceinline void s_flush_prop_view_reset_search(prop_view *view)
 {
-    view->pursuit_location_type = 0;
+    view->location.type = 0;
     view->orphan_inspection_ticks = 0;
     view->orphan_visibility = 0;
     view->flags &= ~8;
@@ -1548,7 +1548,7 @@ void actor_flush_structure_indices(long actor_index)
  while((ref=actor_prop_ref_iterator_next(&it))!=0){
   prop_state *state=s_flush_prop_state_get(ref);prop_view *view=s_flush_prop_view_get(ref);
   location_invalidate(&state->body_location);state->pathfinding_sector_ref.clear();
-  if(view&&view->pursuit_location_type==1)s_flush_prop_view_reset_search(view);
+  if(view&&view->location.type==1)s_flush_prop_view_reset_search(view);
  }
 }
 
@@ -1563,7 +1563,7 @@ bool actor_get_running_blind_vector(long actor_index, real_vector3d *run_vector)
             *run_vector = actor->moving_towards_vector;
             ok = true;
         } else if (actor->path.valid) {
-            ai_vector_from_points3d(&actor->position.body_position, &actor->path.endpoint_point, run_vector);
+            ai_vector_from_points3d(&actor->position.body_position, &actor->path.endpoint.m_point, run_vector);
             ok = true;
         }
     }
@@ -2021,7 +2021,7 @@ unsigned char actor_switch_bsp(long index)
       prop_view *view = s_flush_prop_view_get(ref);
       actors_switch_ai_find_location(&state->body_position, &state->body_location);
       state->pathfinding_sector_ref.clear();
-      if (view && view->pursuit_location_type == 1)
+      if (view && view->location.type == 1)
         s_flush_prop_view_reset_search(view);
     }
   }
@@ -3080,9 +3080,9 @@ static __forceinline bool actors_actor_vocalize(actor_datum *actor, short vocali
   bool result = false;
   if (actor->unit_index != -1)
   {
-    unit_dialogue_sound_permutation permutation;
-    permutation.pitch_range = actor->chorus_pitch_range_index;
-    permutation.permutation = actor->chorus_permutation_index;
+    s_game_sound_deterministic_permutation permutation;
+    permutation.pitch_range_index = actor->chorus_pitch_range_index;
+    permutation.permutation_index = actor->chorus_permutation_index;
     result = unit_grunt(actor->unit_index, -1, vocalization, speech_type, &permutation);
   }
   return result;
@@ -3302,9 +3302,9 @@ extern "C" void actor_handle_damage(long actor_index, short damage_type, long da
         sound.type = 0;
         sound.volume = 1;
         ai_information_data information = {0};
-        information.values[0] = 3;
-        information.values[1] = -1;
-        information.values[2] = responsible_unit_index;
+        information.information_type = _ai_information_target_knowledge;
+        information.prop_ref_index = -1;
+        information.target_knowledge.object_index = responsible_unit_index;
         sound.comm = information;
         handle_sound(actor_index, unit_index, 0, true, &sound);
       }

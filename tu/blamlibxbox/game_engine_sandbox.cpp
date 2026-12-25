@@ -847,19 +847,19 @@ void game_engine_sandbox_compute_budget_total(c_map_variant *state)
 
 // 0x271458: clear the state block, call its initialize slot, then set the sentinel fields
 
-typedef char sandbox_update_size[(sizeof(game_engine_sandbox_update_data) == 0x88) ? 1 : -1];
-typedef char sandbox_update_edited_object_ids_offset[(offsetof(game_engine_sandbox_update_data, edited_object_ids) == 0x38) ? 1 : -1];
+typedef char sandbox_update_size[(sizeof(s_sandbox_engine_state_data) == 0x88) ? 1 : -1];
+typedef char sandbox_update_edited_object_ids_offset[(offsetof(s_sandbox_engine_state_data, edited_object_ids) == 0x38) ? 1 : -1];
 // @address 0x282880 ?build_simulation_baseline@c_sandbox_engine@@UBAXJPAX@Z
 void c_sandbox_engine::build_simulation_baseline(long unused, void *state) const
 {
-  memset(state, 0, sizeof(game_engine_sandbox_update_data));
+  memset(state, 0, sizeof(s_sandbox_engine_state_data));
   build_global_baseline((s_game_engine_state_data *)state);
-  ((game_engine_sandbox_update_data *)state)->player_role_bit_array = 0;
+  ((s_sandbox_engine_state_data *)state)->player_role_bit_array = 0;
   for (int i = 0; i < 16; i++)
-    ((game_engine_sandbox_update_data *)state)->edited_object_ids[i] = -1;
-  ((game_engine_sandbox_update_data *)state)->edited_map_variant_index = -1;
-  ((game_engine_sandbox_update_data *)state)->currently_spent_budget = 0;
-  ((game_engine_sandbox_update_data *)state)->game_engine_subtype = 10;
+    ((s_sandbox_engine_state_data *)state)->edited_object_ids[i] = -1;
+  ((s_sandbox_engine_state_data *)state)->edited_map_variant_index = -1;
+  ((s_sandbox_engine_state_data *)state)->currently_spent_budget = 0;
+  ((s_sandbox_engine_state_data *)state)->game_engine_subtype = 10;
 }
 
 // 0x2721b8: the larger of the object's own radius and its extra's radius, floored at the constant
@@ -1329,7 +1329,7 @@ struct vip_s_implicit_geometry_shape;
 // @address 0x282910 ?build_simulation_update@c_sandbox_engine@@UBAXPAKJPAX@Z
 void c_sandbox_engine::build_simulation_update(unsigned long *flags, long state_data_size, void *state_data) const
 {
-  game_engine_sandbox_update_data *data = (game_engine_sandbox_update_data *)state_data;
+  s_sandbox_engine_state_data *data = (s_sandbox_engine_state_data *)state_data;
   unsigned long changed = 0;
   if (*flags & 0x3f)
     build_global_update(*flags & 0x3f, &changed, (s_game_engine_state_data *)data);
@@ -1377,7 +1377,7 @@ void c_sandbox_engine::build_simulation_update(unsigned long *flags, long state_
 // @address 0x282ae0 ?apply_simulation_update@c_sandbox_engine@@UBA_NKJPBX@Z
 bool c_sandbox_engine::apply_simulation_update(unsigned long flags, long state_data_size, const void *state_data) const
 {
-  const game_engine_sandbox_update_data *data = (const game_engine_sandbox_update_data *)state_data;
+  const s_sandbox_engine_state_data *data = (const s_sandbox_engine_state_data *)state_data;
   bool result = true;
   unsigned long base_flags = flags & 0x3f;
   if (base_flags != 0) {

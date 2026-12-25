@@ -238,8 +238,8 @@ bool c_games_datasource::get_player_appearance(long element_handle, s_player_app
         const s_game_list_data *element = &m_games[element_handle];
         const s_network_squad_status_data *status =
             user_interface_available_squad_get_status(element->networking_squad_index);
-        if (status && status->details.player_count > 0 && player_appearance_valid((const char *)&status->details.players[0].configuration_data.client.appearance)) {
-            memcpy(appearance, &status->details.players[0].configuration_data.client.appearance, sizeof(status->details.players[0].configuration_data.client.appearance));
+        if (status && status->game_details.player_count > 0 && player_appearance_valid((const char *)&status->game_details.players[0].configuration_data.client.appearance)) {
+            memcpy(appearance, &status->game_details.players[0].configuration_data.client.appearance, sizeof(status->game_details.players[0].configuration_data.client.appearance));
             result = true;
         }
     }
@@ -253,18 +253,18 @@ int c_games_datasource::name_sort_proc(const s_game_list_data *a, const s_game_l
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->networking_squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->networking_squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->header.executable_type, first->header.executable_version, first->header.compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->header.executable_type, second->header.executable_version, second->header.compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
             result = 1;
         } else if (first && second) {
-            result = _wcsnicmp(first->details.session_name, second->details.session_name, 32);
+            result = _wcsnicmp(first->game_details.session_name, second->game_details.session_name, 32);
             if (result == 0) {
-                if (first->details.network_game_type > second->details.network_game_type)
+                if (first->game_details.network_game_type > second->game_details.network_game_type)
                     result = -1;
-                else if (first->details.network_game_type < second->details.network_game_type)
+                else if (first->game_details.network_game_type < second->game_details.network_game_type)
                     result = 1;
                 else
                     result = 0;
@@ -281,20 +281,20 @@ int c_games_datasource::mode_sort_proc(const s_game_list_data *a, const s_game_l
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->networking_squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->networking_squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->header.executable_type, first->header.executable_version, first->header.compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->header.executable_type, second->header.executable_version, second->header.compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
             result = 1;
         } else if (first && second) {
-            if (first->details.network_game_type > second->details.network_game_type)
+            if (first->game_details.network_game_type > second->game_details.network_game_type)
                 result = -1;
-            else if (first->details.network_game_type < second->details.network_game_type)
+            else if (first->game_details.network_game_type < second->game_details.network_game_type)
                 result = 1;
-            else if (first->details.game_engine_type > second->details.game_engine_type)
+            else if (first->game_details.game_engine_type > second->game_details.game_engine_type)
                 result = -1;
-            else if (first->details.game_engine_type < second->details.game_engine_type)
+            else if (first->game_details.game_engine_type < second->game_details.game_engine_type)
                 result = 1;
             else
                 result = 0;
@@ -310,20 +310,20 @@ int c_games_datasource::game_sort_proc(const s_game_list_data *a, const s_game_l
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->networking_squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->networking_squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->header.executable_type, first->header.executable_version, first->header.compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->header.executable_type, second->header.executable_version, second->header.compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
             result = 1;
         } else if (first && second) {
-            if (first->details.game_engine_type > second->details.game_engine_type)
+            if (first->game_details.game_engine_type > second->game_details.game_engine_type)
                 result = -1;
-            else if (first->details.game_engine_type < second->details.game_engine_type)
+            else if (first->game_details.game_engine_type < second->game_details.game_engine_type)
                 result = 1;
-            else if (first->details.map_id > second->details.map_id)
+            else if (first->game_details.map_id > second->game_details.map_id)
                 result = -1;
-            else if (first->details.map_id < second->details.map_id)
+            else if (first->game_details.map_id < second->game_details.map_id)
                 result = 1;
             else
                 result = 0;
@@ -339,20 +339,20 @@ int c_games_datasource::map_sort_proc(const s_game_list_data *a, const s_game_li
     if (a && b && a != b) {
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->networking_squad_index);
         const s_network_squad_status_data *second = user_interface_available_squad_get_status(b->networking_squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->header.executable_type, first->header.executable_version, first->header.compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->header.executable_type, second->header.executable_version, second->header.compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
             result = 1;
         } else if (first && second) {
-            if (first->details.map_id > second->details.map_id)
+            if (first->game_details.map_id > second->game_details.map_id)
                 result = -1;
-            else if (first->details.map_id < second->details.map_id)
+            else if (first->game_details.map_id < second->game_details.map_id)
                 result = 1;
-            else if (first->details.game_engine_type > second->details.game_engine_type)
+            else if (first->game_details.game_engine_type > second->game_details.game_engine_type)
                 result = -1;
-            else if (first->details.game_engine_type < second->details.game_engine_type)
+            else if (first->game_details.game_engine_type < second->game_details.game_engine_type)
                 result = 1;
             else
                 result = 0;
@@ -369,8 +369,8 @@ int c_games_datasource::player_count_sort_proc(const s_game_list_data *a, const 
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->networking_squad_index);
         const s_network_squad_status_data *second =
             user_interface_available_squad_get_status(b->networking_squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->header.executable_type, first->header.executable_version, first->header.compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->header.executable_type, second->header.executable_version, second->header.compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -378,9 +378,9 @@ int c_games_datasource::player_count_sort_proc(const s_game_list_data *a, const 
         } else if (first && second) {
             result = 0;
             if (result == 0) {
-                if (first->details.player_count > second->details.player_count)
+                if (first->game_details.player_count > second->game_details.player_count)
                     result = -1;
-                else if (first->details.player_count < second->details.player_count)
+                else if (first->game_details.player_count < second->game_details.player_count)
                     result = 1;
                 else
                     result = 0;
@@ -398,8 +398,8 @@ int c_games_datasource::connectivity_sort_proc(const s_game_list_data *a, const 
         const s_network_squad_status_data *first = user_interface_available_squad_get_status(a->networking_squad_index);
         const s_network_squad_status_data *second =
             user_interface_available_squad_get_status(b->networking_squad_index);
-        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->executable_type, first->executable_version, first->compatible_version);
-        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->executable_type, second->executable_version, second->compatible_version);
+        unsigned char first_compatible = first && user_interface_networking_build_is_compatible(first->header.executable_type, first->header.executable_version, first->header.compatible_version);
+        unsigned char second_compatible = second && user_interface_networking_build_is_compatible(second->header.executable_type, second->header.executable_version, second->header.compatible_version);
         if (first_compatible && !second_compatible) {
             result = -1;
         } else if (!first_compatible && second_compatible) {
@@ -407,9 +407,9 @@ int c_games_datasource::connectivity_sort_proc(const s_game_list_data *a, const 
         } else if (first && second) {
             result = 0;
             if (result == 0) {
-                if (first->details.player_count > second->details.player_count)
+                if (first->game_details.player_count > second->game_details.player_count)
                     result = -1;
-                else if (first->details.player_count < second->details.player_count)
+                else if (first->game_details.player_count < second->game_details.player_count)
                     result = 1;
                 else
                     result = 0;
@@ -427,27 +427,27 @@ bool c_games_datasource::get_integer_value(long index, long column, long *value)
             user_interface_available_squad_get_status(element->networking_squad_index);
         switch (column) {
         case _game_browser_column_slot_count_a:
-            *value = status ? (short)status->details.open_public_slot_count : 0;
+            *value = status ? (short)status->game_details.open_public_slot_count : 0;
             result = true;
             break;
         case _game_browser_column_slot_count_b:
-            *value = status ? status->details.open_private_slot_count : 0;
+            *value = status ? status->game_details.open_private_slot_count : 0;
             result = true;
             break;
         case _game_browser_column_slot_count_c:
-            *value = status ? status->details.current_public_players : 0;
+            *value = status ? status->game_details.current_public_players : 0;
             result = true;
             break;
         case _game_browser_column_slot_count_d:
-            *value = status ? status->details.current_private_players : 0;
+            *value = status ? status->game_details.current_private_players : 0;
             result = true;
             break;
         case _game_browser_column_player_count:
-            *value = status ? status->details.player_count : 0;
+            *value = status ? status->game_details.player_count : 0;
             result = true;
             break;
         case _game_browser_column_available_slots:
-            *value = status ? status->details.open_private_slot_count + (short)status->details.open_public_slot_count : 0;
+            *value = status ? status->game_details.open_private_slot_count + (short)status->game_details.open_public_slot_count : 0;
             result = true;
             break;
         case _game_browser_column_connectivity:
@@ -456,7 +456,7 @@ bool c_games_datasource::get_integer_value(long index, long column, long *value)
             break;
         case _game_browser_column_compatible:
             {
-                unsigned char compatible = status ? user_interface_networking_build_is_compatible(status->executable_type, status->executable_version, status->compatible_version) : false;
+                unsigned char compatible = status ? user_interface_networking_build_is_compatible(status->header.executable_type, status->header.executable_version, status->header.compatible_version) : false;
                 *value = compatible;
                 result = true;
             }
@@ -477,14 +477,14 @@ bool c_games_datasource::get_string_id_value(long index, long column, long *valu
         case _game_browser_column_mode:
             if (status) {
                 *value = 249;
-                switch (status->details.game_mode) {
+                switch (status->game_details.game_mode) {
                 case 0:
                     *value = 0x10074;
                     break;
                 case 2:
-                    if (status->details.campaign_id != -1)
+                    if (status->game_details.campaign_id != -1)
                         *value = 0x10074;
-                    else if (status->details.game_engine_type >= 1 && status->details.game_engine_type <= 10)
+                    else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10)
                         *value = 0x10077;
                     break;
                 case 1:
@@ -497,11 +497,11 @@ bool c_games_datasource::get_string_id_value(long index, long column, long *valu
                     *value = 0x10079;
                     break;
                 default:
-                    switch (status->details.network_game_type) {
+                    switch (status->game_details.network_game_type) {
                     case 1:
-                        if (status->details.campaign_id != -1)
+                        if (status->game_details.campaign_id != -1)
                             *value = 0x10074;
-                        else if (status->details.game_engine_type >= 1 && status->details.game_engine_type <= 10)
+                        else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10)
                             *value = 0x10077;
                         break;
                     case 2:
@@ -545,7 +545,7 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
         switch (value_name) {
         case _game_browser_column_name:
             if (status) {
-                value->set(status->details.session_name);
+                value->set(status->game_details.session_name);
                 result = true;
             }
             break;
@@ -553,8 +553,8 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             {
                 s_level_datum level;
                 long map;
-                if ((status->details.campaign_id != -1 && (map = status->details.map_id, levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level)))
-                    || (status->details.game_engine_type >= 1 && status->details.game_engine_type <= 10 && (map = status->details.map_id,
+                if ((status->game_details.campaign_id != -1 && (map = status->game_details.map_id, levels_try_and_get_by_map_id(g_level_globals.map_levels, map, &level)))
+                    || (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10 && (map = status->game_details.map_id,
                         levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map, &level))))
                     {
                     value->set(level.name);
@@ -563,11 +563,11 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             }
             break;
         case _game_browser_column_game:
-            if (status->details.campaign_id != -1) {
+            if (status->game_details.campaign_id != -1) {
                 gui_game_browser_global_string_get(0x10075, value);
                 result = true;
-            } else if (status->details.game_engine_type >= 1 && status->details.game_engine_type <= 10) {
-                switch (status->details.game_engine_type) {
+            } else if (status->game_details.game_engine_type >= 1 && status->game_details.game_engine_type <= 10) {
+                switch (status->game_details.game_engine_type) {
                 case 1:
                     gui_game_browser_global_string_get(233, value);
                     result = true;
@@ -617,15 +617,15 @@ bool c_games_datasource::get_text_value(long element_handle, long value_name, c_
             break;
         case _game_browser_column_player_count_text:
             if (status) {
-                short total_a = status->details.current_private_players + status->details.current_public_players;
-                short total_b = total_a + status->details.open_private_slot_count + (short)status->details.open_public_slot_count;
+                short total_a = status->game_details.current_private_players + status->game_details.current_public_players;
+                short total_b = total_a + status->game_details.open_private_slot_count + (short)status->game_details.open_public_slot_count;
                 value->print(L"%d/%d", total_a, total_b);
                 result = true;
             }
             break;
         case _game_browser_column_join_mode:
             if (status) {
-                switch (status->details.session_privacy_mode) {
+                switch (status->game_details.session_privacy_mode) {
                 case 0:
                     gui_game_browser_global_string_get(0x10b, value);
                     break;
@@ -695,7 +695,7 @@ static __forceinline bool gui_game_browser_available_squad_is_local_box(long squ
     s_transport_secure_address local_address;
     bool have_address = transport_secure_address_get(&local_address);
     const s_network_squad_status_data *status = user_interface_available_squad_get_status(squad_index);
-    return have_address && status && transport_secure_address_compare(&((const s_network_squad_status_data *)status)->details.secure_address, &local_address);
+    return have_address && status && transport_secure_address_compare(&((const s_network_squad_status_data *)status)->game_details.secure_address, &local_address);
 }
 
 // @address 0x4e9aa8 ?update@c_games_datasource@@UAAXXZ
@@ -878,16 +878,16 @@ void c_gui_game_browser::update_render_state(unsigned long current_milliseconds)
                 const s_network_squad_status_data *status = user_interface_available_squad_get_status(squad_index);
                 if (status != 0 && games->get_player_appearance(element_handle, &appearance)) {
                     bool team_flag;
-                    if (status->details.game_has_teams != 0) {
+                    if (status->game_details.game_has_teams != 0) {
                         team_flag = true;
-                        if (status->details.game_mode == 4)
+                        if (status->game_details.game_mode == 4)
                             team_flag = false;
                     } else {
                         team_flag = false;
                     }
                     long color;
-                    if (team_flag && status->details.player_count > 0)
-                        color = status->details.players[0].configuration_data.host.team_index;
+                    if (team_flag && status->game_details.player_count > 0)
+                        color = status->game_details.players[0].configuration_data.host.team_index;
                     else
                         color = appearance.primary_color;
                     tint_widget_to_change_color(first_tint, color, team_flag);

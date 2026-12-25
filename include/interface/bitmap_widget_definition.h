@@ -10,7 +10,7 @@ struct s_bitmap_widget_definition
     s_bitmap_widget_definition();
 
     s_core_widget_definition core;
-    s_gui_tag_reference bitmap_reference;
+    s_tag_reference bitmap_reference;
     s_tag_reference explicit_shader_reference;
     unsigned short render_blend_mode;
     unsigned short initial_sprite_sequence;
@@ -24,7 +24,7 @@ struct s_bitmap_widget_block
 {
     s_bitmap_widget_block();
 
-    s_gui_tag_reference widget_template_reference;
+    s_tag_reference widget_template_reference;
     s_bitmap_widget_definition override_definition;
 };
 

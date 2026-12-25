@@ -138,11 +138,11 @@ struct cache_file_tag_instance;
 struct s_screen_widget_definition
 {
     s_core_widget_definition core;
-    s_gui_tag_reference string_list_tag_reference;
-    s_gui_tag_reference template_reference;
+    s_tag_reference string_list_tag_reference;
+    s_tag_reference template_reference;
     long initial_button_key_name;
     s_tag_block datasource_blocks, group_blocks, button_key_blocks;
-    s_gui_tag_reference sound_override_reference;
+    s_tag_reference sound_override_reference;
     char script_name[32];
     short script_index;
 };

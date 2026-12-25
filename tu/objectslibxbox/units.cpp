@@ -3962,8 +3962,9 @@ void unit_handle_deleted_object(long unit_index, long object_index)
     {
         if (dialogue->current.ai.listener_object_index == object_index)
             dialogue->current.ai.listener_object_index = NONE;
-        if (dialogue->current.ai.information_type == 3 && dialogue->current.ai.extra0 == object_index)
-            dialogue->current.ai.extra0 = NONE;
+        if (dialogue->current.ai.information_data.information_type == _ai_information_target_knowledge
+            && dialogue->current.ai.information_data.target_knowledge.object_index == object_index)
+            dialogue->current.ai.information_data.target_knowledge.object_index = NONE;
     }
     unit_datum *action_unit = unit_get(unit_index);
     s_action_state *action = (s_action_state *)object_header_block_get(action_unit, &action_unit->unit.action);
@@ -4763,7 +4764,7 @@ void unit_damage_aftermath_apply(long unit_index, const s_damage_aftermath_resul
                 void *object = object_try_and_get_and_verify_type(owner_object, NONE);
                 if (object != NULL && (((1 << ((unit_datum *)object)->object.object_type) & 0x1003) != 0)
                     && unit_get_gun_position(owner_object, true, &gun_position)) {
-                    vector_from_points3d(&gun_position, &observer_get_globals()->observers[user_index].camera_result.position, &direction);
+                    vector_from_points3d(&gun_position, &observer_get_globals()->observers[user_index].result.position, &direction);
                     normalize3d(&direction);
                 }
             }

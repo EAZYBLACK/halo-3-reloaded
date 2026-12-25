@@ -289,7 +289,7 @@ bool path_find(const path_state *path_state, obstacle_path *path, bool flag, con
             if (partial) {
                 bool v = false;
                 obstacle_node *step = path_obstacle_avoidance_get_step(path, step_index);
-                if (path_state->destination.target_radius > 0.0f && step->distance < path_state->destination.target_radius)
+                if (path_state->destination.m_target_radius > 0.0f && step->distance < path_state->destination.m_target_radius)
                     v = true;
                 if (!v && step->disc_index == -1)
                     v = true;

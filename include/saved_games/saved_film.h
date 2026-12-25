@@ -14,7 +14,7 @@ enum e_map_memory_configuration;
 class c_async_double_buffer;
 struct s_simulation_camera_update;
 struct c_screenshots_uploader;
-struct c_saved_film_scratch_memory;
+class c_saved_film_scratch_memory;
 
 extern "C" long global_preferences_get_xbox_live_private_privacy_setting(void);
 extern "C" void saved_film_delete_crash_reports(void);
@@ -30,7 +30,6 @@ extern "C" bool saved_film_manager_can_revert(int mode);
 extern "C" void saved_film_manager_clear_playback_state(void);
 extern "C" unsigned long saved_film_manager_has_pending_global_state_change(void);
 extern "C" void screenshots_uploader_end_screenshot_upload(c_screenshots_uploader *playback);
-extern "C" long *saved_film_scratch_memory_try_and_acquire(c_saved_film_scratch_memory *globals, long index);
 extern "C" bool saved_film_history_ready_for_revert_or_reset(void);
 extern "C" void saved_film_history_notify_initial_gamestate_loaded(void);
 extern "C" int saved_film_history_get_target_record_index_by_revert_type(int mode);

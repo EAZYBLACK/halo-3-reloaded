@@ -677,10 +677,10 @@ extern "C" void render_bitmap(const s_gui_bitmap_widget_render_data *render_data
             long bitmap_index = render_data->custom_storage_index;
             if (bitmap_index != NONE)
             {
-                c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, bitmap_index);
+                c_gui_custom_bitmap_storage_item *item = g_gui_custom_bitmap_storage_manager.get_bitmap(bitmap_index);
                 if (item && item->m_bitmap_ready)
                 {
-                    bitmap = &item->m_bitmap;
+                    bitmap = &item->m_bitmap_data;
                     if (bitmap)
                     {
                         texture = c_rasterizer_texture_ref(bitmap->texture_ref);

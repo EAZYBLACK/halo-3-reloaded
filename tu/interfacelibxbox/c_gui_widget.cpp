@@ -131,13 +131,13 @@ struct s_widget_animation_definition
 {
     long name;
     long flags;
-    s_gui_tag_reference color_animation;
-    s_gui_tag_reference position_animation;
-    s_gui_tag_reference rotation_animation;
-    s_gui_tag_reference scale_animation;
-    s_gui_tag_reference texture_coordinate_animation;
-    s_gui_tag_reference sprite_animation;
-    s_gui_tag_reference font_animation;
+    s_tag_reference color_animation;
+    s_tag_reference position_animation;
+    s_tag_reference rotation_animation;
+    s_tag_reference scale_animation;
+    s_tag_reference texture_coordinate_animation;
+    s_tag_reference sprite_animation;
+    s_tag_reference font_animation;
 };
 
 struct s_keyframe_block_base
@@ -188,15 +188,14 @@ inline s_core_widget_definition::s_core_widget_definition() : flags(0), widget_i
 s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), bounds()
 #endif
 {
-    s_gui_rectangle zero = {0};
+    rectangle2d zero = {0};
     for (long rectangle = 0; rectangle < 2; rectangle++)
         bounds[rectangle] = zero;
-    s_gui_tag_reference defaults(0x77616364);
-    animation_collection_reference = defaults;
+    animation_collection_reference = gui_widget_empty_tag_reference('wacd');
 }
 __forceinline s_text_widget_definition::s_text_widget_definition() : value_override_list(0), value_identifier(0), text_color_preset(0), font(0), pad3a(0) {}
 inline s_bitmap_widget_definition::s_bitmap_widget_definition() :
-    render_blend_mode(0), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
+    bitmap_reference(), render_blend_mode(0), initial_sprite_sequence(0), initial_sprite_frame(0), pad52(0), value_override_list(0), value_identifier(0)
 {
     bitmap_reference.index = -1;
     explicit_shader_reference.index = -1;
@@ -209,8 +208,7 @@ inline s_text_widget_block::s_text_widget_block()
 s_text_widget_block::s_text_widget_block()
 #endif
 {
-    s_gui_tag_reference defaults('txt3');
-    widget_template_reference = defaults;
+    widget_template_reference = gui_widget_empty_tag_reference('txt3');
 }
 // @address 0x4a5288 ??0s_bitmap_widget_block@@QAA@XZ
 #if defined(_XBOX) && !defined(__clang__)
@@ -219,8 +217,7 @@ inline s_bitmap_widget_block::s_bitmap_widget_block()
 s_bitmap_widget_block::s_bitmap_widget_block()
 #endif
 {
-    s_gui_tag_reference defaults('bmp3');
-    widget_template_reference = defaults;
+    widget_template_reference = gui_widget_empty_tag_reference('bmp3');
 }
 
 
@@ -484,23 +481,23 @@ void c_gui_widget::add_definition_fields(e_gui_widget_type widget_type, const s_
         dest_definition->render_depth_bias = source_definition->render_depth_bias;
 
     bool relative_positioning = widget_type != _gui_screen_widget;
-    s_gui_rectangle zero_rectangle = {0};
+    rectangle2d zero_rectangle = {0};
     real_rectangle2d zero_bounds = {0};
     real_rectangle2d bounds = {0};
-    if (memcmp(&zero_rectangle, &source_definition->bounds[aspect_ratio], sizeof(s_gui_rectangle)) != 0)
+    if (memcmp(&zero_rectangle, &source_definition->bounds[aspect_ratio], sizeof(rectangle2d)) != 0)
     {
-        bounds.x0 = (float)source_definition->bounds[aspect_ratio].values[1];
-        bounds.x1 = (float)source_definition->bounds[aspect_ratio].values[3];
-        bounds.y0 = (float)source_definition->bounds[aspect_ratio].values[0];
-        bounds.y1 = (float)source_definition->bounds[aspect_ratio].values[2];
+        bounds.x0 = (float)source_definition->bounds[aspect_ratio].x0;
+        bounds.x1 = (float)source_definition->bounds[aspect_ratio].x1;
+        bounds.y0 = (float)source_definition->bounds[aspect_ratio].y0;
+        bounds.y1 = (float)source_definition->bounds[aspect_ratio].y1;
     }
     else
     {
         real_vector2d scaling = interface_get_authoring_aspect_conversion_scaling(aspect_ratio);
-        bounds.x0 = (float)source_definition->bounds[0].values[1];
-        bounds.x1 = (float)source_definition->bounds[0].values[3];
-        bounds.y0 = (float)source_definition->bounds[0].values[0];
-        bounds.y1 = (float)source_definition->bounds[0].values[2];
+        bounds.x0 = (float)source_definition->bounds[0].x0;
+        bounds.x1 = (float)source_definition->bounds[0].x1;
+        bounds.y0 = (float)source_definition->bounds[0].y0;
+        bounds.y1 = (float)source_definition->bounds[0].y1;
         bounds.x0 *= scaling.i;
         bounds.x1 *= scaling.i;
         bounds.y0 *= scaling.j;
@@ -717,7 +714,7 @@ void c_gui_widget::create_and_add_child_list_item_widgets(const s_tag_block *lis
             s_list_item_widget_block extra;
             if (count != list_items_block->count) {
                 extra = items[list_item_index % k_swatch_columns];
-                extra.core.bounds[0].top += (list_item_index / k_swatch_columns) * k_extended_swatch_pitch;
+                extra.core.bounds[0].y0 += (list_item_index / k_swatch_columns) * k_extended_swatch_pitch;
                 list_item_block = &extra;
             } else {
                 list_item_block = &items[list_item_index];

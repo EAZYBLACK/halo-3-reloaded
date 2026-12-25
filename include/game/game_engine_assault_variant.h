@@ -6,6 +6,8 @@
 enum e_assault_game_type_settings { _assault_game_type_default = 0 };
 enum e_assault_respawn_settings { _assault_respawn_default = 0 };
 enum e_assault_enemy_bomb_waypoint_settings { _assault_enemy_bomb_waypoint_default = 1 };
+struct s_game_engine_assault_variant_definition;
+
 class c_game_engine_assault_variant : public c_game_engine_base_variant
 {
 protected:
@@ -13,6 +15,7 @@ protected:
     virtual long get_game_engine_default_description_string_id() const;
 public:
     void set(const c_game_engine_assault_variant *variant);
+    void set(const s_game_engine_assault_variant_definition *definition);
     virtual void initialize();
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;

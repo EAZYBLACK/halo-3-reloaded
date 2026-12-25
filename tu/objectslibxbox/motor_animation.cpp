@@ -883,7 +883,7 @@ static __forceinline real_matrix4x3 *motor_animation_fix_pill_node_matrix_get(lo
     return (real_matrix4x3 *)((char *)object + object->node_matrices.offset) + node;
 }
 static __forceinline real_orientation *motor_animation_fix_pill_orientation_get(
-    const object_datum *object, const s_object_block_reference *reference, long size, long *count)
+    const object_datum *object, const object_header_block_reference *reference, long size, long *count)
 {
     *count = reference->size / size;
     return (real_orientation *)((char *)object + reference->offset);
@@ -1978,7 +1978,7 @@ static __forceinline bool motor_animation_analog_has_manager(long object_index)
     unit_datum *object = motor_animation_analog_object_get(object_index);
     return (unsigned short)object->object.animation.offset != 0xffff;
 }
-static __forceinline void *motor_animation_analog_header_block_get(long object_index, const s_object_block_reference *reference)
+static __forceinline void *motor_animation_analog_header_block_get(long object_index, const object_header_block_reference *reference)
 {
     return (char *)motor_animation_analog_object_get(object_index) + reference->offset;
 }

@@ -1303,7 +1303,7 @@ void scripted_camera_update(void *, const s_camera_control *, s_observer_command
         if (track->easing != 2) {
             long user_index = camera_scripting_first_active_user();
             if (user_index != -1) {
-                const real_point3d *position = &g_observer_globals->observers[user_index].camera_result.position;
+                const real_point3d *position = &g_observer_globals->observers[user_index].result.position;
                 track->velocity.i = position->x - command->focus_position.x;
                 track->velocity.j = position->y - command->focus_position.y;
                 track->velocity.k = position->z - command->focus_position.z;

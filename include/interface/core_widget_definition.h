@@ -9,8 +9,8 @@ struct s_core_widget_definition {
     long widget_identifier;
     short scaled_anchoring;
     short render_depth_bias;
-    s_gui_rectangle bounds[2];
-    s_gui_tag_reference animation_collection_reference;
+    rectangle2d bounds[2];
+    s_tag_reference animation_collection_reference;
 
     s_core_widget_definition();
 };

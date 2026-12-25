@@ -20,8 +20,8 @@
 #include "game/multiplayer_game_hopper_globals.h"
 #include "networking/network_session_tracker_session_status_types.h"
 #include "networking/session_tracker_globals_types.h"
-#include "networking/tracked_session_types.h"
-#include "networking/session_tracker_types.h"
+#include "networking/logic/logic_session_tracker_types.h"
+#include "networking/logic/logic_session_tracker_types.h"
 
 #include "networking/logic/logic_matchmaking_seeker.h"
 #include "networking/logic/logic_session_tracker_types.h"
@@ -148,7 +148,7 @@ void c_matchmaking_seeker::search_begin(const s_matchmaking_seeker_search_start_
         m_flags.m_storage |= 2;
     else
         m_flags.m_storage &= ~2;
-    if (!((c_session_tracker *)&session_tracker_globals)->allocate_storage(1, 2, matchmaking_quality))
+    if (!session_tracker_globals.session_tracker.allocate_storage(1, 2, matchmaking_quality))
     {
         m_flags.m_storage |= 64;
         return;
@@ -176,7 +176,7 @@ void c_matchmaking_seeker::set_session_properties(const s_matchmaking_session_pr
     if ((m_flags.m_storage & 4) != 0)
         m_flags.m_storage &= ~4;
     m_flags.m_storage &= ~16;
-    ((c_session_tracker *)&session_tracker_globals)->clear();
+    session_tracker_globals.session_tracker.clear();
     set_search_properties(session_properties, m_search_preference);
     if (m_search_stage == 3)
     {
@@ -204,7 +204,7 @@ bool c_matchmaking_seeker::get_session_to_join(s_suitable_matchmaking_session *s
     bool found;
     long session_count;
     found = false;
-    session_count = session_tracker_globals.session_count;
+    session_count = session_tracker_globals.session_tracker.get_session_count();
     if ((m_flags.m_storage & 16) != 0)
     {
         update_tracked_sessions();
@@ -216,11 +216,10 @@ bool c_matchmaking_seeker::get_session_to_join(s_suitable_matchmaking_session *s
         long session_index;
         for (session_index = 0; session_index < session_count; ++session_index)
         {
-            ((c_session_tracker *)&session_tracker_globals)->get_session_status(session_index, (s_network_session_tracker_session_status *)&status);
+            session_tracker_globals.session_tracker.get_session_status(session_index, (s_network_session_tracker_session_status *)&status);
             if (status.status == 3)
             {
-                ((c_session_tracker *)&session_tracker_globals)
-                    ->get_session_data(session_index, (s_network_session_tracker_session_data *)suitable_matchmaking_session);
+                session_tracker_globals.session_tracker.get_session_data(session_index, (s_network_session_tracker_session_data *)suitable_matchmaking_session);
                 found = true;
                 break;
             }
@@ -236,14 +235,14 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
     bool joinable;
     e_network_session_tracker_session_undesirable_reason reason;
     s_network_session_tracker_session_status status;
-    session_count = session_tracker_globals.session_count;
+    session_count = session_tracker_globals.session_tracker.get_session_count();
     for (session_index = 0; session_index < session_count; ++session_index)
     {
-        ((c_session_tracker *)&session_tracker_globals)->get_session_status(session_index, &status);
+        session_tracker_globals.session_tracker.get_session_status(session_index, &status);
         if (status.status != 3)
             continue;
         s_network_session_tracker_session_data session_data;
-        if (!((c_session_tracker *)&session_tracker_globals)->get_session_data(session_index, &session_data))
+        if (!session_tracker_globals.session_tracker.get_session_data(session_index, &session_data))
         {
             network_session_tracker_mark_session_unsuitable(&session_data.description, _session_unsuitable_failed_to_get_session_data);
             continue;
@@ -257,8 +256,7 @@ void c_matchmaking_seeker::update_tracked_sessions(void)
 #if !defined(_XBOX) || defined(__clang__)
                 // While the undesirable flag is clear, remember one pending latency confirmation.
                 // Clearing completion keeps this candidate out of join selection until fresh QoS arrives.
-                s_session_tracker_session_data &tracked =
-                    reinterpret_cast<s_session_tracker_session_data *>(session_tracker_globals.m_session_storage)[session_index];
+                s_session_tracker_session_data &tracked = *session_tracker_globals.session_tracker.get_tracked_session(session_index);
                 if (tracked.undesirable_reason != _session_undesirable_latency)
                 {
                     tracked.undesirable_reason = _session_undesirable_latency;
@@ -492,19 +490,10 @@ void c_matchmaking_seeker::build_online_query_from_query(const s_matchmaking_ses
     }
 }
 
-static __forceinline bool logic_matchmaking_seeker_session_contacted(long index)
-{
-    bool result = false;
-    s_tracked_session *session = &session_tracker_globals.m_session_storage[index];
-    if (session->qos_complete[0] || session->qos_complete[1])
-        result = true;
-    return result;
-}
-
 // @address 0x4563c0 ?update_tracked_session_statistics@c_matchmaking_seeker@@AAAXXZ
 void c_matchmaking_seeker::update_tracked_session_statistics()
 {
-    long session_count = session_tracker_globals.session_count;
+    long session_count = session_tracker_globals.session_tracker.get_session_count();
     s_matchmaking_session_search &search = m_session_searches[m_current_session_search_index];
     m_current_sessions_contacted_count = 0;
     search.qos_desired_count = 0;
@@ -515,14 +504,14 @@ void c_matchmaking_seeker::update_tracked_session_statistics()
     search.unsuitable_session_count = 0;
     search.unsuitable_reasons_count.set_all(0);
     for (long index = 0; index < session_count; ++index) {
-        if (logic_matchmaking_seeker_session_contacted(index))
+        if (session_tracker_globals.session_tracker.session_completed_initial_qos(index))
             ++m_current_sessions_contacted_count;
         // Volatile: the out-param is written through the callee's `__restrict`
         // output pointer;
         // volatile keeps the status reads after the call.
         // match: 0x4563c0: retained accepted status-load workaround for the restricted callee summary.
         volatile s_network_session_tracker_session_status status;
-        ((c_session_tracker *)&session_tracker_globals)->get_session_status(index, (s_network_session_tracker_session_status *)&status);
+        session_tracker_globals.session_tracker.get_session_status(index, (s_network_session_tracker_session_status *)&status);
         switch (status.status) {
         case 1: ++search.qos_desired_count; break;
         case 2: ++search.probe_only_qos_completed_count; break;
@@ -606,22 +595,21 @@ void c_matchmaking_seeker::update_online_session_search()
                 } while (character && remaining > 0);
                 if (!transport_secure_address_compare(
                         (const s_transport_secure_address *)local_address, &result->description.secure_address))
-                    ((c_session_tracker *)&session_tracker_globals)->add_session(buffer.name, &result->description);
+                    session_tracker_globals.session_tracker.add_session(buffer.name, &result->description);
             }
-            long session_count = session_tracker_globals.session_count;
+            long session_count = session_tracker_globals.session_tracker.get_session_count();
             if (session_count > 0) {
                 long unsuitable = 0;
                 long undesirable = 0;
                 for (long index = 0; index < session_count; ++index) {
-                    ((c_session_tracker *)&session_tracker_globals)->get_session_status(index, (s_network_session_tracker_session_status *)buffer.status_data);
+                    session_tracker_globals.session_tracker.get_session_status(index, (s_network_session_tracker_session_status *)buffer.status_data);
                     // match: 0x456018: retained accepted post-call status load for the restricted summary.
                     long type = buffer.status_data[0];
                     if (type == 5) ++unsuitable;
                     else if (type == 4) ++undesirable;
                 }
                 if (unsuitable > 0 && unsuitable + undesirable == session_count) {
-                    session_tracker_globals.m_unsuitable_session_count = 0;
-                    memset(session_tracker_globals.m_unsuitable_session_storage, 0, session_tracker_globals.m_unsuitable_session_storage_size_bytes);
+                    session_tracker_globals.session_tracker.clear_unsuitable_sessions();
                 }
             }
         }
@@ -717,7 +705,7 @@ void c_matchmaking_seeker::update_online_session_search_initiate()
         return;
     m_total_session_searches++;
     m_flags.m_storage &= ~8;
-    ((c_session_tracker *)&session_tracker_globals)->clear();
+    session_tracker_globals.session_tracker.clear();
     m_total_session_contacted_count += m_current_sessions_contacted_count;
     m_current_sessions_contacted_count = 0;
     if (repeat) {

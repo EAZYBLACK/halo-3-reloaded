@@ -82,7 +82,7 @@ __forceinline s_async_decompress_file_section_task::s_async_decompress_file_sect
 // @address 0x509640 ?initialize@c_gui_custom_bitmap_storage_item@@QAA_NJJ_N@Z
 
 #ifdef HALO3_64BIT
-static_assert(offsetof(gui_custom_bitmap_storage_slot, item) == 0xc,
+static_assert(offsetof(c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum, storage_item) == 0xc,
     "the storage item must start at byte 12 of the UI's 148-byte datum");
 #endif
 
@@ -94,16 +94,16 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
     if (index != 0xffffffff)
     {
 #ifdef HALO3_64BIT
-        gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)(
+        s_bitmap_storage_handle_datum *slot = (s_bitmap_storage_handle_datum *)(
             m_bitmap_storage_items->data + (index & 0xffff) * m_bitmap_storage_items->size);
 #else
-        gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)((m_bitmap_storage_items)->data + (index & 0xffff) * 0x94);
+        s_bitmap_storage_handle_datum *slot = (s_bitmap_storage_handle_datum *)((m_bitmap_storage_items)->data + (index & 0xffff) * 0x94);
 #endif
         slot->reference_count = 1;
-        c_gui_custom_bitmap_storage_item *item = &slot->item;
+        c_gui_custom_bitmap_storage_item *item = &slot->storage_item;
         if (!item->initialize(width, height, use_compressed_format))
         {
-            gui_custom_bitmap_storage_manager_release_bitmap(&m_bitmap_storage_items, index);
+            release_bitmap(index);
             index = 0xffffffff;
         }
     }
@@ -111,33 +111,33 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
     return index;
 }
 
-// @address 0x4bdec0 gui_custom_bitmap_storage_manager_release_bitmap
-extern "C" void gui_custom_bitmap_storage_manager_release_bitmap(s_data_array **array_reference, unsigned long index)
+// @address 0x4bdec0 ?release_bitmap@c_gui_custom_bitmap_storage_manager@@QAAXK@Z
+void c_gui_custom_bitmap_storage_manager::release_bitmap(unsigned long bitmap_storage_index)
 {
     internal_critical_section_enter(0x14);
-    s_data_array *array = *array_reference;
-    if (index != 0xffffffff && (long)(index & 0xffff) < array->first_unallocated) {
-        gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)(array->data + array->size * (index & 0xffff));
-        if (slot->identifier != 0 && (int)slot->identifier == (int)index >> 16)
+    s_data_array *array = m_bitmap_storage_items;
+    if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->first_unallocated) {
+        s_bitmap_storage_handle_datum *slot = (s_bitmap_storage_handle_datum *)(array->data + array->size * (bitmap_storage_index & 0xffff));
+        if (slot->identifier != 0 && (int)slot->identifier == (int)bitmap_storage_index >> 16)
             slot->reference_count = slot->reference_count - 1;
     }
     internal_critical_section_leave(0x14);
 }
 
-// @address 0x4bdf58 gui_custom_bitmap_storage_manager_get_bitmap
-extern "C" c_gui_custom_bitmap_storage_item *gui_custom_bitmap_storage_manager_get_bitmap(s_data_array **array_reference, unsigned long index)
+// @address 0x4bdf58 ?get_bitmap@c_gui_custom_bitmap_storage_manager@@QAAPAVc_gui_custom_bitmap_storage_item@@K@Z
+c_gui_custom_bitmap_storage_item *c_gui_custom_bitmap_storage_manager::get_bitmap(unsigned long bitmap_storage_index)
 {
     internal_critical_section_enter(0x14);
-    s_data_array *array = *array_reference;
+    s_data_array *array = m_bitmap_storage_items;
     c_gui_custom_bitmap_storage_item *result = 0;
-    if (index != 0xffffffff && (long)(index & 0xffff) < array->first_unallocated) {
-        gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)(array->data + array->size * (index & 0xffff));
+    if (bitmap_storage_index != 0xffffffff && (long)(bitmap_storage_index & 0xffff) < array->first_unallocated) {
+        s_bitmap_storage_handle_datum *slot = (s_bitmap_storage_handle_datum *)(array->data + array->size * (bitmap_storage_index & 0xffff));
         if (slot->identifier != 0 &&
-            (int)slot->identifier == (int)index >> 16 &&
+            (int)slot->identifier == (int)bitmap_storage_index >> 16 &&
             slot->reference_count > 0 &&
-            slot->state == 2)
+            slot->state == _bitmap_storage_state_ready)
         {
-            result = &slot->item;
+            result = &slot->storage_item;
         }
     }
     internal_critical_section_leave(0x14);

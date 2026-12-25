@@ -331,8 +331,8 @@ void clump_dialogue_update(long clump_index) {
       ai_information_data information={0};
       ai_information_data *information_pointer=0;
       if(ref->dialogue_event==5) {
-       information.values[0]=3;
-       information.values[2]=ref->object_index;
+       information.information_type=_ai_information_target_knowledge;
+       information.target_knowledge.object_index=ref->object_index;
        information_pointer=&information;
       }
       if(ref->dialogue_index) {

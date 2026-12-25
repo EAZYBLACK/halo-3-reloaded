@@ -6,7 +6,7 @@
 #include "memory/static_arrays.h"
 #include "game/game_options.h"
 #include "networking/tools/blf_chunk_author_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "saved_games/saved_film_recording_state.h"
 #include "saved_games/saved_film_runtime.h"
 #include "tag_files/file_reference.h"
@@ -41,7 +41,7 @@ struct s_blf_chunk_content_header
     s_blf_header header;
     unsigned short build_major;
     unsigned short build_minor;
-    s_saved_game_item_metadata_packed metadata;
+    s_saved_game_item_metadata metadata;
 
     s_blf_chunk_content_header();
 };
@@ -56,8 +56,8 @@ class s_blffile_saved_game_file
 {
 public:
     s_blffile_saved_game_file();
-    s_saved_game_item_metadata_packed &get_metadata() { return m_content_header.metadata; }
-    const s_saved_game_item_metadata_packed &get_metadata() const { return m_content_header.metadata; }
+    s_saved_game_item_metadata &get_metadata() { return m_content_header.metadata; }
+    const s_saved_game_item_metadata &get_metadata() const { return m_content_header.metadata; }
 private:
     friend class c_saved_film;
     friend struct s_blf_saved_screenshot;
@@ -160,7 +160,7 @@ public:
     __forceinline void dispose();
     bool close();
     long get_film_state() const { return m_film_state; }
-    const s_saved_game_item_metadata_packed *get_metadata() const
+    const s_saved_game_item_metadata *get_metadata() const
     {
         return &m_film_header.m_start.m_content_header.metadata;
     }

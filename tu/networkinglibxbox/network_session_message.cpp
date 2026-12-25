@@ -742,7 +742,7 @@ bool c_network_session::handle_peer_properties(c_network_channel *channel, const
                     membership->m_local_membership_update_number = peer_serial + 1;
                 }
                 membership->set_peer_address(peer, &message->secure_address);
-                membership->set_peer_properties(peer, (const s_network_session_peer_properties *)&message->properties);
+                membership->set_peer_properties(peer, &message->properties);
                 result = true;
             }
         }

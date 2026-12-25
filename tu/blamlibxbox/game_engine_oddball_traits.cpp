@@ -8,7 +8,6 @@
 // @address 0x255768 ?game_results_statistic_increment@@YAXJW4e_game_team@@W4e_game_results_statistic@@J@Z
 // @address 0x276278 ?encode@c_game_engine_base_variant@@UBAXPAVc_bitstream@@@Z
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
-// @address 0x2790b0 game_engine_slayer_variant_set
 #include "game/game_results_types.h"
 #include "game/game_results.h"
 
@@ -170,25 +169,25 @@ void c_game_engine_oddball_variant::validate()
     set(&validated);
 }
 
-void game_engine_slayer_variant_set(
-    oddball_unit_slayer_variant *variant,
-    const oddball_unit_slayer_definition *definition)
+// @address 0x2790b0 ?set@c_game_engine_slayer_variant@@QAAXPBUs_game_engine_slayer_variant_definition@@@Z
+void c_game_engine_slayer_variant::set(const s_game_engine_slayer_variant_definition *definition)
 {
-    game_engine_base_variant_set(variant, definition, 2);
-    variant->set_team_scoring(definition->team_scoring);
-    variant->set_score_to_win(definition->score_to_win);
-    variant->set_kill_points(definition->kill);
-    variant->set_assist_points(definition->assist);
-    variant->set_death_points(definition->death);
-    variant->set_suicide_points(definition->suicide);
-    variant->set_betrayal_points(definition->betrayal);
-    variant->set_leader_killed_points(definition->leader_killed);
-    variant->set_elimination_points(definition->elimination);
-    variant->set_assassination_points(definition->assassination);
-    variant->set_headshot_points(definition->headshot);
-    variant->set_melee_points(definition->melee);
-    variant->set_sticky_points(definition->sticky);
-    variant->set_splatter_points(definition->splatter);
-    variant->set_killing_spree_points(definition->killing_spree);
-    variant->leader_traits.set(game_engine_settings_player_traits_get_by_name(definition->leader_traits), true);
+    game_engine_base_variant_set(this, &definition->base, _game_engine_slayer);
+    long team_scoring = definition->team_scoring;
+    m_team_scoring_method = (unsigned long)team_scoring <= 3 ? (short)team_scoring : 0;
+    set_score_to_win(definition->score_to_win);
+    set_kill_points(definition->kill);
+    set_assist_points(definition->assist);
+    set_death_points(definition->death);
+    set_suicide_points(definition->suicide);
+    set_betrayal_points(definition->betrayal);
+    set_leader_killed_points(definition->leader_killed);
+    set_elimination_points(definition->elimination);
+    set_assassination_points(definition->assassination);
+    set_headshot_points(definition->headshot);
+    set_melee_points(definition->melee);
+    set_sticky_points(definition->sticky);
+    set_splatter_points(definition->splatter);
+    set_killing_spree_points(definition->killing_spree);
+    m_leader_traits.set(game_engine_settings_player_traits_get_by_name(definition->leader_traits), true);
 }

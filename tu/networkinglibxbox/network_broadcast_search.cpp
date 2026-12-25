@@ -93,13 +93,13 @@ void network_broadcast_search_handle_reply(const transport_address *from, const 
                     unused_session_index = session_index;
             }
             else if (transport_secure_address_compare(
-                         &session->status_data.details.secure_address, &((const s_network_squad_status_data *)&message->status)->details.secure_address))
+                         &session->status_data.game_details.secure_address, &((const s_network_squad_status_data *)&message->status)->game_details.secure_address))
             {
                 existing_session_index = session_index;
                 break;
-            } else if (((const s_network_squad_status_data *)&message->status)->details.life_cycle_state != 0 &&
-                       ((const s_network_squad_status_data *)&message->status)->details.session_privacy_mode == 0 &&
-                       ((const s_network_squad_status_data *)&message->status)->details.life_cycle_state < session->status_data.details.life_cycle_state) {
+            } else if (((const s_network_squad_status_data *)&message->status)->game_details.life_cycle_state != 0 &&
+                       ((const s_network_squad_status_data *)&message->status)->game_details.session_privacy_mode == 0 &&
+                       ((const s_network_squad_status_data *)&message->status)->game_details.life_cycle_state < session->status_data.game_details.life_cycle_state) {
                 replacement_session_index = session_index;
             }
         }

@@ -30,7 +30,6 @@
 // @address 0x43dbd8 ?initial_update_mask@c_simulation_sandbox_engine_globals_definition@@UAAKXZ
 
 #include "game/game_engine_sandbox_state_types.h"
-typedef game_engine_sandbox_update_data s_sandbox_engine_state_data;
 
 struct s_sandbox_map_variant_object_state
 {

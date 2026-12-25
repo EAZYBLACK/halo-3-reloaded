@@ -26,8 +26,6 @@
 #include "multithreading/synchronized_value.h"
 #include "networking/tools/blf_authentication_types.h"
 
-enum e_network_http_request_result;
-enum e_network_http_request_queue_failure_reason;
 // @address 0x7d1930 g_network_storage_cache
 
 // @address 0x90618 ?game_in_progress@@YA_NXZ
@@ -462,10 +460,10 @@ void c_http_buffer_downloader::update_download()
     }
     else if (this->m_internal_status == c_http_buffer_downloader::_internal_status_download_pending)
     {
-        long failure_reason;
+        e_network_http_request_queue_failure_reason failure_reason;
         long result = ((long)(queue)
                 ->is_fill_buffer_complete(this->m_request_cookie, (long *)(&this->m_download_buffer_count), 0,
-                    (e_network_http_request_queue_failure_reason *)&failure_reason));
+                    &failure_reason));
         s_network_storage_cache_key key;
         online_url_make_cache_key(&m_url, &key);
         bool invalid_hash = false;
@@ -516,9 +514,9 @@ void c_http_buffer_downloader::update_download()
         if (invalid_hash || result == 2)
         {
             this->m_request_cookie = 0;
-            this->m_internal_status = !invalid_hash && failure_reason == 1 ? _internal_status_failed_file_not_found : _internal_status_failed;
+            this->m_internal_status = !invalid_hash && failure_reason == _network_http_request_queue_failure_reason_file_not_found ? _internal_status_failed_file_not_found : _internal_status_failed;
             ++this->m_attempt_index;
-            if (failure_reason == 1 && this->m_url.m_cachable_type == 2)
+            if (failure_reason == _network_http_request_queue_failure_reason_file_not_found && this->m_url.m_cachable_type == 2)
             {
                 c_network_storage_manifest *manifest = (c_network_storage_manifest *)network_storage_manifest_get();
                 if (manifest != 0)

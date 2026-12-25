@@ -33,16 +33,7 @@ struct s_equipment_spawn_influence;
 #include "memory/data.h"
 #include "objects/object_header_access.h"
 #include "tag_files/tag_groups.h"
-
-// The same memory as s_dialogue_definition (units/dialogue_definitions.h), seen the way the code here uses it.
-struct s_unit_dialogue_tag_definition
-{
-    s_tag_reference global_dialogue_reference;
-    unsigned long flags;
-    s_tag_block vocalizations;
-    long designator;
-};
-
+#include "units/dialogue_definitions.h"
 
 static __forceinline long ai_mission_dialogue_pick(long first, long second)
 {
@@ -92,8 +83,8 @@ extern "C" bool mission_dialogue_play_line(long p0, long p1, bool p2, long p3, f
                             if (dialogue->dialogue_index != -1)
                             {
                                 long fallback = dialogue->dialogue_effect_id;
-                                s_unit_dialogue_tag_definition *tag
-                                    = (s_unit_dialogue_tag_definition *)tag_get('udlg', dialogue->dialogue_index);
+                                s_dialogue_definition *tag
+                                    = (s_dialogue_definition *)tag_get('udlg', dialogue->dialogue_index);
                                 playback = ai_mission_dialogue_pick(playback, fallback);
                                 if (playback == -1 || playback == 0)
                                     playback = fallback;

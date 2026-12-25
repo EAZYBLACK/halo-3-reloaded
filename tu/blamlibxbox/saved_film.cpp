@@ -150,7 +150,7 @@ struct simulation_update;
 #include "units/unit_types.h"
 #include "networking/tools/blf_header_types.h"
 #include "networking/online/online_url.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "sound/sound_class_definitions.h"
 #include "saved_games/content_item_types.h"
 #include "main/main_render_resources.h"
@@ -449,7 +449,7 @@ void saved_film_manager_memory_dispose(void)
     saved_film_snippet_initialize_state();
     if (g_saved_film_scratch_memory.m_initialized)
     {
-        s_saved_film_async_state *slots = g_saved_film_scratch_memory.m_systems;
+        c_saved_film_scratch_memory::s_system_data *slots = g_saved_film_scratch_memory.m_systems;
         for (long i = 0; i < 2; i++)
             slots[i].buffer_set.block_until_not_busy();
 #if !defined(_XBOX) || defined(__clang__)
@@ -476,7 +476,7 @@ void saved_film_manager_memory_dispose(void)
     }
     if (g_saved_film_scratch_memory.m_initialized)
     {
-        s_saved_film_async_state *slot = g_saved_film_scratch_memory.m_systems;
+        c_saved_film_scratch_memory::s_system_data *slot = g_saved_film_scratch_memory.m_systems;
         unsigned long remaining = 2;
         do
         {
@@ -721,7 +721,7 @@ void saved_film_manager_get_director_state(void *output)
                 p = (c_observer_director *)&tls_director_globals()->directors[i];
                 {
                     s_saved_film_manager_user_director_state *o = &out[i];
-                    o->observer_result = g_observer_globals->observers[i].camera_result;
+                    o->observer_result = g_observer_globals->observers[i].result;
                     o->camera_mode = p->get_camera()->get_type();
                     o->desired_camera_mode = p->m_desired_camera_mode;
                     o->player.camera_target_player_absolute_index = (unsigned short)p->m_watched_player_index;
@@ -1576,60 +1576,60 @@ extern "C" bool blf_saved_film_copy_to_and_validate(const char *buffer, game_opt
     return result;
 }
 
-// @address 0x290898 ??0s_saved_film_async_state@@QAA@XZ
-s_saved_film_async_state::s_saved_film_async_state() :
+// @address 0x290898 ??0s_system_data@c_saved_film_scratch_memory@@QAA@XZ
+c_saved_film_scratch_memory::s_system_data::s_system_data() :
     buffer_set(1)
 {
 }
 
-// @address 0x290910 saved_film_scratch_memory_memory_initialize
-extern "C" void saved_film_scratch_memory_memory_initialize(c_saved_film_scratch_memory *memory)
+// @address 0x290910 ?memory_initialize@c_saved_film_scratch_memory@@QAAXXZ
+void c_saved_film_scratch_memory::memory_initialize()
 {
-    memory->m_buffer_length = 0x128f000;
-    memory->m_buffer[0] = g_saved_film_memory_allocator.allocate(0x128f000, (char const *)(0));
-    if (memory->m_buffer[0] != 0) {
+    m_buffer_length = 0x128f000;
+    m_buffer[0] = g_saved_film_memory_allocator.allocate(0x128f000, (char const *)(0));
+    if (m_buffer[0] != 0) {
         for (long stream_index = 0; stream_index < 2; stream_index++) {
-            c_async_double_buffer *stream = &memory->m_systems[stream_index].buffer_set;
-            long block_size = memory->m_buffer_length;
+            c_async_double_buffer *stream = &m_systems[stream_index].buffer_set;
+            long block_size = m_buffer_length;
             for (long block_index = 0; block_index < stream->buffer_count; block_index++) {
                 s_async_buffer *block = &stream->buffers[block_index];
-                block->data = memory->m_buffer[block_index];
+                block->data = m_buffer[block_index];
                 block->allocated_size = block_size;
                 block->external_buffer = true;
             }
             stream->storage_initialized = true;
         }
-        memory->m_initialized = true;
+        m_initialized = true;
     }
 }
 
-// @address 0x2909e0 saved_film_scratch_memory_try_and_acquire
-extern "C" long *saved_film_scratch_memory_try_and_acquire(c_saved_film_scratch_memory *globals, long index)
+// @address 0x2909e0 ?try_and_acquire@c_saved_film_scratch_memory@@QAAPAUs_system_data@1@J@Z
+c_saved_film_scratch_memory::s_system_data *c_saved_film_scratch_memory::try_and_acquire(long system)
 {
-    long *result = 0;
-    if (globals->m_initialized) {
-        if (globals->m_systems[index].state == 1) {
-            long count = globals->m_systems[index].reference_count;
-            globals->m_systems[index].buffer = globals->m_buffer[0];
-            long memory_size = globals->m_buffer_length;
-            globals->m_systems[index].reference_count = count + 1;
-            globals->m_systems[index].buffer_length = memory_size;
-            result = &globals->m_systems[index].state;
+    s_system_data *result = 0;
+    if (m_initialized) {
+        if (m_systems[system].state == _system_state_acquired) {
+            long count = m_systems[system].reference_count;
+            m_systems[system].buffer = m_buffer[0];
+            long memory_size = m_buffer_length;
+            m_systems[system].reference_count = count + 1;
+            m_systems[system].buffer_length = memory_size;
+            result = &m_systems[system];
         } else {
             bool busy = false;
             for (long i = 0; i < 2; i++) {
-                if (globals->m_systems[i].state != 0) {
+                if (m_systems[i].state != _system_state_unused) {
                     busy = true;
                     break;
                 }
             }
             if (!busy) {
-                globals->m_systems[index].buffer = globals->m_buffer[0];
-                long memory_size = globals->m_buffer_length;
-                globals->m_systems[index].reference_count = 1;
-                globals->m_systems[index].state = 1;
-                globals->m_systems[index].buffer_length = memory_size;
-                result = &globals->m_systems[index].state;
+                m_systems[system].buffer = m_buffer[0];
+                long memory_size = m_buffer_length;
+                m_systems[system].reference_count = 1;
+                m_systems[system].state = _system_state_acquired;
+                m_systems[system].buffer_length = memory_size;
+                result = &m_systems[system];
             }
         }
     }
@@ -1640,7 +1640,7 @@ extern "C" long *saved_film_scratch_memory_try_and_acquire(c_saved_film_scratch_
 extern "C" bool saved_film_history_ready_for_revert_or_reset(void)
 {
     bool result = false;
-    if (saved_film_scratch_memory_try_and_acquire(&g_saved_film_scratch_memory, 0)) {
+    if (g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_saved_film_history)) {
         long count = g_saved_film_scratch_memory.m_systems[0].reference_count - 1;
         g_saved_film_scratch_memory.m_systems[0].reference_count = count;
         if (count == 0)
@@ -1654,17 +1654,17 @@ extern "C" bool saved_film_history_ready_for_revert_or_reset(void)
 extern "C" c_async_double_buffer *saved_film_history_buffer_acquire(void)
 {
     c_async_double_buffer *result = 0;
-    s_saved_film_async_state *slot = (s_saved_film_async_state *)saved_film_scratch_memory_try_and_acquire(&g_saved_film_scratch_memory, 0);
+    c_saved_film_scratch_memory::s_system_data *slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_saved_film_history);
     if (slot)
     {
         result = &slot->buffer_set;
     }
     else
     {
-        s_saved_film_async_state *slots = g_saved_film_scratch_memory.m_systems;
+        c_saved_film_scratch_memory::s_system_data *slots = g_saved_film_scratch_memory.m_systems;
         for (long i = 0; i < 2; i++)
             slots[i].buffer_set.block_until_not_busy();
-        slot = (s_saved_film_async_state *)saved_film_scratch_memory_try_and_acquire(&g_saved_film_scratch_memory, 0);
+        slot = g_saved_film_scratch_memory.try_and_acquire(c_saved_film_scratch_memory::_system_saved_film_history);
         if (slot)
             result = &slot->buffer_set;
     }
@@ -1678,7 +1678,7 @@ extern "C" void saved_film_manager_memory_initialize(e_map_memory_configuration 
     bool uses_history = configuration == 3 || configuration == 5;
     if (uses_history)
     {
-        saved_film_scratch_memory_memory_initialize(&g_saved_film_scratch_memory);
+        g_saved_film_scratch_memory.memory_initialize();
         c_async_double_buffer *buffer = saved_film_history_buffer_acquire();
 #if !defined(_XBOX) || defined(__clang__)
         if (!buffer)
@@ -2125,7 +2125,7 @@ extern "C" void saved_film_snippet_get_camera_for_simulation_update(s_simulation
                 return;
             }
 
-            s_observer_result *observer_result = &g_observer_globals->observers[player_index].camera_result;
+            s_observer_result *observer_result = &g_observer_globals->observers[player_index].result;
             camera->camera_type = 2;
             camera->forward = observer_result->forward;
             camera->position = observer_result->position;
@@ -2382,7 +2382,7 @@ void s_blf_saved_screenshot::write_into_buffer(char *data, long data_size, e_con
     chunk.eof_offset = picture_end;
     new (&header.m_content_header) s_blf_chunk_content_header();
     saved_game_item_metadata_initialize_from_current_game_settings(
-        (s_saved_game_item_metadata_record *)(&header.m_content_header.metadata), controller_index, 13,
+        &header.m_content_header.metadata, controller_index, 13,
         name, description, size);
     memcpy(data, &header, sizeof(header));
     memcpy(data + picture_end, &chunk, offsetof(s_saved_film_screenshot_chunk, flags) + sizeof(chunk.flags));
@@ -2392,7 +2392,7 @@ void s_blf_saved_screenshot::write_into_buffer(char *data, long data_size, e_con
 // @address 0x292d28 saved_film_snippet_build_auto_name
 extern "C" void saved_film_snippet_build_auto_name(long controller_index, c_static_wchar_string<16> *out_name)
 {
-    const s_saved_game_item_metadata_packed *metadata = 0;
+    const s_saved_game_item_metadata *metadata = 0;
     if (saved_film_manager_globals.saved_film.get_film_state() == 0 && saved_game_metadata_is_valid(saved_film_manager_globals.saved_film.get_metadata()))
         metadata = saved_film_manager_globals.saved_film.get_metadata();
 
@@ -2415,7 +2415,7 @@ extern "C" void saved_film_snippet_build_auto_name(long controller_index, c_stat
 // @address 0x292de8 saved_film_snippet_build_auto_description
 extern "C" void saved_film_snippet_build_auto_description(long controller_index, c_static_wchar_string<128> *out_description)
 {
-    const s_saved_game_item_metadata_packed *metadata = 0;
+    const s_saved_game_item_metadata *metadata = 0;
     long mode = saved_film_manager_globals.saved_film.get_film_state();
     if (mode == 0 && saved_game_metadata_is_valid(saved_film_manager_globals.saved_film.get_metadata()))
         metadata = saved_film_manager_globals.saved_film.get_metadata();
@@ -2579,8 +2579,8 @@ extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *file_p
         s_blf_saved_film *header = &film->m_film_header;
         const wchar_t *scenario_path = options->multiplayer_variant.m_name;
         file_reference_create_from_path(&film->m_file_reference, file_path, false);
-        s_saved_game_item_metadata_packed metadata;
-        saved_game_item_metadata_initialize_from_current_game_settings((s_saved_game_item_metadata_record *)(&metadata), controller_index, 11, L"", L"", 0);
+        s_saved_game_item_metadata metadata;
+        saved_game_item_metadata_initialize_from_current_game_settings(&metadata, controller_index, 11, L"", L"", 0);
         unsigned long metadata_type = saved_game_files_compute_film_type(&metadata);
         wchar_t map_name[64];
         const wchar_t *variant_name;
@@ -2611,7 +2611,7 @@ extern "C" bool saved_film_open_for_write(c_saved_film *film, const char *file_p
         s_blf_chunk_content_header *content_header = new (&header->m_start.m_content_header) s_blf_chunk_content_header();
 #endif
         saved_game_item_metadata_initialize_from_current_game_settings(
-            (s_saved_game_item_metadata_record *)(&content_header->metadata), controller_index, 11,
+            &content_header->metadata, controller_index, 11,
             name, description, 0);
         saved_film_copy_header_string(header->m_start.m_start_of_file.file_type, "halo 3 saved film", 32);
         saved_film_copy_header_string(header->author.program_name, "", 16);

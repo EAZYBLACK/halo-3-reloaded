@@ -89,7 +89,6 @@
 #include "saved_games/content_catalogue_types.h"
 #include "networking/online/online_globals_types.h"
 #include "networking/tools/blf_end_of_file_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
 #include "interface/gui_widget.h"
 #include "interface/c_gui_screen_widget.h"
 #include "interface/gui_screens/start_menu/start_menu_pane_screen_widget.h"
@@ -114,7 +113,6 @@ enum
 
 enum memory_stage;
 enum e_network_http_request_result;
-enum e_network_http_request_queue_failure_reason;
 struct z_stream_s;
 enum e_zlib_compression_level;
 struct utf8;
@@ -2062,7 +2060,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
             c_critical_section_scope lock(29, 1000, &lock_acquired);
             if (lock_acquired)
             {
-                s_saved_game_item_metadata_packed metadata;
+                s_saved_game_item_metadata metadata;
                 if (read_queued_file(upload->transfer.queued_file, upload->work_item) &&
                     saved_game_read_metadata_from_file(upload->transfer.source_file, &metadata))
                 {
@@ -2134,7 +2132,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
                 }
             }
             else
-                *upload->transfer.failure_was_fatal = failure_reason == 2;
+                *upload->transfer.failure_was_fatal = failure_reason == _network_http_request_queue_failure_reason_bad_request;
         }
         else
             queue->cancel_request(upload->request_id);
@@ -2202,7 +2200,7 @@ e_async_completion c_online_file_manager::async_do_upload(s_async_task *task)
                 }
             }
             else
-                *upload->transfer.failure_was_fatal = failure_reason == 2;
+                *upload->transfer.failure_was_fatal = failure_reason == _network_http_request_queue_failure_reason_bad_request;
         }
         else
             queue->cancel_request(upload->request_id);
@@ -2447,7 +2445,7 @@ e_async_completion c_online_file_manager::async_do_download(s_async_task *task)
                 }
             }
             else
-                *download->transfer.failure_was_fatal = (failure_reason == 2);
+                *download->transfer.failure_was_fatal = (failure_reason == _network_http_request_queue_failure_reason_bad_request);
         }
         else
             queue->cancel_request(download->request_id);
@@ -3527,7 +3525,7 @@ e_async_completion c_online_file_manager::async_do_decompression(s_async_task *t
                         if (item_index != -1)
                         {
                             content_catalogue_content_item_set_saved_game_metadata((c_content_catalogue *)catalogue, item_index,
-                                (const s_saved_game_item_metadata_packed *)&content_header.metadata);
+                                &content_header.metadata);
                             if (file_write(task->decompress_file.transfer.destination_file, 264, &content_header))
                                 success = true;
                         }

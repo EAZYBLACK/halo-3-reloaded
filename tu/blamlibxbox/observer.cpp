@@ -198,8 +198,8 @@ const s_observer_result *observer_try_and_get_camera(long user_index)
         if (player_valid) {
             if (g_active_structure_bsp_mask != 0) {
                 s_observer *block = &g_observer_globals->observers[user_index];
-                if (block->camera_result.location.cluster_reference.bsp_index != -1)
-                    result = &block->camera_result;
+                if (block->result.location.cluster_reference.bsp_index != -1)
+                    result = &block->result;
             }
         }
     }
@@ -212,7 +212,7 @@ bool active_user_close_to_point_not_deterministic(const real_point3d *point, flo
     bool result = false;
     float radius_squared = radius * radius;
     for (long user_index = players_first_active_user(); user_index != -1; user_index = players_next_active_user(user_index)) {
-        const s_observer_result *camera = &observer_get(user_index)->camera_result;
+        const s_observer_result *camera = &observer_get(user_index)->result;
         const real_point3d *camera_position = &camera->position;
         float distance_squared = distance_squared3d(point, camera_position);
         if (distance_squared < radius_squared) {
@@ -377,7 +377,7 @@ void observer_initialize_before_saved_game(long game_state)
             if (players_user_is_active(user_index)) {
                 s_observer *observer = observer_get(user_index);
                 s_location location;
-                scenario_location_from_point(&location, &observer->camera_result.position);
+                scenario_location_from_point(&location, &observer->result.position);
                 gamestate->cluster_references[user_index] = location.cluster_reference;
             }
         }
@@ -412,7 +412,7 @@ void observer_initialize_for_new_structure_bsp(unsigned long structure_bsp_index
     for (long user_index = 0; user_index < 4; ++user_index) {
         if (players_user_is_active(user_index)) {
             s_observer *observer = observer_get(user_index);
-            scenario_location_from_point(&observer->camera_result.location, &observer->camera_result.position);
+            scenario_location_from_point(&observer->result.location, &observer->result.position);
         }
     }
     bool cinematic_in_progress = false;
@@ -830,10 +830,9 @@ void observer_validate_camera_command(s_observer_command *command)
 // @address 0x213950 ?observer_result_clear@@YAXPAUs_observer_result@@@Z
 void observer_result_clear(s_observer_result *observer_result)
 {
-    s_observer_result_fields *result = (s_observer_result_fields *)observer_result;
+    s_observer_result *result = observer_result;
     result->position = *global_origin3d;
-    long *location = &result->location;
-    *location = -1;
+    location_invalidate(&result->location);
     result->velocity = *global_zero_vector3d;
     result->forward = *global_forward3d;
     result->up = *global_up3d;
@@ -856,7 +855,7 @@ void observer_clear(s_observer *observer)
     memset(observer->velocities.all, 0, k_observer_state_count * sizeof(float));
     memset(observer->accelerations.all, 0, k_observer_state_count * sizeof(float));
     observer->result_valid = false;
-    observer_result_clear((s_observer_result *)&observer->result);
+    observer_result_clear(&observer->result);
     s_observer_command *previous = &observer->last_command;
     memset(previous, 0, sizeof(*previous));
     previous->forward = *global_forward3d;
@@ -1218,19 +1217,19 @@ static __forceinline float observer_pin_world(float value)
 extern "C" void observer_result_set_position(long user_index, const real_point3d *point, float distance, const real_vector3d *vector)
 {
     s_observer *observer = observer_get(user_index);
-    real_point3d *position = &observer->camera_result.position;
-    observer->camera_result.position.x = point->x - vector->i * distance;
-    observer->camera_result.position.y = point->y - vector->j * distance;
-    observer->camera_result.position.z = point->z - vector->k * distance;
-    observer->camera_result.position.x = observer_pin_world(observer->camera_result.position.x);
-    observer->camera_result.position.y = observer_pin_world(observer->camera_result.position.y);
-    observer->camera_result.position.z = observer_pin_world(observer->camera_result.position.z);
+    real_point3d *position = &observer->result.position;
+    observer->result.position.x = point->x - vector->i * distance;
+    observer->result.position.y = point->y - vector->j * distance;
+    observer->result.position.z = point->z - vector->k * distance;
+    observer->result.position.x = observer_pin_world(observer->result.position.x);
+    observer->result.position.y = observer_pin_world(observer->result.position.y);
+    observer->result.position.z = observer_pin_world(observer->result.position.z);
     s_location location;
     scenario_location_from_point(&location, position);
     if (location.cluster_reference.bsp_index != NONE)
-        observer->camera_result.location = location;
-    observer_get_near_plane_farthest_distance(observer->camera_result.horizontal_field_of_view,
-        observer->camera_result.vertical_field_of_view);
+        observer->result.location = location;
+    observer_get_near_plane_farthest_distance(observer->result.horizontal_field_of_view,
+        observer->result.vertical_field_of_view);
     real_point3d water_point = *position;
     float z = water_point.z - k_observer_water_surface_offset;
     water_point.z = z;
@@ -1665,7 +1664,7 @@ extern "C" void observer_compute_result(long user_index, float *effect)
     observer->result.view_offset = observer->view_offset;
     observer->result.aspect_ratio = k_observer_default_aspect_ratio;
     observer->result.depth_of_field = observer->pending_command->depth_of_field;
-    observer_result_compute_parameters(&observer->camera_result);
+    observer_result_compute_parameters(&observer->result);
     if (observer->is_relative) {
         matrix4x3_transform_point(&observer->focus_space, &focus_position, &focus_position);
         matrix4x3_transform_vector(&observer->focus_space, &observer->result.velocity, &observer->result.velocity);

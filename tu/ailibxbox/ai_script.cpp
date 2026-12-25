@@ -2449,7 +2449,7 @@ extern "C" void squads_test_activation()
             {
                 real_point3d point;
                 s_location location;
-                ai_point_get_position(&actor->path.endpoint_point, &point);
+                ai_point_get_position(&actor->path.endpoint.m_point, &point);
                 ai_find_location(&point, &location);
                 if (location.cluster_reference.bsp_index != NONE)
                     active = game_cluster_bit_vector_test(pvs, location.cluster_reference.bsp_index, location.cluster_reference.cluster_index);

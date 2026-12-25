@@ -13,7 +13,7 @@ class c_gui_saved_screenshot_selected_item : public c_gui_simple_selected_item
 {
 public:
     c_gui_saved_screenshot_selected_item();
-    c_gui_saved_screenshot_selected_item(const s_saved_game_item_metadata_packed *metadata, const char *author,
+    c_gui_saved_screenshot_selected_item(const s_saved_game_item_metadata *metadata, const char *author,
         unsigned __int64 date, unsigned __int64 size_in_bytes, e_gui_selected_item_location location,
         long controller, const s_file_reference *reference, bool corrupt);
     __forceinline c_gui_saved_screenshot_selected_item(const c_gui_saved_screenshot_selected_item &other) :

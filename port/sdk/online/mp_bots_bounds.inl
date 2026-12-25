@@ -47,7 +47,7 @@ static bool bot_in_kill_zone(const real_point3d &p)
 
 static bool bot_at_soft_barrier(const real_point3d &feet, bool vehicle)
 {
-    static objects_soft_ceiling_results results;
+    static s_soft_ceiling_contact results;
     unsigned long mask = 0;
     real_point3d p = { feet.x, feet.y, feet.z + 0.4f };
     // (0: a person, 1: a vehicle. The sixth and seventh arguments are where the thing is and where its middle is;
@@ -62,7 +62,7 @@ static bool bot_at_soft_barrier(const real_point3d &feet, bool vehicle)
     if (n > 256)
         n = 256;
     for (long i = 0; i < n; i++) {
-        const objects_soft_ceiling_hit &hit = results.contact_points[i];
+        const s_soft_ceiling_contact::s_contact_point &hit = results.contact_points[i];
         if (hit.plane_distance < -0.02f && hit.distance <= -hit.plane_distance * 1.25f + 0.1f)
             return true;
     }

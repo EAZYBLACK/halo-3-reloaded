@@ -460,32 +460,32 @@ c_gui_screen_widget *c_window_manager::get_screen_by_name(e_window_index window_
     return result;
 }
 
-typedef char window_manager_bitmap_item_offset[(sizeof(void *) != 4 || ((offsetof(gui_custom_bitmap_storage_slot, item) == 12))) ? 1 : -1];
-typedef char window_manager_bitmap_initialized_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_custom_bitmap_storage_item, m_initialized) == 60))) ? 1 : -1];
+typedef char window_manager_bitmap_item_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum, storage_item) == 12))) ? 1 : -1];
+typedef char window_manager_bitmap_initialized_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_custom_bitmap_storage_item, m_bitmap_initialized) == 60))) ? 1 : -1];
 
-// @address 0x19e530 window_manager_dispose_unused_bitmaps
-extern "C" void window_manager_dispose_unused_bitmaps(s_data_array **bitmap_data)
+// @address 0x19e530 ?update_render@c_gui_custom_bitmap_storage_manager@@QAAXXZ
+void c_gui_custom_bitmap_storage_manager::update_render()
 {
     bool needs_rescan = true;
     while (needs_rescan) {
-        c_data_iterator<gui_custom_bitmap_storage_slot> iterator;
+        c_data_iterator<s_bitmap_storage_handle_datum> iterator;
         internal_critical_section_enter(20);
-        s_data_array *data = *bitmap_data;
+        s_data_array *data = m_bitmap_storage_items;
         iterator.begin(data);
         needs_rescan = false;
         while (iterator.next()) {
-            gui_custom_bitmap_storage_slot *slot = iterator.get_datum();
-            if (slot->reference_count == 0 && slot->state != 1) {
-                c_gui_custom_bitmap_storage_item *item = &slot->item;
-                gui_custom_bitmap_storage_release_texture(item);
+            s_bitmap_storage_handle_datum *slot = iterator.get_datum();
+            if (slot->reference_count == 0 && slot->state != _bitmap_storage_state_loading) {
+                c_gui_custom_bitmap_storage_item *item = &slot->storage_item;
+                item->clear();
                 internal_critical_section_enter(20);
                 if (item->m_bitmap_pixel_buffer_allocation != 0) {
                     user_interface_free((const void *)item->m_bitmap_pixel_buffer_allocation);
                     item->m_bitmap_pixel_buffer_allocation = 0;
                 }
-                item->m_initialized = false;
+                item->m_bitmap_initialized = false;
                 window_manager_critical_section_leave(20);
-                datum_delete(*bitmap_data, iterator.get_index());
+                datum_delete(m_bitmap_storage_items, iterator.get_index());
                 needs_rescan = true;
                 break;
             }
@@ -1078,7 +1078,7 @@ extern "C" void window_manager_render(
     long screen_count = 0;
     {
         c_font_cache_scope_lock font_lock;
-        window_manager_dispose_unused_bitmaps(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items);
+        g_gui_custom_bitmap_storage_manager.update_render();
         memcpy(&stacks->m_last_known_viewport_bounds[window_index], window_bounds, sizeof(rectangle2d));
         for (long screen_position = 0; screen_position < screenCount(stacks, window_index); screen_position++) {
             c_gui_screen_widget *screen = stacks->m_channels[window_index][screen_position];

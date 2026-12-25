@@ -419,7 +419,7 @@ c_flying_camera::c_flying_camera(long user_index)
     else
     {
         m_position = camera->position;
-        euler_angles2d_from_vector3d(&m_orientation, &((const s_observer_camera_result *)camera)->forward);
+        euler_angles2d_from_vector3d(&m_orientation, &camera->forward);
     }
     m_roll = 0.0f;
     m_flags.clear();

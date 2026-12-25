@@ -79,7 +79,7 @@
 #include "interface/c_player_profile.h"
 #include "interface/user_interface_content_globals.h"
 #include "game/game_engine_base_variant.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "interface/gui_selected_items_game_variant.h"
 #include "interface/controller_inline.h"
 
@@ -139,11 +139,11 @@ bool user_interface_session_get_player_profile_summary(e_controller_index contro
         int user_index = g_controller_globals.controllers[controller_index].m_user_index;
         if ((unsigned int)user_index <= 3)
         {
-          s_leaderboard_user *user = &network_leaderboard_globals.query_user_stats[user_index];
+          s_network_leaderboard_query_user_statistics *user = &network_leaderboard_globals.query_user_stats[user_index];
           if (user->valid)
           {
             long state = user->highest_skill_update_state;
-            if (state == 1 || state == 2)
+            if (state == _network_leaderboard_user_highest_skill_update_ready || state == _network_leaderboard_user_highest_skill_update_uploading)
               skill_available = true;
           }
         }
@@ -337,10 +337,10 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
 {
   bool result = false;
   if (squad) {
-    short slot_count = squad->details.current_private_players + squad->details.current_public_players + squad->details.open_private_slot_count + squad->details.open_public_slot_count;
-    long type = squad->executable_type;
-    long build = squad->compatible_version;
-    long version = squad->executable_version;
+    short slot_count = squad->game_details.current_private_players + squad->game_details.current_public_players + squad->game_details.open_private_slot_count + squad->game_details.open_public_slot_count;
+    long type = squad->header.executable_type;
+    long build = squad->header.compatible_version;
+    long version = squad->header.executable_version;
     bool compatible = network_build_is_compatible(type, version, build);
     result = true;
     if (!compatible) {
@@ -349,17 +349,17 @@ bool user_interface_remote_squad_is_joinable(const s_network_squad_status_data *
       long maximum_players = slot_count;
       if (maximum_players > 16)
         maximum_players = 16;
-      if (squad->details.player_count >= maximum_players || squad->session_mode != 1 ||
-          (squad->details.game_mode == 1 && squad->details.game_state != 2)) {
+      if (squad->game_details.player_count >= maximum_players || squad->session_mode != 1 ||
+          (squad->game_details.game_mode == 1 && squad->game_details.game_state != 2)) {
         result = false;
       } else {
-        long join_mode = squad->details.session_privacy_mode;
+        long join_mode = squad->game_details.session_privacy_mode;
         if (join_mode != 0) {
         if (join_mode == 1) {
           result = false;
-          for (long player_index = 0; player_index < squad->details.player_count; player_index++) {
-            unsigned __int64 user_id = squad->details.players[player_index].configuration_data.client.xuid;
-            if (squad->details.players[player_index].configuration_data.client.is_online_enabled) {
+          for (long player_index = 0; player_index < squad->game_details.player_count; player_index++) {
+            unsigned __int64 user_id = squad->game_details.players[player_index].configuration_data.client.xuid;
+            if (squad->game_details.players[player_index].configuration_data.client.is_online_enabled) {
               for (long controller_index = 0; controller_index < 4; controller_index++) {
                 if (g_online_cached_users[controller_index].signed_in &&
                     online_user_is_friend((e_controller_index)controller_index, user_id)) {
@@ -1450,7 +1450,7 @@ extern "C" void user_interface_session_string_verify_update()
         {
           bool error_posted = false;
           const c_game_variant *source =
-              mode == _gui_game_mode_multiplayer ? &preferences->multiplayer_settings.game_variant.variant : 0;
+              mode == _gui_game_mode_multiplayer ? &preferences->multiplayer.game_variant_settings.variant : 0;
           if (source)
           {
             c_game_variant variant;
@@ -1494,8 +1494,8 @@ extern "C" void user_interface_session_string_verify_update()
         {
           bool error_posted = false;
           const c_map_variant *source =
-              mode == _gui_game_mode_multiplayer ? &preferences->multiplayer_settings.map_variant.variant :
-              mode == _gui_game_mode_mapeditor ? &preferences->map_editor_settings.map_variant : 0;
+              mode == _gui_game_mode_multiplayer ? &preferences->multiplayer.map_variant_settings.map_variant :
+              mode == _gui_game_mode_mapeditor ? &preferences->mapeditor.map_variant_settings.map_variant : 0;
           if (source)
           {
             c_map_variant variant;
@@ -1749,9 +1749,9 @@ bool user_interface_remote_squad_contains_local_peer(const s_network_squad_statu
     bool result = false;
     if (squad)
     {
-        for (long player_index = 0; player_index < squad->details.player_count && !result; player_index++)
+        for (long player_index = 0; player_index < squad->game_details.player_count && !result; player_index++)
         {
-            const s_player_information *player = &squad->details.players[player_index];
+            const s_player_information *player = &squad->game_details.players[player_index];
             for (e_controller_index index = first_controller(); index != _controller_none && !result;
                 index = next_controller(index))
             {

@@ -27,12 +27,11 @@ void game_engine_set_map_info_name(c_map_variant *variant, const wchar_t *name);
 
 struct c_static_wchar_string_1024;
 struct s_saved_game_item_metadata;
-typedef s_saved_game_item_metadata s_saved_game_item_metadata_record;
 struct s_data_array;
 extern "C" void string_list_get_interface_string(long tag_index, long string_id, c_static_wchar_string_1024 *string);
 extern "C" bool levels_try_and_get_by_map_id(s_data_array *data, int unique_id, void *result);
 
-extern "C" void saved_game_item_metadata_initialize(s_saved_game_item_metadata_record *out, unsigned int index, int value,
+extern "C" void saved_game_item_metadata_initialize(s_saved_game_item_metadata *out, unsigned int index, int value,
     const wchar_t *name, const wchar_t *description, unsigned __int64 identifier, unsigned __int64 size_in_bytes);
 
 

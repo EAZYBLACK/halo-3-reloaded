@@ -6,7 +6,7 @@
 class c_physical_memory_allocation;
 class c_gui_error_manager;
 class c_synchronized_long;
-struct c_saved_film_scratch_memory;
+class c_saved_film_scratch_memory;
 struct s_saved_film_history_archive_record;
 struct s_game_state_compressed_buffer;
 

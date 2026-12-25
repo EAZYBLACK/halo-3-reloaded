@@ -447,7 +447,7 @@ bool c_player_render_camera_iterator::next()
             result = false;
         }
         if (m_current_user_index != -1)
-            m_current_observer_result = &observer_get_globals()->observers[m_current_user_index].camera_result;
+            m_current_observer_result = &observer_get_globals()->observers[m_current_user_index].result;
     }
     return result;
 }
@@ -1614,7 +1614,7 @@ void main_render_game()
             else
             {
                 user_index = 0;
-                observer = &observer_get_globals()->observers[0].camera_result;
+                observer = &observer_get_globals()->observers[0].result;
             }
             c_player_view::x_global_player_views[index].setup_camera(index, camera_count, layout, user_index, observer, false);
         }

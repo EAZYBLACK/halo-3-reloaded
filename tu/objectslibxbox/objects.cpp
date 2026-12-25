@@ -204,7 +204,7 @@
 #include "effects/effect_creation_flags.h"
 #include "effects/effect_creation_data.h"
 #include "units/vehicle_definitions.h"
-#include "objects/object_soft_ceiling_queries.h"
+#include "scenario/scenario_soft_ceilings.h"
 #include "models/model_damage_info.h"
 #include "scenario/scenario_lightmap_types.h"
 #include "scenario/scenario_lightmap_lighting_types.h"
@@ -797,7 +797,7 @@ bool object_get_function_value(long object_index, long function_name, long funct
 
 // 0xe66f8
 static __forceinline void *objects_object_header_block_get_with_count(
-    object_datum *object, const s_object_block_reference *reference, unsigned int element_size, long *count)
+    object_datum *object, const object_header_block_reference *reference, unsigned int element_size, long *count)
 {
     *count = reference->size / element_size;
     return (char *)object + reference->offset;
@@ -2168,13 +2168,13 @@ void object_choose_variant(long object_index, long variant_name)
 static __forceinline void *objects_header_block_get(long object_index, short reference_offset)
 {
     object_datum *object = object_get(object_index);
-    const s_object_block_reference *reference = (const s_object_block_reference *)((const char *)object + reference_offset);
+    const object_header_block_reference *reference = (const object_header_block_reference *)((const char *)object + reference_offset);
     return (char *)object + reference->offset;
 }
 static __forceinline void *objects_header_block_get_with_count(long object_index, short reference_offset, unsigned int element_size, long *count)
 {
     void *block = objects_header_block_get(object_index, reference_offset);
-    const s_object_block_reference *reference = (const s_object_block_reference *)((const char *)object_get(object_index) + reference_offset);
+    const object_header_block_reference *reference = (const object_header_block_reference *)((const char *)object_get(object_index) + reference_offset);
     *count = reference->size / (long)element_size;
     return block;
 }
@@ -3810,7 +3810,7 @@ bool object_header_block_allocate(long object_index, short block_reference_offse
   bool result = false;
   s_object_header *header = object_header_get(object_index);
   if (size == 0) {
-    s_object_block_reference *block = (s_object_block_reference *)((char *)object_get(object_index) + block_reference_offset);
+    object_header_block_reference *block = (object_header_block_reference *)((char *)object_get(object_index) + block_reference_offset);
     block->offset = -1;
     block->size = 0;
     result = true;
@@ -3823,13 +3823,13 @@ bool object_header_block_allocate(long object_index, short block_reference_offse
       int offset = header->data_size;
       header->datum = (object_datum *)heap_pointer(g_object_memory_pool, header->handle);
       header->data_size += padded_size;
-      s_object_block_reference *block = (s_object_block_reference *)((char *)object_get(object_index) + block_reference_offset);
+      object_header_block_reference *block = (object_header_block_reference *)((char *)object_get(object_index) + block_reference_offset);
       block->offset = (offset + alignment_mask) & ~alignment_mask;
       block->size = size;
       memset((char *)header->datum + offset, 0, padded_size);
       result = true;
     } else {
-      s_object_block_reference *block = (s_object_block_reference *)((char *)object_get(object_index) + block_reference_offset);
+      object_header_block_reference *block = (object_header_block_reference *)((char *)object_get(object_index) + block_reference_offset);
       block->offset = -1;
       block->size = 0;
     }
@@ -5551,7 +5551,7 @@ static __forceinline float objects_lw_pin(float value, float lower, float upper)
 
 static __forceinline real_rgb_color *objects_lw_change_colors_get(object_datum *object, long *count)
 {
-    const s_object_block_reference *reference = &object->change_colors;
+    const object_header_block_reference *reference = &object->change_colors;
     *count = reference->size / 12u;
     return (real_rgb_color *)((char *)object + reference->offset);
 }
@@ -6752,10 +6752,10 @@ static __forceinline float objects_observer_distance_squared(const object_datum 
     real_vector3d delta;
     delta.j = 0.0f;
     delta.k = 0.0f;
-    delta.i = object->bounding_center.x - observer->camera_result.position.x;
-    delta.j = object->bounding_center.y - observer->camera_result.position.y;
-    delta.k = object->bounding_center.z - observer->camera_result.position.z;
-    return magnitude_squared3d(&delta) * observer->camera_result.field_of_view_scale;
+    delta.i = object->bounding_center.x - observer->result.position.x;
+    delta.j = object->bounding_center.y - observer->result.position.y;
+    delta.k = object->bounding_center.z - observer->result.position.z;
+    return magnitude_squared3d(&delta) * observer->result.field_of_view_scale;
 }
 
 // @address 0x460368 object_within_visibility_distance_of_any_camera
@@ -7218,20 +7218,20 @@ extern "C" bool object_update_soft_ceiling(long object_index, real_point3d *posi
         if (was_touching_value)
             minimum_distance = maximum_distance;
         minimum_distance = MIN(MAX(minimum_distance, distance), maximum_distance);
-        objects_soft_ceiling_results contacts;
+        s_soft_ceiling_contact contacts;
         unsigned long hit_mask;
         scenario_soft_ceilings_update_object(
             &contacts, &hit_mask, type, vehicle_flag, definition->bounding_radius, &origin, &center, grounded, minimum_distance);
         if (contacts.contact_point_count > 0) {
-            objects_soft_ceiling_indices push_indices;
-            objects_soft_ceiling_indices pull_indices;
+            c_static_stack<long, 3> push_indices;
+            c_static_stack<long, 3> pull_indices;
             real_vector3d push_normal;
             real_vector3d pull_normal;
             float push_height, pull_height;
             float push_magnitude, pull_magnitude;
             if (soft_ceiling_contact_normal_calculate(&contacts, &center, &push_indices, &push_normal, &push_height, &push_magnitude, false) &&
                 (!soft_ceiling_contact_normal_calculate(&contacts, &center, &pull_indices, &pull_normal, &pull_height, &pull_magnitude, true) ||
-                 push_indices.count > pull_indices.count || push_magnitude < pull_magnitude)) {
+                 push_indices.count() > pull_indices.count() || push_magnitude < pull_magnitude)) {
                 float timestep = game_time_globals->tick_length;
                 real_vector3d new_velocity;
                 float impulse_scale = (timestep * acceleration) * push_height;
@@ -7354,7 +7354,7 @@ static __forceinline bool objects_new_can_connect_to_map()
     return object_globals && object_globals->connected_to_structure_bsp;
 }
 
-static __forceinline void *objects_new_header_block_get(long object_index, const s_object_block_reference *reference)
+static __forceinline void *objects_new_header_block_get(long object_index, const object_header_block_reference *reference)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     // match: 0x32f3d8: positive-offset assumption folds the block null check

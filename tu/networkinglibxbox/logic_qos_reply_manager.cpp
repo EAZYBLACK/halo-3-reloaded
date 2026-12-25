@@ -235,11 +235,11 @@ void c_session_qos_reply_manager::update()
 static __forceinline void logic_qos_reply_manager_status_initialize(s_network_squad_status_data *status)
 {
     long compatible_version = k_network_compatible_version;
-    status->compatible_version = compatible_version;
-    status->network_protocol_version = 7;
-    status->executable_type = 5;
-    status->network_platform = 0;
-    status->executable_version = 12070;
+    status->header.compatible_version = compatible_version;
+    status->header.network_protocol_version = 7;
+    status->header.executable_type = 5;
+    status->header.network_platform = 0;
+    status->header.executable_version = 12070;
     status->session_mode = 0;
 }
 // @tu0-address 0x3ece18 ?get_qos_status@c_squad_session_qos_reply_manager@@MAA_NPAUs_network_squad_status_data@@@Z
@@ -272,7 +272,7 @@ bool c_group_session_qos_reply_manager::get_qos_status(s_network_squad_status_da
     status->session_mode = 2;
     if (logic_qos_reply_manager_in_group_session(online_presence_life_cycle_globals().initialized, &session))
     {
-        if (logic_qos_reply_manager_gather_properties(&status->details.gather_party_properties))
+        if (logic_qos_reply_manager_gather_properties(&status->matchmaking.gather_party_properties))
             success = true;
     }
     return success;

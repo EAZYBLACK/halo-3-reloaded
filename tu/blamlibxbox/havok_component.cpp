@@ -247,16 +247,9 @@ public:
 };
 }
 
-// Same 12-byte prefix as s_body_in_phantom: update_phantom consumes these
-// bodies through that type (see the call below).
-// The same memory as s_body_in_phantom (physics/havok_component_class.h), seen the way the code here uses it.
-struct s_phantom_body {
-    signed char physics_model_material_index;
-    signed char rigid_body_index;
-    signed char self_rigid_body_index;
-    long object_index;
-    long reference_count;
-    long body_object_index;
+// A body in a phantom together with the object the body belongs to.
+struct s_body_in_phantom_with_owner : c_havok_component::s_body_in_phantom {
+    long owner_object_index;
 };
 class c_wrapped_shape : public phys_shape {
 public:
@@ -3338,7 +3331,7 @@ void c_havok_component::update_phantoms_which_intersect_shape_phantom()
     {
     class c_point_collector : public phys_hit_collector {
     public:
-        c_point_collector(s_phantom_body *body_storage, long capacity, long *body_count, long owner_object_index) :
+        c_point_collector(s_body_in_phantom_with_owner *body_storage, long capacity, long *body_count, long owner_object_index) :
             bodies(body_storage), object_index(owner_object_index), bodies_in_phantom_maximum_count(capacity), bodies_in_phantom_count(body_count)
         {
             *bodies_in_phantom_count = 0;
@@ -3359,28 +3352,28 @@ void c_havok_component::update_phantoms_which_intersect_shape_phantom()
             if (entity_belongs_in_phantom(havok_component_index, phantom_object->havok_component_index, -1, shape->m_user_data)) {
                 bool found = false;
                 for (long index = 0; index < *bodies_in_phantom_count; index++) {
-                    s_phantom_body *body = &bodies[index];
+                    s_body_in_phantom_with_owner *body = &bodies[index];
                     if (body->physics_model_material_index == (long)shape->m_user_data && body->rigid_body_index == -1 &&
                         body->self_rigid_body_index == rigid_body_index && body->object_index == object_index &&
-                        body->body_object_index == component->get_object_index()) {
+                        body->owner_object_index == component->get_object_index()) {
                         found = true;
                         break;
                     }
                 }
                 if (!found) {
-                    s_phantom_body *body = &bodies[(*bodies_in_phantom_count)++];
+                    s_body_in_phantom_with_owner *body = &bodies[(*bodies_in_phantom_count)++];
                     body->physics_model_material_index = (signed char)shape->m_user_data;
                     body->rigid_body_index = -1;
                     body->self_rigid_body_index = (signed char)rigid_body_index;
                     body->object_index = object_index;
-                    body->body_object_index = component->get_object_index();
+                    body->owner_object_index = component->get_object_index();
                     body->reference_count = 1;
                 }
             }
         }
     }
         }
-        s_phantom_body *bodies;
+        s_body_in_phantom_with_owner *bodies;
         long object_index;
         long bodies_in_phantom_maximum_count;
         long *bodies_in_phantom_count;
@@ -3393,18 +3386,18 @@ void c_havok_component::update_phantoms_which_intersect_shape_phantom()
     bool updated;
     bool was_active;
     float maximum_scale;
-    s_phantom_body bodies[16];
+    s_body_in_phantom_with_owner bodies[16];
     accelerated = false;
     maximum_scale = k_real_zero_storage;
     c_point_collector collector(bodies, 16, &count, object_index);
     phantom->get_closest_points(collector);
     for (long index = 0; index < count; index++) {
-        s_phantom_body *body = &bodies[index];
-        object_datum *object = (object_datum *)object_get_and_verify_type(body->body_object_index, 0xffffffff);
+        s_body_in_phantom_with_owner *body = &bodies[index];
+        object_datum *object = (object_datum *)object_get_and_verify_type(body->owner_object_index, 0xffffffff);
         bool enabled = ((object->physics_flags >> 17) & 1) != 0;
         if (enabled != 0) {
             update_phantom(havok_component_get(object->havok_component_index)->get_object_index(), enabled,
-                (const s_body_in_phantom &)*body, false, maximum_scale, accelerated, updated, was_active);
+                *body, false, maximum_scale, accelerated, updated, was_active);
         }
     }
     }
@@ -5270,7 +5263,7 @@ typedef char havok_component_contact_properties_size[
     (sizeof(void *) != 4 || ((sizeof(phys_contact_point_props) == 0x14
     && offsetof(phys_contact_point_props, m_contact_friction) == 0xc))) ? 1 : -1];
 typedef char havok_component_property_size[(sizeof(phys_property) == 0x10 && offsetof(phys_property, m_value) == 8) ? 1 : -1];
-typedef char havok_component_phantom_query_body_size[(sizeof(s_phantom_body) == 0x10 && offsetof(s_phantom_body, object_index) == 4) ? 1 : -1];
+typedef char havok_component_phantom_query_body_size[(sizeof(s_body_in_phantom_with_owner) == 0x10 && offsetof(s_body_in_phantom_with_owner, object_index) == 4) ? 1 : -1];
 
 // @address 0xaf8 k_havok_pack_minimum
 // @address 0xafc k_havok_pack_maximum

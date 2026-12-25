@@ -63,9 +63,9 @@ struct s_lightmap_machine_probe {
 typedef char lightmap_scenery_probe_size[(sizeof(s_lightmap_scenery_probe) == 0x50) ? 1 : -1];
 typedef char lightmap_machine_probe_size[(sizeof(s_lightmap_machine_probe) == 0x2c) ? 1 : -1];
 typedef char lightmap_machine_probe_count_offset[(offsetof(s_lightmap_machine_probe, probe_count) == 0x20) ? 1 : -1];
-struct s_geometry_sampling_lightprobe_entity { short bitmap_index; };
-struct s_geometry_sampling_cluster_entity : s_geometry_sampling_lightprobe_entity {
-    short static_per_vertex_lighting_index;
+struct s_scenario_lightmap_entity_data {
+    short lightprobe_texture_array_index;
+    short pervertex_block_index;
 };
 typedef char sampling_airprobe_size[(sizeof(s_lightmap_airprobe) == 0x5c) ? 1 : -1];
 typedef char sampling_airprobe_bsp_mask_offset[(offsetof(s_lightmap_airprobe, bsp_mask) == 0x10) ? 1 : -1];

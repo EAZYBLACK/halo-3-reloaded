@@ -1,6 +1,7 @@
 #ifndef INTERFACE_GUI_SCREENS_START_MENU_PANES_GAME_EDITOR_START_MENU_GAME_EDITOR_H
 #define INTERFACE_GUI_SCREENS_START_MENU_PANES_GAME_EDITOR_START_MENU_GAME_EDITOR_H
 
+#include "interface/gui_pregame_setup_types.h"
 #include "game/game_types.h"
 #include "game/player_identifier_types.h"
 #include "shell/shell.h"
@@ -15,23 +16,6 @@
 class c_virtual_keyboard_task;
 struct s_file_reference;
 
-#pragma pack(push, 4)
-struct start_menu_game_editor_saved_file
-{
-    signed char valid;
-    long location;
-    s_player_identifier owner;
-    char path[256];
-};
-struct s_mapeditor_settings
-{
-    unsigned char setup_type;
-    unsigned char map_variant_edited;
-    long location;
-    unsigned char map_variant_storage[0xe090];
-    start_menu_game_editor_saved_file file;
-};
-#pragma pack(pop)
 class c_start_menu_game_editor : public c_start_menu_pane_screen_widget
 {
     friend class c_gui_map_subitem_selectable_item_datasource;
@@ -48,20 +32,20 @@ protected:
     virtual bool controller_event_should_go_to_parent(const c_controller_input_message *) { return true; }
 
 public:
-    long m_operation;
+    long m_asynchronous_operation;
     long m_confirmation_action;
     long m_confirmation_result;
     s_blffile_map_variant m_variant_on_disk;
-    e_controller_index m_operation_controller;
+    e_controller_index m_asynchronous_operation_controller;
     c_virtual_keyboard_task *m_keyboard_task;
     wchar_t m_virtual_keyboard_results_buffer[256];
-    s_mapeditor_settings m_multiplayer_setup;
-    long m_create_variant_task;
+    s_gui_game_setup_storage::s_mapeditor_settings m_multiplayer_setup;
+    long m_create_new_variant_task;
     long m_write_new_variant_task;
     long m_write_variant_task;
     c_synchronized_long m_async_success;
     c_synchronized_long m_async_complete;
-    c_synchronized_long m_content_item;
+    c_synchronized_long m_content_item_index;
     long m_progress_dialog_start_time_milliseconds;
     friend class c_gui_screen_game_options;
     protected:
@@ -69,15 +53,10 @@ public:
     public:
 };
 
-typedef char game_editor_saved_file_size[(sizeof(start_menu_game_editor_saved_file) == 0x110) ? 1 : -1];
-typedef char game_editor_saved_file_location_offset[(offsetof(start_menu_game_editor_saved_file, location) == 4) ? 1 : -1];
-typedef char game_editor_saved_settings_size[(sizeof(s_mapeditor_settings) == 0xe1a8) ? 1 : -1];
-typedef char game_editor_saved_settings_location_offset[
-    (offsetof(s_mapeditor_settings, location) == 4) ? 1 : -1];
-typedef char game_editor_operation_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_operation) == 0x1b08))) ? 1 : -1];
+typedef char game_editor_operation_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_asynchronous_operation) == 0x1b08))) ? 1 : -1];
 typedef char game_editor_variant_file_offset[(sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_variant_on_disk) == 0x1b18))) ? 1 : -1];
 typedef char game_editor_operation_controller_offset[
-    (sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_operation_controller) == 0xfd08))) ? 1 : -1];
+    (sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_asynchronous_operation_controller) == 0xfd08))) ? 1 : -1];
 typedef char game_editor_screen_size[(sizeof(void *) != 4 || ((sizeof(c_start_menu_game_editor) == 0x1e0d8))) ? 1 : -1];
 typedef char game_editor_progress_message_time_offset[
     (sizeof(void *) != 4 || ((offsetof(c_start_menu_game_editor, m_progress_dialog_start_time_milliseconds) == 0x1e0d0))) ? 1 : -1];

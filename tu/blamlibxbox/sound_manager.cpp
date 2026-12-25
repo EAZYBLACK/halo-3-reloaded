@@ -134,7 +134,7 @@
 #include "objects/object_reference_types.h"
 struct s_cache_file_sound_permutation;
 struct s_data_array;
-struct sound_chunk;
+struct s_sound_permutation_chunk;
 
 enum e_sound_promotion_result {
     _sound_promotion_result_promoted = 0,
@@ -3625,9 +3625,9 @@ static __forceinline bool sound_manager_point_in_water(const real_point3d *point
     return in_water;
 }
 
-static __forceinline const s_observer_result_fields *sound_manager_observer_try_get_camera(long user_index)
+static __forceinline const s_observer_result *sound_manager_observer_try_get_camera(long user_index)
 {
-    const s_observer_result_fields *result = 0;
+    const s_observer_result *result = 0;
     if (user_index != -1 && g_active_structure_bsp_mask != 0)
     {
         bool player_valid = players_user_is_active(user_index);
@@ -3662,7 +3662,7 @@ void refresh_listener(bool update_platform)
                 continue;
             }
 #endif
-            const s_observer_result_fields *camera = sound_manager_observer_try_get_camera(user_index);
+            const s_observer_result *camera = sound_manager_observer_try_get_camera(user_index);
             if (camera)
             {
                 long unit_index = player_mapping_globals->output_user_unit_mapping[user_index];
@@ -3711,12 +3711,12 @@ void refresh_listener(bool update_platform)
                         quaternion_transform_point(&rotation, &camera->up_as_point, &up_as_point);
                         scenario_location_from_point((s_location *)&location, &position);
                         if ((unsigned char)location.cluster_reference.bsp_index == 0xff)
-                            location = camera->bsp_location;
+                            location = camera->location;
                     }
                     else
                     {
                         position = camera->position;
-                        location = camera->bsp_location;
+                        location = camera->location;
                         forward = camera->forward;
                         up = camera->up;
                     }
@@ -3724,9 +3724,9 @@ void refresh_listener(bool update_platform)
                 }
                 else
                 {
-                    const s_observer_result_fields *default_camera = &g_observer_globals->observers[user_index].result;
+                    const s_observer_result *default_camera = &g_observer_globals->observers[user_index].result;
                     position = default_camera->position;
-                    location = default_camera->bsp_location;
+                    location = default_camera->location;
                     forward = default_camera->forward;
                     up = default_camera->up;
                     velocity = default_camera->velocity;

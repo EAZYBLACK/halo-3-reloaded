@@ -16,15 +16,15 @@ void game_engine_scoring_build_score_list(s_game_engine_score_list *,long,bool);
 long game_engine_scoring_get_player_compound_rank(long,long);
 extern "C" long game_engine_scoring_get_team_compound_rank(long,long);
 
-struct c_gui_screen_scoreboard { enum { _scoreboard_mode_session_playing=3, _scoreboard_mode_session_film=4 }; };
-struct s_gui_scoreboard_player_row {
+struct c_gui_screen_scoreboard { enum { _scoreboard_mode_session=3, _scoreboard_mode_session_film=4 }; };
+struct c_gui_scoreboard_data::s_player_row {
     long type,player_index,session_player_index,team_index;
     long place,score,round_score;
     bool dead,left;
 };
 struct c_gui_scoreboard_data {
     long m_scoreboard_mode,count;
-    s_gui_scoreboard_player_row rows[24];
+    c_gui_scoreboard_data::s_player_row rows[24];
     void update_for_scoreboard_mode(bool,bool);
     void update();
     static int scoreboard_sort_proc(const void *,const void *);

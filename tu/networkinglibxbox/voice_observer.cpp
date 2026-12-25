@@ -1209,7 +1209,7 @@ float g_voice_death_gurgle_time_limit = 1.25f;
 static __forceinline void voice_observer_game_looping_sound_stop(long looping_sound_index)
 {
     game_looping_sound_datum *sound = datum_get<game_looping_sound_datum>(game_looping_sound_data, looping_sound_index);
-    sound->flags.set(1, true);
+    sound->flags.set(_game_looping_sound_unattached_stop_bit, true);
 }
 static __forceinline long voice_observer_looping_headset_effect(long player_index)
 {

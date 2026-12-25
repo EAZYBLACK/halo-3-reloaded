@@ -13,7 +13,7 @@ extern "C" void __cdecl levels_enumerate_local_mods();
 // @address 0x1be3f8 ?find_files_start@@YAXPAUs_find_file_data@@KPBUs_file_reference@@PBD@Z
 // @address 0x1be480 ?find_files_end@@YAXPAUs_find_file_data@@@Z
 // @address 0x1be4e0 ?find_files_next@@YA_NPAUs_find_file_data@@PAUs_file_reference@@PAUs_file_last_modification_date@@@Z
-// @address 0x1f87b0 ?saved_game_read_metadata_from_file@@YA_NPAUs_file_reference@@PAUs_saved_game_item_metadata_packed@@@Z
+// @address 0x1f87b0 ?saved_game_read_metadata_from_file@@YA_NPAUs_file_reference@@PAUs_saved_game_item_metadata@@@Z
 
 #include "saved_games/autosave_queue_types.h"
 #include "main/main_game.h"
@@ -44,7 +44,7 @@ extern "C" void __cdecl levels_enumerate_local_mods();
 #include "saved_games/buffered_file_writer_types.h"
 #include "saved_games/iterator_types.h"
 #include "networking/tools/blf_header_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "saved_games/saved_game_files_io.h"
 #include "cseries/crt_xdk.h"
 #include "cseries/async_completion.h"
@@ -126,23 +126,12 @@ struct s_autosave_queue_enumeration_task
     s_find_file_data *enumeration_data;
 };
 
-enum e_autosave_queue_purge_state
+struct s_autosave_queue_enumerator_task
 {
-    _autosave_queue_purge_state_start = 1,
-    _autosave_queue_purge_state_find = 2,
-    _autosave_queue_purge_state_done = 3
+    long game_file_type;
+    c_autosave_queue_enumerator *enumerator;
+    bool find_files_active;
 };
-
-namespace {
-
-struct s_async_autosave_queue_save_item_task
-{
-    long category;
-    s_saved_game_queue *queue;
-    bool find_started;
-};
-
-} // namespace
 
 struct s_autosave_queue_string
 {
@@ -157,7 +146,7 @@ union s_autosave_queue_level_enumeration_task
 
 union s_autosave_queue_async_task
 {
-    s_async_autosave_queue_save_item_task save_item;
+    s_autosave_queue_enumerator_task enumerator;
     s_async_task async_task;
     char storage[0x120];
 };
@@ -783,41 +772,42 @@ extern "C" void screenshots_handler_update(c_screenshots_handler *queue)
     screenshots_handler_update_screenshot_change_title_description(queue);
 }
 
-// @address 0x239080 autosave_queue_enumerator_async_do_enumerate
-extern "C" long autosave_queue_enumerator_async_do_enumerate(s_async_autosave_queue_save_item_task *task)
+// @address 0x239080 ?async_do_enumerate@c_autosave_queue_enumerator@@CA?AW4e_async_completion@@PAUs_async_task@@@Z
+e_async_completion c_autosave_queue_enumerator::async_do_enumerate(s_async_task *work)
 {
-    s_saved_game_queue *queue = task->queue;
+    s_autosave_queue_enumerator_task *task = (s_autosave_queue_enumerator_task *)work;
+    c_autosave_queue_enumerator *enumerator = task->enumerator;
     s_file_reference directory;
 
-    if (queue->m_state.peek() == _autosave_queue_purge_state_start)
+    if (enumerator->m_state.peek() == _enumeration_state_starting)
     {
-        if (queue->m_async_cancelled.peek() == 0)
+        if (enumerator->m_async_cancelled.peek() == 0)
         {
             file_reference_create_from_path(&directory, k_saved_game_autosave_directory, true);
-            find_files_start(&queue->m_find_file_data, 0, &directory, "*.*");
-            queue->m_state.set(_autosave_queue_purge_state_find);
-            task->find_started = true;
+            find_files_start(&enumerator->m_find_file_data, 0, &directory, "*.*");
+            enumerator->m_state.set(_enumeration_state_running);
+            task->find_files_active = true;
         }
         else
         {
-            queue->m_state.set(_autosave_queue_purge_state_done);
+            enumerator->m_state.set(_enumeration_state_done);
         }
     }
-    else if (queue->m_state.peek() == _autosave_queue_purge_state_find)
+    else if (enumerator->m_state.peek() == _enumeration_state_running)
     {
-        if (queue->m_async_cancelled.peek() == 0)
+        if (enumerator->m_async_cancelled.peek() == 0)
         {
-            s_saved_game_queue_item item;
+            s_saved_game_item_enumeration_data item;
 
-            if (find_files_next(&queue->m_find_file_data, &item.file, &item.modification_date))
+            if (find_files_next(&enumerator->m_find_file_data, &item.file, &item.modification_date))
             {
-                if (saved_game_files_filename_match(queue->m_game_file_type, &item.file))
+                if (saved_game_files_filename_match(enumerator->m_game_file_type, &item.file))
                 {
                     if (saved_game_read_metadata_from_file(&item.file, &item.metadata))
                     {
-                        item.state = 1;
-                        queue->m_enumerated_files[queue->m_enumerated_file_count.peek()] = item;
-                        queue->m_enumerated_file_count.increment();
+                        item.state = s_saved_game_item_enumeration_data::_item_state_ready;
+                        enumerator->m_enumerated_files[enumerator->m_enumerated_file_count.peek()] = item;
+                        enumerator->m_enumerated_file_count.increment();
                     }
                     else
                     {
@@ -827,33 +817,33 @@ extern "C" long autosave_queue_enumerator_async_do_enumerate(s_async_autosave_qu
             }
             else
             {
-                queue->m_state.set(_autosave_queue_purge_state_done);
+                enumerator->m_state.set(_enumeration_state_done);
             }
         }
         else
         {
-            queue->m_state.set(_autosave_queue_purge_state_done);
+            enumerator->m_state.set(_enumeration_state_done);
         }
     }
 
-    if ((unsigned long)queue->m_enumerated_file_count.peek() == 26)
-        queue->m_state.set(_autosave_queue_purge_state_done);
+    if ((unsigned long)enumerator->m_enumerated_file_count.peek() == 26)
+        enumerator->m_state.set(_enumeration_state_done);
 
-    long done = queue->m_state.peek() != _autosave_queue_purge_state_find;
-    if (done == 1 && task->find_started)
-        find_files_end(&queue->m_find_file_data);
+    long done = enumerator->m_state.peek() != _enumeration_state_running;
+    if (done == 1 && task->find_files_active)
+        find_files_end(&enumerator->m_find_file_data);
 
-    return done;
+    return (e_async_completion)done;
 }
 
-// @address 0x2392a8 autosave_queue_enumerator_dequeue_item
-extern "C" unsigned char autosave_queue_enumerator_dequeue_item(s_saved_game_queue *queue, s_saved_game_queue_item *item)
+// @address 0x2392a8 ?dequeue_item@c_autosave_queue_enumerator@@QAA_NPAUs_saved_game_item_enumeration_data@@@Z
+bool c_autosave_queue_enumerator::dequeue_item(s_saved_game_item_enumeration_data *item)
 {
     bool result = false;
-    if (queue->has_items())
+    if (are_items_available())
     {
-        long index = queue->m_dequeued_item_count.increment() - 1;
-        memcpy(item, &queue->m_enumerated_files[index], sizeof(s_saved_game_queue_item));
+        long index = m_dequeued_item_count.increment() - 1;
+        memcpy(item, &m_enumerated_files[index], sizeof(s_saved_game_item_enumeration_data));
         result = true;
     }
     return result;
@@ -875,7 +865,7 @@ extern "C" bool saved_game_files_filename_match(long category, const s_file_refe
     extension.text.set(extension_buffer);
     bool filename_matches = filename.text.starts_with("asq");
 
-    if ((unsigned long)category <= _saved_game_file_type_shot)
+    if ((unsigned long)category <= _saved_game_screen_shot)
     {
         extension_matches = strncmp(extension.text.get_string(),
             saved_game_filename_extension_by_game_file_type((e_saved_game_file_type)category, true), 256) == 0;
@@ -903,30 +893,22 @@ extern "C" bool saved_game_files_filename_match(long category, const s_file_refe
     return filename_matches && extension_matches;
 }
 
-// @address 0x238fa0 autosave_queue_enumerator_start
-extern "C" void autosave_queue_enumerator_start(s_saved_game_queue *queue, long category)
+// @address 0x238fa0 ?start@c_autosave_queue_enumerator@@QAAXW4e_saved_game_file_type@@@Z
+void c_autosave_queue_enumerator::start(e_saved_game_file_type game_file_type)
 {
-    internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
+    internal_async_yield_until_done(&m_async_signal, simple_yield_function, 1, 0, 0, 0);
     if (network_session_interface_has_gamestate_bonus())
     {
         s_autosave_queue_async_task task;
         memset(&task, 0, sizeof(task));
-        task.save_item.category = queue->m_game_file_type;
-        task.save_item.queue = queue;
-        queue->m_game_file_type = category;
-        queue->m_async_cancelled.set(0);
-        queue->m_state.set(_autosave_queue_purge_state_start);
-        queue->thread_id = async_task_add_ex(_async_priority_important_non_blocking,
-        &task.async_task, _async_category_saved_games,
-        reinterpret_cast<e_async_completion (*)(s_async_task *)>(autosave_queue_enumerator_async_do_enumerate),
-        &queue->done, true);
+        task.enumerator.game_file_type = m_game_file_type;
+        task.enumerator.enumerator = this;
+        m_game_file_type = game_file_type;
+        m_async_cancelled.set(0);
+        m_state.set(_enumeration_state_starting);
+        m_async_task_id = async_task_add_ex(_async_priority_important_non_blocking,
+            &task.async_task, _async_category_saved_games, async_do_enumerate, &m_async_signal, true);
     }
-}
-
-s_async_state::~s_async_state()
-{
-    queue.m_async_cancelled.set(1);
-    internal_async_yield_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
 }
 
 // @address 0x508970 ?initialize@c_gui_saved_film_subitem_datasource@@UAA_NJ@Z
@@ -934,19 +916,17 @@ bool c_gui_saved_film_subitem_datasource::initialize(long name)
 {
     m_name = name;
     if (m_category == 1)
-        autosave_queue_enumerator_start(&m_autosave_enumerator.queue, 11);
+        m_autosave_enumerator.start(_saved_game_film);
     return true;
 }
 
 // @address 0x5089b8 ?dispose@c_gui_saved_film_subitem_datasource@@UAAXXZ
 void c_gui_saved_film_subitem_datasource::dispose()
 {
-    s_saved_game_queue *queue = &m_autosave_enumerator.queue;
-    queue->m_async_cancelled.set(1);
-    internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
+    m_autosave_enumerator.stop();
 }
 
-static __forceinline bool autosave_queue_find_saved_game_variants(s_saved_game_queue_item *items, long maximum_count, long *out_count)
+static __forceinline bool autosave_queue_find_saved_game_variants(s_saved_game_item_enumeration_data *items, long maximum_count, long *out_count)
 {
     long count = 0;
     bool result = enumerate_synchronously(0, items, 0, maximum_count, &count, 0);
@@ -960,7 +940,7 @@ extern "C" void autosave_queue_save_current_game_variant_to_queue(void)
     long count;
     game_options *options = &tls_game_globals()->options;
     c_game_variant *variant = &options->multiplayer_variant;
-    s_saved_game_queue_item items[25];
+    s_saved_game_item_enumeration_data items[25];
     if (!autosave_queue_find_saved_game_variants(items, 25, &count))
         return;
 
@@ -1007,7 +987,7 @@ extern "C" bool free_up_autosave_space(long category)
     long count = 0;
     long total_size = 0;
     long file_sizes[26];
-    s_saved_game_queue_item items[26];
+    s_saved_game_item_enumeration_data items[26];
 
     do
     {
@@ -1035,7 +1015,7 @@ extern "C" bool free_up_autosave_space(long category)
                 break;
 
             long move_count = item_count - oldest_index - 1;
-            memmove(&items[oldest_index], &items[oldest_index + 1], move_count * sizeof(s_saved_game_queue_item));
+            memmove(&items[oldest_index], &items[oldest_index + 1], move_count * sizeof(s_saved_game_item_enumeration_data));
             memmove(&file_sizes[oldest_index], &file_sizes[oldest_index + 1], move_count * sizeof(long));
             count = item_count - 1;
         }
@@ -1078,7 +1058,7 @@ extern "C" void screenshots_handler_update_screenshot_enumeration(c_screenshots_
                     {
                         bool corrupt = content_catalogue_content_item_is_corrupt(catalogue, index);
                         s_file_reference reference;
-                        s_saved_game_item_metadata_packed metadata;
+                        s_saved_game_item_metadata metadata;
                         if (content_catalogue_content_item_get_game_file_reference(catalogue,
                                 index, &reference) &&
                             content_catalogue_content_item_get_saved_game_metadata(catalogue, index, &metadata))
@@ -1155,11 +1135,9 @@ extern "C" void autosave_queue_initialize_for_new_map()
 
 // @address 0x239ab8 enumerate_synchronously
 extern "C" bool enumerate_synchronously(
-    long category, s_saved_game_queue_item *items, long *file_sizes, long maximum_count, long *count, long *total_size)
+    long category, s_saved_game_item_enumeration_data *items, long *file_sizes, long maximum_count, long *count, long *total_size)
 {
-    s_saved_game_queue queue;
-    queue.m_game_file_type = -1;
-    queue.thread_id = -1;
+    c_autosave_queue_enumerator enumerator;
     *count = 0;
 
     long total;
@@ -1167,18 +1145,18 @@ extern "C" bool enumerate_synchronously(
     {
         if (category != 1u)
         {
-            autosave_queue_enumerator_start(&queue, 11);
+            enumerator.start(_saved_game_film);
             total = 0x6400000;
         }
         else
         {
-            autosave_queue_enumerator_start(&queue, 10);
+            enumerator.start(_saved_game_map_variant);
             total = 0xe1f0;
         }
     }
     else
     {
-        autosave_queue_enumerator_start(&queue, 15);
+        enumerator.start(k_saved_game_file_type_any_game_variant);
         total = 0x3bc;
     }
     if (total_size != 0)
@@ -1186,17 +1164,16 @@ extern "C" bool enumerate_synchronously(
 
     while (true)
     {
-        bool running = queue.m_state.peek() != 0 && queue.m_state.peek() != 3;
-        if (!running)
+        if (!enumerator.is_busy())
         {
-            if (!queue.has_items())
+            if (!enumerator.are_items_available())
                 break;
         }
 
         long index = *count;
         if (index < maximum_count)
         {
-            if (queue.has_items() && autosave_queue_enumerator_dequeue_item(&queue, &items[index]))
+            if (enumerator.are_items_available() && enumerator.dequeue_item(&items[index]))
             {
                 if (file_sizes != 0 && !file_get_size(&items[*count].file, (unsigned long *)&file_sizes[*count]))
                     continue;
@@ -1209,7 +1186,5 @@ extern "C" bool enumerate_synchronously(
         break;
     }
 
-    queue.m_async_cancelled.set(1);
-    internal_async_yield_until_done(&queue.done, simple_yield_function, 1, 0, 0, 0);
     return true;
 }

@@ -34,7 +34,7 @@ public:
         memcpy(&m_metadata, metadata, sizeof(m_metadata));
     }
 
-    __forceinline c_gui_simple_selected_item(e_gui_selected_item_type type, const s_saved_game_item_metadata_packed *metadata,
+    __forceinline c_gui_simple_selected_item(e_gui_selected_item_type type, const s_saved_game_item_metadata *metadata,
         e_gui_selected_item_location location, bool corrupt, bool is_new)
     {
         m_selection_type = type;

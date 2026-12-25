@@ -35,14 +35,14 @@ enum e_unit_flags {
 // Unit state following object_datum.
 struct _unit_datum {
     union {
-        s_object_block_reference motor_tasks; // (unit_animation: object_header_block_get(unit, &unit->motor_tasks))
+        object_header_block_reference motor_tasks; // (unit_animation: object_header_block_get(unit, &unit->motor_tasks))
         struct {
             unsigned char pad160;
             unsigned char kind;
         };
     };
     union {
-        s_object_block_reference motor_state;
+        object_header_block_reference motor_state;
         struct {
             short motor_state_size;
             union {
@@ -52,7 +52,7 @@ struct _unit_datum {
         };
     };
     union {
-        s_object_block_reference action;
+        object_header_block_reference action;
         struct {
             short action_size;
             short action_offset;
@@ -215,9 +215,9 @@ struct _unit_datum {
     // First contact tick in the current soft-ceiling damage interval.
     long last_in_soft_kill_volume_time;
     long last_in_phantom_volume_time;
-    s_object_block_reference animation_storage; // (s_unit_animation: unit_animation reads it, hs_function called its offset animation_storage_offset)
+    object_header_block_reference animation_storage; // (s_unit_animation: unit_animation reads it, hs_function called its offset animation_storage_offset)
     union {
-        s_object_block_reference speech_storage;
+        object_header_block_reference speech_storage;
         struct { short speech_storage_size; short speech_storage_offset; };
     };
     unsigned long ai_flags;

@@ -13,6 +13,7 @@
 #include "game/game_engine_group.h"
 #include "game/game_engine_traits.h"
 #include "game/game_engine_base_variant.h"
+#include "game/game_engine_sandbox_variant.h"
 #include "game/universal_types.h"
 #include "game/weapon_set_types.h"
 #include "game/game_results_statistic_types.h"
@@ -51,14 +52,6 @@ struct s_game_engine_sandbox_variant_definition {
     short respawn_time;
     long player_traits;
 };
-struct s_game_engine_zone_variant : c_game_engine_base_variant {
-    char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
-    char m_flags;
-    unsigned char m_count;
-    short m_time;
-    c_player_traits m_traits;
-};
-
 // @address 0x275408 ?set@c_game_engine_miscellaneous_options@@QAAXPBUs_game_engine_miscellaneous_options_definition@@@Z
 void c_game_engine_miscellaneous_options::set(const s_game_engine_miscellaneous_options_definition *definition)
 {
@@ -295,7 +288,7 @@ void c_game_engine_base_variant::set(const c_game_engine_base_variant *variant)
     unsigned char round_limit;
     unsigned char early_victory_win_count;
     int team_scoring_method;
-    game_engine_base_variant_set_metadata((s_game_engine_base_variant_metadata_view *)this, (const s_saved_game_item_metadata_packed *)&variant->m_metadata);
+    game_engine_base_variant_set_metadata((s_game_engine_base_variant_metadata_view *)this, &variant->m_metadata);
     if (!(((unsigned int)(variant->m_flags.m_storage & 1) == 0))) {
         m_flags.m_storage = (m_flags.m_storage | 1);
     } else {
@@ -638,26 +631,26 @@ const short k_game_engine_zone_variant_times[12] = { 0, 3, 4, 5, 6, 7, 8, 9, 10,
 }
 // @rdata-end
 
-// @address 0x254de8 game_engine_zone_variant_set
-extern "C" void game_engine_zone_variant_set(const s_game_engine_sandbox_variant_definition *definition, s_game_engine_zone_variant *variant)
+// @address 0x254de8 ?set@c_game_engine_sandbox_variant@@QAAXPBUs_game_engine_sandbox_variant_definition@@@Z
+void c_game_engine_sandbox_variant::set(const s_game_engine_sandbox_variant_definition *definition)
 {
-    game_engine_base_variant_set(variant, (const s_game_engine_base_variant_definition *)definition, _game_engine_sandbox);
+    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)definition, _game_engine_sandbox);
     long count = definition->edit_mode;
     if ((unsigned long)count > 1)
-        variant->m_count = 0;
+        m_edit_mode.m_storage = 0;
     else
-        variant->m_count = count;
+        m_edit_mode.m_storage = (char)count;
 
     unsigned short time = k_game_engine_zone_variant_times[definition->respawn_time];
     if ((short)time < 0 || (short)time > 60)
-        variant->m_time = 5;
+        m_respawn_time = 5;
     else
-        variant->m_time = time;
+        m_respawn_time = time;
 
     unsigned char flag = definition->flags & 1;
     if (flag)
-        variant->m_flags |= 1;
+        m_variant_flags.m_storage |= 1;
     else
-        variant->m_flags &= ~1;
-    variant->m_traits.set(game_engine_settings_player_traits_get_by_name(definition->player_traits), true);
+        m_variant_flags.m_storage &= ~1;
+    m_player_traits.set(game_engine_settings_player_traits_get_by_name(definition->player_traits), true);
 }

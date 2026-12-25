@@ -16,15 +16,6 @@
 #include "networking/transport/transport_security.h"
 #include <string.h>
 
-struct s_network_session_qos_status_header
-{
-    unsigned short network_protocol_version;
-    unsigned short network_platform;
-    long executable_type;
-    long executable_version;
-    long compatible_version;
-};
-
 struct s_network_squad_status_player_configuration
 {
     s_player_configuration_from_client client_configuration;
@@ -420,7 +411,7 @@ bool player_appearance_decode(c_bitstream *packet, s_player_appearance *appearan
 }
 
 
-bool network_session_qos_status_header_verify(const s_network_session_qos_status_header *header)
+bool network_session_qos_status_header_verify(const s_network_squad_status_data::s_header *header)
 {
     bool valid = true;
     valid = valid && header != 0;
@@ -433,7 +424,7 @@ bool network_session_qos_status_header_verify(const s_network_session_qos_status
 
 
 // @address 0x3dfaf8 network_session_qos_status_header_decode
-bool network_session_qos_status_header_decode(c_bitstream *packet, s_network_session_qos_status_header *header)
+bool network_session_qos_status_header_decode(c_bitstream *packet, s_network_squad_status_data::s_header *header)
 {
     header->network_protocol_version = (unsigned short)packet->read_integer("network-protocol-version", 8);
     header->network_platform = (unsigned short)packet->read_integer("network-platform", 2);
@@ -459,10 +450,10 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
   
   is_valid = true;
   is_valid = (unsigned char)is_valid && squad_status_data != 0;
-  is_valid = (unsigned char)is_valid && squad_status_data->network_platform >= 0 && squad_status_data->network_platform < 2;
-  is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->executable_type >= 0 && squad_status_data->executable_type < 6;
+  is_valid = (unsigned char)is_valid && (short)squad_status_data->header.network_platform >= 0 && (short)squad_status_data->header.network_platform < 2;
+  is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->header.executable_type >= 0 && squad_status_data->header.executable_type < 6;
   if (((unsigned char)is_valid) &&
-      ((executable_version_value = squad_status_data->executable_version, executable_version_value == -1
+      ((executable_version_value = squad_status_data->header.executable_version, executable_version_value == -1
       || ((executable_version_value >= 0 && (executable_version_value < 0xffff))))))
      {
     is_valid = true;
@@ -471,8 +462,8 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
     is_valid = false;
   }
   if (((unsigned char)is_valid) &&
-     ((squad_status_data->compatible_version == -1 ||
-      ((squad_status_data->executable_version >= 0 && (squad_status_data->executable_version < 0xffff)))))) {
+     ((squad_status_data->header.compatible_version == -1 ||
+      ((squad_status_data->header.executable_version >= 0 && (squad_status_data->header.executable_version < 0xffff)))))) {
     is_valid = true;
   }
   else {
@@ -480,27 +471,27 @@ extern "C" bool squad_status_verify(const s_network_squad_status_data *squad_sta
   }
   is_valid = (unsigned char)is_valid;
   if (squad_status_data->session_mode == 1) {
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_class >= 0 && squad_status_data->details.session_class < 3;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_type >= 0 && squad_status_data->details.session_type < 3;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.session_privacy_mode >= 0 && squad_status_data->details.session_privacy_mode < 4;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.life_cycle_state >= 0 && squad_status_data->details.life_cycle_state < 18;
-    is_valid = (unsigned char)(unsigned char)is_valid && ((short)squad_status_data->details.open_public_slot_count) >= 0
-        && ((short)squad_status_data->details.open_public_slot_count) < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.open_private_slot_count >= 0 && squad_status_data->details.open_private_slot_count < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.current_public_players >= 0 && squad_status_data->details.current_public_players < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.current_private_players >= 0 && squad_status_data->details.current_private_players < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.network_game_type >= 0 && squad_status_data->details.network_game_type < 4;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.game_timer_type >= 0 && squad_status_data->details.game_timer_type < 3;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.game_timer_seconds >= 0;
-    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->details.player_count >= 0 && squad_status_data->details.player_count < 17;
-    is_valid = (unsigned char)(unsigned char)is_valid && (squad_status_data->details.valid_team_mask & 0xffffff00) == 0;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_class >= 0 && squad_status_data->game_details.session_class < 3;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_type >= 0 && squad_status_data->game_details.session_type < 3;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.session_privacy_mode >= 0 && squad_status_data->game_details.session_privacy_mode < 4;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.life_cycle_state >= 0 && squad_status_data->game_details.life_cycle_state < 18;
+    is_valid = (unsigned char)(unsigned char)is_valid && ((short)squad_status_data->game_details.open_public_slot_count) >= 0
+        && ((short)squad_status_data->game_details.open_public_slot_count) < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.open_private_slot_count >= 0 && squad_status_data->game_details.open_private_slot_count < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.current_public_players >= 0 && squad_status_data->game_details.current_public_players < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.current_private_players >= 0 && squad_status_data->game_details.current_private_players < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.network_game_type >= 0 && squad_status_data->game_details.network_game_type < 4;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.game_timer_type >= 0 && squad_status_data->game_details.game_timer_type < 3;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.game_timer_seconds >= 0;
+    is_valid = (unsigned char)(unsigned char)is_valid && squad_status_data->game_details.player_count >= 0 && squad_status_data->game_details.player_count < 17;
+    is_valid = (unsigned char)(unsigned char)is_valid && (squad_status_data->game_details.valid_team_mask & 0xffffff00) == 0;
     return (unsigned char)is_valid &&
-        (squad_status_data->details.campaign_difficulty_level == -1
-            || (squad_status_data->details.campaign_difficulty_level >= 0 && squad_status_data->details.campaign_difficulty_level < 4));
+        (squad_status_data->game_details.campaign_difficulty_level == -1
+            || (squad_status_data->game_details.campaign_difficulty_level >= 0 && squad_status_data->game_details.campaign_difficulty_level < 4));
   }
   else if (squad_status_data->session_mode == 2) {
     return (unsigned char)is_valid &&
-        (network_matchmaking_gather_party_properties_valid(&squad_status_data->details.gather_party_properties) !=
+        (network_matchmaking_gather_party_properties_valid(&squad_status_data->matchmaking.gather_party_properties) !=
             0);
   }
   return false;
@@ -741,68 +732,68 @@ void squad_status_encode(c_bitstream *packet, const s_network_squad_status_data 
 {
 // match: 0x3ddb70: value range assumption guides branch lowering
 __assume(packet != 0);
-    packet->write_integer("protocol", status_data->network_protocol_version, 8);
-    packet->write_integer("platform", status_data->network_platform, 2);
-    packet->write_integer("executable-type", status_data->executable_type, 3);
-    packet->write_integer("executable-version", status_data->executable_version + 1, 16);
-    packet->write_integer("compatible-version", status_data->compatible_version + 1, 16);
+    packet->write_integer("protocol", status_data->header.network_protocol_version, 8);
+    packet->write_integer("platform", status_data->header.network_platform, 2);
+    packet->write_integer("executable-type", status_data->header.executable_type, 3);
+    packet->write_integer("executable-version", status_data->header.executable_version + 1, 16);
+    packet->write_integer("compatible-version", status_data->header.compatible_version + 1, 16);
     packet->write_integer("session-mode", status_data->session_mode, 2);
     if (status_data->session_mode == 1)
     {
-        packet->write_integer("session-class", status_data->details.session_class, 2);
-        packet->write_integer("session-type", status_data->details.session_type, 2);
-        packet->write_integer("privacy-mode", status_data->details.session_privacy_mode, 2);
+        packet->write_integer("session-class", status_data->game_details.session_class, 2);
+        packet->write_integer("session-type", status_data->game_details.session_type, 2);
+        packet->write_integer("privacy-mode", status_data->game_details.session_privacy_mode, 2);
         char session_name[32];
-        wchar_string_to_utf8_string(status_data->details.session_name, session_name, 32, 0);
+        wchar_string_to_utf8_string(status_data->game_details.session_name, session_name, 32, 0);
         packet->write_string("session-name", session_name, 32);
-        packet->write_integer("life-cycle-state", status_data->details.life_cycle_state, 5);
-        packet->write_raw_data("session-id", &status_data->details.session_id, 64);
-        packet->write_raw_data("session-key", &status_data->details.session_key, 128);
-        packet->write_raw_data("host-address", &status_data->details.secure_address, 288);
-        packet->write_integer("public-slots", ((short)status_data->details.open_public_slot_count), 5);
-        packet->write_integer("private-slots", status_data->details.open_private_slot_count, 5);
-        packet->write_integer("public-players", status_data->details.current_public_players, 5);
-        packet->write_integer("private-players", status_data->details.current_private_players, 5);
-        packet->write_string("playlist-name", status_data->details.playlist_name, 16);
-        packet->write_integer("game-mode", status_data->details.game_mode + 1, 3);
-        packet->write_integer("game-state", ((short)status_data->details.game_state), 3);
-        packet->write_integer("network-game-type", status_data->details.network_game_type, 2);
-        packet->write_integer("connection-quality", status_data->details.connection_quality, 3);
-        packet->write_integer("game-engine-type", status_data->details.game_engine_type, 4);
-        packet->write_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->details.game_engine_variant_name), 16);
-        packet->write_integer("campaign-id", status_data->details.campaign_id, 32);
-        packet->write_integer("campaign-difficulty-level", status_data->details.campaign_difficulty_level + 1, 3);
-        packet->write_integer("map-id", status_data->details.map_id, 32);
-        packet->write_string_wchar("map-variant-name", ((unsigned short *)status_data->details.map_variant_name), 16);
-        packet->write_string_wchar("saved-film-name", ((unsigned short *)status_data->details.saved_film_name), 16);
-        packet->write_bool("game-has-teams", status_data->details.game_has_teams);
-        packet->write_integer("game-team-count", status_data->details.game_team_count, 5);
-        packet->write_integer("target-score", ((unsigned short)status_data->details.target_score), 16);
-        packet->write_integer("current-score", ((unsigned short)status_data->details.current_score), 16);
-        packet->write_integer("player-count", status_data->details.player_count, 5);
-        long player_encoded_count = status_data->details.player_count;
+        packet->write_integer("life-cycle-state", status_data->game_details.life_cycle_state, 5);
+        packet->write_raw_data("session-id", &status_data->game_details.session_id, 64);
+        packet->write_raw_data("session-key", &status_data->game_details.session_key, 128);
+        packet->write_raw_data("host-address", &status_data->game_details.secure_address, 288);
+        packet->write_integer("public-slots", ((short)status_data->game_details.open_public_slot_count), 5);
+        packet->write_integer("private-slots", status_data->game_details.open_private_slot_count, 5);
+        packet->write_integer("public-players", status_data->game_details.current_public_players, 5);
+        packet->write_integer("private-players", status_data->game_details.current_private_players, 5);
+        packet->write_string("playlist-name", status_data->game_details.playlist_name, 16);
+        packet->write_integer("game-mode", status_data->game_details.game_mode + 1, 3);
+        packet->write_integer("game-state", ((short)status_data->game_details.game_state), 3);
+        packet->write_integer("network-game-type", status_data->game_details.network_game_type, 2);
+        packet->write_integer("connection-quality", status_data->game_details.connection_quality, 3);
+        packet->write_integer("game-engine-type", status_data->game_details.game_engine_type, 4);
+        packet->write_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->game_details.game_engine_variant_name), 16);
+        packet->write_integer("campaign-id", status_data->game_details.campaign_id, 32);
+        packet->write_integer("campaign-difficulty-level", status_data->game_details.campaign_difficulty_level + 1, 3);
+        packet->write_integer("map-id", status_data->game_details.map_id, 32);
+        packet->write_string_wchar("map-variant-name", ((unsigned short *)status_data->game_details.map_variant_name), 16);
+        packet->write_string_wchar("saved-film-name", ((unsigned short *)status_data->game_details.saved_film_name), 16);
+        packet->write_bool("game-has-teams", status_data->game_details.game_has_teams);
+        packet->write_integer("game-team-count", status_data->game_details.game_team_count, 5);
+        packet->write_integer("target-score", ((unsigned short)status_data->game_details.target_score), 16);
+        packet->write_integer("current-score", ((unsigned short)status_data->game_details.current_score), 16);
+        packet->write_integer("player-count", status_data->game_details.player_count, 5);
+        long player_encoded_count = status_data->game_details.player_count;
         packet->write_integer("player-encoded-count", player_encoded_count, 5);
         for (long player_index = 0; player_index < player_encoded_count; player_index++)
         {
-            if (player_index < status_data->details.player_count)
+            if (player_index < status_data->game_details.player_count)
             {
-                packet->write_raw_data("player-identifier", &status_data->details.players[player_index].identifier, 64);
+                packet->write_raw_data("player-identifier", &status_data->game_details.players[player_index].identifier, 64);
                 network_game_definitions_player_configuration_client_encode(packet,
-                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration_data).client_configuration,
+                    &((s_network_squad_status_player_configuration &)status_data->game_details.players[player_index].configuration_data).client_configuration,
                     _player_configuration_encoding_squad_status);
                 player_configuration_host_encode(
                     packet,
-                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration_data).host_configuration,
+                    &((s_network_squad_status_player_configuration &)status_data->game_details.players[player_index].configuration_data).host_configuration,
                     _player_configuration_encoding_squad_status);
             }
             else
             {
-                s_player_information *player = (s_player_information *)&status_data->details.players[player_index];
+                s_player_information *player = (s_player_information *)&status_data->game_details.players[player_index];
                 if (player_index > 0)
                 {
-                    player->identifier = status_data->details.players[0].identifier;
+                    player->identifier = status_data->game_details.players[0].identifier;
                     ((s_network_squad_status_player_configuration &)player->configuration_data)
-                        = ((s_network_squad_status_player_configuration &)status_data->details.players[0].configuration_data);
+                        = ((s_network_squad_status_player_configuration &)status_data->game_details.players[0].configuration_data);
                 }
                 s_player_configuration_from_host *fake_host_configuration
                     = &((s_network_squad_status_player_configuration &)player->configuration_data).host_configuration;
@@ -815,18 +806,18 @@ __assume(packet != 0);
                 player_configuration_host_encode(packet, fake_host_configuration, _player_configuration_encoding_squad_status);
             }
         }
-        packet->write_integer("game-timer-type", status_data->details.game_timer_type, 2);
-        packet->write_integer("game-timer-seconds", status_data->details.game_timer_seconds, 32);
-        packet->write_integer("team-mask", status_data->details.valid_team_mask, 8);
-        unsigned long team_encoded_mask = status_data->details.valid_team_mask;
+        packet->write_integer("game-timer-type", status_data->game_details.game_timer_type, 2);
+        packet->write_integer("game-timer-seconds", status_data->game_details.game_timer_seconds, 32);
+        packet->write_integer("team-mask", status_data->game_details.valid_team_mask, 8);
+        unsigned long team_encoded_mask = status_data->game_details.valid_team_mask;
         packet->write_integer("team-encoded-mask", team_encoded_mask, 8);
         for (long team_index = 0; team_index < 8; team_index++)
         {
             long team_bit = 1 << team_index;
             long score = 0;
-            if ((status_data->details.valid_team_mask & team_bit) != 0)
+            if ((status_data->game_details.valid_team_mask & team_bit) != 0)
             {
-                score = status_data->details.team_scores[team_index];
+                score = status_data->game_details.team_scores[team_index];
             }
             if ((team_encoded_mask & team_bit) != 0)
             {
@@ -836,7 +827,7 @@ __assume(packet != 0);
     }
     else if (status_data->session_mode == 2)
     {
-        const s_matchmaking_gather_party_properties *gather_party = &status_data->details.gather_party_properties;
+        const s_matchmaking_gather_party_properties *gather_party = &status_data->matchmaking.gather_party_properties;
         packet->write_integer("skill-preference", gather_party->preferences.preference, 2);
         if (gather_party->preferences.preference == 1)
         {
@@ -862,65 +853,65 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
 // match: 0x3de3d0: value range assumption guides branch lowering
 { __assume(packet != 0);
     bool success = true;
-    network_session_qos_status_header_decode(packet, (s_network_session_qos_status_header *)status_data);
+    network_session_qos_status_header_decode(packet, &status_data->header);
     status_data->session_mode = packet->read_integer("session-mode", 2);
     if (status_data->session_mode == 1)
     {
         char session_name[32] = {0};
-        status_data->details.session_class = packet->read_integer("session-class", 2);
-        status_data->details.session_type = packet->read_integer("session-type", 2);
-        status_data->details.session_privacy_mode = packet->read_integer("privacy-mode", 2);
+        status_data->game_details.session_class = packet->read_integer("session-class", 2);
+        status_data->game_details.session_type = packet->read_integer("session-type", 2);
+        status_data->game_details.session_privacy_mode = packet->read_integer("privacy-mode", 2);
         packet->read_string("session-name", session_name, 32);
         ::utf8_string_to_wchar_string((utf8 const *)(const unsigned char *)session_name,
-            (wchar_t *)(((unsigned short *)status_data->details.session_name)), 32, (long *)(0));
-        status_data->details.life_cycle_state = (short)packet->read_integer("life-cycle-state", 5);
-        packet->read_raw_data("session-id", &status_data->details.session_id, 64);
-        packet->read_raw_data("session-key", &status_data->details.session_key, 128);
-        packet->read_raw_data("host-address", &status_data->details.secure_address, 288);
-        status_data->details.open_public_slot_count = (short)packet->read_integer("public-slots", 5);
-        status_data->details.open_private_slot_count = (short)packet->read_integer("private-slots", 5);
-        status_data->details.current_public_players = (short)packet->read_integer("public-players", 5);
-        status_data->details.current_private_players = (short)packet->read_integer("private-players", 5);
-        packet->read_string("playlist-name", status_data->details.playlist_name, 16);
-        status_data->details.game_mode = (short)(packet->read_integer("game-mode", 3) - 1);
-        status_data->details.game_state = (short)packet->read_integer("game-state", 3);
-        status_data->details.network_game_type = (short)packet->read_integer("network-game-type", 2);
-        status_data->details.connection_quality = (short)packet->read_integer("connection-quality", 3);
-        status_data->details.game_engine_type = packet->read_integer("game-engine-type", 4);
-        packet->read_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->details.game_engine_variant_name), 16);
-        status_data->details.campaign_id = packet->read_integer("campaign-id", 32);
-        status_data->details.campaign_difficulty_level = packet->read_integer("campaign-difficulty-level", 3) - 1;
-        status_data->details.map_id = packet->read_integer("map-id", 32);
-        packet->read_string_wchar("map-variant-name", ((unsigned short *)status_data->details.map_variant_name), 16);
-        packet->read_string_wchar("saved-film-name", ((unsigned short *)status_data->details.saved_film_name), 16);
-        status_data->details.game_has_teams = packet->read_bool("game-has-teams");
-        status_data->details.game_team_count = (short)packet->read_integer("game-team-count", 5);
-        status_data->details.target_score = (unsigned short)network_game_definitions_read_score(packet, "target-score");
-        status_data->details.current_score = (unsigned short)network_game_definitions_read_score(packet, "current-score");
-        status_data->details.player_count = (short)packet->read_integer("player-count", 5);
-        success = success && status_data->details.player_count >= 0 && status_data->details.player_count <= 16;
+            (wchar_t *)(((unsigned short *)status_data->game_details.session_name)), 32, (long *)(0));
+        status_data->game_details.life_cycle_state = (short)packet->read_integer("life-cycle-state", 5);
+        packet->read_raw_data("session-id", &status_data->game_details.session_id, 64);
+        packet->read_raw_data("session-key", &status_data->game_details.session_key, 128);
+        packet->read_raw_data("host-address", &status_data->game_details.secure_address, 288);
+        status_data->game_details.open_public_slot_count = (short)packet->read_integer("public-slots", 5);
+        status_data->game_details.open_private_slot_count = (short)packet->read_integer("private-slots", 5);
+        status_data->game_details.current_public_players = (short)packet->read_integer("public-players", 5);
+        status_data->game_details.current_private_players = (short)packet->read_integer("private-players", 5);
+        packet->read_string("playlist-name", status_data->game_details.playlist_name, 16);
+        status_data->game_details.game_mode = (short)(packet->read_integer("game-mode", 3) - 1);
+        status_data->game_details.game_state = (short)packet->read_integer("game-state", 3);
+        status_data->game_details.network_game_type = (short)packet->read_integer("network-game-type", 2);
+        status_data->game_details.connection_quality = (short)packet->read_integer("connection-quality", 3);
+        status_data->game_details.game_engine_type = packet->read_integer("game-engine-type", 4);
+        packet->read_string_wchar("game-engine-variant-name", ((unsigned short *)status_data->game_details.game_engine_variant_name), 16);
+        status_data->game_details.campaign_id = packet->read_integer("campaign-id", 32);
+        status_data->game_details.campaign_difficulty_level = packet->read_integer("campaign-difficulty-level", 3) - 1;
+        status_data->game_details.map_id = packet->read_integer("map-id", 32);
+        packet->read_string_wchar("map-variant-name", ((unsigned short *)status_data->game_details.map_variant_name), 16);
+        packet->read_string_wchar("saved-film-name", ((unsigned short *)status_data->game_details.saved_film_name), 16);
+        status_data->game_details.game_has_teams = packet->read_bool("game-has-teams");
+        status_data->game_details.game_team_count = (short)packet->read_integer("game-team-count", 5);
+        status_data->game_details.target_score = (unsigned short)network_game_definitions_read_score(packet, "target-score");
+        status_data->game_details.current_score = (unsigned short)network_game_definitions_read_score(packet, "current-score");
+        status_data->game_details.player_count = (short)packet->read_integer("player-count", 5);
+        success = success && status_data->game_details.player_count >= 0 && status_data->game_details.player_count <= 16;
         long player_encoded_count = packet->read_integer("player-encoded-count", 5);
-        success = success && player_encoded_count >= status_data->details.player_count && player_encoded_count <= 16;
-        player_encoded_count = (player_encoded_count > status_data->details.player_count ? player_encoded_count : status_data->details.player_count) < 16
-            ? (player_encoded_count > status_data->details.player_count ? player_encoded_count : status_data->details.player_count) : 16;
+        success = success && player_encoded_count >= status_data->game_details.player_count && player_encoded_count <= 16;
+        player_encoded_count = (player_encoded_count > status_data->game_details.player_count ? player_encoded_count : status_data->game_details.player_count) < 16
+            ? (player_encoded_count > status_data->game_details.player_count ? player_encoded_count : status_data->game_details.player_count) : 16;
         {
             for (long player_index = 0; success && player_index < player_encoded_count; player_index++)
             {
-                packet->read_raw_data("player-identifier", &status_data->details.players[player_index].identifier, 64);
+                packet->read_raw_data("player-identifier", &status_data->game_details.players[player_index].identifier, 64);
                 player_configuration_client_decode(packet,
                     (s_player_configuration_from_client *)&((s_network_squad_status_player_configuration &)
-                        status_data->details.players[player_index].configuration_data)
+                        status_data->game_details.players[player_index].configuration_data)
                     .client_configuration,
                     _player_configuration_encoding_squad_status);
                 player_configuration_host_decode(
                     packet,
-                    &((s_network_squad_status_player_configuration &)status_data->details.players[player_index].configuration_data).host_configuration,
+                    &((s_network_squad_status_player_configuration &)status_data->game_details.players[player_index].configuration_data).host_configuration,
                     _player_configuration_encoding_squad_status);
             }
         }
-        status_data->details.game_timer_type = packet->read_integer("game-timer-type", 2);
-        status_data->details.game_timer_seconds = packet->read_integer("game-timer-seconds", 32);
-        status_data->details.valid_team_mask = packet->read_integer("team-mask", 8);
+        status_data->game_details.game_timer_type = packet->read_integer("game-timer-type", 2);
+        status_data->game_details.game_timer_seconds = packet->read_integer("game-timer-seconds", 32);
+        status_data->game_details.valid_team_mask = packet->read_integer("team-mask", 8);
         unsigned long team_encoded_mask = packet->read_integer("team-encoded-mask", 8);
         for (long team_index = 0; team_index < 8; team_index++)
         {
@@ -928,14 +919,14 @@ bool squad_status_decode(c_bitstream *packet, s_network_squad_status_data *statu
             if (team_encoded_mask & team_bit)
             {
                 long score = packet->read_integer("score", 32);
-                if (status_data->details.valid_team_mask & team_bit)
-                    status_data->details.team_scores[team_index] = score;
+                if (status_data->game_details.valid_team_mask & team_bit)
+                    status_data->game_details.team_scores[team_index] = score;
             }
         }
     }
     else if (status_data->session_mode == 2)
     {
-        network_matchmaking_gather_party_properties_decode(packet, &status_data->details.gather_party_properties);
+        network_matchmaking_gather_party_properties_decode(packet, &status_data->matchmaking.gather_party_properties);
     }
     success = success && !packet->error_occurred();
     success = success && squad_status_verify(status_data);

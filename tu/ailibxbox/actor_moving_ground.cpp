@@ -841,7 +841,7 @@ e_movement_result actor_move_calculate_ground_movement(
             game_time_get() - actor->last_hop_time > actor_ground_game_seconds_integer_to_ticks(3)) {
             real_point3d jump_point;
             if (TEST_BIT(movement_props->flags, 4) && actor->allow_path_jump) {
-                ai_point_get_position(&actor->path.endpoint_point, &jump_point);
+                ai_point_get_position(&actor->path.endpoint.m_point, &jump_point);
                 if (distance_squared3d(&jump_point, &actor->position.body_position) > 16.0f &&
                     actor_moving_jump(actor_index, &jump_point, false)) {
                     actor->last_hop_time = game_time_get();

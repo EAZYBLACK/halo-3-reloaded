@@ -64,7 +64,6 @@ extern "C" void effect_update_contrail_system(s_effect_update_location *record, 
 extern "C" void light_volume_system_query_effect(c_light_volume_system *system, float delta_time);
 extern "C" void effects_render_pass(long user_index, long pass);
 
-struct c_render_batch;
 struct effect_part_definition;
 struct effect_definition;
 
@@ -87,7 +86,6 @@ extern "C" void effects_prepare_for_non_bsp_zone_set_switch(const s_game_non_bsp
     c_scenario_resource_registry *pending_zone_registry);
 extern "C" void effect_generate_lens_flares(long effect_index, long user_index);
 void event_create_particle_systems(long effect_index, long event_index);
-extern "C" void aoe_damage_batchifier_flush(c_render_batch *batch);
 extern "C" void effect_update_contrail_locations(const effect_datum *effect, s_effect_update_location *record, float value);
 extern "C" void handle_effect_reverse_messages();
 void event_generate_parts(long effect_index, long event_index, bool create);

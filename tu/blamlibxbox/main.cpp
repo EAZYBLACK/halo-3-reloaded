@@ -282,7 +282,7 @@ extern "C" {
 
 #include "main/main_crash_support.h"
 
-// The same memory as c_aligned_buffered_file_writer (saved_games/buffered_file_writer_types.h), seen the way the code here uses it.
+// c_aligned_buffered_file_writer (saved_games/buffered_file_writer_types.h) together with its buffer.
 struct s_main_crash_report_writer
 {
     s_file_reference *m_file;
@@ -2107,10 +2107,9 @@ bool c_spartan_program_handler::update_player_state(e_controller_index controlle
     bool skill_valid = false;
     long user_index = g_controller_globals.controllers[controller_index].m_user_index;
     if ((unsigned long)user_index <= 3) {
-        const s_leaderboard_user *user = &network_leaderboard_globals.query_user_stats[user_index];
-        if (user->valid && (user->highest_skill_update_state == 1 || user->highest_skill_update_state == 2)) {
-            // statistics[10] is the leaderboard's highest skill (_leaderboard_statistic_highest_skill).
-            long highest_skill = user->statistics[10].value.value.integer;
+        const s_network_leaderboard_query_user_statistics *user = &network_leaderboard_globals.query_user_stats[user_index];
+        if (user->valid && (user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_ready || user->highest_skill_update_state == _network_leaderboard_user_highest_skill_update_uploading)) {
+            long highest_skill = user->queried_stats.stats[_leaderboard_statistic_highest_skill].stat_data.value.integer;
             if (highest_skill <= 1)
                 highest_skill = 1;
             else if (highest_skill >= 50)

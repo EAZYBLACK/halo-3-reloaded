@@ -49,7 +49,7 @@
 #include "cseries/async.h"
 #include "shell/shell_types.h"
 #include "memory/data_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "interface/gui_selected_items_map.h"
 #include "saved_games/saved_game_files.h"
 #include "tag_files/file_reference.h"
@@ -346,20 +346,20 @@ void c_gui_map_subitem_selectable_item_datasource::update_autosave_enumeration(l
 {
     if (m_enumeration_complete != 0)
         return;
-    s_saved_game_queue_item item;
-    while (m_autosave_enumerator.has_items() && autosave_queue_enumerator_dequeue_item(&m_autosave_enumerator, &item)) {
-        if (item.state != 1)
+    s_saved_game_item_enumeration_data item;
+    while (m_autosave_enumerator.are_items_available() && m_autosave_enumerator.dequeue_item(&item)) {
+        if (item.state != s_saved_game_item_enumeration_data::_item_state_ready)
             continue;
         if (m_map_count >= 151)
             continue;
         s_ui_saved_game_item_metadata metadata;
-        ui_saved_game_item_metadata_set((s_ui_saved_game_item_metadata *)(&metadata), &item.metadata);
+        ui_saved_game_item_metadata_set(&metadata, &item.metadata);
         long index = m_map_count++;
         m_maps[index] = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(2),
-            m_controller_index, &item.file, 0, -1, item.state == 2, 0);
+            m_controller_index, &item.file, 0, -1, item.state == s_saved_game_item_enumeration_data::_item_state_corrupt, 0);
     }
     qsort(m_maps, m_map_count, sizeof(m_maps[0]), map_selected_item_sort_proc);
-    if (!m_autosave_enumerator.active() && !m_autosave_enumerator.has_items())
+    if (!m_autosave_enumerator.is_busy() && !m_autosave_enumerator.are_items_available())
         m_enumeration_complete = 1;
 }
 
@@ -444,7 +444,7 @@ void c_gui_map_subitem_selectable_item_datasource::update_content_enumeration(lo
             int handle = content_catalogue_first_content_item_index(session);
             while (handle != -1 && m_map_count < 151)
             {
-                s_saved_game_item_metadata_packed metadata;
+                s_saved_game_item_metadata metadata;
                 s_file_reference file;
                 wchar_t name[192];
                 if (content_catalogue_content_item_get_saved_game_metadata((const c_content_catalogue *)session, handle, &metadata) &&
@@ -528,12 +528,12 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
         s_level_datum level;
         if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
         {
-            s_saved_game_item_metadata_packed record;
-            saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&record,
+            s_saved_game_item_metadata record;
+            saved_game_item_metadata_initialize(&record,
                 controller_index, 10, level.name, (const wchar_t *)L"", 0, 0);
             record.map_id = map_id;
             s_ui_saved_game_item_metadata metadata;
-            ui_saved_game_item_metadata_set((s_ui_saved_game_item_metadata *)(&metadata), (const s_saved_game_item_metadata_packed *)((const char *)&record));
+            ui_saved_game_item_metadata_set(&metadata, &record);
             gui_selected_items_map_wstring_copy(metadata.description, level.description, 128);
             c_gui_map_selected_item *entry = &m_maps[m_map_count];
             *entry = c_gui_map_selected_item(&metadata, static_cast<e_gui_selected_item_location>(0),
@@ -547,16 +547,14 @@ bool c_gui_map_subitem_selectable_item_datasource::initialize(long name, e_map_i
     }
     else
     {
-        autosave_queue_enumerator_start(&m_autosave_enumerator, 10);
+        m_autosave_enumerator.start(_saved_game_map_variant);
     }
     return success;
 }
 // 0x4ec448
 void c_gui_map_subitem_selectable_item_datasource::cancel()
 {
-    s_gui_map_saved_game_queue *queue = &m_autosave_enumerator;
-    queue->m_async_cancelled.set(1);
-    internal_async_yield_until_done(&queue->done, simple_yield_function, 1, 0, 0, 0);
+    m_autosave_enumerator.stop();
 }
 
 // 0x4ecca0
@@ -644,13 +642,6 @@ int map_selected_item_sort_proc(const void *a, const void *b)
     else if (metadata_a.date < metadata_b.date) result = 1;
     else result = wcscmp(map_a->get_title(), map_b->get_title());
     return result;
-}
-
-// Runs from the datasource's implicit destructor, inlined into its scalar deleting destructor (0x4ec1a8).
-inline s_gui_map_saved_game_queue::~s_gui_map_saved_game_queue()
-{
-    m_async_cancelled.set(1);
-    internal_async_yield_until_done(&done, simple_yield_function, 1, 0, 0, 0);
 }
 
 // @address 0x505de0 ?get_integer_value@c_gui_map_category_datasource@@UAA_NJJPAJ@Z

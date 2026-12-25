@@ -104,7 +104,7 @@ static __forceinline void find_assemble_seeker_search_end(s_find_assemble_matchm
 {
     if (seeker->m_flags.test(_matchmaking_seeker_online_search_in_progress_bit))
         seeker->m_flags.set(_matchmaking_seeker_online_search_in_progress_bit, false);
-    ((c_session_tracker *)&session_tracker_globals)->release_storage();
+    session_tracker_globals.session_tracker.release_storage();
     seeker->m_flags.set(_matchmaking_seeker_search_in_progress_bit, false);
 }
 // @address 0x3fe5e0 ?enter@c_life_cycle_state_handler_matchmaking_find_and_assemble_match@@UAAXPAVc_life_cycle_state_handler@@JPAX@Z
@@ -304,7 +304,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
             if (m_matchmaking_seeker.m_flags.m_storage & 4)
                 m_matchmaking_seeker.m_flags.m_storage &= ~4;
             m_matchmaking_seeker.m_flags.m_storage &= ~16;
-            ((c_session_tracker *)&session_tracker_globals)->clear();
+            session_tracker_globals.session_tracker.clear();
         }
         flags.set(3, can_join);
         s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();

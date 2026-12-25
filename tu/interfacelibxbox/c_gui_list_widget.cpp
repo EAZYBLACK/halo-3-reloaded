@@ -555,8 +555,7 @@ void c_gui_list_widget::offset_horizontal_list_item_indicators()
 
 s_list_widget_block::s_list_widget_block()
 {
-    s_gui_tag_reference defaults(0x6c737433);
-    widget_template_reference = defaults;
+    widget_template_reference = gui_widget_empty_tag_reference('lst3');
 }
 
 void c_gui_group_widget::add_definition_fields(const s_group_widget_definition *definition, bool require_nonzero_bounds)

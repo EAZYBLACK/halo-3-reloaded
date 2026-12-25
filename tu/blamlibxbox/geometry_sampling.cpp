@@ -627,12 +627,12 @@ static inline real_argb_color geometry_sampling_decode_lightprobe(
 
 // @address 0x2cd800 sample_lightprobe_textures
 extern "C" void sample_lightprobe_textures(long bsp_index, const s_scenario_lightmap_bsp_data *bsp,
-    const s_geometry_sampling_lightprobe_entity *entity, const real_point2d *point, float *red, float *green, float *blue,
+    const s_scenario_lightmap_entity_data *entity, const real_point2d *point, float *red, float *green, float *blue,
     real_vector3d *direction, real_rgb_color *color, float *intensity)
 {
     long linear_sh_index = bsp->lightprobe_textures_bitmap_group_reference.index;
     long dominant_intensity_index = bsp->dominant_light_intensity_bitmap_group_reference.index;
-    if (entity->bitmap_index != -1 && linear_sh_index != -1 && dominant_intensity_index != -1)
+    if (entity->lightprobe_texture_array_index != -1 && linear_sh_index != -1 && dominant_intensity_index != -1)
     {
         memset(red, 0, sizeof(float) * 36);
         memset(green, 0, sizeof(float) * 36);
@@ -641,7 +641,7 @@ extern "C" void sample_lightprobe_textures(long bsp_index, const s_scenario_ligh
             (const bitmap_group *)tag_get('bitm', linear_sh_index);
         const bitmap_group *dominant_intensity_group =
             (const bitmap_group *)tag_get('bitm', dominant_intensity_index);
-        long bitmap_index = entity->bitmap_index;
+        long bitmap_index = entity->lightprobe_texture_array_index;
         const bitmap_data *linear_bitmap = &((bitmap_data *)linear_sh_group->bitmaps.address)[bitmap_index];
         const bitmap_data *dominant_bitmap = &((bitmap_data *)dominant_intensity_group->bitmaps.address)[bitmap_index];
         const unsigned long linear_coefficient_count = 4;
@@ -1499,11 +1499,11 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                     }
                     else
                     {
-                        const s_geometry_sampling_lightprobe_entity *entity;
+                        const s_scenario_lightmap_entity_data *entity;
                         if (geometry.m_instance_index != -1)
                         {
                             entity =
-                                (const s_geometry_sampling_lightprobe_entity *)
+                                (const s_scenario_lightmap_entity_data *)
                                     &((const s_structure_lighting_cluster *)lightmap_bsp->instances.address)[geometry.m_instance_index];
                             const structure_instanced_geometry_instance *instance =
                                 &((structure_instanced_geometry_instance *)
@@ -1513,7 +1513,7 @@ extern "C" e_geometry_sample_result geometry_sampler_sample(const real_point3d &
                         else
                         {
                             entity =
-                                &((const s_geometry_sampling_cluster_entity *)lightmap_bsp->clusters.address)[geometry.m_cluster_index];
+                                &((const s_scenario_lightmap_entity_data *)lightmap_bsp->clusters.address)[geometry.m_cluster_index];
                             sample.normal = geometry.m_surface_normal;
                         }
                         if (sample_diffuse)

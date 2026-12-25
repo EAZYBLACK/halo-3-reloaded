@@ -62,15 +62,7 @@
 #include "units/vehicle_definitions.h"
 #include "memory/tls_globals.h"
 #include "physics/havok_component_class.h"
-
-
-// The same memory as c_unit_phase_state (tu/objectslibxbox/unit_phase_motor_program.cpp), seen the way the code here uses it.
-struct s_vehicle_phase_motor_state : c_motor_program_state {
-    bool initialized;
-    short phase_ticks;
-    real_point3d phase_destination;
-};
-
+#include "units/unit_phase_motor_state.h"
 #include "game/game_time_access.h"
 
 // @address 0xed400 ?motor_task_allow@@YA_NJW4e_action@@F@Z
@@ -172,9 +164,9 @@ e_motor_result unit_phase_submit(long object_index, const c_motor_request *reque
         c_motor_task *task = motor_task_new(object_index, _motor_resource_state, 0, 15, (e_motor_task)request->m_task, (e_action)action);
         if (task) {
             vehicle_datum *datum = (vehicle_datum *)object_get(object_index);
-            s_vehicle_phase_motor_state *state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_state.offset);
+            c_unit_phase_state *state = (c_unit_phase_state *)((char *)datum + datum->unit.motor_state.offset);
             if (state->set_program(object_index, _motor_program_phase)) {
-                state = (s_vehicle_phase_motor_state *)((char *)datum + datum->unit.motor_state.offset);
+                state = (c_unit_phase_state *)((char *)datum + datum->unit.motor_state.offset);
                 state->phase_ticks = (short)vehicle_motor_program_seconds_to_ticks(request->m_phase.m_time);
                 state->phase_destination = request->m_phase.destination;
                 state->initialized = true;

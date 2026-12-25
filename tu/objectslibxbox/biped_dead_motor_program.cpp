@@ -89,7 +89,7 @@ enum e_biped_relaxation_state
     _biped_relaxation_state_finished = 2
 };
 enum e_biped_relaxation_pose { _biped_relaxation_pose_none = 0 };
-typedef s_object_block_reference biped_dead_animation_block_reference;
+typedef object_header_block_reference biped_dead_animation_block_reference;
 typedef c_animation_id biped_dead_animation_id;
 
 struct c_biped_dead_state {

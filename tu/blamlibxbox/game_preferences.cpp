@@ -66,11 +66,9 @@ struct s_game_preferences_controller_state {
 struct s_synchronization_globals;
 
 #include "main/game_preferences_types.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "interface/gui_pregame_setup_manager_types.h"
 
-typedef char preferences_mode_alignment[(__alignof(s_game_preferences_mode_settings) == __alignof(s_gui_game_setup_storage)) ? 1 : -1];
-typedef char preferences_snapshot_size[(sizeof(s_game_preferences_snapshot) == sizeof(s_gui_single_game_setup_storage)) ? 1 : -1];
 
 s_global_preferences_close_state g_global_preferences_close_state = { false, -1 };
 // @address 0x905e38 g_global_preferences
@@ -319,39 +317,27 @@ void global_preferences_set_last_main_menu_item(long value)
 }
 
 // 0x19f938
-extern "C" void global_preferences_update_last_game_setup(int *p)
+extern "C" void global_preferences_update_last_game_setup(const s_gui_single_game_setup_storage *setup)
 {
-    s_game_preferences_snapshot *setup = (s_game_preferences_snapshot *)p;
     bool skip = g_thread_system_initialized.peek() == 0 || get_current_thread_index() == 3;
     if (!skip) {
         c_global_preferences_scope_lock lock;
-        switch (setup->type) {
+        s_gui_game_setup_storage &last_game_setup = global_preferences_thread_storage()->current.data.last_game_setup;
+        switch (setup->game_mode) {
         case _gui_game_mode_campaign:
-        {
-            char *settings = (char *)global_preferences_thread_storage()
-                ->current.data.last_game_setup.serialized_settings.campaign_settings;
-            memcpy(settings, setup->data, sizeof(((s_game_preferences_mode_settings *)0)->campaign_settings));
+            memcpy(&last_game_setup.campaign, setup->campaign_storage, sizeof(last_game_setup.campaign));
             break;
-        }
         case _gui_game_mode_multiplayer:
-            memcpy(global_preferences_thread_storage()->current.data.last_game_setup.serialized_settings.multiplayer_settings, setup->data,
-                sizeof(((s_game_preferences_mode_settings *)0)->multiplayer_settings));
+            memcpy(&last_game_setup.multiplayer, setup->multiplayer_storage, sizeof(last_game_setup.multiplayer));
             break;
         case _gui_game_mode_matchmaking:
-        {
-            // match: 0x1af8a8: retain the accepted restrict qualifier for the color copy.
-            s_game_preferences_color *__restrict destination = &global_preferences_thread_storage()
-                ->current.data.last_game_setup.serialized_settings.matchmaking_settings;
-            *destination = setup->color;
+            memcpy(&last_game_setup.matchmaking, setup->matchmaking_storage, sizeof(last_game_setup.matchmaking));
             break;
-        }
         case _gui_game_mode_mapeditor:
-            memcpy(global_preferences_thread_storage()->current.data.last_game_setup.serialized_settings.map_editor_settings, setup->data,
-                sizeof(((s_game_preferences_mode_settings *)0)->map_editor_settings));
+            memcpy(&last_game_setup.mapeditor, setup->mapeditor_storage, sizeof(last_game_setup.mapeditor));
             break;
         case _gui_game_mode_theater:
-            memcpy(global_preferences_thread_storage()->current.data.last_game_setup.serialized_settings.theater_settings, setup->data,
-                sizeof(((s_game_preferences_mode_settings *)0)->theater_settings));
+            memcpy(&last_game_setup.theater, setup->theater_storage, sizeof(last_game_setup.theater));
             break;
         }
         global_preferences_thread_storage()->dirty = true;
@@ -430,30 +416,27 @@ extern "C" void *global_preferences_create_default(void)
 // 0x4a2c08
 extern "C" void gui_pregame_setup_manager_restore_from_last(c_gui_pregame_setup_manager *manager, int type)
 {
-    const s_game_preferences_mode_settings &source = global_preferences_get_game_setup_storage()->serialized_settings;
-    s_game_preferences_snapshot snapshot;
-    snapshot.type = type;
+    const s_gui_game_setup_storage *source = global_preferences_get_game_setup_storage();
+    s_gui_single_game_setup_storage setup;
+    setup.game_mode = type;
     switch (type) {
-    case _gui_game_mode_campaign: {
-        int i;
-        for (i = 0; i < 7; i++)
-            snapshot.words[i] = source.campaign_words[i];
+    case _gui_game_mode_campaign:
+        memcpy(setup.campaign_storage, &source->campaign, sizeof(setup.campaign_storage));
         break;
-    }
     case _gui_game_mode_matchmaking:
-        snapshot.color = source.matchmaking_settings;
+        memcpy(setup.matchmaking_storage, &source->matchmaking, sizeof(setup.matchmaking_storage));
         break;
     case _gui_game_mode_multiplayer:
-        memcpy(snapshot.data, source.multiplayer_settings, sizeof(source.multiplayer_settings));
+        memcpy(setup.multiplayer_storage, &source->multiplayer, sizeof(setup.multiplayer_storage));
         break;
     case _gui_game_mode_mapeditor:
-        memcpy(snapshot.data, source.map_editor_settings, sizeof(source.map_editor_settings));
+        memcpy(setup.mapeditor_storage, &source->mapeditor, sizeof(setup.mapeditor_storage));
         break;
     case _gui_game_mode_theater:
-        memcpy(snapshot.data, source.theater_settings, sizeof(source.theater_settings));
+        memcpy(setup.theater_storage, &source->theater, sizeof(setup.theater_storage));
         break;
     }
-    manager->set_pending_setup(&snapshot);
+    manager->restore_game_setup(&setup);
 }
 
 

@@ -2832,7 +2832,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x238c10	160	callee	-	0x82227130	160	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scenario_soft_ceilings_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	?reserve_memory@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scenario_soft_ceilings_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z	blamlibxbox 360cache_release	scenario_soft_ceilings.obj	
 0x238cb0	24	caller	-	0x822271d0	24	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scenario_soft_ceilings_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	?allocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scenario_soft_ceilings_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	blamlibxbox 360cache_release	scenario_soft_ceilings.obj	
 0x238cc8	28	pairing	-	0x822271e8	32	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_scenario_soft_ceilings_allocator@@YAXPAX@Z@@UAAXPAX@Z	t_restricted_allocation_manager<...>::deallocate	blamlibxbox 360cache_release	scenario_soft_ceilings.obj	
-0x239080	548	caller	-	0x822c5fb0	432	?autosave_queue_enumerator_async_do_enumerate@@YA_NPAUs_async_autosave_queue_save_item_task@@@Z	autosave_queue_enumerator_async_do_enumerate	CIL library: CIL module		
+0x239080	548	caller	-	0x822c5fb0	432	?async_do_enumerate@c_autosave_queue_enumerator@@CA?AW4e_async_completion@@PAUs_async_task@@@Z	c_autosave_queue_enumerator::async_do_enumerate	CIL library: CIL module		
 0x239750	156	loose	-	0x82247630	156	??0s_blffile_map_variant@@QAA@XZ	??0s_blffile_map_variant@@QAA@XZ	blamlibxbox 360cache_release	saved_game_files.obj	
 0x2397f0	124	callee	-	0x82243450	192	??0s_blffile_saved_game_file@@QAA@XZ	??0s_blffile_saved_game_file@@QAA@XZ	blamlibxbox 360cache_release	saved_film.obj	
 0x239a18	156	loose	-	0x822476d0	156	??0s_blffile_game_variant@@QAA@XZ	??0s_blffile_game_variant@@QAA@XZ	blamlibxbox 360cache_release	saved_game_files.obj	
@@ -3072,7 +3072,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x254688	348	calls+sim	-	0x823eafb0	324	?game_engine_tag_defined_variant_get_default_variant_count@@YAJW4e_game_engine_type@@@Z	game_engine_tag_defined_variant_get_default_variant_count	interfacelibxbox 360cache_release	gui_selected_items_game_variant.obj	
 0x2547e8	896	callee	-	0x8226aee0	724	?game_engine_tag_defined_variant_get_built_in_variant@@YA_NW4e_game_engine_type@@JPAVc_game_variant@@@Z	game_engine_tag_defined_variant_get_built_in_variant	blamlibxbox 360cache_release	game_engine_variant.obj	
 0x254b68	480	pairs-file	-	0x8226b1b8	448	?game_engine_tag_defined_variant_get_strings@@YA_NW4e_game_engine_type@@JPAV?$c_static_wchar_string@$0DA@@@PAV?$c_static_wchar_string@$0BAA@@@@Z	game_engine_tag_defined_variant_get_strings	blamlibxbox 360cache_release	game_engine_variant.obj	
-0x254de8	208	caller	-	0x822ba058	372	?set@c_game_engine_respawn_options@@QAAXPBUs_game_engine_respawn_options_definition@@_N@Z	c_game_engine_respawn_options::set	blamlibxbox 360cache_release	game_engine_traits.obj	
+0x254de8	208	caller	-	0x822ba058	372	?set@c_game_engine_sandbox_variant@@QAAXPBUs_game_engine_sandbox_variant_definition@@@Z	c_game_engine_sandbox_variant::set	blamlibxbox 360cache_release	game_engine_traits.obj	
 0x254eb8	1048	caller	-	0x82216ea8	832	?game_results_initialize_for_new_map@@YAXXZ	game_results_initialize_for_new_map	blamlibxbox 360cache_release	game_results.obj	
 0x2552d0	1008	caller	-	0x82217608	944	?game_results_notify_player_indices_changed@@YAXXZ	game_results_notify_player_indices_changed	blamlibxbox 360cache_release	game_results.obj	
 0x2556c0	164	loose	-	0x822179b8	164	?game_results_notify_active_teams_changed@@YAXXZ	game_results_notify_active_teams_changed	blamlibxbox 360cache_release	game_results.obj	
@@ -3394,10 +3394,10 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x278d38	224	pairs-file	-	0x822bb9f8	136	?initialize@c_game_engine_slayer_variant@@UAAXXZ	c_game_engine_slayer_variant::initialize	blamlibxbox 360cache_release	game_engine_slayer_traits.obj	
 0x278e18	84	caller	-	0x822bba80	92	?validate@c_game_engine_slayer_variant@@UAAXXZ	c_game_engine_slayer_variant::validate	blamlibxbox 360cache_release	game_engine_slayer_traits.obj	
 0x278e70	576	manual	-	0x822bbae0	556	?set@c_game_engine_slayer_variant@@QAAXPBV1@@Z	c_game_engine_slayer_variant::set	blamlibxbox 360cache_release	game_engine_slayer_traits.obj	
-0x2790b0	620	caller	-	0x822d9268	640	?set@c_game_engine_slayer_variant@@QAAXPBUs_game_engine_slayer_variant_definition@@_N@Z	c_game_engine_slayer_variant::set	blamlibxbox 360cache_release	game_engine_slayer_traits.obj	
+0x2790b0	620	caller	-	0x822d9268	640	?set@c_game_engine_slayer_variant@@QAAXPBUs_game_engine_slayer_variant_definition@@@Z	c_game_engine_slayer_variant::set	blamlibxbox 360cache_release	game_engine_slayer_traits.obj	
 0x279958	84	caller	-	0x822bc968	92	?validate@c_game_engine_oddball_variant@@UAAXXZ	c_game_engine_oddball_variant::validate	blamlibxbox 360cache_release	game_engine_oddball_traits.obj	
 0x2799c0	428	manual	-	0x822bc9c8	444	?set@c_game_engine_oddball_variant@@QAAXPBV1@@Z	c_game_engine_oddball_variant::set	blamlibxbox 360cache_release	game_engine_oddball_traits.obj	
-0x279b70	472	caller	-	0x822da0e0	488	?set@c_game_engine_oddball_variant@@QAAXPBUs_game_engine_oddball_variant_definition@@_N@Z	c_game_engine_oddball_variant::set	blamlibxbox 360cache_release	game_engine_oddball_traits.obj	
+0x279b70	472	caller	-	0x822da0e0	488	?set@c_game_engine_oddball_variant@@QAAXPBUs_game_engine_oddball_variant_definition@@@Z	c_game_engine_oddball_variant::set	blamlibxbox 360cache_release	game_engine_oddball_traits.obj	
 0x279d48	224	order	-	0x822da2c8	512	?encode@c_game_engine_oddball_variant@@UBAXPAVc_bitstream@@@Z	c_game_engine_oddball_variant::encode	blamlibxbox 360cache_release	game_engine_oddball_traits.obj	
 0x279e28	616	order	-	0x822da4c8	968	?decode@c_game_engine_oddball_variant@@UAAXPAVc_bitstream@@@Z	c_game_engine_oddball_variant::decode	blamlibxbox 360cache_release	game_engine_oddball_traits.obj	
 0x27a090	296	order	-	0x822da890	128	?initialize@c_game_engine_ctf_variant@@UAAXXZ	c_game_engine_ctf_variant::initialize	blamlibxbox 360cache_release	game_engine_ctf_traits.obj	
@@ -3405,8 +3405,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x27a210	316	order	-	0x822da970	280	?set@c_game_engine_ctf_variant@@QAAXPBV1@_N@Z	c_game_engine_ctf_variant::set	blamlibxbox 360cache_release	game_engine_ctf_traits.obj	
 0x27a350	384	manual	-	0x822daa88	376	?set@c_game_engine_ctf_variant@@QAAXPBUs_game_engine_ctf_variant_definition@@_N@Z	c_game_engine_ctf_variant::set	blamlibxbox 360cache_release	game_engine_ctf_traits.obj	
 0x27aa78	84	caller	-	0x822db0a8	96	?validate@c_game_engine_infection_variant@@UAAXXZ	c_game_engine_infection_variant::validate	blamlibxbox 360cache_release	game_engine_infection_traits.obj	
-0x27aad0	492	caller	-	0x822db108	432	?set@c_game_engine_infection_variant@@QAAXPBV1@_N@Z	c_game_engine_infection_variant::set	blamlibxbox 360cache_release	game_engine_infection_traits.obj	
-0x27acc0	540	caller	-	0x822db2b8	512	?set@c_game_engine_infection_variant@@QAAXPBUs_game_engine_infection_variant_definition@@_N@Z	c_game_engine_infection_variant::set	blamlibxbox 360cache_release	game_engine_infection_traits.obj	
+0x27aad0	492	caller	-	0x822db108	432	?set@c_game_engine_infection_variant@@QAAXPBV1@@Z	c_game_engine_infection_variant::set	blamlibxbox 360cache_release	game_engine_infection_traits.obj	
+0x27acc0	540	caller	-	0x822db2b8	512	?set@c_game_engine_infection_variant@@QAAXPBUs_game_engine_infection_variant_definition@@@Z	c_game_engine_infection_variant::set	blamlibxbox 360cache_release	game_engine_infection_traits.obj	
 0x27aee0	280	haiku	-	0x822bdf60	576	?encode@c_game_engine_infection_variant@@UBAXPAVc_bitstream@@@Z	?encode@c_game_engine_infection_variant@@UBAXPAVc_bitstream@@@Z	blamlibxbox 360cache_release	game_engine_infection_traits.obj	
 0x27b3c0	84	manual	-	0x822beff0	92	?validate@c_game_engine_king_variant@@UAAXXZ	c_game_engine_king_variant::validate	blamlibxbox 360cache_release	game_engine_territories_traits.obj	
 0x27b418	344	manual	-	0x822bf050	260	?set@c_game_engine_king_variant@@QAAXPBV1@@Z	c_game_engine_king_variant::set	blamlibxbox 360cache_release	game_engine_territories_traits.obj	
@@ -3417,9 +3417,9 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x27bf00	156	haiku	-	0x822bf318	240	?encode@c_game_engine_territories_variant@@UBAXPAVc_bitstream@@@Z	?encode@c_game_engine_territories_variant@@UBAXPAVc_bitstream@@@Z	blamlibxbox 360cache_release	game_engine_territories_traits.obj	
 0x27c358	84	order	-	0x822dcbe8	96	?validate@c_game_engine_vip_variant@@UAAXXZ	c_game_engine_vip_variant::validate	blamlibxbox 360cache_release	game_engine_vip_traits.obj	
 0x27c3b0	676	order	-	0x822dcc48	592	?set@c_game_engine_vip_variant@@QAAXPBV1@_N@Z	c_game_engine_vip_variant::set	blamlibxbox 360cache_release	game_engine_vip_traits.obj	
-0x27c658	708	caller	-	0x822dce98	648	?set@c_game_engine_vip_variant@@QAAXPBUs_game_engine_vip_variant_definition@@_N@Z	c_game_engine_vip_variant::set	blamlibxbox 360cache_release	game_engine_vip_traits.obj	
+0x27c658	708	caller	-	0x822dce98	648	?set@c_game_engine_vip_variant@@QAAXPBUs_game_engine_vip_variant_definition@@@Z	c_game_engine_vip_variant::set	blamlibxbox 360cache_release	game_engine_vip_traits.obj	
 0x27ce28	324	pairs-file	-	0x822c0468	168	?initialize@c_game_engine_juggernaut_variant@@UAAXXZ	c_game_engine_juggernaut_variant::initialize	blamlibxbox 360cache_release	game_engine_juggernaut_traits.obj	
-0x27d210	612	caller	-	0x822ddcc8	528	?set@c_game_engine_juggernaut_variant@@QAAXPBUs_game_engine_juggernaut_variant_definition@@_N@Z	c_game_engine_juggernaut_variant::set	blamlibxbox 360cache_release	game_engine_juggernaut_traits.obj	
+0x27d210	612	caller	-	0x822ddcc8	528	?set@c_game_engine_juggernaut_variant@@QAAXPBUs_game_engine_juggernaut_variant_definition@@@Z	c_game_engine_juggernaut_variant::set	blamlibxbox 360cache_release	game_engine_juggernaut_traits.obj	
 0x27da90	84	caller	-	0x822c1170	92	?validate@c_game_engine_assault_variant@@UAAXXZ	c_game_engine_assault_variant::validate	blamlibxbox 360cache_release	game_engine_assault_traits.obj	
 0x27dcc8	432	calls+sim	-	0x822c13a8	372	?set@c_game_engine_assault_variant@@QAAXPBV1@_N@Z	c_game_engine_assault_variant::set	blamlibxbox 360cache_release	game_engine_assault_traits.obj	
 0x27de78	240	haiku	-	0x822c1520	384	?encode@c_game_engine_assault_variant@@UBAXPAVc_bitstream@@@Z	?encode@c_game_engine_assault_variant@@UBAXPAVc_bitstream@@@Z	blamlibxbox 360cache_release	game_engine_assault_traits.obj	
@@ -5618,7 +5618,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x368530	216	caller	-	0x82115368	196	?unit_speak@@YAXJPAUunit_speech_item@@@Z	unit_speak	objectslibxbox 360cache_release	unit_dialogue.obj	
 0x368608	348	caller	-	0x82115430	316	?unit_notify_impulse_sound@@YAXJJJ@Z	unit_notify_impulse_sound	objectslibxbox 360cache_release	unit_dialogue.obj	
 0x368768	1440	caller	1/1	0x82115570	1356	?unit_make_damage_sound@@YA_NJJ_N0MM@Z	unit_make_damage_sound	objectslibxbox 360cache_release	unit_dialogue.obj	
-0x368e70	532	manual	-	0x82115c20	316	?unit_scream@@YA_NJFFFPAUunit_dialogue_information_packet@@PAUai_information_packet@@@Z	unit_scream	objectslibxbox 360cache_release	unit_dialogue.obj	
+0x368e70	532	manual	-	0x82115c20	316	?unit_scream@@YA_NJFFFPAUai_information_packet@@PAUs_game_sound_deterministic_permutation@@@Z	unit_scream	objectslibxbox 360cache_release	unit_dialogue.obj	
 0x369088	100	caller	-	0x82116090	100	?unit_dialogue_interrupt@@YAXJ@Z	unit_dialogue_interrupt	objectslibxbox 360cache_release	unit_dialogue.obj	
 0x369198	456	caller	-	0x8211c5f0	408	?mover_new@@YA_NJPAUobject_placement_data@@PA_N@Z	mover_new	objectslibxbox 360cache_release	mover.obj	
 0x369360	112	loose	-	0x8211c788	112	?mover_delete@@YAXJ@Z	mover_delete	objectslibxbox 360cache_release	mover.obj	

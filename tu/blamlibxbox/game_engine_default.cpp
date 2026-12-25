@@ -27,6 +27,7 @@
 #include "game/game_engine.h"
 #include "game/players.h"
 #include "simulation/game_interface/simulation_game_action.h"
+#include "simulation/game_interface/simulation_game_engine_player_definitions.h"
 #include "simulation/simulation.h"
 #include "text/unicode.h"
 #include "units/units.h"
@@ -87,25 +88,6 @@ enum e_director_perspective;
 
 
 
-
-// The same memory as s_simulation_game_engine_player_state_data (simulation/game_interface/simulation_game_engine_player_definitions.h), seen the way the code here uses it.
-struct s_game_engine_player_state_data
-{
-    unsigned char waypoint_action;
-    long respawn_timer;
-    long last_living_location[3];
-    c_player_traits player_traits;
-    unsigned char blocking_teleporter;
-    short lives_remaining;
-    long last_betrayer_absolute_index;
-    short respawn_timer_seconds;
-    unsigned char vehicle_entrance_ban;
-    unsigned char active_in_game;
-    unsigned char sitting_out;
-    short dead_camera_target_player_absolute_index;
-    real_vector3d desired_aiming_vector;
-    long netdebug_data[4];
-};
 
 struct s_game_engine_player_update_data
 {
@@ -729,10 +711,10 @@ static __forceinline real_vector3d *game_engine_default_copy_vector3d(const real
 // @address 0x2f7798 ?build_player_baseline@c_game_engine@@UBAXFJPAX@Z
 void c_game_engine::build_player_baseline(short player_index, long state_data_size, void *state_data) const
 {
-    s_game_engine_player_state_data *baseline = (s_game_engine_player_state_data *)state_data;
+    s_simulation_game_engine_player_state_data *baseline = (s_simulation_game_engine_player_state_data *)state_data;
     baseline->waypoint_action = 0;
     baseline->respawn_timer = 0;
-    memset(baseline->last_living_location, 0, sizeof(baseline->last_living_location));
+    memset(&baseline->last_living_location, 0, sizeof(baseline->last_living_location));
     baseline->player_traits.initialize();
     baseline->blocking_teleporter = 0;
     baseline->lives_remaining = 0;
@@ -743,7 +725,7 @@ void c_game_engine::build_player_baseline(short player_index, long state_data_si
     baseline->sitting_out = 0;
     baseline->dead_camera_target_player_absolute_index = -1;
     game_engine_default_copy_vector3d(&global_identity4x3->forward, &baseline->desired_aiming_vector);
-    memset(baseline->netdebug_data, 0, sizeof(baseline->netdebug_data));
+    memset(&baseline->netdebug_data, 0, sizeof(baseline->netdebug_data));
 }
 
 // @address 0x2fd2d0 ?get_score_string@c_game_engine@@UBAXJPAV?$c_static_wchar_string@$0BAA@@@@Z

@@ -422,7 +422,7 @@ c_dialogue_event::c_dialogue_event(short event_type, long event_unit_index, long
     if (event_information)
         info = *event_information;
     else
-        info.values[0] = 0;
+        info.information_type = _ai_information_none;
     subject_unit = 0;
     subject_team_index = NONE;
     subject_actor_type = NONE;
@@ -1561,7 +1561,7 @@ bool ai_dialogue_event_evaluate_pattern(ai_dialogue_definitions *definitions, c_
 // Vocalization record layout expected by the dialogue queue.
 typedef char dialogue_record_layout_0[(sizeof(s_vocalization_record) == 0x5c) ? 1 : -1];
 typedef char dialogue_record_layout_1[(offsetof(s_vocalization_record, duration) == 0x1c) ? 1 : -1];
-typedef char dialogue_record_layout_2[(offsetof(s_vocalization_record, ai_packet) + offsetof(unit_dialogue_information_packet,
+typedef char dialogue_record_layout_2[(offsetof(s_vocalization_record, ai_packet) + offsetof(ai_information_packet,
     listener_object_index) == 0x2c) ? 1 : -1];
 typedef char dialogue_record_layout_3[(offsetof(s_vocalization_record, notified) == 0x49) ? 1 : -1];
 typedef char dialogue_record_layout_4[(offsetof(s_vocalization_record, variant_designator) == 0x54) ? 1 : -1];
@@ -1625,7 +1625,7 @@ static __forceinline void ai_dialogue_action_setup_animation(c_ai_action *action
     }
     action->m_animation_name = animation;
 }
-static __forceinline void ai_dialogue_actor_look_at(actor_datum *actor, float seconds, const unit_speech_item::s_information *information)
+static __forceinline void ai_dialogue_actor_look_at(actor_datum *actor, float seconds, const ai_information_packet *information)
 {
     if (actor->glance_priority <= 1)
     {
@@ -1642,7 +1642,7 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
     unit_datum *target = 0;
     s_vocalization_record *record = 0;
     actor_datum *actor = 0;
-    unit_speech_item::s_information *information = &item->ai;
+    ai_information_packet *information = &item->ai;
     if (information->listener_object_index != NONE)
         target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
     if (item->vocalization_record_index != NONE)
@@ -1725,8 +1725,8 @@ void ai_dialogue_started(long unit_index, unit_speech_item *item)
                 if (other != actor)
                 {
                     other->chorus_vocalization_index = item->vocalization_index;
-                    other->chorus_pitch_range_index = item->pitch_range;
-                    other->chorus_permutation_index = item->permutation_index;
+                    other->chorus_pitch_range_index = item->deterministic_permutation.pitch_range_index;
+                    other->chorus_permutation_index = item->deterministic_permutation.permutation_index;
                     other->chorus_vocalization_delay_ticks = ai_dialogue_seconds_to_ticks_round(_real_random_range(tls_random_seed(), 0.1f, 0.5f));
                 }
             }
@@ -2551,7 +2551,7 @@ float dialogue_player_weighting(long unit_index)
 
 
 // @address 0x53ac08 ai_dialogue_notify
-extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, long record_index, char *information)
+extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, long record_index, ai_information_packet *information)
 {
     ai_information_data data = {0};
     short clump_count = 1;
@@ -2560,7 +2560,6 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
     s_dialogue_vocalization *vocalization = 0;
     if (vocalization_index != NONE && definitions)
         vocalization = &((s_dialogue_vocalization *)definitions->vocalizations.address)[vocalization_index];
-    ai_information_packet *packet = (ai_information_packet *)information;
     if (record_index != NONE)
     {
         s_vocalization_record *record = datum_get<s_vocalization_record>((s_data_array *)vocalization_record_data, record_index);
@@ -2568,23 +2567,23 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
         *notified = true;
         dialogue_reply_event(unit_index, record->ai_packet.listener_object_index, record_index, 0, 0);
     }
-    data.values[0] = 0;
-    if (packet->information_data.values[0] == 0)
+    data.information_type = _ai_information_none;
+    if (information->information_data.information_type == _ai_information_none)
     {
         if (vocalization)
         {
             switch (vocalization->perception_type)
             {
             case 1:
-                data.values[0] = 3;
-                data.values[2] = unit_index;
+                data.information_type = _ai_information_target_knowledge;
+                data.target_knowledge.object_index = unit_index;
                 clump_count = 2;
                 break;
             case 2:
-                if (packet->listener_object_index != NONE)
+                if (information->listener_object_index != NONE)
                 {
                     bool enemy = true;
-                    unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(packet->listener_object_index, -1);
+                    unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
                     if (target)
                     {
                         if (((1 << target->object.type) & 0x1003) && target->unit.actor_index != NONE &&
@@ -2592,8 +2591,8 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
                             enemy = false;
                         if (enemy)
                         {
-                            data.values[0] = 3;
-                            data.values[2] = packet->listener_object_index;
+                            data.information_type = _ai_information_target_knowledge;
+                            data.target_knowledge.object_index = information->listener_object_index;
                         }
                     }
                 }
@@ -2603,9 +2602,9 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
     }
     else
     {
-        data = packet->information_data;
+        data = information->information_data;
     }
-    if (data.values[0] != 0)
+    if (data.information_type != _ai_information_none)
     {
         ai_sound_data sound;
         sound.type = 0;
@@ -2613,9 +2612,9 @@ extern "C" void ai_dialogue_notify(long unit_index, short vocalization_index, lo
         sound.comm = data;
         handle_sound(unit->unit.actor_index, unit_index, clump_count, true, &sound);
     }
-    if (packet->listener_object_index != NONE && packet->listener_object_index != unit_index)
+    if (information->listener_object_index != NONE && information->listener_object_index != unit_index)
     {
-        unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(packet->listener_object_index, -1);
+        unit_datum *target = (unit_datum *)object_try_and_get_and_verify_type(information->listener_object_index, -1);
         if (target && ((1 << target->object.type) & 0x1003))
         {
             if (target->unit.actor_index != NONE)

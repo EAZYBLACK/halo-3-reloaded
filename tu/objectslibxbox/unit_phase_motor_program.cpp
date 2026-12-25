@@ -12,22 +12,7 @@
 #include "animations/animation_control_data.h"
 #include "animations/animation_state_change_settings.h"
 #include "units/motor_task.h"
-
-
-
-// the unit's phase block: object.animation (+0x14e, offset at +0x150) and unit motor (+0x164, offset at +0x166)
-struct c_unit_phase_state {
-    c_motor_program_state program;
-    bool initialized;
-    short phase_ticks;
-    real_point3d phase_destination;
-};
-
-#if defined(_M_PPCBE) || defined(_XBOX)
-typedef char unit_phase_motor_initialized_offset[(offsetof(c_unit_phase_state, initialized) == 8) ? 1 : -1];
-typedef char unit_phase_motor_phase_ticks_offset[(offsetof(c_unit_phase_state, phase_ticks) == 0xa) ? 1 : -1];
-typedef char unit_phase_motor_phase_destination_offset[(offsetof(c_unit_phase_state, phase_destination) == 0xc) ? 1 : -1];
-#endif
+#include "units/unit_phase_motor_state.h"
 
 static __forceinline mover_datum *unit_phase_object_get(long object_index)
 {

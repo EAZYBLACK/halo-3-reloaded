@@ -486,12 +486,12 @@ void c_impact::halt_managed_effects(bool, bool stop_looping_sounds)
 {
     if (stop_looping_sounds) {
         if (m_looping_sound_index_a != -1) {
-            datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index_a)->flags.set(1, true);
+            datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index_a)->flags.set(_game_looping_sound_unattached_stop_bit, true);
             m_looping_sound_index_a = -1;
             m_looping_sound_definition_index_a = -1;
         }
         if (m_looping_sound_index_b != -1) {
-            datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index_b)->flags.set(1, true);
+            datum_get<game_looping_sound_datum>(game_looping_sound_data, m_looping_sound_index_b)->flags.set(_game_looping_sound_unattached_stop_bit, true);
             m_looping_sound_index_b = -1;
             m_looping_sound_definition_index_b = -1;
         }
@@ -610,7 +610,7 @@ float c_impact::calculate_score(const real_point3d *point, e_states state)
         vector.j = 0.0f;
         float scale = get_impact_state_score_scale(state);
         do {
-            const real_point3d *camera = &observers->observers[user_index].camera_result.position;
+            const real_point3d *camera = &observers->observers[user_index].result.position;
             vector.i = camera->x - origin_x;
             vector.j = camera->y - origin_y;
             vector.k = camera->z - origin_z;
@@ -1326,8 +1326,8 @@ static inline long impacts_new_unattached_effect(c_tag_index definition, float s
 static __forceinline void impacts_set_looping_alternate(long index, bool alternate)
 {
     game_looping_sound_datum *sound = datum_get<game_looping_sound_datum>(game_looping_sound_data, index);
-    if (alternate) sound->flags.set(4, true);
-    else sound->flags.set(4, false);
+    if (alternate) sound->flags.set(_game_looping_sound_alternate_bit, true);
+    else sound->flags.set(_game_looping_sound_alternate_bit, false);
 }
 static __forceinline void impacts_get_body_linear_velocity(c_havok_component *component, long body_index, real_vector3d *velocity)
 {

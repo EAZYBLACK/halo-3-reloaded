@@ -2722,7 +2722,7 @@ void projectile_detonate(long projectile_index, long object_index, bool force, f
 
 // @rdata 0x82022574
 static const float projectiles_translate_minimum_ground_normal = 0.3f;
-static __forceinline void *projectiles_translate_block_get(const void *object, const s_object_block_reference *reference)
+static __forceinline void *projectiles_translate_block_get(const void *object, const object_header_block_reference *reference)
 {
     // match: 0x355000: const reference binding preserves temporary lifetime
     const void *const &block = (char *)object + reference->offset;

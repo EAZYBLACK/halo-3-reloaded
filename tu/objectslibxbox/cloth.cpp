@@ -398,7 +398,7 @@ extern "C" bool cloth_should_update(long index)
                         camera.x = director->get_director()->m_last_observer_command.focus_position.x + offset * director->get_director()->m_last_observer_command.forward.i;
                         camera.y = director->get_director()->m_last_observer_command.focus_position.y + offset * director->get_director()->m_last_observer_command.forward.j;
                         camera.z = director->get_director()->m_last_observer_command.focus_position.z + offset * director->get_director()->m_last_observer_command.forward.k;
-                        float scale = observer_get_globals()->observers[user].camera_result.field_of_view_scale;
+                        float scale = observer_get_globals()->observers[user].result.field_of_view_scale;
                         if (cloth_distance(&cloth->last_attached_object_position, &camera) * scale < distance)
                             distance = cloth_distance(&cloth->last_attached_object_position, &camera) * scale;
                     }

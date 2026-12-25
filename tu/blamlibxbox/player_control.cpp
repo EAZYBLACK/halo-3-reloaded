@@ -919,7 +919,7 @@ static __forceinline bool player_control_object_get_early_mover_transform(long o
     bool result = false;
     if (mover_index != -1 && g_object_early_movers_globals->meta[mover_index].valid_frame_transform)
     {
-        memcpy(transform, &g_object_early_movers_globals->meta[mover_index].transform, sizeof(*transform));
+        memcpy(transform, &g_object_early_movers_globals->meta[mover_index].frame_transform, sizeof(*transform));
         result = true;
     }
     return result;

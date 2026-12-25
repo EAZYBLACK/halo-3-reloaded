@@ -847,7 +847,7 @@ void leaf_system_render_opaque(long leaf_system_index, long entry_point)
                                 bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(&bitmap->sequences, 0, bitmap_group_sequence);
                                 if (VALID_INDEX(sprite_index, sequence->sprites.count))
                                 {
-                                    bitmap_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_sprite);
+                                    bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(&sequence->sprites, sprite_index, bitmap_group_sprite);
                                     bitmap_index = sprite->bitmap_index;
                                     texcoord_bounds = sprite->bounds;
                                 }

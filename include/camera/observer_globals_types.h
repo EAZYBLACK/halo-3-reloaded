@@ -14,23 +14,6 @@ struct s_observer_result
     s_location location;
     real_vector3d velocity, rotation;
     union { real_vector3d forward; real_point3d forward_as_point; };
-    real_vector3d up;
-    float horizontal_field_of_view;
-    union { s_observer_depth_of_field depth_of_field; s_observer_depth_of_field flags; };
-    float aspect_ratio;
-    real_vector2d view_offset;
-    float magic_crosshair_offset, vertical_field_of_view, field_of_view_scale;
-};
-typedef char observer_result_size[(sizeof(s_observer_result) == 0x70) ? 1 : -1];
-typedef char observer_result_forward_offset[(offsetof(s_observer_result, forward) == 0x28) ? 1 : -1];
-typedef char observer_result_flags_offset[(offsetof(s_observer_result, flags) == 0x44) ? 1 : -1];
-typedef char observer_result_vertical_fov_offset[(offsetof(s_observer_result, vertical_field_of_view) == 0x68) ? 1 : -1];
-struct s_observer_result_fields
-{
-    real_point3d position;
-    union { long location; s_location bsp_location; };
-    real_vector3d velocity, rotation;
-    union { real_vector3d forward; real_point3d forward_as_point; };
     union { real_vector3d up; real_point3d up_as_point; };
     float horizontal_field_of_view;
     s_observer_depth_of_field depth_of_field;
@@ -38,19 +21,10 @@ struct s_observer_result_fields
     real_vector2d view_offset;
     float magic_crosshair_offset, vertical_field_of_view, field_of_view_scale;
 };
-// The same memory as s_observer_result, seen the way the code here uses it.
-struct s_observer_camera_result
-{
-    real_point3d position;
-    s_location location;
-    real_vector3d velocity, rotation;
-    real_vector3d forward;
-    real_vector3d up;
-    float horizontal_field_of_view;
-    s_observer_depth_of_field depth_of_field;
-    float aspect_ratio;
-    float view_value;
-};
+typedef char observer_result_size[(sizeof(s_observer_result) == 0x70) ? 1 : -1];
+typedef char observer_result_forward_offset[(offsetof(s_observer_result, forward) == 0x28) ? 1 : -1];
+typedef char observer_result_depth_of_field_offset[(offsetof(s_observer_result, depth_of_field) == 0x44) ? 1 : -1];
+typedef char observer_result_vertical_fov_offset[(offsetof(s_observer_result, vertical_field_of_view) == 0x68) ? 1 : -1];
 // One float per motion parameter (focus_point[3], focus_offset[3], view_offset[2],
 // focus_distance, field_of_view, forward[3]); the first and last triples
 // are transformed as vectors, and update_result reads them as linear/angular rates.
@@ -82,12 +56,7 @@ struct s_observer
     float geometry_anticipation_buffer_scale, geometry_anticipation_buffer_scale_velocity;
     long collision_ignore_object_a, collision_ignore_object_b;
     bool result_valid;
-    union
-    {
-        s_observer_result camera_result;
-        s_observer_result_fields result;
-        s_observer_camera_result camera;
-    };
+    s_observer_result result;
     real_point3d focus_position;
     real_vector3d focus_offset;
     real_vector2d view_offset;
@@ -112,20 +81,14 @@ struct s_observer_globals
     bool full_block_requested_for_next_tick;
 };
 
-typedef char observer_camera_forward_offset[(offsetof(s_observer_camera_result, forward) == 0x28) ? 1 : -1];
-typedef char observer_camera_velocity_offset[(offsetof(s_observer_camera_result, velocity) == 0x10) ? 1 : -1];
-typedef char observer_camera_depth_of_field_offset[(offsetof(s_observer_camera_result, depth_of_field) == 0x44) ? 1 : -1];
-typedef char observer_camera_aspect_ratio_offset[(offsetof(s_observer_camera_result, aspect_ratio) == 0x58) ? 1 : -1];
-typedef char observer_camera_view_offset[(offsetof(s_observer_camera_result, view_value) == 0x5c) ? 1 : -1];
-typedef char observer_camera_size[(sizeof(s_observer_camera_result) == 0x60) ? 1 : -1];
 typedef char observer_player_block_size[(sizeof(void *) != 4 || ((sizeof(s_observer) == 0x3c8))) ? 1 : -1];
-typedef char observer_player_result_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, camera_result) == 0x10c))) ? 1 : -1];
+typedef char observer_player_result_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, result) == 0x10c))) ? 1 : -1];
 typedef char observer_player_distance_scale_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_observer, camera_result) +
+    (sizeof(void *) != 4 || ((offsetof(s_observer, result) +
     offsetof(s_observer_result, field_of_view_scale) == 0x178))) ? 1 : -1];
 typedef char observer_result_location_offset[(offsetof(s_observer_result, location) == 0xc) ? 1 : -1];
 typedef char observer_player_location_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_observer, camera_result) +
+    (sizeof(void *) != 4 || ((offsetof(s_observer, result) +
     offsetof(s_observer_result, location) == 0x118))) ? 1 : -1];
 typedef char observer_player_command_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, last_command) == 8))) ? 1 : -1];
 typedef char observer_player_focus_offset[(sizeof(void *) != 4 || ((offsetof(s_observer, focus_position) == 0x17c))) ? 1 : -1];
@@ -138,6 +101,6 @@ extern __declspec(thread) s_observer_globals *g_observer_globals;
 static __forceinline s_observer_globals *observer_get_globals() { return g_observer_globals; }
 static __forceinline const s_observer_result *observer_get_camera(long user_index)
 {
-    return &g_observer_globals->observers[user_index].camera_result;
+    return &g_observer_globals->observers[user_index].result;
 }
 #endif // CAMERA_OBSERVER_GLOBALS_TYPES_H

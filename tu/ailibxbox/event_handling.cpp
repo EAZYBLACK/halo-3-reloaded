@@ -124,21 +124,21 @@ bool actor_handle_speech(long actor_index, long other_actor_index, ai_informatio
   actor_datum *other = datum_get<actor_datum>(actor_data, other_actor_index);
   if (!game_team_is_enemy((e_game_team)actor->team_index, (e_game_team)other->team_index)) {
    switch (information->information_type) {
-    case 1:
+    case _ai_information_allegiance:
      handled = false;
      break;
-    case 2:
+    case _ai_information_combat_stimulus:
      handled = true;
      break;
-    case 3:
-     if (information->object_index != NONE) prop_perceive(actor_index, information->object_index, NONE,
+    case _ai_information_target_knowledge:
+     if (information->target_knowledge.object_index != NONE) prop_perceive(actor_index, information->target_knowledge.object_index, NONE,
          _prop_stimulus_none, 0, NONE, NONE, NONE);
      handled = true;
      break;
-    case 4:
+    case _ai_information_flee:
      handled = true;
      break;
-    case 5:
+    case _ai_information_death_scream:
      actor_stimulus_prop_just_killed(actor_index, information->prop_ref_index, other_actor_index);
      handled = true;
      break;
@@ -156,9 +156,9 @@ void clump_handle_sound(long clump_index, long sound_index, long object_index, b
  bool handle = true;
  if (sound->type == 0) {
   switch (information->information_type) {
-  case 1:
-   game_allegiance_incident((e_game_team)information->allegiance_incident.team,
-       (e_game_team)information->allegiance_incident.other_team, information->allegiance_incident.incident);
+  case _ai_information_allegiance:
+   game_allegiance_incident((e_game_team)information->allegiance.team1_index,
+       (e_game_team)information->allegiance.team2_index, information->allegiance.type);
    handle = false;
    break;
   }
@@ -325,8 +325,8 @@ void handle_intuition(long actor_index, long object_index, long prop_index, shor
  sound.type = 0;
  sound.volume = 1;
  ai_information_data *information = &sound.comm;
- information->information_type = 3;
- information->object_index = object_index;
+ information->information_type = _ai_information_target_knowledge;
+ information->target_knowledge.object_index = object_index;
  handle_sound(actor_index, object_index, 1, false, &sound);
 }
 

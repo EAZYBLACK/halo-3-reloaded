@@ -274,7 +274,7 @@ bool path_state_traverse(path_state *state)
             {
                 state->closest_node_index = cheapest_node_index;
                 state->closest_distance = 0.0f;
-                state->closest_point = state->destination.point;
+                state->closest_point = state->destination.m_point;
                 break;
             }
             if (cheapest_node->total_cost_estimate > state->closest_cost_estimate + 10.0f * (state->closest_distance < 5.0f ? 5.0f : state->closest_distance))
@@ -331,7 +331,7 @@ bool path_state_traverse(path_state *state)
             {
                 float length = sqrtf(length_squared);
                 real_vector3d direction;
-                ai_vector_from_points3d(&link->base_point, &state->destination.point, &direction);
+                ai_vector_from_points3d(&link->base_point, &state->destination.m_point, &direction);
                 const real_vector3d *projection_vector = &link->link_vector;
                 float fraction = dot_product3d(&direction, projection_vector) / magnitude_squared3d(&link->link_vector);
                 fraction = MIN(MAX(fraction, radius / length), 1.0f - radius / length);
@@ -424,7 +424,7 @@ bool path_state_traverse(path_state *state)
             float total_cost_estimate = total_cost;
             if (has_goal)
             {
-                goal_distance = path_traverse_distance(&point, &state->destination.point);
+                goal_distance = path_traverse_distance(&point, &state->destination.m_point);
                 total_cost_estimate += goal_distance;
             }
             long quantized_cost = (long)(total_cost_estimate * 10.0f);
@@ -504,7 +504,7 @@ bool path_state_traverse(path_state *state)
                 if (state->destination_valid)
                 {
                     c_ai_point3d best_point = node->entry_point;
-                    if (state->destination.target_radius > 0.0f && goal_distance < state->closest_distance)
+                    if (state->destination.m_target_radius > 0.0f && goal_distance < state->closest_distance)
                     {
                         state->closest_node_index = node_index;
                         state->closest_distance = goal_distance;
@@ -516,7 +516,7 @@ bool path_state_traverse(path_state *state)
         }
     }
     if (state->destination_valid)
-        result = state->closest_distance <= state->destination.target_radius;
+        result = state->closest_distance <= state->destination.m_target_radius;
     return result;
 }
 
@@ -768,9 +768,9 @@ bool path_state_begin(path_state *state)
         case 0:
             if (state->destination_valid)
             {
-                distance = sqrtf(ai_distance_squared3d(&state->input.start_point, &state->destination.point));
+                distance = sqrtf(ai_distance_squared3d(&state->input.start_point, &state->destination.m_point));
                 cost = (long)(distance * path_begin_cost_scale);
-                if (cost >= 32767 || ai_reference_frames_are_incompatible(state->input.start_point.location[0], state->destination.point.location[0]))
+                if (cost >= 32767 || ai_reference_frames_are_incompatible(state->input.start_point.location[0], state->destination.m_point.location[0]))
                     break;
             }
             else
@@ -1153,7 +1153,7 @@ short build_raw_path(long unit_index, path_state *state, path_result *result, sh
                         steps[node->depth].flags |= 2;
                 }
                 if (prev_type == -1)
-                    steps[node->depth].point = result->endpoint.point;
+                    steps[node->depth].point = result->endpoint.m_point;
                 else
                 {
                     steps[node->depth].point = prev->entry_point;
@@ -1294,9 +1294,9 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
         if (node_index != NONE)
         {
             result->endpoint = state->destination;
-            result->endpoint.target_radius = 0.0f;
+            result->endpoint.m_target_radius = 0.0f;
         }
-        else if (state->closest_distance < state->destination.target_radius)
+        else if (state->closest_distance < state->destination.m_target_radius)
         {
             node_index = state->closest_node_index;
             path_node *node = path_state_get_node(state, node_index);
@@ -1380,15 +1380,15 @@ bool path_state_build_path(long actor_index, path_state *state, path_result *res
                 {
                     if (result->step_count > 0)
                     {
-                        result->endpoint.point = result->steps[result->step_count - 1].point;
+                        result->endpoint.m_point = result->steps[result->step_count - 1].point;
                         result->endpoint.m_sector_ref = result->steps[result->step_count - 1].sector_ref;
                     }
                     else
                     {
-                        result->endpoint.point = state->input.start_point;
+                        result->endpoint.m_point = state->input.start_point;
                         result->endpoint.m_sector_ref = state->input.start_sector_ref;
                     }
-                    result->endpoint.target_radius = sqrtf(ai_distance_squared3d(&result->endpoint.point, &state->destination.point));
+                    result->endpoint.m_target_radius = sqrtf(ai_distance_squared3d(&result->endpoint.m_point, &state->destination.m_point));
                 }
             }
             else

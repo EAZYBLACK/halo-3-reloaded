@@ -17,7 +17,8 @@ struct s_network_session_peer_connectivity
     long latency_maximum_msec;
 };
 
-// What a peer says about itself (set_peer_properties compares and copies it whole), 0xc0 bytes (March 0xa8).
+// What a peer says about itself, 0xc0 bytes (March 0xa8): it sends this to its host, and the host tells everyone
+// else (set_peer_properties compares and copies it whole).
 struct s_network_session_peer_properties
 {
     wchar_t peer_name[16];                              // March set_peer_properties ustrcmp's it first
@@ -34,16 +35,15 @@ struct s_network_session_peer_properties
     long peer_estimated_upstream_bandwidth_bps;
     bool peer_upstream_estimate_is_reliable;
     long peer_nat_type;
-    unsigned long connectivity_badness_rating;
+    long connectivity_badness_rating;
     long host_badness_rating;
     long client_badness_rating;
     s_network_session_peer_connectivity peer_connectivity;
     long language;
     long determinism_version;
     long determinism_compatible_version;
-    // March: c_flags<e_network_session_peer_properties_status_flags, unsigned long, 14> (its test/set/clear and
-    // constructor initialize it); starts cleared for each peer
-    c_flags<e_network_session_peer_properties_status_flags, unsigned long, 14> flags;
+    // starts cleared for each peer; 17 flags travel in the messages (March had 14)
+    c_flags<e_network_session_peer_properties_status_flags, unsigned long, 17> flags;
 };
 
 struct s_network_session_peer

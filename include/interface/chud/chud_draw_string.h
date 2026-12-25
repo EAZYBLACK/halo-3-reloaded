@@ -5,7 +5,7 @@
 struct s_widget_geometry;
 class c_chud_draw_string : public c_draw_string
 {
-    friend bool chud_build_text_geometry(chud_navpoints_widget_geometry *, const wchar_t *, long, unsigned char, float, const real_rectangle2d *);
+    friend bool chud_build_text_geometry(s_widget_geometry *, const wchar_t *, long, unsigned char, float, const real_rectangle2d *);
 public:
     c_chud_draw_string();
     virtual ~c_chud_draw_string() {}

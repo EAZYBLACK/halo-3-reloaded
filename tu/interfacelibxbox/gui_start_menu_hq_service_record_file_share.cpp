@@ -1075,7 +1075,7 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                             c_load_file_share_choose_item_screen_message *load_message = new(NULL, 0, _ui_allocation_marker_dummy)
                                 c_load_file_share_choose_item_screen_message(message->get_controller(), get_render_window(), get_name(),
                                     m_owner_xuid, m_share_xuid, element_handle, m_quota_used, (long)m_enumerator.m_quota_bytes,
-                                    _saved_game_file_type_bmf);
+                                    _saved_game_campaign);
                             if (load_message)
                             {
                                 load_message->set_parent_screen_index(get_screen_index());

@@ -27,8 +27,8 @@
 #include "networking/transport/transport_security.h"
 #include "cseries/cseries_wrapped.h"
 #include "networking/network_session_tracker_session_status_types.h"
-#include "networking/tracked_session_types.h"
-#include "networking/session_tracker_types.h"
+#include "networking/logic/logic_session_tracker_types.h"
+#include "networking/logic/logic_session_tracker_types.h"
 #include "networking/logic/logic_matchmaking_seeker.h"
 struct s_online_session_search_parameters;
 #include "networking/logic/logic_session_tracker.h"
@@ -70,7 +70,7 @@ bool c_recruiting_seeker::search_begin(e_controller_index controller_index, long
     m_search_start_time = network_time_get();
     flags.set(_recruiting_seeker_expect_local_machine_in_search_results_bit, false);
     m_squad_search_flags = playlist_index;
-    if (!((c_session_tracker *)&session_tracker_globals)->allocate_storage(1, 2, quality))
+    if (!session_tracker_globals.session_tracker.allocate_storage(1, 2, quality))
         flags.set(_recruiting_seeker_search_failed_bit, true);
     else
         flags.set(_recruiting_seeker_search_in_progress_bit, true);
@@ -88,14 +88,14 @@ void c_recruiting_seeker::update_session_search()
     if (flags.test(_recruiting_seeker_online_search_in_progress_bit))
         update_online_session_search();
     if (flags.test(_recruiting_seeker_online_search_results_being_tracked_bit)) {
-        session_count = session_tracker_globals.session_count;
+        session_count = session_tracker_globals.session_tracker.get_session_count();
         for (session_index = 0; session_index < session_count; ++session_index)
         {
-            ((c_session_tracker *)&session_tracker_globals)->get_session_status(session_index, &status);
+            session_tracker_globals.session_tracker.get_session_status(session_index, &status);
             if (status.status != 3)
                 continue;
             s_network_session_tracker_session_data session_data;
-            if (!((c_session_tracker *)&session_tracker_globals)->get_session_data(session_index, &session_data))
+            if (!session_tracker_globals.session_tracker.get_session_data(session_index, &session_data))
             {
                 ::network_session_tracker_mark_session_unsuitable(&session_data.description,
                     _session_unsuitable_failed_to_get_session_data);
@@ -131,14 +131,6 @@ static __forceinline void logic_recruiting_seeker_wchar_to_ascii(const wchar_t *
     }
     if (written) *written = length;
 }
-static __forceinline void logic_recruiting_seeker_clear_unsuitable_sessions()
-{
-    void *unsuitable = session_tracker_globals.m_unsuitable_session_storage;
-    long unsuitable_size = session_tracker_globals.m_unsuitable_session_storage_size_bytes;
-    session_tracker_globals.m_unsuitable_session_count = 0;
-    memset(unsuitable, 0, unsuitable_size);
-}
-
 void c_recruiting_seeker::update_online_session_search()
 {
     s_recruiting_search_name_status buffer;
@@ -172,21 +164,21 @@ void c_recruiting_seeker::update_online_session_search()
                 csstrnzcpy(buffer.name, "UNKNOWN", 16);
                 logic_recruiting_seeker_wchar_to_ascii(result->name, buffer.name, 16, 0);
                 if (!transport_secure_address_compare(local_address, &result->description.secure_address)) {
-                    ((c_session_tracker *)&session_tracker_globals)->add_session(buffer.name, &result->description);
+                    session_tracker_globals.session_tracker.add_session(buffer.name, &result->description);
                 }
             }
-            long session_count = session_tracker_globals.session_count;
+            long session_count = session_tracker_globals.session_tracker.get_session_count();
             if (session_count > 0) {
                 long unsuitable_count = 0;
                 long undesirable_count = 0;
                 for (long session_index = 0; session_index < session_count; session_index++) {
-                    ((c_session_tracker *)&session_tracker_globals)->get_session_status(session_index,
+                    session_tracker_globals.session_tracker.get_session_status(session_index,
                         (s_network_session_tracker_session_status *)buffer.status_data);
                     long tracker_status_type = buffer.status_data[0];
                     if (tracker_status_type == 5) unsuitable_count++;
                     else if (tracker_status_type == 4) undesirable_count++;
                 }
-                if (unsuitable_count > 0 && unsuitable_count + undesirable_count == session_count) logic_recruiting_seeker_clear_unsuitable_sessions();
+                if (unsuitable_count > 0 && unsuitable_count + undesirable_count == session_count) session_tracker_globals.session_tracker.clear_unsuitable_sessions();
             }
         }
     }
@@ -194,19 +186,9 @@ void c_recruiting_seeker::update_online_session_search()
     if (cleanup) flags.set(_recruiting_seeker_online_search_in_progress_bit, false);
 }
 
-static __forceinline long logic_recruiting_seeker_session_count() { return session_tracker_globals.session_count; }
-static __forceinline bool logic_recruiting_seeker_session_contacted(long session_index)
-{
-    s_tracked_session *session = &session_tracker_globals.m_session_storage[session_index];
-    bool result = false;
-    if (session->qos_complete[0] || session->qos_complete[1])
-        result = true;
-    return result;
-}
-
 void c_recruiting_seeker::update_tracked_session_statistics()
 {
-    long session_count = logic_recruiting_seeker_session_count();
+    long session_count = session_tracker_globals.session_tracker.get_session_count();
     s_recruiting_session_search_status *stats = &m_session_searches[m_current_session_search_index].status;
     m_current_sessions_contacted_count = 0;
     stats->qos_desired_count = 0;
@@ -218,10 +200,10 @@ void c_recruiting_seeker::update_tracked_session_statistics()
     stats->unsuitable_reasons_count.set_all(0);
     for (long index = 0; index < session_count; index++)
     {
-        if (logic_recruiting_seeker_session_contacted(index))
+        if (session_tracker_globals.session_tracker.session_completed_initial_qos(index))
             m_current_sessions_contacted_count++;
         volatile s_network_session_tracker_session_status status;
-        ((c_session_tracker *)&session_tracker_globals)->get_session_status(index, (s_network_session_tracker_session_status *)&status);
+        session_tracker_globals.session_tracker.get_session_status(index, (s_network_session_tracker_session_status *)&status);
         switch (status.status)
         {
         case 1: stats->qos_desired_count++; break;
@@ -271,7 +253,7 @@ void c_recruiting_seeker::update_online_session_search_initiate()
     if (advance) {
         m_total_session_searches++;
         flags.set_unsafe(flags.get_unsafe() & ~8);
-        ((c_session_tracker *)&session_tracker_globals)->clear();
+        session_tracker_globals.session_tracker.clear();
         m_total_session_contacted_count = m_current_sessions_contacted_count + m_total_session_contacted_count;
         if (repeat) {
             m_session_searches[m_current_session_search_index].status.retry_count++;

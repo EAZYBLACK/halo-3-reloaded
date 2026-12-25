@@ -59,18 +59,19 @@
 // @address 0x3eb74 ??_7c_gui_saved_film_selected_item@@6B@
 
 #include "saved_games/content_catalogue_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
 #include "saved_games/saved_film_recording_types.h"
 #include "multithreading/synchronized_value.h"
-// match: 0x5081f8: get_film_details was tuned against non-initializing workspace flags.
-// Keep this unit's flag parameters and fields on one private type until that function is re-matched.
 
 struct s_saved_film_workspace {
+    // match: 0x5081f8: nothing is stored in the flags before they are used
+    __forceinline s_saved_film_workspace() :
+        saved_complete(c_synchronized_long::s_defer_initialization()), saved_success(c_synchronized_long::s_defer_initialization()),
+        builtin_success(c_synchronized_long::s_defer_initialization()), builtin_complete(c_synchronized_long::s_defer_initialization()) {}
     bool invalid;
-    gui_selected_items_saved_film_synchronized_long saved_complete;
-    gui_selected_items_saved_film_synchronized_long saved_success;
-    gui_selected_items_saved_film_synchronized_long builtin_success;
-    gui_selected_items_saved_film_synchronized_long builtin_complete;
+    c_synchronized_long saved_complete;
+    c_synchronized_long saved_success;
+    c_synchronized_long builtin_success;
+    c_synchronized_long builtin_complete;
     __declspec(align(16)) char file_path[256];
     s_blf_saved_film film;
 };
@@ -97,10 +98,10 @@ struct s_saved_film_workspace {
 #include "saved_games/saved_game_file_types.h"
 
 // The enumeration writes a full queue item; the trailing bytes are never read here.
-struct s_saved_film_scratch { s_saved_game_queue_item item; char trailing_bytes[8]; };
+struct s_saved_film_scratch { s_saved_game_item_enumeration_data item; char trailing_bytes[8]; };
 
-// @address 0x2327d0 ??0c_gui_saved_screenshot_selected_item@@QAA@PBUs_saved_game_item_metadata_packed@@PBD_K2W4e_gui_selected_item_location@@JPBUs_file_reference@@_N@Z
-c_gui_saved_screenshot_selected_item::c_gui_saved_screenshot_selected_item(const s_saved_game_item_metadata_packed *metadata,
+// @address 0x2327d0 ??0c_gui_saved_screenshot_selected_item@@QAA@PBUs_saved_game_item_metadata@@PBD_K2W4e_gui_selected_item_location@@JPBUs_file_reference@@_N@Z
+c_gui_saved_screenshot_selected_item::c_gui_saved_screenshot_selected_item(const s_saved_game_item_metadata *metadata,
     const char *author_name, unsigned __int64 creation_date, unsigned __int64 file_size,
     e_gui_selected_item_location, long controller, const s_file_reference *reference, bool corrupt) :
     c_gui_simple_selected_item(_gui_selected_item_screenshot, metadata, _gui_stored_item_location_saved_game_file, corrupt, false)
@@ -134,8 +135,8 @@ c_gui_saved_screenshot_selected_item::c_gui_saved_screenshot_selected_item() :
     m_list_item_index = -1;
 }
 
-// @address 0x508138 ??0c_gui_saved_film_selected_item@@QAA@PBUs_saved_game_item_metadata_packed@@W4e_saved_film_category@@W4e_gui_selected_item_location@@JPBUs_file_reference@@J_N4@Z
-c_gui_saved_film_selected_item::c_gui_saved_film_selected_item(const s_saved_game_item_metadata_packed *metadata,
+// @address 0x508138 ??0c_gui_saved_film_selected_item@@QAA@PBUs_saved_game_item_metadata@@W4e_saved_film_category@@W4e_gui_selected_item_location@@JPBUs_file_reference@@J_N4@Z
+c_gui_saved_film_selected_item::c_gui_saved_film_selected_item(const s_saved_game_item_metadata *metadata,
     e_saved_film_category category, e_gui_selected_item_location location, long controller,
     const s_file_reference *reference, long, bool corrupt, bool created) :
     c_gui_simple_selected_item(_gui_selected_item_film, metadata, location, corrupt, created)
@@ -519,7 +520,7 @@ bool c_gui_saved_film_subitem_datasource::is_busy()
 
 extern "C" {
 // @address 0x509458 gui_saved_film_subitem_datasource_film_matches_category
-bool gui_saved_film_subitem_datasource_film_matches_category(const c_gui_saved_film_subitem_datasource *screen, const s_saved_game_item_metadata_packed *entry)
+bool gui_saved_film_subitem_datasource_film_matches_category(const c_gui_saved_film_subitem_datasource *screen, const s_saved_game_item_metadata *entry)
 {
     switch (screen->m_category) {
     case 1:
@@ -544,7 +545,7 @@ bool gui_saved_film_subitem_datasource_film_matches_category(const c_gui_saved_f
 // @address 0x509298 gui_saved_film_subitem_datasource_update_content_enumeration
 extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_gui_saved_film_subitem_datasource *screen)
 {
-    s_saved_game_item_metadata_packed entry;
+    s_saved_game_item_metadata entry;
     s_file_reference reference;
     if (screen->m_enumeration_complete)
         return;
@@ -608,17 +609,10 @@ extern "C" void gui_saved_film_subitem_datasource_update_autosave_enumeration(c_
     if (!screen->m_enumeration_complete)
     {
         s_saved_film_scratch scratch;
-        s_saved_game_queue *queue = &screen->m_autosave_enumerator.queue;
-        for (;;)
+        c_autosave_queue_enumerator *enumerator = &screen->m_autosave_enumerator;
+        while (enumerator->are_items_available() && enumerator->dequeue_item(&scratch.item))
         {
-            long write_count = queue->m_enumerated_file_count.value;
-            __lwsync();
-            long read_count = queue->m_dequeued_item_count.value;
-            __lwsync();
-            bool has_items = write_count > read_count;
-            if (!has_items || !autosave_queue_enumerator_dequeue_item(queue, &scratch.item))
-                break;
-            if (scratch.item.state == 1 &&
+            if (scratch.item.state == s_saved_game_item_enumeration_data::_item_state_ready &&
                 gui_saved_film_subitem_datasource_film_matches_category(screen, &scratch.item.metadata))
             {
                 if (screen->m_saved_film_count < 151)
@@ -631,17 +625,8 @@ extern "C" void gui_saved_film_subitem_datasource_update_autosave_enumeration(c_
             }
         }
         qsort(screen->items, screen->m_saved_film_count, sizeof(c_gui_saved_film_selected_item), (int (*)(const void *, const void *))saved_film_sort_proc);
-        bool busy = queue->m_state.peek() != 0 && queue->m_state.peek() != 3;
-        if (!busy)
-        {
-            long write_count = queue->m_enumerated_file_count.value;
-            __lwsync();
-            long read_count = queue->m_dequeued_item_count.value;
-            __lwsync();
-bool has_more = write_count > read_count;
-if (!has_more)
-                screen->m_enumeration_complete = 1;
-        }
+        if (!enumerator->is_busy() && !enumerator->are_items_available())
+            screen->m_enumeration_complete = 1;
     }
 }
 
@@ -653,7 +638,3 @@ typedef char saved_film_category_special_item_type_offset[(offsetof(s_film_categ
 
 typedef char saved_film_m_autosave_enumerator_offset[(sizeof(void *) != 4 || (offsetof(c_gui_saved_film_subitem_datasource, m_autosave_enumerator) == 0x19ba8)) ? 1 : -1];
 typedef char saved_film_item_size[(sizeof(void *) != 4 || ((sizeof(c_gui_saved_film_selected_item) == 0x2b8))) ? 1 : -1];
-typedef char saved_film_async_find_data_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, m_find_file_data) == 0x3680))) ? 1 : -1];
-typedef char saved_film_async_task_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, thread_id) == 0x3a08))) ? 1 : -1];
-typedef char saved_film_async_done_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, done) == 0x3a0c))) ? 1 : -1];
-typedef char saved_film_async_m_async_cancelled_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_queue, m_async_cancelled) == 0x3a10))) ? 1 : -1];

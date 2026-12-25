@@ -12,7 +12,7 @@ static __forceinline bool count_valid(short count)
 }
 static __forceinline bool status_valid(const s_network_squad_status_data *status)
 {
-    short count = status->details.player_count;
+    short count = status->game_details.player_count;
     return count_valid(count) && count <= 16;
 }
 

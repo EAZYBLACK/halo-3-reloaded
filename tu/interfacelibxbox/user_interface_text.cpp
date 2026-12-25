@@ -944,16 +944,16 @@ void network_leaderboard_add_users()
         {
             long user_index = controller->get_user_index();
             s_network_leaderboard_query_user_statistics *user =
-                (s_network_leaderboard_query_user_statistics *)&network_leaderboard_globals.query_user_stats[user_index];
+                &network_leaderboard_globals.query_user_stats[user_index];
             if (!user->valid)
             {
                 user->xuid = user_interface_text_controller_get_player_xuid(controller);
                 user->controller_index = controller_index;
                 online_user_get_gamertag(controller_index, (c_static_wchar_string<16> *)user->gamertag);
-                memset(user->statistics, 0, sizeof(user->statistics));
-                user->downloader = c_http_stored_buffer_downloader<128>();
-                user->downloader.reset();
-                user->highest_skill_update_state = 0;
+                memset(&user->queried_stats, 0, sizeof(user->queried_stats));
+                user->highest_skill_downloader = c_http_stored_buffer_downloader<128>();
+                user->highest_skill_downloader.reset();
+                user->highest_skill_update_state = _network_leaderboard_user_highest_skill_update_none;
                 user->highest_skill = 1;
                 user->valid = true;
             }

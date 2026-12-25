@@ -5,7 +5,7 @@
 #include "text/unicode.h"
 #include <new>
 #pragma pack(push, 1)
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #pragma pack(pop)
 #include "game/game_globals.h"
 #include "game/game_globals_storage.h"
@@ -589,7 +589,7 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     for (size_t index = 0; index < NUMBEROF(variant->m_name); ++index)
         game_options_blf_swap(variant->m_name[index]);
     game_options_blf_swap(variant->file_type);
-    game_options_blf_swap(variant->author_id);
+    game_options_blf_swap(variant->author_xuid);
     game_options_blf_swap(variant->size_in_bytes);
     game_options_blf_swap(variant->date);
     game_options_blf_swap(variant->length_seconds);
@@ -597,8 +597,8 @@ static void game_options_blf_swap_variant(c_game_variant *variant)
     game_options_blf_swap(variant->map_id);
     game_options_blf_swap(variant->game_engine_type);
     game_options_blf_swap(variant->campaign_difficulty);
-    game_options_blf_swap(variant->campaign_insertion_point);
-    game_options_blf_swap(variant->campaign_survival_enabled);
+    game_options_blf_swap(variant->hopper_id);
+    game_options_blf_swap(variant->pad);
     game_options_blf_swap(variant->game_id);
     game_options_blf_swap_traits(variant->respawn_player_traits);
     game_options_blf_swap(variant->social_options_flags);
@@ -9913,7 +9913,7 @@ void c_game_variant::copy_from_and_validate(const c_game_variant *source)
 // match: 0x276cc8: out-of-line memset; the aligned dests would otherwise inline where the image calls
 #pragma function(memset)
 // @address 0x276cc8 game_engine_base_variant_set_metadata
-extern "C" void game_engine_base_variant_set_metadata(void *variant, const s_saved_game_item_metadata_packed *metadata)
+extern "C" void game_engine_base_variant_set_metadata(void *variant, const s_saved_game_item_metadata *metadata)
 {
     // Adapt the opaque C entry point to canonical storage; the packed
     // on-disk metadata shares its layout with the in-memory struct.
@@ -9952,7 +9952,7 @@ extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *var
     {
         c_game_variant copy;
         game_variant_copy_from_unsafe(&copy, variant);
-        s_saved_game_item_metadata_packed metadata;
+        s_saved_game_item_metadata metadata;
         memcpy(&metadata, &copy.get_active_variant()->m_metadata, sizeof(metadata));
         metadata.date = 0;
         game_engine_base_variant_set_metadata(copy.variant_storage, &metadata);
@@ -9967,7 +9967,7 @@ extern "C" unsigned __int64 game_variant_get_unique_id(const c_game_variant *var
     memcpy(&id, hash.hash, sizeof(id));
     return id;
 #else
-    s_saved_game_item_metadata_packed metadata;
+    s_saved_game_item_metadata metadata;
     const char *data;
     if (variant->get_active_variant()->get_built_in())
     {

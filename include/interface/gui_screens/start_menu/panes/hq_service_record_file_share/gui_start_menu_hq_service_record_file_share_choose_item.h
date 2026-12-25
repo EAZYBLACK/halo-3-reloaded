@@ -10,6 +10,7 @@
 #include "interface/gui_data.h"
 #include "tag_files/file_reference.h"
 #include "tag_files/file_last_modification_date.h"
+#include "saved_games/saved_game_collect_files.h"
 #include "saved_games/saved_game_item_metadata.h"
 #include "memory/static_arrays.h"
 #include "multithreading/synchronized_value.h"
@@ -25,20 +26,6 @@ enum e_file_share_item_string_id
     _file_share_item_string_corrupt_file = 0x102ff,
     _file_share_item_string_image_index = 0x10327,
 };
-
-struct s_saved_game_item_enumeration_data
-{
-    s_file_reference file;
-    long state;
-    s_saved_game_item_metadata metadata;
-    s_file_last_modification_date modification_date;
-};
-typedef char file_share_metadata_author_xuid_offset[(offsetof(s_saved_game_item_metadata, author_xuid) == 0xc0) ? 1 : -1];
-typedef char file_share_content_metadata_offset[(sizeof(void *) != 4 || ((offsetof(s_saved_game_item_enumeration_data, metadata) == 0x118) )) ? 1 : -1];
-typedef char file_share_content_modification_date_offset[
-    (sizeof(void *) != 4 || ((offsetof(s_saved_game_item_enumeration_data, modification_date) == 0x210))) ? 1 : -1];
-typedef char file_share_content_item_size[(sizeof(void *) != 4 || ((sizeof(s_saved_game_item_enumeration_data) == 0x218) )) ? 1 : -1];
-
 
 class c_gui_content_item_datasource : public c_gui_ordered_data
 {

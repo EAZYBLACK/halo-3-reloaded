@@ -208,7 +208,7 @@ extern "C" float antenna_compute_sprite_width_scale(antenna_definition *definiti
         if (sequence_index >= 0 && sequence_index < bitmap_definition->sequences.count) {
             bitmap_group_sequence *sequence = &((bitmap_group_sequence *)bitmap_definition->sequences.address)[sequence_index];
             if (sequence->sprites.count != 0) {
-                bitmap_sprite *sprite = (bitmap_sprite *)sequence->sprites.address;
+                bitmap_group_sprite *sprite = (bitmap_group_sprite *)sequence->sprites.address;
                 bitmap_data *bitmap = antenna_try_get_bitmap(definition->texture.index, sprite->bitmap_index);
                 if (bitmap != 0) {
                     float sprite_width = (sprite->bounds.x1 - sprite->bounds.x0) * bitmap->width

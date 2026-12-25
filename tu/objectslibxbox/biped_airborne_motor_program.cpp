@@ -71,7 +71,7 @@ static __forceinline biped_datum *biped_airborne_object_get(long object_index)
 {
     return (biped_datum *)object_header_get(object_index)->datum;
 }
-static __forceinline void *biped_airborne_block_get(long object_index, const s_object_block_reference *reference)
+static __forceinline void *biped_airborne_block_get(long object_index, const object_header_block_reference *reference)
 {
     return (char *)biped_airborne_object_get(object_index) + reference->offset;
 }

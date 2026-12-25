@@ -762,7 +762,7 @@ void unit_animation_apply_eye_tracking(long unit_index, const c_static_flags<255
                 if (tls_player_mapping_globals()->output_user_player_mapping[user] != -1)
                 {
                     if (user != -1)
-                        focus_point = &observer_get_globals()->observers[user].camera_result.position;
+                        focus_point = &observer_get_globals()->observers[user].result.position;
                     break;
                 }
                 user++;

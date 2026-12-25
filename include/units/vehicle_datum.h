@@ -67,7 +67,7 @@ struct _vehicle_datum {
     float driver_force_scale;
     real_vector3d auto_aiming_vector;
     real_point3d last_soft_ceiling_update_position;
-    s_object_block_reference vehicle_physics_cache;                    // (vehicle_new allocates this block)
+    object_header_block_reference vehicle_physics_cache;                    // (vehicle_new allocates this block)
 };
 
 struct vehicle_datum {

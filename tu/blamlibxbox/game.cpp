@@ -1562,7 +1562,7 @@ static __forceinline long game_pvs_first_active_user()
 }
 static __forceinline const s_observer_result *game_pvs_observer_get(long user)
 {
-    return &TLS_OBSERVER_GLOBALS->observers[user].camera_result;
+    return &TLS_OBSERVER_GLOBALS->observers[user].result;
 }
 
 static __forceinline const s_scenario_zone_set *game_pvs_zone_get(const s_tag_block &block, const long &index)

@@ -1959,8 +1959,8 @@ void ai_handle_death(long unit_index, long damage_object, short damage_type, flo
                         prop = -1;
                 }
             }
-            information.values[0] = 5;
-            information.values[1] = prop;
+            information.information_type = _ai_information_death_scream;
+            information.prop_ref_index = prop;
             ai_sound_data sound;
             sound.type = 0;
             sound.volume = 1;
@@ -1985,8 +1985,7 @@ void ai_handle_unit_effect(long unit_index, e_sound_type effect_type, e_ai_sound
         ai_sound_data sound;
         sound.volume = (short)volume;
         sound.type = 1;
-        for (long i = 0; i < 6; ++i)
-            sound.comm.values[i] = 0;
+        memset(&sound.comm, 0, sizeof(sound.comm));
         unit->unit.last_unit_effect_type = 1;
         unit->unit.game_time_at_last_unit_effect = time;
         if (unit->object.object_type == 1) {

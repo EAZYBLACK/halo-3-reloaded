@@ -10,49 +10,18 @@
 #include "game/player_configuration.h"
 #include "game/player_identifier_types.h"
 #include "networking/in_addr_types.h"
+#include "networking/session/network_session_peer_types.h"
 #include "networking/transport/transport_security.h"
 #include "networking/transport/transport_security_types.h"
 
 class c_bitstream;
 class c_network_message_type_collection;
 
-// The peer properties a peer sends its host (peer-properties) and the host replicates (membership-update).
-// The same memory as s_network_session_peer_properties (networking/session/network_session_peer_types.h), seen the way the code here uses it.
-struct s_network_message_peer_properties_data
-{
-    wchar_t peer_name[16];
-    wchar_t peer_session_name[32];
-    long available_multiplayer_map_mask;
-    long peer_map_id;
-    long peer_map_status;
-    long peer_map_progress_percentage;
-    unsigned __int64 peer_game_instance;
-    long ready_hopper_identifier;
-    long game_start_error;
-    bool has_hard_drive;
-    in_addr peer_estimated_downstream_bandwidth_bps;
-    in_addr peer_estimated_upstream_bandwidth_bps;
-    bool peer_upstream_estimate_is_reliable;
-    long peer_nat_type;
-    long connectivity_badness_rating;
-    long host_badness_rating;
-    long client_badness_rating;
-    unsigned short peer_to_peer_connectivity_mask;
-    unsigned short peer_to_peer_probed_mask;
-    long latency_minimum_msec;
-    long latency_estimate_msec;
-    long latency_maximum_msec;
-    long language;
-    long determinism_version;
-    long determinism_compatible_version;
-    unsigned long flags;
-};
-
 struct s_network_message_peer_properties
 {
     s_transport_secure_identifier session_id;
     s_transport_secure_address secure_address;
-    s_network_message_peer_properties_data properties;
+    s_network_session_peer_properties properties;
 };
 
 struct s_network_message_delegate_leadership

@@ -1025,7 +1025,7 @@ void light_prepare_for_window(long light_index, long player_index, const real_ma
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
     s_nondeterministic_light_data *data = get_nondeterministic_light_data(light_index);
-    s_nondeterministic_light_player_state *player = &data->window[player_index];
+    s_nondeterministic_light_data::s_player_window *player = &data->window[player_index];
     light_definition *definition = (light_definition *)tag_get('ligh', light->definition_index);
     long &cached_light_index = data->light_index;
     if (cached_light_index != light_index)
@@ -1074,7 +1074,7 @@ bool light_build_render_geometry(long light_index, light_geometry *geometry)
 bool light_get_frustum_points(long light_index, real_point3d *out_points, long max_points)
 {
     light_datum *light = datum_get<light_datum>(light_data, light_index);
-    const s_lights_placement *placement = &light->state;
+    const light_state *placement = &light->state;
     bool result = false;
     light_geometry geometry;
     if (light_build_render_geometry(light_index, &geometry))

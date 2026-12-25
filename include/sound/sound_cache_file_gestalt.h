@@ -3,6 +3,7 @@
 
 // Shared blocks indexed by cached sound definitions.
 
+#include "sound/sound_permutation_chunk.h"
 #include "tag_files/tag_types.h"
 #include "sound/sound_effect_collection.h"
 #include "sound/game_sound_definitions.h"
@@ -185,38 +186,6 @@ struct s_cache_file_sound_pitch_range
     long get_first_deterministic_flag_index(s_cache_file_sound_definition *owning_sound) const;
 };
 
-// The flags and size word of a sound chunk: the flags in the top 6 bits, the size in the low 26.
-struct sound_chunk_flags_and_size
-{
-    unsigned long value;
-
-    __forceinline long get_flags() const { return value >> 26; }
-    __forceinline long get_size() const { return value & 0x03ffffff; }
-    __forceinline void set_flags(long flags) { value = (get_size() & 0x03ffffff) | ((flags << 26) & 0xfc000000); }
-};
-
-// One chunk of sample data (gestalt chunks element, 20 bytes). runtime_offset is -1 until the chunk is loaded.
-// The same memory as s_sound_permutation_chunk (sound/sound_permutation_chunk.h), seen the way the code here uses it.
-struct sound_chunk
-{
-    long file_offset_internal;
-    sound_chunk_flags_and_size chunk_size_and_flags;
-    long cache_block_index;
-    long xma2_source_buffer_sample_start;
-    long xma2_source_buffer_sample_end;
-
-    __forceinline bool test_flag(long bit) const { return (chunk_size_and_flags.get_flags() & (1 << bit)) != 0; }
-    __forceinline void set_flag(long bit, bool set)
-    {
-        long value = chunk_size_and_flags.get_flags();
-        if (set)
-            value |= 1 << bit;
-        else
-            value &= ~(1 << bit);
-        chunk_size_and_flags.set_flags(value);
-    }
-};
-
 struct s_cache_file_sound_permutation
 {
     unsigned short import_name_index;
@@ -243,7 +212,7 @@ struct s_sound_cache_file_gestalt_definition
     s_tag_data sample_data;                                     // cache_file_sound_get_sample_pointer
     unsigned long sample_data_offset;                           // cache_file_sound_get_sample_offset base
     unsigned long : 32;
-    c_typed_tag_block<sound_chunk> chunks;
+    c_typed_tag_block<s_sound_permutation_chunk> chunks;
     c_typed_tag_block<s_sound_promotion_parameters> promotions;
     c_typed_tag_block<s_cache_file_sound_definition_extra_info> extra_infos;
 };
@@ -284,7 +253,7 @@ typedef char sound_permutation_size[
 typedef char sound_gestalt_offset_permutations[
     (offsetof(s_sound_cache_file_gestalt_definition, permutations) == 0x48) ? 1 : -1];
 typedef char sound_chunk_size[
-    (sizeof(sound_chunk) == 20) ? 1 : -1];
+    (sizeof(s_sound_permutation_chunk) == 20) ? 1 : -1];
 typedef char sound_gestalt_offset_pitch_ranges[
     (offsetof(s_sound_cache_file_gestalt_definition, pitch_ranges) == 0x3c) ? 1 : -1];
 typedef char sound_gestalt_offset_platform_playbacks[

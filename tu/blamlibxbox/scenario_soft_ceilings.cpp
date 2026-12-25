@@ -42,57 +42,6 @@
 
 typedef unsigned int uint;
 
-struct s_soft_ceiling_contact_point {
-  long structure_bsp_index;
-  unsigned short triangle_index;
-  unsigned short ceiling_index;
-  s_structure_soft_ceiling_triangle *triangle;
-  float plane_distance;
-  float distance;
-  real_point3d position;
-};
-
-struct s_soft_ceiling_contact {
-  long best_point_index;
-  float best_point_distance;
-  real_point3d best_point_position;
-#ifdef HALO3_64BIT
-  long contact_point_count;
-  s_soft_ceiling_contact_point contact_points[256];
-#else
-  c_static_stack<s_soft_ceiling_contact_point, 512> contact_points;
-#endif
-};
-
-// The same memory as s_soft_ceiling_contact_point, seen the way the code here uses it.
-struct s_soft_ceiling_query_hit {
-  long structure_bsp_index;
-  unsigned short triangle_index;
-  unsigned short ceiling_index;
-  s_structure_soft_ceiling_triangle *triangle;
-  float plane_distance;
-  float distance;
-  real_point3d position;
-};
-
-// The same memory as s_soft_ceiling_contact, seen the way the code here uses it.
-struct s_soft_ceiling_query_results {
-  long best_point_index;
-  float best_point_distance;
-  real_point3d best_point_position;
-  long contact_point_count;
-  s_soft_ceiling_query_hit contact_points[256];
-};
-
-#ifdef HALO3_64BIT
-typedef char soft_ceiling_contacts_size_check[(sizeof(s_soft_ceiling_contact) == sizeof(s_soft_ceiling_query_results)) ? 1 : -1];
-typedef char soft_ceiling_contacts_count_offset_check[(offsetof(s_soft_ceiling_contact, contact_point_count) == offsetof(s_soft_ceiling_query_results, contact_point_count)) ? 1 : -1];
-typedef char soft_ceiling_contacts_points_offset_check[(offsetof(s_soft_ceiling_contact, contact_points) == offsetof(s_soft_ceiling_query_results, contact_points)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_size_check[(sizeof(s_soft_ceiling_contact_point) == sizeof(s_soft_ceiling_query_hit)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_triangle_offset_check[(offsetof(s_soft_ceiling_contact_point, triangle) == offsetof(s_soft_ceiling_query_hit, triangle)) ? 1 : -1];
-typedef char soft_ceiling_contact_point_position_offset_check[(offsetof(s_soft_ceiling_contact_point, position) == offsetof(s_soft_ceiling_query_hit, position)) ? 1 : -1];
-#endif
-
 // 0x2268a8
 void scenario_soft_ceilings_initialize()
 {
@@ -212,11 +161,7 @@ extern "C" bool soft_ceiling_contact_normal_calculate(const s_soft_ceiling_conta
   bool result = false;
   long closest_index = contact->best_point_index;
   float closest_height = contact->best_point_distance;
-#ifdef HALO3_64BIT
   long count = contact->contact_point_count;
-#else
-  long count = contact->contact_points.count();
-#endif
   if (closest_index != -1) {
     bool found_penetrating = false;
     c_static_stack<long, 3> stack;
@@ -603,7 +548,7 @@ static __forceinline long scenario_soft_ceilings_query_next_bsp(long index)
 
 // @address 0x2385c8 scenario_soft_ceilings_update_object
 // match: 0x2385c8: pointer __restrict qualifier prevents alias reload
-extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_query_results *results, unsigned long *__restrict hit_mask,
+extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *results, unsigned long *__restrict hit_mask,
     long flags, bool flag_a, float threshold, const real_point3d *origin, const real_point3d *point, bool flag_b, float max_distance)
 {
   phys_vec4 point_quad;
@@ -713,7 +658,7 @@ extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_query_result
             }
             if (slot == -1)
               continue;
-            s_soft_ceiling_query_hit *hit = &results->contact_points[slot];
+            s_soft_ceiling_contact::s_contact_point *hit = &results->contact_points[slot];
             hit->plane_distance = plane_distance;
             hit->structure_bsp_index = bsp;
             hit->distance = clearance;

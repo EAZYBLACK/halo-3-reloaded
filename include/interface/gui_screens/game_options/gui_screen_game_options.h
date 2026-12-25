@@ -91,7 +91,7 @@ class c_gui_widget;
 
 #include "interface/c_gui_screen_widget.h"
 #include "saved_games/saved_game_variant_file_types.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "multithreading/synchronized_value.h"
 #include "interface/c_player_profile.h"
 
@@ -139,9 +139,9 @@ public:
     s_game_options_history_stack_node m_settings_history_stack[16];
     long m_setting_stack_depth;
     long m_layered_position;
-    long m_operation;
-    long m_dialog_action;
-    long m_dialog_result;
+    long m_asynchronous_operation;
+    long m_confirmation_action;
+    long m_confirmation_result;
     s_blffile_game_variant m_variant_on_disk;
     e_controller_index m_asynchronous_operation_controller;
     c_virtual_keyboard_task *m_keyboard_task;
@@ -149,10 +149,7 @@ public:
     c_string_verify_task m_string_verify_task;
     wchar_t m_saved_game_name_buffer[128];
     wchar_t m_saved_game_description_buffer[128];
-    struct s_saved_setup_snapshot {
-        s_gui_game_setup_storage::s_multiplayer_settings settings;
-        char following_settings[0x110];
-    } m_multiplayer_setup;
+    s_gui_game_setup_storage::s_multiplayer_settings m_multiplayer_setup;
     long m_create_new_variant_task;
     long m_write_new_variant_task;
     long m_delete_edit_variant_task;
@@ -160,7 +157,7 @@ public:
     c_synchronized_long m_async_success;
     c_synchronized_long m_async_complete;
     c_synchronized_long m_content_item_index;
-    c_synchronized_long m_variant_progress;
+    unsigned long m_progress_dialog_start_time_milliseconds;
 
 private:
     void setup_game_variant_for_write(s_blffile_game_variant *blf, const wchar_t *name, const c_game_variant *variant, bool use_string_table);

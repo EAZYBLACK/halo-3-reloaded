@@ -25,7 +25,7 @@ struct _device_datum : object_datum
     c_animation_channel power_and_overlay_track_channel;
 };
 
-typedef char device_datum_animation_offset[(offsetof(_device_datum, animation) + offsetof(s_object_block_reference, offset) == 0x150) ? 1 : -1];
+typedef char device_datum_animation_offset[(offsetof(_device_datum, animation) + offsetof(object_header_block_reference, offset) == 0x150) ? 1 : -1];
 typedef char device_datum_flags_offset[(offsetof(_device_datum, device_flags) == 0x160) ? 1 : -1];
 typedef char device_datum_position_offset[(offsetof(_device_datum, position) == 0x174) ? 1 : -1];
 typedef char device_datum_position_track_offset[(offsetof(_device_datum, position_track) == 0x180) ? 1 : -1];

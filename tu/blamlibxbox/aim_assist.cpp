@@ -1530,7 +1530,7 @@ long player_aim_assist_get_player_under_crosshair(long user_index)
         player_datum *player = datum_get_typed<player_datum>(player_data, player_index);
         if (player->unit_index != -1) {
             long aiming_unit_index = unit_get_aiming_unit_index(player->unit_index);
-            const real_point3d *camera_position = &g_observer_globals->observers[user_index].camera.position;
+            const real_point3d *camera_position = &g_observer_globals->observers[user_index].result.position;
             real_vector3d aiming_vector;
             aim_assist_player_control_get_aiming_vector(user_index, &aiming_vector);
             s_cluster_reference cluster_reference = scenario_cluster_reference_from_point(camera_position);

@@ -536,7 +536,7 @@ void speak(const s_speech_message &message)
     item.pause_time = message.delay;
     item.ai.dialogue_index = -1;
     item.ai.listener_object_index = -1;
-    item.ai.prop_ref_index = -1;
+    item.ai.information_data.prop_ref_index = -1;
     unit_speak(unit_index, &item);
 }
 

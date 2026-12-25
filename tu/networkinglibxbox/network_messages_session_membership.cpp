@@ -296,15 +296,15 @@ void c_network_message_peer_properties::encode(c_bitstream *stream, long message
     stream->write_integer("host-badness-rating", message->properties.host_badness_rating, 7);
     stream->write_integer("client-badness-rating", message->properties.client_badness_rating, 7);
     stream->write_integer("nat-type", message->properties.peer_nat_type, 2);
-    stream->write_integer("peer-connectivity-mask", message->properties.peer_to_peer_connectivity_mask, 16);
-    stream->write_integer("peer-probe-mask", message->properties.peer_to_peer_probed_mask, 16);
-    stream->write_integer("peer-latency-min", message->properties.latency_minimum_msec, 11);
-    stream->write_integer("peer-latency-est", message->properties.latency_estimate_msec, 11);
-    stream->write_integer("peer-latency-max", message->properties.latency_maximum_msec, 11);
+    stream->write_integer("peer-connectivity-mask", message->properties.peer_connectivity.peer_to_peer_connectivity_mask, 16);
+    stream->write_integer("peer-probe-mask", message->properties.peer_connectivity.peer_to_peer_probed_mask, 16);
+    stream->write_integer("peer-latency-min", message->properties.peer_connectivity.latency_minimum_msec, 11);
+    stream->write_integer("peer-latency-est", message->properties.peer_connectivity.latency_estimate_msec, 11);
+    stream->write_integer("peer-latency-max", message->properties.peer_connectivity.latency_maximum_msec, 11);
     stream->write_integer("language", message->properties.language, 4);
     stream->write_integer("determinism-version", message->properties.determinism_version, 8);
     stream->write_integer("determinism-compatible-version", message->properties.determinism_compatible_version, 8);
-    stream->write_integer("flags", message->properties.flags, 17);
+    stream->write_integer("flags", message->properties.flags.get_unsafe(), 17);
 }
 
 // @address 0x40aeb0 ?decode@c_network_message_peer_properties@@SA_NPAVc_bitstream@@JPAX@Z
@@ -323,22 +323,22 @@ bool c_network_message_peer_properties::decode(c_bitstream *stream, long message
     out->properties.peer_map_progress_percentage = stream->read_integer("peer-map-progress-percentage", 7);
     out->properties.available_multiplayer_map_mask = stream->read_integer("available-multiplayer-map-mask", 32);
     stream->read_raw_data("data", (void *)&out->properties.peer_game_instance, 64);
-    read_bytes32(stream, out->properties.peer_estimated_downstream_bandwidth_bps.bytes);
-    read_bytes32(stream, out->properties.peer_estimated_upstream_bandwidth_bps.bytes);
+    read_bytes32(stream, (unsigned char *)&out->properties.peer_estimated_downstream_bandwidth_bps);
+    read_bytes32(stream, (unsigned char *)&out->properties.peer_estimated_upstream_bandwidth_bps);
     out->properties.peer_upstream_estimate_is_reliable = stream->read_bool("peer-upstream-estimate-is-reliable");
     out->properties.connectivity_badness_rating = stream->read_integer("connectivity-badness-rating", 7);
     out->properties.host_badness_rating = stream->read_integer("host-badness-rating", 7);
     out->properties.client_badness_rating = stream->read_integer("client-badness-rating", 7);
     out->properties.peer_nat_type = stream->read_integer("nat-type", 2);
-    out->properties.peer_to_peer_connectivity_mask = (short)stream->read_integer("peer-connectivity-mask", 16);
-    out->properties.peer_to_peer_probed_mask = (short)stream->read_integer("peer-probe-mask", 16);
-    out->properties.latency_minimum_msec = stream->read_integer("peer-latency-min", 11);
-    out->properties.latency_estimate_msec = stream->read_integer("peer-latency-est", 11);
-    out->properties.latency_maximum_msec = stream->read_integer("peer-latency-max", 11);
+    out->properties.peer_connectivity.peer_to_peer_connectivity_mask = (short)stream->read_integer("peer-connectivity-mask", 16);
+    out->properties.peer_connectivity.peer_to_peer_probed_mask = (short)stream->read_integer("peer-probe-mask", 16);
+    out->properties.peer_connectivity.latency_minimum_msec = stream->read_integer("peer-latency-min", 11);
+    out->properties.peer_connectivity.latency_estimate_msec = stream->read_integer("peer-latency-est", 11);
+    out->properties.peer_connectivity.latency_maximum_msec = stream->read_integer("peer-latency-max", 11);
     out->properties.language = stream->read_integer("language", 4);
     out->properties.determinism_version = stream->read_integer("determinism-version", 8);
     out->properties.determinism_compatible_version = stream->read_integer("determinism-compatible-version", 8);
-    out->properties.flags = stream->read_integer("flags", 17);
+    out->properties.flags.set_unsafe(stream->read_integer("flags", 17));
     bool valid = true;
     valid = valid && !bitstream_overflowed(stream);
     valid = valid && out->properties.connectivity_badness_rating >= 0 && out->properties.connectivity_badness_rating <= 100;
@@ -346,7 +346,7 @@ bool c_network_message_peer_properties::decode(c_bitstream *stream, long message
     valid = valid && out->properties.client_badness_rating >= 0 && out->properties.client_badness_rating <= 100;
     valid = valid && out->properties.peer_map_status >= 0 && out->properties.peer_map_status < 5;
     valid = valid && out->properties.peer_map_progress_percentage >= 0 && out->properties.peer_map_progress_percentage <= 100;
-    valid = valid && (((out->properties.flags & ~0x1ffff) == 0) & 1u);
+    valid = valid && (((out->properties.flags.get_unsafe() & ~0x1ffff) == 0) & 1u);
     return valid;
 }
 

@@ -5,6 +5,8 @@
 
 #include "game/game_engine_juggernaut_variant_types.h"
 
+struct s_game_engine_juggernaut_variant_definition;
+
 class c_game_engine_juggernaut_variant : public c_game_engine_base_variant
 {
 protected:
@@ -19,6 +21,7 @@ public:
     virtual long get_score_to_win_round() const;
 
     void set(const c_game_engine_juggernaut_variant *variant);
+    void set(const s_game_engine_juggernaut_variant_definition *definition);
 
     __forceinline bool get_allied_against_juggernaut() const { return m_flags.test(_juggernaut_flags_allied_against_juggernaut); }
     __forceinline void set_allied_against_juggernaut(bool allied_against_juggernaut)

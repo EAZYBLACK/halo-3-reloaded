@@ -461,7 +461,7 @@ void sound_effect_update_components_internal(long effect_index, e_sound_effect_r
     {
         long looping_index = sound_effect->source_sound_identifier;
         game_looping_sound_datum *looping = &((game_looping_sound_datum *)game_looping_sound_data.m_data->data)[datum_index_to_absolute_index(looping_index)];
-        loop_parameters.alternate = looping->flags.test(4);
+        loop_parameters.alternate = looping->flags.test(_game_looping_sound_alternate_bit);
         loop_parameters.loop_state = looping->state;
     }
     // match: 0x20a8f8: value range assumption guides branch lowering

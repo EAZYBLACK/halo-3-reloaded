@@ -29,9 +29,9 @@ public:
     void set_selected_item(e_controller_index controller_index, const c_gui_selected_item *selected_item, bool locked, long parent_screen_index);
 public:
     __forceinline s_gui_single_game_setup_storage *get_pending_setup() { return &m_storage_to_set_on_next_update; }
-    __forceinline void set_pending_setup(const void *setup)
+    __forceinline void restore_game_setup(const s_gui_single_game_setup_storage *storage)
     {
-        memcpy(&m_storage_to_set_on_next_update, setup, sizeof(m_storage_to_set_on_next_update));
+        memcpy(&m_storage_to_set_on_next_update, storage, sizeof(m_storage_to_set_on_next_update));
         m_start_countdown_when_ready = false;
     }
 private:

@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include "multithreading/synchronized_value.h"
 #include "saved_games/game_content_types.h"
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 #include "saved_games/content_catalogue.h"
 #include "saved_games/content_item.h"
 #include "interface/controller_types.h"
@@ -30,7 +30,7 @@ struct s_content_item {
     c_synchronized_long flags;
     e_game_content_type game_content_type;
     c_content_catalogue *content_catalogue;
-    s_saved_game_item_metadata_packed metadata;
+    s_saved_game_item_metadata metadata;
     _XCONTENT_DATA content_data;
     __forceinline bool is_valid() const;
     __forceinline bool is_open() const { return flags.test_bit(2); }

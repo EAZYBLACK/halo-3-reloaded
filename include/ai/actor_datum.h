@@ -16,6 +16,7 @@
 #include "ai/hint_ref.h"
 #include "ai/firing_position_ref.h"
 #include "ai/path_types.h"
+#include "ai/path_destination.h"
 
 // Six-byte remembered firing-position entry; actor_flush_position_indices visits four entries.
 struct actor_firing_position_data {
@@ -79,16 +80,13 @@ struct actor_danger_zone {
 
 
 // The path the actor is following (actor_datum + 0x72c).
-// The same memory as path_result (ai/path_result.h), seen the way the code here uses it.
+// The first part of path_result (ai/path_result.h): everything but the search error report.
 struct actor_path {
     bool valid;
     bool steps_finish_path;                             // (path_result: reaches the requested destination)
     bool obstacle_on_goal;
     c_ai_point3d start_point;
-    c_ai_point3d endpoint_point;
-    real_vector3d destination_alignment;             // (c_path_destination::vector)
-    c_sector_ref destination_sector_ref;
-    float destination_target_radius;                   // (c_path_destination distance)
+    c_path_destination endpoint;
     long ignorable_object_index;
     c_flags_no_init<long, short, 8> ignorable_object_flags;
     signed char step_count;
@@ -288,8 +286,8 @@ struct actor_datum {
     bool pathfinding_currently_invalid;            // actor_find_pathfinding_location: no valid sector (else it copies it above)
     short chorus_vocalization_index;                   // actors name; ai_dialogue stores the speech item's vocalization
     short chorus_vocalization_delay_ticks;               // actors name; ai_dialogue stores a random delay in ticks
-    signed char chorus_pitch_range_index;         // unit_dialogue_sound_permutation.pitch_range (actors passes &0x47a to the vocalize call)
-    signed char chorus_permutation_index;         // unit_dialogue_sound_permutation.permutation
+    signed char chorus_pitch_range_index;         // s_game_sound_deterministic_permutation.pitch_range_index (actors passes &0x47a to the vocalize call)
+    signed char chorus_permutation_index;         // s_game_sound_deterministic_permutation.permutation_index
     bool armored;                              // (actor_input_update observes shield loss)
     short protecting;
     actor_morph_data morph;
@@ -641,9 +639,9 @@ typedef char actor_datum_off_previous_aim[((int)&((actor_datum *)0)->idle_minor_
 typedef char actor_datum_off_output_animation[((int)&((actor_datum *)0)->output_movement_type == 0xa24) ? 1 : -1];
 typedef char actor_path_off_final_point[((int)&((actor_path *)0)->steps_finish_path == 0x01) ? 1 : -1];
 typedef char actor_path_off_start_point[((int)&((actor_path *)0)->start_point == 0x04) ? 1 : -1];
-typedef char actor_path_off_destination_vector[((int)&((actor_path *)0)->destination_alignment == 0x24) ? 1 : -1];
-typedef char actor_path_off_destination_sector[((int)&((actor_path *)0)->destination_sector_ref == 0x30) ? 1 : -1];
-typedef char actor_path_off_destination_distance[((int)&((actor_path *)0)->destination_target_radius == 0x34) ? 1 : -1];
+typedef char actor_path_off_destination_vector[((int)&((actor_path *)0)->endpoint.m_alignment == 0x24) ? 1 : -1];
+typedef char actor_path_off_destination_sector[((int)&((actor_path *)0)->endpoint.m_sector_ref == 0x30) ? 1 : -1];
+typedef char actor_path_off_destination_distance[((int)&((actor_path *)0)->endpoint.m_target_radius == 0x34) ? 1 : -1];
 typedef char actor_datum_off_outside_bsp[((int)&((actor_datum *)0)->outside_map_ticks == 0x2c) ? 1 : -1];
 typedef char actor_datum_off_equipment_conditions[((int)&((actor_datum *)0)->equipment_use_flags == 0x2e) ? 1 : -1];
 typedef char actor_datum_off_equipment[((int)&((actor_datum *)0)->character_equipment_definition_index == 0x60) ? 1 : -1];

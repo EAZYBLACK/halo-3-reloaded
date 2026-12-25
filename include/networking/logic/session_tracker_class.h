@@ -13,10 +13,26 @@ public:
     bool initialize(bool initializing);
     bool allocate_storage(long sort_method, long qos_status_data_type, void *quality);
     void release_storage();
+    __forceinline long get_session_count() const { return m_session_count; }
+    // True once a probe or a full check of this session has come back.
+    __forceinline bool session_completed_initial_qos(long session_index) const {
+        const s_session_tracker_session_data *session = &m_session_storage[session_index];
+        bool result = false;
+        if (session->qos_complete[0] || session->qos_complete[1])
+            result = true;
+        return result;
+    }
     void get_session_status(long session_index, s_network_session_tracker_session_status *status);
     bool get_session_data(long session_index, s_network_session_tracker_session_data *data);
     void update();
     void clear();
+    __forceinline void clear_unsuitable_sessions() {
+        m_unsuitable_session_count = 0;
+        memset(m_unsuitable_session_storage, 0, m_unsuitable_session_storage_size_bytes);
+    }
+#if !defined(_XBOX) || defined(__clang__)
+    s_session_tracker_session_data *get_tracked_session(long session_index) { return &m_session_storage[session_index]; }
+#endif
     bool add_session(const char *name, const s_transport_session_description *description);
     __forceinline bool mark_session_undesireable(const s_transport_session_description *description,
         e_network_session_tracker_session_undesirable_reason reason) {

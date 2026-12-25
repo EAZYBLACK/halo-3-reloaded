@@ -10,8 +10,8 @@
 #include "game/game_engine_player_traits.h"
 #include "game/game_engine_variant_definitions.h"
 #include "game/game_engine_assault_variant.h"
+#include "game/game_engine_juggernaut_variant.h"
 #include "game/game_engine_traits.h"
-// @address 0x27d210 game_engine_juggernaut_variant_set_from_definition
 // @address 0x277f98 ?set@c_player_traits@@QAAXPBUs_game_engine_player_traits@@_N@Z
 // @address 0x2d1a88 ?game_engine_settings_player_traits_get_by_name@@YAPBUs_game_engine_player_traits@@J@Z
 // @address 0x27da90 ?validate@c_game_engine_assault_variant@@UAAXXZ
@@ -36,27 +36,6 @@ struct s_game_engine_juggernaut_variant_definition
     signed char betrayal_points;
     unsigned char juggernaut_delay;
     long juggernaut_traits;
-};
-
-// The same memory as c_game_engine_juggernaut_variant (game/game_engine_juggernaut_variant.h), seen the way the code here uses it.
-struct s_juggernaut_variant_storage : c_game_engine_base_variant
-{
-    char m_base_padding[0x1b0 - sizeof(c_game_engine_base_variant)];
-    short m_score_to_win_round;
-    unsigned short m_pad1b2;
-    char m_initial_juggernaut;
-    char m_next_juggernaut;
-    unsigned char m_flags;
-    char m_zone_movement;
-    char m_zone_order;
-    signed char m_kill_points;
-    signed char m_juggernaut_kill_points;
-    signed char m_kill_as_juggernaut_points;
-    signed char m_destination_arrival_points;
-    signed char m_suicide_points;
-    signed char m_betrayal_points;
-    unsigned char m_juggernaut_delay;
-    c_player_traits m_juggernaut_traits;
 };
 
 struct s_game_engine_assault_variant_definition
@@ -199,78 +178,78 @@ void c_game_engine_assault_variant::encode(c_bitstream *packet) const
 }
 
 
-// @address 0x27d210 game_engine_juggernaut_variant_set_from_definition
-extern "C" void game_engine_juggernaut_variant_set_from_definition(s_juggernaut_variant_storage *variant, const s_game_engine_juggernaut_variant_definition *definition)
+// @address 0x27d210 ?set@c_game_engine_juggernaut_variant@@QAAXPBUs_game_engine_juggernaut_variant_definition@@@Z
+void c_game_engine_juggernaut_variant::set(const s_game_engine_juggernaut_variant_definition *definition)
 {
-    game_engine_base_variant_set((c_game_engine_base_variant *)variant, (const s_game_engine_base_variant_definition *)definition, _game_engine_juggernaut);
-    variant->m_miscellaneous_options.m_flags.m_storage &= ~1;
-    unsigned short *reserved = &variant->m_pad1b2;
+    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)definition, _game_engine_juggernaut);
+    m_miscellaneous_options.m_flags.m_storage &= ~1;
+    short *reserved = &m_pad1b2;
     *reserved = 0;
     if (definition->flags & 1)
-        variant->m_flags |= 1;
+        m_flags.m_storage |= 1;
     else
-        variant->m_flags &= ~1;
+        m_flags.m_storage &= ~1;
     if ((unsigned char)((definition->flags >> 1) & 1))
-        variant->m_flags |= 2;
+        m_flags.m_storage |= 2;
     else
-        variant->m_flags &= ~2;
+        m_flags.m_storage &= ~2;
     if ((unsigned char)((definition->flags >> 2) & 1))
-        variant->m_flags |= 4;
+        m_flags.m_storage |= 4;
     else
-        variant->m_flags &= ~4;
+        m_flags.m_storage &= ~4;
     short score_to_win_round = definition->score_to_win_round;
     if (score_to_win_round < 0 || score_to_win_round > 500)
         score_to_win_round = 15;
-    variant->m_score_to_win_round = score_to_win_round;
+    m_score_to_win = score_to_win_round;
     long initial_juggernaut = definition->initial_juggernaut;
     if ((unsigned long)initial_juggernaut <= 2)
-        variant->m_initial_juggernaut = (char)initial_juggernaut;
+        m_initial_juggernaut.m_storage = (unsigned char)initial_juggernaut;
     else
-        variant->m_initial_juggernaut = 0;
+        m_initial_juggernaut.m_storage = 0;
     long next_juggernaut = definition->next_juggernaut;
     if ((unsigned long)next_juggernaut <= 3)
-        variant->m_next_juggernaut = (char)next_juggernaut;
+        m_next_juggernaut.m_storage = (unsigned char)next_juggernaut;
     else
-        variant->m_next_juggernaut = 0;
+        m_next_juggernaut.m_storage = 0;
     long zone_movement = definition->zone_movement;
     if ((unsigned long)zone_movement <= 10)
-        variant->m_zone_movement = (char)zone_movement;
+        m_zone_movement.m_storage = (unsigned char)zone_movement;
     else
-        variant->m_zone_movement = 0;
+        m_zone_movement.m_storage = 0;
     long zone_order = definition->zone_order;
     if ((unsigned long)zone_order <= 1)
-        variant->m_zone_order = (char)zone_order;
+        m_zone_order.m_storage = (unsigned char)zone_order;
     else
-        variant->m_zone_order = 1;
+        m_zone_order.m_storage = 1;
     if (definition->kill_points >= -10 && definition->kill_points <= 10)
-        variant->m_kill_points = definition->kill_points;
+        m_kill_points = definition->kill_points;
     else
-        variant->m_kill_points = 0;
+        m_kill_points = 0;
     if (definition->juggernaut_kill_points >= -10 && definition->juggernaut_kill_points <= 10)
-        variant->m_juggernaut_kill_points = definition->juggernaut_kill_points;
+        m_juggernaut_kill_points = definition->juggernaut_kill_points;
     else
-        variant->m_juggernaut_kill_points = 1;
+        m_juggernaut_kill_points = 1;
     if (definition->kill_as_juggernaut_points >= -10 && definition->kill_as_juggernaut_points <= 10)
-        variant->m_kill_as_juggernaut_points = definition->kill_as_juggernaut_points;
+        m_kill_as_juggernaut_points = definition->kill_as_juggernaut_points;
     else
-        variant->m_kill_as_juggernaut_points = 1;
+        m_kill_as_juggernaut_points = 1;
     if (definition->destination_arrival_points >= -10 && definition->destination_arrival_points <= 10)
-        variant->m_destination_arrival_points = definition->destination_arrival_points;
+        m_destination_arrival_points = definition->destination_arrival_points;
     else
-        variant->m_destination_arrival_points = 1;
+        m_destination_arrival_points = 1;
     if (definition->suicide_points >= -10 && definition->suicide_points <= 10)
-        variant->m_suicide_points = definition->suicide_points;
+        m_suicide_points = definition->suicide_points;
     else
-        variant->m_suicide_points = 1;
+        m_suicide_points = 1;
     if (definition->betrayal_points >= -10 && definition->betrayal_points <= 10)
-        variant->m_betrayal_points = definition->betrayal_points;
+        m_betrayal_points = definition->betrayal_points;
     else
-        variant->m_betrayal_points = 1;
+        m_betrayal_points = 1;
     if (definition->juggernaut_delay <= 10)
-        variant->m_juggernaut_delay = definition->juggernaut_delay;
+        m_juggernaut_delay = definition->juggernaut_delay;
     else
-        variant->m_juggernaut_delay = 0;
-    variant->m_juggernaut_traits.set(game_engine_settings_player_traits_get_by_name(definition->juggernaut_traits), true);
+        m_juggernaut_delay = 0;
+    m_juggernaut_traits.set(game_engine_settings_player_traits_get_by_name(definition->juggernaut_traits), true);
 }
 
 // @address 0x40d40 k_game_variant_score_time_values
@@ -283,51 +262,50 @@ static __forceinline short assault_traits_lookup_sudden_death_time(short index)
     return k_game_variant_score_time_values[index];
 }
 
-// @address 0x27dae8 game_engine_assault_variant_set_from_definition
-extern "C" void game_engine_assault_variant_set_from_definition(
-    c_game_engine_assault_variant *variant, const s_game_engine_assault_variant_definition *definition)
+// @address 0x27dae8 ?set@c_game_engine_assault_variant@@QAAXPBUs_game_engine_assault_variant_definition@@@Z
+void c_game_engine_assault_variant::set(const s_game_engine_assault_variant_definition *definition)
 {
-    game_engine_base_variant_set((c_game_engine_base_variant *)variant, (const s_game_engine_base_variant_definition *)definition, _game_engine_assault);
-    variant->m_miscellaneous_options.m_flags.m_storage |= 1;
-    variant->set_game_type(definition->game_type);
-    variant->set_respawn(definition->respawn_type);
-    variant->set_enemy_bomb_waypoint(definition->enemy_bomb_waypoint);
+    game_engine_base_variant_set(this, (const s_game_engine_base_variant_definition *)definition, _game_engine_assault);
+    m_miscellaneous_options.m_flags.m_storage |= 1;
+    set_game_type(definition->game_type);
+    set_respawn(definition->respawn_type);
+    set_enemy_bomb_waypoint(definition->enemy_bomb_waypoint);
     if ((definition->flags & 1) != 0)
-        variant->m_assault_flags.m_storage |= 1;
+        m_assault_flags.m_storage |= 1;
     else
-        variant->m_assault_flags.m_storage &= ~1;
+        m_assault_flags.m_storage &= ~1;
     short score_to_win = definition->score_to_win;
     if (score_to_win < 0 || score_to_win > 50)
-        variant->m_score_to_win = 3;
+        m_score_to_win = 3;
     else
-        variant->m_score_to_win = score_to_win;
+        m_score_to_win = score_to_win;
     short sudden_death_time = assault_traits_lookup_sudden_death_time(definition->sudden_death_time);
     if (sudden_death_time < -1 || sudden_death_time > 300)
-        variant->m_sudden_death_time = 0;
+        m_sudden_death_time = 0;
     else
-        variant->m_sudden_death_time = sudden_death_time;
+        m_sudden_death_time = sudden_death_time;
     short bomb_arming_time = definition->bomb_arming_time;
     if (bomb_arming_time < 0 || bomb_arming_time > 30)
-        variant->m_bomb_arming_time = 5;
+        m_bomb_arming_time = 5;
     else
-        variant->m_bomb_arming_time = bomb_arming_time;
+        m_bomb_arming_time = bomb_arming_time;
     short bomb_disarming_time = definition->bomb_disarming_time;
     if (bomb_disarming_time < 0 || bomb_disarming_time > 30)
-        variant->m_bomb_disarming_time = 5;
+        m_bomb_disarming_time = 5;
     else
-        variant->m_bomb_disarming_time = bomb_disarming_time;
+        m_bomb_disarming_time = bomb_disarming_time;
     short bomb_fuse_time = definition->bomb_fuse_time;
     if (bomb_fuse_time < 0 || bomb_fuse_time > 30)
-        variant->m_bomb_fuse_time = 5;
+        m_bomb_fuse_time = 5;
     else
-        variant->m_bomb_fuse_time = bomb_fuse_time;
+        m_bomb_fuse_time = bomb_fuse_time;
     short bomb_reset_time = definition->bomb_reset_time;
     if (bomb_reset_time < 0 || bomb_reset_time > 60)
-        variant->m_bomb_reset_time = 30;
+        m_bomb_reset_time = 30;
     else
-        variant->m_bomb_reset_time = bomb_reset_time;
-    variant->m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), true);
-    variant->m_arming_traits.set(game_engine_settings_player_traits_get_by_name(definition->arming_player_traits), true);
+        m_bomb_reset_time = bomb_reset_time;
+    m_carrier_traits.set(game_engine_settings_player_traits_get_by_name(definition->carrier_player_traits), true);
+    m_arming_traits.set(game_engine_settings_player_traits_get_by_name(definition->arming_player_traits), true);
 }
 
 // @address 0x27df68 ?decode@c_game_engine_assault_variant@@UAAXPAVc_bitstream@@@Z

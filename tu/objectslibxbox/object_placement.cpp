@@ -1075,8 +1075,8 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
     bool allowed = (object->placement_flags & (1 << 6)) == 0;
     long engine = multiplayer ? object_placement_options_get()->multiplayer_variant.get_game_engine_index() : 0;
     object_type_definition *type_definition = object_type_definition_get(type);
-    const s_scenario_object_placement *scenario_properties = 0;
-    s_scenario_object_placement properties;
+    const s_scenario_multiplayer_object_properties *scenario_properties = 0;
+    s_scenario_multiplayer_object_properties properties;
     scenario_object_palette_entry *palette_entry = object->palette_index != -1 && object->palette_index >= 0 && object->palette_index < palette->count
         ? (scenario_object_palette_entry *)tag_block_get_element_with_size(palette, object->palette_index, sizeof(scenario_object_palette_entry)) : 0;
     long definition_index = palette_entry ? palette_entry->reference.index : -1;
@@ -1113,12 +1113,12 @@ bool object_placement_data_new_from_scenario_object(e_object_type type, long sce
                 bool asymmetric = game_engine_current_game_rules_asymmetric();
                 if (!game_engine_sandbox_is_active()) {
                     if (properties.game_engine_symmetric_placement) {
-                        if (symmetric) allowed &= properties.game_engine_symmetric_placement == 1;
-                        if (asymmetric) allowed &= properties.game_engine_symmetric_placement == 2;
+                        if (symmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_symmetric_placement_symmetric;
+                        if (asymmetric) allowed &= properties.game_engine_symmetric_placement == _game_engine_symmetric_placement_asymmetric;
                     }
                 }
-                if (allowed && (properties.game_engine_placement_flags & 0x3ff))
-                    object_placement_filter_engine(&allowed, properties.game_engine_placement_flags, engine);
+                if (allowed && (properties.game_engine_placement_flags.get_unsafe() & 0x3ff))
+                    object_placement_filter_engine(&allowed, properties.game_engine_placement_flags.get_unsafe(), engine);
             }
             if (allowed && definition_index != -1) {
                 const _object_definition *definition = ((const _object_definition *)tag_get(0, definition_index));

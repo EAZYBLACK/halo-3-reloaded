@@ -38,7 +38,6 @@
 #include <new>
 #include "physics/character_physics_input.h"
 #include "game/game_time_inline.h"
-struct unit_dialogue_information_packet;
 struct ai_information_packet;
 // @address 0x3a8138 ?infect_task_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z
 // @address 0x3a83d8 ?infect_task_interrupted@@YA_NJPAVc_motor_task@@@Z

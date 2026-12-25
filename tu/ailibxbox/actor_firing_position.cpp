@@ -403,7 +403,7 @@ static __forceinline bool actor_firing_position_perch(c_destination_orders *orde
   if (orders->to_raw(actor_index, &destination, 0)) {
    orders->action.m_ai_action = 3;
    orders->action.m_point_valid = true;
-   orders->action.m_point = destination.point;
+   orders->action.m_point = destination.m_point;
    orders->action.m_alignment.direction_type = 5;
    orders->action.m_alignment.vector = *normal;
    orders->flags.m_storage |= 8;

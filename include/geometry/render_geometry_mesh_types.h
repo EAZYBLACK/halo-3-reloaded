@@ -3,12 +3,11 @@
 #include "tag_files/tag_types.h"
 #include <stddef.h>
 
-// Element of s_mesh::instance_buckets: one mesh supernode with its block of
-// instance indices. Same 16-byte shape as the predicted-resources view.
+// Element of s_mesh::instance_buckets: one mesh supernode with its block of instance indices.
 struct s_instance_bucket
 {
     unsigned short mesh_index;
-    char definition_index[2];
+    unsigned short definition_index;
     c_typed_tag_block<unsigned short> instances;
 };
 

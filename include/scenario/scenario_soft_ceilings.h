@@ -4,6 +4,8 @@
 // Functions defined in tu/blamlibxbox/scenario_soft_ceilings.cpp that other units call.
 
 #include <stddef.h>
+#include "math/real_math_types.h"
+#include "memory/static_arrays.h"
 
 struct s_scenario_soft_ceiling {
   unsigned short flags;
@@ -19,8 +21,33 @@ typedef char scenario_soft_ceiling_name_offset[(offsetof(s_scenario_soft_ceiling
 s_scenario_soft_ceiling *scenario_soft_ceiling_from_name(long name);
 
 struct collision_feature_list;
-union real_point3d;
 struct s_structure_soft_ceiling_triangle;
+
+// Every soft ceiling triangle an object touches, and the nearest of them.
+struct s_soft_ceiling_contact
+{
+    struct s_contact_point
+    {
+        long structure_bsp_index;
+        unsigned short triangle_index;
+        unsigned short ceiling_index;
+        s_structure_soft_ceiling_triangle *triangle;
+        float plane_distance;
+        float distance;
+        real_point3d position;
+    };
+
+    long best_point_index;
+    float best_point_distance;
+    real_point3d best_point_position;
+    long contact_point_count;
+    s_contact_point contact_points[256];
+};
+
+extern "C" void scenario_soft_ceilings_update_object(s_soft_ceiling_contact *results, unsigned long *__restrict hit_mask,
+    long flags, bool flag_a, float threshold, const real_point3d *origin, const real_point3d *point, bool flag_b, float max_distance);
+extern "C" bool soft_ceiling_contact_normal_calculate(const s_soft_ceiling_contact *contact, const real_point3d *point,
+    c_static_stack<long, 3> *contact_indices, real_vector3d *normal, float *height, float *__restrict magnitude_squared, bool try_invert);
 
 extern "C" bool scenario_soft_ceilings_is_point_in_triangle(const long *count_pointer, const s_structure_soft_ceiling_triangle *shape, const real_point3d *point,
     float tolerance, float *distance);

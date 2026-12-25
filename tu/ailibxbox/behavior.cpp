@@ -151,7 +151,6 @@ struct s_behavior_arguments;
 struct path_state;
 struct path_debug_storage;
 struct flight_evaluation_cache;
-struct unit_dialogue_information_packet;
 struct ai_information_packet;
 struct actor_position_data;
 struct actor_datum;
@@ -696,7 +695,7 @@ struct s_activity_info;
 static __forceinline bool pursuit_discard_area(long object_index)
 {
     prop_datum *object = BEHAVIOR_DATUM_GET(prop_data, prop_datum, object_index);
-    if (object->pursuit_area.pursuit_area != ZONE_AREA_REF_NONE.value) {
+    if (object->pursuit_area.value != ZONE_AREA_REF_NONE.value) {
         object->discarded_pursuit_areas[object->current_pursuit_index] = object->pursuit_area;
         object->pursuit_area.zone_index = NONE;
         object->pursuit_area.area_index = NONE;
@@ -3795,14 +3794,14 @@ bool behavior_investigate_activate(long actor_index, c_behavior_state *state)
     } else {
         allowed = behavior_allowed_to_investigate(actor_index, actor->target_prop_index);
         if (!allowed) {
-            if (!view->pursuit_location_type)
+            if (!view->location.type)
                 actor_prop_abandon_search(actor_index, actor->target_prop_index, 3);
             result = false;
         } else {
             data->search_count = 0;
             data->done = false;
             data->started = false;
-            if (!view->pursuit_location_type) {
+            if (!view->location.type) {
                 prop_datum *entry = BEHAVIOR_DATUM_GET(prop_data, prop_datum, prop_ref->prop_index);
                 if (!((entry->flags & (1 << 1)) != 0))
                     BEHAVIOR_SET_FLAG(entry->flags, 1,
@@ -3830,7 +3829,7 @@ short behavior_investigate_next(long actor_index, c_behavior_state *state, c_beh
         if (prop_ref_index != NONE) {
             prop_view *view = prop_view_get(BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, prop_ref_index));
             if (view) {
-                if (!view->pursuit_location_type)
+                if (!view->location.type)
                     actor_dialogue_prop_event(actor_index, 21, prop_ref_index, _prop_dialogue_state_hidden, NULL);
                 else
                     actor_dialogue_prop_event(actor_index, 22, prop_ref_index, _prop_dialogue_state_hidden, NULL);
@@ -4505,7 +4504,7 @@ short coverme_investigate_get_impulse(long actor_index, c_behavior_state *state)
     if (actor->target_prop_index != NONE && actor->clump_index != NONE) {
         prop_ref_datum *target = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
         prop_view *view = prop_view_get(target);
-        if (view && view->pursuit_location_type == 0) {
+        if (view && view->location.type == 0) {
             float best_score = 0.0f;
             long best_index = NONE;
             clump_actor_iterator iterator;
@@ -4517,7 +4516,7 @@ short coverme_investigate_get_impulse(long actor_index, c_behavior_state *state)
                     if (other_target->prop_index == target->prop_index
                         && (actor_executing(iterator.index, 56) || actor_executing(iterator.index, 46))) {
                         prop_view *other_view = prop_view_get(other_target);
-                        if (other_view && other_view->pursuit_location_type == 0) {
+                        if (other_view && other_view->location.type == 0) {
                             float distance = distance3d(&actor->position.body_position, &other->position.body_position);
                             if (distance < 4.0f) {
                                 if (actor_executing(iterator.index, 11)) {
@@ -4715,12 +4714,12 @@ void behavior_search_deactivate(long actor_index, c_behavior_state *state)
 extern "C" bool pursuit_area_discarded(unsigned short index, short first, short second)
 {
   bool result = false;
-  s_prop_search_area pair;
+  zone_area_ref pair;
   pair.zone_index = first;
   pair.area_index = second;
   prop_datum *entry = (prop_datum *)(prop_data->data + index * 196);
   for (short i = 0; i < entry->num_discarded_areas; i++) {
-    if (pair.pursuit_area == entry->discarded_pursuit_areas[i].pursuit_area) {
+    if (pair.value == entry->discarded_pursuit_areas[i].value) {
       result = true;
       break;
     }
@@ -4769,7 +4768,7 @@ long behavior_pursuit_sync_activate(long actor_index, c_behavior_state *state)
                 }
                 if (joint->pursuit_sync_position_time == -1.0f || (float)view->last_perceived_time > joint->pursuit_sync_position_time) {
                     joint->pursuit_sync_position_time = (float)view->last_perceived_time;
-                    joint->pursuit_sync_pursuit_location = view->pursuit;
+                    joint->pursuit_sync_pursuit_location = view->location;
                 }
                 if (natural_magnitude_squared3d(&view->orphan_hint_vector) > 0.0f && (joint->pursuit_sync_orphan_time == -1.0f || (float)view->last_perceived_time
                     > joint->pursuit_sync_orphan_time)) {
@@ -4831,7 +4830,7 @@ short behavior_pursuit_sync_next(long actor_index, c_behavior_state *state, c_be
             prop_view *view = prop_view_get(prop_ref);
             if (view) {
                 if (joint->pursuit_sync_position_time != -1.0f)
-                    view->pursuit_location = joint->pursuit_sync_pursuit_location;
+                    view->location = joint->pursuit_sync_pursuit_location;
                 if (joint->pursuit_sync_orphan_time != -1.0f)
                     view->orphan_hint_vector = joint->pursuit_sync_orphan_vector;
             }
@@ -5311,7 +5310,7 @@ short behavior_uncover_get_desire(long actor_index, const s_behavior_input *inpu
     if (actor->target_prop_index != NONE && !actor->suppress_combat) {
         prop_ref_datum *reference = BEHAVIOR_DATUM_GET(prop_ref_data, prop_ref_datum, actor->target_prop_index);
         prop_view *view = prop_view_get(reference);
-        if (view && reference->status >= 3 && (view->pursuit_location_type == 1 || !pref_inspected_orphan(reference)))
+        if (view && reference->status >= 3 && (view->location.type == 1 || !pref_inspected_orphan(reference)))
             desire = 3;
     }
     return desire;
@@ -7337,13 +7336,13 @@ bool behavior_allowed_to_investigate(long actor_index, long prop_ref_index)
                 radius = 6.0f;
             else if (properties->search_distance > 0.0f)
                 radius = properties->search_distance;
-            if (view->pursuit_location_type == 0) {
+            if (view->location.type == 0) {
                 if (state->pathfinding_sector_ref != NONE)
                     result = actor_nearby_firing_positions(actor_index, &state->pathfinding_point, state->pathfinding_sector_ref, radius, 0.0f);
                 else if (actor_is_giant(actor) && find_pursuit_position(actor_index, actor->target_prop_index))
-                    result = actor_nearby_firing_positions(actor_index, &view->pursuit.position, view->pursuit.sector_ref, radius, 0.0f);
+                    result = actor_nearby_firing_positions(actor_index, &view->location.position, view->location.sector_ref, radius, 0.0f);
             } else {
-                result = actor_nearby_firing_positions(actor_index, &view->pursuit.position, view->pursuit.sector_ref, radius, 0.0f);
+                result = actor_nearby_firing_positions(actor_index, &view->location.position, view->location.sector_ref, radius, 0.0f);
             }
         }
     }
@@ -11165,7 +11164,7 @@ bool actor_assess_danger(long actor_index, float radius, bool *danger, bool *veh
                 if (actor->path.valid && (danger != (bool *)0 || projectile != (bool *)0)) {
                     {
                         real_point3d target_point;
-                        ai_point_get_position(&actor->path.endpoint_point, &target_point);
+                        ai_point_get_position(&actor->path.endpoint.m_point, &target_point);
                         danger_result = point_to_line_distance_squared3d(&target_point, &actor->danger_zone.position, &line_direction) < expanded_sq;
                     }
                     if (projectile != (bool *)0 && (actor->flags & 1) != 0 && !vehicle_result && !danger_result) {
@@ -12324,9 +12323,6 @@ bool behavior_follow_perform(long actor_index, c_behavior_state *state)
     return true;
 }
 
-struct unit_dialogue_information_packet;
-struct unit_dialogue_sound_permutation;
-
 static __forceinline bool behavior_kamikaze_unit_is_speaking(long unit_index)
 {
     kamikaze_unit *unit = (kamikaze_unit *)object_get_and_verify_type(unit_index, 0);
@@ -12441,20 +12437,20 @@ bool action_uncover_perform(long actor_index, c_behavior_state *state)
     context.allow_cornering = 1;
     context.evaluation_mode = 3;
     float distance;
-    if (view && view->pursuit_location_type == 1)
+    if (view && view->location.type == 1)
     {
         prop_view *uncover_view = (prop_view *)view;
-        ai_point_get_position(&uncover_view->pursuit.position, &context.specific_target_point);
+        ai_point_get_position(&uncover_view->location.position, &context.specific_target_point);
         s_cluster_reference cluster;
-        if ((unsigned short)uncover_view->pursuit.position.location[0] == (unsigned short)NONE)
-            cluster = uncover_view->pursuit.static_cluster_ref;
+        if ((unsigned short)uncover_view->location.position.location[0] == (unsigned short)NONE)
+            cluster = uncover_view->location.static_cluster_ref;
         else
             cluster = ai_scenario_find_cluster_index(&context.specific_target_point, &k_real_math_identity_matrix_storage.up);
         context.specific_target_enable = true;
-        context.specific_target_pathfinding_point = uncover_view->pursuit.position;
-        context.specific_target_sector_ref = uncover_view->pursuit.sector_ref;
+        context.specific_target_pathfinding_point = uncover_view->location.position;
+        context.specific_target_sector_ref = uncover_view->location.sector_ref;
         context.specific_target_cluster_ref = cluster;
-        distance = sqrtf(ai_distance_squared3d(&uncover_view->pursuit.position, &actor->position.body_position));
+        distance = sqrtf(ai_distance_squared3d(&uncover_view->location.position, &actor->position.body_position));
     }
     else
     {
@@ -12626,19 +12622,19 @@ bool action_investigate_perform(long actor_index, c_behavior_state *state)
     data->done = false;
     bool arrived = false;
     c_ai_point3d point;
-    if (view->pursuit_location_type == 1) {
-        if (ai_distance_squared3d(&view->pursuit.position, &actor->position.body_position) > 4.0f) {
+    if (view->location.type == 1) {
+        if (ai_distance_squared3d(&view->location.position, &actor->position.body_position) > 4.0f) {
             data->done = false;
         } else if (actor_path_finished(actor_index)) {
             data->done = true;
         } else {
             real_point3d position;
             real_point3d estimated;
-            ai_point_get_position(&view->pursuit.position, &position);
+            ai_point_get_position(&view->location.position, &position);
             actor_estimate_position(actor->unit_index, 1, &position, 0, 0, 0, &estimated);
             s_cluster_reference cluster;
-            if ((unsigned short)view->pursuit.position.location[0] == (unsigned short)NONE)
-                cluster = view->pursuit.static_cluster_ref;
+            if ((unsigned short)view->location.position.location[0] == (unsigned short)NONE)
+                cluster = view->location.static_cluster_ref;
             else
                 cluster = ai_scenario_find_cluster_index(&position, &k_real_math_identity_matrix_storage.up);
             long root = actor->unit_index != NONE ? behavior_danger_vehicle_exit_root_object(actor->unit_index) : NONE;
@@ -12655,7 +12651,7 @@ bool action_investigate_perform(long actor_index, c_behavior_state *state)
         actor_move_halt(actor_index);
         arrived = true;
     } else {
-        short pursuit_type = view->pursuit_location_type;
+        short pursuit_type = view->location.type;
         if (pursuit_type == 0) {
             bool found = false;
             prop_state *target = prop_state_get(reference);
@@ -12720,9 +12716,9 @@ bool action_investigate_perform(long actor_index, c_behavior_state *state)
             memset(&orders.action, 0, sizeof(orders.action));
             memset(&orders, 0, sizeof(orders));
             actor_set_current_firing_position(actor_index, FP_REF_NONE.value);
-            orders.to_point(&view->pursuit.position, &view->pursuit.sector_ref);
+            orders.to_point(&view->location.position, &view->location.sector_ref);
             arrived = actor_move(actor_index, &orders, 0);
-            point = view->pursuit.position;
+            point = view->location.position;
         } else {
             actor_move_halt(actor_index);
             arrived = true;
@@ -12738,7 +12734,7 @@ bool action_investigate_perform(long actor_index, c_behavior_state *state)
                 if (actor->path_error_stage < (actor->root_vehicle_index == NONE ? 32 : 3))
                     return true;
             }
-            if (view->pursuit_location_type == 0)
+            if (view->location.type == 0)
                 actor_prop_abandon_search(actor_index, actor->target_prop_index, 3);
         }
         data->done = true;
@@ -13505,10 +13501,10 @@ static __forceinline bool behavior_cower_unit_is_speaking(long unit_index)
 static __forceinline void behavior_cower_path_destination(path_state *state, const c_ai_point3d *point, c_sector_ref sector, float distance)
 {
     c_path_destination destination;
-    destination.point = *point;
-    destination.target_radius = distance;
+    destination.m_point = *point;
+    destination.m_target_radius = distance;
     destination.m_sector_ref = sector;
-    destination.alignment = *global_zero_vector3d;
+    destination.m_alignment = *global_zero_vector3d;
     state->destination = destination;
     state->destination_valid = true;
 }
@@ -13901,13 +13897,13 @@ bool find_pursuit_position(long actor_index, long prop_ref_index)
             context.target_hint_vector = pursuit_view->orphan_hint_vector;
             context.find_path_direction_from_target = 1;
             context.find_direction_from_target = true;
-            if (pursuit_view->pursuit.type == 1)
+            if (pursuit_view->location.type == 1)
             {
                 unsigned short cluster;
-                ai_point_get_position(&pursuit_view->pursuit.position, &context.specific_target_point);
-                if (pursuit_view->pursuit.position.location[0] == -1)
+                ai_point_get_position(&pursuit_view->location.position, &context.specific_target_point);
+                if (pursuit_view->location.position.location[0] == -1)
                 {
-                    cluster = pursuit_view->pursuit.cluster_ref_value;
+                    cluster = pursuit_view->location.static_cluster_ref.value();
                 }
                 else
                 {
@@ -13916,8 +13912,8 @@ bool find_pursuit_position(long actor_index, long prop_ref_index)
                     cluster = (unsigned short)cluster_ref.value();
                 }
                 context.specific_target_enable = true;
-                context.specific_target_pathfinding_point = pursuit_view->pursuit.position;
-                context.specific_target_sector_ref = pursuit_view->pursuit.sector_ref;
+                context.specific_target_pathfinding_point = pursuit_view->location.position;
+                context.specific_target_sector_ref = pursuit_view->location.sector_ref;
                 memcpy(&context.specific_target_cluster_ref, &cluster, sizeof(cluster));
             }
         }
@@ -13934,13 +13930,13 @@ bool find_pursuit_position(long actor_index, long prop_ref_index)
         {
             {
                 long area_or_neg1 = -1;
-                pursuit_view->pursuit.type = 1;
-                pursuit_view->pursuit.position = firing_pos.as_position.definition->position;
-                behavior_pursuit_sector_copy(pursuit_view->pursuit.sector_ref, *firing_pos.as_position.definition);
+                pursuit_view->location.type = 1;
+                pursuit_view->location.position = firing_pos.as_position.definition->position;
+                behavior_pursuit_sector_copy(pursuit_view->location.sector_ref, *firing_pos.as_position.definition);
                 unsigned char hi_byte = (unsigned char)firing_pos.as_position.definition->cluster_index;
                 unsigned char lo_byte = (unsigned char)firing_pos.as_position.definition->sector_ref.m_bsp_index;
-                pursuit_view->pursuit.bsp_index = lo_byte;
-                pursuit_view->pursuit.cluster_index = hi_byte;
+                pursuit_view->location.static_cluster_ref.bsp_index = lo_byte;
+                pursuit_view->location.static_cluster_ref.cluster_index = hi_byte;
                 firing_position_definition *definition = firing_position_ref_get_definition(selected);
                 if (definition)
                     area_or_neg1 = (unsigned short)definition->area_index;
@@ -15903,7 +15899,6 @@ typedef char behavior_stowed_offset[(offsetof(actor_datum, stowed) == 0x33c) ? 1
 typedef char behavior_desired_stowed_offset[(offsetof(actor_datum, desired_stowed) == 0x345) ? 1 : -1];
 typedef char behavior_body_vitality_offset[(offsetof(object_datum, body_vitality) == 0xf8) ? 1 : -1];
 typedef char behavior_identifier_type_offset[(offsetof(object_datum, identifier_type) == 0x9a) ? 1 : -1];
-typedef char behavior_prop_view_pursuit_offset[(offsetof(prop_view, pursuit) == 0x4c) ? 1 : -1];
 typedef char behavior_prop_view_facing_offset[(offsetof(prop_view, orphan_hint_vector) == 0x6c) ? 1 : -1];
 typedef char behavior_prop_view_size[(sizeof(prop_view) == 0x8c) ? 1 : -1];
 

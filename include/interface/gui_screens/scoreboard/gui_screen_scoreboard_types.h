@@ -9,8 +9,8 @@
 
 enum e_scoreboard_column
 {
-    _scoreboard_column_dead = 69,
-    _scoreboard_column_alternate_state = 152,
+    _scoreboard_column_is_dead = 69,
+    _scoreboard_column_left_game = 152,
     _scoreboard_column_has_teams = 278,
     _scoreboard_column_type = 0x103a8,
     _scoreboard_column_team = 0x10013,
@@ -60,21 +60,6 @@ enum e_scoreboard_string_id
     _scoreboard_string_back = 0x9a,
 };
 
-struct s_gui_scoreboard_player_row {
- long type, player_index, session_player_index;
- s_player_appearance appearance;
- c_static_wchar_string<48> text_2a;
- c_static_wchar_string<48> text_8a;
- long rank, team_index;
- unsigned char flag;
- long controller, voice, rating;
- c_static_wchar_string<48> text_104;
- c_static_wchar_string<48> text_164;
- c_static_wchar_string<48> text_1c4;
- unsigned char dead, alternate_state;
- char end[2];
-};
-
 #pragma pack(push, 4)
 class c_font_cache_base;
 class c_gui_screen_scoreboard;
@@ -94,9 +79,11 @@ public:
  virtual bool handle_controller_input_message(const c_controller_input_message *message);
  virtual void update_render_state(unsigned long current_milliseconds);
  enum e_scoreboard_mode {
-  _scoreboard_mode_none = -1,
-  _scoreboard_mode_session_playing = 3,
-  _scoreboard_mode_session_film = 4,
+  _scoreboard_mode_none = 0,
+  _scoreboard_mode_game,
+  _scoreboard_mode_game_film,
+  _scoreboard_mode_session,
+  _scoreboard_mode_session_film,
  };
  static c_gui_screen_scoreboard *get_scoreboard_screen(e_controller_index index);
  static void hide_scoreboard(e_controller_index index);
@@ -132,6 +119,31 @@ public:
 #pragma pack(pop)
 class c_gui_scoreboard_data : public c_gui_ordered_data {
 public:
+ enum e_player_row_type
+ {
+  _player_row_type_player = 0,
+  _player_row_type_team_bar,
+ };
+ struct s_player_row
+ {
+  long player_row_type;
+  long game_player_index;
+  long session_player_index;
+  s_player_appearance appearance;
+  c_static_wchar_string<48> name;
+  c_static_wchar_string<48> service_tag;
+  long base_color_index;
+  long team_index;
+  bool show_team;
+  long local_controller_index;
+  long voice_state;
+  long connectivity_rating;
+  c_static_wchar_string<48> place;
+  c_static_wchar_string<48> score;
+  c_static_wchar_string<48> round_score;
+  bool is_dead;
+  bool left_game;
+ };
  enum e_voice_talking_state
  {
   _voice_none = 0,
@@ -142,7 +154,11 @@ public:
  };
  c_gui_scoreboard_data(e_controller_index controller) : m_current_scoreboard_mode(0), m_player_count(0), m_driving_controller(controller) {}
  void update_for_scoreboard_mode(bool teams, bool round);
- e_voice_talking_state get_voice_for_player(long player_index);
+ e_voice_talking_state get_voice_for_player(long session_player_index);
+ bool add_player_internal(long player_row_type, long game_player_index, long session_player_index, const s_player_appearance *appearance,
+  const wchar_t *name, const wchar_t *service_tag, long base_color_index, long team_index, bool show_team,
+  long local_controller_index, long voice_state, long connectivity_rating, const wchar_t *place, const wchar_t *score,
+  const wchar_t *round_score, bool is_dead, bool left_game);
  virtual void update();
  virtual long get_current_item_count_internal();
  virtual void get_column_names(long *const columns, long *count);
@@ -150,13 +166,13 @@ public:
  virtual bool get_text_value(long index, long column, c_static_wchar_string<1024> *string);
  virtual bool get_player_appearance(long element_handle, s_player_appearance *appearance);
  long m_current_scoreboard_mode;
- s_gui_scoreboard_player_row m_players[25];
+ s_player_row m_players[25];
  long m_player_count;
  e_controller_index m_driving_controller;
  static int scoreboard_sort_proc(const void *a, const void *b);
 };
 
-typedef char scoreboard_row_session_index_offset[(offsetof(s_gui_scoreboard_player_row, session_player_index) == 8) ? 1 : -1];
-typedef char scoreboard_row_team_index_offset[(offsetof(s_gui_scoreboard_player_row, team_index) == 0xf0) ? 1 : -1];
+typedef char scoreboard_row_session_index_offset[(offsetof(c_gui_scoreboard_data::s_player_row, session_player_index) == 8) ? 1 : -1];
+typedef char scoreboard_row_team_index_offset[(offsetof(c_gui_scoreboard_data::s_player_row, team_index) == 0xf0) ? 1 : -1];
 
 #endif

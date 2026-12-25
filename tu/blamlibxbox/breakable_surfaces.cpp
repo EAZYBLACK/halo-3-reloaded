@@ -1268,7 +1268,7 @@ void breakable_surface_render_cracks(long bsp_index, long variant_index, long se
         {
             rasterizer_vertex_transparent vertices[4];
             long sprite_index = breakable_surfaces_render_random_range(&random, 0, sequence->sprites.count);
-            const bitmap_sprite *sprite = &((const bitmap_sprite *)sequence->sprites.address)[sprite_index];
+            const bitmap_group_sprite *sprite = &((const bitmap_group_sprite *)sequence->sprites.address)[sprite_index];
             unsigned long color = ((long)(alpha * 255.0f) << 24) | 0xffffff;
             vertices[0].position.x = -0.2f; vertices[0].position.y = 0.0f; vertices[0].position.z = 0.2f;
             vertices[0].u = sprite->bounds.x1; vertices[0].v = sprite->bounds.x0; vertices[0].color = color;

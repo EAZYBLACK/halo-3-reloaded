@@ -5,6 +5,8 @@
 
 #include "game/game_engine_base_variant.h"
 
+struct s_game_engine_sandbox_variant_definition;
+
 class c_game_engine_sandbox_variant : public c_game_engine_base_variant
 {
 protected:
@@ -19,6 +21,7 @@ public:
     virtual bool can_add_to_recent_list() const { return false; }
     virtual long get_score_to_win_round() const { return 0; }
     void set(const c_game_engine_sandbox_variant *source);
+    void set(const s_game_engine_sandbox_variant_definition *definition);
 
     char m_base_padding[4];
     enum e_sandbox_variant_flags { _sandbox_variant_open_channel_voice = 0, k_sandbox_variant_flags = 1 };

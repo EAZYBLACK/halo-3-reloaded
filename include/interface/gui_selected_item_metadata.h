@@ -2,7 +2,7 @@
 #define INTERFACE_GUI_SELECTED_ITEM_METADATA_H
 
 #include <stddef.h>
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 
 // Display metadata, unpacked from the saved-game record.
 // Its description is wide text; the saved-game record stores UTF-8 there.
@@ -22,8 +22,8 @@ struct s_ui_saved_game_item_metadata
     long map_id;
     long game_engine_index;
     long campaign_difficulty;
-    short hopper_id;
-    short campaign_survival_enabled;
+    unsigned short hopper_id;
+    short pad;
     unsigned __int64 game_id;
 };
 
@@ -34,6 +34,6 @@ typedef char gui_selected_items_author_offset[(offsetof(s_ui_saved_game_item_met
 typedef char gui_selected_items_date_offset[(offsetof(s_ui_saved_game_item_metadata, date) == 0x150) ? 1 : -1];
 typedef char gui_selected_items_game_id_offset[(offsetof(s_ui_saved_game_item_metadata, game_id) == 0x170) ? 1 : -1];
 
-extern "C" void ui_saved_game_item_metadata_set(s_ui_saved_game_item_metadata *metadata, const s_saved_game_item_metadata_packed *packed);
+extern "C" void ui_saved_game_item_metadata_set(s_ui_saved_game_item_metadata *metadata, const s_saved_game_item_metadata *packed);
 
 #endif // INTERFACE_GUI_SELECTED_ITEM_METADATA_H

@@ -4,8 +4,6 @@
 #include "memory/bitstream.h"
 #include "game/player_traits.h"
 #include "game/game_engine_group.h"
-// @address 0x27aad0 game_engine_infection_variant_set
-// @address 0x27acc0 game_engine_infection_variant_set_from_definition
 // @address 0x277ea0 ?set@c_player_traits@@QAAXPBV1@_N@Z
 // @address 0x277f98 ?set@c_player_traits@@QAAXPBUs_game_engine_player_traits@@_N@Z
 // @address 0x2d1a88 ?game_engine_settings_player_traits_get_by_name@@YAPBUs_game_engine_player_traits@@J@Z
@@ -28,117 +26,119 @@
 
 #include "game/game_engine_king_settings_types.h"
 
-extern "C" void game_engine_infection_variant_set(s_infection_variant_storage *target, const s_infection_variant_storage *source)
+// @address 0x27aad0 ?set@c_game_engine_infection_variant@@QAAXPBV1@@Z
+void c_game_engine_infection_variant::set(const c_game_engine_infection_variant *variant)
 {
-    ((c_game_engine_base_variant *)target)->set((const c_game_engine_base_variant *)source);
-    target->base.m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
-    if (source->flags & 1)
-        target->flags |= 1;
+    c_game_engine_base_variant::set(variant);
+    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
+    if (variant->m_flags & 1)
+        m_flags |= 1;
     else
-        target->flags &= ~1;
-    int safe_havens = source->safe_havens;
+        m_flags &= ~1;
+    int safe_havens = variant->m_safe_havens;
     if ((unsigned int)safe_havens <= 2)
-        target->safe_havens = safe_havens;
+        m_safe_havens = safe_havens;
     else
-        target->safe_havens = 0;
-    int next_zombie = source->next_zombie;
+        m_safe_havens = 0;
+    int next_zombie = variant->m_next_zombie;
     if ((unsigned int)next_zombie <= 3)
-        target->next_zombie = next_zombie;
+        m_next_zombie = next_zombie;
     else
-        target->next_zombie = 0;
-    int initial_zombie_count = source->initial_zombie_count;
+        m_next_zombie = 0;
+    int initial_zombie_count = variant->m_initial_zombie_count;
     if ((unsigned int)initial_zombie_count > 16)
         initial_zombie_count = 2;
-    target->initial_zombie_count = initial_zombie_count;
-    short score = source->safe_haven_movement_time;
+    m_initial_zombie_count = initial_zombie_count;
+    short score = variant->m_safe_haven_movement_time;
     if (score < 0 || score > 120)
         score = 30;
-    target->safe_haven_movement_time = score;
-    signed char zombie_kill_points = source->points[0];
+    m_safe_haven_movement_time = score;
+    signed char zombie_kill_points = variant->m_zombie_kill_points;
     if (zombie_kill_points < -10 || zombie_kill_points > 10)
         zombie_kill_points = 1;
-    target->points[0] = zombie_kill_points;
-    if (source->points[1] >= -10 && source->points[1] <= 10)
-        target->points[1] = source->points[1];
+    m_zombie_kill_points = zombie_kill_points;
+    if (variant->m_infection_points >= -10 && variant->m_infection_points <= 10)
+        m_infection_points = variant->m_infection_points;
     else
-        target->points[1] = 0;
-    if (source->points[2] >= -10 && source->points[2] <= 10)
-        target->points[2] = source->points[2];
+        m_infection_points = 0;
+    if (variant->m_safe_haven_arrival_points >= -10 && variant->m_safe_haven_arrival_points <= 10)
+        m_safe_haven_arrival_points = variant->m_safe_haven_arrival_points;
     else
-        target->points[2] = 0;
-    if (source->points[3] >= -10 && source->points[3] <= 10)
-        target->points[3] = source->points[3];
+        m_safe_haven_arrival_points = 0;
+    if (variant->m_suicide_points >= -10 && variant->m_suicide_points <= 10)
+        m_suicide_points = variant->m_suicide_points;
     else
-        target->points[3] = -1;
-    if (source->points[4] >= -10 && source->points[4] <= 10)
-        target->points[4] = source->points[4];
+        m_suicide_points = -1;
+    if (variant->m_betrayal_points >= -10 && variant->m_betrayal_points <= 10)
+        m_betrayal_points = variant->m_betrayal_points;
     else
-        target->points[4] = -1;
-    if (source->points[5] >= -10 && source->points[5] <= 10)
-        target->points[5] = source->points[5];
+        m_betrayal_points = -1;
+    if (variant->m_last_man_bonus_points >= -10 && variant->m_last_man_bonus_points <= 10)
+        m_last_man_bonus_points = variant->m_last_man_bonus_points;
     else
-        target->points[5] = 0;
-    target->traits[0].set(&source->traits[0], true);
-    target->traits[1].set(&source->traits[1], true);
-    target->traits[2].set(&source->traits[2], true);
-    target->traits[3].set(&source->traits[3], true);
+        m_last_man_bonus_points = 0;
+    m_zombie_traits.set(&variant->m_zombie_traits, true);
+    m_first_zombie_traits.set(&variant->m_first_zombie_traits, true);
+    m_safe_haven_defender_traits.set(&variant->m_safe_haven_defender_traits, true);
+    m_last_human_traits.set(&variant->m_last_human_traits, true);
 }
 
-void game_engine_infection_variant_set_from_definition(s_infection_variant_storage *target, const s_game_engine_infection_variant_definition *source)
+// @address 0x27acc0 ?set@c_game_engine_infection_variant@@QAAXPBUs_game_engine_infection_variant_definition@@@Z
+void c_game_engine_infection_variant::set(const s_game_engine_infection_variant_definition *definition)
 {
-    game_engine_base_variant_set(&target->base, &source->base, _game_engine_infection);
-    target->base.m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
-    if (source->flags & 1)
-        target->flags |= 1;
+    game_engine_base_variant_set(this, &definition->base, _game_engine_infection);
+    m_miscellaneous_options.m_flags.set(c_game_engine_miscellaneous_options::_game_engine_miscellaneous_option_teams_enabled, false);
+    if (definition->flags & 1)
+        m_flags |= 1;
     else
-        target->flags &= ~1;
-    int safe_havens = source->safe_havens_settings;
+        m_flags &= ~1;
+    int safe_havens = definition->safe_havens_settings;
     if (safe_havens >= 0 && safe_havens <= 2)
-        target->safe_havens = safe_havens;
+        m_safe_havens = safe_havens;
     else
-        target->safe_havens = 0;
-    int next_zombie = source->next_zombie_settings;
+        m_safe_havens = 0;
+    int next_zombie = definition->next_zombie_settings;
     if (next_zombie >= 0 && next_zombie <= 3)
-        target->next_zombie = next_zombie;
+        m_next_zombie = next_zombie;
     else
-        target->next_zombie = 0;
-    int initial_zombie_count = source->initial_zombie_count;
+        m_next_zombie = 0;
+    int initial_zombie_count = definition->initial_zombie_count;
     if (initial_zombie_count >= 0 && initial_zombie_count <= 16)
-        target->initial_zombie_count = initial_zombie_count;
+        m_initial_zombie_count = initial_zombie_count;
     else
-        target->initial_zombie_count = 2;
-    short time = source->safe_haven_movement_time;
+        m_initial_zombie_count = 2;
+    short time = definition->safe_haven_movement_time;
     if (time < 0 || time > 120)
         time = 30;
-    target->safe_haven_movement_time = time;
-    signed char value = source->points[0];
+    m_safe_haven_movement_time = time;
+    signed char value = definition->zombie_kill_points;
     if (value < -10 || value > 10)
         value = 1;
-    target->points[0] = value;
-    if (source->points[1] >= -10 && source->points[1] <= 10)
-        target->points[1] = source->points[1];
+    m_zombie_kill_points = value;
+    if (definition->infection_points >= -10 && definition->infection_points <= 10)
+        m_infection_points = definition->infection_points;
     else
-        target->points[1] = 0;
-    if (source->points[2] >= -10 && source->points[2] <= 10)
-        target->points[2] = source->points[2];
+        m_infection_points = 0;
+    if (definition->safe_haven_arrival_points >= -10 && definition->safe_haven_arrival_points <= 10)
+        m_safe_haven_arrival_points = definition->safe_haven_arrival_points;
     else
-        target->points[2] = 0;
-    if (source->points[3] >= -10 && source->points[3] <= 10)
-        target->points[3] = source->points[3];
+        m_safe_haven_arrival_points = 0;
+    if (definition->suicide_points >= -10 && definition->suicide_points <= 10)
+        m_suicide_points = definition->suicide_points;
     else
-        target->points[3] = -1;
-    if (source->points[4] >= -10 && source->points[4] <= 10)
-        target->points[4] = source->points[4];
+        m_suicide_points = -1;
+    if (definition->betrayal_points >= -10 && definition->betrayal_points <= 10)
+        m_betrayal_points = definition->betrayal_points;
     else
-        target->points[4] = -1;
-    if (source->points[5] >= -10 && source->points[5] <= 10)
-        target->points[5] = source->points[5];
+        m_betrayal_points = -1;
+    if (definition->last_man_bonus_points >= -10 && definition->last_man_bonus_points <= 10)
+        m_last_man_bonus_points = definition->last_man_bonus_points;
     else
-        target->points[5] = 0;
-    target->traits[0].set(game_engine_settings_player_traits_get_by_name(source->traits[0]), true);
-    target->traits[1].set(game_engine_settings_player_traits_get_by_name(source->traits[1]), true);
-    target->traits[2].set(game_engine_settings_player_traits_get_by_name(source->traits[2]), true);
-    target->traits[3].set(game_engine_settings_player_traits_get_by_name(source->traits[3]), true);
+        m_last_man_bonus_points = 0;
+    m_zombie_traits.set(game_engine_settings_player_traits_get_by_name(definition->zombie_traits), true);
+    m_first_zombie_traits.set(game_engine_settings_player_traits_get_by_name(definition->first_zombie_traits), true);
+    m_safe_haven_defender_traits.set(game_engine_settings_player_traits_get_by_name(definition->safe_haven_defender_traits), true);
+    m_last_human_traits.set(game_engine_settings_player_traits_get_by_name(definition->last_human_traits), true);
 }
 
 void c_game_engine_king_variant::encode(c_bitstream *packet) const

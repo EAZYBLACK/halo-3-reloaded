@@ -552,15 +552,14 @@ bool c_start_menu_game_multiplayer::handle_dialog_result(const c_dialog_result_m
             {
                 if (message->get_dialog_result() == 0)
                 {
-                    struct s_map_save
-                    {
-                        int a;
-                        int b[16017];
-                    } obj;
-                    const s_game_preferences_mode_settings *settings = game_preferences_get_mode_settings();
-                    memcpy(obj.b, settings->map_editor_settings, sizeof(settings->map_editor_settings));
-                    tls_game_engine_globals()->runtime_map_variant.save_to((c_map_variant *)&obj.b[2]);
-                    global_preferences_update_last_game_setup(&obj.a);
+                    s_gui_single_game_setup_storage setup;
+#if !defined(_XBOX) || defined(__clang__)
+                    // The original never says which lobby these settings belong to.
+                    setup.game_mode = _gui_game_mode_mapeditor;
+#endif
+                    memcpy(setup.mapeditor_storage, &global_preferences_get_game_setup_storage()->mapeditor, sizeof(setup.mapeditor_storage));
+                    tls_game_engine_globals()->runtime_map_variant.save_to(&setup.mapeditor().map_variant_settings.map_variant);
+                    global_preferences_update_last_game_setup(&setup);
                     close_start_menu();
                 }
                 handled = true;

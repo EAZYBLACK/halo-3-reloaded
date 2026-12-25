@@ -4,13 +4,14 @@
 #include "main/saved_camera.h"
 #include "memory/data_types.h"
 #include "multithreading/synchronized_value.h"
+#include "saved_games/saved_film_slot_types.h"
 
 struct s_screenshot_capture_storage
 {
     __forceinline s_screenshot_capture_storage() {}
     __forceinline ~s_screenshot_capture_storage() {}
 
-    long *slot;
+    c_saved_film_scratch_memory::s_system_data *slot;
     void *buffer;
     long texture_size;
     long slot_size;

@@ -433,7 +433,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
   memset(result, 0, sizeof(*result));
   if (destination_orders->action.m_ai_action == 3)
   {
-    ai_point = path_destination->point;
+    ai_point = path_destination->m_point;
     real_vector3d direction;
     if (destination_orders->action.m_alignment.get(actor_index, _ai_direction_mode_alignment, 0, &direction, 0, 0))
     {
@@ -444,7 +444,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
       if (destination_orders->flags.test(_destination_hit_waypoint_bit))
       {
         destination_orders->flags.set(_destination_desired_facing_valid_bit, true);
-        destination_orders->m_destination_facing = path_destination->alignment;
+        destination_orders->m_destination_facing = path_destination->m_alignment;
       }
       else
       {
@@ -455,7 +455,7 @@ bool path_3d_build_path(long actor_index, c_destination_orders *destination_orde
   }
   if (!facing_point_available)
   {
-    ai_point = path_destination->point;
+    ai_point = path_destination->m_point;
     append_facing_point = false;
   }
   {

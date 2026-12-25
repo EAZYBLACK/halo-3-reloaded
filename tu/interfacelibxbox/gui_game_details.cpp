@@ -162,7 +162,7 @@ void c_gui_game_details_menu_datasource::show_only_necessary_fields(const s_netw
     bool profile = false;
     bool online = ::online_is_connected_to_live()
         && online_cached_user_is_silver_or_gold(controller) && online_cached_user_is_online_enabled(controller);
-    const s_player_information *player = &config->details.players[player_index];
+    const s_player_information *player = &config->game_details.players[player_index];
     bool local_player = ::user_interface_session_player_get_player_index(&player->identifier) != -1;
     bool live_player = player->configuration_data.client.is_silver_or_gold_live && player->configuration_data.client.is_online_enabled;
     if (!local_player && user_interface_remote_squad_is_joinable(config))
@@ -333,14 +333,14 @@ void c_gui_game_details_info_datasource::show_only_necessary_fields(const s_netw
   unsigned char flags[k_game_details_info_row_count];
   short kind;
   memset(flags, 0, sizeof(flags));
-  kind = config->details.game_mode;
+  kind = config->game_details.game_mode;
   switch (kind) {
   case 0:
     flags[_game_details_info_row_level] = 1;
     flags[_game_details_info_row_difficulty] = 1;
     break;
   case 1:
-    if (config->details.game_state == 3) {
+    if (config->game_details.game_state == 3) {
       flags[_game_details_info_row_score_to_win] = 1;
       flags[_game_details_info_row_leading_score] = 1;
       flags[_game_details_info_row_time_remaining] = 1;
@@ -348,7 +348,7 @@ void c_gui_game_details_info_datasource::show_only_necessary_fields(const s_netw
     flags[_game_details_info_row_playlist] = 1;
     break;
   case 2:
-    if (config->details.game_state == 3) {
+    if (config->game_details.game_state == 3) {
       flags[_game_details_info_row_score_to_win] = 1;
       flags[_game_details_info_row_leading_score] = 1;
       flags[_game_details_info_row_time_remaining] = 1;
@@ -557,7 +557,7 @@ void c_gui_game_details::initialize()
 void c_gui_game_details::update_render_state(unsigned long current_milliseconds)
 {
   c_gui_widget::update_render_state(current_milliseconds);
-  s_network_squad_status_data_game_details *view = &m_game_data.details;
+  s_network_squad_status_data_game_details *view = &m_game_data.game_details;
   c_gui_widget *widget = get_child_widget(_gui_bitmap_widget, _game_details_string_connection_quality);
   s_player_configuration *entry = &view->players[m_selected_player_index].configuration_data;
   if (widget) {
@@ -593,7 +593,7 @@ bool c_gui_game_details::try_and_get_render_data_emblem_info(c_gui_widget *widge
   bool result = false;
   if (widget->m_name == _game_details_string_party_leader_emblem) {
     long index = m_selected_player_index;
-    s_network_squad_status_data_game_details *view = &m_game_data.details;
+    s_network_squad_status_data_game_details *view = &m_game_data.game_details;
     if (index >= 0 && index < view->player_count) {
       result = true;
       *player_id = view->players[index].configuration_data.client.appearance.emblem;
@@ -609,7 +609,7 @@ bool c_gui_game_details::try_and_get_render_data_emblem_info(c_gui_widget *widge
 // @address 0x4b1f38 parse_player_name
 extern "C" bool parse_player_name(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.players[
+  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.players[
       static_cast<c_gui_game_details *>(screen)->m_selected_player_index].configuration_data.host.player_name, count);
   return true;
 }
@@ -630,7 +630,7 @@ extern "C" bool parse_party_joinable(c_gui_screen_widget *screen, wchar_t *desti
 // 0x49acf8
 bool parse_party_player_count(void *screen, wchar_t *buffer, long size)
 {
-  const s_network_squad_status_data_game_details *details = &static_cast<c_gui_game_details *>(screen)->m_game_data.details;
+  const s_network_squad_status_data_game_details *details = &static_cast<c_gui_game_details *>(screen)->m_game_data.game_details;
   short count = details->current_private_players + details->current_public_players;
   usnzprintf(buffer, size, game_engine_number_format(), count);
   return true;
@@ -639,7 +639,7 @@ bool parse_party_player_count(void *screen, wchar_t *buffer, long size)
 // 0x49ad40
 bool parse_party_player_max(void *screen, wchar_t *buffer, long size)
 {
-  const s_network_squad_status_data_game_details *details = &static_cast<c_gui_game_details *>(screen)->m_game_data.details;
+  const s_network_squad_status_data_game_details *details = &static_cast<c_gui_game_details *>(screen)->m_game_data.game_details;
   short player_count = details->current_private_players + details->current_public_players;
   short maximum_player_count = player_count + details->open_private_slot_count + details->open_public_slot_count;
   usnzprintf(buffer, size, game_engine_number_format(), maximum_player_count);
@@ -670,7 +670,7 @@ static __forceinline bool gui_game_details_global_string_get(long string_id, c_s
 // @address 0x4b20a0 parse_party_leader
 extern "C" bool parse_party_leader(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.players[0].configuration_data.host.player_name, count);
+  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.players[0].configuration_data.host.player_name, count);
   return true;
 }
 
@@ -679,7 +679,7 @@ extern "C" bool parse_mode(c_gui_screen_widget *screen, wchar_t *destination, lo
 {
   bool success = false;
   c_static_wchar_string<1024> text;
-  switch (static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_mode) {
+  switch (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_mode) {
   case 0:
     gui_game_details_global_string_get(_game_details_string_campaign, &text);
     break;
@@ -711,7 +711,7 @@ extern "C" bool parse_status(c_gui_screen_widget *screen, wchar_t *destination, 
 {
   c_static_wchar_string<1024> text;
   bool success = false;
-  switch (static_cast<short>(static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_state)) {
+  switch (static_cast<short>(static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_state)) {
   case 0:
     screen->get_string_by_string_id(_game_details_string_status_info_leaving, &text);
     break;
@@ -722,7 +722,7 @@ extern "C" bool parse_status(c_gui_screen_widget *screen, wchar_t *destination, 
     screen->get_string_by_string_id(_game_details_string_status_info_matchmaking, &text);
     break;
   case 3:
-    switch (static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_mode) {
+    switch (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_mode) {
     case 3:
       screen->get_string_by_string_id(_game_details_string_status_info_editing_map, &text);
       break;
@@ -756,7 +756,7 @@ extern "C" bool parse_difficulty(c_gui_screen_widget *screen, wchar_t *destinati
 {
   c_static_wchar_string<1024> text;
   bool success = false;
-  switch (static_cast<c_gui_game_details *>(screen)->m_game_data.details.campaign_difficulty_level) {
+  switch (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.campaign_difficulty_level) {
   case 0:
     gui_game_details_global_string_get(281, &text);
     break;
@@ -783,7 +783,7 @@ extern "C" bool parse_difficulty(c_gui_screen_widget *screen, wchar_t *destinati
 // @address 0x4b2488 parse_film
 extern "C" bool parse_film(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.saved_film_name, count);
+  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.saved_film_name, count);
   return true;
 }
 
@@ -797,7 +797,7 @@ static __forceinline unsigned int gui_game_details_ustrnlen(const wchar_t *text,
 // @address 0x4b24b8 parse_playlist
 extern "C" bool parse_playlist(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  copy_narrow_to_wide(static_cast<c_gui_game_details *>(screen)->m_game_data.details.playlist_name,
+  copy_narrow_to_wide(static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.playlist_name,
       (short *)destination, count, 0);
   if (gui_game_details_ustrnlen(destination, count) == 0) {
     c_static_wchar_string<1024> text;
@@ -815,7 +815,7 @@ bool parse_time_remaining(void *screen, wchar_t *buffer, long size)
   c_static_wchar_string<1024> text;
   bool success = false;
   if (user_interface_get_timespan_string(
-      static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_timer_seconds,
+      static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_timer_seconds,
       1, 0, &text)) {
     text.copy_to(buffer, size);
     success = true;
@@ -826,14 +826,14 @@ bool parse_time_remaining(void *screen, wchar_t *buffer, long size)
 // 0x49b2e0
 extern "C" bool parse_score_to_win(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_data.details.target_score);
+  usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.target_score);
   return true;
 }
 
 // 0x49b320
 extern "C" bool parse_leading_score(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_data.details.current_score);
+  usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.current_score);
   return true;
 }
 
@@ -849,12 +849,12 @@ extern "C" bool parse_game(c_gui_screen_widget *screen, wchar_t *destination, lo
 {
   c_static_wchar_string<1024> text;
   bool success = false;
-  if (static_cast<c_gui_game_details *>(screen)->m_game_data.details.campaign_id != -1) {
+  if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.campaign_id != -1) {
     gui_game_details_global_string_get(_game_details_string_coop, &text);
-  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_engine_type >= 1
-      && static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_engine_type <= 10) {
-    long string_id = (unsigned long)static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_engine_type <= 10
-        ? k_game_engine_type_string_ids[static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_engine_type]
+  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type >= 1
+      && static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= 10) {
+    long string_id = (unsigned long)static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= 10
+        ? k_game_engine_type_string_ids[static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type]
         : _string_id_unknown;
     user_interface_global_string_get(string_id, (unsigned short *)text.m_string);
   } else {
@@ -870,7 +870,7 @@ extern "C" bool parse_game(c_gui_screen_widget *screen, wchar_t *destination, lo
 // @address 0x4b2738 parse_game_variant
 extern "C" bool parse_game_variant(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_engine_variant_name, count);
+  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_variant_name, count);
   return true;
 }
 
@@ -878,16 +878,16 @@ extern "C" bool parse_game_variant(c_gui_screen_widget *screen, wchar_t *destina
 extern "C" bool parse_map(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
   bool result = false;
-  long campaign_id = static_cast<c_gui_game_details *>(screen)->m_game_data.details.campaign_id;
+  long campaign_id = static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.campaign_id;
   s_level_datum level;
   c_static_wchar_string<1024> text;
   if (campaign_id != -1) {
-    long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.details.map_id;
+    long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.map_id;
     if (levels_try_and_get_by_map_id(g_level_globals.map_levels, map_id, &level))
       text.set(level.name);
-  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_engine_type >= 1
-      && static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_engine_type <= 10) {
-    long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.details.map_id;
+  } else if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type >= 1
+      && static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_engine_type <= 10) {
+    long map_id = static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.map_id;
     if (levels_try_and_get_by_map_id(g_level_globals.multiplayer_levels, map_id, &level))
       text.set(level.name);
   }
@@ -901,7 +901,7 @@ extern "C" bool parse_map(c_gui_screen_widget *screen, wchar_t *destination, lon
 // @address 0x4b2820 parse_map_variant
 extern "C" bool parse_map_variant(c_gui_screen_widget *screen, wchar_t *destination, long count)
 {
-  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.details.map_variant_name, count);
+  ustrnzcpy(destination, static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.map_variant_name, count);
   return true;
 }
 
@@ -910,14 +910,14 @@ extern "C" bool parse_teams(c_gui_screen_widget *screen, wchar_t *destination, l
 {
   c_static_wchar_string<1024> text;
   bool success = false;
-  if (static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_has_teams == 0) {
+  if (static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_has_teams == 0) {
     gui_game_details_global_string_get(_game_details_string_teams_info_none, &text);
     if (text.length() > 0) {
       ustrnzcpy(destination, text.get_string(), count);
       success = true;
     }
   } else {
-    usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_data.details.game_team_count);
+    usnzprintf(destination, count, game_engine_number_format(), static_cast<c_gui_game_details *>(screen)->m_game_data.game_details.game_team_count);
     success = true;
   }
   return success;
@@ -965,7 +965,7 @@ void c_gui_game_details::initialize_datasource()
   if (roster) {
     roster = new (roster) c_gui_static_squad_roster_data;
     if (roster->initialize(_game_details_string_roster)) {
-      const s_network_squad_status_data_game_details *details = &m_game_data.details;
+      const s_network_squad_status_data_game_details *details = &m_game_data.game_details;
       for (long i = 0; i < details->player_count; i++) {
         s_player_configuration *configuration = &m_player_configuration_storage[i];
         memcpy(configuration, &details->players[i].configuration_data, sizeof(*configuration));
@@ -1014,7 +1014,7 @@ bool c_gui_game_details::handle_controller_input_message(const c_controller_inpu
     c_gui_list_widget *parent = focused && focused->get_type() == _gui_list_item_widget ? gui_widget_get_parent_list(focused) : 0;
     c_gui_list_widget *menu = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _game_details_string_game_details_menu);
     c_gui_list_widget *players = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _game_details_string_roster);
-    const s_network_squad_status_data_game_details *details = &m_game_data.details;
+    const s_network_squad_status_data_game_details *details = &m_game_data.game_details;
     switch (input->get_event_type()) {
     case _event_type_tab_left:
         if (parent == players) {
@@ -1071,13 +1071,13 @@ bool c_gui_game_details::handle_list_item_chosen(const c_controller_input_messag
     bool handled = false;
     long action = -1;
     long selected_player = m_selected_player_index;
-    const s_player_information *player = &m_game_data.details.players[selected_player];
+    const s_player_information *player = &m_game_data.game_details.players[selected_player];
     unsigned __int64 xuid = player->configuration_data.client.xuid;
     if (list_name == _game_details_string_game_details_menu) {
         if (data->get_string_id_value(item->get_element_handle(), _game_details_string_options_list, &action)) {
             switch (action) {
             case _game_details_string_option_join: {
-                const s_network_squad_status_data_game_details *details = &m_game_data.details;
+                const s_network_squad_status_data_game_details *details = &m_game_data.game_details;
                 if (details->player_count < 16 && details->session_class != 0) {
                     user_interface_join_remote_session(false, (e_network_session_class)details->session_class,
                         &details->session_id, &details->secure_address,

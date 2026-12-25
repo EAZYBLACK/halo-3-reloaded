@@ -2144,7 +2144,7 @@ static __forceinline s_cache_file_sound_permutation *looping_sound_channel_playi
         looping_sound_channel_pitch_range_get(looping_sound_channel_definition_get(sound->definition_index), sound->pitch_range_index),
         sound->permutation_index);
 }
-static __forceinline sound_chunk *looping_sound_channel_chunk_get(const s_cache_file_sound_permutation *permutation, long index)
+static __forceinline s_sound_permutation_chunk *looping_sound_channel_chunk_get(const s_cache_file_sound_permutation *permutation, long index)
 {
     s_sound_cache_file_gestalt_definition *gestalt = (s_sound_cache_file_gestalt_definition *)g_sound_cache_file_gestalt.data;
     return &gestalt->chunks[permutation->first_chunk_index + index];
@@ -2220,9 +2220,9 @@ static __forceinline bool looping_sound_channel_can_use_marker(const looping_sou
             k_looping_sound_normal_transitions[(long)track->current_playback_state] == (long)track->queued_playback_state);
     return !result;
 }
-static __forceinline bool looping_sound_channel_chunk_has_marker(const sound_chunk *chunk)
+static __forceinline bool looping_sound_channel_chunk_has_marker(const s_sound_permutation_chunk *chunk)
 {
-    unsigned char result = (chunk->chunk_size_and_flags.value >> 28) & 1;
+    unsigned char result = (chunk->chunk_size_and_flags.m_designator >> (26 + _sound_chunk_can_transition_bit)) & 1;
     return result;
 }
 static __forceinline unsigned long *looping_sound_channel_random_seed_get(

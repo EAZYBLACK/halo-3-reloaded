@@ -22,18 +22,6 @@ struct D3DDevice;
 // @address 0x7e6bf8 g_rasterizer_sampler_filter_modes
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 
-struct bitmap_group_sprite
-{
-    short bitmap_index;
-    short flags;
-    long alignment_flags;
-    float left;
-    float right;
-    float top;
-    float bottom;
-    real_point2d registration_point;
-};
-
 enum
 {
     _sprite_input_in_view_space_bit = 0,
@@ -232,10 +220,10 @@ void build_sprite(long bitmap_tag_index, short orientation, short sequence_index
     rasterizer_vertex_transparent vertices[4];
     for (short vertex_index = 0; vertex_index < 4; vertex_index++)
     {
-        float u = vertex_index < 2 ? sprite->right : sprite->left;
-        float v = !TEST_BIT(vertex_index, 0) ? sprite->top : sprite->bottom;
-        float x = u - (sprite->left + sprite->registration_point.x);
-        float y = (sprite->top + sprite->registration_point.y) - v;
+        float u = vertex_index < 2 ? sprite->bounds.x1 : sprite->bounds.x0;
+        float v = !TEST_BIT(vertex_index, 0) ? sprite->bounds.y0 : sprite->bounds.y1;
+        float x = u - (sprite->bounds.x0 + sprite->registration_point.x);
+        float y = (sprite->bounds.y0 + sprite->registration_point.y) - v;
         float temp = x * rotation_sine;
         x = x * rotation_cosine - y * rotation_sine;
         y = y * rotation_cosine + temp;

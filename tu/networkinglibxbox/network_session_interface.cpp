@@ -970,13 +970,13 @@ static __forceinline bool network_squad_session_request_game_options(
   return result;
 }
 
-extern "C" bool network_squad_session_set_saved_film_game_options(long a, long b, const void *game_options)
+extern "C" bool network_squad_session_set_saved_film_game_options(long length_in_ticks, long start_tick, const void *game_options)
 {
   bool result = false;
   if (network_squad_session_can_set_game_settings()) {
     s_network_session *session = 0;
     network_life_cycle_in_squad_session(&session);
-    result = network_squad_session_request_game_options(&network_session_interface_parameters(session)->game_options, a, b, game_options);
+    result = network_squad_session_request_game_options(&network_session_interface_parameters(session)->game_options, length_in_ticks, start_tick, game_options);
   }
   return result;
 }
@@ -2399,10 +2399,10 @@ static __forceinline unsigned __int64 nsi_player_xuid(const s_network_session_pl
 extern "C" void network_leaderboard_update_highest_skill(void)
 {
   for (long user_index = 0; user_index < 4; user_index++) {
-    s_network_leaderboard_query_user_statistics *user = (s_network_leaderboard_query_user_statistics *)&network_leaderboard_globals.query_user_stats[user_index];
+    s_network_leaderboard_query_user_statistics *user = &network_leaderboard_globals.query_user_stats[user_index];
     if (user->valid) {
       switch (user->highest_skill_update_state) {
-      case 0:
+      case _network_leaderboard_user_highest_skill_update_none:
         {
         e_hopper_load_status load_status = network_banhammer_loaded_for_controller((e_controller_index)user->controller_index, 0);
         _ReadWriteBarrier();
@@ -2412,12 +2412,12 @@ extern "C" void network_leaderboard_update_highest_skill(void)
           if (controller->flags & 1)
             highest_skill = controller->highest_skill;
           user->highest_skill = highest_skill;
-          user->highest_skill_update_state = 1;
+          user->highest_skill_update_state = _network_leaderboard_user_highest_skill_update_ready;
         }
         }
         break;
-      case 1:
-        if (user->connection_state == 3) {
+      case _network_leaderboard_user_highest_skill_update_ready:
+        if (user->queried_stats.state == _network_leaderboard_statistics_ready) {
           c_network_session *session = 0;
           if (network_life_cycle_try_and_get_squad_session(&session)) {
             bool in_game = (unsigned long)session->m_local_state >= 4 && (unsigned long)session->m_local_state < 10;
@@ -2437,8 +2437,8 @@ extern "C" void network_leaderboard_update_highest_skill(void)
                         && player->player_data.client.hopper_statistics.hopper_identifier == hopper->hopper_identifier
                         && player->player_data.host.hopper_skill > user->highest_skill) {
                       user->highest_skill = player->player_data.host.hopper_skill;
-                      user->downloader.reset();
-                      user->highest_skill_update_state = 2;
+                      user->highest_skill_downloader.reset();
+                      user->highest_skill_update_state = _network_leaderboard_user_highest_skill_update_uploading;
                     }
                   }
                 }
@@ -2447,23 +2447,23 @@ extern "C" void network_leaderboard_update_highest_skill(void)
           }
         }
         break;
-      case 2:
+      case _network_leaderboard_user_highest_skill_update_uploading:
         {
           c_url_string url;
           online_url_make_update_user_highest_skill(&url, user->xuid, user->highest_skill);
-          user->downloader.set_url(&url);
-          user->downloader.update();
-          if (user->downloader.get_download_status() != 1) {
+          user->highest_skill_downloader.set_url(&url);
+          user->highest_skill_downloader.update();
+          if (user->highest_skill_downloader.get_download_status() != 1) {
             e_hopper_load_status load_status = network_banhammer_loaded_for_controller((e_controller_index)user->controller_index, 0);
             _ReadWriteBarrier();
             if (load_status != _hopper_load_status_loaded) {
-              user->highest_skill_update_state = 0;
+              user->highest_skill_update_state = _network_leaderboard_user_highest_skill_update_none;
             } else {
               s_network_banhammer_controller_data *controller = &g_network_banhammer_globals.controller_data[user->controller_index];
               if (controller->flags & 1)
                 controller->highest_skill = user->highest_skill;
-              user->highest_skill_update_state = 1;
-              if (user->connection_state == 3)
+              user->highest_skill_update_state = _network_leaderboard_user_highest_skill_update_ready;
+              if (user->queried_stats.state == _network_leaderboard_statistics_ready)
                 network_leaderboard_notify_user_stats_updated(user_index);
             }
           }
@@ -2753,132 +2753,132 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
       hopper_name = hopper ? hopper->get_hopper_name() : 0;
     }
     memset(game_status, 0, sizeof(*game_status));
-    game_status->network_protocol_version = 7;
-    game_status->network_platform = 0;
-    nsi_get_build_identifiers(&game_status->executable_type, &game_status->executable_version, &game_status->compatible_version);
+    game_status->header.network_protocol_version = 7;
+    game_status->header.network_platform = 0;
+    nsi_get_build_identifiers(&game_status->header.executable_type, &game_status->header.executable_version, &game_status->header.compatible_version);
     game_status->session_mode = 1;
-    game_status->details.session_class = session->session_class();
-    game_status->details.session_type = session->m_session_type;
-    game_status->details.session_privacy_mode = user_interface_squad_get_join_permission();
+    game_status->game_details.session_class = session->session_class();
+    game_status->game_details.session_type = session->m_session_type;
+    game_status->game_details.session_privacy_mode = user_interface_squad_get_join_permission();
     if (session_name[0] != 0)
-      nsi_ustrnzcpy(game_status->details.session_name, session_name, 32);
-    ((const c_network_session *)session)->get_secure_key(&game_status->details.session_id, &game_status->details.session_key, 0);
-    memcpy(&game_status->details.secure_address, membership->get_peer(membership->m_shared_network_membership.host_peer_index),
-      sizeof(game_status->details.secure_address));
-    game_status->details.life_cycle_state = (short)current_mode();
+      nsi_ustrnzcpy(game_status->game_details.session_name, session_name, 32);
+    ((const c_network_session *)session)->get_secure_key(&game_status->game_details.session_id, &game_status->game_details.session_key, 0);
+    memcpy(&game_status->game_details.secure_address, membership->get_peer(membership->m_shared_network_membership.host_peer_index),
+      sizeof(game_status->game_details.secure_address));
+    game_status->game_details.life_cycle_state = (short)current_mode();
     if (membership->get_peer_count() >= parameters->session_size.get_max_peer_count()) {
       long players = membership->m_shared_network_membership.player_count;
-      switch (game_status->details.session_privacy_mode) {
+      switch (game_status->game_details.session_privacy_mode) {
       case 0:
-        game_status->details.current_public_players = (short)players;
+        game_status->game_details.current_public_players = (short)players;
         break;
       case 1:
       case 2:
       case 3:
-        game_status->details.current_private_players = (short)players;
+        game_status->game_details.current_private_players = (short)players;
         break;
       }
     } else {
       long players = membership->m_shared_network_membership.player_count;
       long open_slots = network_session_get_maximum_player_count(session) - players;
-      switch (game_status->details.session_privacy_mode) {
+      switch (game_status->game_details.session_privacy_mode) {
       case 0:
-        game_status->details.current_public_players = (short)players;
-        game_status->details.open_public_slot_count = (short)open_slots;
+        game_status->game_details.current_public_players = (short)players;
+        game_status->game_details.open_public_slot_count = (short)open_slots;
         break;
       case 1:
-        game_status->details.open_private_slot_count = (short)open_slots;
-        game_status->details.current_private_players = (short)players;
+        game_status->game_details.open_private_slot_count = (short)open_slots;
+        game_status->game_details.current_private_players = (short)players;
         break;
       case 2:
-        game_status->details.open_private_slot_count = (short)open_slots;
-        game_status->details.current_private_players = (short)players;
+        game_status->game_details.open_private_slot_count = (short)open_slots;
+        game_status->game_details.current_private_players = (short)players;
         break;
       case 3:
-        game_status->details.current_private_players = (short)players;
+        game_status->game_details.current_private_players = (short)players;
         break;
       }
     }
     switch (network_squad_session_get_start_mode()) {
     case 1:
-      game_status->details.network_game_type = 1;
+      game_status->game_details.network_game_type = 1;
       break;
     case 2:
-      game_status->details.network_game_type = 2;
+      game_status->game_details.network_game_type = 2;
       break;
     case 3:
-      game_status->details.network_game_type = 3;
+      game_status->game_details.network_game_type = 3;
       break;
     default:
-      game_status->details.network_game_type = 0;
+      game_status->game_details.network_game_type = 0;
       break;
     }
     if (hopper_name) {
       wchar_t wide_hopper_name[1024];
       utf8_string_to_wchar_string(hopper_name, wide_hopper_name, 1024, 0);
-      nsi_wchar_to_ascii(game_status->details.playlist_name, wide_hopper_name, 16);
+      nsi_wchar_to_ascii(game_status->game_details.playlist_name, wide_hopper_name, 16);
     } else {
-      nsi_csstrnzcpy(game_status->details.playlist_name, "", 16);
+      nsi_csstrnzcpy(game_status->game_details.playlist_name, "", 16);
     }
-    game_status->details.game_mode = (short)network_life_cycle_squad_session_get_ui_game_mode();
-    game_status->details.game_state = (short)user_interface_get_session_game_mode();
-    game_status->details.network_game_type = (short)((network_squad_session_get_start_mode() == 2) + 1);
-    game_status->details.game_engine_type = game_variant ? game_variant->get_game_engine_index() : 0;
-    nsi_ustrnzcpy(game_status->details.game_engine_variant_name, game_variant_name ? game_variant_name : L"", 16);
-    game_status->details.campaign_id = map ? map->campaign_id : -1;
-    game_status->details.campaign_difficulty_level = 1;
+    game_status->game_details.game_mode = (short)network_life_cycle_squad_session_get_ui_game_mode();
+    game_status->game_details.game_state = (short)user_interface_get_session_game_mode();
+    game_status->game_details.network_game_type = (short)((network_squad_session_get_start_mode() == 2) + 1);
+    game_status->game_details.game_engine_type = game_variant ? game_variant->get_game_engine_index() : 0;
+    nsi_ustrnzcpy(game_status->game_details.game_engine_variant_name, game_variant_name ? game_variant_name : L"", 16);
+    game_status->game_details.campaign_id = map ? map->campaign_id : -1;
+    game_status->game_details.campaign_difficulty_level = 1;
     if ((parameters->difficulty.m_flags & 1))
-      game_status->details.campaign_difficulty_level = *parameters->difficulty.get();
-    game_status->details.map_id = map ? map->map_id : -1;
-    nsi_ustrnzcpy(game_status->details.map_variant_name, map_variant_name ? map_variant_name : L"", 16);
-    nsi_ustrnzcpy(game_status->details.saved_film_name, film_name ? film_name : L"", 16);
-    game_status->details.game_has_teams = game_variant ? nsi_game_variant_has_teams(game_variant) : false;
-    game_status->details.game_team_count =
-        (short)(game_status->details.game_has_teams && map ? game_engine_variant_get_maximum_team_count(game_variant, (e_map_id)map->map_id) : 0);
+      game_status->game_details.campaign_difficulty_level = *parameters->difficulty.get();
+    game_status->game_details.map_id = map ? map->map_id : -1;
+    nsi_ustrnzcpy(game_status->game_details.map_variant_name, map_variant_name ? map_variant_name : L"", 16);
+    nsi_ustrnzcpy(game_status->game_details.saved_film_name, film_name ? film_name : L"", 16);
+    game_status->game_details.game_has_teams = game_variant ? nsi_game_variant_has_teams(game_variant) : false;
+    game_status->game_details.game_team_count =
+        (short)(game_status->game_details.game_has_teams && map ? game_engine_variant_get_maximum_team_count(game_variant, (e_map_id)map->map_id) : 0);
     if (game_is_map_active() && nsi_game_is_multiplayer() && game_in_progress() && game_engine_running()) {
       if (game_engine_get_score_to_win_round() == 1) {
         short round_limit = 0;
         if (nsi_current_game_variant())
           round_limit = nsi_current_game_variant()->round_limit;
-        game_status->details.target_score = round_limit;
-        game_status->details.current_score = (short)game_engine_get_best_player_score();
+        game_status->game_details.target_score = round_limit;
+        game_status->game_details.current_score = (short)game_engine_get_best_player_score();
       } else {
-        game_status->details.target_score = (short)game_engine_get_score_to_win_round();
-        game_status->details.current_score = (short)game_engine_get_best_player_score();
+        game_status->game_details.target_score = (short)game_engine_get_score_to_win_round();
+        game_status->game_details.current_score = (short)game_engine_get_best_player_score();
       }
     } else {
-      game_status->details.target_score = 0;
-      game_status->details.current_score = 0;
+      game_status->game_details.target_score = 0;
+      game_status->game_details.current_score = 0;
     }
-    if (game_in_progress() && nsi_game_is_multiplayer() && (game_status->details.life_cycle_state == 3 || game_status->details.life_cycle_state == 15))
+    if (game_in_progress() && nsi_game_is_multiplayer() && (game_status->game_details.life_cycle_state == 3 || game_status->game_details.life_cycle_state == 15))
       team_game = true;
-    game_status->details.connection_quality = 0;
+    game_status->game_details.connection_quality = 0;
     for (long player_index = membership->get_first_player(); player_index != -1; player_index = membership->get_next_player(player_index)) {
       const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
       long list_index = player ? user_interface_session_player_get_player_index(&player->player_identifier) : -1;
       long rating = list_index != -1 ? simulation_get_player_netdebug_filled_bar_count(list_index) : -1;
-      game_status->details.players[player_count].identifier = player->player_identifier;
-      memcpy(&game_status->details.players[player_count].configuration_data, player->player_data.client.name,
-        sizeof(game_status->details.players[player_count].configuration_data));
+      game_status->game_details.players[player_count].identifier = player->player_identifier;
+      memcpy(&game_status->game_details.players[player_count].configuration_data, player->player_data.client.name,
+        sizeof(game_status->game_details.players[player_count].configuration_data));
       if (rating != -1)
-        game_status->details.connection_quality += (short)rating;
+        game_status->game_details.connection_quality += (short)rating;
       if (team_game && player->player_data.host.team_index >= 0 && player->player_data.host.team_index < 16)
         occupied_team_mask |= 1 << player->player_data.host.team_index;
       player_count++;
     }
     if (player_count > 0)
-      game_status->details.connection_quality /= player_count;
+      game_status->game_details.connection_quality /= player_count;
     else
-      game_status->details.connection_quality = 0;
-    game_status->details.player_count = (short)player_count;
+      game_status->game_details.connection_quality = 0;
+    game_status->game_details.player_count = (short)player_count;
     if (team_game)
-      nsi_game_engine_get_timer(&game_status->details.game_timer_type, &game_status->details.game_timer_seconds);
-    if (game_status->details.game_has_teams && team_game) {
-      game_status->details.valid_team_mask = 0;
+      nsi_game_engine_get_timer(&game_status->game_details.game_timer_type, &game_status->game_details.game_timer_seconds);
+    if (game_status->game_details.game_has_teams && team_game) {
+      game_status->game_details.valid_team_mask = 0;
       for (long team = 0; team < 8; team++) {
-        game_status->details.team_scores[team] = game_engine_get_team_score((e_game_team)team);
-        if (game_status->details.team_scores[team] != 0 || (occupied_team_mask & (1 << team)) != 0)
-          game_status->details.valid_team_mask |= 1 << team;
+        game_status->game_details.team_scores[team] = game_engine_get_team_score((e_game_team)team);
+        if (game_status->game_details.team_scores[team] != 0 || (occupied_team_mask & (1 << team)) != 0)
+          game_status->game_details.valid_team_mask |= 1 << team;
       }
     }
     result = true;

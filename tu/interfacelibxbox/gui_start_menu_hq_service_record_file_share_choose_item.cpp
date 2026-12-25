@@ -90,7 +90,6 @@ template<long k_maximum_count> class c_static_wchar_string;
 #include "tag_files/file_reference.h"
 #include "tag_files/file_last_modification_date.h"
 
-#include "saved_games/saved_game_item_metadata.h"
 #include <new>
 #include "cseries/async_xoverlapped_types.h"
 #include "networking/online/virtual_keyboard_task.h"
@@ -454,7 +453,7 @@ void c_gui_content_item_datasource::update_enumeration()
         item_index != -1 && m_content_item_count < NUMBEROF(m_content_items);
         item_index = content_catalogue_next_content_item_index(catalogue, item_index))
     {
-        s_saved_game_item_metadata_packed metadata;
+        s_saved_game_item_metadata metadata;
         if (content_catalogue_content_item_is_corrupt(catalogue, item_index)
             || !content_catalogue_content_item_get_saved_game_metadata(catalogue, item_index, &metadata)
             || !saved_game_metadata_is_valid(&metadata))
@@ -497,7 +496,7 @@ bool c_gui_start_menu_hq_service_record_file_share_choose_item::handle_list_item
             c_static_wchar_string<1024> filename;
             const s_saved_game_item_metadata *metadata = m_content_item_datasource->get_metadata(index);
             if (metadata != 0 && metadata->size_in_bytes <= static_cast<unsigned __int64>(m_quota_total - m_quota_used) &&
-                saved_game_metadata_is_valid((const s_saved_game_item_metadata_packed *)metadata))
+                saved_game_metadata_is_valid((const s_saved_game_item_metadata *)metadata))
             {
                 memset(&m_upload_description, 0, sizeof(m_upload_description));
                 if (m_share_xuid != 0

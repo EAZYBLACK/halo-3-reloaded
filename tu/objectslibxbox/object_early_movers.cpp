@@ -53,9 +53,9 @@ struct collision_model_definition;
 struct collision_model_bsp_iterator;
 class c_restricted_memory;
 struct bsp3d;
-typedef char early_mover_layout_1[(sizeof(s_mover) == 0x130) ? 1 : -1];
-typedef char early_mover_layout_2[(offsetof(s_mover, last_frame_transform) == 0x6c) ? 1 : -1];
-typedef char early_mover_layout_3[(offsetof(s_mover, bsp_count) == 0x10c) ? 1 : -1];
+typedef char early_mover_layout_1[(sizeof(s_object_early_movers_globals::s_meta) == 0x130) ? 1 : -1];
+typedef char early_mover_layout_2[(offsetof(s_object_early_movers_globals::s_meta, last_frame_transform) == 0x6c) ? 1 : -1];
+typedef char early_mover_layout_3[(offsetof(s_object_early_movers_globals::s_meta, bsp_reference_count) == 0x10c) ? 1 : -1];
 typedef s_physics_model_rigid_body s_early_mover_physics_body;
 typedef s_physics_model_definition s_early_mover_physics_model;
 typedef biped_datum s_early_mover_biped;
@@ -154,11 +154,11 @@ bool object_get_early_mover_local_space_velocity(long object_index, const real_p
     long index = object_early_mover_local_space_index(object_index);
     if (index != -1) {
       s_object_early_movers_globals *globals = object_early_movers_globals();
-      s_mover *attachment = &globals->meta[index];
+      s_object_early_movers_globals::s_meta *attachment = &globals->meta[index];
       if ((!check_owner || attachment_owner_flag(globals, index)) && attachment->valid_frame_transform) {
-        const real_vector3d *axis = primary ? &attachment->angular_velocity : &attachment->angular_velocity2;
+        const real_vector3d *axis = primary ? &attachment->current_angular_velocity : &attachment->frame_angular_velocity;
         const real_vector3d *origin = primary ? &attachment->current_linear_velocity : &attachment->frame_linear_velocity;
-        const real_point3d *center = primary ? &attachment->center : &attachment->frame_center_of_mass;
+        const real_point3d *center = primary ? &attachment->current_center_of_mass : &attachment->frame_center_of_mass;
         real_vector3d delta;
         vector_from_points3d(center, point, &delta);
         real_vector3d cross;
@@ -230,17 +230,17 @@ void object_early_movers_dispose_from_old_map(void)
 // @address 0x344d50 object_early_mover_update
 extern "C" void object_early_mover_update(long object_index, long early_mover_index)
 {
-    s_mover *mover = &object_early_movers_globals()->meta[early_mover_index];
+    s_object_early_movers_globals::s_meta *mover = &object_early_movers_globals()->meta[early_mover_index];
     object_datum *object = object_get(object_index);
-    mover->bsp_count = 0;
+    mover->bsp_reference_count = 0;
     if (object->havok_component_index != -1) {
         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
         long node_index, rigid_body_index;
         if (object_early_mover_get_node_and_rigid_body_index(object_index, &node_index, &rigid_body_index)) {
             component->get_rigid_body_linear_velocity( rigid_body_index, &mover->current_linear_velocity);
-            component->get_rigid_body_angular_velocity(rigid_body_index, &mover->angular_velocity);
+            component->get_rigid_body_angular_velocity(rigid_body_index, &mover->current_angular_velocity);
             component
-                ->get_rigid_body_center_of_mass(rigid_body_index, &mover->center);
+                ->get_rigid_body_center_of_mass(rigid_body_index, &mover->current_center_of_mass);
             mover->valid_current_velocities = true;
             union { collision_model_instance instance; collision_model_bsp_iterator iterator; } scratch;
             if (::collision_model_instance_new(&scratch.instance, object_index)) {
@@ -248,9 +248,9 @@ extern "C" void object_early_mover_update(long object_index, long early_mover_in
                     &scratch.iterator, scratch.instance.model, scratch.instance.collision_model, scratch.instance.region_permutation_indices);
                 while (collision_model_bsp_iterator_next(&scratch.iterator)) {
                     if ((unsigned char)scratch.iterator.bsp_reference == node_index) {
-                        if (mover->bsp_count < 8) {
-                            long slot = mover->bsp_count++;
-                            mover->bsps[slot] = scratch.iterator.bsp_reference;
+                        if (mover->bsp_reference_count < 8) {
+                            long slot = mover->bsp_reference_count++;
+                            mover->bsp_references[slot] = scratch.iterator.bsp_reference;
                         }
                     }
                 }
@@ -282,21 +282,21 @@ extern "C" void object_early_mover_move(long object_index, long early_mover_inde
 {
     object_datum *object = object_get(object_index);
     bool moved = false;
-    s_mover *m = (s_mover *)&g_object_early_movers_globals->meta[early_mover_index];
+    s_object_early_movers_globals::s_meta *m = (s_object_early_movers_globals::s_meta *)&g_object_early_movers_globals->meta[early_mover_index];
     if (object->havok_component_index != -1) {
         c_havok_component *component = datum_get<c_havok_component>(g_havok_component_data, object->havok_component_index);
         long node, body;
         if (object_early_mover_get_node_and_rigid_body_index(object_index, &node, &body)) {
             if (m->valid_frame_transform) {
-                m->last_frame_transform = m->transform;
+                m->last_frame_transform = m->frame_transform;
                 m->last_frame_linear_velocity = m->frame_linear_velocity;
-                m->last_frame_angular_velocity = m->angular_velocity2;
+                m->last_frame_angular_velocity = m->frame_angular_velocity;
                 m->last_frame_center_of_mass = m->frame_center_of_mass;
                 m->valid_last_frame_transform = true;
             }
-            component->get_rigid_body_transform(body, &m->transform);
+            component->get_rigid_body_transform(body, &m->frame_transform);
             component->get_rigid_body_linear_velocity( body, &m->frame_linear_velocity);
-            component->get_rigid_body_angular_velocity(body, &m->angular_velocity2);
+            component->get_rigid_body_angular_velocity(body, &m->frame_angular_velocity);
             component->get_rigid_body_center_of_mass(body, &m->frame_center_of_mass);
             m->valid_frame_transform = true;
             moved = true;
@@ -308,7 +308,7 @@ extern "C" void object_early_mover_move(long object_index, long early_mover_inde
     } else if (m->valid_frame_transform && m->valid_last_frame_transform) {
         real_matrix4x3 inverse;
         matrix4x3_inverse(&m->last_frame_transform, &inverse);
-        matrix4x3_compute_product(&m->transform, &inverse, &m->step_transform);
+        matrix4x3_compute_product(&m->frame_transform, &inverse, &m->step_transform);
         normalize3d(&m->step_transform.rotation.forward);
         normalize3d(&m->step_transform.rotation.left);
         normalize3d(&m->step_transform.rotation.up);
@@ -333,17 +333,17 @@ extern "C" bool object_get_early_mover_local_space_acceleration(long object_inde
   long index=object_early_mover_local_space_index(object_index);
   if(index!=-1) {
    long owner_index=object_early_movers_globals()->object_indexes[index];
-   s_mover *m=&object_early_movers_globals()->meta[index];
+   s_object_early_movers_globals::s_meta *m=&object_early_movers_globals()->meta[index];
    object_datum *owner=object_get(owner_index);
    _object_definition *d=TAG_GET(0, _object_definition, owner->definition_index);
    if(flag16_test(&d->flags,7) && m->valid_frame_transform && m->valid_current_velocities && m->valid_last_frame_transform) {
     real_vector3d angular_delta,velocity_delta,offset;
     if(true) {
-     subtract_vectors3d(&m->angular_velocity,&m->angular_velocity2,&angular_delta);
+     subtract_vectors3d(&m->current_angular_velocity,&m->frame_angular_velocity,&angular_delta);
      subtract_vectors3d(&m->current_linear_velocity,&m->frame_linear_velocity,&velocity_delta);
-     vector_from_points3d(&m->center,point,&offset);
+     vector_from_points3d(&m->current_center_of_mass,point,&offset);
     } else {
-     subtract_vectors3d(&m->angular_velocity2,&m->last_frame_angular_velocity,&angular_delta);
+     subtract_vectors3d(&m->frame_angular_velocity,&m->last_frame_angular_velocity,&angular_delta);
      subtract_vectors3d(&m->frame_linear_velocity,&m->last_frame_linear_velocity,&velocity_delta);
      vector_from_points3d(&m->frame_center_of_mass,point,&offset);
     }
@@ -732,7 +732,7 @@ void object_early_mover_delete(long object_index)
             if (globals->object_indexes[i] == object_index) {
                 flag_set(&object->physics_flags, 0, false);
                 globals->object_indexes[i] = globals->object_indexes[globals->object_index_count - 1];
-                memset(&globals->meta[i], 0, sizeof(s_mover));
+                memset(&globals->meta[i], 0, sizeof(s_object_early_movers_globals::s_meta));
                 globals->object_index_count--;
                 found = true;
                 break;
@@ -813,7 +813,7 @@ bool object_move_in_early_mover_local_space(long index, real_vector3d *mover_vel
         long owner_index = object->object.local_physics_object_index;
         for (long mover_index=0; mover_index<g_object_early_movers_globals->object_index_count; ++mover_index) {
             if (g_object_early_movers_globals->object_indexes[mover_index] == owner_index) {
-                s_mover *mover = (s_mover *)&g_object_early_movers_globals->meta[mover_index];
+                s_object_early_movers_globals::s_meta *mover = (s_object_early_movers_globals::s_meta *)&g_object_early_movers_globals->meta[mover_index];
                 if (mover->valid_last_frame_transform && mover->valid_frame_transform && object->object.parent_object_index == -1) {
                     object_datum *owner = object_get(owner_index);
                     _object_definition *definition = TAG_GET(0, _object_definition, owner->definition_index);
@@ -834,16 +834,16 @@ bool object_move_in_early_mover_local_space(long index, real_vector3d *mover_vel
                                 matrix4x3_transform_vector(&mover->step_transform, &object->object.translational_velocity, &object->object.translational_velocity);
                                 real_vector3d current_arm;
                                 object_early_movers_arm(&mover->frame_center_of_mass, &moved.position, &current_arm);
-                                cross_product3d(&mover->angular_velocity2, &current_arm, mover_velocity);
+                                cross_product3d(&mover->frame_angular_velocity, &current_arm, mover_velocity);
                                 add_vectors3d(mover_velocity, &mover->frame_linear_velocity, mover_velocity);
-                                s_mover *raw = (s_mover *)mover;
-                                if (raw->bsp_count
+                                s_object_early_movers_globals::s_meta *raw = (s_object_early_movers_globals::s_meta *)mover;
+                                if (raw->bsp_reference_count
                                     && ((1 << ((s_object_header *)object_header_data->data)[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)].object_type) & 32)) {
                                     projectile_datum *collision_object = (projectile_datum *)object_get(index);
                                     collision_model_instance instance;
                                     if (::collision_model_instance_new(&instance, owner_index)) {
-                                        for (long i=0; i<g_object_early_movers_globals->meta[mover_index].bsp_count; ++i) {
-                                            unsigned long key=raw->bsps[i];
+                                        for (long i=0; i<g_object_early_movers_globals->meta[mover_index].bsp_reference_count; ++i) {
+                                            unsigned long key=raw->bsp_references[i];
                                             early_mover_collision_definition *collision=(early_mover_collision_definition *)instance.collision_model;
                                             early_mover_region *regions=(early_mover_region *)collision->regions.address;
                                             early_mover_permutation *permutations=(early_mover_permutation *)regions[(key>>24)&255].permutations.address;

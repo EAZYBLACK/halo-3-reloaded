@@ -9,23 +9,19 @@
 #include "math/real_math_types.h"
 #include "objects/cluster_reference.h"
 
-// The same memory as pursuit_location (ai/prop_view.h), seen the way the code here uses it.
-struct s_pursuit_position
+// Where a character is looking for someone it has lost sight of.
+struct pursuit_location
 {
     unsigned short type;
-    union
-    {
-        unsigned short cluster_ref_value;
-        s_cluster_reference static_cluster_ref;
-        struct { unsigned char bsp_index, cluster_index; };
-    };
+    s_cluster_reference static_cluster_ref;
     c_sector_ref sector_ref;
     c_ai_point3d position;
 };
 
-typedef char pursuit_position_size[(sizeof(s_pursuit_position) == 0x18) ? 1 : -1];
-typedef char pursuit_position_sector_ref_offset[(offsetof(s_pursuit_position, sector_ref) == 4) ? 1 : -1];
-typedef char pursuit_position_point_offset[(offsetof(s_pursuit_position, position) == 8) ? 1 : -1];
+typedef char pursuit_location_size[(sizeof(pursuit_location) == 0x18) ? 1 : -1];
+typedef char pursuit_location_cluster_offset[(offsetof(pursuit_location, static_cluster_ref) == 2) ? 1 : -1];
+typedef char pursuit_location_sector_offset[(offsetof(pursuit_location, sector_ref) == 4) ? 1 : -1];
+typedef char pursuit_location_position_offset[(offsetof(pursuit_location, position) == 8) ? 1 : -1];
 
 struct joint_invitation_iterator { long actor_index; short invitation_index; short behavior_index; bool checking_clump; };
 
@@ -79,7 +75,7 @@ struct joint_state_datum {
             {
                 short pursuit_sync_ticks;
                 float pursuit_sync_position_time;
-                union { s_pursuit_position pursuit_sync_pursuit_location; unsigned short vehicle_flip_current_position_index; };
+                union { pursuit_location pursuit_sync_pursuit_location; unsigned short vehicle_flip_current_position_index; };
                 float pursuit_sync_orphan_time;
                 real_vector3d pursuit_sync_orphan_vector;
             };

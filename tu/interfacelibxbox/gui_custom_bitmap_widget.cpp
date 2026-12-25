@@ -87,7 +87,7 @@ static __forceinline const bitmap_data *gui_custom_bitmap_widget_ready_bitmap(c_
 // @address 0x4a9308 ?get_current_bitmap@c_gui_custom_bitmap_widget@@UBAPBUbitmap_data@@XZ
 const bitmap_data *c_gui_custom_bitmap_widget::get_current_bitmap() const
 {
-    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_item_index);
+    c_gui_custom_bitmap_storage_item *item = g_gui_custom_bitmap_storage_manager.get_bitmap(m_storage_item_index);
     if (item != 0)
         return gui_custom_bitmap_widget_ready_bitmap(item);
     return 0;
@@ -96,8 +96,7 @@ const bitmap_data *c_gui_custom_bitmap_widget::get_current_bitmap() const
 // @address 0x4a9358 ?get_current_buffer@c_gui_custom_bitmap_widget@@QAAJXZ
 long c_gui_custom_bitmap_widget::get_current_buffer()
 {
-    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
-        &g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_item_index);
+    c_gui_custom_bitmap_storage_item *item = g_gui_custom_bitmap_storage_manager.get_bitmap(m_storage_item_index);
     if (item != 0)
         return item->m_bitmap_pixel_buffer;
     return 0;
@@ -106,8 +105,7 @@ long c_gui_custom_bitmap_widget::get_current_buffer()
 // @address 0x4a93a8 ?get_current_buffer_length@c_gui_custom_bitmap_widget@@QAAJXZ
 long c_gui_custom_bitmap_widget::get_current_buffer_length()
 {
-    c_gui_custom_bitmap_storage_item *item = gui_custom_bitmap_storage_manager_get_bitmap(
-        &g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_item_index);
+    c_gui_custom_bitmap_storage_item *item = g_gui_custom_bitmap_storage_manager.get_bitmap(m_storage_item_index);
     if (item != 0)
         return item->m_bitmap_pixel_buffer_length;
     return 0;
@@ -155,8 +153,8 @@ static __forceinline void gui_custom_bitmap_widget_add_reference(int handle)
         s_data_array *array = g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items;
         if ((handle & 0xffff) < array->first_unallocated)
         {
-            gui_custom_bitmap_storage_slot *datum =
-                (gui_custom_bitmap_storage_slot *)(array->data + array->size * (handle & 0xffff));
+            c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *datum =
+                (c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *)(array->data + array->size * (handle & 0xffff));
             if (datum->identifier != 0 && datum->identifier == handle >> 16)
                 datum->reference_count = datum->reference_count + 1;
         }
@@ -182,7 +180,7 @@ void c_gui_custom_bitmap_widget::reset()
     }
     if (m_storage_item_index != -1)
     {
-        gui_custom_bitmap_storage_manager_release_bitmap(&g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items, m_storage_item_index);
+        g_gui_custom_bitmap_storage_manager.release_bitmap(m_storage_item_index);
         m_storage_item_index = -1;
     }
     if (m_async_load_buffer)
@@ -203,7 +201,7 @@ extern "C" unsigned char gui_custom_bitmap_widget_load_from_buffer(
     if (widget->get_dimensions(&width, &height))
     {
         widget->m_storage_item_index =
-            g_gui_custom_bitmap_storage_manager.manager.allocate_bitmap(
+            g_gui_custom_bitmap_storage_manager.allocate_bitmap(
                 width, height, use_compressed_format);
         if (widget->m_storage_item_index != -1)
         {
@@ -308,7 +306,7 @@ void c_gui_custom_bitmap_storage_item::unload_rendered_bitmap()
     if (m_hardware_format_bitmap.valid())
     {
         c_rasterizer_texture_ref::release(m_hardware_format_bitmap);
-        m_bitmap.texture_ref = m_hardware_format_bitmap.get_datum_ref();
+        m_bitmap_data.texture_ref = m_hardware_format_bitmap.get_datum_ref();
     }
     m_bitmap_ready = false;
     internal_critical_section_leave(20);
@@ -317,7 +315,7 @@ void c_gui_custom_bitmap_storage_item::unload_rendered_bitmap()
 static __forceinline const bitmap_data *gui_custom_bitmap_widget_ready_bitmap(c_gui_custom_bitmap_storage_item *item)
 {
     if (item->m_bitmap_ready)
-        return &item->m_bitmap;
+        return &item->m_bitmap_data;
     return 0;
 }
 
@@ -348,7 +346,7 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                 {
                     bool started = false;
                     m_storage_item_index =
-                        g_gui_custom_bitmap_storage_manager.manager.allocate_bitmap(
+                        g_gui_custom_bitmap_storage_manager.allocate_bitmap(
                             width, height, m_loading);
                     if (m_storage_item_index != -1)
                     {
@@ -396,10 +394,10 @@ void c_gui_custom_bitmap_widget::update(unsigned long current_milliseconds)
                                 s_data_array *array = g_gui_custom_bitmap_storage_manager.m_bitmap_storage_items;
                                 if ((storage_handle & 0xffff) < array->first_unallocated)
                                 {
-                                    gui_custom_bitmap_storage_slot *datum =
-                                        (gui_custom_bitmap_storage_slot *)(array->data + array->size * (storage_handle & 0xffff));
+                                    c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *datum =
+                                        (c_gui_custom_bitmap_storage_manager::s_bitmap_storage_handle_datum *)(array->data + array->size * (storage_handle & 0xffff));
                                     if (datum->identifier != 0 && datum->identifier == storage_handle >> 16)
-                                        datum->item.unload_rendered_bitmap();
+                                        datum->storage_item.unload_rendered_bitmap();
                                 }
                             }
                             internal_critical_section_leave(20);

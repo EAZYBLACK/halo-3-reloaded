@@ -643,7 +643,7 @@ void record_first_person(s_tick_record *record)
 
 bool camera_result_valid(const s_observer *block)
 {
-    return block->result_valid && block->camera_result.location.cluster_reference.bsp_index != -1;
+    return block->result_valid && block->result.location.cluster_reference.bsp_index != -1;
 }
 
 real_point3d observer_world_focus_point(const s_observer *block)
@@ -1184,7 +1184,7 @@ bool record_and_blend_cameras(const s_tick_record *previous, s_tick_record *reco
             continue;
         }
         s_observer *block = &observer->observers[user];
-        s_observer_result *result = &block->camera_result;
+        s_observer_result *result = &block->result;
         const real_point3d anchor = camera_anchor(user, block);
         if (same_tick && seen->valid &&
             (seen->last_forward.i != result->forward.i || seen->last_forward.j != result->forward.j ||
@@ -1471,7 +1471,7 @@ void published_camera_positions(real_point3d positions[4])
     const s_observer_globals *observer = g_observer_globals;
     for (long user = 0; user < 4; user++) {
         if (observer != 0)
-            positions[user] = observer->observers[user].camera_result.position;
+            positions[user] = observer->observers[user].result.position;
         else
             positions[user].x = positions[user].y = positions[user].z = 0.0f;
     }
@@ -1486,7 +1486,7 @@ void record_camera_offsets(const s_tick_record *record, const real_point3d posit
         offset->i = offset->j = offset->k = 0.0f;
         if (observer == 0 || !record->cameras[user].valid)
             continue;
-        const real_point3d *drawn = &observer->observers[user].camera_result.position;
+        const real_point3d *drawn = &observer->observers[user].result.position;
         offset->i = drawn->x - positions[user].x;
         offset->j = drawn->y - positions[user].y;
         offset->k = drawn->z - positions[user].z;
@@ -1705,11 +1705,11 @@ void offset_camera_relative_chud(long time)
         const real_vector3d *offset = &g_interpolation.camera_offset[user];
         if (offset->i == 0.0f && offset->j == 0.0f && offset->k == 0.0f)
             continue;
-        s_directional_damage *entries = users[user].m_directional_damage.instances;
+        c_chud_directional_damage::s_instance *entries = users[user].m_directional_damage.m_instances;
         for (long index = 0; index < k_directional_damage_count; index++) {
             if (entries[index].end_time <= time)
                 continue; // not drawn (chud_directional_damage_generate_damage_flash_texture)
-            real_point3d *point = &entries[index].tracker.m_position;
+            real_point3d *point = &entries[index].point_tracker.m_position;
             point->x += offset->i;
             point->y += offset->j;
             point->z += offset->k;
@@ -1846,7 +1846,7 @@ void render_interpolation_apply()
         const s_observer_globals *observer = g_observer_globals;
         const s_camera_record *published = &record->cameras[0];
         if (observer != 0 && published->valid) {
-            const s_observer_result *drawn = &observer->observers[0].camera_result;
+            const s_observer_result *drawn = &observer->observers[0].result;
             char line[320];
             csnzprintf(line, sizeof(line),
                        "interp: ms %lu time %ld leftover %.4f t %.4f cam %.4f %.4f %.4f fwd %.5f %.5f %.5f "

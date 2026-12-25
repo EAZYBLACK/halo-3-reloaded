@@ -322,12 +322,11 @@ void c_gui_screen_pregame_lobby_matchmaking::update(unsigned long current_millis
     if (matchmaking_is_lobby_in_live_mode()
         && user_interface_matchmaking_hopper_catalog_load_status() == 2
         && hopper_catalog_state != 2) {
-        const s_game_preferences_mode_settings *preferences
-            = game_preferences_get_mode_settings();
-        s_game_preferences_snapshot snapshot;
-        snapshot.type = 1;
-        snapshot.color = preferences->matchmaking_settings;
-        g_gui_pregame_setup_manager.set_pending_setup(&snapshot);
+        s_gui_single_game_setup_storage setup;
+        const s_gui_game_setup_storage *last_game_setup = global_preferences_get_game_setup_storage();
+        setup.game_mode = _gui_game_mode_matchmaking;
+        memcpy(setup.matchmaking_storage, &last_game_setup->matchmaking, sizeof(setup.matchmaking_storage));
+        g_gui_pregame_setup_manager.restore_game_setup(&setup);
         hopper_catalog_state = 2;
     }
     update_population();

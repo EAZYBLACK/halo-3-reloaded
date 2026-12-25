@@ -7,7 +7,7 @@
 class c_synchronized_long;
 struct s_file_reference;
 #include "saved_games/saved_game_item_metadata.h"
-struct s_saved_game_item_metadata_packed;
+struct s_saved_game_item_metadata;
 
 struct s_saved_game_file_copy_task
 {
@@ -15,7 +15,7 @@ struct s_saved_game_file_copy_task
     long controller_index;
     s_file_reference *source;
     s_file_reference *destination;
-    s_saved_game_item_metadata_packed *metadata;
+    s_saved_game_item_metadata *metadata;
     long content_item_index;
     unsigned long file_size;
     c_synchronized_long *completion;
@@ -31,7 +31,7 @@ extern "C" long saved_game_files_write(long catalogue_index, long content_item_i
     unsigned long size, c_synchronized_long *completion, void *done);
 extern "C" bool saved_game_files_create_saved_game_file_reference(long controller_index, e_game_content_type content_type,
     const wchar_t *display_name, const char *file_name, s_file_reference *reference, long *out_content_item_index);
-extern "C" void saved_game_item_metadata_initialize(s_saved_game_item_metadata_record *out, unsigned int index, int value, const wchar_t *name,
+extern "C" void saved_game_item_metadata_initialize(s_saved_game_item_metadata *out, unsigned int index, int value, const wchar_t *name,
     const wchar_t *description, unsigned __int64 identifier, unsigned __int64 size_in_bytes);
 #include "saved_games/saved_game_files_metadata.h"
 extern "C" e_async_completion autosave_queue_copy_to_content_item_callback(s_saved_game_file_copy_task *task);

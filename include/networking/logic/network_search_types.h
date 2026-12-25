@@ -53,20 +53,29 @@ struct s_network_squad_status_data_game_details {
   long game_timer_seconds;
   unsigned long valid_team_mask;
   long team_scores[8];
-  long statistics_alignment;
+};
+struct s_network_squad_status_data_matchmaking {
   s_matchmaking_gather_party_properties gather_party_properties;
 };
 
 struct s_network_squad_status_data {
-  short network_protocol_version;
-  short network_platform;
-  long executable_type;
-  long executable_version;
-  long compatible_version;
+  struct s_header {
+    unsigned short network_protocol_version;
+    unsigned short network_platform;
+    long executable_type;
+    long executable_version;
+    long compatible_version;
+  };
+
+  s_header header;
   long session_mode;
-  long header_extension;
-  s_network_squad_status_data_game_details details;
+  s_network_squad_status_data_game_details game_details;
+  s_network_squad_status_data_matchmaking matchmaking;
 };
+class c_bitstream;
+extern "C" bool network_session_qos_status_header_verify(const s_network_squad_status_data::s_header *header);
+extern "C" bool network_session_qos_status_header_decode(c_bitstream *packet, s_network_squad_status_data::s_header *header);
+
 struct s_available_session
 {
     bool session_valid;
@@ -87,23 +96,23 @@ struct s_network_search_globals
     long available_sessions_count;
     s_available_session *available_sessions;
 };
-typedef char network_search_status_details_offset[(offsetof(s_network_squad_status_data, details) == 0x18) ? 1 : -1];
+typedef char network_search_status_game_details_offset[(offsetof(s_network_squad_status_data, game_details) == 0x18) ? 1 : -1];
 typedef char network_search_status_players_offset[(offsetof(s_network_squad_status_data_game_details, players) == 0x128) ? 1 : -1];
-typedef char network_search_status_count_offset[(offsetof(s_network_squad_status_data, details.player_count) == 0x13c) ? 1 : -1];
+typedef char network_search_status_count_offset[(offsetof(s_network_squad_status_data, game_details.player_count) == 0x13c) ? 1 : -1];
 typedef char network_search_slot_reply_time_offset[(offsetof(s_available_session, last_update_timestamp) == 4) ? 1 : -1];
 typedef char network_search_slot_status_data_valid_offset[(offsetof(s_available_session, status_data_valid) == 0x30) ? 1 : -1];
 typedef char network_search_slot_status_data_offset[(offsetof(s_available_session, status_data) == 0x38) ? 1 : -1];
 typedef char network_search_slot_pending_offset[
-    (offsetof(s_available_session, status_data) + offsetof(s_network_squad_status_data, network_platform) == 0x3a) ? 1 : -1];
+    (offsetof(s_available_session, status_data) + offsetof(s_network_squad_status_data, header.network_platform) == 0x3a) ? 1 : -1];
 typedef char network_search_slot_size[(sizeof(s_available_session) == 0x1400) ? 1 : -1];
 typedef char network_search_globals_available_sessions_count_offset[(sizeof(void *) != 4 || offsetof(s_network_search_globals, available_sessions_count) == 0x14) ? 1 : -1];
 
-typedef char network_search_status_session_type_offset[(offsetof(s_network_squad_status_data, details.session_type) == 0x1c) ? 1 : -1];
-typedef char network_search_status_session_privacy_mode_offset[(offsetof(s_network_squad_status_data, details.session_privacy_mode) == 0x20) ? 1 : -1];
+typedef char network_search_status_session_type_offset[(offsetof(s_network_squad_status_data, game_details.session_type) == 0x1c) ? 1 : -1];
+typedef char network_search_status_session_privacy_mode_offset[(offsetof(s_network_squad_status_data, game_details.session_privacy_mode) == 0x20) ? 1 : -1];
 typedef char network_search_player_user_id_offset[
     (offsetof(s_player_information, configuration_data) + offsetof(s_player_configuration_from_client, xuid) == 0x48) ? 1 : -1];
 typedef char network_search_status_size[(sizeof(s_network_squad_status_data) == 0x13c8) ? 1 : -1];
 typedef char network_search_player_size[(sizeof(s_player_information) == 0x118) ? 1 : -1];
-typedef char network_search_gather_offset[(offsetof(s_network_squad_status_data, details.gather_party_properties) == 0x12f0) ? 1 : -1];
+typedef char network_search_gather_offset[(offsetof(s_network_squad_status_data, matchmaking.gather_party_properties) == 0x12f0) ? 1 : -1];
 
 #endif

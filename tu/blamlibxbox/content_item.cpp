@@ -58,7 +58,7 @@ struct s_content_item;
 
 #include "saved_games/saved_game_scope_lock.h"
 
-#include "saved_games/saved_game_item_metadata_packed.h"
+#include "saved_games/saved_game_item_metadata.h"
 
 struct s_content_item;
 
@@ -274,7 +274,7 @@ bool s_content_item::get_file_reference(s_file_reference *reference) const
 {
     bool success = false;
     e_saved_game_file_type file_type = game_content_type_to_saved_game_file_type(get_game_content_type());
-    if (file_type >= _saved_game_file_type_bmf && file_type <= _saved_game_file_type_shot) {
+    if (file_type >= _saved_game_campaign && file_type <= _saved_game_screen_shot) {
         char full_path[256];
         get_container_full_path(full_path, sizeof(full_path), true);
         csstrnzcat(full_path, saved_game_files_get_saved_game_file_name(file_type));
@@ -325,7 +325,7 @@ extern "C" void content_item_delete_container(s_content_item *content_item, bool
     }
 }
 
-extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata_packed *metadata)
+extern "C" bool content_item_get_saved_game_metadata(const s_content_item *content_item, s_saved_game_item_metadata *metadata)
 {
     bool metadata_valid = content_item->is_valid() && content_item->flags.test_bit(4) && saved_game_metadata_is_valid(&content_item->metadata);
     if (metadata_valid) {
@@ -436,7 +436,7 @@ extern "C" bool content_item_retrieve_saved_game_metadata_internal(s_content_ite
             if (content_item->is_open()) {
                 e_saved_game_file_type file_type = game_content_type_to_saved_game_file_type(content_type);
                 s_file_reference file;
-                if ((unsigned long)file_type <= _saved_game_file_type_shot && content_item->get_file_reference(&file)) {
+                if ((unsigned long)file_type <= _saved_game_screen_shot && content_item->get_file_reference(&file)) {
                     if (!saved_game_read_metadata_from_file(&file, &content_item->metadata)) {
                         wchar_t display_name[128];
                         c_static_wchar_string<128> name;
@@ -448,7 +448,7 @@ extern "C" bool content_item_retrieve_saved_game_metadata_internal(s_content_ite
                                 index--;
                             display_name[index] = 0;
                         }
-                        saved_game_item_metadata_initialize((s_saved_game_item_metadata_record *)&content_item->metadata,
+                        saved_game_item_metadata_initialize(&content_item->metadata,
                             content_item->content_catalogue->get_controller_index(), file_type, display_name, L"", 0, 0);
                         content_item->flags.set_bit(4, true);
                         content_item->flags.set_bit(1, true);

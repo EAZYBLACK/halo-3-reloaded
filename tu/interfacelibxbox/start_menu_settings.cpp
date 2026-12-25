@@ -955,9 +955,9 @@ static void start_menu_settings_add_reset_slot(c_gui_list_widget *list)
     s_list_item_widget_block extra = rows[count - 1];
     for (int i = 0; i < 2; ++i)
     {
-        short pitch = extra.core.bounds[i].top - rows[count - 2].core.bounds[i].top;
-        extra.core.bounds[i].top += pitch;
-        extra.core.bounds[i].bottom += pitch;
+        short pitch = extra.core.bounds[i].y0 - rows[count - 2].core.bounds[i].y0;
+        extra.core.bounds[i].y0 += pitch;
+        extra.core.bounds[i].y1 += pitch;
     }
     c_gui_list_item_widget *item = list->get_parent_screen()->create_list_item_widget(&extra);
     if (item)

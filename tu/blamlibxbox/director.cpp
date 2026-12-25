@@ -525,7 +525,7 @@ extern "C" long director_get_user_unit(int user_index)
 
 static __forceinline s_observer_result *u_director_observer_get_camera(long user_index)
 {
-    return &g_observer_globals->observers[user_index].camera_result;
+    return &g_observer_globals->observers[user_index].result;
 }
 
 // The dead, static and authored cameras are built in place by c_director::set_camera_mode_internal.
@@ -563,8 +563,8 @@ __forceinline c_authored_camera::c_authored_camera(long user_index)
 {
     m_first_person_camera = c_first_person_camera(-1);
     s_observer_globals *observer_globals = g_observer_globals;
-    m_position = observer_globals->observers[user_index].camera_result.position;
-    m_forward = observer_globals->observers[user_index].camera_result.forward;
+    m_position = observer_globals->observers[user_index].result.position;
+    m_forward = observer_globals->observers[user_index].result.forward;
     m_last_update_first_person = false;
     m_last_zoomed = false;
 }

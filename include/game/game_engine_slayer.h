@@ -8,6 +8,8 @@
 #include "game/game_engine_kill_flags_types.h"
 #include "cseries/cseries_wrapped.h"
 
+struct s_game_engine_slayer_variant_definition;
+
 class c_game_engine_slayer_variant : public c_game_engine_base_variant
 {
 protected:
@@ -16,6 +18,7 @@ protected:
 public:
     // @address 0x278e70 ?set@c_game_engine_slayer_variant@@QAAXPBV1@@Z
     void set(const c_game_engine_slayer_variant *variant);
+    void set(const s_game_engine_slayer_variant_definition *definition);
     virtual void initialize();
     virtual void validate();
     virtual void encode(c_bitstream *packet) const;

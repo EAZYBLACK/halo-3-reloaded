@@ -223,7 +223,7 @@ static __forceinline unsigned char mover_update_object_type_get(long object_inde
 {
     return object_header_get(object_index)->object_type;
 }
-static __forceinline void *mover_update_block_get(long object_index, const s_object_block_reference *reference)
+static __forceinline void *mover_update_block_get(long object_index, const object_header_block_reference *reference)
 {
     mover_datum *object = mover_update_object_get(object_index);
     return object_header_block_get(object, reference);

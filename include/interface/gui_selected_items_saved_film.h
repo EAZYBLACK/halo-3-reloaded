@@ -43,7 +43,7 @@ class c_gui_saved_film_selected_item : public c_gui_simple_selected_item
 public:
     virtual bool get_file_path(char *buffer, long size) const;
     c_gui_saved_film_selected_item();
-    c_gui_saved_film_selected_item(const s_saved_game_item_metadata_packed *metadata, e_saved_film_category category,
+    c_gui_saved_film_selected_item(const s_saved_game_item_metadata *metadata, e_saved_film_category category,
         e_gui_selected_item_location location, long controller, const s_file_reference *reference, long,
         bool corrupt, bool created);
     c_gui_saved_film_selected_item &operator=(const c_gui_saved_film_selected_item &other);
@@ -62,21 +62,6 @@ extern "C" void gui_saved_film_subitem_datasource_update_content_enumeration(c_g
 extern "C" int saved_film_sort_proc(const c_gui_saved_film_selected_item *item_a, const c_gui_saved_film_selected_item *item_b);
 extern "C" void gui_saved_film_subitem_datasource_update_autosave_enumeration(c_gui_saved_film_subitem_datasource *screen);
 
-#include <ppcintrinsics.h>
-class gui_selected_items_saved_film_synchronized_long
-{
-public:
-    volatile long value;
-    gui_selected_items_saved_film_synchronized_long() {}
-    __forceinline gui_selected_items_saved_film_synchronized_long(long initial_value) { value = initial_value; }
-    long peek() const { long result = value; __lwsync(); return result; }
-};
-struct s_async_state
-{
-    s_saved_game_queue queue;
-    __forceinline s_async_state() : queue(-1, -1) {}
-    ~s_async_state(); // cancels the enumeration and waits for it
-};
 struct c_gui_saved_film_subitem_datasource : c_gui_ordered_data {
  virtual bool initialize(long name);
  virtual void dispose();
@@ -91,7 +76,7 @@ protected:
  virtual long get_current_item_count_internal();
 public:
  int unused;
- c_gui_saved_film_selected_item items[151]; int m_saved_film_count,m_category,m_controller_index; bool m_enumeration_complete; s_async_state m_autosave_enumerator;
+ c_gui_saved_film_selected_item items[151]; int m_saved_film_count,m_category,m_controller_index; bool m_enumeration_complete; c_autosave_queue_enumerator m_autosave_enumerator;
  c_gui_saved_film_subitem_datasource(int,int);
 
 };

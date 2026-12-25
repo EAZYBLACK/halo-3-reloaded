@@ -13,6 +13,8 @@ enum e_vip_zone_order_settings
 
 // The base variant is followed by four padding bytes
 // before the derived settings. Offsets below are checked against game_options.
+struct s_game_engine_vip_variant_definition;
+
 class c_game_engine_vip_variant : public c_game_engine_base_variant
 {
 protected:
@@ -27,6 +29,7 @@ public:
     virtual long get_score_to_win_round() const;
 
     void set(const c_game_engine_vip_variant *source);
+    void set(const s_game_engine_vip_variant_definition *definition);
 
     __forceinline char get_destination_arrival_points() const { return m_destination_arrival_points; }
     __forceinline long get_vip_selection() const { return m_vip_selection; }

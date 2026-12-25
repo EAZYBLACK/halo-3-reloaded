@@ -438,7 +438,7 @@ bool vocalize_atom_start(long actor_index, long unit_index, cs_command *command,
     speech.vocalization_record_index = -1;
     speech.ai.dialogue_index = -1;
     speech.ai.listener_object_index = -1;
-    speech.ai.information_type = -1;
+    speech.ai.information_data.information_type = -1;
     ::unit_speak(unit_index, &speech);
     return true;
 }

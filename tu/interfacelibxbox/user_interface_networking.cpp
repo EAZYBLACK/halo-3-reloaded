@@ -70,7 +70,7 @@
 #include "networking/logic/life_cycle/life_cycle_handler_types.h"
 #include "networking/logic/network_life_cycle_session_helpers.h"
 #include "saved_games/saved_game_item_metadata.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "interface/session_game_mode_types.h"
 #include "interface/user_interface_clock.h"
 #include "networking/logic/life_cycle/life_cycle_matchmaking_progress.h"
@@ -95,11 +95,6 @@ typedef char uinet_globals_current_error_controller_index_offset[(offsetof(s_use
 typedef char uinet_globals_remote_session_id_offset[(offsetof(s_user_interface_networking_globals, remote_session_id) == 0x50) ? 1 : -1];
 typedef char uinet_globals_remote_session_key_offset[(offsetof(s_user_interface_networking_globals, remote_session_key) == 0x7c) ? 1 : -1];
 typedef char uinet_globals_show_teams_offset[(offsetof(s_user_interface_networking_globals, show_teams) == 0x8c) ? 1 : -1];
-struct s_advert_storage {
-    long game_mode;
-    char data[0xfa40];
-};
-
 struct s_uinl_dialog_id { long value : 32; };
 struct s_transition_count_bits { unsigned long value : 32; };
 typedef unsigned char (*network_join_to_remote_squad_raw_fn)(bool, unsigned char, bool,
@@ -516,15 +511,10 @@ static __forceinline void user_interface_networking_get_last_game_setup(s_gui_ga
 // @address 0x491608 user_interface_sanitize_game_setup_preferences_for_remote_squad_join
 extern "C" void user_interface_sanitize_game_setup_preferences_for_remote_squad_join(void)
 {
-    // match: 0x491608: constructs the three mode settings without the outer setup constructor.
-    unsigned char last_game_setup_storage[sizeof(s_gui_game_setup_storage)];
-    s_gui_game_setup_storage *last_game_setup = reinterpret_cast<s_gui_game_setup_storage *>(last_game_setup_storage);
-    last_game_setup->multiplayer_settings.s_gui_game_setup_storage::s_multiplayer_settings::s_multiplayer_settings();
-    last_game_setup->map_editor_settings.map_variant.c_map_variant::c_map_variant();
-    last_game_setup->theater_settings.game_options.game_options::game_options();
-    user_interface_networking_get_last_game_setup(last_game_setup);
-    last_game_setup->theater_settings.location = -1;
-    global_preferences_set_last_game_setup(last_game_setup);
+    s_gui_game_setup_storage last_game_setup;
+    user_interface_networking_get_last_game_setup(&last_game_setup);
+    last_game_setup.theater.location = _gui_selected_item_location_none;
+    global_preferences_set_last_game_setup(&last_game_setup);
 }
 
 
@@ -778,7 +768,7 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
         case _network_advertise_nothing: new_class = 0; new_privacy = 0; break;
         }
         if (success && new_class != old_class) {
-            s_advert_storage storage;
+            s_gui_single_game_setup_storage storage;
             storage.game_mode = ((long)::network_life_cycle_squad_session_get_ui_game_mode());
             if (storage.game_mode != -1) {
                 long life_cycle_mode = uinl_advert_life_cycle_mode();
@@ -794,7 +784,7 @@ extern "C" bool user_interface_networking_set_session_advertisement(long adverti
                     if (success) {
                         if ((unsigned long)(maximum_players - 1) <= 15)
                             network_squad_session_set_maximum_player_count(maximum_players);
-                        g_gui_pregame_setup_manager.set_pending_setup(&storage);
+                        g_gui_pregame_setup_manager.restore_game_setup(&storage);
                     }
                 }
             } else {

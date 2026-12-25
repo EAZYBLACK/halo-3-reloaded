@@ -303,7 +303,7 @@ void actor_stimulus_prop_sighted(long actor_index, long prop_ref_index, unsigned
     short dialogue_index = NONE;
     if (view && prop_ref_index == actor->target_prop_index
         && (float)(game_time_get() - view->orphaned_time) * game_time_globals_get()->tick_length > 2.0f
-        && ((view->flags & 0x10) || view->pursuit_location_type == 1))
+        && ((view->flags & 0x10) || view->location.type == 1))
         dialogue_index = 12;
     prop_dialogue_event_internal(actor_index, prop_ref_index, _prop_dialogue_event_sighted, dialogue_index, 0.3f);
 }

@@ -25,6 +25,7 @@
 #include "game/player_control.h"
 #include "physics/impacts.h"
 
+class c_aoe_damage_batchifier;
 struct s_effect_intermediate_location;
 struct s_oriented_bounding_box;
 struct s_data_array;
@@ -35,7 +36,7 @@ extern "C" {
 extern unsigned int g_effect_render_message_count;
 extern s_effect_intermediate_location g_effect_intermediate_locations[128];
 extern unsigned long g_effect_intermediate_location_count;
-extern c_render_batch *global_batchifier_pointer;
+extern c_aoe_damage_batchifier *global_batchifier_pointer;
 extern const char k_effect_creation_random_name[];
 extern float k_effect_non_looping_death_delay;
 extern bool effects_corpse_nonviolent;

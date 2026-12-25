@@ -15,13 +15,11 @@ void chud_widget_geometry_add_character(s_widget_geometry *geometry, const real_
 bool chud_should_draw_screen_normal(long user_index);
 
 class c_chud_point_tracker;
-struct s_directional_damage;
 union real_point2d;
 
 extern "C" float chud_get_string_width(long, const wchar_t *string);
 extern "C" void chud_get_crosshair_screen_position(long user_index, real_point2d *screen_point);
 extern "C" void chud_point_tracker_prepare_for_draw(c_chud_point_tracker *tracker, float maximum_distance);
-extern "C" void chud_directional_damage_draw(s_directional_damage *entries, long user_index);
 
 union real_point3d;
 union real_vector3d;
@@ -51,7 +49,6 @@ extern "C" const wchar_t k_two_string_format[];
 void chud_apply_widget_animation_definition(float time, s_chud_animation_definition *animation_definition, real_matrix4x3 *anchor_basis,
     s_widget_geometry *geometry, s_chud_aux_animation_data *aux_animation_data);
 
-extern "C" bool chud_directional_damage_generate_damage_flash_texture(s_directional_damage *entries, long user_index);
 extern "C" bool chud_generate_damage_flash_texture(long user_index);
 extern "C" void chud_draw_curved_hud(int user_index);
 

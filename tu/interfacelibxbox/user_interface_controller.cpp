@@ -52,7 +52,7 @@
 #include "game/game_globals_storage.h"
 #include "memory/tls_globals.h"
 #include "networking/session/network_session_class.h"
-#include "interface/gui_screen_pregame_lobby_mapeditor_types.h"
+#include "interface/gui_pregame_setup_types.h"
 #include "networking/logic/storage/network_http_blf_simple_downloader.h"
 #include "networking/logic/network_banhammer_controller_types.h"
 #include "interface/event_manager_types.h"
@@ -231,17 +231,12 @@ const wchar_t *user_interface_controller_get_player_profile_name(e_controller_in
 
 void user_interface_set_last_campaign_level(e_campaign_id campaign_id, e_map_id map_id)
 {
-  // Initialize each stored mode independently of the outer setup storage.
-  unsigned char last_game_setup_storage[sizeof(s_gui_game_setup_storage)];
-  s_gui_game_setup_storage *last_game_setup = reinterpret_cast<s_gui_game_setup_storage *>(last_game_setup_storage);
-  last_game_setup->multiplayer_settings.s_gui_game_setup_storage::s_multiplayer_settings::s_multiplayer_settings();
-  last_game_setup->map_editor_settings.map_variant.c_map_variant::c_map_variant();
-  last_game_setup->theater_settings.game_options.game_options::game_options();
-  global_preferences_get_last_game_setup(last_game_setup);
-  last_game_setup->campaign_settings.campaign_id = campaign_id;
-  last_game_setup->campaign_settings.map_id = map_id;
-  last_game_setup->campaign_settings.valid = static_cast<unsigned long>(last_game_setup->campaign_settings.difficulty) <= 3;
-  global_preferences_set_last_game_setup(last_game_setup);
+  s_gui_game_setup_storage last_game_setup;
+  global_preferences_get_last_game_setup(&last_game_setup);
+  last_game_setup.campaign.campaign_id = campaign_id;
+  last_game_setup.campaign.map_id = map_id;
+  last_game_setup.campaign.valid = static_cast<unsigned long>(last_game_setup.campaign.difficulty) <= 3;
+  global_preferences_set_last_game_setup(&last_game_setup);
 }
 
 
