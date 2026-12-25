@@ -150,7 +150,27 @@ static __forceinline c_motor_program_state *mover_get_program_state(mover_datum 
 }
 }
 
-// @address 0x3693d0 ?mover_fix_transform_from_physics@@YAXJPAUreal_matrix4x3@@@Z
+// @address 0x120b68 ?mover_handle_deleted_object@@YAXJJ@Z
+void mover_handle_deleted_object(long object_index, long deleted_object_index)
+{
+    mover_datum *object = mover_get_object(object_index);
+    c_motor_program_state *state = mover_get_program_state(object);
+    c_motor_program_definition *definition = state->definition_get();
+    if (definition != 0 && definition->handle_deleted_object != 0)
+        definition->handle_deleted_object(object_index, deleted_object_index);
+}
+
+// @address 0x3693d0 ?mover_fix_transform_to_physics@@YAXJPAUreal_matrix4x3@@@Z
+void mover_fix_transform_to_physics(long object_index, real_matrix4x3 *matrix)
+{
+    mover_datum *object = mover_get_object(object_index);
+    c_motor_program_state *state = mover_get_program_state(object);
+    c_motor_program_definition *definition = state->definition_get();
+    if (definition != 0 && definition->fix_transform_to_physics != 0)
+        definition->fix_transform_to_physics(object_index, matrix);
+}
+
+// @address 0x118490 ?mover_fix_transform_from_physics@@YAXJPAUreal_matrix4x3@@@Z
 void mover_fix_transform_from_physics(long object_index, real_matrix4x3 *matrix)
 {
     mover_datum *object = mover_get_object(object_index);
@@ -160,7 +180,18 @@ void mover_fix_transform_from_physics(long object_index, real_matrix4x3 *matrix)
         definition->fix_transform_from_physics(object_index, matrix);
 }
 
-// @address 0x369430 ?mover_preprocess_root_node_matrix@@YAXJPAUreal_matrix4x3@@@Z
+// @address 0x369430 ?mover_preprocess_node_orientations@@YAXJPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@@Z
+void mover_preprocess_node_orientations(long object_index, const c_static_flags<255> *node_flags, long node_count,
+    real_orientation *orientations)
+{
+    mover_datum *object = mover_get_object(object_index);
+    c_motor_program_state *state = mover_get_program_state(object);
+    c_motor_program_definition *definition = state->definition_get();
+    if (definition != 0 && definition->preprocess_node_orientations != 0)
+        definition->preprocess_node_orientations(object_index, node_flags, node_count, orientations);
+}
+
+// @address 0x117e38 ?mover_preprocess_root_node_matrix@@YAXJPAUreal_matrix4x3@@@Z
 void mover_preprocess_root_node_matrix(long object_index, real_matrix4x3 *matrix)
 {
     mover_datum *object = mover_get_object(object_index);

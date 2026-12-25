@@ -53,8 +53,8 @@ void unit_phase_deactivate(long object_index)
     object_reconnect_to_physics(object_index);
 }
 
-// @address 0x3a80e8 ?unit_phase_move@@YA?AW4e_motor_program@@J@Z
-e_motor_program unit_phase_move(long object_index)
+// @address 0x3a80e8 ?unit_phase_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z
+e_motor_program unit_phase_move(long object_index, c_motor_request *)
 {
     mover_datum *object = unit_phase_object_get(object_index);
     c_unit_phase_state *state = (c_unit_phase_state *)object_header_block_get(object, &object->motor_state);

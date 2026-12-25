@@ -76,6 +76,7 @@ struct action_request {
             real_vector3d network_aiming_vector;
         } throw_item;
         struct { long target_mover_index; short ticks; } infection;
+        struct { long equipment_index; } equipment_pickup;
         struct {
             long character_definition_index;
             long muffin_definition_index;

@@ -80,7 +80,7 @@ struct object_datum {
         long component;
     };
     long local_physics_object_index;
-    long last_motion_time;                                  // object_physics_update: last tick the object was not at rest
+    long last_motion_time;                                  // crate_update: last tick the object was not at rest
     union {
         unsigned long physics_flags;
         c_flags_no_init<e_object_physics_flags, unsigned long, 19> m_physics_flags;

@@ -1019,12 +1019,12 @@ tu/objectslibxbox/leaf_system.cpp	200	leaf_system_get_is_transparent	Leaf transp
 tu/objectslibxbox/lights.cpp	325	lights_handle_deleted_object	Light cleanup on object deletion
 tu/objectslibxbox/model_customization.cpp	61	model_customization_get_overrides_for_placement	Placement appearance overrides
 tu/objectslibxbox/motor_animation.cpp	455	motor_animation_task_get_channel	Animation channel lookup
-tu/objectslibxbox/motor_programs.cpp	949	motor_program_update	Motor programme updates
-tu/objectslibxbox/motor_system.cpp	134	motor_system_initialize_program	Motor initialisation
+tu/objectslibxbox/motor_programs.cpp	949	mover_handle_deleted_object	Motor programme updates
+tu/objectslibxbox/motor_system.cpp	134	mover_fix_transform_from_physics	Motor initialisation
 tu/objectslibxbox/motor_system_biped.cpp	1230	motor_system_biped_physics_preupdate_moving	Biped movement before physics
 tu/objectslibxbox/motor_system_creature.cpp	76	motor_system_creature_physics_update	Creature physics update
 tu/objectslibxbox/motor_tasks_common.cpp	665	posture_animation_task_submit	Posture animation requests
-tu/objectslibxbox/mover.cpp	164	mover_preprocess_root_node_matrix	Mover root transform
+tu/objectslibxbox/mover.cpp	164	mover_preprocess_node_orientations	Mover root transform
 tu/objectslibxbox/muffins.cpp	111	muffins_transfer_to_new_object	Transferring attached widgets to another object
 tu/objectslibxbox/multiplayer_game_objects.cpp	60	multiplayer_object_calculate_boundary_geometry	Multiplayer boundary geometry
 tu/objectslibxbox/object_broadphase.cpp	511	object_broadphase_initialize	Spatial search setup

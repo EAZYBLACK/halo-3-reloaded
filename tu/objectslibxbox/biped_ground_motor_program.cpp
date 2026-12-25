@@ -125,7 +125,7 @@ bool biped_ground_default_event(long object_index, c_motor_task *motor_task, e_m
     bool result = false;
     biped_datum *unit = biped_ground_unit_get(object_index);
     biped_ground_program_state *state = biped_ground_state_get(unit);
-    if (motor_event == 1 && state->snap_facing)
+    if (motor_event == _motor_event_started_animation && state->snap_facing)
     {
         biped_set_forward_vector(object_index, &unit->unit.facing_vector);
         result = true;
@@ -177,11 +177,11 @@ e_motor_result biped_ground_jump_submit(long object_index, const c_motor_request
     return result;
 }
 
-// @address 0x398268 biped_ground_reset_jump
-extern "C" int biped_ground_reset_jump(int object_index)
+// @address 0x398268 biped_ground_jump_interrupted
+bool biped_ground_jump_interrupted(long object_index, c_motor_task *)
 {
     biped_ground_unit_get(object_index)->biped.gravity_scale = 1.0f;
-    return 1;
+    return true;
 }
 
 static __forceinline void *biped_ground_block_get(long index, const short *offset)
@@ -225,7 +225,7 @@ e_motor_result biped_ground_takeoff_submit(long object_index, const c_motor_requ
 
 
 // @address 0x3983d0 ?biped_ground_takeoff_update@@YA_NJ@Z
-bool biped_ground_takeoff_update(long object_index)
+bool biped_ground_takeoff_update(long object_index, c_motor_task *)
 {
     bool result = true;
     biped_ground_program_state *state = biped_ground_state_get((biped_datum *)biped_ground_object_get(object_index));
@@ -377,8 +377,8 @@ static __forceinline void biped_ground_clear_program(int index)
     unit->biped.landing_recovery_offset = k_real_zero_storage;
 }
 
-// @address 0x398de8 biped_ground_reset_motor_program
-extern "C" void biped_ground_reset_motor_program(int index)
+// @address 0x398de8 biped_ground_deactivate
+void biped_ground_deactivate(long index)
 {
     if (biped_ground_get_program(index) != 0xffff) biped_ground_clear_program(index);
 }
@@ -1672,6 +1672,6 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
 
 // tmp/probe (GAME-CHANGES F52): external names for the retail motor program tables (tmp/probe/fill/motor.spec `name`
 // lines) that point at this unit's static submit functions (retail 0x3825a0, 0x3826f8, 0x382850).
-e_motor_result probe_ground_bunker_close_submit(long object_index, const c_motor_request *request) { return biped_bunker_close_submit(object_index, request); }
-e_motor_result probe_ground_bunker_open_submit(long object_index, const c_motor_request *request) { return biped_bunker_open_submit(object_index, request); }
-e_motor_result probe_ground_animation_task_submit(long object_index, const c_motor_request *request) { return animation_task_submit(object_index, request); }
+e_motor_result biped_ground_bunker_close_submit(long object_index, const c_motor_request *request) { return biped_bunker_close_submit(object_index, request); }
+e_motor_result biped_ground_bunker_open_submit(long object_index, const c_motor_request *request) { return biped_bunker_open_submit(object_index, request); }
+e_motor_result biped_ground_animation_task_submit(long object_index, const c_motor_request *request) { return animation_task_submit(object_index, request); }

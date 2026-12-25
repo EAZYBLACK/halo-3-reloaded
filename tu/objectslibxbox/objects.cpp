@@ -309,10 +309,10 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x330ba8 objects_cluster_reference_get_next
 // @address 0x354340 ?reserve_memory@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z@@QAAPAXPBD0IJ@Z
 // @address 0x34c198 ?__tls_set_g_tracked_object_globals_allocator@@YAXPAX@Z
-// @address 0x335d68 object_update_ai_flags
+// @address 0x335d68 object_place
 // @address 0x335de0 object_find_initial_location
 // @address 0x3366f0 objects_unregister_scenario_object
-// @address 0x3367c0 object_placement_reset_scale_for_physics
+// @address 0x3367c0 object_adjust_placement
 // @address 0x3371f0 ?clear@?$t_message_queue@Us_object_render_thread_message@@$0IAA@@@QAAXXZ
 // @address 0x337248 ?add_message@?$t_message_queue@Us_object_render_thread_message@@$0IAA@@@QAAXPBUs_object_render_thread_message@@@Z
 // @address 0x336818 ?reserve_memory@?$t_restricted_allocation_manager@$02$1?adopt_old_object_render_message_queue@@YAXPAX@Z$0A@$1?__tls_set_g_object_message_queue_allocator@@YAX0@Z@@QAAPAXPBD0IJ@Z
@@ -331,8 +331,8 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x120a30 ?objects_handle_deleted_object@@YAXJ@Z
 // @address 0x21e870 objects_hierarchy_list_add_cluster
 // @address 0x332520 ?object_set_base_change_color_by_index@@YA_NJJPBTreal_rgb_color@@@Z
-// @address 0x3773a8 ?object_compute_activation@@YA_NJPBUs_game_cluster_bit_vectors@@PA_N@Z
-// @address 0x591770 ?object_compute_activation_unconditional@@YA_NJPBUs_game_cluster_bit_vectors@@PA_N@Z
+// @address 0x3773a8 ?scenery_compute_activation@@YA_NJPBUs_game_cluster_bit_vectors@@PA_N@Z
+// @address 0x591770 ?sound_scenery_compute_activation@@YA_NJPBUs_game_cluster_bit_vectors@@PA_N@Z
 // @address 0x21ea48 objects_hierarchy_list_add_object
 // @address 0xf29c8 ?object_set_velocities@@YAXJPBTreal_vector3d@@0@Z
 // @address 0xf2ec8 ?object_set_requires_motion@@YAXJ@Z
@@ -345,7 +345,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x336188 ?object_reverse_compute_node_orientations_from_matrices@@YAXJPAKPBUrender_model_definition@@JPAUreal_orientation@@@Z
 // @address 0x336058 ?object_freeze_node_orientations@@YAXJ_N@Z
 
-// @address 0xfef48 object_physics_update
+// @address 0xfef48 crate_update
 union real_point4d { struct { float x, y, z, w; }; float n[4]; real_point3d point; };
 
 
@@ -1375,7 +1375,7 @@ extern "C" bool water_physics_object_material_physics_drag_class_get(long object
     s_object_header *header = object_header_get(object_index);
     long type_mask = 1 << header->object_type;
     if (type_mask & 0x1003) {
-        if (!((bool)((header->datum->damage_flags >> 2) & 1) && (type_mask & 1) && motor_system_is_relaxed(object_index) != 0))
+        if (!((bool)((header->datum->damage_flags >> 2) & 1) && (type_mask & 1) && motor_system_relaxation_state(object_index) != 0))
             result = true;
     }
     return result;
@@ -1421,7 +1421,7 @@ void havok_object_deactivate(long object_index)
     s_object_header *header = object_header_get(object_index);
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     if (object->parent_object_index == -1) {
-        if (((1 << header->object_type) & 1) && motor_system_is_relaxed(object_index) == 1
+        if (((1 << header->object_type) & 1) && motor_system_relaxation_state(object_index) == 1
             && ((biped_datum *)object)->biped.physics.m_mode == 3) {
             c_motor_request request;
             request.setup_force_relaxation_state(_action_none, 1, false);
@@ -2474,7 +2474,7 @@ void object_connect_lights_recursive(long object_index, bool disconnect, bool re
 }
 
 // 0x31ff40
-void object_update_ai_flags(long object_index)
+void object_place(long object_index, const s_scenario_object_datum *)
 {
     object_datum *object = ((object_datum *)object_get_and_verify_type(object_index, -1));
     const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);
@@ -2792,7 +2792,7 @@ bool havok_state_is_accessible(void)
 }
 
 // 0x320998
-void object_placement_reset_scale_for_physics(object_placement_data *data)
+void object_adjust_placement(object_placement_data *data)
 {
     if (data->definition_index != -1) {
         const _object_definition *definition = (const _object_definition *)tag_get('obje', data->definition_index);
@@ -3579,7 +3579,7 @@ bool object_visible_to_any_player(long object_index)
 }
 
 // 0x3614c8: an object type's compute_activation callback: active when a cluster of the object is in the given set
-bool object_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active)
+bool scenery_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active)
 {
     _scenery_datum *object = (_scenery_datum *)object_get(object_index);
     bool result = false;
@@ -3599,7 +3599,7 @@ bool object_compute_activation(long object_index, const s_game_cluster_bit_vecto
 }
 
 // 0x5779a8: the same callback of a type without flags
-bool object_compute_activation_unconditional(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active)
+bool sound_scenery_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active)
 {
     bool result = false;
     s_cluster_reference_iterator iterator;
@@ -4980,7 +4980,7 @@ void objects_initialize_for_new_structure_bsp(unsigned long mask)
         }
         object_type_definition *type = (object_type_definition *)object_type_definitions[object_get(object_index)->identifier_type];
         for (short i = 0; type->part_definitions[i]; i++) {
-            void (*callback)(unsigned long) = type->part_definitions[i]->initialize_for_new_structure_bsp;
+            void (*callback)(long) = type->part_definitions[i]->initialize_for_new_structure_bsp;
             if (callback) callback(object_index);
         }
     }
@@ -6019,7 +6019,7 @@ void object_compute_node_matrices_non_recursive(long object_index)
                 parent_mirrored = (bool)((((object_datum *)object_get_and_verify_type(object->parent_object_index, -1))->flags >> 10) & 1);
             }
             if (!objects_node_orientations_frozen(object_index)
-                && !((1 << definition->type) & 1 && motor_system_is_relaxed(object_index) != 0 && !objects_biped_flags_test(object_index, 9))) {
+                && !((1 << definition->type) & 1 && motor_system_relaxation_state(object_index) != 0 && !objects_biped_flags_test(object_index, 9))) {
                 if (!node_orientations_initialized)
                     object_initialize_node_orientations((s_objects_element_array *)render_model, node_matrices_count, (char (*)[32])node_orientations);
                 if (objects_has_animation_manager(object_index)) {
@@ -6496,7 +6496,7 @@ void objects_post_update()
 
 
 
-extern "C" bool object_physics_update(long object_index)
+extern "C" bool crate_update(long object_index)
 {
     bool result = false;
     object_datum *object = object_get(object_index);

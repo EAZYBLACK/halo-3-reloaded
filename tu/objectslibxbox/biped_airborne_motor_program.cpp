@@ -42,7 +42,7 @@
 #include "physics/collision_test_flags.h"
 #include "physics/collision_test_vector.h"
 #include "units/biped_definitions.h"
-// @address 0x39b620 biped_airborne_reset_falling_cooldown
+// @address 0x39b620 biped_airborne_deactivate
 
 // The airborne program's state in the biped's motor program block (unit.motor_state).
 struct biped_airborne_motor_state : c_motor_program_state
@@ -132,8 +132,8 @@ bool biped_airborne_activate(long object_index)
     return true;
 }
 
-// @address 0x39b620 biped_airborne_reset_falling_cooldown
-void biped_airborne_reset_falling_cooldown(long object_index)
+// @address 0x39b620 biped_airborne_deactivate
+void biped_airborne_deactivate(long object_index)
 {
     biped_datum *unit = (biped_datum *)object_header_get(object_index)->datum;
     unit->biped.airborne_intentional_ticks = 0;

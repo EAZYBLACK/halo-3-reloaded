@@ -75,7 +75,7 @@ extern "C" bool device_terminal_allow_interaction(long terminal_index, const rea
 
 extern "C" const float k_terminal_scroll_rates[];
 
-// Values terminal_compute_function_value returns for the layer1_x and layer1_y functions.
+// Values device_terminal_compute_function_value returns for the layer1_x and layer1_y functions.
 extern "C" float g_terminal_layer1_x;
 extern "C" float g_terminal_layer1_y;
 

@@ -49,8 +49,8 @@ struct object_type_definition
     void (*dispose)();
     void (*initialize_for_new_map)();
     void (*dispose_from_old_map)();
-    void (*initialize_for_new_structure_bsp)(unsigned long activating_structure_bsp_mask);
-    void (*dispose_from_old_structure_bsp)(unsigned long deactivating_structure_bsp_mask);
+    void (*initialize_for_new_structure_bsp)(long object_index);
+    void (*dispose_from_old_structure_bsp)(long object_index);
     void (*datum_adjust_placement)(object_placement_data *placement);
     bool (*datum_new)(long object_index, object_placement_data *placement, bool *out_of_objects);
     void (*datum_place)(long object_index, const s_scenario_object_datum *scenario_object);
@@ -65,7 +65,7 @@ struct object_type_definition
         bool *deterministic);
     void (*datum_attach_gamestate_entity)(long object_index);
     void (*datum_detach_gamestate_entity)(long object_index);
-    void (*datum_attach_to_marker)(long object_index, long parent_object_index, long parent_marker_name, long child_marker_name);
+    void (*datum_attach_to_marker)(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
     void (*datum_attach_to_node)(long parent_object_index, long child_object_index, short node_index);
     void (*datum_detach_from_parent)(long object_index);
     void (*handle_deleted_object)(long object_index, long deleted_object_index);

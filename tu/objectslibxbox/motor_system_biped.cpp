@@ -526,7 +526,7 @@ void motor_system_biped_physics_postupdate_moving(long biped_index, s_character_
             const c_havok_component *component = havok_component_get(biped->object.havok_component_index);
             if (!motor_system_biped_is_physics_model_havok_component(component)) {
                 bool accelerating;
-                if (motor_system_is_relaxed(biped_index) != 0 || magnitude_squared3d(&input->desired_movement_speed) <= 0.0f)
+                if (motor_system_relaxation_state(biped_index) != 0 || magnitude_squared3d(&input->desired_movement_speed) <= 0.0f)
                     accelerating = false;
                 else
                     accelerating = true;
@@ -873,13 +873,13 @@ void biped_physics_update_crouch(long biped_index, s_character_physics_update_ou
                 if (internal_object_get_markers_by_string_id(closest_index, 177, &marker, 1, false) == 1)
                 {
                     biped_datum *closest = ((biped_datum *)object_get(closest_index));
-                    if (motor_system_is_relaxed(closest_index) != 1 && game_can_create_additonal_ragdoll(_ragdoll_source_default))
+                    if (motor_system_relaxation_state(closest_index) != 1 && game_can_create_additonal_ragdoll(_ragdoll_source_default))
                     {
                         c_motor_request request;
                         request.setup_force_relaxation_state(_action_none, 2, false);
                         motor_system_submit(closest_index, &request);
                     }
-                    if (motor_system_is_relaxed(closest_index) == 1)
+                    if (motor_system_relaxation_state(closest_index) == 1)
                     {
                         long havok_component_index = closest->object.havok_component_index;
                         if (havok_component_index != -1)

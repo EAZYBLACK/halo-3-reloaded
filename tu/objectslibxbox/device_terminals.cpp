@@ -58,11 +58,11 @@
 // @compiler xdk6130
 // @flags /TP /O2 /Oc
 // @address 0x37a6d8 ?apply_initial_state@c_load_terminal_screen_message@@UBAXPAVc_gui_screen_widget@@@Z
-// @address 0x37a6f8 ?terminal_new@@YA_NJPAUobject_placement_data@@PA_N@Z
+// @address 0x37a6f8 ?device_terminal_new@@YA_NJPAUobject_placement_data@@PA_N@Z
 // @address 0x37bd90 ?terminal_seek@@YAXJMMM@Z
 // @address 0x37bf00 ?terminal_seek_to_zero@@YAXJM@Z
 // @address 0x37c138 ?terminal_get_reading_mode@@YA_NJ@Z
-// @address 0x37c318 ?terminal_compute_function_value@@YA_NJJJPAMPA_N1@Z
+// @address 0x37c318 ?device_terminal_compute_function_value@@YA_NJJJPAMPA_N1@Z
 // @address 0x4ad210 ?get_scroll_rate@c_gui_screen_terminal@@QBAMXZ
 
 enum
@@ -123,7 +123,7 @@ static __forceinline void device_terminals_seek_direction(float speed, real_vect
     scale_vector2d(velocity, speed, velocity);
 }
 
-bool terminal_new(long terminal_index, object_placement_data *placement, bool *)
+bool device_terminal_new(long terminal_index, object_placement_data *placement, bool *)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     terminal->flags = 0;
@@ -304,7 +304,7 @@ extern "C" void terminal_mark_as_read(long terminal_index)
         players_globals->terminals_read |= 1 << (definition->terminal_number - 1);
 }
 
-bool terminal_compute_function_value(long terminal_index, long function_index, long, float *value, bool *active, bool *)
+bool device_terminal_compute_function_value(long terminal_index, long function_index, long, float *value, bool *active, bool *)
 {
     _terminal_datum *terminal = (_terminal_datum *)object_get(terminal_index);
     float result = 0.0f;

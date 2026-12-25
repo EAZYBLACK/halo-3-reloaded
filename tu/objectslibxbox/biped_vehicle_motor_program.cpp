@@ -44,8 +44,8 @@ typedef char biped_vehicle_motor_state_activation_flags_offset[(offsetof(biped_v
 #endif
 
 
-// @address 0xfe6a8 biped_vehicle_ejection_end
-extern "C" bool biped_vehicle_ejection_end(long object_index, c_motor_task *task)
+// @address 0xfe6a8 biped_vehicle_ejection_finished
+bool biped_vehicle_ejection_finished(long object_index, c_motor_task *task)
 {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     unsigned long *vehicle_flags = (unsigned long *)object_header_block_get(object, &object->unit.action);
@@ -63,8 +63,8 @@ extern "C" bool biped_vehicle_ejection_end(long object_index, c_motor_task *task
     return true;
 }
 
-// @address 0x3a0370 ?biped_vehicle_ejection_finished@@YA_NJPAVc_motor_task@@@Z
-bool biped_vehicle_ejection_finished(long object_index, c_motor_task *task)
+// @address 0x3a0370 ?vehicle_throw_grenade_finished@@YA_NJPAVc_motor_task@@@Z
+bool vehicle_throw_grenade_finished(long object_index, c_motor_task *task)
 {
     unit_datum *object = OBJECT_GET(object_index, unit_datum, _object_mask_unit);
     if (object->object.parent_object_index != -1 && object->unit.parent_seat_index != -1 &&
@@ -108,7 +108,7 @@ e_motor_result biped_vehicle_ejection_submit(long object_index, const c_motor_re
     unsigned long *flags = (unsigned long *)object_header_block_get(object, &object->unit.action);
     e_motor_result result = _motor_result_none;
     if (request->m_ejection.immediate) {
-        biped_vehicle_ejection_end(object_index, 0);
+        biped_vehicle_ejection_finished(object_index, 0);
         result = _motor_immediate;
     } else if (motor_task_set_mode_and_state(object_index, _motor_task_ejection, (e_action)request->action, 226, 185, 0.0f, 15, 2, 29, request->force())) {
         if (request->m_ejection.kill) {

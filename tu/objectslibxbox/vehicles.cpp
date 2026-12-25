@@ -233,7 +233,7 @@ void vehicle_impulse_process_animation(
 }
 
 
-void vehicle_handle_deleted_object(unsigned int vehicle_object_index,int deleted_object_index)
+void vehicle_handle_deleted_object(long vehicle_object_index, long deleted_object_index)
 
 {
   int vehicle_kind;

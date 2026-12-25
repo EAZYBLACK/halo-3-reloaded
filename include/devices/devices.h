@@ -35,7 +35,8 @@ bool device_allow_interaction(long device_index, const real_point3d *point, cons
 void device_effect_new(long object_index, long effect_index);
 bool device_group_set_desired_value(long device_index, long device_group_index, float value);
 extern "C" bool device_set_position_track(long device_index, long animation_name, float interpolation_time);
-extern "C" bool device_has_actual_position(long object_index, long, bool *out);
+struct s_game_cluster_bit_vectors;
+bool device_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_activation, bool *in_active_clusters);
 bool device_new(long object_index, object_placement_data *placement, bool *out_of_memory);
 bool device_setup_position_animation_channel(long object_index, long name);
 bool device_setup_power_and_overlay_track_animation_channel(long object_index, long animation_name);

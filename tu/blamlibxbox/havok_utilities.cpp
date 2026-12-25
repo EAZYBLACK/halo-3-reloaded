@@ -1368,12 +1368,11 @@ extern "C" int havok_object_havok_group_estimate(long object_index, long state)
         if (havok_utilities_group_test(object->damage_flags, 2)) {
             long program_index = *(long *)((char *)object + ((unit_datum *)object)->unit.motor_state_offset);
             c_motor_program_definition *program = program_index != -1 ? g_program_definition[program_index] : 0;
-            bool dynamic = false;
-            // Ask the unit's motor program whether it moves dynamically.
-            bool (*is_dynamic)(long) = reinterpret_cast<bool (*)(long)>(program->fix_transform_to_physics);
-            if (is_dynamic)
-                dynamic = is_dynamic(object_index);
-            group = dynamic ? 13 : 14;
+            bool super_collidable = false;
+            // Right after death a ragdoll collides with more things than an old body does.
+            if (program->is_super_collidable_ragdoll)
+                super_collidable = program->is_super_collidable_ragdoll(object_index);
+            group = super_collidable ? 13 : 14;
         } else {
             group = 11;
         }

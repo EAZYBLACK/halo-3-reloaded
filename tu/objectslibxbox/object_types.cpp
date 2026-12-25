@@ -46,17 +46,17 @@ struct s_scenario_sound_scenery;
 struct s_scenario_device;
 
 extern "C" {
-bool object_physics_update(long object_index);
-void item_adjust_scale_to_unit(long unit_index, long unused_parameter, long item_index);
-bool device_has_actual_position(long object_index, long unused, bool *out);
-void vehicle_handle_deleted_object(unsigned int vehicle_object_index, int deleted_object_index);
+bool crate_update(long object_index);
 void vehicle_preprocess_node_orientations(long context, const c_static_flags<255> *node_mask, long node_count,
     real_orientation *node_orientations);
-void projectile_clear_object_references(long projectile_index, long object_index);
 bool giant_compute_function_value(long giant_index, long function_name, long function_instance, float *value,
     bool *active, bool *deterministic);
 }
 
+void item_attach_to_marker(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
+bool device_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_activation, bool *in_active_clusters);
+void vehicle_handle_deleted_object(long vehicle_object_index, long deleted_object_index);
+void projectile_handle_deleted_object(long projectile_index, long object_index);
 void biped_dispose_from_old_structure_bsp(long biped_index);
 void biped_adjust_placement(object_placement_data *data);
 bool biped_new(long biped_index, object_placement_data *placement, bool *out_of_memory);
@@ -78,7 +78,7 @@ bool vehicle_compute_function_value(long vehicle_index, long function_name, long
 void vehicle_reset(long object_index);
 
 bool weapon_new(long weapon_index, object_placement_data *placement, bool *out);
-long weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon);
+void weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon);
 bool weapon_update(long weapon_index);
 bool weapon_compute_function_value(long object_index, long function_name, long argument, float *value,
     bool *active, bool *deterministic);
@@ -89,9 +89,9 @@ bool equipment_update(long equipment_index);
 bool equipment_compute_function_value(long equipment_index, long function_type, long unused, float *value_out,
     bool *active_out, bool *deterministic);
 
-bool terminal_new(long terminal_index, object_placement_data *placement, bool *out_of_memory);
+bool device_terminal_new(long terminal_index, object_placement_data *placement, bool *out_of_memory);
 bool device_terminal_update(long terminal_index);
-bool terminal_compute_function_value(long terminal_index, long function_index, long unused, float *value,
+bool device_terminal_compute_function_value(long terminal_index, long function_index, long unused, float *value,
     bool *active, bool *deterministic);
 
 bool projectile_new(long object_index, object_placement_data *placement_data, bool *out_of_memory);
@@ -100,12 +100,12 @@ bool projectile_compute_function_value(long object_index, long function, long un
     bool *active, bool *unused_out);
 bool projectile_handle_parent_destroyed(long object_index);
 
-void scenery_animation_clear_pending_index(long scenery_index);
+void scenery_initialize_for_new_structure_bsp(long scenery_index);
 bool scenery_new(long scenery_index, object_placement_data *placement_data, bool *out_of_memory);
 void scenery_place(long scenery_index, s_scenario_scenery *scenario_scenery);
 bool scenery_update(long scenery_index);
-void object_early_mover_physics_move_if_flagged(long object_index);
-bool object_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active);
+void scenery_move(long object_index);
+bool scenery_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active);
 void scenery_preprocess_root_node_matrix(long scenery_index, real_matrix4x3 *matrix);
 
 bool machine_new(long object_index, object_placement_data *placement, bool *out_of_memory);
@@ -117,7 +117,7 @@ bool machine_compute_activation(long object_index, const s_game_cluster_bit_vect
 
 void control_place(long object_index, s_scenario_control *placement);
 void sound_scenery_place(long object_index, s_scenario_sound_scenery *placement);
-bool object_compute_activation_unconditional(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active);
+bool sound_scenery_compute_activation(long object_index, const s_game_cluster_bit_vectors *cluster_bit_vectors, bool *active);
 
 bool crate_new(long object_index, object_placement_data *placement_data, bool *out_of_memory);
 void crate_place(long object_index, s_scenario_crate *scenario_crate);
@@ -141,8 +141,6 @@ bool object_compute_function_value(long object_index, long function_name, long a
 bool mover_new(long mover_index, object_placement_data *placement, bool *out_of_memory);
 bool mover_update(long object_index);
 bool mover_post_update(long object_index);
-void motor_program_update(long object_index);
-void mover_fix_transform_from_physics(long object_index, real_matrix4x3 *matrix);
 
 bool unit_new(long unit_index, object_placement_data *placement, bool *out_of_memory);
 void unit_create_children(long unit_index);
@@ -159,7 +157,7 @@ void unit_notify_impulse_sound(long unit_index, long sound_index, long handle);
 bool item_new(long item_index, object_placement_data *placement, bool *out_of_memory);
 bool item_update(long item_index);
 void item_attach_to_node(long parent_object_index, long item_index, short node_index);
-void item_detach_from_parent(long item_index);
+void item_detach(long item_index);
 
 void devices_initialize(void);
 void devices_dispose(void);
@@ -177,7 +175,6 @@ void device_preprocess_node_orientations(long object_index, const c_static_flags
 
 namespace {
 void object_type_noop() {}
-void object_type_noop_bsp(unsigned long) {}
 void object_type_noop_place(long, const s_scenario_object_datum *) {}
 void object_type_noop_object(long) {}
 void object_type_noop_matrix(long, real_matrix4x3 *) {}
@@ -186,85 +183,17 @@ bool object_type_new_true(long, object_placement_data *, bool *) { return true; 
 bool object_type_update_true(long) { return true; }
 bool object_type_compute_function_value_false(long, long, long, float *, bool *, bool *) { return false; }
 
-void scenery_initialize_for_new_structure_bsp_adapter(unsigned long object_index)
-{
-    scenery_animation_clear_pending_index(static_cast<long>(object_index));
-}
-
-void biped_dispose_from_old_structure_bsp_adapter(unsigned long object_index)
-{
-    biped_dispose_from_old_structure_bsp(static_cast<long>(object_index));
-}
-
-void object_place_adapter(long object_index, const s_scenario_object_datum *)
-{
-    object_update_ai_flags(object_index);
-}
-
 template<typename T, void (*Fn)(long, T *)>
 void object_place_cast(long object_index, const s_scenario_object_datum *scenario_object)
 {
     Fn(object_index, reinterpret_cast<T *>(const_cast<s_scenario_object_datum *>(scenario_object)));
-}
-
-void weapon_place_adapter(long object_index, const s_scenario_object_datum *scenario_object)
-{
-    weapon_place(object_index, reinterpret_cast<const s_scenario_weapon *>(scenario_object));
-}
-
-bool device_compute_activation_adapter(long object_index, const s_game_cluster_bit_vectors *cluster_activation,
-    bool *in_active_clusters)
-{
-    return device_has_actual_position(object_index, reinterpret_cast<long>(cluster_activation), in_active_clusters);
-}
-
-void vehicle_handle_deleted_object_adapter(long object_index, long deleted_object_index)
-{
-    vehicle_handle_deleted_object(static_cast<unsigned int>(object_index), static_cast<int>(deleted_object_index));
-}
-
-void item_attach_to_marker_adapter(long parent_object_index, long parent_marker_name, long child_object_index, long)
-{
-    item_adjust_scale_to_unit(parent_object_index, parent_marker_name, child_object_index);
-}
-
-void motor_handle_deleted_object_adapter(long object_index, long)
-{
-    motor_program_update(object_index);
-}
-
-void motor_fix_transform_from_physics_adapter(long object_index, real_matrix4x3 *matrix)
-{
-    motor_system_initialize_program(object_index, reinterpret_cast<const c_static_flags<255> *>(matrix), 0, 0);
-}
-
-void motor_preprocess_node_orientations_adapter(long object_index, const c_static_flags<255> *node_mask,
-    long node_count, real_orientation *node_orientations)
-{
-    // Retail motor.preprocess_node_orientations tail-called leaping_preprocess_node_orientations through
-    // mover_preprocess_root_node_matrix (2 declared params on Xbox), preserving all 4 argument registers.
-    mover_datum *object = static_cast<mover_datum *>(object_get_and_verify_type(object_index, NONE));
-    if (object->motor_state.size > 0) {
-        c_motor_program_state *state = static_cast<c_motor_program_state *>(object_header_block_get(object, &object->motor_state));
-        c_motor_program_definition *definition = state->definition_get();
-        if (definition && definition->preprocess_root_node_matrix) {
-            typedef void (*t_preprocess_node_orientations)(long, const c_static_flags<255> *, long, real_orientation *);
-            reinterpret_cast<t_preprocess_node_orientations>(definition->preprocess_root_node_matrix)(
-                object_index, node_mask, node_count, node_orientations);
-        }
-    }
-}
-
-void motor_preprocess_root_node_matrix_adapter(long object_index, real_matrix4x3 *)
-{
-    motor_system_reset_program(object_index);
 }
 } // namespace
 
 static object_type_definition g_object_type_definition = {
     "object", 'obje', 0x160, -1, -1, -1, 0, -1, 0,
     0, 0, 0, 0, 0, 0,
-    object_placement_reset_scale_for_physics, 0, object_place_adapter, 0, object_create_children, 0,
+    object_adjust_placement, 0, object_place, 0, object_create_children, 0,
     0, 0, 0, 0, object_compute_function_value,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
@@ -278,10 +207,10 @@ static object_type_definition g_motor_type_definition = {
     0, 0, 0, 0, 0, 0,
     0, mover_new, 0, 0, 0, mover_delete,
     mover_update, mover_post_update, mover_move, 0, 0,
-    0, 0, 0, 0, 0, motor_handle_deleted_object_adapter,
+    0, 0, 0, 0, 0, mover_handle_deleted_object,
     0x00000000UL,
-    0, 0, 0, 0, mover_fix_transform_from_physics, motor_fix_transform_from_physics_adapter,
-    motor_preprocess_node_orientations_adapter, motor_preprocess_root_node_matrix_adapter, 0, 0, 0, object_type_noop_object,
+    0, 0, 0, 0, mover_fix_transform_to_physics, mover_fix_transform_from_physics,
+    mover_preprocess_node_orientations, mover_preprocess_root_node_matrix, 0, 0, 0, object_type_noop_object,
     { 0 },
     0, 0
 };
@@ -302,7 +231,7 @@ static object_type_definition g_item_type_definition = {
     0, 0, 0, 0, 0, 0,
     0, item_new, 0, 0, 0, 0,
     item_update, 0, item_move, 0, 0,
-    0, 0, item_attach_to_marker_adapter, item_attach_to_node, item_detach_from_parent, 0,
+    0, 0, item_attach_to_marker, item_attach_to_node, item_detach, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0,
@@ -313,7 +242,7 @@ static object_type_definition g_device_type_definition = {
     "device", 'devi', 0x228, -1, -1, -1, 0, -1, 0,
     devices_initialize, devices_dispose, devices_initialize_for_new_map, devices_dispose_from_old_map, 0, 0,
     0, device_new, object_place_cast<s_scenario_device, device_place>, device_unplace, 0, device_delete,
-    device_update, 0, 0, device_compute_activation_adapter, device_compute_function_value,
+    device_update, 0, 0, device_compute_activation, device_compute_function_value,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
@@ -323,7 +252,7 @@ static object_type_definition g_device_type_definition = {
 };
 static object_type_definition g_biped_type_definition = {
     "biped", 'bipd', 0x6b4, 212, 224, 116, 256, 0, &biped_mover_definition_data,
-    object_type_noop, object_type_noop, object_type_noop, object_type_noop, object_type_noop_bsp, biped_dispose_from_old_structure_bsp_adapter,
+    object_type_noop, object_type_noop, object_type_noop, object_type_noop, object_type_noop_object, biped_dispose_from_old_structure_bsp,
     biped_adjust_placement, biped_new, object_place_cast<s_scenario_biped, biped_place>, 0, 0, object_type_noop_object,
     biped_update, biped_post_update, 0, 0, biped_compute_function_value,
     0, 0, 0, 0, 0, biped_handle_deleted_object,
@@ -338,7 +267,7 @@ static object_type_definition g_vehicle_type_definition = {
     object_type_noop, object_type_noop, object_type_noop, object_type_noop, 0, 0,
     0, vehicle_new, object_place_cast<s_scenario_vehicle, vehicle_place>, 0, 0, 0,
     vehicle_update, 0, 0, 0, vehicle_compute_function_value,
-    0, 0, 0, 0, 0, vehicle_handle_deleted_object_adapter,
+    0, 0, 0, 0, 0, vehicle_handle_deleted_object,
     0x00001003UL,
     0, 0, 0, 0, 0, 0,
     vehicle_preprocess_node_orientations, 0, 0, vehicle_reset, 0, object_type_noop_object,
@@ -348,7 +277,7 @@ static object_type_definition g_vehicle_type_definition = {
 static object_type_definition g_weapon_type_definition = {
     "weapon", 'weap', 0x28c, 284, 296, 168, 128, -1, 0,
     0, 0, 0, 0, 0, 0,
-    0, weapon_new, weapon_place_adapter, 0, 0, 0,
+    0, weapon_new, object_place_cast<const s_scenario_weapon, weapon_place>, 0, 0, 0,
     weapon_update, 0, 0, 0, weapon_compute_function_value,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
@@ -372,8 +301,8 @@ static object_type_definition g_equipment_type_definition = {
 static object_type_definition g_terminal_type_definition = {
     "terminal", 'term', 0x2a0, 344, 356, 96, 20, -1, 0,
     0, 0, 0, 0, 0, 0,
-    0, terminal_new, object_type_noop_place, 0, 0, object_type_noop_object,
-    device_terminal_update, 0, 0, 0, terminal_compute_function_value,
+    0, device_terminal_new, object_type_noop_place, 0, 0, object_type_noop_object,
+    device_terminal_update, 0, 0, 0, device_terminal_compute_function_value,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
@@ -386,7 +315,7 @@ static object_type_definition g_projectile_type_definition = {
     object_type_noop, object_type_noop, object_type_noop, object_type_noop, 0, 0,
     0, projectile_new, 0, 0, 0, 0,
     projectile_update, 0, 0, 0, projectile_compute_function_value,
-    0, 0, 0, 0, 0, projectile_clear_object_references,
+    0, 0, 0, 0, 0, projectile_handle_deleted_object,
     0x00001007UL,
     0, 0, projectile_handle_parent_destroyed, 0, 0, 0,
     0, 0, 0, 0, 0, 0,
@@ -395,9 +324,9 @@ static object_type_definition g_projectile_type_definition = {
 };
 static object_type_definition g_scenery_type_definition = {
     "scenery", 'scen', 0x170, 188, 200, 180, 2000, -1, 0,
-    0, 0, 0, 0, scenery_initialize_for_new_structure_bsp_adapter, 0,
+    0, 0, 0, 0, scenery_initialize_for_new_structure_bsp, 0,
     0, scenery_new, object_place_cast<s_scenario_scenery, scenery_place>, 0, 0, object_type_noop_object,
-    scenery_update, 0, object_early_mover_physics_move_if_flagged, object_compute_activation, 0,
+    scenery_update, 0, scenery_move, scenery_compute_activation, 0,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
@@ -433,7 +362,7 @@ static object_type_definition g_sound_scenery_type_definition = {
     "sound_scenery", 'ssce', 0x17c, 392, 404, 112, 256, -1, 0,
     0, 0, 0, 0, 0, 0,
     0, object_type_new_true, object_place_cast<s_scenario_sound_scenery, sound_scenery_place>, 0, 0, 0,
-    0, 0, 0, object_compute_activation_unconditional, 0,
+    0, 0, 0, sound_scenery_compute_activation, 0,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
@@ -445,7 +374,7 @@ static object_type_definition g_crate_type_definition = {
     "crate", 'bloc', 0x168, 1512, 1524, 176, 1536, -1, 0,
     0, 0, 0, 0, 0, 0,
     0, crate_new, object_place_cast<s_scenario_crate, crate_place>, 0, 0, 0,
-    object_physics_update, 0, item_move, 0, object_type_compute_function_value_false,
+    crate_update, 0, item_move, 0, object_type_compute_function_value_false,
     0, 0, 0, 0, 0, 0,
     0x00000000UL,
     0, 0, 0, 0, 0, 0,
@@ -479,7 +408,7 @@ static object_type_definition g_giant_type_definition = {
 };
 static object_type_definition g_effect_scenery_type_definition = {
     "effect scenery", 'efsc', 0x164, 440, 452, 84, 512, -1, 0,
-    0, 0, 0, 0, object_type_noop_bsp, 0,
+    0, 0, 0, 0, object_type_noop_object, 0,
     0, object_type_new_true, object_type_noop_place, 0, 0, object_type_noop_object,
     object_type_update_true, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0,

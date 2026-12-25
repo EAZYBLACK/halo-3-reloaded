@@ -212,7 +212,7 @@ extern "C" const real_matrix4x3 *object_compute_render_time_node_matrices(
                 c_animation_manager *manager = (c_animation_manager *)object_header_block_get(object, &object->animation);
                 const render_model_definition *render_model = (const render_model_definition *)tag_get('mode', model->render_model_index);
                 if (!(bool)((((object_datum *)object_get_and_verify_type(object_index, -1))->flags >> 29) & 1) &&
-                    (!TEST_BIT(1 << definition->type, 0) || motor_system_is_relaxed(object_index) == 0))
+                    (!TEST_BIT(1 << definition->type, 0) || motor_system_relaxation_state(object_index) == 0))
                 {
                     bool animate = TEST_BIT(object->flags, 30);
                     flags256 render_node_mask;

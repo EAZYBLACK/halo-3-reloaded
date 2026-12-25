@@ -5622,8 +5622,8 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x369088	100	caller	-	0x82116090	100	?unit_dialogue_interrupt@@YAXJ@Z	unit_dialogue_interrupt	objectslibxbox 360cache_release	unit_dialogue.obj	
 0x369198	456	caller	-	0x8211c5f0	408	?mover_new@@YA_NJPAUobject_placement_data@@PA_N@Z	mover_new	objectslibxbox 360cache_release	mover.obj	
 0x369360	112	loose	-	0x8211c788	112	?mover_delete@@YAXJ@Z	mover_delete	objectslibxbox 360cache_release	mover.obj	
-0x3693d0	96	haiku	-	0x8211c8b8	96	?mover_fix_transform_from_physics@@YAXJPAUreal_matrix4x3@@@Z	?mover_fix_transform_from_physics@@YAXJPAUreal_matrix4x3@@@Z	objectslibxbox 360cache_release	mover.obj	
-0x369430	96	haiku	-	0x8211c978	96	?mover_preprocess_root_node_matrix@@YAXJPAUreal_matrix4x3@@@Z	?mover_preprocess_root_node_matrix@@YAXJPAUreal_matrix4x3@@@Z	objectslibxbox 360cache_release	mover.obj	
+0x3693d0	96	haiku	-	0x8211c8b8	96	?mover_fix_transform_to_physics@@YAXJPAUreal_matrix4x3@@@Z	?mover_fix_transform_to_physics@@YAXJPAUreal_matrix4x3@@@Z	objectslibxbox 360cache_release	mover.obj	
+0x369430	96	haiku	-	0x8211c978	96	?mover_preprocess_node_orientations@@YAXJPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@@Z	?mover_preprocess_node_orientations@@YAXJPBV?$c_static_flags@$0PP@@@JPAUreal_orientation@@@Z	objectslibxbox 360cache_release	mover.obj	
 0x369490	804	pairs-file	-	0x8213ea88	608	?reset@c_vehicle_type_component@@QAAXJ@Z	c_vehicle_type_component::reset	objectslibxbox 360cache_release	vehicle_type_component.obj	
 0x3697b8	488	haiku	-	0x8213f518	448	?deplete_function_variables@c_vehicle_type_component@@QAAXJ@Z	?deplete_function_variables@c_vehicle_type_component@@QAAXJ@Z	objectslibxbox 360cache_release	vehicle_type_component.obj	
 0x369a08	248	loose	1/1	0x8211ada0	248	?vehicle_place@@YAXJPAUs_scenario_vehicle@@@Z	vehicle_place	objectslibxbox 360cache_release	vehicles.obj	
@@ -5783,11 +5783,11 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x37a560	160	haiku	-	0x820f6258	160	?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_groups_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	?allocate@?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_recycling_groups_allocator@@YAXPAX@Z@@UAAPAXIPBD@Z	objectslibxbox 360cache_release	object_recycling.obj	
 0x37a600	32	gap+shape	-	0x82132048	32	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_recycling_groups_allocator@@YAXPAX@Z@@UAAXPAX@Z	?deallocate@?$t_restricted_allocation_manager@$02$0A@$0A@$1?__tls_set_g_recycling_groups_allocator@@YAXPAX@Z@@UAAXPAX@Z	objectslibxbox 360cache_release	devices.obj	
 0x37a6d8	28	gap+sim	-	0x82132068	20	?apply_initial_state@c_load_terminal_screen_message@@UBAXPAVc_gui_screen_widget@@@Z	c_load_terminal_screen_message::apply_initial_state	objectslibxbox 360cache_release	device_terminals.obj	
-0x37a6f8	200	pairs-file	-	0x82132080	256	?terminal_new@@YA_NJPAUobject_placement_data@@PA_N@Z	terminal_new	objectslibxbox 360cache_release	device_terminals.obj	
+0x37a6f8	200	pairs-file	-	0x82132080	256	?device_terminal_new@@YA_NJPAUobject_placement_data@@PA_N@Z	device_terminal_new	objectslibxbox 360cache_release	device_terminals.obj	
 0x37abf0	3924	caller	2/6	0x82132180	3920	?device_terminal_update@@YA_NJ@Z	device_terminal_update	objectslibxbox 360cache_release	device_terminals.obj	
 0x37bf00	568	gap+sim	2/4	0x82133258	588	?terminal_seek_to_zero@@YAXJM@Z	terminal_seek_to_zero	CIL library: CIL module		
 0x37c138	68	gap+sim	-	0x821334a8	72	?terminal_get_reading_mode@@YA_NJ@Z	terminal_get_reading_mode	CIL library: CIL module		
-0x37c318	352	pairing	-	0x821334f0	304	?terminal_compute_function_value@@YA_NJJJPAMPA_N1@Z	terminal_compute_function_value	objectslibxbox 360cache_release	device_terminals.obj	
+0x37c318	352	pairing	-	0x821334f0	304	?device_terminal_compute_function_value@@YA_NJJJPAMPA_N1@Z	device_terminal_compute_function_value	objectslibxbox 360cache_release	device_terminals.obj	
 0x37c478	92	pairing	-	0x8213fed0	96	?vehicle_degrade_variable@@YAXPAM@Z	vehicle_degrade_variable	objectslibxbox 360cache_release	vehicle_utilities.obj	
 0x37c4d8	268	calls+shape	1/1	0x8213ff30	268	?vehicle_scale_gravity_for_friction_point_vehicle@@YAXJPBTreal_vector3d@@PAT1@M@Z	vehicle_scale_gravity_for_friction_point_vehicle	objectslibxbox 360cache_release	vehicle_utilities.obj	
 0x37c5e8	256	callee	-	0x82140040	256	?vehicle_compute_acceleration@@YAPATreal_vector3d@@PBT1@0MMPAT1@M@Z	vehicle_compute_acceleration	objectslibxbox 360cache_release	vehicle_utilities.obj	
@@ -6001,7 +6001,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x3952b8	196	order	-	0x8213d130	120	?unit_action_weapon_reload_interrupt_helper@@YAXJW4e_action@@@Z	unit_action_weapon_reload_interrupt_helper	CIL library: CIL module		
 0x395a00	484	caller	-	0x8213db38	400	?unit_get_inherited_velocity@@YA_NJPBTreal_point3d@@PBTreal_vector3d@@PAT2@@Z	unit_get_inherited_velocity	CIL library: CIL module		
 0x395d88	1540	caller	2/4	0x8213d428	1808	?grenade_throw_release@@YAXJ_NPBTreal_point3d@@PBTreal_vector3d@@@Z	grenade_throw_release	CIL library: CIL module		
-0x396390	1600	caller	-	0x8213dcc8	1208	?unit_action_throw_grenade_submit@@YA_NJPBUaction_request@@@Z	unit_action_throw_grenade_submit	CIL library: CIL module		
+0x396390	1600	caller	-	0x8213dcc8	1208	?throw_grenade_submit@@YA_NJPBUaction_request@@@Z	throw_grenade_submit	CIL library: CIL module		
 0x3969d0	276	caller	-	0x8213e180	256	?throw_grenade_update@@YA_NJW4e_action@@@Z	throw_grenade_update	CIL library: CIL module		
 0x396ae8	100	caller	-	0x8213e280	100	?throw_grenade_interrupt@@YAXJW4e_action@@@Z	throw_grenade_interrupt	CIL library: CIL module		
 0x396cc8	1088	manual	-	-	0	equipment_throw_release	equipment_throw_release	CIL library: CIL module		
@@ -6055,7 +6055,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x39c6a0	256	caller	-	0x82144f58	380	?biped_dead_force_airborne_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z	biped_dead_force_airborne_submit	CIL library: CIL module		
 0x39c7a0	200	loose	-	0x821450d8	200	?biped_dead_force_relaxation_state_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z	biped_dead_force_relaxation_state_submit	CIL library: CIL module		
 0x39c868	1260	caller	-	0x821451a0	1188	?biped_dead_resurrect_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z	biped_dead_resurrect_submit	CIL library: CIL module		
-0x39cd58	216	caller	1/1	0x82145648	184	?biped_dead_resurrect_update@@YA_NJPAVc_motor_task@@@Z	biped_dead_resurrect_update	objectslibxbox 360cache_release	biped_dead_motor_program.obj	
+0x39cd58	216	caller	1/1	0x82145648	184	?biped_dead_resurrect_finished@@YA_NJPAVc_motor_task@@@Z	biped_dead_resurrect_finished	objectslibxbox 360cache_release	biped_dead_motor_program.obj	
 0x39cf40	656	callee	1/1	0x82145830	656	?biped_exit_relaxation@@YAXJ_N@Z	biped_exit_relaxation	CIL library: CIL module		
 0x39d1d0	332	callee	-	0x82145ac0	336	?biped_update_constraint_limits@@YAXJ@Z	biped_update_constraint_limits	CIL library: CIL module		
 0x39d320	1180	callee	1/2	0x82145c10	976	?biped_start_relaxation@@YA_NJ_N@Z	biped_start_relaxation	CIL library: CIL module		
@@ -6085,7 +6085,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x3a0168	60	loose	-	0x82148668	60	?biped_vehicle_activate@@YA_NJ@Z	biped_vehicle_activate	CIL library: CIL module		
 0x3a01a8	336	caller	-	0x821486a8	340	?biped_vehicle_update@@YA_NJPAUs_animation_control_data@@@Z	biped_vehicle_update	CIL library: CIL module		
 0x3a02f8	120	exact	-	0x82148800	120	?biped_vehicle_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z	biped_vehicle_move	CIL library: CIL module		
-0x3a0370	176	caller	-	0x821484b0	224	?biped_vehicle_ejection_finished@@YA_NJPAVc_motor_task@@@Z	biped_vehicle_ejection_finished	objectslibxbox 360cache_release	biped_vehicle_motor_program.obj	
+0x3a0370	176	caller	-	0x821484b0	224	?vehicle_throw_grenade_finished@@YA_NJPAVc_motor_task@@@Z	vehicle_throw_grenade_finished	objectslibxbox 360cache_release	biped_vehicle_motor_program.obj	
 0x3a0420	288	loose	1/1	0x82148878	288	?biped_flying_land_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z	biped_flying_land_submit	CIL library: CIL module		
 0x3a0540	104	loose	-	0x82148998	104	?biped_flying_land_finished@@YA_NJPAVc_motor_task@@@Z	biped_flying_land_finished	CIL library: CIL module		
 0x3a05a8	128	loose	1/1	0x82148a00	128	?biped_flying_activate@@YA_NJ@Z	biped_flying_activate	CIL library: CIL module		
@@ -6111,7 +6111,7 @@ rva	size	method	refs	dev_va	dev_size	name	demangled	lib	obj	aliases
 0x3a1ba8	364	caller	1/1	0x8214a058	372	?biped_bunker_open_submit@@YA?AW4e_motor_result@@JPBVc_motor_request@@@Z	biped_bunker_open_submit	CIL library: CIL module		
 0x3a1d18	76	loose	-	0x8214a1d0	76	?biped_bunker_activate@@YA_NJ@Z	biped_bunker_activate	CIL library: CIL module		
 0x3a1d68	496	caller	1/1	0x8214a220	504	?biped_bunker_update@@YA_NJPAUs_animation_control_data@@@Z	biped_bunker_update	CIL library: CIL module		
-0x3a1f58	200	caller	-	0x82149de8	144	?biped_perch_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z	biped_perch_move	CIL library: CIL module		
+0x3a1f58	200	caller	-	0x82149de8	144	?biped_bunker_move@@YA?AW4e_motor_program@@JPAVc_motor_request@@@Z	biped_bunker_move	CIL library: CIL module		
 0x3a2020	72	loose	-	0x8214a4a8	72	?biped_climb_default_event@@YA_NJPAVc_motor_task@@W4e_motor_event@@@Z	biped_climb_default_event	CIL library: CIL module		
 0x3a2068	172	loose	-	0x8214a4f0	172	?biped_climb_activate@@YA_NJ@Z	biped_climb_activate	CIL library: CIL module		
 0x3a2118	984	callee	1/2	0x8214a5a0	988	?biped_climb_update_turning@@YA_NJPAUs_animation_control_data@@@Z	biped_climb_update_turning	CIL library: CIL module		

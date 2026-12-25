@@ -4155,7 +4155,7 @@ void players_detach_from_map()
 
 
 // @address 0x3976a8 throw_equipment_interrupt
-extern "C" void throw_equipment_interrupt(long p0)
+void throw_equipment_interrupt(long p0, e_action)
 {
     s_object_header *header = object_header_get(p0);
     unit_datum *datum = (unit_datum *)header->datum;
@@ -4166,7 +4166,7 @@ extern "C" void throw_equipment_interrupt(long p0)
 }
 
 // @address 0x3975a8 ?throw_equipment_update@@YA_NJJPBTreal_point3d@@@Z
-bool throw_equipment_update(long p0, long p1, union real_point3d const *p2)
+bool throw_equipment_update(long p0, e_action)
 {
     bool result = true;
     s_object_header *header = object_header_get(p0);
@@ -6988,8 +6988,8 @@ static __forceinline bool players_equipment_weapon_busy(const weapon_datum *weap
     return (unsigned long)(weapon->state - 5) <= 5;
 }
 
-// @address 0x397108 player_try_to_use_equipment
-extern "C" bool player_try_to_use_equipment(long unit_index, const action_request *request)
+// @address 0x397108 throw_equipment_submit
+bool throw_equipment_submit(long unit_index, const action_request *request)
 {
     unit_datum *unit = ((unit_datum *)object_get(unit_index));
     s_player_equipment_action_state *state = (s_player_equipment_action_state *)((char *)unit + unit->unit.action_offset);

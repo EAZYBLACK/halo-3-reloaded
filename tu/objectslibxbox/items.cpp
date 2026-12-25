@@ -250,10 +250,10 @@ void item_maintain_z_up(long item_index)
     }
 }
 
-// @address 0x372240 item_adjust_scale_to_unit
-void item_adjust_scale_to_unit(long unit_index, long unused_parameter, long item_index)
+// @address 0x372240 item_attach_to_marker
+void item_attach_to_marker(long parent_object_index, long, long child_object_index, long)
 {
-    item_adjust_scale(item_index, unit_index);
+    item_adjust_scale(child_object_index, parent_object_index);
     return;
 }
 
@@ -265,9 +265,9 @@ void item_attach_to_node(long parent_object_index, long item_index, short node_i
 }
 #endif
 
-// @address 0x372260 ?item_detach_from_parent@@YAXJ@Z
+// @address 0x372260 ?item_detach@@YAXJ@Z
 #if !defined(_XBOX) || defined(__clang__)
-void item_detach_from_parent(long item_index)
+void item_detach(long item_index)
 {
     item_adjust_scale(item_index, -1);
 }

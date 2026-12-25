@@ -358,8 +358,8 @@ extern "C" float projectile_estimate_time_to_target(long tag_index, float value)
     return result;
 }
 
-// @address 0x356cc0 projectile_clear_object_references
-extern "C" void projectile_clear_object_references(long projectile_index, long object_index)
+// @address 0x356cc0 projectile_handle_deleted_object
+void projectile_handle_deleted_object(long projectile_index, long object_index)
 {
     s_projectile_object_datum *projectile = projectile_object_get_datum(projectile_index);
     if (projectile->object_index == object_index)

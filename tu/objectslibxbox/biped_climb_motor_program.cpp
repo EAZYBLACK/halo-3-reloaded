@@ -69,7 +69,7 @@ bool biped_climb_default_event(long object_index, c_motor_task *motor_task, e_mo
     bool result = false;
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(object_index, NONE);
     biped_climb_motor_state *motor_state = biped_climb_motor_state_get(biped);
-    if (motor_event == 1 && motor_state->snap_facing != 0) result = true;
+    if (motor_event == _motor_event_started_animation && motor_state->snap_facing != 0) result = true;
     return result;
 }
 
@@ -248,7 +248,7 @@ e_motor_program biped_climb_move(long object_index, c_motor_request *motor_reque
 }
 
 // @address 0x3a2618 ?biped_climb_update@@YA_NJ@Z
-bool biped_climb_update(long object_index)
+bool biped_climb_update(long object_index, s_animation_control_data *)
 {
     s_animation_control_data control;
     control.set_defaults();

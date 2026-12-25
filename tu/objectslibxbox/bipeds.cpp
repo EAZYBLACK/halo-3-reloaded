@@ -269,7 +269,7 @@ bool biped_should_remain_active(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     bool result = false;
-    if (motor_system_is_relaxed(biped_index) == 0)
+    if (motor_system_relaxation_state(biped_index) == 0)
     {
         if (biped->biped.physics.get_mode() == c_character_physics_component::_mode_melee)
         {
@@ -892,7 +892,7 @@ float biped_get_physics_model_node_matrix_z_offset(long biped_index)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
     float z_offset = 0.0f;
-    if (motor_system_is_relaxed(biped_index) == 1 && biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead)
+    if (motor_system_relaxation_state(biped_index) == 1 && biped->biped.physics.get_mode() == c_character_physics_component::_mode_dead)
     {
         float ragdoll_fraction = bipeds_ragdoll_z_offset_fraction(biped->biped.physics.get_mode_dead());
         z_offset = -ragdoll_fraction * 0.125f;
@@ -1150,7 +1150,7 @@ void biped_impulse_vehicle_seat(long biped_index, e_biped_seat_impulse_type impu
 void biped_bring_ragdoll_inside_world(long biped_index, bool flag)
 {
     biped_datum *biped = (biped_datum *)object_get_and_verify_type(biped_index, 1);
-    if ((long)motor_system_is_relaxed(biped_index) == 1 && biped->object.havok_component_index != NONE)
+    if ((long)motor_system_relaxation_state(biped_index) == 1 && biped->object.havok_component_index != NONE)
     {
         c_havok_component *component = havok_component_get(biped->object.havok_component_index);
         long rigid_body_index = bipeds_position_controlling_rigid_body_index(component);

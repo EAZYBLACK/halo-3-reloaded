@@ -174,7 +174,7 @@ extern "C" int animated_task_submit(long object_index, long task, const c_motor_
     return result;
 }
 
-static e_motor_result animation_task_submit(long object_index, const c_motor_request *request)
+e_motor_result animation_task_submit(long object_index, const c_motor_request *request)
 {
     return (e_motor_result)animated_task_submit(object_index, 35, request);
 }
@@ -329,7 +329,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
     const biped_definition *definition = ((biped_definition *)tag_get(0, biped->object.definition_index));
     if (!(bool)((definition->unit.flags >> 20) & 1))
     {
-        bool relaxing = motor_system_is_relaxed(biped_index) != 0;
+        bool relaxing = motor_system_relaxation_state(biped_index) != 0;
         bool airborne;
         if (relaxing || magnitude_squared3d(acceleration) > 1.4f * 1.4f)
             airborne = true;
@@ -375,7 +375,7 @@ void biped_accelerate(long biped_index, const real_vector3d *acceleration)
         if (apply_linear || apply_angular)
             object_apply_acceleration(biped_index, -1, NULL, apply_linear ? &linear_acceleration : NULL, apply_angular ? &angular_acceleration : NULL);
         if ((bool)((biped->object.damage_flags >> 2) & 1) && airborne && biped->object.parent_object_index == -1 && biped->biped.physics.get_mode() == 3 &&
-            motor_system_is_relaxed(biped_index) == 0 && acceleration->i * acceleration->i + (acceleration->j * acceleration->j +
+            motor_system_relaxation_state(biped_index) == 0 && acceleration->i * acceleration->i + (acceleration->j * acceleration->j +
                 acceleration->k * acceleration->k) > 1.4f * 1.4f)
         {
             real_vector3d forward = *acceleration;
@@ -660,7 +660,7 @@ e_motor_result ping_task_submit(long object_index, const c_motor_request *reques
 }
 
 // @address 0x75bc20 ?g_ping_task@@3Us_motor_task_definition@@A
-s_motor_task_definition g_ping_task = { _motor_task_ping, "ping", ping_task_submit, 0, 0, 0, 0 };
+s_motor_task_definition g_ping_task = { _motor_task_ping, "ping", ping_task_submit, 0, 0, 0, 0, 0 };
 
 e_motor_result posture_animation_task_submit(long object_index, const c_motor_request *request)
 {
@@ -784,9 +784,9 @@ static __forceinline c_motor_task *motor_tasks_common_start_stand(long object_in
 }
 
 // @address 0x3ac850 throw_equipment_submit
-extern "C" int throw_equipment_submit(long object_index, const c_motor_request *request)
+e_motor_result throw_equipment_submit(long object_index, const c_motor_request *request)
 {
-    int result = _motor_result_failed;
+    e_motor_result result = _motor_result_failed;
     object_datum *object = object_get(object_index);
     const float speed = 0.13333334f;
     long motor_program;
@@ -1062,4 +1062,3 @@ e_motor_result posture_ping_task_submit(long object_index, const c_motor_request
 }
 
 // tmp/probe (GAME-CHANGES F52): an external name for the retail motor task tables (retail 0x3954f8).
-e_motor_result probe_common_animation_task_submit(long object_index, const c_motor_request *request) { return animation_task_submit(object_index, request); }

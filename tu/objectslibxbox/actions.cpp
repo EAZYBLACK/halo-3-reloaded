@@ -291,7 +291,6 @@ struct s_actions_single_value
 {
     int v;
 };
-struct s_actions_equipment_pickup_request { long action; s_actions_single_value equipment; };
 
 #include "memory/data_typed_access.h"
 #include "game/game_simulation_inline.h"
@@ -631,8 +630,9 @@ bool unit_action_ai_impulse_submit(long object_index, const action_request *sour
     return result;
 }
 
-// @address 0x391f60 unit_action_clear_target
-extern "C" void unit_action_clear_target(long unit_index, long action)
+// @address 0x391f60 action_vault_finished
+// The hoist action's "finished" is the same code at the same address.
+void action_vault_finished(long unit_index, e_action)
 {
     unit_datum *unit = (unit_datum *)object_header_get(unit_index)->datum;
     s_action_state *state = (s_action_state *)((char *)unit + unit->unit.action_offset);
@@ -645,14 +645,15 @@ extern "C" void unit_action_clear_target(long unit_index, long action)
 }
 
 // 0x37bfd8
-// @address 0x392000 unit_action_reset_target
-extern "C" void unit_action_reset_target(long unit_index, long action)
+// @address 0x392000 action_vault_interrupt
+// The hoist action's "interrupt" is the same code at the same address.
+void action_vault_interrupt(long unit_index, e_action action)
 {
-    unit_action_clear_target(unit_index, action);
+    action_vault_finished(unit_index, action);
 }
 
 // @address 0x392ef0 unit_action_infection_spew_finished
-extern "C" void unit_action_infection_spew_finished(unsigned int object_index)
+void unit_action_infection_spew_finished(long object_index, e_action)
 {
     unit_datum *datum = (unit_datum *)object_header_get(object_index)->datum;
     s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
@@ -662,11 +663,11 @@ extern "C" void unit_action_infection_spew_finished(unsigned int object_index)
     }
 }
 
-// @address 0x392f50 unit_action_finish_infection_spew
-extern "C" void unit_action_finish_infection_spew(long unit_index, long action, long flags)
+// @address 0x392f50 unit_action_infection_spew_event
+void unit_action_infection_spew_event(long unit_index, e_action, long event)
 {
     unit_datum *datum = (unit_datum *)object_header_get(unit_index)->datum;
-    if (flags & 1) {
+    if (event & 1) {
         s_action_state *state = (s_action_state *)((char *)datum + datum->unit.action_offset);
         swarm_spawner_new_creature((short)state->infection_spew_spawner_index);
     }
@@ -675,11 +676,11 @@ extern "C" void unit_action_finish_infection_spew(long unit_index, long action, 
 // 0x37d078
 void unit_action_infection_spew_interrupt(long unit_index, e_action action)
 {
-    unit_action_infection_spew_finished(unit_index);
+    unit_action_infection_spew_finished(unit_index, action);
 }
 
-// @address 0x3931b8 unit_action_reset_player_ticks
-extern "C" void unit_action_reset_player_ticks(long handle)
+// @address 0x3931b8 unit_action_morph_interrupt
+void unit_action_morph_interrupt(long handle, e_action)
 {
     unit_datum *object = (unit_datum *)object_header_get(handle)->datum;
     long index = object->unit.actor_index;
@@ -1303,16 +1304,12 @@ bool unit_action_leap_recovery_submit(long unit_index, const action_request *req
 }
 
 // @address 0x393b30 unit_action_equipment_pickup_submit
-extern "C" int unit_action_equipment_pickup_submit(long unit_index, const s_actions_equipment_pickup_request *request)
+bool unit_action_equipment_pickup_submit(long unit_index, const action_request *request)
 {
     ::unit_drop_current_equipment(unit_index);
-    if (request->equipment.v != -1)
-    {
-        // match: 0x393b30: retain the aggregate ABI view for the word rotate.
-        typedef void (*equipment_inventory_call)(long, s_actions_single_value);
-        reinterpret_cast<equipment_inventory_call>(&unit_add_equipment_to_inventory)(unit_index, request->equipment);
-    }
-    return 1;
+    if (request->equipment_pickup.equipment_index != -1)
+        unit_add_equipment_to_inventory(unit_index, request->equipment_pickup.equipment_index);
+    return true;
 }
 
 

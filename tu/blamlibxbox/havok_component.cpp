@@ -1107,7 +1107,7 @@ bool c_object_rigid_body_deactivator::should_override_deactivaion()
     bool should_override = false;
     switch (object_header_get(m_object_index)->object_type) {
     case 0:
-        if (motor_system_is_relaxed(m_object_index) != 1)
+        if (motor_system_relaxation_state(m_object_index) != 1)
             should_override = biped_should_override_deactivation(m_object_index);
         break;
     case 1:
@@ -2800,7 +2800,7 @@ void c_havok_component::build_biped_component()
     else
         invisible_crouched_uber_melee = false;
     bool dead = biped->biped.physics.m_mode == 3;
-    if (dead && model->physics_model_index != -1 && (motor_system_is_relaxed(get_object_index()) == 1 || (bool)((definition->flags >> 11) & 1))) {
+    if (dead && model->physics_model_index != -1 && (motor_system_relaxation_state(get_object_index()) == 1 || (bool)((definition->flags >> 11) & 1))) {
         m_maximum_rigid_body_size = (signed char)build_physics_model_component(false, false);
         if (get_rigid_body_count() == 0) {
             clear_rigid_bodies();
@@ -2809,7 +2809,7 @@ void c_havok_component::build_biped_component()
         }
     } else {
         bool very_heavy = biped_is_very_heavy(get_object_index());
-        e_havok_group group = motor_system_is_relaxed(get_object_index()) == 2 ? _havok_group_only_collide_with_environment : _havok_group_dead_bipeds;
+        e_havok_group group = motor_system_relaxation_state(get_object_index()) == 2 ? _havok_group_only_collide_with_environment : _havok_group_dead_bipeds;
         build_character_component(&definition->physics, &biped->biped.physics, _havok_group_bipeds, group, invisible_crouched_uber_melee, dead, very_heavy);
     }
 }

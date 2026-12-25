@@ -335,9 +335,9 @@ bool unit_action_weapon_put_away(long unit_index, long action, bool immediate, b
 }
 
 // @address 0x394d40 unit_action_weapon_reaction_submit_helper
-extern "C" bool unit_action_weapon_reaction_submit_helper(long object_index, long *source)
+bool unit_action_weapon_reaction_submit_helper(long object_index, const action_request *action)
 {
-    long index = *source;
+    long index = action->action;
     float interpolation = 0.06666667f;
     long animation, config;
     switch (index)
@@ -404,7 +404,7 @@ extern "C" bool unit_action_weapon_reaction_submit_helper(long object_index, lon
 }
 
 // @address 0x394f10 unit_action_weapon_reaction_finished
-extern "C" void unit_action_weapon_reaction_finished(long index, long action)
+void unit_action_weapon_reaction_finished(long index, e_action action)
 {
     float interpolation = 0.06666667f;
     long animation, canonical_action, config;
@@ -1404,8 +1404,8 @@ static __forceinline s_game_globals_grenade *weapon_actions_grenade_info_get(lon
     return block.count ? &((s_game_globals_grenade *)block.address)[grenade_type] : 0;
 }
 
-// @address 0x396390 ?unit_action_throw_grenade_submit@@YA_NJPBUaction_request@@@Z
-bool unit_action_throw_grenade_submit(long unit_index, const action_request *request)
+// @address 0x396390 ?throw_grenade_submit@@YA_NJPBUaction_request@@@Z
+bool throw_grenade_submit(long unit_index, const action_request *request)
 {
     s_game_globals_grenade *grenades = 0;
     unit_datum *unit = ((unit_datum *)object_get(unit_index));

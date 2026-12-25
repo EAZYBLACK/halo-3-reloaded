@@ -220,14 +220,14 @@ long device_group_get_from_scenario_index(short scenario_index)
     return group_index;
 }
 
-// @address 0x36ea38 device_has_actual_position
-bool device_has_actual_position(long object_index, long, bool *out)
+// @address 0x36ea38 device_compute_activation
+bool device_compute_activation(long object_index, const s_game_cluster_bit_vectors *, bool *in_active_clusters)
 {
     bool result = false;
     if (object_index != -1) {
         _device_datum *device = (_device_datum *)object_header_get(object_index)->datum;
         if (device->device_flags & 128) {
-            *out = true;
+            *in_active_clusters = true;
             result = true;
         }
     }

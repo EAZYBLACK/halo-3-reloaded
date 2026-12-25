@@ -2890,7 +2890,7 @@ static __forceinline void weapons_inl_reset_first_person_emulation(long weapon_i
 }
 
 // @address 0x35f830 ?weapon_place@@YAJJPBUs_scenario_weapon@@@Z
-long weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon)
+void weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon)
 {
     weapon_datum *weapon = (weapon_datum *)object_get_and_verify_type(weapon_index, _object_mask_weapon);
     weapon_set_initial_rounds_from_scenario_weapon(weapon_index, scenario_weapon);
@@ -2903,7 +2903,6 @@ long weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon)
     if (!(scenario_weapon->flags & 1))
         weapon->item.object.relative_position.z = weapon->item.object.relative_position.z + 0.05f;
     item_multiplayer_at_rest_state_initialize(weapon_index);
-    return weapon_index;
 }
 
 bool weapon_new(long weapon_index, object_placement_data *placement, bool *out)

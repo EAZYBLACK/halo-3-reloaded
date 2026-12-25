@@ -36,7 +36,7 @@ extern "C" void vehicle_impulse_channel_node_preprocess_callback(long object_ind
     float ratio, float pitch, float weight, void *user_data);
 void vehicle_reset(long object_index);
 e_vehicle_type vehicle_get_type(long object_index);
-extern "C" void vehicle_handle_deleted_object(unsigned int vehicle_object_index, int deleted_object_index);
+void vehicle_handle_deleted_object(long vehicle_object_index, long deleted_object_index);
 
 struct s_scenario_vehicle;
 void vehicle_place(long vehicle_index, s_scenario_vehicle *scenario_vehicle);

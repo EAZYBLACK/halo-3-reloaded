@@ -66,7 +66,7 @@ static int damage_checks, landing_calls;
 static bool relaxed, in_air;
 static float magnitude_squared3d(const real_vector3d *v) { return v->i*v->i + v->j*v->j + v->k*v->k; }
 static biped_datum *object_get_and_verify_type(long, int) { return &actor; }
-static bool motor_system_is_relaxed(long) { return relaxed; }
+static bool motor_system_relaxation_state(long) { return relaxed; }
 static bool motor_system_in_airborne_state(long) { return in_air; }
 static object_datum *object_get(long) { return &actor.object; }
 struct c_havok_component {

@@ -11,7 +11,6 @@
 #include "objects/object_datum.h"
 #include "objects/object_placement.h"
 // @address 0x11ec28 ?scenery_preprocess_root_node_matrix@@YAXJPAUreal_matrix4x3@@@Z
-// @address 0x11ece8 scenery_animation_has_active_overlay
 #include <ppcintrinsics.h>
 #include <stdlib.h>
 #include "objects/objects.h"
@@ -48,17 +47,8 @@ void scenery_preprocess_root_node_matrix(long scenery_index, real_matrix4x3 *mat
   }
 }
 
-extern "C" bool scenery_animation_has_active_overlay(long scenery_index)
-{
-  _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
-  c_animation_manager *animation_manager = (c_animation_manager *)((char *)scenery + scenery->object.animation.offset);
-  return animation_manager->m_transition_channel.m_initialized &&
-         animation_manager->m_transition_channel.m_graph_index != -1 &&
-         (unsigned short)animation_manager->m_transition_channel.m_animation_id.m_animation_index < 0x8000;
-}
-
-// @address 0x376e68 ?scenery_animation_clear_pending_index@@YAXJ@Z
-void scenery_animation_clear_pending_index(long scenery_index)
+// @address 0x376e68 ?scenery_initialize_for_new_structure_bsp@@YAXJ@Z
+void scenery_initialize_for_new_structure_bsp(long scenery_index)
 {
   _scenery_datum *scenery = (_scenery_datum *)object_get(scenery_index);
   scenery->lightmap_object_index = -1;

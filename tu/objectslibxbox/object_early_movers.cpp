@@ -629,8 +629,8 @@ void object_in_early_mover_physics_move(long object_index, void (*move)(long))
 }
 
 // 0x10ede8: an early mover's physics move waits on flag 20 of its object
-// @address 0x11ecb0 ?object_early_mover_physics_move_if_flagged@@YAXJ@Z
-void object_early_mover_physics_move_if_flagged(long object_index)
+// @address 0x11ecb0 ?scenery_move@@YAXJ@Z
+void scenery_move(long object_index)
 {
     if (!flag32_test(&object_get(object_index)->physics_flags, 20))
         return;

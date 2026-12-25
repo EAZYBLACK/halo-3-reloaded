@@ -37,7 +37,7 @@ bool weapon_can_be_stowed(long weapon_index, long unit_index);
 void weapon_stow(long weapon_index, long unit_index);
 bool weapon_is_depleted(long weapon_index);
 bool weapon_setup_first_person_emulation(long weapon_index, long animation_name);
-long weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon);
+void weapon_place(long weapon_index, const s_scenario_weapon *scenario_weapon);
 void weapon_set_initial_rounds_from_scenario_weapon(long weapon_index, const s_scenario_weapon *scenario_weapon);
 void weapons_fire_barrels();
 void weapon_fire_barrels(long weapon_index, const s_predicted_weapon_fire_data *predicted_fire_data, long parent_unit_index,

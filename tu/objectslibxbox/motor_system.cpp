@@ -7,10 +7,8 @@
 #include "units/motor_task.h"
 // @address 0xd1460 ?program_default@c_motor_task@@QAA_NXZ
 // @address 0xed728 ?motor_system_interrupted@@YAXJPAVc_motor_task@@_N@Z
-// @address 0xf6028 motor_system_is_relaxed
+// @address 0xf6028 motor_system_relaxation_state
 // @address 0xf8d58 ?motor_system_in_airborne_state@@YA_NJ@Z
-// @address 0x117e38 motor_system_reset_program
-// @address 0x118490 motor_system_initialize_program
 // @address 0xfcde0 ?motor_system_finished@@YA_NJPAVc_motor_task@@PAVc_animation_channel@@@Z
 // @address 0x354418 ?motor_system_update@@YA_NJ@Z
 // @address 0x354570 ?motor_task_update@@YA_NJ@Z
@@ -77,7 +75,7 @@ void motor_system_interrupted(long object_index, c_motor_task *task, bool reset_
     }
 }
 
-extern "C" short motor_system_is_relaxed(long object_index)
+short motor_system_relaxation_state(long object_index)
 {
   c_motor_program_definition *definition = motor_system_program_definition_get(object_index);
   short result = 0;
@@ -122,22 +120,6 @@ bool motor_system_finished(long object_index, c_motor_task *task, c_animation_ch
     return finished;
 }
 
-// 0x107f70
-void motor_system_reset_program(long object_index)
-{
-    c_motor_program_definition *definition = motor_system_program_definition_get(object_index);
-    if (definition && definition->reset_program)
-        definition->reset_program(object_index);
-}
-
-// 0x1085c8
-void motor_system_initialize_program(long object_index, const c_static_flags<255> *node_flags, long node_count, real_orientation *orientations)
-{
-    c_motor_program_definition *definition = motor_system_program_definition_get(object_index);
-    if (definition && definition->preprocess_node_orientations)
-        definition->preprocess_node_orientations(object_index, node_flags, node_count, orientations);
-}
-
 // 0x122a88
 void motor_system_animation_event(long object_index, c_motor_task *task, long event)
 {
@@ -145,7 +127,7 @@ void motor_system_animation_event(long object_index, c_motor_task *task, long ev
         c_motor_program_definition *program_definition = debug_motor_program_definition_get(task->program);
         s_motor_task_definition *task_definition = program_definition->find_task_definition(task->task);
         if (task_definition && task_definition->motor_event)
-            task_definition->motor_event(object_index, task, 0);
+            task_definition->motor_event(object_index, task, _motor_event_animation_event);
         if (task->action != _action_none) {
             const s_action_definition *action_definition = action_get_definition(task->action);
             if (action_definition->action_event)

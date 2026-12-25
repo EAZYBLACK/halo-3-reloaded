@@ -1402,7 +1402,7 @@ c_motor_task *motor_task_start_animation(long object_index, e_motor_task motor_t
 }
 
 
-static __forceinline void motor_animation_system_event(long object_index, c_motor_task *task, long event)
+static __forceinline void motor_animation_system_event(long object_index, c_motor_task *task, e_motor_event event)
 {
     if (task != 0 && task->valid()) {
         c_motor_program_definition *program = g_program_definition[task->program];
@@ -1484,7 +1484,7 @@ c_motor_task *motor_task_execute_state_change_settings(long object_index, e_moto
     {
         result = motor_task_new(object_index, _motor_resource_state, 1, resource_mask, motor_task, action);
         if (result != 0 && motor_task == 0)
-            motor_animation_system_event(object_index, result, 1);
+            motor_animation_system_event(object_index, result, _motor_event_started_animation);
     }
     return result;
 }
