@@ -18,7 +18,6 @@ void saved_game_files_write_saved_game_state(const game_state_header *header, lo
 class c_content_catalogue;
 class c_map_variant;
 struct c_aligned_buffered_file_writer;
-struct s_player_marketplace_user;
 
 extern "C" void game_state_call_after_load_procs(long arg);
 extern "C" void saved_game_files_delete_saved_game_state_blocking(long controller_index);
@@ -26,7 +25,6 @@ extern "C" bool aligned_buffered_file_writer_read_current_block_into_buffer(c_al
 extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_game_item_metadata_packed *metadata);
 bool content_catalogue_content_item_set_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata_packed *metadata);
 extern "C" bool content_catalogue_content_item_get_game_file_path(const c_content_catalogue *catalogue, long content_item_index, char *path, long path_size);
-extern "C" bool player_marketplace_show_purchase_ui(s_player_marketplace_user *user, unsigned __int64 offer_id);
 extern "C" void saved_game_files_uniquify_name(long controller_index, long file_type, wchar_t *name, unsigned long name_size);
 extern "C" void saved_game_files_write_map_autosave(bool);
 extern "C" bool saved_game_metadata_is_valid(const s_saved_game_item_metadata_packed *metadata);
@@ -69,12 +67,10 @@ extern "C" long saved_game_files_create_content_item_and_copy_file(long catalogu
 
 struct c_controller_interface;
 struct s_async_task;
-struct s_controller_update;
 
 extern "C" e_async_completion saved_game_files_delete_callback(s_async_task *task);
 extern "C" e_async_completion saved_game_files_update_metadata_callback(s_async_task *task);
 extern "C" e_async_completion saved_game_files_create_callback(s_async_task *task);
-int saved_game_files_update_controller(s_controller_update *update, c_controller_interface *controller, int state);
 e_async_completion saved_game_files_copy_file_into_content_item_callback(s_async_task *task);
 const char *saved_game_filename_extension_by_game_file_type(e_saved_game_file_type file_type, bool without_dot);
 e_saved_game_file_type game_engine_index_to_saved_game_file_type(e_game_engine_type engine_type);

@@ -96,11 +96,11 @@ bool parse_xml_look_sensitivity(void *widget, wchar_t *buffer, long buffer_lengt
     bool success = false;
     if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controllers[controller_index])->in_use())
     {
-        g_player_marketplace_users[controller_index].controller_index = controller_index;
-        s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-        if (user->signed_in && !user->consume_pending && user->offer_id != 0)
+        g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+        c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+        if (marketplace->m_subscription_info_valid && !marketplace->m_purchase_attempted_this_session && marketplace->m_subscription_next_offer_id != 0)
         {
-            c_static_wchar_string<256> name(user->strings[0].get_string());
+            c_static_wchar_string<256> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_headquarters_button].get_string());
             name.copy_to(buffer, buffer_length);
             success = true;
         }
@@ -115,11 +115,11 @@ bool parse_xml_look_centering(void *widget, wchar_t *buffer, long buffer_length)
     bool success = false;
     if (controller_index <= 3 && ((c_controller_interface *)&g_controller_globals.controllers[controller_index])->in_use())
     {
-        g_player_marketplace_users[controller_index].controller_index = controller_index;
-        s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-        if (user->signed_in && !user->consume_pending && user->offer_id != 0)
+        g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+        c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+        if (marketplace->m_subscription_info_valid && !marketplace->m_purchase_attempted_this_session && marketplace->m_subscription_next_offer_id != 0)
         {
-            c_static_wchar_string<256> name(user->strings[1].get_string());
+            c_static_wchar_string<256> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_headquarters_message].get_string());
             name.copy_to(buffer, buffer_length);
             success = true;
         }

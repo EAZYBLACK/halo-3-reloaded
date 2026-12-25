@@ -53,7 +53,7 @@
 #include "tag_files/file_reference.h"
 #include "saved_games/saved_game_file_category_types.h"
 #include "saved_games/marketplace_asset_types.h"
-#include "saved_games/marketplace_asset_task_types.h"
+#include "networking/online/online_marketplace.h"
 #include "saved_games/content_synchronization_globals_types.h"
 #include "saved_games/text_stream_types.h"
 #include "saved_games/saved_game_files_context_types.h"
@@ -121,9 +121,7 @@
 #include "saved_games/game_state_header_types.h"
 #include "saved_games/game_state_saved_header.h"
 #include "interface/c_player_marketplace.h"
-#include "interface/marketplace_consume_assets_task.h"
 #include "networking/online/online_file_game_api_parser.h"
-#include "interface/controller_marketplace_types.h"
 #include "game/game_engine_scoring_globals.h"
 #include <wchar.h>
 #include "game/map_variant_files.h"
@@ -3253,27 +3251,22 @@ extern "C" bool content_catalogue_content_item_get_game_file_path(const c_conten
     return result;
 }
 
-// Marketplace asset check.
-extern "C" {
-// @address 0x7e3e50 g_marketplace_asset_consume_task
-c_marketplace_consume_assets_task g_marketplace_asset_consume_task;
-
-}
+// @address 0x7e3e50 c_player_marketplace::m_purchase_task
+c_online_marketplace_purchase_task c_player_marketplace::m_purchase_task;
 
 // ---- marketplace subscription status ----
 
-
-// @address 0x4bb850 player_marketplace_update_subscription_get_details
-extern "C" int player_marketplace_update_subscription_get_details(s_controller_update *update, void *unused, unsigned char active, int result)
+// @address 0x4bb850 c_player_marketplace::update_subscription_get_details
+long c_player_marketplace::update_subscription_get_details(c_controller_interface *controller, bool signed_in, long state)
 {
-    int completion_result = result;
-    if (active) {
+    int completion_result = state;
+    if (signed_in) {
         c_online_file_game_api_parser parser;
         do {
             {
                 const char *data = 0;
                 long size = 0;
-                long data_result = g_marketplace_http_downloader.get_data(&data, &size);
+                long data_result = m_downloader.get_data(&data, &size);
                 if (data_result == 2) {
                     if (data == 0) {
                         completion_result = 0;
@@ -3283,7 +3276,7 @@ extern "C" int player_marketplace_update_subscription_get_details(s_controller_u
                     parser.next = (char *)data;
                     parser.size = size;
                 } else if (data_result == 1) {
-                    completion_result = result;
+                    completion_result = state;
                     break;
                 } else {
                     completion_result = 0;
@@ -3291,90 +3284,90 @@ extern "C" int player_marketplace_update_subscription_get_details(s_controller_u
                 }
             }
             {
-                long previous_status = update->subscription_status;
+                long previous_status = m_subscription_status;
                 unsigned __int64 seconds = 0;
                 c_static_wchar_string<256> status;
                 bool valid = true;
                 valid = valid && online_file_game_api_parser_read_wstring(&parser, "Status: ", &status);
                 if (valid) {
                     if (wcsncmp(status.get_string(), L"NeverSubscribed", 256) == 0)
-                        update->subscription_status = 1;
+                        m_subscription_status = _subscription_status_never_subscribed;
                     else if (wcsncmp(status.get_string(), L"Subscribed", 256) == 0)
-                        update->subscription_status = 2;
+                        m_subscription_status = _subscription_status_subscribed;
                     else if (wcsncmp(status.get_string(), L"SubscribedRenew", 256) == 0)
-                        update->subscription_status = 3;
+                        m_subscription_status = _subscription_status_subscribed_renew;
                     else if (wcsncmp(status.get_string(), L"Expired", 256) == 0)
-                        update->subscription_status = 4;
+                        m_subscription_status = _subscription_status_expired;
                     else {
                         valid = false;
-                        update->subscription_status = 0;
+                        m_subscription_status = _subscription_status_none;
                     }
                 }
-                valid = valid && parser.read_qword("NextOfferID: ", &update->offer_id);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "HQButton: ", &update->hq_button);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "HQMessage: ", &update->hq_message);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareButton: ", &update->file_share_button);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareMessage: ", &update->file_share_message);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareHelp: ", &update->file_share_help);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "JustSubscribedMessage: ", &update->just_subscribed_message);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "CurrentlySubscribedMessage: ", &update->currently_subscribed_message);
-                valid = valid && online_file_game_api_parser_read_wstring(&parser, "OverQuotaMessage: ", &update->over_quota_message);
+                valid = valid && parser.read_qword("NextOfferID: ", &m_subscription_next_offer_id);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "HQButton: ", &m_subscription_message[_message_type_headquarters_button]);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "HQMessage: ", &m_subscription_message[_message_type_headquarters_message]);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareButton: ", &m_subscription_message[_message_type_file_share_button]);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareMessage: ", &m_subscription_message[_message_type_file_share_message]);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "FileShareHelp: ", &m_subscription_message[_message_type_file_share_help]);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "JustSubscribedMessage: ", &m_subscription_message[_message_type_just_subscribed_message]);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "CurrentlySubscribedMessage: ", &m_subscription_message[_message_type_currently_subscribed_message]);
+                valid = valid && online_file_game_api_parser_read_wstring(&parser, "OverQuotaMessage: ", &m_subscription_message[_message_type_over_quota_message]);
                 valid = valid && parser.read_qword("SubscriptionSecondsPast19700101: ", &seconds);
-                valid = valid && parser.read_long("SubscriptionHash: ", &update->subscription_hash);
-                update->subscription_seconds = seconds;
-                update->active_14 = valid;
+                valid = valid && parser.read_long("SubscriptionHash: ", &m_subscription_hash);
+                m_subscription_expiration_time = seconds;
+                m_subscription_info_valid = valid;
                 completion_result = 0;
-                update->update_count++;
-                if ((previous_status == 1 || previous_status == 4) && (update->subscription_status == 2 || update->subscription_status == 3)) {
-                    if (update->just_subscribed_message.length() > 0)
-                        g_gui_error_manager.post_error_with_custom_message(0x20007, 0, update->just_subscribed_message.get_string(),
-                            update->controller_index, false, true);
+                m_subscription_details_cookie++;
+                if ((previous_status == _subscription_status_never_subscribed || previous_status == _subscription_status_expired) && (m_subscription_status == _subscription_status_subscribed || m_subscription_status == _subscription_status_subscribed_renew)) {
+                    if (m_subscription_message[_message_type_just_subscribed_message].length() > 0)
+                        g_gui_error_manager.post_error_with_custom_message(0x20007, 0, m_subscription_message[_message_type_just_subscribed_message].get_string(),
+                            m_controller_index, false, true);
                 }
             }
         } while (false);
     } else {
-        g_marketplace_http_downloader.reset();
-        update->active_14 = false;
-        update->subscription_status = 0;
-        memset(&update->state_10, 0, sizeof(update->state_10));
+        m_downloader.reset();
+        m_subscription_info_valid = false;
+        m_subscription_status = _subscription_status_none;
+        memset(&m_subscription_info_checked, 0, sizeof(m_subscription_info_checked));
         completion_result = 0;
     }
     return completion_result;
 }
-// @address 0x4bbc90 player_marketplace_update_assets_enumerate
-extern "C" long player_marketplace_update_assets_enumerate(s_player_marketplace_user *user, void *controller, bool signed_in, long result)
+// @address 0x4bbc90 c_player_marketplace::update_assets_enumerate
+long c_player_marketplace::update_assets_enumerate(c_controller_interface *controller, bool signed_in, long state)
 {
     if (signed_in) {
-        short task_state = g_marketplace_asset_enumeration_overlapped_task.get_task_state();
+        short task_state = m_enumerate_assets_task.get_task_state();
         if (task_state == _overlapped_task_state_success) {
-            for (long index = 0; index < g_marketplace_asset_enumeration_overlapped_task.m_asset_count; index++) {
-                if (g_marketplace_asset_enumeration_overlapped_task.m_assets[index].quantity > 0) {
-                    g_gui_error_manager.clear_error(0x2008c, g_marketplace_asset_consume_task.controller_index, 0);
-                    user->owns_asset = true;
-                    user->asset = g_marketplace_asset_enumeration_overlapped_task.m_assets[index];
+            for (long index = 0; index < m_enumerate_assets_task.m_result_count; index++) {
+                if (m_enumerate_assets_task.m_results[index].quantity > 0) {
+                    g_gui_error_manager.clear_error(0x2008c, m_purchase_task.m_controller_index, 0);
+                    m_asset_to_consume_valid = true;
+                    m_asset_to_consume = m_enumerate_assets_task.m_results[index];
                     break;
                 }
             }
-            result = user->owns_asset ? 2 : 0;
+            state = m_asset_to_consume_valid ? _marketplace_state_asset_consume_pre_updating_website : _marketplace_state_none;
         } else if (task_state == _overlapped_task_state_failure) {
-            result = 0;
+            state = _marketplace_state_none;
         }
     } else {
-        overlapped_task_terminate(&g_marketplace_asset_enumeration_overlapped_task);
-        user->enumeration_state = 0;
-        result = 0;
+        overlapped_task_terminate(&m_enumerate_assets_task);
+        m_consumable_assets_checked = _task_state_none;
+        state = _marketplace_state_none;
     }
-    return result;
+    return state;
 }
 
-// @address 0x4bbf68 player_marketplace_show_purchase_ui
-extern "C" bool player_marketplace_show_purchase_ui(s_player_marketplace_user *user, unsigned __int64 offer_id)
+// @address 0x4bbf68 c_player_marketplace::show_purchase_ui
+bool c_player_marketplace::show_purchase_ui(unsigned __int64 offer_id)
 {
     bool result = false;
-    if (!g_marketplace_asset_consume_task.busy()) {
-        g_marketplace_asset_consume_task.initialize((e_controller_index)user->controller_index, offer_id);
-        result = overlapped_task_start_internal(&g_marketplace_asset_consume_task, "..\\interface\\c_player_marketplace.cpp", 659);
-        user->consume_pending = true;
+    if (!m_purchase_task.busy()) {
+        m_purchase_task.initialize(m_controller_index, offer_id);
+        result = overlapped_task_start_internal(&m_purchase_task, "..\\interface\\c_player_marketplace.cpp", 659);
+        m_purchase_attempted_this_session = true;
     }
     return result;
 }
@@ -3504,97 +3497,94 @@ extern "C" long async_perform_operation_between_files(const char *source_path, c
     return result;
 }
 
-extern "C" {
-// @address 0x8e69a8 g_marketplace_active_controller_count
-long g_marketplace_active_controller_count;
+// @address 0x8e69a8 c_player_marketplace::x_active_count
+long c_player_marketplace::x_active_count;
+
+
+__forceinline long c_player_marketplace::update_asset_consume_pre_updating_website(long state)
+{
+    struct s_download_output { const char *data; long size; } output;
+    output.data = 0;
+    output.size = 0;
+
+    long result = m_downloader.get_data(&output.data, &output.size);
+    if (result == 2)
+        state = _marketplace_state_asset_consume;
+    else if (result != 1)
+        state = _marketplace_state_none;
+    return state;
 }
 
-
-static __forceinline long saved_game_files_poll_2(s_controller_update *update, long pending)
+__forceinline long c_player_marketplace::update_asset_consume(long state)
 {
-            struct s_download_output { const char *data; long size; } output;
-            output.data = 0;
-            output.size = 0;
+    // Bungie's own slip: this looks at the task that listed the assets, which finished long ago, not at m_consume_asset_task.
+    short task_state = m_enumerate_assets_task.get_task_state();
+    if (task_state == _overlapped_task_state_success)
+        state = _marketplace_state_asset_consume_post_updating_website;
+    else if (task_state == _overlapped_task_state_failure)
+        state = _marketplace_state_none;
+    return state;
+}
 
-            long result = g_marketplace_http_downloader.get_data(&output.data, &output.size);
-            if (result == 2)
-                pending = 3;
-            else if (result != 1)
-                pending = 0;
-            return pending;
-        }
-
-static __forceinline long saved_game_files_poll_3(s_controller_update *update, long pending)
+__forceinline long c_player_marketplace::update_asset_consume_post_updating_website(long state)
 {
+    struct s_download_output { long size; const char *data; } output;
+    output.data = 0;
+    output.size = 0;
 
-            short task_state = g_marketplace_asset_enumeration_overlapped_task.get_task_state();
-            if (task_state == _overlapped_task_state_success)
-                pending = 4;
-            else if (task_state == _overlapped_task_state_failure)
-                pending = 0;
-            return pending;
-        }
+    long result = m_downloader.get_data(&output.data, &output.size);
+    if (result == 2) {
+        m_asset_to_consume_valid = false;
+        m_subscription_info_valid = false;
+        state = _marketplace_state_none;
+    } else if (result != 1)
+        state = _marketplace_state_none;
+    return state;
+}
 
-static __forceinline long saved_game_files_poll_4(s_controller_update *update, long pending)
+// @address 0x9acf0 c_player_marketplace::update_states
+long c_player_marketplace::update_states(c_controller_interface *controller, long state)
 {
-            struct s_download_output { long size; const char *data; } output;
-            output.data = 0;
-            output.size = 0;
-
-            long result = g_marketplace_http_downloader.get_data(&output.data, &output.size);
-            if (result == 2) {
-                update->owns_asset = false;
-                update->active_14 = false;
-                pending = 0;
-            } else if (result != 1)
-                pending = 0;
-            return pending;
-        }
-
-// @address 0x9acf0 ?saved_game_files_update_controller@@YAHPAUs_controller_update@@PAUc_controller_interface@@H@Z
-// 0x8ad68
-int saved_game_files_update_controller(s_controller_update *update, c_controller_interface *controller, int state)
-{
-    int next_state = state;
+    long next_state = state;
     bool signed_in = controller->is_signed_in_to_live() && !controller->is_guest();
     if (signed_in) {
         switch (state) {
-        case 0:
-            if (g_marketplace_active_controller_count == 0) {
-                if (update->marketplace_state == 0)
-                    next_state = 1;
-                else if (update->state_10 == 0)
-                    next_state = 5;
+        case _marketplace_state_none:
+            if (x_active_count == 0) {
+                if (m_consumable_assets_checked == _task_state_none)
+                    next_state = _marketplace_state_assets_enumerate;
+                else if (m_subscription_info_checked == _task_state_none)
+                    next_state = _marketplace_state_subscription_get_details;
             }
             break;
-        case 1:
-            next_state = player_marketplace_update_assets_enumerate((s_player_marketplace_user *)update, controller, signed_in, 1);
+        case _marketplace_state_assets_enumerate:
+            next_state = update_assets_enumerate(controller, signed_in, _marketplace_state_assets_enumerate);
             break;
-        case 2:
-            next_state = saved_game_files_poll_2(update, 2);
+        case _marketplace_state_asset_consume_pre_updating_website:
+            next_state = update_asset_consume_pre_updating_website(_marketplace_state_asset_consume_pre_updating_website);
             break;
-        case 3:
-            next_state = saved_game_files_poll_3(update, 3);
+        case _marketplace_state_asset_consume:
+            next_state = update_asset_consume(_marketplace_state_asset_consume);
             break;
-        case 4:
-            next_state = saved_game_files_poll_4(update, 4);
+        case _marketplace_state_asset_consume_post_updating_website:
+            next_state = update_asset_consume_post_updating_website(_marketplace_state_asset_consume_post_updating_website);
             break;
-        case 5:
-            next_state = player_marketplace_update_subscription_get_details(update, controller, signed_in, 5);
+        case _marketplace_state_subscription_get_details:
+            next_state = update_subscription_get_details(controller, signed_in, _marketplace_state_subscription_get_details);
             break;
         }
     } else {
-        update->active_14 = false;
-        update->subscription_status = 0;
-        update->offer_id = 0;
-        update->marketplace_state = 0;
-        update->state_10 = 0;
+        m_subscription_info_valid = false;
+        m_subscription_status = _subscription_status_none;
+        m_subscription_next_offer_id = 0;
+        m_consumable_assets_checked = _task_state_none;
+        m_subscription_info_checked = _task_state_none;
     }
-    if (next_state == 0) {
-        if (update->marketplace_state == 1)
-            update->marketplace_state = 2;
-        if (update->state_10 == 1)
-            update->state_10 = 2;
+    if (next_state == _marketplace_state_none) {
+        if (m_consumable_assets_checked == _task_state_pending)
+            m_consumable_assets_checked = _task_state_complete;
+        if (m_subscription_info_checked == _task_state_pending)
+            m_subscription_info_checked = _task_state_complete;
     }
     return next_state;
 }

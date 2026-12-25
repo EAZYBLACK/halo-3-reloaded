@@ -77,9 +77,9 @@ struct s_service_record_url
 };
 
 
-typedef char gui_service_record_user_consume_pending_offset[(offsetof(s_player_marketplace_user, consume_pending) == 0x104c) ? 1 : -1];
+typedef char gui_service_record_user_consume_pending_offset[(offsetof(c_player_marketplace, m_purchase_attempted_this_session) == 0x104c) ? 1 : -1];
 
-typedef char gui_service_record_user_size[(sizeof(s_player_marketplace_user) == 0x1050) ? 1 : -1];
+typedef char gui_service_record_user_size[(sizeof(c_player_marketplace) == 0x1050) ? 1 : -1];
 
 typedef char gui_service_record_motd_tag_offset[(sizeof(void *) != 4 || ((offsetof(c_gui_start_menu_hq_service_record, m_motd_tag) == 0x122dc) )) ? 1 : -1];
 
@@ -350,9 +350,9 @@ void c_gui_start_menu_hq_service_record::update(unsigned long current_millisecon
                 const c_controller_interface *controller = controller_get(controller_index);
                 datasource->clear_disabled_elements();
                 long user_index = controller->get_controller_index();
-                s_player_marketplace_user *user = &g_player_marketplace_users[user_index];
-                user->controller_index = user_index;
-                if (!controller->is_signed_in_to_live() || !user->pending || user->consume_pending || user->offer_id == 0)
+                c_player_marketplace *marketplace = &g_player_marketplace[user_index];
+                marketplace->m_controller_index = (e_controller_index)user_index;
+                if (!controller->is_signed_in_to_live() || !marketplace->m_subscription_info_valid || marketplace->m_purchase_attempted_this_session || marketplace->m_subscription_next_offer_id == 0)
                     datasource->set_disabled_element(0x29c, 0x10250);
 #if defined(_XBOX) && !defined(__clang__)
                 if (!controller->is_signed_in_to_live())

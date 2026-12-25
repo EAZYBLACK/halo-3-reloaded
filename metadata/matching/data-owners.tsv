@@ -2551,7 +2551,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x82059390	-	0	0	??_C@_1O@EHKHPELI@?$CG?$AAc?$AAo?$AAp?$AAy?$AA?$DL?$AA?$AA?$AA@	0	blamlibxbox 360cache_release:xml_parser.obj
 0x820593a0	0x82076e24	1	1	??_7?$c_xml_tag_parser@_W@@6B@	0	blamlibxbox 360cache_release:xml_parser.obj
 0x820593a8	0x82076e2c	2	2	??_7?$c_xml_parser@_W@@6B@	0	blamlibxbox 360cache_release:xml_parser.obj
-0x82059420	-	0	0	??_7c_marketplace_asset_enumeration_overlapped_task@@6B@	0	blamlibxbox 360cache_release:content_catalogue_tasks.obj
+0x82059420	-	0	0	??_7c_online_marketplace_enumerate_assets_task@@6B@	0	blamlibxbox 360cache_release:content_catalogue_tasks.obj
 0x82059490	-	0	0	__real@bf8000003f800000	0	CIL library: CIL module
 0x82059490	-	0	0	render_cameras_fsel_sign_table	0	graphicslibxbox 360cache_release:render_cameras.obj
 0x820594a4	0x8207708c	1	1	__real@3fff3fd0	0	CIL library: CIL module
@@ -4474,9 +4474,9 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x827e2634	0x8277aabc	1	1	?g_objectives_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_objectives_allocator@@YAXPAX@Z@@A	0	interfacelibxbox 360cache_release:user_interface_objectives.obj
 0x827e264c	-	0	0	g_chud_turn_yaw_wrap	0	interfacelibxbox 360cache_release:chud.obj
 0x827e2650	-	0	0	g_chud_turn_yaw_limit	0	interfacelibxbox 360cache_release:chud.obj
-0x827e3d24	-	1	1	?g_marketplace_asset_enumeration_overlapped_task@@3Vc_marketplace_asset_enumeration_overlapped_task@@A	0	blamlibxbox 360cache_release:content_catalogue_tasks.obj
-0x827e3e3c	-	0	0	g_marketplace_consume_assets_task	0	interfacelibxbox 360cache_release:c_player_marketplace.obj
-0x827e3e50	-	0	0	g_marketplace_asset_consume_task	0	blamlibxbox 360cache_release:saved_game_files.obj
+0x827e3d24	-	1	1	c_player_marketplace::m_enumerate_assets_task	0	blamlibxbox 360cache_release:content_catalogue_tasks.obj
+0x827e3e3c	-	0	0	c_player_marketplace::m_consume_asset_task	0	interfacelibxbox 360cache_release:c_player_marketplace.obj
+0x827e3e50	-	0	0	c_player_marketplace::m_purchase_task	0	blamlibxbox 360cache_release:saved_game_files.obj
 0x827e3e7c	0x8277aaf0	1	1	?g_objectives_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_objectives_allocator@@YAXPAX@Z@@A	52	interfacelibxbox 360cache_release:user_interface_objectives.obj
 0x827e3e7c	0x8277aaf0	1	1	g_lobby_location_manager	0	interfacelibxbox 360cache_release:user_interface_objectives.obj
 0x827e3e84	0x8277aaf8	1	1	?g_objectives_allocator@@3V?$t_restricted_allocation_manager@$00$0A@$0A@$1?__tls_set_g_objectives_allocator@@YAXPAX@Z@@A	60	interfacelibxbox 360cache_release:user_interface_objectives.obj
@@ -5580,7 +5580,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x828e69a4	-	0	0	chud_contain_turbulence	0	interfacelibxbox 360cache_release:chud.obj
 0x828e69a5	-	0	0	g_user_interface_network_search_started	0	interfacelibxbox 360cache_release:gui_screen_scoreboard.obj
 0x828e69a6	-	0	0	g_ai_scratch_flags	0	ailibxbox 360cache_release:ai.obj
-0x828e69a8	-	0	0	g_marketplace_active_controller_count	0	blamlibxbox 360cache_release:saved_game_files.obj
+0x828e69a8	-	0	0	c_player_marketplace::x_active_count	0	blamlibxbox 360cache_release:saved_game_files.obj
 0x828e69ac	-	0	0	local_last_selected_category	0	interfacelibxbox 360cache_release:gui_screen_dialog.obj
 0x828e69b0	0x82881d42	0	0	?g_morph_disallowed@@3_NA	0	ailibxbox 360cache_release:actor_type_pureform.obj
 0x828e69b1	0x82881d43	0	0	global_current_firing_position_definition_valid	0	ailibxbox 360cache_release:actor_firing_position.obj
@@ -6016,7 +6016,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x831a0100	0x8298f340	2	2	?g_last_known_session_state@@3Us_last_known_session_state@@A	0	interfacelibxbox 360cache_release:user_interface_text.obj
 0x831a0910	0x8298fb50	1	1	g_gui_error_manager	0	interfacelibxbox 360cache_release:user_interface_error_manager.obj
 0x831a8d98	-	1	1	?g_gui_pregame_setup_manager@@3Vc_gui_pregame_setup_manager@@A	0	interfacelibxbox 360cache_release:gui_pregame_setup_manager.obj
-0x831b87f0	-	0	0	g_player_marketplace_users	0	interfacelibxbox 360cache_release:c_player_marketplace.obj
+0x831b87f0	-	0	0	g_player_marketplace	0	interfacelibxbox 360cache_release:c_player_marketplace.obj
 0x831bc930	-	0	0	g_gui_custom_bitmap_storage_manager	0	interfacelibxbox 360cache_release:user_interface.obj
 0x831bc93c	-	0	0	?c_saved_film_take_screenshot::m_screenshot_storage@@3Us_screenshot_capture_storage@@A	0	interfacelibxbox 360cache_release:gui_screen_take_screenshot.obj
 0x831bcacc	-	0	0	global_style_vector	0	ailibxbox 360cache_release:behavior.obj

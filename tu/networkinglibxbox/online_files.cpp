@@ -3035,11 +3035,11 @@ extern "C" void gui_start_menu_hq_service_record_file_share_update_enumerator(c_
         {
             long saved_value = file_share_screen->m_transfer.m_subscription_hash;
             e_controller_index controller_index = ((c_gui_widget *)file_share_screen)->get_any_responding_controller();
-            s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-            user->controller_index = controller_index;
+            c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+            marketplace->m_controller_index = controller_index;
             _ReadWriteBarrier();
-            if (saved_value != user->catalogue_version)
-                user->refresh_requested = true;
+            if (saved_value != marketplace->m_subscription_hash)
+                marketplace->m_needs_refresh = true;
         }
         if (file_share_screen->m_flag_7b0c)
         {

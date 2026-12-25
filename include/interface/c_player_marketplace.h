@@ -1,78 +1,125 @@
 #ifndef INTERFACE_C_PLAYER_MARKETPLACE_H
 #define INTERFACE_C_PLAYER_MARKETPLACE_H
 
-#include "cseries/async_xoverlapped_types.h"
 #include <stddef.h>
 #include "cseries/cseries.h"
+#include "shell/shell.h"
+#include "memory/static_arrays.h"
+#include "networking/logic/storage/network_http_buffer_downloader.h"
 #include "saved_games/marketplace_asset_types.h"
 
-// Functions defined in tu/interfacelibxbox/c_player_marketplace.cpp that other units call.
-
 struct c_controller_interface;
+class c_online_marketplace_enumerate_assets_task;
+class c_online_marketplace_consume_asset_task;
+class c_online_marketplace_purchase_task;
 
-#include "networking/logic/storage/network_http_buffer_downloader.h"
-
-// One per controller: the marketplace request state machine
-// (player_marketplace_transition_state) and its subscription and asset results.
-#pragma pack(push, 4)
-struct s_player_marketplace_user
+// One per controller: asks Bungie.net whether the player subscribes to Bungie Pro, and uses up an asset
+// bought in the store, telling the website before and after.
+class c_player_marketplace
 {
-    __forceinline s_player_marketplace_user()
-        : controller_index(-1),
-          refresh_requested(false),
-          current_state(0),
-          reserved_c(0),
-          state(0),
-          pending(false),
-          catalogue_state(0),
-          enumeration_state(0),
-          owns_asset(false),
-          message_start_time(-1)
+public:
+    enum e_marketplace_state
+    {
+        _marketplace_state_none = 0,
+        _marketplace_state_assets_enumerate,
+        _marketplace_state_asset_consume_pre_updating_website,
+        _marketplace_state_asset_consume,
+        _marketplace_state_asset_consume_post_updating_website,
+        _marketplace_state_subscription_get_details,
+        k_marketplace_state_count
+    };
+    enum e_task_state
+    {
+        _task_state_none = 0,
+        _task_state_pending,
+        _task_state_complete
+    };
+    enum e_subscription_status
+    {
+        _subscription_status_none = 0,
+        _subscription_status_never_subscribed,
+        _subscription_status_subscribed,
+        _subscription_status_subscribed_renew,
+        _subscription_status_expired
+    };
+    enum e_message_type
+    {
+        _message_type_headquarters_button = 0,
+        _message_type_headquarters_message,
+        _message_type_file_share_button,
+        _message_type_file_share_message,
+        _message_type_file_share_help,
+        _message_type_just_subscribed_message,
+        _message_type_currently_subscribed_message,
+        _message_type_over_quota_message,
+        k_message_type_count
+    };
+
+    __forceinline c_player_marketplace()
+        : m_controller_index(k_no_controller),
+          m_needs_refresh(false),
+          m_state(_marketplace_state_none),
+          m_subscription_details_cookie(0),
+          m_subscription_info_checked(_task_state_none),
+          m_subscription_info_valid(false),
+          m_subscription_status(_subscription_status_none),
+          m_consumable_assets_checked(_task_state_none),
+          m_asset_to_consume_valid(false),
+          m_progress_dialog_start_time(-1)
     {
     }
 
-    long controller_index;
-    // Set when a consume finishes or the subscription hash changes; once both
-    // requests are done (state == 2, enumeration_state == 2) they start over.
-    bool refresh_requested;
-    long current_state;
-    union { long reserved_c; long controller_state; };
-    long state;
-    union { bool pending; bool signed_in; };
-    long catalogue_state;
-    long pad_1c;
-    unsigned __int64 offer_id;
-    c_static_wchar_string<256> strings[8];
-    unsigned __int64 subscription_seconds;
-    long catalogue_version;
-    long enumeration_state;
-    bool owns_asset;
-    s_marketplace_asset asset;
-    long message_start_time;
-    long pad_1048; // nothing reads or writes it
-    bool consume_pending;
+    void update();
+    bool show_purchase_ui(unsigned __int64 offer_id);
+
+private:
+    long update_states(c_controller_interface *controller, long state);
+    void transition_state(c_controller_interface *controller, long old_state, long new_state);
+    bool start_subscription_get_details(c_controller_interface *controller);
+    long update_subscription_get_details(c_controller_interface *controller, bool signed_in, long state);
+    long update_assets_enumerate(c_controller_interface *controller, bool signed_in, long state);
+    bool start_asset_consume_pre_updating_website(c_controller_interface *controller);
+    __forceinline long update_asset_consume_pre_updating_website(long state);
+    __forceinline long update_asset_consume(long state);
+    bool start_asset_consume_post_updating_website(c_controller_interface *controller);
+    __forceinline long update_asset_consume_post_updating_website(long state);
+
+public:
+    static long x_active_count; // how many controllers have a request running
+    static c_http_stored_buffer_downloader<4096> m_downloader;
+    static c_online_marketplace_enumerate_assets_task m_enumerate_assets_task;
+    static c_online_marketplace_consume_asset_task m_consume_asset_task;
+    static c_online_marketplace_purchase_task m_purchase_task;
+
+    e_controller_index m_controller_index;
+    // Set after a purchase or when the subscription hash changes: once both checks are complete they start over.
+    bool m_needs_refresh;
+    long m_state;
+    long m_subscription_details_cookie; // counts the answers received, so a screen can tell that one is new
+    long m_subscription_info_checked;
+    bool m_subscription_info_valid;
+    long m_subscription_status;
+    unsigned __int64 m_subscription_next_offer_id;
+    c_static_wchar_string<256> m_subscription_message[k_message_type_count];
+    unsigned __int64 m_subscription_expiration_time;
+    long m_subscription_hash;
+    long m_consumable_assets_checked;
+    bool m_asset_to_consume_valid;
+    s_marketplace_asset m_asset_to_consume;
+    long m_progress_dialog_start_time;
+    long m_purchase_result; // nothing reads or writes it
+    bool m_purchase_attempted_this_session;
 };
-#pragma pack(pop)
 
-typedef char player_marketplace_user_size[(sizeof(s_player_marketplace_user) == 0x1050) ? 1 : -1];
-typedef char player_marketplace_user_offer_offset[(offsetof(s_player_marketplace_user, offer_id) == 0x20) ? 1 : -1];
-typedef char player_marketplace_user_enumeration_state_offset[(offsetof(s_player_marketplace_user, enumeration_state) == 0x1034) ? 1 : -1];
-typedef char player_marketplace_user_owns_asset_offset[(offsetof(s_player_marketplace_user, owns_asset) == 0x1038) ? 1 : -1];
-typedef char player_marketplace_user_asset_offset[(offsetof(s_player_marketplace_user, asset) == 0x103c) ? 1 : -1];
-typedef char player_marketplace_user_message_start_time_offset[(offsetof(s_player_marketplace_user, message_start_time) == 0x1044) ? 1 : -1];
-typedef char player_marketplace_user_consume_pending_offset[(offsetof(s_player_marketplace_user, consume_pending) == 0x104c) ? 1 : -1];
+typedef char player_marketplace_size[(sizeof(c_player_marketplace) == 0x1050) ? 1 : -1];
+typedef char player_marketplace_state_offset[(offsetof(c_player_marketplace, m_state) == 8) ? 1 : -1];
+typedef char player_marketplace_offer_offset[(offsetof(c_player_marketplace, m_subscription_next_offer_id) == 0x20) ? 1 : -1];
+typedef char player_marketplace_assets_checked_offset[(offsetof(c_player_marketplace, m_consumable_assets_checked) == 0x1034) ? 1 : -1];
+typedef char player_marketplace_asset_valid_offset[(offsetof(c_player_marketplace, m_asset_to_consume_valid) == 0x1038) ? 1 : -1];
+typedef char player_marketplace_asset_offset[(offsetof(c_player_marketplace, m_asset_to_consume) == 0x103c) ? 1 : -1];
+typedef char player_marketplace_dialog_time_offset[(offsetof(c_player_marketplace, m_progress_dialog_start_time) == 0x1044) ? 1 : -1];
+typedef char player_marketplace_purchase_attempted_offset[(offsetof(c_player_marketplace, m_purchase_attempted_this_session) == 0x104c) ? 1 : -1];
 
-extern "C" s_player_marketplace_user g_player_marketplace_users[4];
+extern "C" c_player_marketplace g_player_marketplace[4];
 
-extern "C" void player_marketplace_transition_state(s_player_marketplace_user *user, c_controller_interface *controller, long unused, long state);
-
-// Data the marketplace requests use.
-extern "C" {
-extern c_http_stored_buffer_downloader<4096> g_marketplace_http_downloader;
-extern long g_marketplace_active_controller_count;
-}
-
-
-class c_marketplace_request_consume_assets_task;
-extern "C" c_marketplace_request_consume_assets_task g_marketplace_consume_assets_task;
 #endif // INTERFACE_C_PLAYER_MARKETPLACE_H

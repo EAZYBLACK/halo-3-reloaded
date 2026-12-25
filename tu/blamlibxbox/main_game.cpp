@@ -58,7 +58,7 @@
 #include <ppcintrinsics.h>
 #include "interface/controller_types.h"
 #include "interface/controller_inline.h"
-#include "interface/marketplace_consume_assets_task.h"
+#include "networking/online/online_marketplace.h"
 #include "memory/data.h"
 #include "sound/sound_cache_inline.h"
 #include <string.h>
@@ -465,12 +465,12 @@ void data_mine_insert_single_player_game_options(char const * value)
   }
 }
 
-// @address 0x596da8 ?start@c_marketplace_consume_assets_task@@UAAKPAX@Z
-unsigned long c_marketplace_consume_assets_task::start(void *overlapped)
+// @address 0x596da8 ?start@c_online_marketplace_purchase_task@@UAAKPAX@Z
+unsigned long c_online_marketplace_purchase_task::start(void *overlapped)
 {
     unsigned long result = 0x80004005;
-    if (controller_get(controller_index)->is_signed_in_to_live())
-        result = main_game_submit_live_request(controller_index, 0x3e9, &offer_id, 1, &this->result, overlapped);
+    if (controller_get(m_controller_index)->is_signed_in_to_live())
+        result = main_game_submit_live_request(m_controller_index, 0x3e9, &m_offer_id, 1, &m_purchase_result, overlapped);
     return result;
 }
 

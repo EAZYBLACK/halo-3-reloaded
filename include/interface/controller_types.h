@@ -102,7 +102,7 @@ public:
     unsigned __int64 m_hash_bits;
     unsigned __int64 m_hash_bits_last_game_instance;
     c_static_flags_no_init<96> m_achievements;   // TU2 (12070): 96 bits (79 achievements); TU0: 64
-    void *m_marketplace;                                // controller update state
+    class c_player_marketplace *m_marketplace;
     unsigned long m_time_controller_signed_out;
 };
 

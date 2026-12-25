@@ -73,7 +73,7 @@ class c_gui_list_item_widget;
 struct s_start_menu_game_campaign_marketplace_binding
 {
     e_controller_index controller_index;
-    s_player_marketplace_user *check;
+    c_player_marketplace *check;
 };
 
 // @address 0x9c770 ?user_interface_squad_exists@@YA_NXZ
@@ -331,7 +331,7 @@ static __forceinline s_start_menu_game_campaign_marketplace_binding start_menu_g
 {
     s_start_menu_game_campaign_marketplace_binding binding;
     binding.controller_index = controller_index;
-    binding.check = &g_player_marketplace_users[controller_index];
+    binding.check = &g_player_marketplace[controller_index];
     return binding;
 }
 
@@ -372,18 +372,18 @@ bool c_gui_start_menu_hq_service_record::handle_list_item_chosen(const c_control
             {
                 const s_start_menu_game_campaign_marketplace_binding &binding = start_menu_game_campaign_bind_marketplace(
                     this->get_any_responding_controller());
-                binding.check->controller_index = binding.controller_index;
-                s_player_marketplace_user *user = binding.check;
-                if (user->pending)
+                binding.check->m_controller_index = binding.controller_index;
+                c_player_marketplace *marketplace = binding.check;
+                if (marketplace->m_subscription_info_valid)
                 {
-                    if (!user->consume_pending)
-                        player_marketplace_show_purchase_ui(user, user->offer_id);
+                    if (!marketplace->m_purchase_attempted_this_session)
+                        marketplace->show_purchase_ui(marketplace->m_subscription_next_offer_id);
                     else
 #if defined(__clang__)
-                        player_marketplace_show_purchase_ui(user, 0);
+                        marketplace->show_purchase_ui(0);
 #else
                         // match: 0x4c6538: identity rotate emits the else-path mr r3,r11 copy; without it the copy is missing
-                        player_marketplace_show_purchase_ui((s_player_marketplace_user *)_rotl((unsigned long)user, 32), 0);
+                        ((c_player_marketplace *)_rotl((unsigned long)marketplace, 32))->show_purchase_ui(0);
 #endif
                 }
                 break;

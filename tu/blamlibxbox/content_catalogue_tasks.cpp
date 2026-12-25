@@ -6,7 +6,7 @@
 #include "main/levels_globals.h"
 // @address 0x30d808 ??1exception@std@@UAA@XZ
 // @address 0x30d818 ?_Doraise@bad_alloc@std@@MBAXXZ
-// @address 0x5969a0 ??_Gc_marketplace_asset_enumeration_overlapped_task@@UAAPAXI@Z
+// @address 0x5969a0 ??_Gc_online_marketplace_enumerate_assets_task@@UAAPAXI@Z
 // @address 0x1bc6e0 ?set_bit@c_synchronized_long@@QAAJJ_N@Z
 // @address 0x30c298 ?flush@s_content_item@@IAA_N_N@Z
 // @address 0x30c128 ?close@s_content_item@@QAAX_N@Z
@@ -23,8 +23,8 @@
 // @address 0x233de8 ?complete@c_overlapped_task@@UAAXXZ
 // @address 0x233de8 ?success@c_overlapped_task@@UAAXK@Z
 // @address 0x21ed90 ?is_result_successful@c_overlapped_task@@UAA_NKKK@Z
-// @address 0x596c20 ?complete@c_marketplace_asset_enumeration_overlapped_task@@UAAXXZ
-// @address 0x596c80 ?reset@c_marketplace_asset_enumeration_overlapped_task@@UAAXXZ
+// @address 0x596c20 ?complete@c_online_marketplace_enumerate_assets_task@@UAAXXZ
+// @address 0x596c80 ?reset@c_online_marketplace_enumerate_assets_task@@UAAXXZ
 // @address 0x233de8 ?update@c_overlapped_task@@UAAXK@Z
 // @address 0x233de8 ?failure@c_overlapped_task@@UAAXKKK@Z
 // @address 0x9af20 ?is_signed_in_to_live@c_controller_interface@@QBA_NXZ
@@ -67,8 +67,7 @@ struct _XCONTENT_DATA;
 
 
 
-#include "saved_games/marketplace_asset_task_types.h"
-#include "interface/marketplace_consume_assets_task.h"
+#include "networking/online/online_marketplace.h"
 
 struct s_content_item_array {
     unsigned __int64 count;
@@ -353,15 +352,15 @@ void c_content_enumeration_overlapped_task::complete()
         g_level_globals.enumerate_dlc_files = true;
     }
 }
-// @address 0x596a00 ??1c_marketplace_asset_enumeration_overlapped_task@@UAA@XZ
-c_marketplace_asset_enumeration_overlapped_task::~c_marketplace_asset_enumeration_overlapped_task()
+// @address 0x596a00 ??1c_online_marketplace_enumerate_assets_task@@UAA@XZ
+c_online_marketplace_enumerate_assets_task::~c_online_marketplace_enumerate_assets_task()
 {
     if (m_enumeration_handle != 0 && m_enumeration_handle != (void *)-1) {
         CloseHandle(m_enumeration_handle);
         m_enumeration_handle = (void *)-1;
     }
 }
-void c_marketplace_asset_enumeration_overlapped_task::reset()
+void c_online_marketplace_enumerate_assets_task::reset()
 {
     c_overlapped_task::reset();
     if (m_enumeration_handle != 0 && m_enumeration_handle != (void *)-1) {
@@ -369,25 +368,25 @@ void c_marketplace_asset_enumeration_overlapped_task::reset()
         m_enumeration_handle = (void *)-1;
     }
 }
-// @address 0x596aa0 ?get_context_string@c_marketplace_asset_enumeration_overlapped_task@@UBAPBDXZ
-const char *c_marketplace_asset_enumeration_overlapped_task::get_context_string() const
+// @address 0x596aa0 ?get_context_string@c_online_marketplace_enumerate_assets_task@@UBAPBDXZ
+const char *c_online_marketplace_enumerate_assets_task::get_context_string() const
 {
     return "XMarketplaceCreateAssetEnumerator";
 }
-// @address 0x596ab0 ?start@c_marketplace_asset_enumeration_overlapped_task@@UAAKPAX@Z
-unsigned long c_marketplace_asset_enumeration_overlapped_task::start(void *overlapped)
+// @address 0x596ab0 ?start@c_online_marketplace_enumerate_assets_task@@UAAKPAX@Z
+unsigned long c_online_marketplace_enumerate_assets_task::start(void *overlapped)
 {
     unsigned long result = 0x80004005;
-    m_asset_count = 0;
+    m_result_count = 0;
     if (controller_get(m_controller_index)->is_signed_in_to_live()) {
         unsigned long buffer_size = 0;
         result = XMarketplaceCreateAssetEnumerator(m_controller_index, 32, &buffer_size, &m_enumeration_handle);
         if (result == 0) {
             result = 1223;
-            m_enumeration_buffer = (XMARKETPLACE_ASSET_ENUMERATE_REPLY *)::overlapped_malloc_tracked(buffer_size, (char const *)(0), 0);
-            memset(m_enumeration_buffer, 0, buffer_size);
-            if (m_enumeration_buffer != 0)
-                result = XEnumerate(m_enumeration_handle, m_enumeration_buffer, buffer_size, 0, overlapped);
+            m_overlapped_results_buffer = (XMARKETPLACE_ASSET_ENUMERATE_REPLY *)::overlapped_malloc_tracked(buffer_size, (char const *)(0), 0);
+            memset(m_overlapped_results_buffer, 0, buffer_size);
+            if (m_overlapped_results_buffer != 0)
+                result = XEnumerate(m_enumeration_handle, m_overlapped_results_buffer, buffer_size, 0, overlapped);
         }
         if (result != 997) {
             if (m_enumeration_handle != 0 && m_enumeration_handle != (void *)-1) {
@@ -398,30 +397,30 @@ unsigned long c_marketplace_asset_enumeration_overlapped_task::start(void *overl
     }
     return result;
 }
-// @address 0x596bb8 ?success@c_marketplace_asset_enumeration_overlapped_task@@UAAXK@Z
-void c_marketplace_asset_enumeration_overlapped_task::success(unsigned long return_result)
+// @address 0x596bb8 ?success@c_online_marketplace_enumerate_assets_task@@UAAXK@Z
+void c_online_marketplace_enumerate_assets_task::success(unsigned long return_result)
 {
     if (return_result == 1) {
-        const XMARKETPLACE_ASSET_PACKAGE *asset_package = &m_enumeration_buffer->asset_package;
+        const XMARKETPLACE_ASSET_PACKAGE *asset_package = &m_overlapped_results_buffer->asset_package;
         for (unsigned long asset_index = 0; asset_index < asset_package->asset_count; asset_index++) {
-            m_assets[m_asset_count] = asset_package->assets[asset_index];
-            m_asset_count++;
+            m_results[m_result_count] = asset_package->assets[asset_index];
+            m_result_count++;
         }
     }
 }
-void c_marketplace_asset_enumeration_overlapped_task::complete()
+void c_online_marketplace_enumerate_assets_task::complete()
 {
     if (m_enumeration_handle && m_enumeration_handle != (void *)-1) {
         CloseHandle(m_enumeration_handle);
         m_enumeration_handle = (void *)-1;
     }
-    if (m_enumeration_buffer) {
-        overlapped_free(m_enumeration_buffer);
-        m_enumeration_buffer = 0;
+    if (m_overlapped_results_buffer) {
+        overlapped_free(m_overlapped_results_buffer);
+        m_overlapped_results_buffer = 0;
     }
 }
-// @address 0x596cd0 ?is_result_successful@c_marketplace_asset_enumeration_overlapped_task@@UAA_NKKK@Z
-bool c_marketplace_asset_enumeration_overlapped_task::is_result_successful(
+// @address 0x596cd0 ?is_result_successful@c_online_marketplace_enumerate_assets_task@@UAA_NKKK@Z
+bool c_online_marketplace_enumerate_assets_task::is_result_successful(
     unsigned long calling_result, unsigned long overlapped_error, unsigned long overlapped_extended_error)
 {
     return (calling_result == 0 || calling_result == 997) &&
@@ -434,16 +433,18 @@ bool c_content_enumeration_overlapped_task::is_result_successful(
     return (calling_result == 0 || calling_result == 997) &&
         ((overlapped_error == 0 && overlapped_extended_error == 0) || (overlapped_error == 1627 && overlapped_extended_error == 0x80070012));
 }
-// @address 0x596d20 ?get_context_string@c_marketplace_request_consume_assets_task@@UBAPBDXZ
-const char *c_marketplace_request_consume_assets_task::get_context_string() const
+// @address 0x596d20 ?get_context_string@c_online_marketplace_consume_asset_task@@UBAPBDXZ
+const char *c_online_marketplace_consume_asset_task::get_context_string() const
 {
     return "XMarketplaceConsumeAssets";
 }
-// @address 0x596d98 ?get_context_string@c_marketplace_consume_assets_task@@UBAPBDXZ
-const char *c_marketplace_consume_assets_task::get_context_string() const
+// @address 0x596d98 ?get_context_string@c_online_marketplace_purchase_task@@UBAPBDXZ
+const char *c_online_marketplace_purchase_task::get_context_string() const
 {
     return "XShowMarketplaceDownloadItemsUI";
 }
 
-c_marketplace_asset_enumeration_overlapped_task g_marketplace_asset_enumeration_overlapped_task;
+#include "interface/c_player_marketplace.h"
+
+c_online_marketplace_enumerate_assets_task c_player_marketplace::m_enumerate_assets_task;
 

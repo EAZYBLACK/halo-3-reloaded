@@ -21,7 +21,6 @@ extern "C" signed char g_saved_games_uniqify_seed_dirty;
 extern "C" long g_saved_games_uniqify_seed[];
 extern "C" char g_global_preferences_storage[];
 extern "C" s_game_state_proc_globals g_game_state_proc_globals;
-extern "C" long g_marketplace_active_controller_count;
 
 #include "saved_games/saved_film_storage.h"
 

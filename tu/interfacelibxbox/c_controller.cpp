@@ -4,7 +4,7 @@
 #include "shell/utility_drive.h"
 // @address 0x8274e0 g_online_cached_users
 // @address 0x8c3f05 g_utility_drive_mounted
-#include "interface/controller_marketplace_types.h"
+#include "interface/c_player_marketplace.h"
 #include "interface/user_interface_controller_globals.h"
 #include "networking/online/online_cached_user.h"
 // @flags /TP /O2
@@ -19,7 +19,7 @@
 #include "game/game_types.h"
 #include "game/game_globals_storage.h"
 #include "interface/user_interface_messages.h"
-// @address 0x9acf0 ?saved_game_files_update_controller@@YAHPAUs_controller_update@@PAUc_controller_interface@@H@Z
+// @address 0x9acf0 c_player_marketplace::update_states
 // @address 0x9a698 ?is_guest@c_controller_interface@@QBA_NXZ
 // @address 0x9afd8 ?is_silver_or_gold_live@c_controller_interface@@QBA_NXZ
 // @tu0-address 0x8ea58 controller_update_signin_cache
@@ -33,7 +33,7 @@
 // @address 0x4c0448 main_menu_screen_widget_compute_active_players
 // @address 0x4d9d50 controller_get_signed_in_mask1
 // @address 0x4d9de0 controller_get_signed_in_mask
-// @address 0x596d30 ?start@c_marketplace_request_consume_assets_task@@UAAKPAX@Z
+// @address 0x596d30 ?start@c_online_marketplace_consume_asset_task@@UAAKPAX@Z
 #include <ppcintrinsics.h>
 #include "memory/data.h"
 #include "interface/user_interface_error_manager.h"
@@ -59,7 +59,6 @@
 #include "networking/logic/network_session_interface.h"
 #include "saved_games/content_catalogue.h"
 #include "networking/online/voice_xenon.h"
-#include "interface/c_player_marketplace.h"
 #include "interface/user_interface_controller.h"
 #include "networking/network_utilities.h"
 #include "networking/online/online_xenon.h"
@@ -108,7 +107,7 @@ static c_achievements_enumerate_overlapped_task *g_achievement_enumerate_task;
 
 #include "networking/online/voice_engine_xenon.h"
 #include "interface/controller_inline.h"
-#include "interface/marketplace_consume_assets_task.h"
+#include "networking/online/online_marketplace.h"
 #include "saved_games/storage_device.h"
 
 #include "networking/network_time_access.h"
@@ -608,12 +607,12 @@ extern "C" unsigned long controller_get_signed_in_mask()
     return result;
 }
 
-unsigned long c_marketplace_request_consume_assets_task::start(void *overlapped)
+unsigned long c_online_marketplace_consume_asset_task::start(void *overlapped)
 {
     unsigned long result = E_FAIL;
-    if (controller_get(controller_index)->is_signed_in_to_live())
+    if (controller_get(m_controller_index)->is_signed_in_to_live())
     {
-        result = XMarketplaceConsumeAssets(controller_index, 1, &asset, static_cast<XOVERLAPPED *>(overlapped));
+        result = XMarketplaceConsumeAssets(m_controller_index, 1, &m_asset, static_cast<XOVERLAPPED *>(overlapped));
     }
     return result;
 }
@@ -673,38 +672,33 @@ extern "C" void controllers_process_messages()
     } while (user_interface_messaging_get_next_message(-1, k_any_controller, k_any_window, &message));
 }
 
-extern "C" {
-// @address 0x8e69a8 g_marketplace_active_controller_count
-// @address 0x7e3e50 g_marketplace_asset_consume_task
-}
-
-// @address 0x9abd0 player_marketplace_update
-extern "C" void player_marketplace_update(s_controller_update *update)
+// @address 0x9abd0 c_player_marketplace::update
+void c_player_marketplace::update()
 {
-    c_controller_interface *controller = controller_get(update->controller_index);
-    long old_state = update->state;
-    long new_state = saved_game_files_update_controller(update, controller, (update->state));
-    if (update->state != new_state)
-        player_marketplace_transition_state((s_player_marketplace_user *)update, controller, update->state, new_state);
-    if (old_state == 0)
+    c_controller_interface *controller = controller_get(m_controller_index);
+    long old_state = m_state;
+    long new_state = update_states(controller, m_state);
+    if (m_state != new_state)
+        transition_state(controller, m_state, new_state);
+    if (old_state == _marketplace_state_none)
     {
-        if (update->state != 0)
-            ++g_marketplace_active_controller_count;
+        if (m_state != _marketplace_state_none)
+            ++x_active_count;
     }
-    else if (update->state == 0)
-        --g_marketplace_active_controller_count;
-    if (g_marketplace_asset_consume_task.get_task_state() == 4)
+    else if (m_state == _marketplace_state_none)
+        --x_active_count;
+    if (m_purchase_task.get_task_state() == _overlapped_task_state_success)
     {
-        if (g_marketplace_asset_consume_task.result == 0)
-            g_gui_error_manager.post_error_with_custom_message(0x2008c, 0, 0, g_marketplace_asset_consume_task.controller_index, false, true);
-        g_marketplace_asset_consume_task.c_overlapped_task::reset();
-        update->consume_pending = true;
+        if (m_purchase_task.m_purchase_result == 0)
+            g_gui_error_manager.post_error_with_custom_message(0x2008c, 0, 0, m_purchase_task.m_controller_index, false, true);
+        m_purchase_task.c_overlapped_task::reset();
+        m_needs_refresh = true;
     }
-    if (update->consume_pending && update->marketplace_state == 2 && update->state_10 == 2)
+    if (m_needs_refresh && m_consumable_assets_checked == _task_state_complete && m_subscription_info_checked == _task_state_complete)
     {
-        update->marketplace_state = 0;
-        update->state_10 = 0;
-        update->consume_pending = false;
+        m_consumable_assets_checked = _task_state_none;
+        m_subscription_info_checked = _task_state_none;
+        m_needs_refresh = false;
     }
 }
 
@@ -907,7 +901,7 @@ void c_controller_interface::update(unsigned long)
         profile->update(get_controller_index());
     }
     content_catalogue_update_enumeration_task(&content_catalogues().catalogues[get_controller_index()]);
-    player_marketplace_update(static_cast<s_controller_update *>(m_marketplace));
+    m_marketplace->update();
 }
 
 __forceinline c_controller_interface::c_controller_interface() :

@@ -91,8 +91,8 @@ static __forceinline long gui_start_menu_hq_service_record_file_share_choose_cat
 
 static __forceinline bool gui_start_menu_hq_service_record_file_share_choose_category_user_ready(e_controller_index controller_index)
 {
-    g_player_marketplace_users[controller_index].controller_index = controller_index;
-    long state = g_player_marketplace_users[controller_index].catalogue_state;
+    g_player_marketplace[controller_index].m_controller_index = controller_index;
+    long state = g_player_marketplace[controller_index].m_subscription_status;
     return state == 2 || state == 3;
 }
 // @address 0x4c88d8 gui_start_menu_hq_service_record_file_share_user_meets_file_share_requirements_for_upload

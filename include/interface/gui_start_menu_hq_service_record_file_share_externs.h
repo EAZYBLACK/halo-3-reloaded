@@ -9,7 +9,6 @@ class c_gui_screen_widget;
 class c_gui_widget;
 class c_gui_start_menu_hq_service_record_file_share;
 
-extern "C" bool player_marketplace_show_purchase_ui(s_player_marketplace_user *user, unsigned __int64 xuid);
 
 
 

@@ -41,7 +41,6 @@
 #include "interface/user_interface_message_globals.h"
 #include "interface/gui_screens/alert/gui_screen_alert.h"
 #include "interface/gui_screens/gui_screen_in_progress.h"
-#include "interface/c_player_marketplace.h"
 #include "interface/c_window_manager.h"
 #include "interface/user_interface_error_manager.h"
 #include "interface/user_interface_window_manager.h"
@@ -394,8 +393,8 @@ void update_xenon_messages()
             case XN_LIVE_CONTENT_INSTALLED:
                 for (long controller = 0; controller < k_number_of_controllers; controller++)
                 {
-                    g_player_marketplace_users[controller].controller_index = controller;
-                    g_player_marketplace_users[controller].refresh_requested = true;
+                    g_player_marketplace[controller].m_controller_index = (e_controller_index)controller;
+                    g_player_marketplace[controller].m_needs_refresh = true;
                 }
                 user_interface_messages_content_changed(window_manager);
                 break;

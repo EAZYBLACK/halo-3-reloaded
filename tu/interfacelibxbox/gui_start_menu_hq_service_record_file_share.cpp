@@ -340,12 +340,12 @@ void c_gui_file_share_slots_datasource::update()
         }
         if (m_is_owner && m_slot_count > 0)
         {
-            s_player_marketplace_user *user = &g_player_marketplace_users[m_controller_index];
-            g_player_marketplace_users[m_controller_index].controller_index = m_controller_index;
-            if (user->signed_in)
+            c_player_marketplace *marketplace = &g_player_marketplace[m_controller_index];
+            g_player_marketplace[m_controller_index].m_controller_index = (e_controller_index)m_controller_index;
+            if (marketplace->m_subscription_info_valid)
             {
-                bool is_local = user->catalogue_state == 2;
-                bool is_online = !user->consume_pending && user->offer_id != 0;
+                bool is_local = marketplace->m_subscription_status == c_player_marketplace::_subscription_status_subscribed;
+                bool is_online = !marketplace->m_purchase_attempted_this_session && marketplace->m_subscription_next_offer_id != 0;
                 if (is_local || is_online)
                 {
                     m_slots[m_slot_count].state = 3;
@@ -402,8 +402,8 @@ bool c_gui_file_share_slots_datasource::get_integer_value(long element_handle, l
         case _start_menu_string_bnet_pro_important:
         {
             long controller_index = m_controller_index;
-            g_player_marketplace_users[controller_index].controller_index = controller_index;
-            *value = slot->state == 3 && g_player_marketplace_users[controller_index].catalogue_state == 3;
+            g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+            *value = slot->state == 3 && g_player_marketplace[controller_index].m_subscription_status == c_player_marketplace::_subscription_status_subscribed_renew;
             result = true;
             break;
         }
@@ -534,8 +534,8 @@ void c_gui_start_menu_hq_service_record_file_share::initialize()
     c_online_file_manager *manager = (c_online_file_manager *)(&g_online_file_manager);
     m_enumerator.m_active_transfer_token = manager->m_active_transfer_tracker.m_file_share_changed_dirty_token;
     e_controller_index controller_index = get_any_responding_controller();
-    g_player_marketplace_users[controller_index].controller_index = controller_index;
-    m_subscription_details_cookie = g_player_marketplace_users[controller_index].controller_state;
+    g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+    m_subscription_details_cookie = g_player_marketplace[controller_index].m_subscription_details_cookie;
     c_gui_start_menu_hq_service_record_pane::initialize();
 }
 
@@ -886,11 +886,11 @@ static bool parse_xml_bnet_pro_button(void *context, wchar_t *buffer, long buffe
     bool success = false;
     if (controller_index <= 3 && g_controller_globals.controllers[controller_index].in_use())
     {
-        g_player_marketplace_users[controller_index].controller_index = controller_index;
-        s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-        if (user->signed_in)
+        g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+        c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+        if (marketplace->m_subscription_info_valid)
         {
-            c_static_wchar_string<256> name(user->strings[2].get_string());
+            c_static_wchar_string<256> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_file_share_button].get_string());
             name.copy_to(buffer, buffer_length);
             success = true;
         }
@@ -905,11 +905,11 @@ static bool parse_xml_bnet_pro_message(void *context, wchar_t *buffer, long buff
     bool success = false;
     if (controller_index <= 3 && g_controller_globals.controllers[controller_index].in_use())
     {
-        g_player_marketplace_users[controller_index].controller_index = controller_index;
-        s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-        if (user->signed_in)
+        g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+        c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+        if (marketplace->m_subscription_info_valid)
         {
-            c_static_wchar_string<256> name(user->strings[3].get_string());
+            c_static_wchar_string<256> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_file_share_message].get_string());
             name.copy_to(buffer, buffer_length);
             success = true;
         }
@@ -924,11 +924,11 @@ static bool parse_xml_file_share_user_name(void *context, wchar_t *buffer, long 
     bool success = false;
     if (controller_index <= 3 && g_controller_globals.controllers[controller_index].in_use())
     {
-        g_player_marketplace_users[controller_index].controller_index = controller_index;
-        s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-        if (user->signed_in)
+        g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+        c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+        if (marketplace->m_subscription_info_valid)
         {
-            c_static_wchar_string<256> name(user->strings[4].get_string());
+            c_static_wchar_string<256> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_file_share_help].get_string());
             name.copy_to(buffer, buffer_length);
             success = true;
         }
@@ -1098,11 +1098,11 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
                     else
                     {
                         e_controller_index controller_index = get_any_responding_controller();
-                        g_player_marketplace_users[controller_index].controller_index = controller_index;
-                        s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-                        if (user->signed_in)
+                        g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+                        c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+                        if (marketplace->m_subscription_info_valid)
                         {
-                            c_static_wchar_string<1024> name(user->strings[7].get_string());
+                            c_static_wchar_string<1024> name(marketplace->m_subscription_message[c_player_marketplace::_message_type_over_quota_message].get_string());
                             if (name.length() > 0)
                                 g_gui_error_manager.post_error_with_custom_message(0x20008, 0, name.m_string, message->get_controller(), false, true);
                         }
@@ -1118,19 +1118,19 @@ bool c_gui_start_menu_hq_service_record_file_share::handle_list_item_chosen(
         else
         {
             e_controller_index controller_index = get_any_responding_controller();
-            g_player_marketplace_users[controller_index].controller_index = controller_index;
-            s_player_marketplace_user *user = &g_player_marketplace_users[controller_index];
-            if (user->signed_in)
+            g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+            c_player_marketplace *marketplace = &g_player_marketplace[controller_index];
+            if (marketplace->m_subscription_info_valid)
             {
-                if (!user->consume_pending && user->offer_id != 0)
+                if (!marketplace->m_purchase_attempted_this_session && marketplace->m_subscription_next_offer_id != 0)
                 {
-                    player_marketplace_show_purchase_ui(user, user->offer_id);
+                    marketplace->show_purchase_ui(marketplace->m_subscription_next_offer_id);
                     handled = true;
                 }
-                else if (user->catalogue_state == 2)
+                else if (marketplace->m_subscription_status == c_player_marketplace::_subscription_status_subscribed)
                 {
                     e_controller_index error_controller = get_any_responding_controller();
-                    g_gui_error_manager.post_error_with_custom_message(0x20006, 0, user->signed_in ? user->strings[6].get_string() : 0,
+                    g_gui_error_manager.post_error_with_custom_message(0x20006, 0, marketplace->m_subscription_info_valid ? marketplace->m_subscription_message[c_player_marketplace::_message_type_currently_subscribed_message].get_string() : 0,
                         error_controller, false, true);
                     handled = true;
                 }
@@ -1159,8 +1159,8 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     c_online_file_manager *manager = (c_online_file_manager *)&g_online_file_manager;
     long dirty_token = manager->m_active_transfer_tracker.m_file_share_changed_dirty_token;
     e_controller_index controller_index = get_any_responding_controller();
-    g_player_marketplace_users[controller_index].controller_index = controller_index;
-    long controller_state = g_player_marketplace_users[controller_index].controller_state;
+    g_player_marketplace[controller_index].m_controller_index = (e_controller_index)controller_index;
+    long controller_state = g_player_marketplace[controller_index].m_subscription_details_cookie;
     c_gui_widget *preview_group = get_child_widget(_gui_group_widget, _start_menu_string_file_info_block);
     c_gui_list_widget *list = (c_gui_list_widget *)get_child_widget(_gui_list_widget, _start_menu_string_start_menu_items);
     c_gui_data *data = list ? list->get_data() : 0;
@@ -1233,9 +1233,9 @@ void c_gui_start_menu_hq_service_record_file_share::update(unsigned long current
     c_gui_start_menu_hq_service_record_pane::update(current_milliseconds);
 }
 
-typedef char gui_file_share_user_state_offset[(offsetof(s_player_marketplace_user, catalogue_state) == 0x18) ? 1 : -1];
-typedef char gui_file_share_user_offer_offset[(offsetof(s_player_marketplace_user, offer_id) == 0x20) ? 1 : -1];
-typedef char gui_file_share_user_size[(sizeof(s_player_marketplace_user) == 0x1050) ? 1 : -1];
+typedef char gui_file_share_user_state_offset[(offsetof(c_player_marketplace, m_subscription_status) == 0x18) ? 1 : -1];
+typedef char gui_file_share_user_offer_offset[(offsetof(c_player_marketplace, m_subscription_next_offer_id) == 0x20) ? 1 : -1];
+typedef char gui_file_share_user_size[(sizeof(c_player_marketplace) == 0x1050) ? 1 : -1];
 
 typedef char file_share_enumerator_busy_offset[(sizeof(void *) != 4
     || (offsetof(c_gui_start_menu_hq_service_record_file_share, m_enumerator) + offsetof(s_file_share_enumerator_state, m_request_cookie) == 6952)) ? 1 : -1];

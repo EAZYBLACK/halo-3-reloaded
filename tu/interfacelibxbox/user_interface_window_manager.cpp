@@ -618,10 +618,10 @@ void user_interface_controller_initialize()
          controller_index = window_manager_controller_next(controller_index)) {
         c_controller_interface *controller = &g_controller_globals.controllers[controller_index];
         long index = (long)(controller - g_controller_globals.controllers);
-        s_player_marketplace_user *user = &g_player_marketplace_users[index];
-        controller->m_marketplace = user;
+        c_player_marketplace *marketplace = &g_player_marketplace[index];
+        controller->m_marketplace = marketplace;
         g_controller_globals.controllers[controller_index].m_player_profile.m_controller_index = controller_index;
-        user->controller_index = index;
+        marketplace->m_controller_index = (e_controller_index)index;
         g_controller_globals.controller_windows[controller_index] = 4;
     }
     g_controller_globals.controller_event_pending = true;
