@@ -183,7 +183,7 @@ extern "C" {
 }
 // @address 0x4a5340 ??0s_core_widget_definition@@QAA@XZ
 #if defined(_XBOX) && !defined(__clang__)
-inline s_core_widget_definition::s_core_widget_definition() : flags(0), name(0), unknown(0), font(0), bounds()
+inline s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), bounds()
 #else
 s_core_widget_definition::s_core_widget_definition() : flags(0), widget_identifier(0), scaled_anchoring(0), render_depth_bias(0), bounds()
 #endif

@@ -293,7 +293,7 @@ static __forceinline bool actor_combat_task_group_grenade_allowed(unsigned short
  s_task_record *task = &g_tasks_records[(short)(((s_objective_record *)g_objectives_data->data)[objective_index].first_task + task_index)];
  if (task->group_grenade_time != -1)
 #if defined(_XBOX) && !defined(__clang__)
-  result = TLS_GAME_TIME_GLOBALS->time - task->grenade_time < ai_seconds_to_ticks_round(AI_REAL_CONSTANTS[0x1518 / 4]);
+  result = TLS_GAME_TIME_GLOBALS->time - task->group_grenade_time < ai_seconds_to_ticks_round(AI_REAL_CONSTANTS[0x1518 / 4]);
 #else
   result = TLS_GAME_TIME_GLOBALS->time - task->group_grenade_time < ai_seconds_to_ticks_round(2.0f);
 #endif

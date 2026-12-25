@@ -1009,14 +1009,14 @@ void visibility_build_region_from_projections(long projection_count, const visib
 }
 
 #if !defined(_WIN64) && !defined(__LP64__)
-typedef char working_portal_polygon_offset[(offsetof(s_working_portal, polygon) == 0xc) ? 1 : -1];
+typedef char working_portal_polygon_offset[(offsetof(s_working_portal, hull) == 0xc) ? 1 : -1];
 typedef char visibility_projection_depth_offset[(offsetof(visibility_projection, far_distance) == 0x88) ? 1 : -1];
 typedef char visibility_region_projections_offset[(offsetof(s_visibility_region, projections) == 0x10) ? 1 : -1];
 typedef char visibility_region_clusters_offset[(offsetof(s_visibility_region, clusters) == 0xd32) ? 1 : -1];
-typedef char visibility_region_cluster_indices_offset[(offsetof(s_visibility_region, cluster_indices) == 0x1a34) ? 1 : -1];
+typedef char visibility_region_cluster_indices_offset[(offsetof(s_visibility_region, cluster_remap_table) == 0x1a34) ? 1 : -1];
 typedef char visibility_region_volumes_offset[(offsetof(s_visibility_region, volumes) == 0x1c40) ? 1 : -1];
 typedef char transformed_portal_size[(sizeof(s_transformed_portal) == 0x28) ? 1 : -1];
-typedef char transformed_portal_points_offset[(offsetof(s_transformed_portal, polygon) + offsetof(s_portal_hull, points) == 0x24) ? 1 : -1];
+typedef char transformed_portal_points_offset[(offsetof(s_transformed_portal, hull) + offsetof(s_portal_hull, points) == 0x24) ? 1 : -1];
 typedef char structure_bsp_portal_flags_offset[(offsetof(cluster_portal, flags) == 0x18) ? 1 : -1];
 typedef char visibility_cluster_size[(sizeof(visibility_cluster) == 26) ? 1 : -1];
 #endif

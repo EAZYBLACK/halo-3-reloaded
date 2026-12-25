@@ -280,7 +280,7 @@ bool c_life_cycle_state_handler_matchmaking_arbitration::session_membership_matc
     }
     if (hopper->is_ranked && expected_registrants != arbitration_result.registrant_count) {
 #else
-    if (hopper->is_ranked && membership->m_current_membership.player_count != arbitration_result.registrant_count) {
+    if (hopper->is_ranked && membership->m_shared_network_membership.player_count != arbitration_result.registrant_count) {
 #endif
         result = false;
     } else {

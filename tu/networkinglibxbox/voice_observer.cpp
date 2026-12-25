@@ -652,7 +652,7 @@ extern "C" void voice_observer_update_local_player_campaign_masks(c_voice_observ
     } while (masks_remaining != 0);
     game_underway = 0;
     active_game_globals = tls_game_globals();
-    if (active_game_globals && active_game_globals->in_progress &&
+    if (active_game_globals && active_game_globals->game_in_progress &&
         !active_game_globals->initializing && active_game_globals->map_active)
         game_underway = 1;
     if (!game_underway || active_game_globals->options.game_mode != 2)

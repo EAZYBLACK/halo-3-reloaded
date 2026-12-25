@@ -230,8 +230,8 @@ long c_dynamic_render_targets::allocate_target(e_render_target_type target_type,
         m_used_targets[target_type] = target_index;
         if (target_index != -1) {
             s_dynamic_render_target *target = &((s_dynamic_render_target *)targets->data)[(unsigned short)target_index];
-            target->type = target_type;
-            target->reference = reference;
+            target->target_type = target_type;
+            target->frame_allocated = reference;
             long texture_width, texture_height;
             g_rasterizer_albedo_texture.get_width_height(0, &texture_width, &texture_height);
             g_rasterizer_normal_texture.get_width_height(0, &texture_width, &texture_height);

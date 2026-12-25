@@ -554,7 +554,7 @@ void c_gui_game_variant_subitem_selectable_item_datasource::update_autosave_enum
 #ifdef HALO3_64BIT
         qsort(m_game_variants, m_game_variant_count, sizeof(m_game_variants[0]), game_variant_selected_item_sort_proc);
 #else
-        qsort(m_entries, m_item_count, 0x2b0, game_variant_selected_item_sort_proc);
+        qsort(m_game_variants, m_game_variant_count, 0x2b0, game_variant_selected_item_sort_proc);
 #endif
         if (!m_autosave_enumerator.active_reload() && !m_autosave_enumerator.has_items())
             m_enumeration_complete = true;
@@ -609,7 +609,7 @@ extern "C" void gui_game_variant_subitem_selectable_item_datasource_update_conte
 #ifdef HALO3_64BIT
     qsort(datasource->m_game_variants, datasource->m_game_variant_count, sizeof(datasource->m_game_variants[0]), game_variant_selected_item_sort_proc);
 #else
-    qsort(datasource->m_entries, datasource->m_item_count, 0x2b0, game_variant_selected_item_sort_proc);
+    qsort(datasource->m_game_variants, datasource->m_game_variant_count, 0x2b0, game_variant_selected_item_sort_proc);
 #endif
     datasource->m_enumeration_complete = 1;
 }

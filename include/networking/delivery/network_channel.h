@@ -147,7 +147,7 @@ public:
 #ifdef HALO3_64BIT
         m_outgoing_payload_bytes -= fragment->size + offsetof(s_outgoing_fragment_record, payload);
 #else
-        m_outgoing_fragment_bytes -= fragment->size + 12;
+        m_outgoing_payload_bytes -= fragment->size + 12;
 #endif
         ::network_heap_free_block(fragment);
     }

@@ -37,7 +37,7 @@ public:
 };
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char c_instanced_geometry_ray_hit_collector_result_offset[
-    (offsetof(c_instanced_geometry_ray_hit_collector, m_result) == 0x20) ? 1 : -1];
+    (offsetof(c_instanced_geometry_ray_hit_collector, m_collision) == 0x20) ? 1 : -1];
 #endif
 
 #endif

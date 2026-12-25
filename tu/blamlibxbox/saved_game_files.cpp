@@ -2076,7 +2076,7 @@ extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *f
                         if (file_read(file, size, false, (void *)buffer)
                             && network_blf_buffer_reader_find_chunk((const char *)buffer, size, 'mpvr', 3, _blf_file_authentication_none, 0)) {
                             (&((s_blffile_game_variant *)buffer)->game_variant.game_variant)->recreate_variant_vtable_for_game_engine_index(
-                                (e_game_engine_type)metadata->game_engine_type);
+                                (e_game_engine_type)metadata->game_engine_index);
                             saved_game_files_apply_variant_metadata(
                                 (c_game_engine_base_variant *)
                                     ((s_blffile_game_variant *)buffer)->game_variant.game_variant.m_variant_storage, metadata);

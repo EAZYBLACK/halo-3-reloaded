@@ -2105,12 +2105,12 @@ void c_impact::update(long impact_index)
 }
 
 #if !defined(_WIN64) && !defined(__LP64__)
-typedef char impact_reference_score_offset[(offsetof(c_impact, reference_collision_score) == 0x1c) ? 1 : -1];
-typedef char impact_object_a_offset[(offsetof(c_impact, object_index_a) == 0x2c) ? 1 : -1];
-typedef char impact_queued_tick_offset[(offsetof(c_impact, queued_tick) == 0xa8) ? 1 : -1];
+typedef char impact_reference_score_offset[(offsetof(c_impact, m_best_collision_scale) == 0x1c) ? 1 : -1];
+typedef char impact_object_a_offset[(offsetof(c_impact, m_object_index_a) == 0x2c) ? 1 : -1];
+typedef char impact_queued_tick_offset[(offsetof(c_impact, m_last_collision_effect_game_time) == 0xa8) ? 1 : -1];
 typedef char impact_contact_object_b_offset[(offsetof(c_impact::s_contact_description, object_b) == 0x10) ? 1 : -1];
 typedef char impact_contact_position_offset[(offsetof(c_impact::s_contact_description, position) == 0x1c) ? 1 : -1];
 typedef char impact_iterator_object_offset[(offsetof(c_havok_contact_point_iterator, object_index) == 4) ? 1 : -1];
-typedef char impact_effect_object_offset[(offsetof(s_effect_creation_data, object_index) == 0x1c) ? 1 : -1];
+typedef char impact_effect_object_offset[(offsetof(s_effect_creation_data, parent_particle_index) == 0x1c) ? 1 : -1];
 typedef char impact_effect_scale_offset[(offsetof(s_effect_creation_data, scale_a) == 0x4c) ? 1 : -1];
 #endif

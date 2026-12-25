@@ -4092,7 +4092,7 @@ __forceinline void s_cache_file_tag_resource_runtime_cache_storage::initialize_f
         datum_handler, page_allocator, first_interface, second_interface, allocator, range_allocator);
     c_cache_file_tag_resource_runtime_thread_access_storage *thread_access = this ? &m_render_access : NULL;
     thread_access->m_access_lock.write_lock();
-    thread_access->m_resource_thread_access_lock = &get_resource_cache()->m_resource_thread_access_lock;
+    thread_access->m_resource_thread_access_lock = &get_resource_cache()->m_access_cache_thread_lock;
     thread_access->m_access_lock.write_unlock();
 }
 #else

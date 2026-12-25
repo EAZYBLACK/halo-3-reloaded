@@ -1315,9 +1315,9 @@ void multiplayer_game_hopper_get_players_status(const c_hopper_configuration *ho
     if (multiplayer_game_hopper_game_set_load_status() == 2)
     {
         const s_game_set *game_set = &hopper_update_globals().game_set.decoded;
-        for (long game_index = 0; game_index < game_set->count; game_index++)
+        for (long game_index = 0; game_index < game_set->game_entry_count; game_index++)
         {
-            if (!game_set->entries[game_index].optional_content)
+            if (!game_set->entries[game_index].optional)
             {
                 long content_index = multiplayer_game_hopper_status_content_index(game_set->entries[game_index].map_id);
                 if (content_index != -1)

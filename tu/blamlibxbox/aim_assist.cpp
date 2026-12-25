@@ -1592,11 +1592,11 @@ long player_aim_assist_get_player_under_crosshair(long user_index)
 }
 
 #if !defined(_WIN64) && !defined(__LP64__)
-typedef char aim_assist_target_direction_offset[(offsetof(s_aim_assist_target, direction_to_target) == 0x38) ? 1 : -1];
+typedef char aim_assist_target_direction_offset[(offsetof(s_aim_assist_target, vector) == 0x38) ? 1 : -1];
 typedef char aim_assist_collision_plane_offset[(offsetof(collision_result, plane) == 0x24) ? 1 : -1];
 typedef char aim_assist_player_team_offset[(offsetof(player_datum, configuration) + offsetof(s_player_configuration, host) +
     offsetof(s_player_configuration_from_host, team_index) == 0x138) ? 1 : -1];
-typedef char aim_assist_player_target_offset[(offsetof(player_datum, last_shot_at_object_index) == 0x290) ? 1 : -1];
+typedef char aim_assist_player_target_offset[(offsetof(player_datum, aim_assist_object_index) == 0x290) ? 1 : -1];
 #endif
 
 // @address 0x3b08c k_real_math_origin3d

@@ -491,7 +491,7 @@ void saved_film_manager_memory_dispose(void)
     saved_film_snippet_globals.camera_file.release_storage(&g_saved_film_allocator);
     saved_film_snippet_globals.destination_film.close();
 #if defined(_XBOX) && !defined(__clang__)
-    saved_film_snippet_globals.film.close();
+    saved_film_snippet_globals.destination_film.close();
 #endif
     saved_film_snippet_globals.destination_film.m_async_double_buffer.release_storage(&g_saved_film_allocator);
     saved_film_snippet_initialize_state();
@@ -506,10 +506,10 @@ void saved_film_manager_memory_dispose(void)
         slots[0].buffer_set.close_file();
 #else
         c_async_double_buffer *buffer = saved_film_history_buffer_acquire();
-        long count = g_saved_film_scratch_memory.systems[0].count - 1;
-        g_saved_film_scratch_memory.systems[0].count = count;
+        long count = g_saved_film_scratch_memory.m_systems[0].reference_count - 1;
+        g_saved_film_scratch_memory.m_systems[0].reference_count = count;
         if (count == 0)
-            g_saved_film_scratch_memory.systems[0].state = count;
+            g_saved_film_scratch_memory.m_systems[0].state = count;
         buffer->close_file();
 #endif
     }
@@ -1449,7 +1449,7 @@ bool c_saved_film::close()
     if (!m_async_double_buffer.close_file())
         success = false;
 #else
-    m_async_buffer.close_file();
+    m_async_double_buffer.close_file();
 #endif
     if (rename_file && success) {
         c_static_string<256> name;
@@ -1779,7 +1779,7 @@ extern "C" void saved_film_history_notify_initial_gamestate_loaded(void)
                     return;
                 }
 #else
-                saved_film_history_globals.buffer->set_position(entry->buffer_offset);
+                saved_film_history_globals.history_buffer->set_position(entry->history_file_position);
 #endif
                 long bytes_written = 0;
                 char *buffer = game_state_globals.game_state_buffer;

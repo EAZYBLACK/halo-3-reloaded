@@ -48,7 +48,7 @@ public:
 #ifdef HALO3_64BIT
     unsigned int m_used_pages_bit_vector[1015];
 #else
-    unsigned int m_page_bits[1019];
+    unsigned int m_used_pages_bit_vector[1019];
 #endif
     long *m_allocated_page_count_tracker;
 };

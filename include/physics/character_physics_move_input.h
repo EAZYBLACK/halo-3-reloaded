@@ -41,10 +41,10 @@ struct s_character_physics_move_input_datum
 typedef char character_physics_move_input_size[(sizeof(s_character_physics_move_input_datum) == 0x78) ? 1 : -1];
 typedef char character_physics_move_input_component_offset[(offsetof(s_character_physics_move_input_datum, havok_component_index) == 0x58) ? 1 : -1];
 typedef char character_physics_move_input_ground_component_offset[(offsetof(s_character_physics_move_input_datum,
-    ground_havok_component_index) == 0x5c) ? 1 : -1];
-typedef char character_physics_move_input_ground_body_offset[(offsetof(s_character_physics_move_input_datum, ground_rigid_body_index) == 0x60) ? 1 : -1];
-typedef char character_physics_move_input_ground_enabled_offset[(offsetof(s_character_physics_move_input_datum, ground_enabled) == 0x64) ? 1 : -1];
-typedef char character_physics_move_input_dead_enabled_offset[(offsetof(s_character_physics_move_input_datum, dead_enabled) == 0x68) ? 1 : -1];
+    last_support_havok_component_index) == 0x5c) ? 1 : -1];
+typedef char character_physics_move_input_ground_body_offset[(offsetof(s_character_physics_move_input_datum, last_support_rigid_body_index) == 0x60) ? 1 : -1];
+typedef char character_physics_move_input_ground_enabled_offset[(offsetof(s_character_physics_move_input_datum, simple_ground_plane_calculation) == 0x64) ? 1 : -1];
+typedef char character_physics_move_input_dead_enabled_offset[(offsetof(s_character_physics_move_input_datum, in_relaxation_state) == 0x68) ? 1 : -1];
 typedef char character_physics_move_input_sentinel_position_offset[(offsetof(s_character_physics_move_input_datum,
     sentinel_physics_position) == 0x6c) ? 1 : -1];
 #endif

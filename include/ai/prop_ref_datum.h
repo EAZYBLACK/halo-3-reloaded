@@ -25,12 +25,12 @@ struct prop_ref_datum {
     signed char perception;                // (prop_perceive, actor_prop_refresh_status)
     union {
         signed char visibility_and_line_of_sight;
-        // awareness is the high nibble (actor_type_scarab.cpp, actor_type_flood.cpp: visibility_and_line_of_sight << 24 & 0xf0000000),
-        // visibility_type the low one (ai_player.cpp: visibility_and_line_of_sight << 28); MSB-first on the console, LSB-first on x86.
+        // line_of_sight is the high nibble (actor_type_scarab.cpp, actor_type_flood.cpp: visibility_and_line_of_sight << 24 & 0xf0000000),
+        // visibility the low one (ai_player.cpp: visibility_and_line_of_sight << 28); MSB-first on the console, LSB-first on x86.
         struct {
 #if defined(_XBOX) && !defined(__clang__)
-            signed char awareness : 4;
-            signed char visibility_type : 4;
+            signed char line_of_sight : 4;
+            signed char visibility : 4;
 #else
             signed char visibility : 4;
             signed char line_of_sight : 4;

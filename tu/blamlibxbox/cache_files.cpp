@@ -963,7 +963,7 @@ bool scenario_tags_load(const char *scenario_path)
                     success = sections_hashed && (port_config_modded_maps() ||
                         security_rsa_compute_and_verify_signature(&verified->hash_of_hashes, verified->signature));
 #else
-                    success = security_rsa_compute_and_verify_signature(&verified->hash, verified->signature);
+                    success = security_rsa_compute_and_verify_signature(&verified->hash_of_hashes, verified->signature);
 #endif
                     if (success)
                         verified->hashes_valid = true;

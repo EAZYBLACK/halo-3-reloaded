@@ -501,7 +501,7 @@ long c_object_renderer::add_context_mesh_part(struct s_mesh_part_counter *counte
 #ifdef HALO3_64BIT
   if (globals->total_context_mesh_part_count < static_cast<long>(sizeof(globals->context_mesh_parts) / sizeof(globals->context_mesh_parts[0]))) {
 #else
-  if (globals->mesh_part_count < 8192) {
+  if (globals->total_context_mesh_part_count < 8192) {
 #endif
     result = globals->total_context_mesh_part_count;
     long index = globals->total_context_mesh_part_count++;
@@ -535,7 +535,7 @@ static __forceinline long render_objects_add_object_render_context()
 #ifdef HALO3_64BIT
   if (globals->object_render_context_count < static_cast<long>(sizeof(globals->object_render_contexts) / sizeof(globals->object_render_contexts[0]))) {
 #else
-  if (globals->object_count < 1024) {
+  if (globals->object_render_context_count < 1024) {
 #endif
     s_object_render_context *context = &globals->object_render_contexts[globals->object_render_context_count];
     context->mesh_parts.upper = globals->total_context_mesh_part_count;

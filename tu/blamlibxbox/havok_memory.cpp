@@ -340,7 +340,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
 #ifdef HALO3_64BIT
                 out->memory_total = (int)sizeof(c_havok_memory_pool);
 #else
-                out->pool_size = 2672;
+                out->memory_total = 2672;
 #endif
                 int count = memory->m_current_allocation_count;
                 out->memory_in_use = 0;
@@ -360,7 +360,7 @@ void havok_compute_memory_in_use(s_havok_memory_usage *usage)
 #ifdef HALO3_64BIT
                 out->memory_total = (int)sizeof(c_havok_memory_pool);
 #else
-                out->pool_size = 2672;
+                out->memory_total = 2672;
 #endif
                 int count = memory->m_current_allocation_count;
                 out->memory_in_use = 0;

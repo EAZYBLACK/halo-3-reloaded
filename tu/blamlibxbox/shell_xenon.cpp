@@ -382,7 +382,7 @@ extern "C" unsigned char shell_initialize(long parameter) {
 #ifdef HALO3_64BIT
     g_runtime_state_globals.base_address = _physical_memory_malloc((memory_stage)1, 0, 0x600000, 3, 0, -1);
 #else
-    g_runtime_state_globals.buffer = _physical_memory_malloc((memory_stage)1, 0, 0x2f0000, 3, 0, -1);
+    g_runtime_state_globals.base_address = _physical_memory_malloc((memory_stage)1, 0, 0x2f0000, 3, 0, -1);
 #endif
     g_runtime_state_globals.allocated_size = 0;
     unsigned long launch_data_size = 0;

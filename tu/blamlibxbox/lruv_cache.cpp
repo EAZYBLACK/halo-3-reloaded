@@ -103,7 +103,7 @@ s_lruv_cache *lruv_new(const char *name, long maximum_size, long page_size_bits,
     if (cache->maximum_page_count != 0 && cache->blocks.block_data != 0)
 #else
     // match: 0x297aa8: the long-typed null check emits cmpwi; comparing the pointer emits cmplwi
-    if (cache->maximum_page_count != 0 && (long)cache->header.block_data != 0)
+    if (cache->maximum_page_count != 0 && (long)cache->blocks.block_data != 0)
 #endif
         allocation_ratio = (cache->maximum_page_count / cache->blocks.block_data->maximum_count) << 3;
     cache->fragmentation_threshold = allocation_ratio;

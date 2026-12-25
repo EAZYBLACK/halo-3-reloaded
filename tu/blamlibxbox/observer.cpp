@@ -1877,9 +1877,9 @@ extern "C" long map_variant_create_object(c_map_variant *map_variant, long defin
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char observer_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
 typedef char observer_focus_point_offset[(offsetof(s_observer, focus_point) == 380) ? 1 : -1];
-typedef char observer_saved_matrix_offset[(offsetof(s_observer, matrix) == 444) ? 1 : -1];
+typedef char observer_saved_matrix_offset[(offsetof(s_observer, focus_space) == 444) ? 1 : -1];
 typedef char observer_clear_result_offset[(offsetof(s_observer, result) == 0x10c) ? 1 : -1];
-typedef char observer_parameter_times_offset[(offsetof(s_observer, previous) + offsetof(s_observer_command, parameter_timers)
+typedef char observer_parameter_times_offset[(offsetof(s_observer, last_command) + offsetof(s_observer_command, parameter_timers)
     == 0xc8) ? 1 : -1];
 #endif
 

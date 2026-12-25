@@ -187,7 +187,7 @@ void c_gui_location_manager::update()
 #else
     // match: 0x9bfb0: start_pending is tested at -0x120 off the matchmaking-progress base the function keeps for the later
     // progress copy; naming the global loads a second base and moves the save range from r26 to r27.
-    if (((s_user_interface_networking_globals *)offset_pointer(&g_user_interface_matchmaking_progress, -0x120))->start_pending)
+    if (((s_user_interface_networking_globals *)offset_pointer(&g_user_interface_matchmaking_progress, -0x120))->start_game_when_ready)
 #endif
         return;
     long current_location = get_current_ui_location();

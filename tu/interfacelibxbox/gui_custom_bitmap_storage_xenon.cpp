@@ -154,7 +154,7 @@ bool c_gui_custom_bitmap_storage_item::initialize(long width, long height, bool 
 #ifdef HALO3_64BIT
         m_bitmap_pixel_buffer_allocation = reinterpret_cast<void *>(data_address);
 #else
-        m_requested_size = data_address;
+        m_bitmap_pixel_buffer_allocation = data_address;
 #endif
 
         if (data_address != 0)
@@ -179,7 +179,7 @@ extern "C" void gui_custom_bitmap_storage_set_buffer(
 #ifdef HALO3_64BIT
     storage->m_bitmap_pixel_buffer_allocation = reinterpret_cast<void *>(data_address);
 #else
-    storage->m_requested_size = data_address;
+    storage->m_bitmap_pixel_buffer_allocation = data_address;
 #endif
     storage->m_width = width;
 #ifdef HALO3_64BIT
@@ -192,8 +192,8 @@ extern "C" void gui_custom_bitmap_storage_set_buffer(
 #else
     allocated_size = (data_address + 0xfff) & 0xfffff000;
     storage->m_height = height;
-    storage->m_allocated_size = allocated_size;
-    storage->m_overhang_size = (data_address - allocated_size) + trailing_size;
+    storage->m_bitmap_pixel_buffer = allocated_size;
+    storage->m_bitmap_pixel_buffer_length = (data_address - allocated_size) + trailing_size;
     XGOffsetResourceAddress(storage->m_texture_header, reinterpret_cast<void *>(allocated_size));
 #endif
     storage->m_initialized = true;

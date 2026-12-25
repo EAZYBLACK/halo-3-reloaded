@@ -521,7 +521,7 @@ bool convert_part_keys_to_bitvector(const s_render_geometry *render_geometry, lo
 }
 
 #if !defined(_WIN64) && !defined(__LP64__)
-typedef char visible_instances_subparts_offset[(offsetof(s_visible_instances, visible_parts) == 12) ? 1 : -1];
+typedef char visible_instances_subparts_offset[(offsetof(s_visible_instances, part_bitvector) == 12) ? 1 : -1];
 typedef char structure_globals_sequence_offset[(offsetof(s_structure_globals, cluster_marker_sequence) == 4) ? 1 : -1];
 typedef char structure_globals_instance_sequence_offset[(offsetof(s_structure_globals, instanced_geometry_marker_sequence) == 0x400c) ? 1 : -1];
 #endif

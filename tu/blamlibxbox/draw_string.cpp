@@ -729,7 +729,7 @@ c_draw_string::s_line_results c_draw_string::build_one_line_of_text_to_draw(
 #else
                 float kerning = scale *
                     font_get_kerning_pair_offset(
-                        m_font_header, parse_state->previous_character.character, parse_state->character.character);
+                        m_styled_font_header, parse_state->previous_character.character, parse_state->character.character);
                 float bearing = scale * character->initial_offset;
                 float advance = scale * character->character_width;
                 float width = scale * character->character_width;
@@ -943,7 +943,7 @@ void c_draw_string::draw_partial(c_font_cache_base *font_cache, s_parse_string_s
                         : get_scale_internal() * (float)font_character->character_width + bearing;
 #else
                     float kerning = get_scale_internal() *
-                        (float)font_get_kerning_pair_offset(m_font_header, parse_state->previous_character.character, glyph_code);
+                        (float)font_get_kerning_pair_offset(m_styled_font_header, parse_state->previous_character.character, glyph_code);
                     float bearing = get_scale_internal() * (float)font_character->initial_offset;
 #endif
                     float x = m_cursor.x + bearing + kerning;

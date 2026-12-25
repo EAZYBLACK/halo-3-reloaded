@@ -25,7 +25,7 @@ struct sound_datum
 #ifdef HALO3_64BIT
     __declspec(align(8)) char track_data[56];
 #else
-    char event_parameters[48];
+    char track_data[48];
 #endif
     long start_time;
     float pitch;

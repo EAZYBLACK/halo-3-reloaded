@@ -1558,7 +1558,7 @@ extern "C" bool cache_file_copy_do_action()
         // transfer_size still describes the source header read.
         success = g_cache_files_windows_pending_load.nuke_cache_file_success != 0;
 #else
-        success = g_cache_files_windows_pending_load.copy_bytes_transferred.peek() == sizeof(g_cache_files_windows_pending_load.header);
+        success = g_cache_files_windows_pending_load.copy_bytes_transferred.peek() == sizeof(g_cache_files_windows_pending_load.copy_file_header);
 #endif
         next_state = _cache_file_copy_flush_destination;
         break;

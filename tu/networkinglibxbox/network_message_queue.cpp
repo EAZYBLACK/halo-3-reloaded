@@ -75,7 +75,7 @@ __forceinline void c_network_message_queue::free_first_incoming_fragment()
 #ifdef HALO3_64BIT
     m_incoming_payload_bytes -= sizeof(s_incoming_fragment_record);
 #else
-    m_incoming_fragment_bytes -= 40;
+    m_incoming_payload_bytes -= 40;
 #endif
     c_rockall_heap *heap = NETWORK_MESSAGE_QUEUE_HEAP;
     heap->get_allocation_size(fragment);
@@ -120,7 +120,7 @@ void c_network_message_queue::reset() {
     m_outgoing_fragment_list_head = m_outgoing_fragment_list_tail = 0;
     m_incoming_fragment_list_head = m_incoming_fragment_list_tail = 0;
 #else
-    if (m_initialized) {
+    if (m_allocated) {
         if (!m_outgoing_window.empty()) {
             for (long sequence = m_outgoing_window.oldest_sequence_number();
                  sequence <= m_outgoing_window.newest_sequence_number(); ++sequence)
@@ -224,7 +224,7 @@ void c_network_message_queue::reset_for_channel_connection() {
 #ifdef HALO3_64BIT
                 m_incoming_payload_bytes -= sizeof(s_incoming_fragment_record);
 #else
-                m_incoming_fragment_bytes -= 40;
+                m_incoming_payload_bytes -= 40;
 #endif
                 ::network_heap_free_block((void *)(fragment));
             }
@@ -294,7 +294,7 @@ void c_network_message_queue::notify_packet_retired(long identifier, bool acknow
 #ifdef HALO3_64BIT
         m_outgoing_payload_bytes -= fragment->size + offsetof(s_outgoing_fragment_record, payload);
 #else
-        m_outgoing_fragment_bytes -= fragment->size + 12;
+        m_outgoing_payload_bytes -= fragment->size + 12;
 #endif
         c_rockall_heap *heap = NETWORK_MESSAGE_QUEUE_HEAP;
         heap->get_allocation_size(fragment);
@@ -407,7 +407,7 @@ c_network_message_queue::s_outgoing_fragment_record *network_message_queue_alloc
     c_network_message_queue::s_outgoing_fragment_record *fragment =
         (c_network_message_queue::s_outgoing_fragment_record *)NETWORK_MESSAGE_QUEUE_HEAP->allocate(size + 12);
     if (fragment != 0) {
-        queue->m_outgoing_fragment_bytes += size + 12;
+        queue->m_outgoing_payload_bytes += size + 12;
 #endif
         fragment->next = 0;
         if (queue->m_outgoing_fragment_list_head == 0)
@@ -433,7 +433,7 @@ static __forceinline c_network_message_queue::s_incoming_fragment_record *networ
     c_network_message_queue::s_incoming_fragment_record *fragment =
         (c_network_message_queue::s_incoming_fragment_record *)NETWORK_MESSAGE_QUEUE_HEAP->allocate(size + 8);
     if (fragment != 0) {
-        queue->m_incoming_fragment_bytes += size + 8;
+        queue->m_incoming_payload_bytes += size + 8;
 #endif
         fragment->next = 0;
         if (queue->m_incoming_fragment_list_head == 0)
@@ -522,7 +522,7 @@ bool c_network_message_queue::retrieve_message(
 #ifdef HALO3_64BIT
             m_incoming_payload_bytes -= sizeof(s_incoming_fragment_record);
 #else
-            m_incoming_fragment_bytes -= 40;
+            m_incoming_payload_bytes -= 40;
 #endif
             network_message_queue_free_incoming_block(first);
             m_incoming_window.close(oldest_sequence_number);

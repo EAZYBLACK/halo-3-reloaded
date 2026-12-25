@@ -49,7 +49,7 @@ struct s_gui_tag_reference {
 #if defined(_WIN64) || defined(__LP64__)
     __forceinline s_gui_tag_reference(unsigned long tag) : group_tag(tag), name_length(0), index(-1) { name = ""; }
 #else
-    __forceinline s_gui_tag_reference(unsigned long tag) : group(tag), name(""), name_length(0), index(-1) {}
+    __forceinline s_gui_tag_reference(unsigned long tag) : group_tag(tag), name(""), name_length(0), index(-1) {}
 #endif
 };
 

@@ -1628,7 +1628,7 @@ void objective_task_request_group_grenade(short objective_index, short task_inde
     if (leader != NONE) {
         if (record->group_grenade_time == NONE ||
 #if defined(_XBOX) && !defined(__clang__)
-            ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time - record->grenade_time >
+            ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time - record->group_grenade_time >
                 (long)((float)((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->ticks_per_second * AI_REAL_CONSTANTS[3504] + AI_REAL_CONSTANTS[0]))
 #else
             ((game_time_globals_definition *)TLS_GAME_TIME_GLOBALS)->time - record->group_grenade_time >

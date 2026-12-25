@@ -1237,9 +1237,9 @@ extern "C" void saved_film_history_update_before_simulation_update(bool force)
       seekable = (unsigned long)previous >= 16 ||
         tick - saved_film_history_globals.archive_records[previous].film_tick >= saved_film_history_globals.estimated_length_in_ticks / 9;
 #else
-      if (saved_film_history_record_manager_chapter_count(saved_film_history_globals.markers) == 0 ||
-        tick - saved_film_history_globals.markers[saved_film_history_record_manager_get_closest_record_less_than_tick(saved_film_history_globals.markers, tick, true)].tick >=
-          saved_film_history_globals.playback_length / 9)
+      if (saved_film_history_record_manager_chapter_count(saved_film_history_globals.archive_records) == 0 ||
+        tick - saved_film_history_globals.archive_records[saved_film_history_record_manager_get_closest_record_less_than_tick(saved_film_history_globals.archive_records, tick, true)].film_tick >=
+          saved_film_history_globals.estimated_length_in_ticks / 9)
         seekable = true;
 #endif
       s_saved_film_history_archive_record *entry = saved_film_history_record_manager_get_new_working_record(saved_film_history_globals.archive_records, seekable);
@@ -1251,7 +1251,7 @@ extern "C" void saved_film_history_update_before_simulation_update(bool force)
         return;
       }
 #else
-      saved_film_history_globals.buffer->set_position(entry->buffer_offset);
+      saved_film_history_globals.history_buffer->set_position(entry->history_file_position);
 #endif
       game_state_call_before_save_procs(0x100);
       long bytes_written = 0;

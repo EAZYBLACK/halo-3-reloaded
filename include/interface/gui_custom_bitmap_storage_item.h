@@ -24,7 +24,7 @@ public:
     // Keep the allocation pointer in its four-byte slot in the datum.
     TAG_POINTER(void) m_bitmap_pixel_buffer_allocation;
 #else
-    uintptr_t m_requested_size;
+    uintptr_t m_bitmap_pixel_buffer_allocation;
 #endif
     unsigned long m_bitmap_pixel_buffer;
     long m_bitmap_pixel_buffer_length;

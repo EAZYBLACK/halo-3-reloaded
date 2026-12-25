@@ -256,7 +256,7 @@ void c_life_cycle_state_handler_matchmaking_prepare_map::update_veto(s_replicate
         {
             do
             {
-                if (membership->get_player(player_index)->configuration.client.desires_veto)
+                if (membership->get_player(player_index)->player_data.client.desires_veto)
                     progress->current_veto_count++;
                 player_index = membership->get_next_player(player_index);
             } while (player_index != NONE);

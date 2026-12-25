@@ -10442,7 +10442,7 @@ bool actor_action_try_to_dive(long actor_index, short type, float velocity, real
         // match: 0x5450b8: value range assumption guides branch lowering
         __assume(minimum != 0);
         const behavior13_dive_pool *constants = static_cast<const behavior13_dive_pool *>(minimum);
-        float score = minimum->ready_time_lower_bounds;
+        float score = minimum->minimum;
         const behavior13_dive_option *option = constants->options;
 #else
         static const behavior13_dive_option dive_options[] = {

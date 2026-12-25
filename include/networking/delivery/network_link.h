@@ -80,7 +80,7 @@ typedef char network_link_initialized_offset[(offsetof(c_network_link, m_initial
 #if !defined(_WIN64)
 typedef char network_link_identifier_offset[(offsetof(c_network_link, m_channel_identifier) == 4) ? 1 : -1];
 typedef char network_link_consumer_offset[(offsetof(c_network_link, m_out_of_band_consumer) == 0x18) ? 1 : -1];
-typedef char network_link_statistics_offset[(offsetof(c_network_link, m_game_sent_statistics) == 0x20) ? 1 : -1];
+typedef char network_link_statistics_offset[(offsetof(c_network_link, m_packets_transmitted) == 0x20) ? 1 : -1];
 #endif
 
 typedef char network_link_packet_size[(sizeof(c_network_link::s_link_packet) == 0x824) ? 1 : -1];

@@ -158,7 +158,7 @@ void c_achievements_enumerate_overlapped_task::success(unsigned long return_resu
    if(achievement>=0 && achievement<k_number_of_achievements) g_achievement_progress[achievement]=achievements[achievement_index].dwCred;
   }
 #else
-  g_achievement_progress[achievement_index]=details[achievement_index].dwCred;
+  g_achievement_progress[achievement_index]=achievements[achievement_index].dwCred;
 #endif
   if(earned) {
    unsigned long id=achievements[achievement_index].dwId;

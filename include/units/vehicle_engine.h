@@ -36,7 +36,7 @@ struct s_vehicle_engine_definition
 #if !defined(_WIN64) && !defined(__LP64__)
 typedef char vehicle_torque_curve_size[(sizeof(s_toruqe_curve_definition) == 0x18) ? 1 : -1];
 typedef char vehicle_gear_definition_size[(sizeof(s_vehicle_gear_definition) == 0x44) ? 1 : -1];
-typedef char vehicle_gear_ratio_offset[(offsetof(s_vehicle_gear_definition, ratio) == 0x38) ? 1 : -1];
+typedef char vehicle_gear_ratio_offset[(offsetof(s_vehicle_gear_definition, gear_ratio) == 0x38) ? 1 : -1];
 typedef char vehicle_engine_definition_size[(sizeof(s_vehicle_engine_definition) == 0x24) ? 1 : -1];
 typedef char vehicle_engine_gears_offset[(offsetof(s_vehicle_engine_definition, gears) == 8) ? 1 : -1];
 typedef char vehicle_engine_shift_sound_offset[(offsetof(s_vehicle_engine_definition, shift_sound) == 0x14) ? 1 : -1];

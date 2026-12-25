@@ -39,7 +39,7 @@ typedef char collision_vector_result_size[(sizeof(collision_bsp_test_vector_resu
 typedef char collision_vector_result_leaf_offset[(offsetof(collision_bsp_test_vector_result, leaf_index) == 8) ? 1 : -1];
 typedef char collision_vector_result_plane_offset[(offsetof(collision_bsp_test_vector_result, plane_index) == 0x10) ? 1 : -1];
 typedef char collision_vector_result_flags_offset[(offsetof(collision_bsp_test_vector_result, flags) == 0x14) ? 1 : -1];
-typedef char collision_vector_result_breakable_offset[(offsetof(collision_bsp_test_vector_result, breakable_surface) == 0x41c) ? 1 : -1];
+typedef char collision_vector_result_breakable_offset[(offsetof(collision_bsp_test_vector_result, breakable_surface_set_index) == 0x41c) ? 1 : -1];
 #endif
 typedef char collision_sphere_result_size[(sizeof(collision_bsp_test_sphere_result) == 0x1c10) ? 1 : -1];
 typedef char collision_sphere_result_edges_offset[(offsetof(collision_bsp_test_sphere_result, edge_count) == 0x804) ? 1 : -1];

@@ -604,11 +604,11 @@ static __forceinline long rasterizer_render_targets_scaled_size(float scale, flo
 static __forceinline void rasterizer_render_targets_create_tiling_surface_desc(s_surface_description *description, long tiling_configuration)
 {
     const s_rasterizer_tiling_settings *tiling_settings = &k_rasterizer_render_targets_tiling_settings[tiling_configuration];
-    description->surface_width = tiling_settings->resolve_width;
-    description->surface_height = tiling_settings->resolve_height;
-    description->width = tiling_settings->width;
-    description->height = tiling_settings->height;
-    description->multisample = tiling_settings->multisample;
+    description->surface_width = tiling_settings->k_tiling_resolution_x;
+    description->surface_height = tiling_settings->k_tiling_resolution_y;
+    description->width = tiling_settings->k_render_resolution_x;
+    description->height = tiling_settings->k_render_resolution_y;
+    description->multisample = tiling_settings->k_multisample_type;
 }
 #endif
 
@@ -837,9 +837,9 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
     description.format = group->description.format;
     description.texture_srgb = group->description.texture_srgb;
     description.exponent_bias = group->description.exponent_bias;
-    description.surface_width = (long)group->description.surface_width;
-    description.surface_height = (long)group->description.surface_height;
-    description.resolve_format = group->description.resolve_format;
+    description.surface_width = (long)group->description.surface_width_param;
+    description.surface_height = (long)group->description.surface_height_param;
+    description.resolve_format = group->description.surface_format;
     description.srgb = group->description.srgb;
     description.surface_exp_bias = group->description.surface_exp_bias;
     description.resolve_exponent_bias = group->description.resolve_exponent_bias;
@@ -873,8 +873,8 @@ long c_render_surface_group::create(const s_surface_group_description &surface_g
         }
         if (flags & 1)
         {
-            description.surface_width = rasterizer_render_targets_scaled_size(group->description.surface_width, 1152.0f);
-            description.surface_height = rasterizer_render_targets_scaled_size(group->description.surface_height, 640.0f);
+            description.surface_width = rasterizer_render_targets_scaled_size(group->description.surface_width_param, 1152.0f);
+            description.surface_height = rasterizer_render_targets_scaled_size(group->description.surface_height_param, 640.0f);
             description.width = rasterizer_render_targets_scaled_size(group->description.width, 1152.0f);
             description.height = rasterizer_render_targets_scaled_size(group->description.height, 640.0f);
         }

@@ -1431,7 +1431,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
                     state->tracking_crouch_ticks++;
             }
 #else
-                state->crouch_frames++;
+                state->tracking_crouch_ticks++;
 #endif
             else
                 state->tracking_crouch_ticks = 0;
@@ -1573,9 +1573,9 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
         long first_frames = actions->get_button(_input_action_unknown20).down_frames();
         long second_frames = actions->get_button(_input_action_unknown21).down_frames();
         if (first_frames == 90)
-            input->control_flags |= 0x100;
+            input->player_control_flags |= 0x100;
         if (second_frames == 90)
-            input->control_flags |= 0x200;
+            input->player_control_flags |= 0x200;
 #endif
     }
 #if !defined(_XBOX) || defined(__clang__)
@@ -2161,7 +2161,7 @@ extern "C" void player_control_update_player(
 #if !defined(_XBOX) || defined(__clang__)
                 if (user->tracking_temporary_zoom && user->tracking_temporary_zoom_ticks < 127 && input_abstraction_input_frame_advanced())
 #else
-                if (user->zoom_held && user->zoom_held_ticks < 127)
+                if (user->tracking_temporary_zoom && user->tracking_temporary_zoom_ticks < 127)
 #endif
                     user->tracking_temporary_zoom_ticks++;
             }

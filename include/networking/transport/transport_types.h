@@ -27,7 +27,7 @@ typedef char transport_globals_count_offset[(offsetof(s_transport_globals, trans
 typedef char transport_globals_startup_offset[(offsetof(s_transport_globals, startup_functions) == 8) ? 1 : -1];
 typedef char transport_globals_shutdown_offset[(offsetof(s_transport_globals, shutdown_functions) == 0x28) ? 1 : -1];
 typedef char transport_globals_reset_offset[(offsetof(s_transport_globals, reset_functions) == 0x48) ? 1 : -1];
-typedef char transport_globals_context_offset[(offsetof(s_transport_globals, callback_datas) == 0x68) ? 1 : -1];
+typedef char transport_globals_context_offset[(offsetof(s_transport_globals, transport_function_context) == 0x68) ? 1 : -1];
 typedef char transport_globals_size[(sizeof(s_transport_globals) == 0x88) ? 1 : -1];
 #endif
 

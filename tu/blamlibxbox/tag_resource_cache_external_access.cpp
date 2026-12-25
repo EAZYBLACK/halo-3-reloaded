@@ -1340,7 +1340,7 @@ void c_tag_resource_cache_controller_demand_collector::update_active_slot()
         key2010.address = m_required_resources;
         key2010.low_word = 0xffff;
         if (active_index != -1)
-            tag_resource_cache_set_bits_from_set(&m_tables->original_table->ranges, active_index, key2010.qword, key16.qword);
+            tag_resource_cache_set_bits_from_set(&m_actual_predictor->m_fixed_predictor->precomputed_prediction_table, active_index, key2010.qword, key16.qword);
 #endif
         unsigned long *active_bits = m_active_bits;
         long bit_index = (unsigned short)m_active_predicted_resource_molecule;
@@ -1730,7 +1730,7 @@ unsigned char c_tag_resource_cache_controller_demand_collector::test_active_bit(
         key2010.low_word = 0xffff;
         result = 0;
         if (index != -1) {
-            result = tag_resource_cache_set_bits_from_set(&table->ranges, index, key2010.qword, key16.qword);
+            result = tag_resource_cache_set_bits_from_set(&table->precomputed_prediction_table, index, key2010.qword, key16.qword);
         }
 #endif
         if (result != 0) {

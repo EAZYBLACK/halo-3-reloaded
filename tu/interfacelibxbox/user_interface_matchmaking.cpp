@@ -350,7 +350,7 @@ void user_interface_matchmaking_update_hopper_statistics_for_screen(
 #if !defined(_XBOX) || defined(__clang__)
     url.m_untracked_cache_lifetime_seconds = 30;
 #else
-    url.lifetime_seconds = 600;
+    url.m_untracked_cache_lifetime_seconds = 600;
 #endif
     url.m_request_type = 0;
     online_url_set_base_path((c_online_url_string *)&url);

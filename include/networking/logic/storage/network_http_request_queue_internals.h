@@ -121,10 +121,10 @@ struct s_queue_item
     long service_type;
     long service_flags;
     char item_prefix_bytes[8];
-    char *buffer;
-    long buffer_size;
-    long buffer_position;
-    long retry_count;
+    char *m_fill_buffer;
+    long m_fill_buffer_length;
+    long m_fill_buffer_progress;
+    long m_retries_remaining;
 #endif
 };
 

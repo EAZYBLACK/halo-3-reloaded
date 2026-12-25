@@ -284,7 +284,7 @@ long object_get_cached_render_state(long object_index)
                         {
                             object_render_state *entry = &((object_render_state
                                 *)g_cached_object_render_states->data)[datum_index_to_absolute_index(next_index)];
-                            long candidate = c_render_globals::get_frame_index() - entry->update_frame;
+                            long candidate = c_render_globals::get_frame_index() - entry->render_frame_index;
                             candidate = (long)((double)candidate >= 0.0 ? (double)candidate : 1000.0);
                             if (candidate > max_diff)
                             {

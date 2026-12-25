@@ -114,7 +114,7 @@ long c_gui_custom_bitmap_storage_manager::allocate_bitmap(long width, long heigh
         gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)(
             m_bitmap_storage_items->data + (index & 0xffff) * m_bitmap_storage_items->size);
 #else
-        gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)((m_bitmap_data)->data + (index & 0xffff) * 0x94);
+        gui_custom_bitmap_storage_slot *slot = (gui_custom_bitmap_storage_slot *)((m_bitmap_storage_items)->data + (index & 0xffff) * 0x94);
 #endif
         slot->reference_count = 1;
         c_gui_custom_bitmap_storage_item *item = &slot->item;
