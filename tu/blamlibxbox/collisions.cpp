@@ -1500,8 +1500,8 @@ static __forceinline void collisions_initialize_vector_result(collision_result *
     collision->breakable_surface_set_index = 255;
 }
 
-// @address 0x29c0e8 collision_test_instanced_geometry_instance
-extern "C" bool collision_test_instanced_geometry_instance(long structure_bsp_index, long instance_index, unsigned long flags,
+// @address 0x29c0e8 instanced_geometry_test_vector
+extern "C" bool instanced_geometry_test_vector(long structure_bsp_index, long instance_index, unsigned long flags,
     const real_point3d *point, const real_vector3d *vector, collision_result *result)
 {
     bool success = false;

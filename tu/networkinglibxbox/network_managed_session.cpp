@@ -72,7 +72,7 @@ struct s_transport_secure_identifier;
 // @address 0x416c30 managed_session_game_start
 // @address 0x4172e8 managed_session_is_valid_handle
 // @address 0x418f90 ?managed_session_successful_delete_complete@@YAXJ@Z
-// @address 0x419198 managed_session_successful_host_migration_delete_complete
+// @address 0x419198 managed_session_successful_delete_host_migration_complete
 // @address 0x419350 ?managed_session_successful_players_add_complete@@YAXJ@Z
 // @address 0x419478 ?managed_session_successful_players_remove_complete@@YAXJ@Z
 // @address 0x21f028 ?overlapped_task_terminate@@YAXPAVc_overlapped_task@@@Z
@@ -1040,7 +1040,7 @@ void managed_session_delete_host_migration_internal(long index, s_online_managed
         if (session->session_class != 0 && session->session_class == 1 && session->secure_key_platform == 0)
             XNetUnregisterKey(&session->previous_description);
     }
-    managed_session_successful_host_migration_delete_complete(index);
+    managed_session_successful_delete_host_migration_complete(index);
 }
 
 bool managed_session_build_removal_xuid_list(long index)
@@ -1335,7 +1335,7 @@ void managed_session_successful_host_migration_creation_complete(long managed_se
         transport_qos_listener_initiate(&session->actual.description.secure_identifier);
 }
 
-extern "C" void managed_session_successful_host_migration_delete_complete(long index)
+extern "C" void managed_session_successful_delete_host_migration_complete(long index)
 {
     s_online_managed_session *session = online_session_get(index);
     session_flag_set(session->flags, 7, false);

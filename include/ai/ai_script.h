@@ -51,7 +51,7 @@ void ai_scripting_place2_internal(long ai_index, short count, bool force);
 void ai_scripting_set_team(long ai_index, short team);
 void ai_scripting_braindead_by_unit(long object_list_index, bool braindead);
 void ai_scripting_kill_internal(long ai_index, bool silent, bool multiplayer_cinematic);
-extern "C" bool ai_index_test_squad(long a, long b);
+extern "C" bool squad_member_of_ai_index(long a, long b);
 extern "C" bool ai_scripting_player_in_vehicle(long vehicle_index);
 extern "C" short ai_scripting_vehicle_count(long ai_index);
 extern "C" int ai_scripting_body_count(long reference);

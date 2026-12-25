@@ -16,6 +16,8 @@ public:
     long blocked_message_delay;
     unsigned char cant_send;
     __forceinline const s_multiplayer_object_properties *get_multiplayer_properties() const;
+    void update_vehicles();
+    void update_projectiles();
     __forceinline bool can_teleport_players() const
     {
         return !get_multiplayer_properties()->teleporter_passability.test(_multiplayer_object_boundary_passability_disallow_players);

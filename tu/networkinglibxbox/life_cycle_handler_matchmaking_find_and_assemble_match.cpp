@@ -256,7 +256,7 @@ static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match
     ++seeker->m_session_searches[seeker->m_current_session_search_index].join_results[reason];
     network_session_tracker_mark_session_unsuitable(description, _session_unsuitable_join_failed);
 }
-static __forceinline void life_cycle_handler_matchmaking_find_and_assemble_match_begin_join(const s_transport_secure_identifier *secure_identifier,
+static __forceinline void network_join_local_squad_to_remote_target_group(const s_transport_secure_identifier *secure_identifier,
     const s_transport_secure_address *host_address, const s_transport_secure_key *key, const s_matchmaking_search_party_properties *properties)
 {
     s_networking_join_data *join = life_cycle_handler_matchmaking_find_and_assemble_match_join_data();
@@ -317,7 +317,7 @@ void c_life_cycle_state_handler_matchmaking_find_and_assemble_match::update_join
                     life_cycle_handler_matchmaking_find_and_assemble_match_notify_join_failed(&m_matchmaking_seeker, &m_session.description, 2);
                 } else {
                     properties.connection_latency_ms = m_session.qos_status.ping_msec_median;
-                    life_cycle_handler_matchmaking_find_and_assemble_match_begin_join(&m_session.description.secure_identifier,
+                    network_join_local_squad_to_remote_target_group(&m_session.description.secure_identifier,
                         &m_session.description.secure_address, &m_session.description.secure_key, &properties);
                     flags.set(4, true);
                 }

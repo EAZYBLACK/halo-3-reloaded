@@ -11,7 +11,7 @@
 // - first_person_camera.cpp: on foot and in first-person seats;
 // - following_camera.cpp: the third-person vehicle camera.
 // The weapon in hand widens with it, as Halo 3 draws it: its camera is the player's view narrowed by
-// c_first_person_view::m_fov_scale (render_player_view_setup_first_person_camera), so a wider view shows it smaller.
+// c_first_person_view::m_fov_scale (c_first_person_view::override_projection), so a wider view shows it smaller.
 // The reticle stays on the aim at any width: observer_result_compute_parameters places it by the view's tangent.
 // Cinematics, the dead camera, Theater's and Forge's flying cameras are left as they were.
 

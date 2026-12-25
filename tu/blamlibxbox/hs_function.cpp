@@ -11520,7 +11520,7 @@ namespace {
 static __forceinline long hs_function_current_zone_set_get()
 {
     long zone_set_index = -1;
-    if (scenario_zone_set_is_active(global_zone_set_index))
+    if (scenario_zone_set_is_fully_active(global_zone_set_index))
         zone_set_index = global_zone_set_index;
     return zone_set_index;
 }
@@ -14372,7 +14372,7 @@ extern "C" void player_control_fade_out_all_input_evaluate(short function_index,
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player_control_set_input_scale(0.0f, arguments[0].real_value);
+        player_control_scale_all_input(0.0f, arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14383,7 +14383,7 @@ extern "C" void player_control_fade_in_all_input_evaluate(short function_index, 
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player_control_set_input_scale(1.0f, arguments[0].real_value);
+        player_control_scale_all_input(1.0f, arguments[0].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -14444,7 +14444,7 @@ extern "C" void player_control_scale_all_input_evaluate(short function_index, lo
 {
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        player_control_set_input_scale(arguments[0].real_value, arguments[1].real_value);
+        player_control_scale_all_input(arguments[0].real_value, arguments[1].real_value);
         hs_return(thread_index, 0);
     }
 }
@@ -16290,7 +16290,7 @@ extern "C" void ai_scripting_flock_create_evaluate(short function_index, long th
     result.long_value = 0;
     hs_value *arguments = (hs_value *)hs_macro_function_evaluate(function_index, thread_index, initialize);
     if (arguments) {
-        result.boolean_value = flock_create_from_key(arguments[0].long_value);
+        result.boolean_value = ai_scripting_flock_create(arguments[0].long_value);
         hs_return(thread_index, result.long_value);
     }
 }

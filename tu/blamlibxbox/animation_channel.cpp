@@ -722,7 +722,7 @@ extern "C" void animation_channel_compute_base_weight(short *__restrict output, 
 
 typedef void (*animation_channel_callback)(long, const c_model_animation_graph *, c_animation_id, const unsigned long *, float);
 // @address 0x311a30 ?prepare_node_mask_flags@c_channel_base@@QBAPBV?$c_static_flags@$0PP@@@PBUrender_model_definition@@J@Z
-// @address 0x317a08 animation_compute_node_orientations
+// @address 0x317a08 internal_compute_node_orientations_new
 
 static __forceinline void animation_channel_compute_node_orientations_at_playback_ratio(long graph_index, c_animation_id animation_id,
     long node_count, float playback_ratio, float blend_ratio, const c_static_flags_no_init<255> *node_mask, real_orientation
@@ -738,7 +738,7 @@ static __forceinline void animation_channel_compute_node_orientations_at_playbac
         // match: 0x317a08: value range assumption guides branch lowering
         __assume(node_mask != (const c_static_flags_no_init<255> *)&computation_flags);
         float frame_position = animation->get_frame_position_from_playback_ratio(playback_ratio);
-        animation_compute_node_orientations(graph_index, animation_id, node_count, frame_position, blend_ratio, node_mask,
+        internal_compute_node_orientations_new(graph_index, animation_id, node_count, frame_position, blend_ratio, node_mask,
             node_orientations, *computation_flags_pointer, false, 0.0f, 0.0f);
     }
 }
@@ -1014,7 +1014,7 @@ extern "C" bool animation_channel_update_analog_blend_from_velocity(c_animation_
                 float weight;
                 const c_model_animation_graph *graph = TAG_GET('jmad', const c_model_animation_graph, channel->m_graph_index);
                 c_animation_id primary = channel->m_animation_id;
-                animation_definitions_compute_blend_and_playback(
+                compute_blend_ratio_between_animations_from_desired_velocity(
                     graph, primary, channel->get_blended_animation_id(0, &weight), velocity, limited, &blend, &playback);
                 float previous_weight = channel->m_additional_blend_weight[0].export_real();
                 channel->m_additional_blend_weight[0].import_real((blend - previous_weight) * ratio + previous_weight);

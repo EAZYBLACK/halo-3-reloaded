@@ -125,7 +125,6 @@ typedef char particle_block_element_size[(sizeof(s_particle_block_element) == 20
 typedef char particle_block_element_used_count_offset[(offsetof(s_particle_block_element, used_count) == 14) ? 1 : -1];
 typedef char particle_block_element_lifespan_offset[(offsetof(s_particle_block_element, lifespan) == 16) ? 1 : -1];
 
-#include "effects/particle_emitter_gpu_array_types.h"
 
 #include "rasterizer/rasterizer_global_definitions.h"
 
@@ -241,27 +240,27 @@ static __forceinline s_particle_block_element *particle_block_get(long block_ind
 
 // match: 0x155ae0: the full integer argument passes without byte narrowing.
 
-// @address 0x155ae0 ?particle_emitter_gpu_allocate_particle@@YAHPAUs_particle_emitter_gpu_block@@HM@Z
-int particle_emitter_gpu_allocate_particle(s_particle_emitter_gpu_block *reference, int type, float value)
+// @address 0x155ae0 ?allocate_particle@c_particle_emitter_gpu@@QAAHHM@Z
+int c_particle_emitter_gpu::allocate_particle(int priority, float lifetime)
 {
     int result;
-    long element_index = reference->row_head;
+    long element_index = m_row_head;
     s_particle_block_element *element = 0;
     if (element_index == -1 || (element = particle_block_get(element_index)) == 0 || element->used_count >= 16) {
-        element_index = particle_emitter_gpu_row_create(type, element_index);
+        element_index = particle_emitter_gpu_row_create(priority, element_index);
         if (element_index != -1) {
-            reference->row_head = element_index;
+            m_row_head = element_index;
             element = particle_block_get(element_index);
         }
     }
     if (element_index != -1) {
         float maximum = element->lifespan;
-        if (maximum <= value)
-            maximum = value;
+        if (maximum <= lifetime)
+            maximum = lifetime;
         unsigned char state = element->used_count;
         element->lifespan = maximum;
         element->used_count = state + 1;
-        reference->particle_count++;
+        m_particle_count++;
         result = ((element->row + 1) << 4) - element->used_count;
     } else {
         result = -1;
@@ -466,7 +465,6 @@ template<> __forceinline c_rasterizer_constant_table_ref s_gpu_pixel_shader<s_gp
 class c_particle_definition;
 class c_particle_state_list;
 class c_particle_location;
-struct s_particle_emitter_gpu_block;
 class c_constant_table;
 // @address 0x7df230 g_particle_spawn_shaders
 #if !defined(_XBOX) || defined(__clang__)
@@ -878,14 +876,14 @@ static __forceinline s_particle_block_element *particle_block_element_try_get(lo
     return result;
 }
 
-// @address 0x160578 particle_block_frame_advance_emitter
-extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_block *object, float dt, c_constant_table *table, c_particle_state_list *states)
+// @address 0x160578 ?frame_advance@c_particle_emitter_gpu@@QAAXMPAVc_constant_table@@PAVc_particle_state_list@@@Z
+void c_particle_emitter_gpu::frame_advance(float elapsed_time, c_constant_table *table, c_particle_state_list *states)
 {
-    c_particle_emitter *emitter = emitter_get(object->emitter_index);
-    if (object->row_head == -1 || !flag_test_mask(emitter->m_flags, 3))
+    c_particle_emitter *emitter = emitter_get(m_emitter_index);
+    if (m_row_head == -1 || !flag_test_mask(emitter->m_flags, 3))
         return;
 
-    c_particle_system *system = system_get(object->system_index);
+    c_particle_system *system = system_get(m_system_index);
     c_particle_system_definition *definition = get_system_definition(system);
 
     BOOL use_fade = flag_test_mask(system->m_flags, 7) && system->m_effect_index != -1;
@@ -900,26 +898,26 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
 
     states->set_particle_system((const c_particle_system *)system);
     (states)->set_particle_location((const c_particle_location *)get_location(emitter));
-    particle_block_set_emitter_args(object, table);
-    ((const c_particle_emitter_gpu *)object)->set_shader_state<c_particle_emitter_gpu::s_update_vertex_shader_constant_list>(
+    set_shader_functions(table);
+    set_shader_state<c_particle_emitter_gpu::s_update_vertex_shader_constant_list>(
         (const s_gpu_constant_table<c_particle_emitter_gpu::s_update_vertex_shader_constant_list> *)table, states);
-    ((const c_particle_emitter_gpu *)object)->set_shader_update_state<c_particle_emitter_gpu::s_update_vertex_shader_constant_list>(
+    set_shader_update_state<c_particle_emitter_gpu::s_update_vertex_shader_constant_list>(
         (const s_gpu_constant_table<c_particle_emitter_gpu::s_update_vertex_shader_constant_list> *)table, states);
     c_rasterizer::get_device()->SetVertexShaderConstantF(22, g_gpu_particle_default_constants, 1);
 
-    long element_index = object->row_head;
+    long element_index = m_row_head;
     s_particle_block_element *element;
     while ((element = particle_block_element_try_get(element_index)) != 0) {
         float lifetime = element->lifespan;
         if (lifetime < 0.0f) {
-            object->particle_count -= element->used_count;
-            if (element_index == object->row_head)
-                object->row_head = element->next_index;
+            m_particle_count -= element->used_count;
+            if (element_index == m_row_head)
+                m_row_head = element->next_index;
             long next_index = element->next_index;
             particle_emitter_gpu_row_destroy(element_index, false);
             element_index = next_index;
         } else {
-            element->lifespan = lifetime - dt;
+            element->lifespan = lifetime - elapsed_time;
             c_rasterizer::draw_primitive(c_rasterizer_index_buffer::_primitive_type_point_list, ((element->row + 1) << 4) - element->used_count, element->used_count);
             if (g_particle_gpu_block_until_idle)
                 c_rasterizer::get_device()->BlockUntilIdle();
@@ -927,12 +925,12 @@ extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_bloc
         }
     }
 }
-// @address 0x160890 particle_block_set_emitter_args
-extern "C" void particle_block_set_emitter_args(s_particle_emitter_gpu_block *object, c_constant_table *table)
+// @address 0x160890 ?set_shader_functions@c_particle_emitter_gpu@@QBAXPAVc_constant_table@@@Z
+void c_particle_emitter_gpu::set_shader_functions(c_constant_table *table) const
 {
-    c_particle_system *system = system_get(object->system_index);
+    c_particle_system *system = system_get(m_system_index);
     const c_particle_system_definition *definition = get_system_definition(system);
-    const c_particle_emitter_definition *emitter = definition->get_emitter(object->emitter_def_index);
+    const c_particle_emitter_definition *emitter = definition->get_emitter(m_emitter_def_index);
     table->set_scaled(2, emitter->m_gpu_functions_count, emitter->m_gpu_functions_data);
     table->set(3, (unsigned char)emitter->m_gpu_colors_count, emitter->m_gpu_colors_data);
     table->set(4, (unsigned char)emitter->m_gpu_properties_count, emitter->m_gpu_properties_data);
@@ -1394,10 +1392,10 @@ extern "C" void c_particle_emitter_gpu::frame_advance_all(float dt)
         s_gpu_constant_table_base *constant_table = (s_gpu_constant_table_base *)&g_particle_update_shaders.vertex_shader.constants;
         ((c_rasterizer_constant_table_ref const *)constant_table)
             ->set_constants(constant_table->constants, (void const *)(c_particle_emitter_gpu::x_layout.bounds));
-        c_data_iterator<s_particle_emitter_gpu_block> iterator;
+        c_data_iterator<c_particle_emitter_gpu> iterator;
         iterator.begin(g_particle_emitter_gpu_proxy_data);
         while (iterator.next())
-            particle_block_frame_advance_emitter(iterator.get_datum(), dt, (c_constant_table *)constant_table, &states);
+            iterator.get_datum()->frame_advance(dt, (c_constant_table *)constant_table, &states);
         c_rasterizer::get_device()->EndExport(0, c_particle_emitter_gpu::x_overall_storage.get_d3d_buffer(), 0);
         ((s_gpu_constant_table_base *)&g_particle_update_shaders.vertex_shader.constants)->disown_constants();
         ((s_gpu_constant_table_base *)&g_particle_update_shaders.pixel_shader.constants)->disown_constants();
@@ -1680,8 +1678,8 @@ particle_block_queue_system c_particle_emitter_gpu::x_queued_buffer_system;
 c_particle_emitter_gpu::s_layout c_particle_emitter_gpu::x_layout;
 
 extern "C" {
-// @address 0x11bcc88 g_particle_queue_alloc_success
-unsigned char g_particle_queue_alloc_success[4];
+// @address 0x11bcc88 x_last_allocation_succeeded
+unsigned char x_last_allocation_succeeded[4];
 }
 
 
@@ -1720,23 +1718,22 @@ static __forceinline void particle_block_queue_address(s_gpu_storage_ushort2 *st
     storage->set_value(index, packed.i32);
 }
 
-// @address 0x1555f8 particle_block_queue_gpu_particle
-extern "C" unsigned long particle_block_queue_gpu_particle(
-    s_particle_emitter_gpu_block *reference, int type, const c_particle *particle, float elapsed_time, bool temporary)
+// @address 0x1555f8 ?queue_particle@c_particle_emitter_gpu@@QAAKHPBVc_particle@@M_N@Z
+unsigned long c_particle_emitter_gpu::queue_particle(int priority, const c_particle *particle, float elapsed_time, bool temporary)
 {
-    unsigned long allocation = (unsigned char)type;
+    unsigned long allocation = (unsigned char)priority;
     unsigned long index = c_particle_emitter_gpu::x_queued_buffer_system.next->count;
     if (index + 1 > g_effect_budget_limits->table->blocks[_particle_queued_gpu_budget].limits[allocation].budget) {
-        g_particle_queue_alloc_success[allocation] = false;
+        x_last_allocation_succeeded[allocation] = false;
         return -1;
     }
     unsigned long particle_address = particle->m_gpu_address == -1 ?
-        particle_emitter_gpu_allocate_particle(reference, type, (1.0f - particle->m_age + elapsed_time) / particle->m_inverse_lifespan) : particle->m_gpu_address;
+        allocate_particle(priority, (1.0f - particle->m_age + elapsed_time) / particle->m_inverse_lifespan) : particle->m_gpu_address;
     if (particle_address == -1) {
-        g_particle_queue_alloc_success[allocation] = false;
+        x_last_allocation_succeeded[allocation] = false;
         return -1;
     }
-    g_particle_queue_alloc_success[allocation] = true;
+    x_last_allocation_succeeded[allocation] = true;
     real_vector4d position;
     position.x = particle->m_position.x;
     position.y = particle->m_position.y;

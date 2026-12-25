@@ -17,7 +17,7 @@ if __name__ == "__main__":
     run("collision_quality.cpp", {
         "blamlibxbox/havok_component.cpp": ("havok_component_compute_deactivation_params",),
         "hkcollide/hkCollisionDispatcher.cpp": ("phys_dispatcher::init_collision_quality",),
-        "blamlibxbox/havok.cpp": ("havok_initialize_collision_dispatcher",),
+        "blamlibxbox/havok.cpp": ("havok_register_all_agents",),
         "blamlibxbox/game_time.cpp": ("game_time_initialize_for_new_map", "game_time_set_rate_scale_direct"),
         "blamlibxbox/hs_function.cpp": ("hs_pin", "game_time_set_rate_scale"),
     }, "\n".join([

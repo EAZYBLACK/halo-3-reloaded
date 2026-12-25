@@ -193,7 +193,7 @@ long g_mixing_board_component_sizes[5] = { 12, 52, 24, 52, 92 };
 // @address 0x35c298 biped_get_scale
 // @address 0x35d140 ?biped_get_current_weapon@@YAJJ@Z
 // @address 0x35dc60 ?biped_get_melee_target_physics_pill@@YAXJPATreal_point3d@@PAM1@Z
-// @address 0x35dd28 biped_is_melee_target_in_range
+// @address 0x35dd28 biped_melee_target_parameters_in_range
 // @address 0x35de40 weapon_is_energy_blade
 // @address 0x35b058 ?biped_dispose_from_old_structure_bsp@@YAXJ@Z
 // @address 0x35b0b0 ?biped_adjust_placement@@YAXPAUobject_placement_data@@@Z
@@ -686,7 +686,7 @@ void biped_get_melee_target_physics_pill(long biped_index, real_point3d *positio
     }
 }
 
-bool biped_is_melee_target_in_range(const s_biped_melee_target_parameters *movement, bool sprinting, bool unarmed)
+bool biped_melee_target_parameters_in_range(const s_biped_melee_target_parameters *movement, bool sprinting, bool unarmed)
 {
     float speed = movement->distance_to_target <= 0.0f ? 0.0f : movement->distance_to_target;
     bool result = false;
@@ -2086,7 +2086,7 @@ long biped_calculate_better_melee_target(long unit_index, long target_index, lon
     {
         s_biped_melee_target_parameters parameters;
         biped_calculate_melee_target_parameters(unit_index, target_index, &unit->unit.aiming_vector, &parameters);
-        if (biped_is_melee_target_in_range((const s_biped_melee_target_parameters *)&parameters, energy_blade, false))
+        if (biped_melee_target_parameters_in_range((const s_biped_melee_target_parameters *)&parameters, energy_blade, false))
             result = target_index;
     }
     else
@@ -2094,8 +2094,8 @@ long biped_calculate_better_melee_target(long unit_index, long target_index, lon
         s_biped_melee_target_parameters parameters_a, parameters_b;
         biped_calculate_melee_target_parameters(unit_index, target_index, &unit->unit.aiming_vector, &parameters_a);
         biped_calculate_melee_target_parameters(unit_index, current_target, &unit->unit.aiming_vector, &parameters_b);
-        bool in_range_a = biped_is_melee_target_in_range((const s_biped_melee_target_parameters *)&parameters_a, energy_blade, false);
-        bool in_range_b = biped_is_melee_target_in_range((const s_biped_melee_target_parameters *)&parameters_b, energy_blade, false);
+        bool in_range_a = biped_melee_target_parameters_in_range((const s_biped_melee_target_parameters *)&parameters_a, energy_blade, false);
+        bool in_range_b = biped_melee_target_parameters_in_range((const s_biped_melee_target_parameters *)&parameters_b, energy_blade, false);
         if (in_range_a && in_range_b)
         {
             if (parameters_a.distance_to_target < 0.525f && parameters_b.distance_to_target < 0.525f)
@@ -2178,8 +2178,8 @@ void biped_bumped_object(long biped_index, long object_index, const real_vector3
     }
 }
 
-// @address 0xf6658 biped_update_melee_aiming
-extern "C" unsigned char biped_update_melee_aiming(long p0, long p1)
+// @address 0xf6658 biped_update_melee_turning
+extern "C" unsigned char biped_update_melee_turning(long p0, long p1)
 {
     bool result = false;
     biped_datum *biped = (biped_datum *)object_get(p0);
@@ -2882,11 +2882,11 @@ bool biped_calculate_melee_aiming(long object_index, real_vector3d *aiming_vecto
             bool energy_blade = weapon_is_energy_blade(weapon_index);
             s_biped_melee_target_parameters initial_parameters;
             biped_calculate_melee_target_parameters(object_index, target_index, initial_aiming_vector, &initial_parameters);
-            if (biped_is_melee_target_in_range((const s_biped_melee_target_parameters *)&initial_parameters, energy_blade, true))
+            if (biped_melee_target_parameters_in_range((const s_biped_melee_target_parameters *)&initial_parameters, energy_blade, true))
             {
                 s_biped_melee_target_parameters parameters;
                 biped_calculate_melee_target_parameters(object_index, target_index, &biped->unit.aiming_vector, &parameters);
-                if (biped_is_melee_target_in_range((const s_biped_melee_target_parameters *)&parameters, energy_blade, true))
+                if (biped_melee_target_parameters_in_range((const s_biped_melee_target_parameters *)&parameters, energy_blade, true))
                 {
                     const float &max_turn = game_tick_length() * 9.424777887761593;
                     real_vector3d up;

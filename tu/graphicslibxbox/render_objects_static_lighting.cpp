@@ -17,7 +17,7 @@
 // @address 0x16bf20 ?render_object_update_change_colors@@YAXJ_N@Z
 // @address 0x180728 ?object_visibility_new@c_visibility_collection@@SAXPAUs_visible_object_render_visibility@@@Z
 // @address 0x18c630 object_get_cached_render_lighting
-// @address 0x24e3d0 render_static_lighting_accumulate_sample
+// @address 0x24e3d0 ?accumulate_settings@s_screen_effect_settings@@QAAXPBU1@M@Z
 // @address 0x4639e8 xmmatrix_determinant
 // @address 0x465998 __tls_set_g_cached_object_render_states_allocator
 // @address 0x466558 ?render_object_invalidate_render_state@@YAXJ@Z
@@ -93,7 +93,7 @@
 #include "scenario/scenario.h"
 #include "cache/cache_files.h"
 #include "math/function_definitions.h"
-#include "effects/effect_node_attachment_types.h"
+#include "effects/screen_effect_datum.h"
 #include "models/model_types.h"
 #include "cutscene/cinematic_globals_types.h"
 #include "game/player_mapping_types.h"
@@ -394,8 +394,8 @@ void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>(0), static
 
 // @address 0x7f0f88 ?global_scenario@@3PAUscenario@@A
 
-// @address 0x159a90 render_object_compute_light_scale
-extern "C" void render_object_compute_light_scale(long object_index, const float *unused_a, const float *unused_b,
+// @address 0x159a90 apply_chocolate_mountain_lighting
+extern "C" void apply_chocolate_mountain_lighting(long object_index, const float *unused_a, const float *unused_b,
     const float *unused_c, float *result)
 {
     *result = -1.0f;
@@ -644,12 +644,14 @@ void __tls_set_g_vocalization_record_allocator(void *object)
     data_set_new_base_address((s_data_array **)&vocalization_record_data, (s_data_array *)object);
 }
 
-// Accumulate one lighting sample: the blend is clamped to [0, 1], the first
+// Adds one screen effect to the running total: the weight is clamped to [0, 1], the first
 // eight channels take the larger of the stored and the scaled incoming value,
 // the next three blend against (1 - blend), and the last three again take the
 // larger value.
-extern "C" void render_static_lighting_accumulate_sample(float *out, const float *in, float t)
+void s_screen_effect_settings::accumulate_settings(const s_screen_effect_settings *settings, float t)
 {
+    float *out = &exposure_boost;
+    const float *in = &settings->exposure_boost;
     t = MIN(MAX(t, 0.0f), 1.0f);
     out[0] = out[0] > in[0] * t ? out[0] : in[0] * t;
     out[1] = out[1] > in[1] * t ? out[1] : in[1] * t;
@@ -805,25 +807,25 @@ extern "C" __declspec(noalias) bool render_objects_add_transparent_element(const
     return result;
 }
 
-// @address 0x24e5a8 single_screen_effect_definition_evaluate_falloff
-extern "C" float single_screen_effect_definition_evaluate_falloff(s_screen_effect_response *params, float input, float angle, float weight)
+// @address 0x24e5a8 ?evaluate_falloff@s_single_screen_effect_definition@@QBAMMMM@Z
+float s_single_screen_effect_definition::evaluate_falloff(float distance, float angle, float time) const
 {
-    if ((params->flags & 2) == 0 && input > params->input_limit)
+    if ((flags & 2) == 0 && distance > radius)
         return 0.0f;
     float half = 0.5f;
-    float input_fraction = input / params->input_limit;
-    float first = params->input_function.definition.evaluate_scalar(PIN(input_fraction, 0.0f, 1.0f), half);
-    float scaled;
-    if (params->divisor <= k_real_epsilon)
-        scaled = weight;
+    float distance_fraction = distance / radius;
+    float distance_scale = distance_falloff.function.evaluate_scalar(PIN(distance_fraction, 0.0f, 1.0f), half);
+    float time_fraction;
+    if (lifetime <= k_real_epsilon)
+        time_fraction = time;
     else
     {
-        scaled = weight / params->divisor;
-        scaled = MIN(MAX(scaled, 0.0f), 1.0f);
+        time_fraction = time / lifetime;
+        time_fraction = MIN(MAX(time_fraction, 0.0f), 1.0f);
     }
-    float combined = params->scale_function.definition.evaluate_scalar(scaled, half) * first;
+    float combined = time_falloff.function.evaluate_scalar(time_fraction, half) * distance_scale;
     float angle_fraction = angle * 0.31830987f;
-    return params->angle_function.definition.evaluate_scalar(PIN(angle_fraction, 0.0f, 1.0f), half) * combined;
+    return angle_falloff.function.evaluate_scalar(PIN(angle_fraction, 0.0f, 1.0f), half) * combined;
 }
 // match: noalias declaration preserves caller live registers
 
@@ -860,8 +862,8 @@ extern "C" void interpolate_vector(real_vector3d *value, const real_vector3d *ta
     }
 }
 
-// @address 0x596590 render_objects_decode_lightprobe
-extern "C" void render_objects_decode_lightprobe(const s_lightmap_half_rgb_probe *probe,
+// @address 0x596590 convert_probe_to_lighting_sample
+extern "C" void convert_probe_to_lighting_sample(const s_lightmap_half_rgb_probe *probe,
     // match: 0x596590: pointer __restrict qualifier prevents alias reload
     const real_point3d *__restrict point, s_geometry_sample *result)
 {
@@ -1154,7 +1156,7 @@ render_lighting *object_update_cached_render_lighting(long object_index, float v
     else if (result)
         result->cinematic_sh_light_index = -1;
     if (result)
-        render_object_compute_light_scale(
+        apply_chocolate_mountain_lighting(
             ((s_object_header *)object_header_data->data)[datum_index_to_absolute_index(object_index)].object_type,
             result->lightprobe_sample.light_probe_r,
             result->lightprobe_sample.light_probe_g,
@@ -1427,24 +1429,23 @@ void render_object_calculate_lod_transparency(long object_index, const real_poin
     *(long *)alphas = *(long *)fade;
 }
 
-static __forceinline void render_objects_static_lighting_initialize_screen_effect(
-    s_screen_effect_settings *values, const float &zero, const float &one)
+__forceinline void s_screen_effect_settings::set_defaults(const float &zero, const float &one)
 {
-    values->exposure_boost = zero;
-    values->hue_left = zero;
-    values->hue_right = zero;
-    values->saturate = zero;
-    values->desaturate = zero;
-    values->contrast_enhance = zero;
-    values->gamma_enhance = zero;
-    values->gamma_reduce = zero;
-    values->color_filter.red = one;
-    values->color_filter.green = one;
-    values->color_filter.blue = one;
-    real_rgb_color *color_floor = &values->color_floor;
-    color_floor->red = zero;
-    color_floor->green = zero;
-    color_floor->blue = zero;
+    exposure_boost = zero;
+    hue_left = zero;
+    hue_right = zero;
+    saturate = zero;
+    desaturate = zero;
+    contrast_enhance = zero;
+    gamma_enhance = zero;
+    gamma_reduce = zero;
+    color_filter.red = one;
+    color_filter.green = one;
+    color_filter.blue = one;
+    real_rgb_color *floor = &color_floor;
+    floor->red = zero;
+    floor->green = zero;
+    floor->blue = zero;
 }
 
 // @address 0x17aaf0 screen_effect_sample
@@ -1456,44 +1457,42 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
     scenario *scenario_definition = (scenario *)global_scenario;
     // match: 0x17aaf0: value range assumption guides branch lowering
     __assume(scenario_definition != 0);
-    render_objects_static_lighting_initialize_screen_effect(values, zero, one);
+    values->set_defaults(zero, one);
     long default_index = scenario_definition->global_screen_effect.index;
     if (default_index != -1)
     {
-        render_objects_static_lighting_screen_effect_definition *definition =
-            (render_objects_static_lighting_screen_effect_definition
-                *)global_tag_instances[datum_index_to_absolute_index(default_index)].definition;
-        if (definition->count > 0)
-            render_static_lighting_accumulate_sample((float *)values, definition->effects[0].values, one);
+        s_area_screen_effect_definition *definition =
+            (s_area_screen_effect_definition *)global_tag_instances[datum_index_to_absolute_index(default_index)].definition;
+        if (definition->effects.count > 0)
+            values->accumulate_settings(&definition->effects.address[0].settings, one);
     }
 
     for (long index = data_next_index(g_screen_effect_data, -1); index != -1; index =
         inl_data_next_index(g_screen_effect_data, index))
     {
-        effects_node_attachment *attachment = &((effects_node_attachment
+        s_screen_effect_datum *screen_effect = &((s_screen_effect_datum
             *)g_screen_effect_data->data)[datum_index_to_absolute_index(index)];
         // match: 0x17aaf0: value range assumption guides branch lowering
-        __assume(attachment != 0);
+        __assume(screen_effect != 0);
         real_vector3d displacement;
-        displacement.k = attachment->world_point.z - position->z;
-        displacement.i = attachment->world_point.x - position->x;
-        displacement.j = attachment->world_point.y - position->y;
+        displacement.k = screen_effect->world_position.z - position->z;
+        displacement.i = screen_effect->world_position.x - position->x;
+        displacement.j = screen_effect->world_position.y - position->y;
         float distance = sqrtf(displacement.k * displacement.k + (displacement.j * displacement.j + displacement.i *
             displacement.i));
         float angle = angle_between_vectors3d(&displacement, forward);
-        render_objects_static_lighting_screen_effect_definition *definition =
-            (render_objects_static_lighting_screen_effect_definition
-                *)global_tag_instances[datum_index_to_absolute_index(attachment->definition_index)].definition;
-        for (long effect_index = 0; effect_index < definition->count; ++effect_index)
+        s_area_screen_effect_definition *definition =
+            (s_area_screen_effect_definition *)global_tag_instances[datum_index_to_absolute_index(screen_effect->definition_index)].definition;
+        for (long effect_index = 0; effect_index < definition->effects.count; ++effect_index)
         {
-            render_objects_static_lighting_screen_effect *effect = &definition->effects[effect_index];
-            if (effect->response.divisor <= zero || attachment->age <= effect->response.divisor)
+            s_single_screen_effect_definition *effect = &definition->effects.address[effect_index];
+            if (effect->lifetime <= zero || screen_effect->time_accumulator <= effect->lifetime)
             {
                 bool apply = true;
-                unsigned long flags = effect->response.flags;
+                unsigned long flags = effect->flags;
                 if ((flags & 4) != 0 || (flags & 8) != 0)
                 {
-                    long object_index = screen_effect_datum_get_attached_object_index(attachment);
+                    long object_index = screen_effect->get_attached_object_index();
                     if (object_index != -1)
                     {
                         bool first_person = render_object_is_first_person(player_index, object_index);
@@ -1505,10 +1504,9 @@ extern "C" void screen_effect_sample(const real_point3d *position, const real_ve
                 }
                 if (apply)
                 {
-                    float weight = single_screen_effect_definition_evaluate_falloff(&effect->response, distance, angle,
-                        attachment->age);
+                    float weight = effect->evaluate_falloff(distance, angle, screen_effect->time_accumulator);
                     if (weight > zero)
-                        render_static_lighting_accumulate_sample((float *)values, effect->values, weight);
+                        values->accumulate_settings(&effect->settings, weight);
                 }
             }
         }
@@ -1720,7 +1718,7 @@ static __forceinline void render_objects_static_lighting_sample_compressed(
     const s_lightmap_half_rgb_probe *probe, long object_index, s_geometry_sample *sample)
 {
     real_point3d point = object_get(object_index)->bounding_center;
-    render_objects_decode_lightprobe(probe, &point,  sample);
+    convert_probe_to_lighting_sample(probe, &point,  sample);
 }
 
 // @address 0x16ca78 lights_prepare_for_object_static_new

@@ -54,7 +54,7 @@ extern "C" int biped_get_velocity_from_root_movement(long biped_index, real_vect
 extern "C" unsigned char unit_get_custom_animation_root_velocity(long unit_index, real_vector3d *velocity);
 extern "C" float biped_get_scale(long object_index);
 extern "C" void biped_update_mixing_board(long biped_index);
-extern "C" bool biped_is_melee_target_in_range(const s_biped_melee_target_parameters *movement, bool sprinting, bool unarmed);
+extern "C" bool biped_melee_target_parameters_in_range(const s_biped_melee_target_parameters *movement, bool sprinting, bool unarmed);
 extern "C" bool weapon_is_energy_blade(long weapon_index);
 extern "C" void process_all_ik_points(long object_index, long marker_name, long weapon_name, bool mode_ik, float weight,
     const c_animation_manager *animation, ik_point_iterator *iterator, long node_count, real_matrix4x3 *node_matrices);

@@ -120,12 +120,10 @@ void object_animation_callback(const s_animation_event_data *event_data, long us
 long object_new_by_name(short name_index, bool clone, bool cinematic);
 long object_new(object_placement_data *data);
 
-struct effects_node_attachment;
 struct s_melee_clamp_data;
 struct s_damage_acceleration;
 
 extern "C" void object_rebuild_havok(long object_index);
-long screen_effect_datum_get_attached_object_index(effects_node_attachment *attachment);
 void screen_effect_new(long owner, long object_index, short node_index, const real_point3d *point);
 extern "C" void object_attach_to_marker_with_type(long parent_object_index, long parent_marker_name, long child_object_index, long child_marker_name);
 extern "C" void object_reset(long object_index);

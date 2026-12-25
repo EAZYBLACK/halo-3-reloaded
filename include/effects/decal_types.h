@@ -10,6 +10,8 @@
 template<typename t_type, long k_count> class c_static_sized_dynamic_array;
 struct s_shader_extern_info;
 struct s_decal_collision_result;
+struct s_decals_weld_buffers;
+struct s_decal_mesh_builder;
 extern "C" bool decal_build_mesh(c_decal *, unsigned char, const c_static_sized_dynamic_array<s_decal_collision_result, 16> *);
 
 struct rasterizer_vertex_world
@@ -74,6 +76,7 @@ public:
     static __forceinline void initialize_for_game();
     void render() const;
     void choose_sprite();
+    bool build_mesh_recursive(s_decals_weld_buffers *buffers, s_decal_mesh_builder *builder) const;
     template<class t_buffer, class t_vertex> class c_mesh_allocator {
     public:
         c_mesh_allocator(unsigned long maximum_count) : m_maximum_count(maximum_count) {}

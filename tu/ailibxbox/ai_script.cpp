@@ -420,8 +420,8 @@ long object_index_from_ai(long ai_index, e_hs_type type) {
     return result;
 }
 
-// @address 0x51fc18 ai_index_test_squad
-extern "C" bool ai_index_test_squad(long a, long b)
+// @address 0x51fc18 squad_member_of_ai_index
+extern "C" bool squad_member_of_ai_index(long a, long b)
 {
     bool result = false;
     switch ((unsigned long)b >> 29) {

@@ -44,14 +44,8 @@
 #include "cutscene/cinematic_globals_types.h"
 #include "tag_files/tag_groups.h"
 #include "interface/chud/chud.h"
+#include "camera/observer_depth_of_field_types.h"
 
-struct s_range_source {
-    long flags;
-    float min;
-    float max;
-    float scale;
-    float value;
-};
 
 // @address 0x8e6738 ?x_current_player_view@c_player_view@@1PAV1@A
 // @address 0x808d30 g_player_window_constants
@@ -707,26 +701,26 @@ c_rasterizer::e_surface c_screen_postprocess::postprocess_bloom_buffer(c_rasteri
     }
     return (c_rasterizer::e_surface)bloom;
 }
-// @address 0x461608 screen_postprocess_compute_focus_range
-extern "C" bool screen_postprocess_compute_focus_range(const s_depth_of_field *defaults, const s_range_source *source, float *center,
+// @address 0x461608 ?get_current_depth_of_field_parameters@s_depth_of_field@@TODO
+bool s_depth_of_field::get_current_depth_of_field_parameters(const s_observer_depth_of_field *source, float *center,
     // match: 0x461608: pointer __restrict qualifier prevents alias reload
-    float *inv_scale, float *half_width, float *__restrict value)
+    float *inv_scale, float *half_width, float *__restrict value) const
 {
     bool has_source = source != NULL && (source->flags & 1);
     if (has_source) {
-        *center = (source->min + source->max) * 0.005f;
-        double raw_scale = source->scale * 0.01f;
+        *center = (source->near_focal_plane_distance + source->far_focal_plane_distance) * 0.005f;
+        double raw_scale = source->focal_depth * 0.01f;
         double scale = raw_scale > 0.001 ? raw_scale : 0.001;
         *inv_scale = (float)(1.0 / scale);
-        *half_width = (float)fabs(source->max - source->min) * 0.005f;
-        *value = source->value * 10.124f;
+        *half_width = (float)fabs(source->far_focal_plane_distance - source->near_focal_plane_distance) * 0.005f;
+        *value = source->blur_amount * 10.124f;
     } else {
-        *center = (defaults->actual_focus_distance_near + defaults->actual_focus_distance_far) * 0.5f;
-        *inv_scale = defaults->actual_aperture;
-        *half_width = (defaults->actual_focus_distance_far - defaults->actual_focus_distance_near) * 0.5f;
-        *value = defaults->actual_blur;
+        *center = (actual_focus_distance_near + actual_focus_distance_far) * 0.5f;
+        *inv_scale = actual_aperture;
+        *half_width = (actual_focus_distance_far - actual_focus_distance_near) * 0.5f;
+        *value = actual_blur;
     }
-    unsigned char enabled = defaults->enabled;
+    unsigned char enabled = this->enabled;
     return enabled != 0 || has_source;
 }
 
@@ -810,7 +804,7 @@ static __forceinline void screen_postprocess_xenon_composite_sampler_mode(long i
 // @address 0x1961a8 screen_postprocess_postprocess_final_composite
 extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_rasterizer::e_surface target, c_rasterizer::e_surface source,
     float brightness, bool distortion, long unused, bool depth_effect, float near_depth, float far_depth,
-    const rectangle2d *scissor, const real_rectangle2d *bounds, const s_range_source *range)
+    const rectangle2d *scissor, const real_rectangle2d *bounds, const s_observer_depth_of_field *range)
 {
     c_rasterizer::set_render_target(0, target);
     if (c_screen_postprocess::x_editable_settings.m_accum != 1)
@@ -860,7 +854,7 @@ extern "C" bool screen_postprocess_postprocess_final_composite(long shader, c_ra
     float amount;
     real_vector4d depth_parameters;
     real_vector4d focus;
-    if (depth_effect && screen_postprocess_compute_focus_range(g_depth_of_field_game_globals, range, &depth_parameters.k,
+    if (depth_effect && g_depth_of_field_game_globals->get_current_depth_of_field_parameters(range, &depth_parameters.k,
         &depth_parameters.l, &focus.i, &amount)) {
         c_rasterizer::set_aliased_surface_as_texture(3, (c_rasterizer::e_surface)3);
         c_rasterizer::set_sampler_address_mode(
@@ -937,7 +931,7 @@ static __forceinline float screen_postprocess_xenon_get_display_exposure_stops(c
 }
 // @address 0x194310 screen_postprocess_render_view
 extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const render_camera *camera,
-    const s_screen_effect_settings *color, long multires, const s_range_source *focus)
+    const s_screen_effect_settings *color, long multires, const s_observer_depth_of_field *focus)
 {
     c_screen_postprocess::setup_rasterizer_for_postprocess(true);
     c_rasterizer::end_high_quality_blend();
@@ -1055,7 +1049,7 @@ extern "C" void screen_postprocess_render_view(c_camera_fx_values *fx, const ren
     {
         if (depth_of_field)
         {
-            float sigma = depth_of_field_compute_blur_sigma(focus) * 0.25f;
+            float sigma = s_depth_of_field::get_depth_of_field_blur_sigma(focus) * 0.25f;
 #if !defined(_XBOX) || defined(__clang__)
             screen_postprocess_blur_surface_resolution_independent((c_rasterizer::e_surface)50, sigma, sigma);
 #else
@@ -1238,14 +1232,14 @@ void c_screen_postprocess::postprocess_player_view(c_player_view *player_view)
 #if defined(_XBOX) && !defined(__clang__)
         // match: 0x192ab0: the three matrices copy straight from this frame; a packed transforms local adds 192 bytes and
         // moves the saved-register range from r18 to r24
-        reinterpret_cast<void (*)(const rectangle2d *, XMMATRIX, XMMATRIX, XMMATRIX, bool)>(rasterizer_render_displacement_pass)(
+        reinterpret_cast<void (*)(const rectangle2d *, XMMATRIX, XMMATRIX, XMMATRIX, bool)>(&c_rasterizer::draw_full_window_displacement)(
             bounds, view_projection, last_view_projection, inverse_view_projection, motion_blur);
 #else
         s_displacement_motion_blur_transforms transforms;
         memcpy(transforms.transform0, &view_projection, sizeof(transforms.transform0));
         memcpy(transforms.transform1, &last_view_projection, sizeof(transforms.transform1));
         memcpy(transforms.transform2, &inverse_view_projection, sizeof(transforms.transform2));
-        rasterizer_render_displacement_pass(bounds, transforms, motion_blur);
+        c_rasterizer::draw_full_window_displacement(bounds, transforms, motion_blur);
 #endif
         c_rasterizer::set_viewport(g_rasterizer_viewport_bounds, 0.0f, 1.0f);
         c_render_globals::set_distortion_visible(false);

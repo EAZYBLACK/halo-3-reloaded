@@ -118,6 +118,6 @@ void c_channel_base::internal_apply_weighted_node_orientations(c_animation_id an
     const c_static_flags_no_init<255> *use = combine_node_flag_masks(
         (const c_static_flags_no_init<255> *)masks, (const c_static_flags_no_init<255> *)static_flags, &node_flags) ? &node_flags : 0;
     if (node_count != 0)
-        animation_compute_node_orientations(m_graph_index, animation_id, node_count, frame, weight, use, orientations, computation_flags,
+        internal_compute_node_orientations_new(m_graph_index, animation_id, node_count, frame, weight, use, orientations, computation_flags,
             false, 0.0f, 0.0f);
 }

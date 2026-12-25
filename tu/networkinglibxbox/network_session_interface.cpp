@@ -2866,7 +2866,7 @@ bool network_squad_session_build_status(s_network_squad_status_data *game_status
     for (long player_index = membership->get_first_player(); player_index != -1; player_index = membership->get_next_player(player_index)) {
       const s_network_session_player *player = &membership->m_shared_network_membership.players[player_index];
       long list_index = player ? user_interface_session_player_get_player_index(&player->player_identifier) : -1;
-      long rating = list_index != -1 ? game_engine_get_player_rating(list_index) : -1;
+      long rating = list_index != -1 ? simulation_get_player_netdebug_filled_bar_count(list_index) : -1;
       game_status->details.players[player_count].identifier = player->player_identifier;
       memcpy(&game_status->details.players[player_count].configuration_data, player->player_data.client.name,
         sizeof(game_status->details.players[player_count].configuration_data));

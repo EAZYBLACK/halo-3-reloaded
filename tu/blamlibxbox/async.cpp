@@ -74,8 +74,8 @@ bool simple_yield_function(c_synchronized_long *completion_flag)
 
 
 
-// @address 0x9da98 async_test_content_catalogue_busy
-extern "C" bool async_test_content_catalogue_busy(void)
+// @address 0x9da98 user_interface_session_is_verifying_strings
+extern "C" bool user_interface_session_is_verifying_strings(void)
 {
     bool result = false;
     bool busy = false;

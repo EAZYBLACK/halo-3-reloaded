@@ -72,8 +72,8 @@ void input_set_gamepad_vibration(unsigned long user_index, const s_xinput_vibrat
 // match: 0x90800: restore the unit's optimization flags after the compatibility wrapper.
 #pragma optimize("", on)
 
-// @address 0x1b1eb8 ?input_clear_gamepads_rumble@@YAXXZ
-void input_clear_gamepads_rumble(void)
+// @address 0x1b1eb8 ?input_clear_all_rumblers@@YAXXZ
+void input_clear_all_rumblers(void)
 {
     if (input_globals.gamepad_connected[0])
     {

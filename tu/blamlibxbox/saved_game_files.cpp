@@ -416,7 +416,7 @@ s_saved_game_files_globals g_saved_game_files_globals =
         c_magic_string_game_tag_parser(L"<map_variant_name", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_map_variant_name),
         c_magic_string_game_tag_parser(L"<game_variant_name", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_game_variant_name),
         c_magic_string_game_tag_parser(L"<campaign_map_name", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_campaign_map_name),
-        c_magic_string_game_tag_parser(L"<difficulty", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_difficulty_string),
+        c_magic_string_game_tag_parser(L"<difficulty", &g_saved_game_files_globals.saved_game_file_text_parse_data, saved_game_files_parse_campaign_difficulty),
     },
 };
 
@@ -1600,8 +1600,8 @@ bool saved_game_files_parse_campaign_map_name(void *context, wchar_t *output, lo
 }
 
 // 0x1eafa8
-// @address 0x1fb470 saved_game_files_parse_difficulty_string
-bool saved_game_files_parse_difficulty_string(void *context, wchar_t *output, long capacity)
+// @address 0x1fb470 saved_game_files_parse_campaign_difficulty
+bool saved_game_files_parse_campaign_difficulty(void *context, wchar_t *output, long capacity)
 {
     const s_saved_game_file_text_parser_input *files_context = static_cast<const s_saved_game_file_text_parser_input *>(context);
     long string_id;
@@ -3831,8 +3831,8 @@ extern "C" {
 }
 
 
-// @address 0x239548 saved_game_files_write_map_autosave
-extern "C" void saved_game_files_write_map_autosave(bool)
+// @address 0x239548 autosave_queue_save_current_map_to_queue
+extern "C" void autosave_queue_save_current_map_to_queue(bool)
 {
     game_globals_storage *game_globals = tls_game_globals();
     game_options *options = &game_globals->options;

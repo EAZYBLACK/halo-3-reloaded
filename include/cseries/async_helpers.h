@@ -231,7 +231,6 @@ typedef char s_async_callback_task_file_size_out_offset[(sizeof(void *) != 4 || 
 
 class c_async_double_buffer;
 
-extern "C" void async_double_buffer_flush(c_async_double_buffer *buffer);
 
 struct s_async_task;
 

@@ -274,8 +274,8 @@ static const float k_havok_collision_damage_keyframe_penetration = -0.125f;
 // @rdata 0x82033e48
 static const float k_havok_collision_damage_environment_penetration = -0.075f;
 
-// @address 0x273688 havok_collision_damage_compute_multiplier
-extern "C" float havok_collision_damage_compute_multiplier(int tag_index, int object_index, float fraction, bool *full_out)
+// @address 0x273688 havok_collision_absolute_damage_calculate_multiplier
+extern "C" float havok_collision_absolute_damage_calculate_multiplier(int tag_index, int object_index, float fraction, bool *full_out)
 {
   s_damage_effect_definition *definition = (s_damage_effect_definition *)tag_get(0, tag_index);
   float scale = definition->damage.damage_upper_bound.upper;
@@ -520,7 +520,7 @@ bool havok_collision_damage_apply_absolute_damage(const s_collision_damage_defin
     damage.flags |= FLAG(8);
     damage.flags |= FLAG(16);
     bool full;
-    damage.multiplier = havok_collision_damage_compute_multiplier(damage.definition_index, object_index, damage.scale, &full);
+    damage.multiplier = havok_collision_absolute_damage_calculate_multiplier(damage.definition_index, object_index, damage.scale, &full);
     if (!full)
       damage.flags |= FLAG(15);
     else
@@ -556,7 +556,7 @@ static __forceinline bool havok_collision_damage_object_is_type(const _object_de
   return result;
 }
 
-static __forceinline bool havok_collision_damage_objects_are_allies(long object_index, long other_object_index)
+static __forceinline bool havok_collision_damage_objects_are_friends(long object_index, long other_object_index)
 {
   bool result = false;
   if (((1 << havok_collision_damage_get_object_type(object_index)) & 0x1003) != 0 &&
@@ -635,7 +635,7 @@ extern "C" bool havok_collision_damage_apply_game_damage(const s_collision_damag
       bool slow_speed_collision = speed < k_havok_collision_damage_slow_speed && velocity_magnitude < k_havok_collision_damage_slow_speed;
       if (!slow_speed_collision) {
         float scale = velocity_magnitude / maximum_velocity_magnitude;
-        if (havok_collision_damage_objects_are_allies(object_index, other_object_index))
+        if (havok_collision_damage_objects_are_friends(object_index, other_object_index))
           scale *= other_collision_damage->v[1];
         else
           scale *= other_collision_damage->v[0];

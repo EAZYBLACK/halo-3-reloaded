@@ -84,8 +84,9 @@ typedef char chud_metagame_state_negative_transient_score_available_offset[(offs
 class c_chud_update_user_data;
 struct s_chud_widget_conditions;
 class c_chud_update_user_data {
- friend c_chud_update_user_data *::chud_update_user_data_build(c_chud_update_user_data *update_data, long user_index, long last_unit_index, bool force);
 public:
+ c_chud_update_user_data(long user_index, long last_unit_index, bool force);
+
  long user_index;
  long player_index;
  long unit_index;

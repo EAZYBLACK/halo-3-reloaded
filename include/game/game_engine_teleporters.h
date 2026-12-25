@@ -1,3 +1,4 @@
+#include "game/game_engine_teleporter_types.h"
 #ifndef GAME_GAME_ENGINE_TELEPORTERS_H
 #define GAME_GAME_ENGINE_TELEPORTERS_H
 
@@ -16,8 +17,6 @@ extern "C" float game_engine_teleporter_active(long object_index);
 extern "C" unsigned char teleporter_has_object_inside_boundary_area(c_teleporter_area *area, long unused);
 extern "C" bool attach_biped_to_player(long player_index);
 extern "C" void teleporter_area_update_players(c_teleporter_area *area);
-void teleporter_update_projectiles(c_teleporter_area *area);
-void teleporter_update_vehicles(c_teleporter_area *area);
 class c_teleporter_area * teleporter_try_and_get_random_available_receiver(class c_teleporter_area * sender, long object_index, long * blocked_ticks);
 extern "C" bool teleporter_has_receiver_on_channel(c_teleporter_area *area);
 bool teleporter_can_pass_object(c_teleporter_area *area, long object_index);

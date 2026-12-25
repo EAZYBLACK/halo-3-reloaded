@@ -916,7 +916,7 @@ e_map_id c_gui_screen_pregame_lobby::get_current_map_id()
 // 0x4f2ca0
 void c_gui_screen_pregame_lobby::load_game_variant_editing_screen(e_controller_index controller_index)
 {
-    if (async_test_content_catalogue_busy())
+    if (user_interface_session_is_verifying_strings())
         return;
     const c_game_variant *variant = user_interface_game_settings_get_game_variant();
     if (!variant)

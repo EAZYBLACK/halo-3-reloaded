@@ -7,6 +7,7 @@
 // @address 0x1201ef4 g_font_cache_globals
 // @address 0x947d0 ?internal_critical_section_leave@@YAXJ@Z
 // @address 0x199788 ??0c_font_cache_base@@QAA@XZ
+// c_font_cache_scope_lock's constructor and destructor, as plain functions for the callers that place them by hand
 // @address 0x19e4d8 font_cache_lock
 // @address 0x19e650 font_cache_unlock
 // @address 0x1b0160 font_initialize_emergency
@@ -132,10 +133,10 @@ void internal_critical_section_leave(long index)
 
 extern "C" s_font_cache_thread_state *font_cache_lock(s_font_cache_thread_state *state)
 {
-    state->active = 0;
+    state->master_lock = 0;
     if (g_font_cache_globals == 0) {
         internal_critical_section_enter(37);
-        state->active = 1;
+        state->master_lock = 1;
         g_font_cache_globals = &g_internal_font_cache_globals;
     }
     return state;
@@ -143,11 +144,11 @@ extern "C" s_font_cache_thread_state *font_cache_lock(s_font_cache_thread_state 
 
 extern "C" void font_cache_unlock(s_font_cache_thread_state *state)
 {
-    if (state->active != 0) {
+    if (state->master_lock != 0) {
         g_font_cache_globals = 0;
         _InterlockedDecrement(&g_synch_globals.critical_sections[37].lock_count.value);
         RtlLeaveCriticalSection(&g_synch_globals.critical_sections[37].critical_section);
-        state->active = 0;
+        state->master_lock = 0;
     }
 }
 

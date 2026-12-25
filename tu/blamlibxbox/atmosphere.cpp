@@ -210,7 +210,7 @@ extern "C" void atmosphere_fog_interface_get_sun_parameters(s_atmosphere_sky_ind
     else
     {
         if (sky_index.index != -1)
-            atmosphere_query_sky_sun_parameters(
+            get_sun_constants_from_sky(
                 (long)((scenario_structure_bsp_reference *)global_scenario->structure_bsp_references.address)[sky_index.index].default_sky_reference_index,
                 color, direction);
     }
@@ -285,8 +285,8 @@ void c_atmosphere_fog_interface::set_constant(const s_weighted_atmosphere_parame
         disable_atmosphere();
 }
 
-// @address 0x17fc70 atmosphere_query_sky_sun_parameters
-extern "C" void atmosphere_query_sky_sun_parameters(long index, real_linear_rgb_color *color, real_vector3d *direction)
+// @address 0x17fc70 get_sun_constants_from_sky
+extern "C" void get_sun_constants_from_sky(long index, real_linear_rgb_color *color, real_vector3d *direction)
 {
     color->red = color->green = color->blue = 1.0f;
     *direction = *global_down3d;

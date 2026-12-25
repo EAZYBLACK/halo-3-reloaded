@@ -1,3 +1,4 @@
+#include "visibility/visibility_collection.h"
 #ifndef RENDER_RENDER_PLAYER_VIEW_DEPENDENCIES_H
 #define RENDER_RENDER_PLAYER_VIEW_DEPENDENCIES_H
 
@@ -5,7 +6,6 @@ struct D3DSurface;
 struct D3DDevice;
 extern "C" void rasterizer_set_depth_stencil_surface_direct(D3DSurface *surface);
 
-extern "C" void render_objects_update_visible_subparts(unsigned int p1);
 
 struct s_cluster_reference;
 struct c_atmosphere_setting;

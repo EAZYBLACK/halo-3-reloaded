@@ -86,8 +86,8 @@ static __forceinline s_transparent_side_vote render_transparents_sign(float dist
     return result;
 }
 
-// @address 0x47a370 render_transparents_compute_side_votes
-extern "C" long render_transparents_compute_side_votes(unsigned short index_a, unsigned short index_b)
+// @address 0x47a370 ?plane_location_testing@c_transparency_renderer@@TODO
+long c_transparency_renderer::plane_location_testing(unsigned short index_a, unsigned short index_b)
 {
     const s_transparent_types *a = &c_transparency_renderer::transparents[index_a];
     const s_transparent_types *b = &c_transparency_renderer::transparents[index_b];

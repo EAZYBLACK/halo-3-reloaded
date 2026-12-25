@@ -1472,16 +1472,16 @@ e_async_completion delete_file_callback(s_async_task *task)
     return _async_completion_done;
 }
 
-// @address 0x1fef98 async_double_buffer_flush
-extern "C" void async_double_buffer_flush(c_async_double_buffer *buffer)
+// @address 0x1fef98 ?block_until_not_busy@c_async_double_buffer@@QAAXXZ
+void c_async_double_buffer::block_until_not_busy()
 {
     if (!async_helpers_async_usable())
         return;
-    if (!buffer->ready_to_read() && !buffer->ready_to_write())
+    if (!ready_to_read() && !ready_to_write())
         return;
-    buffer->complete_pending_async_buffer_activity();
-    buffer->flush();
-    buffer->complete_pending_async_buffer_activity();
+    complete_pending_async_buffer_activity();
+    flush();
+    complete_pending_async_buffer_activity();
 }
 
 // @address 0x1fd650 async_allocate_file_space

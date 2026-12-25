@@ -24,9 +24,9 @@ typedef char sandbox_editor_action_position_offset[(offsetof(s_simulation_queue_
 union real_vector3d;
 
 #if !defined(_XBOX) || defined(__clang__)
-extern "C" void object_set_movable(long object_index, unsigned char enable);
+extern "C" void object_physics_dynamic_force(long object_index, unsigned char enable);
 #else
-extern "C" int object_set_movable(...);
+extern "C" int object_physics_dynamic_force(...);
 #endif
 extern "C" void simulation_queue_sandbox_event_insert(s_simulation_queue_sandbox_event_data *action);
 extern "C" void object_update_soft_ceiling(long object_index, const real_vector3d *position);

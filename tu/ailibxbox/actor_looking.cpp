@@ -48,7 +48,7 @@
 #include "ai/ai_direction_mode_types.h"
 // @address 0xcccf0 ?actor_get_looking_bounds@@YA_NJPIAM000@Z
 // @address 0xd14b0 ?aiming_at_target@@YA_NJ@Z
-// @address 0xe1198 ?actor_get_look_interest_time@@YAJJJ@Z
+// @address 0xe1198 ?actor_look_get_object_interest_time@@YAJJJ@Z
 // @address 0x582848 ?actor_record_look_interest@@YAXJJ@Z
 // @address 0x5828f0 ?actor_update_look_interest@@YAXJ@Z
 // @address 0x582d60 ?idle_time_get@@YAJJ_N0@Z
@@ -306,7 +306,7 @@ bool aiming_at_target(long actor_index)
     return result;
 }
 
-long actor_get_look_interest_time(long actor_index, long object_index)
+long actor_look_get_object_interest_time(long actor_index, long object_index)
 {
     object_header_datum *header = object_header_get(object_index);
     actor_datum *actor = datum_get_typed<actor_datum>(tls_actor_data(), actor_index);
@@ -547,7 +547,7 @@ void actor_update_look_interest(long actor_index)
                     if (actor->recent_interest_objects[scan_slot].index == object)
                     {
                         long elapsed = tls_game_time_globals()->time - actor->recent_interest_objects[match_slot].time;
-                        long duration = actor_get_look_interest_time(actor_index, object);
+                        long duration = actor_look_get_object_interest_time(actor_index, object);
                         if ((float)elapsed < (float)duration * 2.0f)
                             value = 0.0f;
                         else if ((float)elapsed < (float)duration * 3.0f)
@@ -956,7 +956,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
                 {
                     unsigned long *seed = tls_random_seed();
                     unsigned long random_value = random_seed_next(seed);
-                    long interest_time = actor_get_look_interest_time(actor_index, actor->idle_major_direction.object_index);
+                    long interest_time = actor_look_get_object_interest_time(actor_index, actor->idle_major_direction.object_index);
                     unsigned long random_high = random_value >> 16;
                     float fraction = (float)random_high * (1.0f / 65535.0f);
                     float scale = fraction * actor_looking_idle_time_scale + 0.75f;
@@ -976,7 +976,7 @@ extern "C" unsigned char actor_generate_idle_vector(long actor_index, const real
         if ((changed & 0xff) != 0)
         {
             if (actor->idle_minor_direction.direction_type == 7)
-                actor->idle_minor_timer = actor_get_look_interest_time(actor_index, actor->idle_minor_direction.object_index);
+                actor->idle_minor_timer = actor_look_get_object_interest_time(actor_index, actor->idle_minor_direction.object_index);
             else
                 actor->idle_minor_timer = idle_time_get(actor_index, false, combat);
             long previous_time = actor->idle_major_timer;

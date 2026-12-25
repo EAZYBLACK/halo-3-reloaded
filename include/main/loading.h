@@ -7,7 +7,7 @@ extern "C" void loading_get_campaign_map(int *campaign_id, int *map_id);
 extern "C" long main_load_map_with_insertion_point(short progress,const char *path,long type);
 extern "C" long main_load_map_status_with_insertion_point(short map_index, const char *path);
 extern "C" char *get_next_scenario_path(char *path,long path_size);
-extern "C" void loading_update_progress(unsigned int units);
+extern "C" void loading_basic_progress_update_size(unsigned int units);
 
 enum e_cache_file_load_action
 {

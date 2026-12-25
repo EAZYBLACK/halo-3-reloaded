@@ -107,7 +107,7 @@ static void cached_world() {
     game_time_initialize_for_new_map();
     assert(time_data.ticks_per_second == 30 && near(time_data.tick_length, 1.0f / 30));
     auto first = pairs(true, time_data.ticks_per_second);
-    havok_initialize_collision_dispatcher(&first);
+    havok_register_all_agents(&first);
     game_time_set_rate_scale(1.0f, 0.5f, 0);
     assert(time_data.ticks_per_second == 60 && near(time_data.tick_length, 1.0f / 60));
     assert(near(first.m_expected_min_psi_dt, 1.0f / 30));
@@ -115,12 +115,12 @@ static void cached_world() {
     constexpr int discrete = phys_dispatcher::COLLIDE_QUALITY_DISCRETE;
     float initial = first.m_quality_info[discrete].m_create_contact;
     assert(near(initial, 4 * second.m_quality_info[discrete].m_create_contact));
-    havok_initialize_collision_dispatcher(&second);
+    havok_register_all_agents(&second);
     assert(near(second.m_expected_min_psi_dt, 1.0f / 30));
     assert(near(second.m_quality_info[discrete].m_create_contact, initial));
     g_havok_globals = {};
     auto fresh = pairs(true, time_data.ticks_per_second);
-    havok_initialize_collision_dispatcher(&fresh);
+    havok_register_all_agents(&fresh);
     assert(near(fresh.m_expected_min_psi_dt, 1.0f / 60));
     assert(near(fresh.m_quality_info[discrete].m_create_contact, initial / 4));
     game_time_set_rate_scale(0.01f, 8.0f, 2.0f);

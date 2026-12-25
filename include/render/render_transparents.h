@@ -11,7 +11,6 @@
 
 // Functions defined in tu/graphicslibxbox/render_transparents.cpp that other units call.
 
-extern "C" long render_transparents_compute_side_votes(unsigned short index_a, unsigned short index_b);
 
 // One element of c_transparency_renderer::transparents (c_static_array<s_transparent_types, 1024> in the March
 // 2007 build).
@@ -109,18 +108,19 @@ public:
 #endif
 
 private:
-    friend long render_transparents_compute_side_votes(unsigned short index_a, unsigned short index_b);
     friend bool render_objects_add_transparent_element(const real_point3d *point, const real_plane3d *plane, float bias,
         e_transparent_sort_layer sort_layer, void (*callback)(const void *, long), const void *context, long user, float radius);
     friend void render_player_view_find_transparent_boundary(void *buffer, unsigned short first, unsigned short last,
         unsigned short *boundary);
-    friend void render_player_view_sort_transparents_recursive(void *buffer, unsigned short first, unsigned short last,
-        unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth);
     friend void render_player_view_sort_transparents();
     friend void ::object_renderer_submit_and_render_sky(unsigned int p0, unsigned int p1);
     friend void ::render_objects_render_transparent_pass(c_player_view *view);
     friend void ::texture_camera_view_render_texture_camera(c_texture_camera_view *view, long view_index);
     friend void render_dispose_from_old_map();
+public:
+    static long plane_location_testing(unsigned short index_a, unsigned short index_b);
+    static void sort_plane_and_point(void *buffer, unsigned short first, unsigned short last, unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth);
+private:
     friend class c_texture_camera_view;
 
     static long m_current_marker_index;

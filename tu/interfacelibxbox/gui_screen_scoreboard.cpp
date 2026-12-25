@@ -1215,7 +1215,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
             if (user_interface_session_is_player_valid(session_player_index)) {
                 const s_player_configuration *player_data = user_interface_session_get_player_data(session_player_index);
                 if (player_data->host.team_index != -1) {
-                    long rating = game_engine_get_player_rating(session_player_index);
+                    long rating = simulation_get_player_netdebug_filled_bar_count(session_player_index);
                     long controller_index = user_interface_session_is_local_player(session_player_index)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;
@@ -1277,7 +1277,7 @@ void c_gui_scoreboard_data::update_for_scoreboard_mode(bool teams, bool round)
                 if (has_teams)
                     active_team_mask |= 1 << player_data->host.team_index;
                 if (session_player_index != -1) {
-                    long rating = game_engine_get_player_rating(session_player_index);
+                    long rating = simulation_get_player_netdebug_filled_bar_count(session_player_index);
                     long controller_index = user_interface_session_is_local_player(session_player_index)
                         ? user_interface_session_get_controller_index(session_player_index)
                         : -1;

@@ -1325,7 +1325,7 @@ void c_gui_screen_carnage_report::dispose()
             metagame_finished = (((unsigned long)flags >> 3) & 1);
     }
     if (metagame_finished)
-        campaign_metagame_reset_finished();
+        metagame_postgame_end();
     c_gui_screen_widget::dispose();
 }
 
@@ -1490,7 +1490,7 @@ bool c_gui_screen_carnage_report::handle_controller_input_message(const c_contro
             break;
         case 1:
             if (game_globals->options.game_mode == 1 && !gui_screen_carnage_report_is_playback()) {
-                campaign_metagame_reset_finished();
+                metagame_postgame_end();
                 handled = true;
             }
             break;

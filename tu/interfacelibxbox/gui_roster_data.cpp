@@ -452,8 +452,8 @@ void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster)
 }
 }
 
-// @address 0x503d48 gui_roster_data_update_row_session_data
-extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_player_row *row)
+// @address 0x503d48 ?update_player_with_squad_session_state@c_gui_squad_roster_data@@CAXPAUs_player_row@c_gui_roster_data@@@Z
+void c_gui_squad_roster_data::update_player_with_squad_session_state(s_player_row *row)
 {
     int squad_leader_index;
     int row_player_index;
@@ -504,10 +504,8 @@ extern "C" void gui_roster_data_update_row_session_data(c_gui_roster_data::s_pla
     row->show_teams = ::user_interface_networking_should_show_teams();
 }
 
-extern "C" {
-
-// @address 0x503fc0 gui_squad_roster_data_update_press_a_to_join_slots
-void gui_squad_roster_data_update_press_a_to_join_slots(c_gui_roster_data *roster)
+// @address 0x503fc0 ?update_press_a_to_join_slots@c_gui_squad_roster_data@@AAAXXZ
+void c_gui_squad_roster_data::update_press_a_to_join_slots()
 {
     if (!user_interface_interactive_session_is_squad())
         return;
@@ -521,23 +519,22 @@ void gui_squad_roster_data_update_press_a_to_join_slots(c_gui_roster_data *roste
             continue;
         if (!user_interface_session_can_new_user_join(controller->m_user_index))
             continue;
-        if (roster->m_player_count >= 16)
+        if (m_player_count >= 16)
             continue;
 
-        c_gui_roster_data::s_player_row *row = &roster->m_players[roster->m_player_count];
+        s_player_row *row = &m_players[m_player_count];
         memset(row, 0, sizeof(*row));
-        row->player_row_type = c_gui_roster_data::_player_row_joinable_controller;
+        row->player_row_type = _player_row_joinable_controller;
         row->session_player_index = -1;
         row->skill = 0;
         row->experience = 0;
         row->local_controller_index = (e_controller_index)controller_index;
-        row->voice_state = c_gui_roster_data::_voice_not_talking;
+        row->voice_state = _voice_not_talking;
         row->party_bar_length = 0;
         row->special_status = 0;
         row->in_matchmaking = false;
-        ++roster->m_player_count;
+        ++m_player_count;
     }
-}
 }
 
 static __forceinline bool gui_roster_data_compare_long(long a, long b, long *result)
@@ -854,7 +851,7 @@ void c_gui_squad_roster_data::update()
             {
                 if (user_interface_interactive_session_is_squad())
                 {
-                    gui_roster_data_update_row_session_data(row);
+                    update_player_with_squad_session_state(row);
                 }
                 else
                 {
@@ -865,7 +862,7 @@ void c_gui_squad_roster_data::update()
         }
     }
 
-    gui_squad_roster_data_update_press_a_to_join_slots(this);
+    update_press_a_to_join_slots();
     update_matchmaking_slots();
     int (*sort_proc)(const void *, const void *);
     if (gui_roster_data_interactive_session_is_squad_2())

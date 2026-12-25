@@ -43,7 +43,7 @@ void scoreboard_get_team_name(long i,c_static_wchar_string<256> *s) { s->set(i);
 long scoreboard_get_session_player_index(const int *id) { return *id<session_count ? *id : NONE; }
 bool user_interface_session_is_player_valid(long i) { return i<session_count; }
 auto user_interface_session_get_player_data(long i) { return &roster[i].configuration; }
-long game_engine_get_player_rating(long) { return 0; }
+long simulation_get_player_netdebug_filled_bar_count(long) { return 0; }
 bool user_interface_session_is_local_player(long i) { return i==0; }
 long user_interface_session_get_controller_index(long) { return 0; }
 int gui_scoreboard_data_compare_names(const void *,const void *) { return 0; }

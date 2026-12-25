@@ -46,7 +46,6 @@ void effect_refresh_location(long effect_index, const s_cluster_reference *clust
 void effect_handle_deleted_atmosphere(long effect_index);
 void handle_effect_render_message(s_effect_message *message, long parameter);
 
-struct effects_node_attachment;
 struct real_plane3d;
 class c_particle_system_definition;
 class c_light_volume_system;
@@ -61,7 +60,6 @@ void effect_set_location_vector(long effect_index, const real_vector3d *vector);
 void effect_update_weather_occlusion(const c_particle_system_definition *definition);
 extern "C" int material_effect_create_effects(const long *effect_indices, const real_point3d *position, const real_vector3d *normal,
     const real_vector3d *direction, const s_location *location, const real_plane3d *plane);
-bool screen_effect_datum_update_position(effects_node_attachment *attachment);
 extern "C" void effect_update_contrail_system(s_effect_update_location *record, float value);
 extern "C" void light_volume_system_query_effect(c_light_volume_system *system, float delta_time);
 extern "C" void effects_render_pass(long user_index, long pass);

@@ -1212,11 +1212,11 @@ delta.i=b->x-a->x;
 delta.k=b->z-a->z;
     return sqrtf(delta.j*delta.j + delta.k*delta.k + delta.i*delta.i);
 }
-// @address 0x240c10 ?decals_system_get_distance_fade@@YAMPBVc_decal_system@@@Z
-float decals_system_get_distance_fade(const c_decal_system *system)
+// @address 0x240c10 ?get_distance_fade@c_decal_system@@TODO
+float c_decal_system::get_distance_fade() const
 {
-    const s_decals_system_definition *definition = s_decals_system_definition::get(system->m_definition_index);
-    float distance = decals_camera_distance(&system->m_projection.position,
+    const s_decals_system_definition *definition = s_decals_system_definition::get(m_definition_index);
+    float distance = decals_camera_distance(&m_projection.position,
         &c_player_view::get_current()->rasterizer_camera.position) * g_decal_distance_inverse;
     return decals_fade_ratio(definition, distance);
 }
@@ -1390,7 +1390,7 @@ extern "C" void decals_add_decal_to_render_list(const c_decal *decal)
     c_decal_system *datum =
         (c_decal_system *)((g_decal_system_data)->data + (unsigned short)decal->m_parent_system_index * sizeof(c_decal_system));
     float fade = DECALS_MIN(DECALS_MAX((decal->m_lifespan - decal->m_age) / decal->m_decay_period, 0.0f), 1.0f);
-    if (decals_system_get_distance_fade((const c_decal_system *)datum) * fade > 0.0f) {
+    if (((const c_decal_system *)datum)->get_distance_fade() * fade > 0.0f) {
         const c_decal_system *recomputed = (const c_decal_system *)((g_decal_system_data)->data +
             (unsigned short)decal->m_parent_system_index * sizeof(c_decal_system));
         const s_decals_system_definition *definition
@@ -2023,7 +2023,7 @@ static __forceinline bool decals_vector_test(s_collision_test_flags flags, const
         if (instance_index == -1)
             result = collision_test_vector(flags, false, point, vector, ignore_object_index, -1, -1, collision);
         else if ((_rotl(flags.collision_flags, 29) & 1) != 0)
-            result = collision_test_instanced_geometry_instance(structure_index, instance_index, flags.collision_flags, point, vector, collision);
+            result = instanced_geometry_test_vector(structure_index, instance_index, flags.collision_flags, point, vector, collision);
         if (result)
             result = decals_query_has_valid_surface((const s_decal_collision_result *)collision);
     }
@@ -2180,15 +2180,15 @@ static __forceinline bool decals_system_get_left_handed(const c_decal_system *sy
 
 // @rdata 0x82025034
 static const float decals_degrees_to_radians = 0.017453292f;
-// @address 0x241be8 decal_build_mesh_fragment_recursive
-extern "C" bool decal_build_mesh_fragment_recursive(const c_decal *decal, s_decals_weld_buffers *buffers, s_decal_mesh_builder *builder)
+// @address 0x241be8 ?build_mesh_recursive@c_decal@@TODO
+bool c_decal::build_mesh_recursive(s_decals_weld_buffers *buffers, s_decal_mesh_builder *builder) const
 {
-    const c_decal_system *system = decals_quad_get_system(decal);
+    const c_decal_system *system = decals_quad_get_system(this);
     const s_decals_system_definition *system_definition =
         (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(system->m_definition_index)].definition;
     const c_decal_definition *definition = &(
         (const s_decals_system_definition *)global_tag_instances[datum_index_to_absolute_index(system->m_definition_index)].definition)
-                                                ->decals[decal->m_definition_block_index];
+                                                ->decals[m_definition_block_index];
     if (flags_test(system_definition->flags, 3))
         return true;
 
@@ -2210,8 +2210,8 @@ extern "C" bool decal_build_mesh_fragment_recursive(const c_decal *decal, s_deca
                 projection->projection.rotation.up.k);
             real_point3d local_point;
             matrix4x3_inverse_transform_point(&projection->projection, item->position, &local_point);
-            item->texcoord.x = local_point.y / (decal->m_texture_scale.x * 2.0f) + 0.5f;
-            item->texcoord.y = local_point.z / (decal->m_texture_scale.y * 2.0f) + 0.5f;
+            item->texcoord.x = local_point.y / (m_texture_scale.x * 2.0f) + 0.5f;
+            item->texcoord.y = local_point.z / (m_texture_scale.y * 2.0f) + 0.5f;
             decals_vertex_iterator_advance(&iterator);
         }
 
@@ -2244,7 +2244,7 @@ extern "C" bool decal_build_mesh_fragment_recursive(const c_decal *decal, s_deca
                     s_decal_projection_builder *neighbor_projection = &builder->surfaces[builder->count - 1].projection;
                     neighbor_projection->initialize(&projection->projection, definition->cull_angle * decals_degrees_to_radians,
                         definition->clamp_angle * decals_degrees_to_radians,
-                        decals_system_get_left_handed(decals_quad_get_system(decal)));
+                        decals_system_get_left_handed(decals_quad_get_system(this)));
                     if (!neighbor_projection->build_projection(&neighbor_fold))
                         builder->count--;
                 }
@@ -2322,7 +2322,7 @@ extern "C" bool decal_build_mesh_fragment(c_decal *decal, s_decals_weld_buffers 
         decals_system_get_left_handed(system));
     if (projection_builder->build_projection(fold))
     {
-        result = decal_build_mesh_fragment_recursive(decal, buffers, &builder);
+        result = decal->build_mesh_recursive(buffers, &builder);
         if (result && builder.floating && allow_floating)
         {
             decal->m_flags |= 2;

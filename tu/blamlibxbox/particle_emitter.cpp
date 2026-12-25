@@ -31,7 +31,7 @@
 #include "memory/data.h"
 #include "objects/object_datum.h"
 #include "math/matrix_math.h"
-#include "effects/particle_emitter_gpu_array_types.h"
+#include "gpu_particle/particle_emitter_gpu.h"
 #include "cache/restricted_memory.h"
 #include "math/real_math_types.h"
 #include "units/unit_camera.h"
@@ -58,7 +58,6 @@
 #include "effects/effect_datum.h"
 #include "effects/particle_states.h"
 #include "effects/particle_emitter_definitions.h"
-#include "effects/particle_gpu_queue.h"
 #include "math/real_math_interpolate.h"
 #include "memory/datum_index.h"
 #include "math/random_math_range.h"
@@ -124,12 +123,12 @@ extern "C" unsigned short particle_emitter_release_particles(c_particle_emitter 
     }
     emitter->m_particle_cpu_count = 0;
     emitter->m_particle_list_head = -1;
-    s_particle_emitter_gpu_block *gpu =
-        &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_emitter_gpu_index)];
-    unsigned short result = gpu->particle_count;
-    particle_emitter_gpu_row_destroy(gpu->row_head, true);
-    gpu->row_head = -1;
-    gpu->particle_count = 0;
+    c_particle_emitter_gpu *gpu =
+        &((c_particle_emitter_gpu *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_emitter_gpu_index)];
+    unsigned short result = gpu->m_particle_count;
+    particle_emitter_gpu_row_destroy(gpu->m_row_head, true);
+    gpu->m_row_head = -1;
+    gpu->m_particle_count = 0;
     return result;
 }
 
@@ -255,9 +254,9 @@ static __forceinline c_particle_emitter *particle_emitter_get(long index)
     return &((c_particle_emitter *)g_particle_emitter_data->data)[datum_index_to_absolute_index(index)];
 }
 
-static __forceinline s_particle_emitter_gpu_block *particle_emitter_gpu_get(long index)
+static __forceinline c_particle_emitter_gpu *particle_emitter_gpu_get(long index)
 {
-    return &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(index)];
+    return &((c_particle_emitter_gpu *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(index)];
 }
 
 
@@ -279,12 +278,12 @@ extern "C" long particle_emitter_new(unsigned char type, long location_index, lo
         emitter->m_definition_block_index = unit_index;
         long source = ((c_particle_location *)g_particle_location_data_array->data)[datum_index_to_absolute_index(location_index)].m_parent_system_index;
         long gpu_index = datum_new(g_particle_emitter_gpu_proxy_data);
-        s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(gpu_index);
-        gpu->system_index = source;
-        gpu->emitter_def_index = unit_index;
-        gpu->emitter_index = index;
-        gpu->row_head = -1;
-        gpu->particle_count = 0;
+        c_particle_emitter_gpu *gpu = particle_emitter_gpu_get(gpu_index);
+        gpu->m_system_index = source;
+        gpu->m_emitter_def_index = unit_index;
+        gpu->m_emitter_index = index;
+        gpu->m_row_head = -1;
+        gpu->m_particle_count = 0;
         emitter->m_emitter_gpu_index = gpu_index;
         memset(&emitter->m_property_values, 255, sizeof(emitter->m_property_values));
         g_particle_emitter_type_created[type] = true;
@@ -559,8 +558,7 @@ void c_particle_emitter::spawn_particle(class c_particle_state_list *state_list,
     if (definition->is_gpu())
     {
         unsigned short gpu_index = (unsigned short)emitter->m_emitter_gpu_index;
-        particle->m_gpu_address = particle_block_queue_gpu_particle(
-            &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[gpu_index], type, particle, scale, false);
+        particle->m_gpu_address = ((c_particle_emitter_gpu *)g_particle_emitter_gpu_proxy_data->data)[gpu_index].queue_particle(type, particle, scale, false);
     }
 }
 
@@ -612,7 +610,7 @@ extern "C" long particle_emitter_pulse(c_particle_emitter *emitter, float delta,
         emitter->m_property_values.max_count = definition->m_emitter_max_count.evaluate(state_list);
         if (emitter->m_property_values.max_count > 0.0f)
         {
-            float available_count = emitter->m_property_values.max_count - (float)(long)particle_emitter_gpu_get(emitter->m_emitter_gpu_index)->particle_count;
+            float available_count = emitter->m_property_values.max_count - (float)(long)particle_emitter_gpu_get(emitter->m_emitter_gpu_index)->m_particle_count;
             float accumulated_count = emitter->m_particle_accumulator;
             if (accumulated_count > available_count)
                 accumulated_count = available_count;
@@ -689,7 +687,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
 {
     const c_particle_location *location = particle_emitter_pulse_get_location(
         (c_particle_location *)g_particle_location_data_array->data, emitter->m_parent_location_index);
-    s_particle_emitter_gpu_block *gpu = particle_emitter_gpu_get(emitter->m_emitter_gpu_index);
+    c_particle_emitter_gpu *gpu = particle_emitter_gpu_get(emitter->m_emitter_gpu_index);
     c_particle_system *system = particle_emitter_frame_get_system(location->m_parent_system_index);
     const c_particle_system_definition *emitter_def = particle_emitter_frame_get_system_definition(system);
     bool active = particle_emitter_frame_test_flag(emitter->m_flags, 0) || !particle_emitter_frame_test_flag(emitter->m_flags, 1);
@@ -762,7 +760,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
                     particle->m_angular_velocity = 0.0f;
                     particle->m_flags = particle->m_flags | 8;
                 }
-                particle->m_gpu_address = particle_block_queue_gpu_particle(gpu, type_byte, particle, delta, use_gpu);
+                particle->m_gpu_address = gpu->queue_particle(type_byte, particle, delta, use_gpu);
             }
             if (!particle_emitter_frame_test_flag(particle->m_flags, 3)) {
                 prev_particle = particle;
@@ -799,7 +797,7 @@ extern "C" int particle_emitter_frame_advance(c_particle_emitter *emitter, c_par
         else
             emitter->m_flags &= 0xfff7;
     }
-    return gpu->particle_count;
+    return gpu->m_particle_count;
 }
 
 c_particle_emitter_allocation_manager g_particle_emitter_allocator;

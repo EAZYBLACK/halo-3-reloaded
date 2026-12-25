@@ -5,16 +5,13 @@
 #include "gpu_particle/gpu_storage.h"
 #include "gpu_particle/target_table_types.h"
 
-struct s_particle_emitter_gpu_block;
 struct particle_block_queue_system;
 class common_gpu_vertex_buffer;
 class c_constant_table;
+class c_particle;
 class c_particle_state_list;
 
-extern "C" void particle_block_frame_advance_emitter(s_particle_emitter_gpu_block *object, float dt, c_constant_table *table, c_particle_state_list *states);
-
 class c_particle_emitter_gpu {
-    friend void particle_block_frame_advance_emitter(s_particle_emitter_gpu_block *object, float dt, c_constant_table *table, c_particle_state_list *states);
 public:
     static particle_block_queue_system x_queued_buffer_system;
     static common_gpu_vertex_buffer x_overall_storage;
@@ -37,12 +34,17 @@ public:
     static void spawn_all();
     static void frame_advance_all(float elapsed_time);
     void render() const;
+    unsigned long queue_particle(int priority, const c_particle *particle, float elapsed_time, bool temporary);
+    int allocate_particle(int priority, float lifetime);
+    void frame_advance(float elapsed_time, c_constant_table *table, c_particle_state_list *states);
+    void set_shader_functions(c_constant_table *table) const;
 public:
-    long m_identifier; // March create fills offsets 4-20, never 0: datum salt (cf. c_contrail_gpu::identifier).
+    short m_identifier;
     long m_system_index;
     long m_emitter_def_index;
     long m_emitter_index;
     long m_row_head;
+    unsigned short m_particle_count;
 private:
     template<class ConstantList> void set_shader_state(const s_gpu_constant_table<ConstantList> *table, const c_particle_state_list *states) const;
     template<class ConstantList> void set_shader_render_state(const s_gpu_constant_table<ConstantList> *table, unsigned long flags) const;
@@ -50,6 +52,8 @@ private:
     template<class ConstantList> void set_shader_update_state(const s_gpu_constant_table<ConstantList> *table, const class c_particle_state_list *states) const;
     static void initialize_shaders();
 };
+
+typedef char particle_emitter_gpu_size[(sizeof(c_particle_emitter_gpu) == 0x18) ? 1 : -1];
 
 // The vertex layout of one GPU particle: eleven elements behind the layout's element table.
 struct c_particle_emitter_gpu::s_layout : s_gpu_target_table<11>

@@ -1149,7 +1149,7 @@ extern "C" void autosave_queue_initialize_for_new_map()
     {
         free_up_autosave_space(0);
         autosave_queue_save_current_game_variant_to_queue();
-        saved_game_files_write_map_autosave(free_up_autosave_space(1));
+        autosave_queue_save_current_map_to_queue(free_up_autosave_space(1));
     }
 }
 

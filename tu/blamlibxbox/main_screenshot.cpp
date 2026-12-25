@@ -268,7 +268,7 @@ void c_screenshot_render_engine::composite_single_tile(long tile_x, long tile_y)
         ui_view_setup_camera(&ui_view, 0, target);
         c_view::begin(&ui_view);
         if (main_screenshot_bink_playback_in_progress())
-            bink_playback_render_first_frame();
+            bink_playback_render();
         cinematic_render(true, true);
         ui_view.m_is_screenshot = true;
         ui_view.c_ui_view::render();

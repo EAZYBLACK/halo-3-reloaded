@@ -652,7 +652,7 @@ static __forceinline void *simulation_game_damage_object_header_block_get_with_c
     *count = object->damage_section_bytes / element_size;
     return (char *)object + object->damage_section_offset;
 }
-static __forceinline void simulation_game_damage_section_response_fire_from_simulation_event(
+static __forceinline void damage_section_response_fire_from_simulation_event(
     long object_index, long damage_section_index, long response_index, long response_type)
 {
     const s_model_damage_info *damage_info = object_get_damage_info(object_index);
@@ -712,7 +712,7 @@ bool c_simulation_damage_section_response_event_definition::apply_game_event(
                             {
                                 if (data->response_type != 1 || response->response_delay_effect.index != -1)
                                 {
-                                    simulation_game_damage_section_response_fire_from_simulation_event(
+                                    damage_section_response_fire_from_simulation_event(
                                         object_index, data->damage_section_index, data->response_index, data->response_type);
                                     result = true;
                                 }

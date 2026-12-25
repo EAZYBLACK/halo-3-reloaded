@@ -664,8 +664,8 @@ bool game_engine_player_is_awaiting_respawn(unsigned long player_index)
 #pragma optimize("c", on)
 /* natural 0x207248 */
 extern "C" {
-// @address 0x217998 game_engine_player_set_respawn_timer
-void game_engine_player_set_respawn_timer(long player_index, long ticks)
+// @address 0x217998 game_engine_player_set_spawn_timer
+void game_engine_player_set_spawn_timer(long player_index, long ticks)
 {
     short handle = (short)player_index;
     player_datum *player = player_get(player_index);
@@ -1319,8 +1319,8 @@ bool game_engine_has_grenades_enabled(void)
 }
 
 
-// @address 0x21ac08 game_engine_has_symmetric_rules
-bool game_engine_has_symmetric_rules(void)
+// @address 0x21ac08 game_engine_current_game_rules_symmetric
+bool game_engine_current_game_rules_symmetric(void)
 {
     return current_game_variant() ? current_game_variant()->get_rules_are_symmetric() : false;
 }
@@ -1921,8 +1921,8 @@ bool weapon_has_infinite_ammo(long object_index)
 
 /* natural 0x479060: no March name or pairing is available. */
 
-// @address 0x48ffd8 game_engine_get_player_rating
-long game_engine_get_player_rating(long index)
+// @address 0x48ffd8 simulation_get_player_netdebug_filled_bar_count
+long simulation_get_player_netdebug_filled_bar_count(long index)
 {
     long result = -1;
     long value = -1;
@@ -3943,7 +3943,7 @@ extern "C" void map_variant_create_additional_objects(void *map_variant_data)
                     definition_index = map_variant->quotas[object.definition_index].object_definition_index;
                     if (!game_engine_sandbox_is_active()) {
                         create_object &=
-                            (game_engine_has_symmetric_rules() && object.multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit)) ||
+                            (game_engine_current_game_rules_symmetric() && object.multiplayer_game_object_properties.flags.test(_variant_placement_symmetric_bit)) ||
                             (game_engine_current_game_rules_asymmetric() && object.multiplayer_game_object_properties.flags.test(_variant_placement_asymmetric_bit));
                         long scenario_engine = game_engine_variant_scenario_engine(game_engine_get_type());
                         create_object &= object.multiplayer_game_object_properties.game_engine_flags.test(static_cast<e_scenario_game_engine>(scenario_engine));

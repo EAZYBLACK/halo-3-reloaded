@@ -6,6 +6,9 @@
 // Everything the active screen effects add up to: exposure, colour grading and gamma for one view.
 struct s_screen_effect_settings
 {
+    void accumulate_settings(const s_screen_effect_settings *settings, float weight);
+    __forceinline void set_defaults(const float &zero, const float &one);
+
     float exposure_boost;
     float hue_left;
     float hue_right;

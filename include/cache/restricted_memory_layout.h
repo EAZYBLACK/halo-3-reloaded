@@ -42,7 +42,7 @@ struct s_field_layout
     volatile long primary_valid;
     volatile long mirror_valid;               // also used as the alias count
     c_restricted_section *primary_section;
-    unsigned long flags;                      // (threads_unlock_restricted_region)
+    unsigned long flags;                      // (c_restricted_memory::handle_crash_of_current_thread)
     unsigned long pad;                        // matches c_restricted_memory::m_pad
     unsigned int subsection_size;
     unsigned int reserved_size;

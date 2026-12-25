@@ -2,6 +2,7 @@
 #define MULTITHREADING_THREADS_H
 
 #include "multithreading/thread_system_globals.h"
+#include "cache/restricted_memory.h"
 
 // Functions defined in tu/blamlibxbox/threads.cpp.
 
@@ -15,7 +16,6 @@ extern "C" void cache_exception_information(_EXCEPTION_POINTERS *exception_point
 
 struct s_field_layout;
 
-extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout);
 
 // Data defined in tu/blamlibxbox/threads.cpp that other units use.
 

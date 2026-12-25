@@ -31,9 +31,6 @@ struct s_async_buffer
 
 
 
-class c_async_double_buffer;
-extern "C" void async_double_buffer_flush(c_async_double_buffer *buffer);
-
 class c_async_double_buffer
 {
 public:
@@ -50,11 +47,11 @@ public:
     bool close_file();
     bool set_position(long position);
     bool flush();
+    void block_until_not_busy();
     void release_storage(c_allocation_base *allocator);
     void read(void *buffer, long size, long *bytes_read);
     void write(const void *data, long size, long *bytes_written);
 private:
-    friend void async_double_buffer_flush(c_async_double_buffer *buffer);
     friend class c_saved_film;
     friend bool saved_film_open_for_write(c_saved_film *, const char *, const s_game_options *, e_controller_index);
     friend bool saved_film_history_revert_internal(long index);

@@ -286,8 +286,8 @@ static __forceinline bool bink_playback_playing_unpaused()
     return bink_globals.initialized && bink_globals.playing && (bink_globals.control_flags & 0x1000) == 0;
 }
 
-// @address 0x21f7e0 bink_playback_render_first_frame
-extern "C" void bink_playback_render_first_frame(void)
+// @address 0x21f7e0 bink_playback_render
+extern "C" void bink_playback_render(void)
 {
     bool playing = bink_globals.initialized && bink_globals.playing;
     if (!playing)
@@ -455,11 +455,11 @@ bool bink_query_analog_controller_buttons(void)
     bool pressed = false;
     int buttons[10] = {10, 11, 12, 13, 14, 15, 0, 1, 6, 7};
     if (bink_globals.control_flags & 1024) {
-        if (input_has_button_pressed(10))
+        if (input_any_controller_button_down(10))
             pressed = true;
     } else {
         for (unsigned int index = 0; index < 10; index = index + 1) {
-            if (input_has_button_pressed(buttons[index])) {
+            if (input_any_controller_button_down(buttons[index])) {
                 pressed = true;
                 break;
             }
@@ -1278,8 +1278,8 @@ static __forceinline long bink_playback_vertex_index(c_enum<e_bink_playback_vert
     return index;
 }
 
-// @address 0x220258 bink_playback_render_rect
-extern "C" void bink_playback_render_rect(const rectangle2d *rect)
+// @address 0x220258 bink_display_frame
+extern "C" void bink_display_frame(const rectangle2d *rect)
 {
     long frame;
     if (bink_globals.control_flags & 0x100)
@@ -1439,7 +1439,7 @@ extern "C" void bink_draw_frame(void)
     rect.x1 = (short)(((float)display_width + scaled_width) * 0.5f);
     rect.y0 = (short)(((float)display_height - scaled_height) * 0.5f);
     rect.y1 = (short)(((float)display_height + scaled_height) * 0.5f);
-    bink_playback_render_rect(&rect);
+    bink_display_frame(&rect);
 }
 
 

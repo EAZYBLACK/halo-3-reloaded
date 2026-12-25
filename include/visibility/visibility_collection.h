@@ -64,6 +64,9 @@ protected:
     void generate_structure_visible_subparts();
     void generate_cluster_visible_parts(s_visible_clusters *visible);
     void generate_instance_visible_parts(s_visible_instances *visible);
+public:
+    static void expand_sky_object(long render);
+protected:
 private:
     s_visibility_input *m_input;
 };

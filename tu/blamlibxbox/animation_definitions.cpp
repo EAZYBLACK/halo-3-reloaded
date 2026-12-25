@@ -411,14 +411,14 @@ c_animation_id c_model_animation_graph::find_action(
     return result;
 }
 
-// @address 0xf9688 animation_definitions_compute_blend_and_playback
+// @address 0xf9688 compute_blend_ratio_between_animations_from_desired_velocity
 // match: 0x312760: preserve the axis-dot accumulation order.
 static __forceinline float animation_definitions_dot_product3d_kfirst(const real_vector3d *a, const real_vector3d *b)
 {
     float t = a->j * b->j;
     return a->k * b->k + t + a->i * b->i;
 }
-extern "C" void animation_definitions_compute_blend_and_playback(const c_model_animation_graph *graph, c_animation_id first_id,
+extern "C" void compute_blend_ratio_between_animations_from_desired_velocity(const c_model_animation_graph *graph, c_animation_id first_id,
     // match: 0xf9688: keeps the second_id save (mr r29,r5 + stw) above the first_id validity lhz and pins the tail *playback stores
     c_animation_id second_id, const real_vector3d *velocity, bool limited, float * blend, float *__restrict playback)
 {
@@ -851,7 +851,7 @@ extern "C" void animation_graph_get_animation_root_matrix(long graph_index, c_an
 {
     real_orientation orientation = k_real_math_identity_orientation_storage;
     c_flags<e_anim_computation_flags, unsigned long, 1> computation_flags(1);
-    animation_compute_node_orientations(graph_index, reference, 1, frame * 30.0f, 1.0f, 0, &orientation, computation_flags, false, 0.0f, 0.0f);
+    internal_compute_node_orientations_new(graph_index, reference, 1, frame * 30.0f, 1.0f, 0, &orientation, computation_flags, false, 0.0f, 0.0f);
     matrix4x3_from_point_and_quaternion(matrix, &orientation.translation, &orientation.rotation);
 }
 
@@ -928,7 +928,7 @@ __forceinline void c_model_animation_graph::get_animation_root_orientation(
     real_orientation *orientation)
 {
     c_flags<e_anim_computation_flags, unsigned long, 1> computation_flags(1);
-    animation_compute_node_orientations(graph_index, animation_id, 1, animation_time *animation_definitions_frame_rate, 1.0f, 0, orientation,
+    internal_compute_node_orientations_new(graph_index, animation_id, 1, animation_time *animation_definitions_frame_rate, 1.0f, 0, orientation,
         computation_flags, false, 0.0f, 0.0f);
 }
 

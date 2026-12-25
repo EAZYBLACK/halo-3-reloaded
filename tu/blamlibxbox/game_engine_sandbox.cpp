@@ -721,14 +721,14 @@ void force_object_physics_to_dynamic(unsigned long object_index, long is_connect
   if (index != 0xffffffff &&
       ((const s_model_definition *)global_tag_instances[datum_index_to_absolute_index(index)].definition)->physics_model_index != -1 &&
 #if !defined(_XBOX) || defined(__clang__)
-      (object_set_movable(object_index, static_cast<unsigned char>(is_connected)), object->havok_component_index == -1))
+      (object_physics_dynamic_force(object_index, static_cast<unsigned char>(is_connected)), object->havok_component_index == -1))
 #else
       // Xbox enters this call with object_index and is_connected still in r3 and r4.
-      (object_set_movable(), object->havok_component_index == -1))
+      (object_physics_dynamic_force(), object->havok_component_index == -1))
 #endif
   {
     ::havok_component_aquire(object_index, 1, 1);
-    object_set_movable(object_index, is_connected);
+    object_physics_dynamic_force(object_index, is_connected);
   }
 }
 

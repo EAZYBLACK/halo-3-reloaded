@@ -160,7 +160,7 @@ void matrix4x3_transform_point(const real_matrix4x3 *m,const real_point3d *p,rea
     out->z+=node_z;
 #endif
 }
-void unit_set_facing(long u,const real_vector3d *,const real_vector3d *) { seen.unit=u; ++seen.facing; }
+void unit_set_aiming_vectors(long u,const real_vector3d *,const real_vector3d *) { seen.unit=u; ++seen.facing; }
 #ifdef WEAPON_REPLAY
 #include "weapon_receiver.h"
 #else

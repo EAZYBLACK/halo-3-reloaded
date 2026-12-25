@@ -8,7 +8,7 @@ bool netdebug_initialize(const char *project_name, const char *build_version, co
 union rectangle2d;
 
 extern "C" bool bink_playback_is_playing(void);
-extern "C" void bink_playback_render_first_frame(void);
+extern "C" void bink_playback_render(void);
 extern "C" void bink_playback_stop(void);
 extern "C" void play_bink_movie(long index);
 extern "C" void play_bink_movie_from_tag(long index);
@@ -17,7 +17,7 @@ extern "C" void bink_prediction_update(void);
 extern "C" bool bink_is_idle_and_drive_empty(void);
 extern "C" void bink_playback_start_internal(unsigned int flags);
 extern "C" void attract_mode_start(void);
-extern "C" void bink_playback_render_rect(const rectangle2d *rect);
+extern "C" void bink_display_frame(const rectangle2d *rect);
 extern "C" void bink_playback_update(void);
 
 enum e_map_memory_configuration;

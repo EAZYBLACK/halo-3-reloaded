@@ -51,7 +51,7 @@ void managed_session_creation_complete(long index, bool success, unsigned long e
 void managed_session_successful_delete_complete(long index);
 void managed_session_deletion_complete(long index, bool success, unsigned long error);
 void managed_session_successful_host_migration_creation_complete(long managed_session_index);
-extern "C" void managed_session_successful_host_migration_delete_complete(long index);
+extern "C" void managed_session_successful_delete_host_migration_complete(long index);
 extern "C" void managed_session_host_migration_creation_complete(long index, bool success);
 void managed_session_successful_players_add_complete(long index);
 void managed_session_completely_reset_session_on_error(long index);

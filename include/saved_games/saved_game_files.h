@@ -26,7 +26,7 @@ extern "C" void map_variant_set_metadata(c_map_variant *variant, const s_saved_g
 bool content_catalogue_content_item_set_saved_game_metadata(const c_content_catalogue *catalogue, long content_item_index, const s_saved_game_item_metadata_packed *metadata);
 extern "C" bool content_catalogue_content_item_get_game_file_path(const c_content_catalogue *catalogue, long content_item_index, char *path, long path_size);
 extern "C" void saved_game_files_uniquify_name(long controller_index, long file_type, wchar_t *name, unsigned long name_size);
-extern "C" void saved_game_files_write_map_autosave(bool);
+extern "C" void autosave_queue_save_current_map_to_queue(bool);
 extern "C" bool saved_game_metadata_is_valid(const s_saved_game_item_metadata_packed *metadata);
 
 class c_bitstream;
@@ -54,7 +54,7 @@ extern "C" void saved_game_files_unregister_text_parsers(void);
 extern "C" bool saved_game_files_parse_map_variant_name(void *context, wchar_t *output, long capacity);
 extern "C" bool saved_game_files_parse_game_variant_name(void *context, wchar_t *output, long capacity);
 extern "C" bool saved_game_files_parse_campaign_map_name(void *context, wchar_t *output, long capacity);
-extern "C" bool saved_game_files_parse_difficulty_string(void *context, wchar_t *output, long capacity);
+extern "C" bool saved_game_files_parse_campaign_difficulty(void *context, wchar_t *output, long capacity);
 extern "C" bool saved_game_files_does_file_exist(long controller_index, unsigned __int64 unique_id);
 extern "C" int saved_game_synchronize_contents_from_metadata(s_file_reference *file, const s_saved_game_item_metadata_packed *metadata, int file_type);
 

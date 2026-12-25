@@ -258,8 +258,8 @@ template<> void t_restricted_allocation_manager<2, static_cast<void (*)(void *)>
 
 class c_particle;
 
-// @address 0x1594e8 particle_build_common_effect_vectors
-extern "C" void particle_build_common_effect_vectors(c_tag_index owner_index, long definition_index, unsigned char flags_a, unsigned char flags_b,
+// @address 0x1594e8 effect_new_attached_from_particle
+extern "C" void effect_new_attached_from_particle(c_tag_index owner_index, long definition_index, unsigned char flags_a, unsigned char flags_b,
     const real_point3d *position, const real_vector3d *direction, const real_vector3d *velocity,
     float scale_a, float scale_b, const unsigned short *bounds)
 {
@@ -422,7 +422,7 @@ extern "C" void particle_play_attachments(const c_particle *particle, long type,
                         scale_b = state_list->get_state_value(flag_b);
                     long effect_storage;
                     c_tag_index *effect = new (&effect_storage) c_tag_index(owner);
-                    particle_build_common_effect_vectors(*effect, definition_index, flag_a, flag_b, position, direction, velocity,
+                    effect_new_attached_from_particle(*effect, definition_index, flag_a, flag_b, position, direction, velocity,
                         scale_a, scale_b, (const unsigned short *)&part->m_location);
                 }
             }

@@ -28,7 +28,6 @@ extern "C" long g_rasterizer_surface_count;
 
 #include "rasterizer/rasterizer.h"
 
-extern "C" bool rasterizer_is_surface_resolved(c_rasterizer::e_surface surface);
 struct D3DBaseTexture;
 struct s_render_targets_surface_desc;
 extern "C" bool get_texture_level_desc(D3DBaseTexture *texture, int level, s_render_targets_surface_desc *desc);

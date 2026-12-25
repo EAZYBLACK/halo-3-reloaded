@@ -1583,7 +1583,7 @@ bool biped_ground_update(long object_index, s_animation_control_data *animation_
         s_character_physics_update_input_datum input;
         biped_update_desired_facing(object_index, false, &state->facing_direction, &state->movement_vector, &state->snap_facing);
         result |= biped_ground_update_turning(object_index, &control);
-        result |= biped_update_melee_aiming(object_index, &control);
+        result |= biped_update_melee_turning(object_index, &control);
         s_character_physics_update_output_datum output;
         if (motor_system_biped_physics_preupdate_moving(object_index, &input, &output, state->landing == _motor_program_airborne, false, 0.0f, false, false))
         {

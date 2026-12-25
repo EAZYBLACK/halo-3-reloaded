@@ -12,7 +12,7 @@ def run(tmp):
     start = state.index("static __forceinline unsigned char game_state_saved_file_valid(")
     end = state.index('extern "C" unsigned char game_state_header_prepare_to_load(', start)
     change = state.index("    if (main_game_globals.map_change_pending) {",
-                         state.index("void game_state_process_pending_changes()"))
+                         state.index("void main_game_change_update()"))
     functions = [
         *definitions("game_state.cpp", """
             game_state_should_autosave_checkpoint game_state_delete_campaign_session_autosave

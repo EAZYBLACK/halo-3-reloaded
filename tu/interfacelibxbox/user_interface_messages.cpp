@@ -374,7 +374,7 @@ void update_xenon_messages()
                 }
                 break;
             case XN_LIVE_INVITE_ACCEPTED:
-                if (get_alpha_is_locked_down() && network_join_is_eula_accepted())
+                if (get_alpha_is_locked_down() && get_alpha_eula_accepted())
                 {
                     message = new(0, 0, _ui_allocation_marker_dummy) c_load_screen_message(
                         _start_menu_string_alpha_locked_down, k_any_controller, _console_window, 0x1000c);

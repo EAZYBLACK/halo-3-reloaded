@@ -18,10 +18,10 @@ class c_font_cache_scope_lock {
 public:
     c_font_cache_scope_lock()
     {
-        m_state.active = 0;
+        m_state.master_lock = 0;
         if (g_font_cache_globals == 0) {
             internal_critical_section_enter(37);
-            m_state.active = 1;
+            m_state.master_lock = 1;
             g_font_cache_globals = &g_internal_font_cache_globals;
         }
     }

@@ -1281,8 +1281,8 @@ static long network_banhammer_get_map_manifest(
     return result;
 }
 
-// @address 0x3e8bb8 network_banhammer_update_map_manifest
-extern "C" void network_banhammer_update_map_manifest()
+// @address 0x3e8bb8 network_banhammer_update_map_file_manifest
+extern "C" void network_banhammer_update_map_file_manifest()
 {
     network_banhammer8_url url;
     online_url_set_base_path(&url);

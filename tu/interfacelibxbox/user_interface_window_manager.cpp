@@ -195,7 +195,7 @@ public:
     __forceinline window_manager_render_font_cache_lock()
 #endif
     {
-        m_state.active = 0;
+        m_state.master_lock = 0;
         if (g_font_cache_globals == 0) {
 #if defined(PORT_MACOS)
             if (!wait) {
@@ -207,7 +207,7 @@ public:
 #else
             window_manager_critical_section_enter(37);
 #endif
-            m_state.active = 1;
+            m_state.master_lock = 1;
             g_font_cache_globals = &g_internal_font_cache_globals;
         }
     }
@@ -798,7 +798,7 @@ extern "C" void user_interface_networking_in_progress_update(void)
     } else if (user_interface_networking_globals.start_game_when_ready) {
         name = _string_id_preparing_title;
         description = _string_id_preparing_message;
-    } else if (async_test_content_catalogue_busy()) {
+    } else if (user_interface_session_is_verifying_strings()) {
         name = _string_id_verifying_session_strings_title;
         description = _string_id_verifying_session_strings_message;
     }
@@ -1868,10 +1868,10 @@ c_gui_screen_widget *c_window_manager::load_screen(
     c_gui_screen_widget *screen = 0;
     bool success;
     {
-        font_state.active = 0;
+        font_state.master_lock = 0;
         if (g_font_cache_globals == 0) {
             internal_critical_section_enter(37);
-            font_state.active = 1;
+            font_state.master_lock = 1;
             g_font_cache_globals = &g_internal_font_cache_globals;
         }
         success = screen_stacks->m_active_screens && game_in_progress();
@@ -1897,10 +1897,10 @@ c_gui_screen_widget *c_window_manager::load_screen(
             font_cache_unlock(&font_state);
         }
         {
-            font_state.active = 0;
+            font_state.master_lock = 0;
             if (g_font_cache_globals == 0) {
                 internal_critical_section_enter(37);
-                font_state.active = 1;
+                font_state.master_lock = 1;
                 g_font_cache_globals = &g_internal_font_cache_globals;
             }
             success = screenCount(screen_stacks, window_index) < 10;

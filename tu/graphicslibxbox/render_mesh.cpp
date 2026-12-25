@@ -277,7 +277,7 @@ void c_decal::render() const
             rasterizer_set_packed_blend_state(c_rasterizer::get_device(), 1, 0x10706);
     }
 
-    float fade = decals_system_get_distance_fade(system) * get_fade();
+    float fade = system->get_distance_fade() * get_fade();
     ::c_rasterizer::set_pixel_shader_constant(32, 1, (real_vector4d const *)&fade);
     ::c_rasterizer::set_vertex_shader_constant(228, 1, (real_vector4d const *)&m_sprite_corner);
     if ((unsigned char)((m_flags >> 1) & 1)) {

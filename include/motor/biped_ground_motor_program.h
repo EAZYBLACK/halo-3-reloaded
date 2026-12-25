@@ -17,7 +17,7 @@ bool biped_jump(long object_index);
 void biped_start_landing(long object_index, float velocity);
 
 // Other callers retain incompatible C bridge signatures.
-extern "C" bool biped_update_melee_aiming(long biped_index, s_animation_control_data *animation_control_data);
+extern "C" bool biped_update_melee_turning(long biped_index, s_animation_control_data *animation_control_data);
 
 extern bool g_biped_fake_hard_landing;
 

@@ -230,7 +230,7 @@ const c_camera_fx_settings::s_real_exposure_parameter *c_camera_fx_values::updat
 }
 
 // match: 0x16f038: inline lets cl expand this into geometry_sampler_sample_one_air_probe and
-// render_objects_decode_lightprobe; plain, both keep the calls and grow 8 bytes
+// convert_probe_to_lighting_sample; plain, both keep the calls and grow 8 bytes
 #if defined(_XBOX) && !defined(__clang__)
 inline float half_to_real(unsigned short half)
 #else

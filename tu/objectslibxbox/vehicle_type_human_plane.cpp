@@ -296,8 +296,8 @@ void c_vehicle_type_human_plane::update_physics(long vehicle_index, s_havok_vehi
     havok_vehicle_physics_update(vehicle_index, instance, 0.0f, false, &force, &torque, 0);
 }
 
-// @address 0x370328 vehicle_type_human_plane_find_exit_point
-extern "C" void vehicle_type_human_plane_find_exit_point(long vehicle_index, float distance, float height, float radius, short seat_type, real_point3d *point)
+// @address 0x370328 equipment_calculate_spawn_location
+extern "C" void equipment_calculate_spawn_location(long vehicle_index, float distance, float height, float radius, short seat_type, real_point3d *point)
 {
     long type = seat_type;
     if (!(radius > 0.0f))

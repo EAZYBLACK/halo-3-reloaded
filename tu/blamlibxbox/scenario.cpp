@@ -41,7 +41,7 @@
 #include "camera/cinematic_scene_reference_types.h"
 #include "scenario/scenario_cinematic_reference_types.h"
 #include "camera/cinematic_types.h"
-#include "scenario/scenario_bsp_state_out_types.h"
+#include "scenario/scenario_zone_state.h"
 #include "scenario/scenario_bits_state_types.h"
 #include "cache/tag_resource_shortcut_cache_types.h"
 #include "scenario/scenario_bits_change_types.h"
@@ -283,8 +283,8 @@ static __forceinline unsigned long scenario_zone_set_designer_zone_required_mask
     return zone_set_index != NONE ? scenario_zone_set_get(zone_set_index)->required_designer_zone_flags : 0;
 }
 
-// @address 0x127e38 scenario_zone_set_is_active
-extern "C" bool scenario_zone_set_is_active(long zone_set_index)
+// @address 0x127e38 scenario_zone_set_is_fully_active
+extern "C" bool scenario_zone_set_is_fully_active(long zone_set_index)
 {
     bool result = false;
     if (zone_set_index == scenario_zone_set_index_get())
@@ -394,8 +394,8 @@ short scenario_object_name_index_from_string(scenario *scenario, const char *nam
     return NONE;
 }
 
-// @address 0x1a8ee8 scenario_zone_set_get_data
-extern "C" long scenario_zone_set_get_data(void)
+// @address 0x1a8ee8 scenario_zone_set_name_get
+extern "C" long scenario_zone_set_name_get(void)
 {
     long result = 0;
     if (global_scenario_index != NONE)
@@ -558,9 +558,9 @@ extern "C" void scenario_detach_game_from_old_non_bsp_zones(s_scenario_zone_chan
 }
 
 
-// @address 0x1a99f0 scenario_get_bsp_state
+// @address 0x1a99f0 scenario_get_global_zone_state
 // match: 0x1a99f0: pointer __restrict qualifier prevents alias reload
-extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *__restrict out)
+extern "C" void scenario_get_global_zone_state(s_scenario_zone_state *__restrict out)
 {
     unsigned long a = g_touched_structure_bsp_mask;
     unsigned long b = g_active_designer_zone_mask;
@@ -631,8 +631,8 @@ extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, 
 }
 
 
-// @address 0x524c70 flock_create_from_key
-extern "C" bool flock_create_from_key(long key)
+// @address 0x524c70 ai_scripting_flock_create
+extern "C" bool ai_scripting_flock_create(long key)
 {
     scenario *scenario_definition = global_scenario_get();
     short volume_index = NONE;
@@ -699,9 +699,9 @@ extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, un
         g_active_cinematic_zone_mask = state->new_cinematic_zone_mask;
         g_touched_structure_bsp_mask = touched_structure_bsp_mask;
         g_touched_cinematic_zone_mask = touched_cinematic_zone_mask;
-        scenario_bsp_state_out out_state;
-        scenario_get_bsp_state(&out_state);
-        long zone_set_data = scenario_zone_set_get_data();
+        s_scenario_zone_state out_state;
+        scenario_get_global_zone_state(&out_state);
+        long zone_set_data = scenario_zone_set_name_get();
         cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_set_data, &out_state);
         if (!scenario_load_resources_blocking(0))
         {

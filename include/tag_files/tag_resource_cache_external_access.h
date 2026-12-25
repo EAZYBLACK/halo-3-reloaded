@@ -22,10 +22,8 @@ struct s_tag_resource_cache_external_access_bit_iterator;
 struct s_tag_resource_cache_external_access_bit_source;
 struct c_tag_resource_cache_dynamic_predictor;
 class c_tag_resource_cache_controller;
-typedef c_tag_resource_cache_new tag_resource_external_access_set_object;
 typedef c_tag_resource_cache_dynamic_predictor tag_resource_external_access_table;
 
-extern "C" void tag_resource_cache_track_element(tag_resource_external_access_set_object *o, int idx, int n);
 extern "C" unsigned char tag_resource_cache_find_next_mismatch(s_tag_resource_cache_external_access_bit_iterator *iterator,
     s_tag_resource_cache_external_access_bit_source *source,
     long *bit_index);

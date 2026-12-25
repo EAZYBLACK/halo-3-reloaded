@@ -4,6 +4,8 @@
 #include "camera/director_globals_types.h"
 #include "camera/camera_types.h"
 
+struct s_game_input_state;
+
 class c_observer_director : public c_director
 {
 public:
@@ -16,6 +18,7 @@ public:
     virtual bool inhibits_facing() const { return true; }
     virtual bool inhibits_input() const { return true; }
     virtual void select_fallback_target();
+    void update_changing_cameras(s_game_input_state *input);
     long m_desired_camera_mode;
     long m_show_hud_state;
     unsigned char m_current_camera_mode_index;

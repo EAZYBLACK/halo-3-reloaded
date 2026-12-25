@@ -657,8 +657,8 @@ bool content_catalogue_enumeration_active_on_controllers(unsigned long *mask)
   return *mask != 0;
 }
 
-// @address 0xa2908 network_join_is_eula_accepted
-extern "C" bool network_join_is_eula_accepted(void)
+// @address 0xa2908 get_alpha_eula_accepted
+extern "C" bool get_alpha_eula_accepted(void)
 {
   bool result = false;
   if (!g_user_interface_is_alpha || g_eula_accepted)

@@ -37,18 +37,18 @@ void scenario_tags_fixup();
 
 struct s_scenario_zone_activation;
 struct s_scenario_zone_change;
-struct scenario_bsp_state_out;
+struct s_scenario_zone_state;
 
-extern "C" bool scenario_zone_set_is_active(long zone_set_index);
-extern "C" long scenario_zone_set_get_data(void);
+extern "C" bool scenario_zone_set_is_fully_active(long zone_set_index);
+extern "C" long scenario_zone_set_name_get(void);
 #if !defined(_XBOX) || defined(__clang__)
 // Only a caller that can roll back the entire map may handle failure.
 bool scenario_try_commit_zone_resources(bool synchronous);
 #endif
 extern "C" bool scenario_load_resources_blocking(int reserved);
-extern "C" void scenario_get_bsp_state(scenario_bsp_state_out *out);
+extern "C" void scenario_get_global_zone_state(s_scenario_zone_state *out);
 extern "C" long cinematic_tag_reference_get_music_looping(long cinematic_index, long scene_index, long shot_index, long entry_index);
-extern "C" bool flock_create_from_key(long key);
+extern "C" bool ai_scripting_flock_create(long key);
 extern "C" bool scenario_modify_zone_activation_internal(long zone_set_index, unsigned long old_structure_bsp_mask, unsigned long new_structure_bsp_mask,
     long touched_structure_bsp_mask, s_scenario_zone_change *state, long touched_cinematic_zone_mask, bool);
 extern "C" void scenario_modify_active_zones(const s_scenario_zone_activation *changes);

@@ -22,6 +22,7 @@
 #include "physics/breakable_surfaces.h"
 #include "physics/havok_utilities.h"
 #include "physics/havok_runtime_pool.h"
+#include "physics/havok_environment_surface_shape.h"
 #include "physics/havok_runtime_pool_types.h"
 #include "scenario/scenario.h"
 #include "scenario/scenario_structure_bsp_reference.h"
@@ -102,8 +103,8 @@ void c_runtime_pool::allocate_chunk_batch(void **blocks, int count, int size)
     m_critical_section.leave();
 }
 
-// @address 0x113f78 havok_runtime_pool_is_surface_enabled
-extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, long, long, long surface_key)
+// @address 0x113f78 ?is_key_alive@c_environment_surface_shape@@SA_NJJ_NI@Z
+bool c_environment_surface_shape::is_key_alive(long structure_bsp_index, long, bool, unsigned int surface_key)
 {
     bool enabled = true;
     long index = surface_key & 0xffff;

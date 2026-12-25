@@ -20,8 +20,9 @@ public:
     virtual const phys_shape *get_child_shape(unsigned int key, char (&buffer)[512]) const;
     __forceinline bool is_key_alive(unsigned int key) const
     {
-        return havok_runtime_pool_is_surface_enabled(m_structure_bsp_index, m_structure_bsp_tag_index, 0, key);
+        return is_key_alive(m_structure_bsp_index, m_structure_bsp_tag_index, false, key);
     }
+    static bool is_key_alive(long structure_bsp_index, long structure_bsp_tag_index, bool unused, unsigned int key);
     phys_vec4 m_center;
     phys_vec4 m_half_extent;
     long m_structure_bsp_index;

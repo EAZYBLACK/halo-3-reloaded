@@ -273,10 +273,10 @@ static const s_render_method_binding_plan &render_method_submit_get_binding_plan
 // @flags /TP /O2 /Oc
 // @address 0x74cb03 use_command_buffers
 // @address 0x5b9f20 D3DResource_IsBusy
-// @address 0x8478fc g_render_method_submit_extern_constant_47
+// @address 0x8478fc g_shader_constant_water_memexport_addr
 #if !defined(_XBOX) || defined(__clang__)
 // PC port only: the 16 bytes at 0x82825d90 are zero in the shipped image (verified); the Xbox build resolves this tag to its linked address.
-real_vector4d g_render_method_submit_extern_constant_47 = { 0.0f, 0.0f, 0.0f, 0.0f };
+real_vector4d g_shader_constant_water_memexport_addr = { 0.0f, 0.0f, 0.0f, 0.0f };
 #endif
 // @address 0x1825e8 D3DDevice_RunCommandBuffer
 // @address 0x5c1a60 D3DVertexShader_Bind
@@ -920,20 +920,20 @@ extern "C" unsigned char render_method_submit_set_mesh_streams(c_rasterizer_xeno
 extern "C" void render_method_submit_build_declaration(long position, long secondary, long vertex_type, s_render_method_submit_declaration *declaration)
 {
     declaration->position = 0;
-    declaration->position = rasterizer_get_declaration_size(0, position);
+    declaration->position = c_vertex_declaration_table::calculate_stride(0, position);
     switch (vertex_type)
     {
     case _vertex_type_particle_model:
     case _vertex_type_chud_simple:
-        declaration->lighting = rasterizer_get_declaration_size(1, 2);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 2);
         declaration->secondary = 0;
         break;
     case _vertex_type_flat_world:
-        declaration->lighting = rasterizer_get_declaration_size(1, 3);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 3);
         declaration->secondary = 0;
         break;
     case _vertex_type_chud_fancy:
-        declaration->lighting = rasterizer_get_declaration_size(1, 1);
+        declaration->lighting = c_vertex_declaration_table::calculate_stride(1, 1);
         declaration->secondary = 0;
         break;
     case _vertex_type_flat_skinned:
@@ -941,7 +941,7 @@ extern "C" void render_method_submit_build_declaration(long position, long secon
     case _vertex_type_debug:
     case _vertex_type_light_volume:
         declaration->lighting = 0;
-        declaration->secondary = rasterizer_get_declaration_size(2, secondary);
+        declaration->secondary = c_vertex_declaration_table::calculate_stride(2, secondary);
         break;
     }
 }
@@ -1781,7 +1781,7 @@ extern "C" void render_method_submit_set_extern_sampler(D3DDevice *device, s_ras
         c_rasterizer::set_sampler_address_mode(sampler, c_rasterizer::_sampler_address_clamp,
                 c_rasterizer::_sampler_address_clamp, c_rasterizer::_sampler_address_clamp);
         render_method_submit_filter(sampler, 2);
-        if (rasterizer_is_surface_resolved((c_rasterizer::e_surface)2))
+        if (c_rasterizer::surface_valid((c_rasterizer::e_surface)2))
             c_rasterizer::set_aliased_surface_as_texture(sampler, (c_rasterizer::e_surface)2);
         else
             c_rasterizer::set_sampler_texture(sampler, render_method_submit_globals()->get_default_texture_rasterizer_texture_ref(0));
@@ -2252,7 +2252,7 @@ extern "C" void get_extern_constant(long index, real_vector4d *value)
         }
         break;
     case _render_method_extern_water_memory_export_address:
-        *value = g_render_method_submit_extern_constant_47;
+        *value = g_shader_constant_water_memexport_addr;
         break;
     case _render_method_extern_tree_animation_timer:
         {

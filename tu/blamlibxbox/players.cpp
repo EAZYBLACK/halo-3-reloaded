@@ -971,7 +971,7 @@ extern "C" void player_teleport_on_bsp_switch(long player_index, long unit_index
     bool result;
     if (!updated && unit_object->parent_object_index == NONE) {
         object_set_position_direct(player->unit_index, 0, forward, global_up3d, 0, false);
-        unit_set_facing(player->unit_index, forward, forward);
+        unit_set_aiming_vectors(player->unit_index, forward, forward);
         result = player_teleport_internal(player_index, unit_index, position, true, true);
     }
     else {
@@ -2925,7 +2925,7 @@ extern "C" bool player_find_zone_set_switches(long object_index, long *__restric
                 if (volume != NONE) {
                     short destination_zone = entry->commit_zone_set_index;
                     if (destination_zone != NONE) {
-                        if (destination_zone != zone_set_index || !scenario_zone_set_is_active(destination_zone)) {
+                        if (destination_zone != zone_set_index || !scenario_zone_set_is_fully_active(destination_zone)) {
                             if (scenario_trigger_volume_test_object(volume, object_index)) {
                                 destination = index;
                                 continue;
@@ -6853,7 +6853,7 @@ static __forceinline void players_teleport_get_position(long unit_index, long so
 {
     // match: 0x396cc8: the zero offset preserves the second seat test in r25 at 0x380f0c after the position calls.
     if (seat + (long)_rotl(0, 0))
-        vehicle_type_human_plane_find_exit_point(unit_index, seat->spawn_radius, seat->spawn_z_offset, seat->spawn_area_radius, seat->spawn_type, position, false);
+        equipment_calculate_spawn_location(unit_index, seat->spawn_radius, seat->spawn_z_offset, seat->spawn_area_radius, seat->spawn_type, position, false);
     else
         object_get_origin(source_unit_index, position);
 }

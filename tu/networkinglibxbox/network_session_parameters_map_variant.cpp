@@ -59,16 +59,16 @@ void c_network_session_parameter_map_variant::encode_update(c_bitstream *packet,
         data->map_variant.encode(packet);
 }
 
-// @address 0x429c08 network_session_parameter_map_variant_reset_data
-extern "C" void network_session_parameter_map_variant_reset_data(
-    void *, s_network_session_parameter_map_variant *data, const s_network_session_parameter_map_variant *variant)
+// @address 0x429c08 ?lossy_compare@c_network_session_parameter_map_variant@@AAA_NPAUs_network_session_parameter_map_variant@@0@Z
+bool c_network_session_parameter_map_variant::lossy_compare(
+    s_network_session_parameter_map_variant *data, s_network_session_parameter_map_variant *other)
 {
-    // Clear the padding in the validity word before resetting the map payload.
+    // Clear the padding in the validity word before comparing the two maps.
     unsigned char *const validity_padding = reinterpret_cast<unsigned char *>(data) + sizeof(data->valid);
     validity_padding[2] = 0;
     validity_padding[1] = 0;
     validity_padding[0] = 0;
-    map_variant_lossily_compare_to(&data->map_variant, (c_map_variant *)&variant->map_variant);
+    return map_variant_lossily_compare_to(&data->map_variant, &other->map_variant);
 }
 
 void c_network_session_parameter_map_variant::encode_change_request(c_bitstream *packet, const s_network_session_parameter_map_variant *data)
@@ -81,12 +81,11 @@ bool c_network_session_parameter_map_variant::decode_change_request(c_bitstream 
     return decode_update(packet, data);
 }
 
-// @address 0x42a170 network_session_parameter_map_variant_reset_transmit_data
-extern "C" void network_session_parameter_map_variant_reset_transmit_data(
-    void *, s_network_session_parameter_saved_film_game_options *data,
-    const s_network_session_parameter_saved_film_game_options *variant)
+// @address 0x42a170 ?lossy_compare@c_network_session_parameter_saved_film_game_options@@AAA_NPAUs_network_session_parameter_saved_film_game_options@@0@Z
+bool c_network_session_parameter_saved_film_game_options::lossy_compare(
+    s_network_session_parameter_saved_film_game_options *data, s_network_session_parameter_saved_film_game_options *other)
 {
-    map_variant_lossily_compare_to(&data->options.map_variant, (c_map_variant *)&variant->options.map_variant);
+    return map_variant_lossily_compare_to(&data->options.map_variant, &other->options.map_variant);
 }
 
 // @address 0x429b48 ?decode_update@c_network_session_parameter_map_variant@@EAA_NPAVc_bitstream@@PAUs_network_session_parameter_map_variant@@@Z

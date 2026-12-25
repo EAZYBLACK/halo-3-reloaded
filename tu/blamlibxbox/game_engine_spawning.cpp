@@ -346,7 +346,7 @@ bool game_engine_should_spawn_player(long player_index) {
      event.cause_player_index=player_index; event.audience_player_index=player_index;
      game_engine_send_event(&event);
     }
-    game_engine_player_set_respawn_timer(player_index,player->respawn_timer-1);
+    game_engine_player_set_spawn_timer(player_index,player->respawn_timer-1);
    }
    should_spawn=player->respawn_timer<=0;
   }

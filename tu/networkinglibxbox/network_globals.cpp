@@ -546,7 +546,7 @@ extern "C" void network_update(void)
                 g_logic_qos_reply_manager_globals.group_session_qos_reply.update();
             }
         }
-        network_banhammer_update_map_manifest();
+        network_banhammer_update_map_file_manifest();
         network_banhammer_update_machine();
         network_banhammer_update_controllers();
         network_banhammer_find_cheaters_in_current_session();
@@ -778,7 +778,7 @@ static __forceinline bool network_globals_initialize_interface(c_network_session
         storage->users[index].desired_team_index = -1;
     return storage->peer.initialized;
 }
-static __forceinline bool network_globals_initialize_leaderboard()
+static __forceinline bool network_leaderboard_initialize()
 {
     s_network_leaderboard_globals *storage = &network_leaderboard_globals;
     memset(storage, 0, sizeof(*storage));
@@ -957,7 +957,7 @@ void network_initialize()
                     &sessions[1],
                 &sessions[2]);
             success = success && network_globals_initialize_interface(manager);
-            success = success && network_globals_initialize_leaderboard();
+            success = success && network_leaderboard_initialize();
             success = success && network_globals_initialize_arbitration();
             success = success && network_globals_initialize_bandwidth(observer);
             success = success && ((c_session_tracker *)&session_tracker_globals)->initialize(false);

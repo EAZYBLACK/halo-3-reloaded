@@ -71,8 +71,8 @@ extern "C" void game_engine_play_multiplayer_sound(long sound_index, long sound_
     }
 }
 
-// @address 0x29f070 game_engine_delete_queued_multiplayer_sound
-extern "C" long game_engine_delete_queued_multiplayer_sound(long index)
+// @address 0x29f070 remove_sound_from_queue
+extern "C" long remove_sound_from_queue(long index)
 {
     multiplayer_sound_globals.sound_queue_count--;
     for (; index < multiplayer_sound_globals.sound_queue_count; index++)
@@ -91,7 +91,7 @@ extern "C" void remove_stale_sounds()
         s_queued_multiplayer_sound *entry = &multiplayer_sound_globals.sound_queue[index];
         if (!entry->playing && game_time_get() - entry->queued_tick + entry->delay_ticks >= (long)((float)game_tick_rate() * 5.0f + 0.5f))
         {
-            game_engine_delete_queued_multiplayer_sound(index);
+            remove_sound_from_queue(index);
             count = multiplayer_sound_globals.sound_queue_count;
         }
         else
@@ -204,6 +204,6 @@ void game_engine_update_multiplayer_sound(void)
             return;
         }
         if (!multiplayer_sound_globals.sound_queue[0].playing)
-            game_engine_delete_queued_multiplayer_sound(0);
+            remove_sound_from_queue(0);
     }
 }

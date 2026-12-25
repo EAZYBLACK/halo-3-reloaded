@@ -1180,12 +1180,12 @@ extern "C" void rasterizer_draw_dynamic_screen_triangles(const rasterizer_dynami
 }
 #endif
 
-// @address 0x470428 rasterizer_render_displacement_pass
-void rasterizer_render_displacement_pass(const rectangle2d *bounds, s_displacement_motion_blur_transforms transforms, bool motion_blur)
+// @address 0x470428 ?draw_full_window_displacement@c_rasterizer@@TODO
+void c_rasterizer::draw_full_window_displacement(const rectangle2d *bounds, s_displacement_motion_blur_transforms transforms, bool motion_blur)
 {
-    if (rasterizer_is_surface_resolved((c_rasterizer::e_surface)52) || motion_blur)
+    if (c_rasterizer::surface_valid((c_rasterizer::e_surface)52) || motion_blur)
     {
-        if (rasterizer_is_surface_resolved((c_rasterizer::e_surface)52))
+        if (c_rasterizer::surface_valid((c_rasterizer::e_surface)52))
             c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)52);
         else
             c_rasterizer::set_aliased_surface_as_texture(0, (c_rasterizer::e_surface)52);

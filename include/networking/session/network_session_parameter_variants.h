@@ -62,6 +62,7 @@ private:
     virtual bool decode_update(c_bitstream *packet, s_network_session_parameter_map_variant *data);
     virtual void encode_change_request(c_bitstream *packet, const s_network_session_parameter_map_variant *data);
     virtual bool decode_change_request(c_bitstream *packet, s_network_session_parameter_map_variant *data);
+    bool lossy_compare(s_network_session_parameter_map_variant *data, s_network_session_parameter_map_variant *other);
 };
 
 class c_network_session_parameter_saved_film_game_options : public c_network_session_parameter_chunked<s_network_session_parameter_saved_film_game_options>
@@ -73,6 +74,7 @@ private:
     virtual bool decode_update(c_bitstream *packet, s_network_session_parameter_saved_film_game_options *data);
     virtual void encode_change_request(c_bitstream *packet, const s_network_session_parameter_saved_film_game_options *data);
     virtual bool decode_change_request(c_bitstream *packet, s_network_session_parameter_saved_film_game_options *data);
+    bool lossy_compare(s_network_session_parameter_saved_film_game_options *data, s_network_session_parameter_saved_film_game_options *other);
 };
 
 // Defined in tu/networkinglibxbox/network_session_parameters.cpp.

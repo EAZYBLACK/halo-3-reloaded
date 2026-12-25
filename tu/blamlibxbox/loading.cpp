@@ -34,7 +34,7 @@
 // @address 0x8c3f05 g_utility_drive_mounted
 // @address 0x76b8d0 g_geometry_globals
 // @address 0x9900b8 ?g_level_globals@@3Us_levels_globals@@A
-// @address 0x200e68 loading_update_progress
+// @address 0x200e68 loading_basic_progress_update_size
 // @address 0x91ac8 cache_files_copy_do_work
 
 struct s_cache_files_windows_load_status;
@@ -181,7 +181,7 @@ extern "C" bool main_loading_get_action(s_main_loading_action *action)
 // @rdata 0x8202496c k_loading_progress_epsilon
 static const float k_loading_progress_epsilon = 0.0001f;
 
-void loading_update_progress(unsigned int units)
+void loading_basic_progress_update_size(unsigned int units)
 {
     if (!loading_globals.visible) return;
     if ((unsigned long)loading_globals.stage > 2) return;
@@ -232,14 +232,14 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
             long total = cache_files_individual_map_size(path);
             if (loading_globals.visible) {
                 loading_globals.stage = 0;
-                loading_update_progress((unsigned int)total);
+                loading_basic_progress_update_size((unsigned int)total);
             }
             float one = 1.0f;
             do {
                 float done_fraction = cache_files_individual_map_progress(path);
                 float remain = one - done_fraction;
                 unsigned int done = (unsigned int)cache_files_individual_map_size(path);
-                loading_update_progress((unsigned int)((float)done * remain));
+                loading_basic_progress_update_size((unsigned int)((float)done * remain));
                 main_loading_idle();
                 state = cache_files_get_file_status(path);
                 if (state == 0)
@@ -250,7 +250,7 @@ extern "C" long main_load_map_with_insertion_point(short progress,const char *pa
                 state = cache_files_get_file_status(path);
             } while (state == 2 || state == 1 || state == 0);
             if (loading_globals.visible) {
-                loading_update_progress(0);
+                loading_basic_progress_update_size(0);
                 loading_globals.stage = (unsigned long)-1;
             }
             state = cache_files_get_file_status(path);

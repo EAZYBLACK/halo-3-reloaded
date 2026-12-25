@@ -153,10 +153,24 @@ private:
 };
 // The seam query initializes the stack; do not clear it before the query.
 #include "structures/structure_seam_cluster_stack.h"
-struct s_main_render_cluster_result {
-    s_cluster_stack cluster_references;
-    __forceinline s_main_render_cluster_result() : cluster_references(s_cluster_stack::_uninitialized) {}
-    long current_seam_cluster_index;
+// Walks through a cluster and everything joined to it by a seam.
+class c_seam_cluster_iterator
+{
+public:
+    c_seam_cluster_iterator(long scenario_index, const s_cluster_reference &cluster_reference);
+    __forceinline bool next()
+    {
+        m_current_seam_cluster_index++;
+        bool result = m_current_seam_cluster_index < m_cluster_references.m_count;
+        return result;
+    }
+    __forceinline s_cluster_reference get_cluster_reference() const
+    {
+        return m_cluster_references.m_elements[m_current_seam_cluster_index];
+    }
+
+    s_cluster_stack m_cluster_references;
+    long m_current_seam_cluster_index;
 };
 #include "structures/structure_seams.h"
 #include "bitmaps/bitmap_group_definitions.h"
@@ -392,15 +406,14 @@ extern "C" void main_render_predict_model_element(c_tag_resource_collector *visi
         }
     }
 }
-// @address 0x1511a0 main_render_get_cluster_seams
-extern "C" s_main_render_cluster_result *main_render_get_cluster_seams(
-    s_main_render_cluster_result *result, long scenario_tag, const s_cluster_reference *reference)
+// @address 0x1511a0 ??0c_seam_cluster_iterator@@QAA@JABUs_cluster_reference@@@Z
+c_seam_cluster_iterator::c_seam_cluster_iterator(long scenario_index, const s_cluster_reference &cluster_reference)
+    : m_cluster_references(s_cluster_stack::_uninitialized)
 {
-    result->current_seam_cluster_index = -1;
-    result->cluster_references.m_count = 0;
-    if (!structure_seams_connected_cluster_references_get(scenario_tag, *reference, true, &result->cluster_references))
-        result->cluster_references.m_count = 0;
-    return result;
+    m_current_seam_cluster_index = -1;
+    m_cluster_references.m_count = 0;
+    if (!structure_seams_connected_cluster_references_get(scenario_index, cluster_reference, true, &m_cluster_references))
+        m_cluster_references.m_count = 0;
 }
 // @address 0x151430 main_render_submit_model_sections
 extern "C" void main_render_submit_model_sections(c_tag_resource_collector *target, unsigned long tag_handle)
@@ -1065,7 +1078,7 @@ void main_render_pregame(e_main_pregame_frame frame, const char *text)
         if (main_render_bink_active())
         {
             bink_playback_update();
-            bink_playback_render_first_frame();
+            bink_playback_render();
         }
     }
     c_view::end();
@@ -1192,24 +1205,13 @@ __forceinline void main_render_camera_cluster_reference(const c_player_render_ca
     else
         *(short *)cluster_reference = -1;
 }
-__forceinline bool main_render_seam_iterator_next(s_main_render_cluster_result *iterator)
-{
-    iterator->current_seam_cluster_index++;
-    bool result = iterator->current_seam_cluster_index < iterator->cluster_references.m_count;
-    return result;
-}
-__forceinline s_cluster_reference main_render_seam_iterator_get(const s_main_render_cluster_result *iterator)
-{
-    return iterator->cluster_references.m_elements[iterator->current_seam_cluster_index];
-}
 __forceinline void main_render_predict_structure(c_simple_tag_resource_predictor *predictor, long scenario_index, s_cluster_reference *cluster_reference)
 {
     if (enable_structure_prediction) {
         const struct scenario *scenario = (const struct scenario *)global_tag_instances[(unsigned short)scenario_index].definition;
-        s_main_render_cluster_result seams;
-        main_render_get_cluster_seams(&seams, scenario_index, cluster_reference);
-        while (main_render_seam_iterator_next(&seams)) {
-            *cluster_reference = main_render_seam_iterator_get(&seams);
+        c_seam_cluster_iterator seams(scenario_index, *cluster_reference);
+        while (seams.next()) {
+            *cluster_reference = seams.get_cluster_reference();
             predict_structure_cluster_resources(predictor->structure_collector(), scenario_index, *cluster_reference);
             s_scenario_lightmap_bsp_data *lightmap = scenario_lightmap_find_bsp(scenario->new_lightmaps.index, cluster_reference->bsp_index);
             if (lightmap) {
@@ -1301,10 +1303,9 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                     case 3:
                         if (enable_cluster_objects_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
-                            s_main_render_cluster_result seams;
-                            main_render_get_cluster_seams(&seams, scenario_index, &cluster_reference);
-                            while (main_render_seam_iterator_next(&seams)) {
-                                cluster_reference = main_render_seam_iterator_get(&seams);
+                            c_seam_cluster_iterator seams(scenario_index, cluster_reference);
+                            while (seams.next()) {
+                                cluster_reference = seams.get_cluster_reference();
                                 objects_hierarchy_list_add_cluster(&m_object_collector, &cluster_reference);
                             }
                             const c_main_render_object_collector *objects = &m_object_collector;
@@ -1316,11 +1317,10 @@ void c_main_render_demand_callback::demand_callback(long demand_type, c_tag_reso
                     case 4:
                         if (enable_structure_prediction) {
                             c_simple_tag_resource_predictor predictor(m_print_this_frame, demand_type, collector);
-                            s_main_render_cluster_result seams;
-                            main_render_get_cluster_seams(&seams, scenario_index, &cluster_reference);
-                            while (main_render_seam_iterator_next(&seams))
+                            c_seam_cluster_iterator seams(scenario_index, cluster_reference);
+                            while (seams.next())
                                 predicted_resources_add_resources_from_cluster_surface_materials(&predictor, m_scenario_index, m_game_globals_index,
-                                    seams.cluster_references.m_elements[seams.current_seam_cluster_index]);
+                                    seams.m_cluster_references.m_elements[seams.m_current_seam_cluster_index]);
                         }
                         break;
                     case 5:
@@ -1719,7 +1719,7 @@ void main_render_game()
         D3DDevice_SetRenderState_HighPrecisionBlendEnable2(c_rasterizer::get_device(), 1);
         D3DDevice_SetRenderState_HighPrecisionBlendEnable3(c_rasterizer::get_device(), 1);
         if (main_render_bink_active())
-            bink_playback_render_first_frame();
+            bink_playback_render();
         interface_splitscreen_render();
         director_draw_fade_and_camera_debug();
         cinematic_render(true, true);

@@ -5,7 +5,6 @@
 
 // Functions defined in tu/blamlibxbox/havok_runtime_pool.cpp.
 
-extern "C" bool havok_runtime_pool_is_surface_enabled(long structure_bsp_index, long, long, long surface_key);
 
 extern "C" void *havok_runtime_pool_cache_allocate_entry(long type, unsigned long key);
 

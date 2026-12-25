@@ -713,9 +713,9 @@ bool scripted_camera_get_deterministic_animated_camera_matrix(real_matrix4x3 *ma
                 {
                     real_orientation last_orientation;
                     real_orientation first_orientation;
-                    animation_compute_node_orientations(animation_state->animation_graph_index, animation_id, 1, last_frame * (1.0f / 30.0f) * 30.0f,
+                    internal_compute_node_orientations_new(animation_state->animation_graph_index, animation_id, 1, last_frame * (1.0f / 30.0f) * 30.0f,
                         1.0f, NULL, &last_orientation, 1, false, 0.0f, 0.0f);
-                    animation_compute_node_orientations(
+                    internal_compute_node_orientations_new(
                         animation_state->animation_graph_index, animation_id, 1, 1.0f, 1.0f, NULL, &first_orientation, 1, false, 0.0f, 0.0f);
                     float t;
                     if (frame < 1.0f) {

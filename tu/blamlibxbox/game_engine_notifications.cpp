@@ -376,7 +376,7 @@ void game_engine_setup_player_for_respawn(long player_index)
             *count = 0;
         *last_time = time;
         (*count)++;
-        game_engine_player_set_respawn_timer(player_index, ticks);
+        game_engine_player_set_spawn_timer(player_index, ticks);
     }
     waypoint->total_time_to_respawn_in_ticks = (unsigned short)ticks;
     waypoint->current_time_to_respawn_in_ticks = (unsigned short)ticks;

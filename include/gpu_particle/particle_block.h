@@ -24,10 +24,8 @@ extern "C" void particle_block_add_vertex_declaration(s_gpu_target_table<1> *bui
 class c_constant_table;
 class c_particle_state_list;
 class c_particle_emitter_gpu;
-struct s_particle_emitter_gpu_block;
 struct s_gpu_constant_table_base;
 
-extern "C" void particle_block_set_emitter_args(s_particle_emitter_gpu_block *object, c_constant_table *table);
 extern "C" void light_volume_gpu_set_buffer_address(void *value);
 
 template<>

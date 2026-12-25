@@ -6082,7 +6082,7 @@ retail_va	dev_va	votes	pairs	symbol	offset	owner
 0x831bcc68	-	0	0	?curve3@?1??FUN_82454350@@9@4PAUreal_point2d@@A	0	graphicslibxbox 360cache_release:rasterizer_main.obj
 0x831bcc80	-	0	0	g_motion_blur_cache_valid	0	graphicslibxbox 360cache_release:rasterizer_dx9_dynamic_geometry.obj
 0x831bcc84	-	0	0	g_particle_element_alloc_success	0	graphicslibxbox 360cache_release:particle_block.obj
-0x831bcc88	-	0	0	g_particle_queue_alloc_success	0	graphicslibxbox 360cache_release:particle_block.obj
+0x831bcc88	-	0	0	x_last_allocation_succeeded	0	graphicslibxbox 360cache_release:particle_block.obj
 0x831bcc8c	-	0	0	g_contrail_row_alloc_success	0	graphicslibxbox 360cache_release:contrail_gpu.obj
 0x831bcc90	-	0	0	g_contrail_element_alloc_success	0	graphicslibxbox 360cache_release:particle_block.obj
 0x831bcc94	-	0	0	g_contrail_link_alloc_success	0	graphicslibxbox 360cache_release:particle_block.obj

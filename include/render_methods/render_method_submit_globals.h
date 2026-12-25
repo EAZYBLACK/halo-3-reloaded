@@ -31,7 +31,7 @@ class c_render_surface_group;
 extern "C" {
 extern unsigned char g_render_method_submit_cached_state_enabled;
 extern unsigned char g_render_state_cache_should_be_invalidated;
-extern real_vector4d g_render_method_submit_extern_constant_47;
+extern real_vector4d g_shader_constant_water_memexport_addr;
 extern real_argb_color g_render_method_submit_cluster_color;
 }
 

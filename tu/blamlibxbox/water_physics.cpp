@@ -48,7 +48,7 @@ struct s_water_physics_material { long name; };
 #include "structures/structure_design_types.h"
 #include "scenario/scenario_structure_bsp_reference.h"
 #include "scenario/scenario_tag.h"
-struct s_water_physics_interaction { real_vector3d water_velocity; real_vector3d water_interaction_velocity; };
+struct s_water_physics_effect_parameters { real_vector3d water_velocity; real_vector3d water_interaction_velocity; };
 #include "render/water_renderer.h"
 
 #include "phys/phys_bvh_ray_vm.h"
@@ -114,11 +114,11 @@ extern "C" float scenario_position_water_depth(const real_point3d *point)
     return depth;
 }
 
-// @address 0x132660 water_physics_handle_impact_effects
-extern "C" void water_physics_handle_impact_effects(long material_effects_index, long user_index, e_effect_type effect_type,
+// @address 0x132660 material_effect_new
+extern "C" void material_effect_new(long material_effects_index, long user_index, e_effect_type effect_type,
     e_sweetener_size sweetener_size, c_global_material_type material_type, bool underwater,
     const real_point3d *position, const real_vector3d *normal, const real_vector3d *direction,
-    const long *location, float scale, const s_water_physics_interaction *interaction, long flags)
+    const long *location, float scale, const s_water_physics_effect_parameters *interaction, long flags)
 {
     long effects[7];
     material_effect_find_effects(false, position, material_effects_index, k_global_material_type_invalid, material_type, underwater,
@@ -695,7 +695,7 @@ bool water_physics_update(long object_index)
             s_water_physics_model model;
             long sphere_sequence = 0;
             real_vector3d effect_normal;
-            s_water_physics_interaction interaction;
+            s_water_physics_effect_parameters interaction;
             long ripple_effect = -1;
             {
             real_point3d effect_position;
@@ -837,7 +837,7 @@ bool water_physics_update(long object_index)
                 {
                     float scale = water_physics_update_magnitude3d(&object->translational_velocity) * k_water_physics_update_effect_period;
                     scale = PIN(scale, zero, k_water_physics_update_one);
-                    water_physics_handle_impact_effects(definition->material_effects.index, object_index,
+                    material_effect_new(definition->material_effects.index, object_index,
                         (e_effect_type)(sweetener_size + 10), (e_sweetener_size)PIN((unsigned char)definition->sweetener_size, 0,
                             2), material_type, false,
                         &effect_position, &effect_normal, &effect_normal, (const long *)&object->location, scale, &interaction, 0);

@@ -16,7 +16,7 @@ __declspec(thread) s_data_array *g_particle_location_data_array;
 #include "effects/particle_system_definitions.h"
 #include "effects/effect_definitions.h"
 #include "memory/data.h"
-#include "effects/particle_emitter_gpu_array_types.h"
+#include "gpu_particle/particle_emitter_gpu.h"
 #include "cache/restricted_memory_layout.h"
 #include "cache/restricted_memory_registration.h"
 #include "effects/particle_location_runtime_api.h"
@@ -176,11 +176,11 @@ extern "C" void particle_location_destroy(unsigned long location_index)
         long gpu_index = emitter->m_emitter_gpu_index;
         if (gpu_index != -1)
         {
-            s_particle_emitter_gpu_block *gpu =
-                &((s_particle_emitter_gpu_block *)particle_location_gpu_data_get()->data)[datum_index_to_absolute_index(gpu_index)];
-            particle_emitter_gpu_row_destroy(gpu->row_head, true);
-            gpu->row_head = -1;
-            gpu->particle_count = 0;
+            c_particle_emitter_gpu *gpu =
+                &((c_particle_emitter_gpu *)particle_location_gpu_data_get()->data)[datum_index_to_absolute_index(gpu_index)];
+            particle_emitter_gpu_row_destroy(gpu->m_row_head, true);
+            gpu->m_row_head = -1;
+            gpu->m_particle_count = 0;
             ::datum_delete((s_data_array *)particle_location_gpu_data_get(), gpu_index);
         }
         ::datum_delete((s_data_array *)g_particle_emitter_data, emitter_index);

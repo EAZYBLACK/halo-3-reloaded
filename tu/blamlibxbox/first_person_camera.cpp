@@ -77,8 +77,8 @@ const float k_first_person_zoom_distance_min = 0.03141593f;
 const float k_first_person_zoom_distance_max = 3.1101768f;
 }
 
-// @address 0x13b940 ?first_person_camera_zoom_scaled_distance@@YAMJMF@Z
-float first_person_camera_zoom_scaled_distance(long unit_index, float distance, short zoom_level)
+// @address 0x13b940 ?unit_get_field_of_view@@YAMJMF@Z
+float unit_get_field_of_view(long unit_index, float distance, short zoom_level)
 {
     float zoom = ::unit_get_zoom_magnification(unit_index, zoom_level);
     if (zoom != 1.0f)
@@ -243,7 +243,7 @@ void c_first_person_camera::update(long user_index, float elapsed_time, s_observ
         unit_datum *unit = first_person_camera_unit_get_absolute(object_index);
         short zoom_level = unit->unit.zoom_level;
         unit_definition *definition = TAG_GET('unit', unit_definition, unit->object.definition_index);
-        command->horizontal_field_of_view = first_person_camera_zoom_scaled_distance(
+        command->horizontal_field_of_view = unit_get_field_of_view(
             object_index, definition->camera_field_of_view, zoom_level) * g_camera_globals.camera_field_of_view_scale;
         command->horizontal_field_of_view *= cortana_effect_get_fov_scale();
         // PC: the Field of View setting (camera/camera_field_of_view_setting.h); a change eases in like a zoom does.

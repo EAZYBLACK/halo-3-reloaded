@@ -424,7 +424,6 @@ private:
     void build_item_component();
     phys_rigid_body *build_rigid_body(const phys_shape *, bool, bool, const phys_vec4 *, float, float, const phys_mat3 *, float, long,
         const phys_transform *, long, bool, bool, float, float);
-    void calculate_quality_type_and_maximum_penetration_depth(phys_collider_quality *, float *, phys_motion::motion_kind, float, e_object_type);
     long rigid_body_motion_type_to_havok_motion_type(long);
 };
 

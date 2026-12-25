@@ -1758,8 +1758,8 @@ void game_state_try_and_load_from_persistent_storage(e_controller_index controll
 
 // @address 0x980668 main_game_globals
 
-// @address 0x948a8 game_state_process_pending_changes
-extern "C" void game_state_process_pending_changes()
+// @address 0x948a8 main_game_change_update
+extern "C" void main_game_change_update()
 {
     if (main_game_globals.map_advance_pending) {
         bool metagame_blocks_change = false;

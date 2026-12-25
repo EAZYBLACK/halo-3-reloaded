@@ -174,8 +174,8 @@ static __forceinline bool font_group_in_range(long value, long minimum, long max
     return value >= minimum ? value <= maximum : false;
 }
 
-// @address 0x202db8 font_header_is_valid
-extern "C" bool font_header_is_valid(const s_font_header *header)
+// @address 0x202db8 font_header_validate
+extern "C" bool font_header_validate(const s_font_header *header)
 {
     bool valid = true;
     valid &= header->version == 0xF0000005;
@@ -409,7 +409,7 @@ extern "C" e_async_completion font_load_callback(s_async_task *task)
                             byte_swap_element(header_type, (char *)header,
                                 font_group_get_swap_storage()->font_header.type.definition, 0, 0);
                         }
-                        if (font_header_is_valid(header))
+                        if (font_header_validate(header))
                         {
                             if (header->kerning_pair_count > 0)
                                 byte_swap_array(&font_group_kerning_swap_definition()->type, (char *)header + header->kerning_pairs_offset,

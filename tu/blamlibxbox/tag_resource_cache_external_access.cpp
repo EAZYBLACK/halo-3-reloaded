@@ -465,30 +465,31 @@ void c_tag_resource_cache_controller_demand_collector::demand_required_resource(
 // 0x21d0c8
 struct s_data_array;
 
-// @address 0x22dc10 tag_resource_cache_track_element
-void tag_resource_cache_track_element(tag_resource_external_access_set_object *o, int idx, int n)
+// @address 0x22dc10 ?begin_tracking_page@c_tag_resource_cache_new@@QAAXJJ@Z
+void c_tag_resource_cache_new::begin_tracking_page(long page_handle, long resource_count)
 {
-    datum_new_at_index(o->m_cache_inverse_page_table.page_resource_references, idx);
-    int i = idx & 0xffff;
-    s_page_resource_reference_range *e = &((s_page_resource_reference_range *)o->m_cache_inverse_page_table.page_resource_references->data)[i];
-    int rfT0 = o->m_cache_inverse_page_table.m_flags;
-    if (rfT0 & 1) {
-        e->first_resource_handle_index = idx;
+    datum_new_at_index(m_cache_inverse_page_table.page_resource_references, page_handle);
+    int page_index = page_handle & 0xffff;
+    s_page_resource_reference_range *range =
+        &((s_page_resource_reference_range *)m_cache_inverse_page_table.page_resource_references->data)[page_index];
+    int flags = m_cache_inverse_page_table.m_flags;
+    if (flags & 1) {
+        range->first_resource_handle_index = page_handle;
     } else {
-        e->first_resource_handle_index = o->m_cache_inverse_page_table.m_next_resource_handle_index;
-        o->m_cache_inverse_page_table.m_next_resource_handle_index = o->m_cache_inverse_page_table.m_next_resource_handle_index + n;
+        range->first_resource_handle_index = m_cache_inverse_page_table.m_next_resource_handle_index;
+        m_cache_inverse_page_table.m_next_resource_handle_index = m_cache_inverse_page_table.m_next_resource_handle_index + resource_count;
     }
-    e->resource_handle_count = n;
-    e->used_resource_handle_count = 0;
-    datum_new_at_index(o->m_cache_page_table.m_resource_page_data, idx);
-    s_tag_resource_page_datum *p = datum_get<s_tag_resource_page_datum>(o->m_cache_page_table.m_resource_page_data, idx);
-    int cnt = p->m_state;
-    p->m_state = 0;
-    if (cnt > 0) {
-        if (cnt >= 4)
-        { int w = i >> 5; unsigned long *base = o->m_cache_page_table.m_pinned_pages_flags.m_bit_storage; base[w] &= ~(1 << (i & 31)); }
-        if (cnt >= 3)
-        { int w = i >> 5; unsigned long *base = o->m_cache_page_table.m_ready_pages_flags.m_bit_storage; base[w] &= ~(1 << (i & 31)); }
+    range->resource_handle_count = resource_count;
+    range->used_resource_handle_count = 0;
+    datum_new_at_index(m_cache_page_table.m_resource_page_data, page_handle);
+    s_tag_resource_page_datum *page = datum_get<s_tag_resource_page_datum>(m_cache_page_table.m_resource_page_data, page_handle);
+    int old_state = page->m_state;
+    page->m_state = 0;
+    if (old_state > 0) {
+        if (old_state >= 4)
+        { int word = page_index >> 5; unsigned long *bits = m_cache_page_table.m_pinned_pages_flags.m_bit_storage; bits[word] &= ~(1 << (page_index & 31)); }
+        if (old_state >= 3)
+        { int word = page_index >> 5; unsigned long *bits = m_cache_page_table.m_ready_pages_flags.m_bit_storage; bits[word] &= ~(1 << (page_index & 31)); }
     }
 }
 

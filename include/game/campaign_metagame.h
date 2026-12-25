@@ -11,7 +11,7 @@ extern "C" c_level campaign_metagame_get_highest_level(void);
 extern "C" void campaign_metagame_award_level_completion_achivement(long player_index, long key, long difficulty);
 extern "C" void campaign_metagame_notify_reverting(void);
 extern "C" void campaign_metagame_notify_reverting_finished(void);
-extern "C" void campaign_metagame_reset_finished(void);
+extern "C" void metagame_postgame_end(void);
 extern "C" void metagame_postgame_start(void);
 extern "C" long campaign_metagame_get_highest_completed_campaign_difficulty_index(long controller_index);
 void campaign_metagame_update();
@@ -27,7 +27,7 @@ extern "C" void campaign_metagame_award_points(long object_index, short score_de
 extern "C" void campaign_metagame_award_secondary_skull(long object_index, short p1);
 extern "C" void campaign_metagame_award_primary_skull(long object_index, short p1);
 extern "C" int campaign_metagame_compute_medal(unsigned char flags);
-extern "C" float campaign_metagame_get_time_multiplier(long ticks, float *time);
+extern "C" float campaign_metagame_scenario_completion_multiplier_get(long ticks, float *time);
 extern "C" float campaign_metagame_get_player_count_scale(void);
 extern "C" float campaign_metagame_get_skull_bonus(void);
 extern "C" float campaign_metagame_scenario_subtotal_multiplier_get(void);

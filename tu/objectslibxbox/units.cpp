@@ -993,9 +993,9 @@ bool unit_update(long unit_index)
     return changed;
 }
 
-// @address 0xe7ea8 unit_set_facing
+// @address 0xe7ea8 unit_set_aiming_vectors
 
-void unit_set_facing(long unit_index, const real_vector3d *a, const real_vector3d *b)
+void unit_set_aiming_vectors(long unit_index, const real_vector3d *a, const real_vector3d *b)
 {
     unit_datum *unit = unit_get(unit_index);
     unit->unit.desired_aiming_vector = *a;
@@ -7479,7 +7479,7 @@ bool vehicle_update(long vehicle_index)
 }
 
 
-static __forceinline unsigned char units_try_use_equipment(long unit_index)
+static __forceinline unsigned char unit_use_current_equipment(long unit_index)
 {
     long equipment_index = unit_get(unit_index)->unit.equipment_object_index;
     unsigned char result = false;
@@ -7494,7 +7494,7 @@ extern "C" unsigned char unit_actor_try_use_equipment(long actor_index, long uni
     unsigned char result = false;
     actor_datum *actor = datum_get<actor_datum>(actor_data, actor_index);
     if (actor->unit_index == unit_index && actor->unit_index != NONE) {
-        result = units_try_use_equipment(actor->unit_index);
+        result = unit_use_current_equipment(actor->unit_index);
     }
     return result;
 }

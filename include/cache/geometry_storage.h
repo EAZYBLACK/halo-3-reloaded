@@ -10,6 +10,7 @@
 #include "multithreading/read_write_lock.h"
 #include "cache/cache_file_resource_element_set.h"
 #include "cache/cache_file_tag_resource_relocation.h"
+#include "scenario/scenario_zone_state.h"
 
 class c_tag_resource_cache_file_access_cache;
 struct s_data_array;
@@ -96,17 +97,6 @@ struct s_cache_file_resource_prefetch_map_state
 {
     long insertion_point_index;
     c_static_string<256> map_name;
-};
-struct s_scenario_zone_state
-{
-    unsigned char using_designer_zones;
-    unsigned long active_bsp_mask;
-    unsigned long touched_bsp_mask;
-    unsigned long active_designer_zone_mask;
-    unsigned long active_cinematic_zone_mask;
-    unsigned long pending_bsp_zone_mask;
-    unsigned long pending_designer_zone_mask;
-    unsigned long pending_cinematic_zone_mask;
 };
 struct s_cache_file_resource_runtime_active_zone_state
 {

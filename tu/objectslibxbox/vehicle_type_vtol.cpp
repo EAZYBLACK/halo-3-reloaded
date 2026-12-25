@@ -253,8 +253,8 @@ void c_vehicle_type_vtol::compute_engine_scales(float * scale_a, float * scale_b
 const float k_real_max = FLT_MAX;
 const float k_real_min = -FLT_MAX;
 
-// @address 0x38d038 vehicle_type_vtol_compute_altitude_acceleration
-extern "C" float vehicle_type_vtol_compute_altitude_acceleration(float velocity, float acceleration, float minimum, float maximum, float distance)
+// @address 0x38d038 calculate_desired_acceleration
+extern "C" float calculate_desired_acceleration(float velocity, float acceleration, float minimum, float maximum, float distance)
 {
     float tick_length = game_tick_length();
     float desired_velocity = -(tick_length * acceleration - distance / game_tick_length());
@@ -485,7 +485,7 @@ void c_vehicle_type_vtol::update_physics(long object_index, s_havok_vehicle_phys
         linear_velocity.j == linear_velocity.j);
     // match: 0x38ba38: value range assumption guides branch lowering
     __assume(instance != 0);
-    float acceleration = vehicle_type_vtol_compute_altitude_acceleration(vertical_velocity, -global_gravity_get(),
+    float acceleration = calculate_desired_acceleration(vertical_velocity, -global_gravity_get(),
         definition->minimum_acceleration, definition->maximum_acceleration, altitude_delta);
     real_vector3d left_lift, right_lift;
     real_point3d left_position, right_position;

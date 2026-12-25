@@ -193,7 +193,7 @@ Apply a first report at 0, 100 or 500 ms. Change state at 100 ms before applying
 Two edge cases distinguish the current occupant from the original shooter or weapon.
 
 - A new weapon record in the same fixture slot, same definition, started at 17 and fell to 16. The [`weapon_definition_index`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1426) comparison has no instance token for this held-weapon route.
-- Changing the owner fixture to a vehicle with gunner 4 at receipt directed [`unit_set_facing`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1502) to 4 and launched. This deliberately changes the receiver lookup. It does not prove that a live seat swap preserves that reference or transfers kill credit.
+- Changing the owner fixture to a vehicle with gunner 4 at receipt directed [`unit_set_aiming_vectors`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1502) to 4 and launched. This deliberately changes the receiver lookup. It does not prove that a live seat swap preserves that reference or transfers kill credit.
 
 ## Live scores and final results
 

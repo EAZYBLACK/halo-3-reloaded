@@ -82,7 +82,7 @@ static __forceinline void threads_restricted_region_handle_crash_of_current_thre
     {
         g_restricted_address[region_index] = NULL;
         if (((s_field_layout *)g_restricted_regions)[region_index].flags & 1)
-            threads_unlock_restricted_region(&((s_field_layout *)g_restricted_regions)[region_index]);
+            ((c_restricted_memory *)&((s_field_layout *)g_restricted_regions)[region_index])->handle_crash_of_current_thread();
     }
 }
 
@@ -107,25 +107,24 @@ static __forceinline void thread_copy_assert_arguments(_EXCEPTION_POINTERS *exce
     }
 }
 
-// @address 0x1e5c00 threads_unlock_restricted_region
-extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
+// @address 0x1e5c00 ?handle_crash_of_current_thread@c_restricted_memory@@QAAXXZ
+void c_restricted_memory::handle_crash_of_current_thread()
 {
-    c_restricted_memory *region = (c_restricted_memory *)region_layout;
-    if ((region->m_internal_flags & 1) != 0) {
+    if ((m_internal_flags & 1) != 0) {
         long current_slot;
-        if (region->m_mirror_read_in_progress.peek() != 0)
-            current_slot = region->m_mirror_read_position.peek() % region->m_mirror_count;
+        if (m_mirror_read_in_progress.peek() != 0)
+            current_slot = m_mirror_read_position.peek() % m_mirror_count;
         else
             current_slot = -1;
-        long mirror_count = region->m_mirror_count;
+        long mirror_count = m_mirror_count;
         long mirror_index = 0;
         if (mirror_count > 0) {
             do {
-                c_restricted_section *section = region->m_mirrors[mirror_index].restricted_section;
+                c_restricted_section *section = m_mirrors[mirror_index].restricted_section;
                 if (section != 0 && (section->m_internal_flags & 1) != 0) {
                     if (threads_section_owned_by_current_thread(section)) {
                         if (mirror_index == current_slot)
-                            region->unlock_mirror_internal(false);
+                            unlock_mirror_internal(false);
                         else
                             section->unlock();
                     }
@@ -133,7 +132,7 @@ extern "C" void threads_unlock_restricted_region(s_field_layout *region_layout)
                 mirror_index++;
             } while (mirror_index < mirror_count);
         }
-        c_restricted_section *primary = region->m_primary_section;
+        c_restricted_section *primary = m_primary_section;
         if (threads_section_owned_by_current_thread(primary))
             primary->unlock();
     }

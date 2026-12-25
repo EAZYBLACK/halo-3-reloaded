@@ -524,8 +524,8 @@ static __forceinline void player_control_flags_set(unsigned long *flags, long bi
         *flags &= ~(1 << bit);
 }
 
-// @address 0x226a28 player_control_update_input_flags
-extern "C" void player_control_update_input_flags(s_game_input_state *input_state, s_player_control_input *input)
+// @address 0x226a28 player_control_action_test_input
+extern "C" void player_control_action_test_input(s_game_input_state *input_state, s_player_control_input *input)
 {
     if (input->player_action_flags & (1 << 2))
         player_control_globals->action_test_flags |= 1;
@@ -665,8 +665,8 @@ bool user_currently_piloting_aircraft(long input_user_index)
     return piloting_aircraft;
 }
 
-// @address 0x227400 player_control_set_input_scale
-extern "C" void player_control_set_input_scale(float value, float duration)
+// @address 0x227400 player_control_scale_all_input
+extern "C" void player_control_scale_all_input(float value, float duration)
 {
     s_player_control_globals *globals;
     value = MIN(MAX(value, 0.0f), 1.0f);
@@ -1636,7 +1636,7 @@ void player_control_get_controller_input(long input_user_index, e_controller_ind
 #if !defined(_XBOX) || defined(__clang__)
     input_abstraction_trace_actions(controller_index);
 #endif
-    player_control_update_input_flags((s_game_input_state *)input_state, input);
+    player_control_action_test_input((s_game_input_state *)input_state, input);
 }
 
 #if !defined(_XBOX) || defined(__clang__)

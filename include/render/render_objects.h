@@ -3,6 +3,7 @@
 
 #include "objects/object_reference_types.h"
 #include "math/real_math_types.h"
+#include "sky_atm/atmosphere_fog_interface.h"
 
 // Functions defined in tu/graphicslibxbox/render_objects.cpp.
 
@@ -36,7 +37,6 @@ extern "C" bool use_command_buffers;
 
 #include "effects/screen_effect_settings.h"
 
-extern "C" void *render_objects_get_cluster_element(s_cluster_reference reference, const char **out_name);
 
 
 #endif // RENDER_RENDER_OBJECTS_H

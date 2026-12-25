@@ -2951,7 +2951,8 @@ bool c_havok_component::build_physics_model_rigid_body_for_node(const s_physics_
             &instance->physics_model->rigid_bodies, first_rigid_body_index);
         bool infinite_inertia_tensor = false;
         long motion_type = constrained_to_world ? 7 : rigid_body_motion_types[first_rigid_body_index];
-        long havok_group = havok_component_get_collision_group(this, instance, *rigid_body_size, motion_type, first_rigid_body_index);
+        long havok_group = calculate_physics_model_rigid_body_havok_component_group(
+            instance, (e_rigid_body_size)*rigid_body_size, (phys_motion::motion_kind)motion_type, first_rigid_body_index);
         phys_transform transform;
         if (motion_type >= 1 && motion_type <= 5)
             infinite_inertia_tensor = TEST_BIT(first_rigid_body->flags, 6);
@@ -3933,32 +3934,32 @@ void c_havok_component::body_slam_object_node_matrices(c_static_flags<255> *simu
     }
 }
 
-// @address 0x269bf8 havok_component_compute_deactivation_params
-extern "C" void havok_component_compute_deactivation_params(
+// @address 0x269bf8 calculate_quality_type_and_maximum_penetration_depth
+extern "C" void calculate_quality_type_and_maximum_penetration_depth(
     // match: 0x269bf8: pointer __restrict qualifier prevents alias reload
-    long object_index, long *quality_type, float *__restrict velocity_threshold, long motion_type, long havok_group, float size)
+    long object_index, long *quality_type, float *__restrict maximum_penetration_depth, long motion_type, long havok_group, float size)
 {
     s_object_header *header = object_header_get(object_index);
     const object_datum *object = (const object_datum *)header->datum;
     long object_type = header->object_type;
     if (motion_type == 7 || motion_type == 6) {
         *quality_type = PHYS_COLLIDER_QUALITY_INVALID;
-        *velocity_threshold = size * 0.4f;
+        *maximum_penetration_depth = size * 0.4f;
     } else {
         game_globals_storage *game = game_globals;
         *quality_type = PHYS_COLLIDER_QUALITY_CRITICAL;
-        float threshold = size * 0.4f;
-        *velocity_threshold = threshold;
+        float maximum_depth = size * 0.4f;
+        *maximum_penetration_depth = maximum_depth;
         if (game->options.game_mode == 1) {
-            if (!(threshold > 0.1f))
-                threshold = 0.1f;
-            *velocity_threshold = threshold;
+            if (!(maximum_depth > 0.1f))
+                maximum_depth = 0.1f;
+            *maximum_penetration_depth = maximum_depth;
         }
         long type_mask = 1 << object_type;
         if (type_mask & 1) {
             if (!(unsigned char)((object->damage_flags >> 2) & 1)) {
                 *quality_type = PHYS_COLLIDER_QUALITY_CHARACTER;
-                *velocity_threshold = size * 0.2f;
+                *maximum_penetration_depth = size * 0.2f;
             }
         } else if (type_mask & 12) {
             *quality_type = PHYS_COLLIDER_QUALITY_CRITICAL;
@@ -3967,7 +3968,7 @@ extern "C" void havok_component_compute_deactivation_params(
             *quality_type = PHYS_COLLIDER_QUALITY_CRITICAL;
             const vehicle_definition *definition = (const vehicle_definition *)tag_get('vehi', definition_index);
             if ((unsigned char)((definition->flags >> 11) & 1))
-                *velocity_threshold = 0.025f;
+                *maximum_penetration_depth = 0.025f;
         } else if (havok_group == 17 || havok_group == 18) {
             *quality_type = PHYS_COLLIDER_QUALITY_DEBRIS;
         }
@@ -4045,10 +4046,10 @@ extern "C" phys_rigid_body *havok_component_build_rigid_body(c_havok_component *
     if (havok_component_body_test_flag(flags, 6) || (convex_count == 0 && motion_type != 6))
         motion_type = 7;
     long default_quality_type;
-    float velocity_threshold;
-    havok_component_compute_deactivation_params(
-        component->get_object_index(), &default_quality_type, &velocity_threshold, motion_type, havok_group, largest_dimension);
-    float allowed_penetration = velocity_threshold * deactivation_scale;
+    float maximum_penetration_depth;
+    calculate_quality_type_and_maximum_penetration_depth(
+        component->get_object_index(), &default_quality_type, &maximum_penetration_depth, motion_type, havok_group, largest_dimension);
+    float allowed_penetration = maximum_penetration_depth * deactivation_scale;
     long quality_type;
     if (havok_component_body_test_flag(flags, 23) && motion_type != 7 && motion_type != 6)
         quality_type = PHYS_COLLIDER_QUALITY_DEBRIS;
@@ -4684,11 +4685,11 @@ static __forceinline int havok_component_size_group(long size, bool special)
         return special ? 17 : 5;
     return special ? 17 : 3;
 }
-// @address 0x268f88 havok_component_get_collision_group
-extern "C" int havok_component_get_collision_group(
-    c_havok_component *component, const s_physics_model_instance *instance, long size, long motion_type, long rigid_body_index)
+// @address 0x268f88 ?calculate_physics_model_rigid_body_havok_component_group@c_havok_component@@AAA?AW4e_havok_group@@PBUs_physics_model_instance@@W4e_rigid_body_size@@W4motion_kind@phys_motion@@J@Z
+e_havok_group c_havok_component::calculate_physics_model_rigid_body_havok_component_group(
+    const s_physics_model_instance *instance, e_rigid_body_size size, phys_motion::motion_kind motion_type, long rigid_body_index)
 {
-    long object_index = component->get_object_index();
+    long object_index = get_object_index();
     s_object_header *header = object_header_get(object_index);
     object_datum *object = (object_datum *)header->datum;
     if (motion_type == 7)
@@ -4699,18 +4700,18 @@ extern "C" int havok_component_get_collision_group(
         {
             const vehicle_definition *definition =
                 (const vehicle_definition *)tag_get('vehi', object->definition_index);
-            return havok_component_group_flag(definition->flags, 11) ? 16 : 15;
+            return (e_havok_group)(havok_component_group_flag(definition->flags, 11) ? 16 : 15);
         }
         case 6:
-            return havok_component_group_flag(object->physics_flags, 20) ? 24 : 1;
+            return (e_havok_group)(havok_component_group_flag(object->physics_flags, 20) ? 24 : 1);
         case _object_type_crate:
             if ((instance->physics_model->flags & 2) != 0)
-                return havok_component_size_group(size, (instance->physics_model->flags & 2) != 0);
+                return (e_havok_group)havok_component_size_group(size, (instance->physics_model->flags & 2) != 0);
             break;
         }
-        return 1;
+        return (e_havok_group)1;
     }
-    return havok_object_havok_group_estimate(object_index, size);
+    return (e_havok_group)havok_object_havok_group_estimate(object_index, size);
 }
 
 // @address 0x265d08 ?align_constraint_positions_recursive@c_havok_component@@AAAXJPAV?$c_static_flags@$0EA@@@@Z

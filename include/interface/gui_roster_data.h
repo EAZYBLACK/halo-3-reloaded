@@ -12,7 +12,6 @@
 class c_gui_roster_data;
 class c_gui_game_details;
 extern "C" void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster);
-extern "C" void gui_squad_roster_data_update_press_a_to_join_slots(c_gui_roster_data *roster);
 extern "C" void gui_roster_data_compute_team_maxima(c_gui_roster_data *roster);
 
 static __forceinline void gui_roster_data_add_slot(c_gui_roster_data *roster, int type);
@@ -78,7 +77,6 @@ public:
     };
     friend class c_gui_game_details;
     friend void gui_roster_data_merge_duplicate_rows(c_gui_roster_data *roster);
-    friend void gui_squad_roster_data_update_press_a_to_join_slots(c_gui_roster_data *roster);
     friend void gui_roster_data_compute_team_maxima(c_gui_roster_data *roster);
     friend void gui_roster_data_add_slot(c_gui_roster_data *roster, int type);
     virtual void get_column_names(long *const column_names, long *column_count);
@@ -107,6 +105,9 @@ class c_gui_squad_roster_data : public c_gui_roster_data {
 public:
     c_gui_squad_roster_data(e_controller_index controller_index);
     virtual void update();
+private:
+    static void update_player_with_squad_session_state(s_player_row *row);
+    void update_press_a_to_join_slots();
 };
 
 

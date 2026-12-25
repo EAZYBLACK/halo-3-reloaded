@@ -54,6 +54,7 @@
 #include "memory/runtime_state.h"
 #include "text/font_package_types.h"
 #include "text/font_cache_internal_types.h"
+#include "text/font_cache_types.h"
 #include "networking/tools/network_debug_dump.h"
 #include "multithreading/synchronization_types.h"
 #include "rasterizer/rasterizer.h"
@@ -69,7 +70,6 @@ extern "C" {
 s_runtime_state_globals g_runtime_state_globals;
 
 struct s_shell_tag_resource_physical_globals { void *listener; };
-struct s_shell_font_cache_thread_state { signed char active; };
 #if defined(_XBOX) && !defined(__clang__)
 static bool g_shell_floating_point_exceptions_enabled;
 static void *g_shell_havok_memory;
@@ -87,23 +87,6 @@ void *g_shell_havok_memory;
 // @address 0x8e6719 g_rasterizer_main_initialized
 
 struct D3DDevice;
-
-class c_shell_font_cache_scope_lock
-{
-public:
-    __forceinline c_shell_font_cache_scope_lock()
-    {
-        m_state.active = 0;
-        if (g_font_cache_globals == 0) {
-            internal_critical_section_enter(37);
-            m_state.active = 1;
-            g_font_cache_globals = &g_internal_font_cache_globals;
-        }
-    }
-    __forceinline ~c_shell_font_cache_scope_lock() { font_cache_unlock(&m_state); }
-private:
-    s_shell_font_cache_thread_state m_state;
-};
 
 class c_shell_physical_memory_stage
 {
@@ -274,7 +257,7 @@ static void shell_dispose_font_cache()
     if (!g_font_globals.initialized)
         return;
     {
-        c_shell_font_cache_scope_lock lock;
+        c_font_cache_scope_lock lock;
         // Block new channel reads, then wait for the existing reads while
         // both the file and the idle callbacks used by the wait are alive.
         if (g_font_cache_channels.active.peek() != 0) {
@@ -308,7 +291,7 @@ extern "C" void shell_dispose(void)
     if (g_font_globals.initialized) {
         fonts_close();
         font_cache_delete();
-        c_shell_font_cache_scope_lock lock;
+        c_font_cache_scope_lock lock;
         if (g_font_cache_channels.active.peek() != 0) {
             font_cache_reset_channels();
             __lwsync();

@@ -500,8 +500,8 @@ bool havok_can_allocate_space_for_instance_of_object_definition(long object_defi
     return result;
 }
 
-// @address 0x1cc3e0 havok_initialize_collision_dispatcher
-extern "C" void havok_initialize_collision_dispatcher(phys_dispatcher *dispatcher)
+// @address 0x1cc3e0 havok_register_all_agents
+extern "C" void havok_register_all_agents(phys_dispatcher *dispatcher)
 {
     if (!g_havok_globals.dispatcher_initialized) {
         dispatcher->register_alt_shape_type(PHYS_SHAPE_USER0, PHYS_SHAPE_CONVEX);
@@ -2209,7 +2209,7 @@ void havok_initialize_havok_world()
             PHYS_UPDATE_FILTER_PROCESS_COMPOUND_SHAPES);
     }
     ((phys_ref_object *)filter)->object_remove_ref();
-    havok_initialize_collision_dispatcher(g_havok_world->m_collision_dispatcher);
+    havok_register_all_agents(g_havok_world->m_collision_dispatcher);
 }
 
 

@@ -404,8 +404,8 @@ int campaign_metagame_compute_medal(unsigned char flags)
 }
 
 // The scenario's curve value at the given game time (the first entry later than it), 1 when there is none.
-// @address 0x229548 campaign_metagame_get_time_multiplier
-float campaign_metagame_get_time_multiplier(long ticks, float *time)
+// @address 0x229548 campaign_metagame_scenario_completion_multiplier_get
+float campaign_metagame_scenario_completion_multiplier_get(long ticks, float *time)
 {
   float result = 1.0f;
   float minutes = tls_game_time_globals()->tick_length * (float)ticks * 0.016666668f;
@@ -611,9 +611,9 @@ extern "C" void campaign_metagame_award_score_achievements(void)
     }
 }
 
-// @address 0x229d18 campaign_metagame_reset_finished
+// @address 0x229d18 metagame_postgame_end
 // 0x219228
-extern "C" void campaign_metagame_reset_finished(void)
+extern "C" void metagame_postgame_end(void)
 {
     bool call = true;
     g_campaign_metagame_runtime_globals->flags &= 0xfffffff7;
@@ -1012,7 +1012,7 @@ extern "C" void campaign_metagame_finalize(void)
     if ((globals->flags & 4) == 0) {
         float time;
         float total = 0.0f;
-        globals->time_bonus = campaign_metagame_get_time_multiplier(g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count, &time);
+        globals->time_bonus = campaign_metagame_scenario_completion_multiplier_get(g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count, &time);
         short player;
         for (player = 0; player < 4; player = (short)(player + 1)) {
             s_metagame_state *scores =

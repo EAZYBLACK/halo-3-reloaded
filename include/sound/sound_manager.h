@@ -50,7 +50,7 @@ void sound_datum_lock(sound_datum *datum);
 void sound_initialize_for_new_map();
 void sound_initialize_for_new_structure_bsp(unsigned long structure_bsp_mask);
 void reset_platform_sound_mix();
-extern "C" unsigned char sound_update_tracking(long sound_index);
+extern "C" unsigned char refresh_sound(long sound_index);
 void refresh_channels(void);
 void channel_refresh_state(short channel_index);
 void channel_restore_from_pause(short channel_index);

@@ -19,7 +19,7 @@ extern "C" bool player_control_can_use_debug_controls(void);
 extern "C" bool player_control_get_machinima_camera_use_old_controls(void);
 extern "C" void player_control_input_set_unit_index(long input_user_index, long unit_index);
 extern "C" float player_control_get_look_pitch(void);
-extern "C" void player_control_set_input_scale(float value, float duration);
+extern "C" void player_control_scale_all_input(float value, float duration);
 extern "C" void player_control_lock_gaze(long player_index, long point_reference, float angle);
 extern "C" void player_control_copy_state_from_unit(long unit_index, s_player_control_state *action);
 extern "C" void player_control_propagate_output(long user_index);

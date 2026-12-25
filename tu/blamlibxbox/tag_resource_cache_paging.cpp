@@ -1952,7 +1952,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
                 if (loading_globals.visible)
                 {
                     loading_globals.stage = 2;
-                    loading_update_progress(progress_bytes);
+                    loading_basic_progress_update_size(progress_bytes);
                 }
                 progress_new("loading resources (blocking)");
                 // match: 0x2c09b0: reading the count through the array pointer keeps the m_completed_bytes store ahead of the count load
@@ -1965,7 +1965,7 @@ bool c_tag_resource_page_table::load_required_pages(c_tag_resource_page_table_io
                 progress_done();
                 if (loading_globals.visible)
                 {
-                    loading_update_progress(0);
+                    loading_basic_progress_update_size(0);
                     loading_globals.stage = -1;
                 }
             }

@@ -485,8 +485,8 @@ long chud_compute_unit_backpack_weapon_index(long unit_index)
 typedef char chud_saved_film_recording_start_theta_offset[(offsetof(s_saved_film_hud_interface_state, recording_start_theta) == 0x14) ? 1 : -1];
 typedef char chud_saved_film_recording_offset[(offsetof(s_saved_film_hud_interface_state, recording) == 0x18) ? 1 : -1];
 
-// @address 0x140d98 chud_update_progress_timer
-extern "C" void chud_update_progress_timer(s_saved_film_hud_interface_state *timer)
+// @address 0x140d98 saved_film_snippet_get_hud_interface_state
+extern "C" void saved_film_snippet_get_hud_interface_state(s_saved_film_hud_interface_state *timer)
 {
     long state = saved_film_snippet_globals.current_state;
     if (state == _saved_film_snippet_state_recording ||
@@ -1028,8 +1028,8 @@ extern "C" long chud_get_layout_index(long user_index)
     }
 }
 
-// @address 0x4893b8 chud_draw_composite
-extern "C" void chud_draw_composite(int width, int height)
+// @address 0x4893b8 chud_apply_distortion
+extern "C" void chud_apply_distortion(int width, int height)
 {
     long shader_count = chud_globals->shader_count;
     s_tag_reference *vertex_shader = 0;
@@ -2236,8 +2236,7 @@ static __forceinline s_chud_runtime_widget_datum *chud_widget_datum_get(long use
 void c_chud_persistent_user_data::update(long user_index, float dt)
 {
     long elapsed_msec = (long)(dt * 1000.0f);
-    c_chud_update_user_data update_data;
-    chud_update_user_data_build(&update_data, user_index, m_active_unit_index, m_flags[2]);
+    c_chud_update_user_data update_data(user_index, m_active_unit_index, m_flags[2]);
     m_flags[2] = false;
 
     c_static_array<unsigned long, 8> widget_flags[8];
@@ -3024,7 +3023,7 @@ extern "C" bool campaign_metagame_get_hud_interface_state(long user_index, s_cam
                         state->active_player_subtotals[slot] -= owner_slot->transient_scripted_points_amount;
                     }
                     state->score_multiplier = campaign_metagame_scenario_subtotal_multiplier_get();
-                    state->time_multiplier = campaign_metagame_get_time_multiplier(g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count, 0);
+                    state->time_multiplier = campaign_metagame_scenario_completion_multiplier_get(g_campaign_metagame_runtime_globals_secondary.total_elapsed_tick_count, 0);
                     state->multikill_available = owner_slot->multikill_display_timer > 0;
                     state->negative_transient_score = owner_slot->negative_toast_amount;
                     state->negative_transient_score_available = owner_slot->negative_toast_timer > 0;
@@ -4100,82 +4099,82 @@ extern "C" bool chud_user_zoomed_with_binoculars(long user_index)
 }
 #endif
 
-// @address 0x13daa8 chud_update_user_data_build
-extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_user_data *update_data, long user_index, long last_unit_index, bool force)
+// @address 0x13daa8 ??0c_chud_update_user_data@@QAA@JJ_N@Z
+c_chud_update_user_data::c_chud_update_user_data(long user_index, long last_unit_index, bool force)
 {
-    memset(update_data, 0, sizeof(*update_data));
-    update_data->user_index = user_index;
-    update_data->player_index = -1;
-    update_data->unit_index = -1;
+    memset(this, 0, sizeof(*this));
+    this->user_index = user_index;
+    this->player_index = -1;
+    this->unit_index = -1;
     for (long i = 0; i < 12; i++)
     {
-        update_data->m_incoming_definition_infos[i].chud_definition_index = -1;
-        update_data->m_incoming_definition_infos[i].weapon_index = -1;
+        m_incoming_definition_infos[i].chud_definition_index = -1;
+        m_incoming_definition_infos[i].weapon_index = -1;
     }
     chud_table_row *row = &chud_globals->skins[chud_get_active_skin_index(user_index)];
-    update_data->player_index = player_index_from_user_index_render(user_index);
-    if (update_data->player_index != -1)
+    this->player_index = player_index_from_user_index_render(user_index);
+    if (this->player_index != -1)
     {
-    player_datum *player = player_get(update_data->player_index);
+    player_datum *player = player_get(this->player_index);
     if (force || player->unit_index != last_unit_index)
-        update_data->initializing = true;
+        initializing = true;
     if (player->unit_index != -1)
     {
         bool weapons_hidden = false;
         const long unit_index = player->unit_index;
         unit_datum *unit = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit);
-        update_data->unit_index = unit_index;
+        this->unit_index = unit_index;
         const s_aim_assist_targeting_result *targeting = &unit->unit.aim_assist_data;
         unit_interface_state interface_state;
         unit_build_unit_interface_state(player->unit_index, &interface_state);
-        update_data->unit_valid = true;
-        update_data->primary_autoaim = targeting->primary_autoaim_level;
-        update_data->secondary_autoaim = targeting->secondary_autoaim_level;
-        update_data->body_vitality = unit->object.body_vitality;
-        update_data->shield_vitality = unit->object.shield_vitality;
-        update_data->current_grenade_index = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.current_grenade_index;
+        unit_valid = true;
+        primary_autoaim = targeting->primary_autoaim_level;
+        secondary_autoaim = targeting->secondary_autoaim_level;
+        body_vitality = unit->object.body_vitality;
+        this->shield_vitality = unit->object.shield_vitality;
+        current_grenade_index = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.current_grenade_index;
         for (long grenade_index = 0; grenade_index < 4; grenade_index++)
-            update_data->grenade_counts[grenade_index] = chud_unit_grenade_count(player->unit_index, (short)grenade_index);
-        update_data->is_single_wielding = interface_state.is_single_wielding;
-        update_data->is_dual_wielding = interface_state.is_dual_wielding;
+            grenade_counts[grenade_index] = chud_unit_grenade_count(player->unit_index, (short)grenade_index);
+        is_single_wielding = interface_state.is_single_wielding;
+        is_dual_wielding = interface_state.is_dual_wielding;
         long zoom_level;
         if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 0)
             zoom_level = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.zoom_level;
         else
             zoom_level = -1;
-        update_data->zoom_level = zoom_level;
-        update_data->grenades_disabled = interface_state.grenades_disabled;
-        update_data->frag_grenade_count = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.grenade_counts[0];
-        update_data->plasma_grenade_count = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.grenade_counts[1];
-        update_data->damage_flags = unit->object.damage_flags;
-        update_data->binoculars_enabled = false;
+        this->zoom_level = zoom_level;
+        grenades_disabled = interface_state.grenades_disabled;
+        frag_grenade_count = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.grenade_counts[0];
+        plasma_grenade_count = OBJECT_GET(player->unit_index, unit_datum, _object_mask_unit)->unit.grenade_counts[1];
+        damage_flags = unit->object.damage_flags;
+        binoculars_enabled = false;
         const long &current_unit_index = player->unit_index;
         if (zoom_level != -1 && unit_get_current_weapon_verified(player->unit_index) != -1)
         {
             if (weapon_rotate_zoom_level(unit_get_current_weapon_verified(current_unit_index), -1) == -1)
-                update_data->binoculars_enabled = true;
+                binoculars_enabled = true;
         }
-        update_data->motion_sensor_enabled = chud_should_draw_motion_sensor(user_index);
-        update_data->shield_enabled = game_engine_player_has_shield(update_data->player_index);
-        update_data->tracked_target = (bool)((player->flags >> 14) & 1);
-        update_data->locked_target = (bool)((player->flags >> 15) & 1);
-        update_data->equipment_index = OBJECT_GET(update_data->unit_index, unit_datum, _object_mask_unit)->unit.equipment_object_index;
-        if (update_data->equipment_index != -1 && verified_equipment_remaining_charges(update_data->equipment_index) == 0)
-            update_data->equipment_index = -1;
+        motion_sensor_enabled = chud_should_draw_motion_sensor(user_index);
+        shield_enabled = game_engine_player_has_shield(this->player_index);
+        tracked_target = (bool)((player->flags >> 14) & 1);
+        locked_target = (bool)((player->flags >> 15) & 1);
+        equipment_index = OBJECT_GET(this->unit_index, unit_datum, _object_mask_unit)->unit.equipment_object_index;
+        if (equipment_index != -1 && verified_equipment_remaining_charges(equipment_index) == 0)
+            equipment_index = -1;
         unit_definition *definition = (unit_definition *)tag_get('unit', unit->object.definition_index);
-        update_data->m_incoming_definition_infos[5].chud_definition_index = chud_hud_interface_index(&definition->hud_interfaces);
-        update_data->m_incoming_definition_infos[5].weapon_index = -1;
+        m_incoming_definition_infos[5].chud_definition_index = chud_hud_interface_index(&definition->hud_interfaces);
+        m_incoming_definition_infos[5].weapon_index = -1;
         c_chud_scripting *chud_scripting = &c_chud_manager::x_persistent_global_data->m_chud_scripting_globals;
-        if (!chud_scripting->scripting_class_is_active(7, user_index) && update_data->grenade_counts[2] > 0)
+        if (!chud_scripting->scripting_class_is_active(7, user_index) && grenade_counts[2] > 0)
             chud_scripting->m_show_spike_grenades = true;
-        if (!chud_scripting->scripting_class_is_active(8, user_index) && update_data->grenade_counts[3] > 0)
+        if (!chud_scripting->scripting_class_is_active(8, user_index) && grenade_counts[3] > 0)
             chud_scripting->m_show_fire_grenades = true;
-        update_data->study_autoaim(player->unit_index);
-        if (update_data->equipment_index != -1)
+        study_autoaim(player->unit_index);
+        if (equipment_index != -1)
         {
-            unit_datum *equipment = OBJECT_GET(update_data->equipment_index, unit_datum, _object_mask_unit);
+            unit_datum *equipment = OBJECT_GET(equipment_index, unit_datum, _object_mask_unit);
             long hud_interface_index = ((s_equipment_definition *)tag_get('eqip', equipment->object.definition_index))->hud_interface_index;
-            chud_definition_set(&update_data->m_incoming_definition_infos[7], hud_interface_index);
+            chud_definition_set(&m_incoming_definition_infos[7], hud_interface_index);
         }
         // match: 0x13daa8: qualifying the guard read keeps the parent lookup load in r8 at 0x12e018 after the seat check.
         const volatile object_datum &object = unit->object;
@@ -4184,8 +4183,8 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             unit_datum *parent = OBJECT_GET(unit->object.parent_object_index, unit_datum, _object_mask_unit);
             unit_definition *parent_definition = (unit_definition *)tag_get('unit', parent->object.definition_index);
             unit_seat *seat = &parent_definition->seats.begin()[unit->unit.parent_seat_index];
-            update_data->m_incoming_definition_infos[6].chud_definition_index = chud_hud_interface_index(&seat->seat_huds);
-            update_data->m_incoming_definition_infos[6].weapon_index = -1;
+            m_incoming_definition_infos[6].chud_definition_index = chud_hud_interface_index(&seat->seat_huds);
+            m_incoming_definition_infos[6].weapon_index = -1;
             if (!(bool)((seat->flags >> 5) & 1))
                 weapons_hidden = true;
             if ((bool)((seat->flags >> 3) & 1))
@@ -4210,32 +4209,32 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
                 }
                 if (weapon_index != -1)
                 {
-                    update_data->compute_weapon_update(weapon_index, 4, targeting);
-                    update_data->m_incoming_definition_infos[6].weapon_index = update_data->m_incoming_definition_infos[4].weapon_index;
+                    compute_weapon_update(weapon_index, 4, targeting);
+                    m_incoming_definition_infos[6].weapon_index = m_incoming_definition_infos[4].weapon_index;
                 }
             }
         }
         if (!weapons_hidden && unit_get_current_weapon_verified(player->unit_index) != -1)
         {
             long weapon_index = unit_get_current_weapon_verified(current_unit_index);
-            update_data->compute_weapon_update(weapon_index, weapon_is_support_weapon(weapon_index) ? 3 : 0, targeting);
+            compute_weapon_update(weapon_index, weapon_is_support_weapon(weapon_index) ? 3 : 0, targeting);
         }
         if (!weapons_hidden && chud_unit_get_dual_weapon(player->unit_index) != -1)
-            update_data->compute_weapon_update(chud_unit_get_dual_weapon(current_unit_index), 1,
+            compute_weapon_update(chud_unit_get_dual_weapon(current_unit_index), 1,
                 targeting);
         long backpack_weapon_index = chud_compute_unit_backpack_weapon_index(player->unit_index);
         if (!weapons_hidden && backpack_weapon_index != -1)
-            update_data->compute_weapon_update(backpack_weapon_index, 2, targeting);
+            compute_weapon_update(backpack_weapon_index, 2, targeting);
     }
 
     if (game_globals->options.game_mode == 2)
     {
-        game_engine_get_hud_interface_state(user_index, &update_data->m_game_engine_state);
-        update_data->m_incoming_definition_infos[8].chud_definition_index = row->interface_references[0].index;
-        update_data->m_incoming_definition_infos[8].weapon_index = -1;
+        game_engine_get_hud_interface_state(user_index, &m_game_engine_state);
+        m_incoming_definition_infos[8].chud_definition_index = row->interface_references[0].index;
+        m_incoming_definition_infos[8].weapon_index = -1;
         if (!g_chud_network_status_override)
         {
-            long *network_status = update_data->m_network_quality;
+            long *network_status = m_network_quality;
             network_status[0] = 0;
             network_status[1] = 0;
             network_status[2] = 0;
@@ -4243,21 +4242,21 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
             network_session_interface_get_game_network_quality(network_status);
         }
     }
-    else if (game_globals->options.game_mode == 1 && campaign_metagame_get_hud_interface_state(user_index, &update_data->metagame_state))
+    else if (game_globals->options.game_mode == 1 && campaign_metagame_get_hud_interface_state(user_index, &metagame_state))
     {
-        chud_definition_set(&update_data->m_incoming_definition_infos[8], row->interface_references[1].index);
+        chud_definition_set(&m_incoming_definition_infos[8], row->interface_references[1].index);
     }
-    chud_definition_set(&update_data->m_incoming_definition_infos[9], row->interface_references[3].index);
-    s_saved_film_hud_interface_state *saved_film_progress = &update_data->m_saved_film_state;
+    chud_definition_set(&m_incoming_definition_infos[9], row->interface_references[3].index);
+    s_saved_film_hud_interface_state *saved_film_progress = &m_saved_film_state;
     memset(saved_film_progress, 0, sizeof(*saved_film_progress));
     chud_get_saved_film_progress(saved_film_progress);
-    chud_update_progress_timer(saved_film_progress);
-    chud_definition_set(&update_data->m_incoming_definition_infos[10], row->interface_references[2].index);
+    saved_film_snippet_get_hud_interface_state(saved_film_progress);
+    chud_definition_set(&m_incoming_definition_infos[10], row->interface_references[2].index);
     if (game_globals->options.game_mode == 2)
     {
         c_game_engine *game_engine = chud_game_engine_get_validated();
-        update_data->m_incoming_definition_infos[11].chud_definition_index = game_engine ? game_engine->get_message_chud_reference() : -1;
-        update_data->m_incoming_definition_infos[11].weapon_index = -1;
+        m_incoming_definition_infos[11].chud_definition_index = game_engine ? game_engine->get_message_chud_reference() : -1;
+        m_incoming_definition_infos[11].weapon_index = -1;
     }
 
     if (game_globals->options.game_mode == 2)
@@ -4266,26 +4265,26 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         const bool has_teams = !chud_game_engine_index_out_of_range(game_engine_index)
             && game_engines[game_engine_index] && (game_engine_globals->flags & 8) != 0;
         if (has_teams)
-            update_data->active_flags[0] |= 8;
+            active_flags[0] |= 8;
         else
-            update_data->active_flags[0] |= 4;
-        switch (update_data->m_game_engine_state.game_engine_type)
+            active_flags[0] |= 4;
+        switch (m_game_engine_state.game_engine_type)
         {
-        case 1: update_data->active_flags[0] |= 0x10; break;
-        case 2: update_data->active_flags[0] |= 0x20; break;
-        case 3: update_data->active_flags[0] |= 0x40; break;
-        case 4: update_data->active_flags[0] |= 0x80; break;
-        case 6: update_data->active_flags[0] |= 0x800; break;
-        case 7: update_data->active_flags[0] |= 0x100; break;
-        case 8: update_data->active_flags[0] |= 0x200; break;
-        case 9: update_data->active_flags[0] |= 0x400; break;
-        case _game_engine_infection: update_data->active_flags[0] |= 0x1000; break;
-        case 5: update_data->active_flags[0] |= 0x4000; break;
+        case 1: active_flags[0] |= 0x10; break;
+        case 2: active_flags[0] |= 0x20; break;
+        case 3: active_flags[0] |= 0x40; break;
+        case 4: active_flags[0] |= 0x80; break;
+        case 6: active_flags[0] |= 0x800; break;
+        case 7: active_flags[0] |= 0x100; break;
+        case 8: active_flags[0] |= 0x200; break;
+        case 9: active_flags[0] |= 0x400; break;
+        case _game_engine_infection: active_flags[0] |= 0x1000; break;
+        case 5: active_flags[0] |= 0x4000; break;
         }
         c_game_engine *game_engine = chud_game_engine_get_validated();
         long team_designator;
         if (game_engine)
-            team_designator = game_engine->get_player_team_designator(update_data->player_index);
+            team_designator = game_engine->get_player_team_designator(this->player_index);
         else
             team_designator = game_engine_team_index_to_team_designator((e_game_team)player->configuration.host.team_index);
         const c_game_variant *variant = current_game_variant();
@@ -4293,27 +4292,27 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         const void *vip_variant = chud_game_variant_get_engine_variant(variant, 6);
         const void *juggernaut_variant = chud_game_variant_get_engine_variant(variant, 7);
         const void *infection_variant = chud_game_variant_get_engine_variant(variant, 10);
-        bool vip = vip_variant && (bool)((update_data->m_game_engine_state.variant_custom_flags >> 0) & 1);
-        bool juggernaut = juggernaut_variant && (bool)((update_data->m_game_engine_state.variant_custom_flags >> 0) & 1);
-        bool infection = infection_variant && (bool)((update_data->m_game_engine_state.variant_custom_flags >> 0) & 1);
+        bool vip = vip_variant && (bool)((m_game_engine_state.variant_custom_flags >> 0) & 1);
+        bool juggernaut = juggernaut_variant && (bool)((m_game_engine_state.variant_custom_flags >> 0) & 1);
+        bool infection = infection_variant && (bool)((m_game_engine_state.variant_custom_flags >> 0) & 1);
         bool special_role = vip || juggernaut || infection;
         if (!special_role)
         {
             if (!symmetric)
             {
-                SET_BIT(update_data->active_flags[2], 0, team_designator != 0);
-                SET_BIT(update_data->active_flags[2], 1, team_designator == 0);
+                SET_BIT(active_flags[2], 0, team_designator != 0);
+                SET_BIT(active_flags[2], 1, team_designator == 0);
             }
             else
             {
-                update_data->active_flags[2] |= 4;
+                active_flags[2] |= 4;
             }
         }
         else
         {
-            update_data->active_flags[2] |= 8;
+            active_flags[2] |= 8;
             if (vip && !symmetric)
-                update_data->active_flags[2] |= 0x10;
+                active_flags[2] |= 0x10;
         }
     }
     else
@@ -4322,60 +4321,60 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         if (game_globals->options.game_mode == 1)
             multiple_players = players_get_active_and_in_game_count(true) > 1;
         if (multiple_players)
-            update_data->active_flags[0] |= 2;
+            active_flags[0] |= 2;
         else
-            update_data->active_flags[0] |= 1;
+            active_flags[0] |= 1;
     }
 
     long voice_state;
     long voice_talking;
-    voice_get_player_voice_state((unsigned short)update_data->player_index, &voice_state, &voice_talking);
-    SET_BIT(update_data->active_flags[2], 5, voice_state == 0);
-    SET_BIT(update_data->active_flags[2], 6, voice_state == 1 || voice_state == 2);
-    SET_BIT(update_data->active_flags[2], 7, voice_state == 3 && voice_talking == 0);
-    SET_BIT(update_data->active_flags[2], 8, voice_state == 3 && voice_talking == 1);
-    SET_BIT(update_data->active_flags[2], 9, voice_state == 4 && voice_talking == 0);
-    SET_BIT(update_data->active_flags[2], 10, voice_state == 4 && voice_talking == 2);
+    voice_get_player_voice_state((unsigned short)this->player_index, &voice_state, &voice_talking);
+    SET_BIT(active_flags[2], 5, voice_state == 0);
+    SET_BIT(active_flags[2], 6, voice_state == 1 || voice_state == 2);
+    SET_BIT(active_flags[2], 7, voice_state == 3 && voice_talking == 0);
+    SET_BIT(active_flags[2], 8, voice_state == 3 && voice_talking == 1);
+    SET_BIT(active_flags[2], 9, voice_state == 4 && voice_talking == 0);
+    SET_BIT(active_flags[2], 10, voice_state == 4 && voice_talking == 2);
     switch ((unsigned long)chud_get_active_skin_type(user_index))
     {
-    case 0: update_data->active_flags[1] |= 1; break;
-    case 1: update_data->active_flags[1] |= 2; break;
-    case 2: update_data->active_flags[1] |= 4; break;
+    case 0: active_flags[1] |= 1; break;
+    case 1: active_flags[1] |= 2; break;
+    case 2: active_flags[1] |= 4; break;
     }
-    chud_bit_flag_set(update_data->active_flags[0], 15, chud_game_session_active() && game_globals->options.game_playback != 0);
-    update_data->active_flags[3] |= FLAG(chud_get_layout_index(user_index));
-    if (player->unit_index != -1 && game_engine_is_player_in_edit_mode(update_data->player_index, 0, 0))
-        update_data->active_flags[6] |= FLAG(update_data->m_game_engine_state.crosshair_state) | 0x10;
+    chud_bit_flag_set(active_flags[0], 15, chud_game_session_active() && game_globals->options.game_playback != 0);
+    active_flags[3] |= FLAG(chud_get_layout_index(user_index));
+    if (player->unit_index != -1 && game_engine_is_player_in_edit_mode(this->player_index, 0, 0))
+        active_flags[6] |= FLAG(m_game_engine_state.crosshair_state) | 0x10;
 
-    SET_BIT(update_data->active_flags[4], 0, update_data->m_game_engine_state.friendly_score_available);
-    SET_BIT(update_data->active_flags[4], 1, update_data->m_game_engine_state.enemy_score_available);
-    SET_BIT(update_data->active_flags[4], 2, wcslen(update_data->m_game_engine_state.variant_name_string) != 0);
-    SET_BIT(update_data->active_flags[4], 3, update_data->m_game_engine_state.talking_player_available);
-    SET_BIT(update_data->active_flags[4], 4, update_data->m_game_engine_state.arming_meter_available);
-    SET_BIT(update_data->active_flags[4], 5, update_data->m_game_engine_state.timed_game || update_data->m_game_engine_state.in_sudden_death);
-    SET_BIT(update_data->active_flags[4], 6, update_data->m_game_engine_state.friendly_has_possession_marker);
-    SET_BIT(update_data->active_flags[4], 7, update_data->m_game_engine_state.enemy_has_possession_marker);
-    bool show_time_remaining = update_data->m_game_engine_state.round_starting;
+    SET_BIT(active_flags[4], 0, m_game_engine_state.friendly_score_available);
+    SET_BIT(active_flags[4], 1, m_game_engine_state.enemy_score_available);
+    SET_BIT(active_flags[4], 2, wcslen(m_game_engine_state.variant_name_string) != 0);
+    SET_BIT(active_flags[4], 3, m_game_engine_state.talking_player_available);
+    SET_BIT(active_flags[4], 4, m_game_engine_state.arming_meter_available);
+    SET_BIT(active_flags[4], 5, m_game_engine_state.timed_game || m_game_engine_state.in_sudden_death);
+    SET_BIT(active_flags[4], 6, m_game_engine_state.friendly_has_possession_marker);
+    SET_BIT(active_flags[4], 7, m_game_engine_state.enemy_has_possession_marker);
+    bool show_time_remaining = m_game_engine_state.round_starting;
     if (!show_time_remaining)
     {
-        unsigned long hud_flags = update_data->m_game_engine_state.variant_custom_flags;
-        SET_BIT(update_data->active_flags[4], 8, (bool)((hud_flags >> 0) & 1));
-        SET_BIT(update_data->active_flags[4], 9, (bool)((hud_flags >> 1) & 1));
-        SET_BIT(update_data->active_flags[4], 10, (bool)((hud_flags >> 2) & 1));
+        unsigned long hud_flags = m_game_engine_state.variant_custom_flags;
+        SET_BIT(active_flags[4], 8, (bool)((hud_flags >> 0) & 1));
+        SET_BIT(active_flags[4], 9, (bool)((hud_flags >> 1) & 1));
+        SET_BIT(active_flags[4], 10, (bool)((hud_flags >> 2) & 1));
     }
-    SET_BIT(update_data->active_flags[4], 11, show_time_remaining);
-    SET_BIT(update_data->active_flags[4], 12, g_network_interface_show_network_quality || g_chud_network_status_override);
+    SET_BIT(active_flags[4], 11, show_time_remaining);
+    SET_BIT(active_flags[4], 12, g_network_interface_show_network_quality || g_chud_network_status_override);
 
     c_chud_persistent_user_data *persistent = c_chud_manager::x_persistent_user_data;
     bool training_active = persistent[user_index].m_flags[0];
     if (g_cortana_globals->cortana_effect_index != -1)
         training_active = false;
-    SET_BIT(update_data->active_flags[5], 0, training_active);
-    if (update_data->zoom_level != -1 && update_data->targeted_object_index != -1)
-        update_data->active_flags[5] |= 2;
-    c_chud_persistent_user_data *user_persistent = &persistent[update_data->user_index];
-    SET_BIT(update_data->active_flags[5], 4, user_persistent->m_shared_data.player_training_available);
-    SET_BIT(update_data->active_flags[5], 5, user_persistent->m_shared_data.campaign_objective_timer > 0);
+    SET_BIT(active_flags[5], 0, training_active);
+    if (this->zoom_level != -1 && targeted_object_index != -1)
+        active_flags[5] |= 2;
+    c_chud_persistent_user_data *user_persistent = &persistent[this->user_index];
+    SET_BIT(active_flags[5], 4, user_persistent->m_shared_data.player_training_available);
+    SET_BIT(active_flags[5], 5, user_persistent->m_shared_data.campaign_objective_timer > 0);
 
     game_globals_storage *game = game_globals;
     float motion_tracker_range;
@@ -4383,107 +4382,106 @@ extern "C" c_chud_update_user_data *chud_update_user_data_build(c_chud_update_us
         motion_tracker_range = player->player_traits.m_sensors.get_motion_tracker_range();
     else
         motion_tracker_range = 25.0f;
-    update_data->motion_sensor_range = motion_tracker_range;
-    SET_BIT(update_data->active_flags[7], 0, fabsf(motion_tracker_range - 10.0f) < 0.0001f);
-    SET_BIT(update_data->active_flags[7], 1, fabsf(motion_tracker_range - 25.0f) < 0.0001f);
-    SET_BIT(update_data->active_flags[7], 2, fabsf(motion_tracker_range - 75.0f) < 0.0001f);
-    SET_BIT(update_data->active_flags[7], 3, fabsf(motion_tracker_range - 150.0f) < 0.0001f);
+    motion_sensor_range = motion_tracker_range;
+    SET_BIT(active_flags[7], 0, fabsf(motion_tracker_range - 10.0f) < 0.0001f);
+    SET_BIT(active_flags[7], 1, fabsf(motion_tracker_range - 25.0f) < 0.0001f);
+    SET_BIT(active_flags[7], 2, fabsf(motion_tracker_range - 75.0f) < 0.0001f);
+    SET_BIT(active_flags[7], 3, fabsf(motion_tracker_range - 150.0f) < 0.0001f);
     if (game->options.game_mode == 1)
     {
-        long player_count = update_data->metagame_state.active_player_count;
+        long player_count = metagame_state.active_player_count;
         if (player_count > 0)
         {
-            SET_BIT(update_data->active_flags[7], 5, update_data->metagame_state.active_player_talking[0]);
-            SET_BIT(update_data->active_flags[7], 6, player_count > 1);
-            SET_BIT(update_data->active_flags[7], 7, update_data->metagame_state.active_player_talking[1]);
-            SET_BIT(update_data->active_flags[7], 8, player_count > 2);
-            SET_BIT(update_data->active_flags[7], 9, update_data->metagame_state.active_player_talking[2]);
-            SET_BIT(update_data->active_flags[7], 10, player_count > 3);
-            SET_BIT(update_data->active_flags[7], 11, update_data->metagame_state.active_player_talking[3]);
-            SET_BIT(update_data->active_flags[7], 12, update_data->metagame_state.transient_score != 0);
-            SET_BIT(update_data->active_flags[7], 13, update_data->metagame_state.multikill_available);
-            SET_BIT(update_data->active_flags[7], 14, update_data->metagame_state.negative_transient_score_available);
+            SET_BIT(active_flags[7], 5, metagame_state.active_player_talking[0]);
+            SET_BIT(active_flags[7], 6, player_count > 1);
+            SET_BIT(active_flags[7], 7, metagame_state.active_player_talking[1]);
+            SET_BIT(active_flags[7], 8, player_count > 2);
+            SET_BIT(active_flags[7], 9, metagame_state.active_player_talking[2]);
+            SET_BIT(active_flags[7], 10, player_count > 3);
+            SET_BIT(active_flags[7], 11, metagame_state.active_player_talking[3]);
+            SET_BIT(active_flags[7], 12, metagame_state.transient_score != 0);
+            SET_BIT(active_flags[7], 13, metagame_state.multikill_available);
+            SET_BIT(active_flags[7], 14, metagame_state.negative_transient_score_available);
         }
     }
 
-    if (update_data->unit_index != -1)
+    if (this->unit_index != -1)
     {
         bool has_maximum_shield = player->player_traits.m_shield_vitality.get_maximum_shield_vitality() > 0.0f;
-        switch (update_data->zoom_level)
+        switch (this->zoom_level)
         {
-        case -1: update_data->active_flags[9] |= 1; break;
-        case 0: update_data->active_flags[9] |= 2; break;
-        case 1: update_data->active_flags[9] |= 4; break;
+        case -1: active_flags[9] |= 1; break;
+        case 0: active_flags[9] |= 2; break;
+        case 1: active_flags[9] |= 4; break;
         }
-        if (update_data->m_incoming_definition_infos[3].weapon_index != -1)
-            update_data->active_flags[10] |= 8;
-        else if (update_data->m_incoming_definition_infos[1].weapon_index != -1)
-            update_data->active_flags[10] |= 4;
-        else if (update_data->m_incoming_definition_infos[0].weapon_index != -1)
-            update_data->active_flags[10] |= 2;
+        if (m_incoming_definition_infos[3].weapon_index != -1)
+            active_flags[10] |= 8;
+        else if (m_incoming_definition_infos[1].weapon_index != -1)
+            active_flags[10] |= 4;
+        else if (m_incoming_definition_infos[0].weapon_index != -1)
+            active_flags[10] |= 2;
         else
-            update_data->active_flags[10] |= 1;
-        if (update_data->motion_sensor_enabled)
-            update_data->active_flags[11] |= 1;
+            active_flags[10] |= 1;
+        if (motion_sensor_enabled)
+            active_flags[11] |= 1;
         else
-            update_data->active_flags[11] |= 2;
-        long grenade_index = update_data->current_grenade_index;
-        if (chud_grenade_type_valid(grenade_index) && update_data->grenade_counts[grenade_index] > 0)
-            update_data->active_flags[11] |= FLAG(grenade_index + 2);
-        if (update_data->binoculars_enabled)
-            update_data->active_flags[11] |= 0x40;
+            active_flags[11] |= 2;
+        long grenade_index = current_grenade_index;
+        if (chud_grenade_type_valid(grenade_index) && grenade_counts[grenade_index] > 0)
+            active_flags[11] |= FLAG(grenade_index + 2);
+        if (binoculars_enabled)
+            active_flags[11] |= 0x40;
         else
-            update_data->active_flags[11] |= 0x80;
+            active_flags[11] |= 0x80;
         if (((s_director_globals *)g_director_globals)->director_info[user_index].perspective == 1)
-            update_data->active_flags[11] |= 0x200;
+            active_flags[11] |= 0x200;
         else
-            update_data->active_flags[11] |= 0x100;
-        long player_index = update_data->player_index;
+            active_flags[11] |= 0x100;
+        long player_index = this->player_index;
         if (player_index != -1 && chud_voice_available() && voice_player_is_talking((unsigned short)player_index))
-            update_data->active_flags[11] |= 0x400;
-        player_index = update_data->player_index;
+            active_flags[11] |= 0x400;
+        player_index = this->player_index;
         if (player_index != -1 && chud_voice_available())
         {
             bool incoming = false;
             if (g_voice_interface_globals.initialized)
                 incoming = g_voice_observer.get_player_push_to_talk_mask(player_index & 0xffff) != 0;
             if (incoming)
-                update_data->active_flags[11] |= 0x800;
+                active_flags[11] |= 0x800;
         }
-        float shield_vitality = update_data->shield_vitality;
+        float shield_vitality = this->shield_vitality;
         if (shield_vitality > 3.0f)
-            update_data->active_flags[11] |= 0x4000;
+            active_flags[11] |= 0x4000;
         if (shield_vitality > 2.0f)
-            update_data->active_flags[11] |= 0x2000;
+            active_flags[11] |= 0x2000;
         if (shield_vitality > 1.0f)
-            update_data->active_flags[11] |= 0x1000;
-        SET_BIT(update_data->active_flags[11], 15, has_maximum_shield);
+            active_flags[11] |= 0x1000;
+        SET_BIT(active_flags[11], 15, has_maximum_shield);
         if (has_maximum_shield && shield_vitality == 0.0f)
-            update_data->flash_flags |= 2;
+            flash_flags |= 2;
         else if (has_maximum_shield && shield_vitality <= 0.25f)
-            update_data->flash_flags |= 1;
+            flash_flags |= 1;
         long grenade_type = 0;
         do
         {
-            chud_bit_flag_set(update_data->flash_flags, grenade_type + 2, update_data->grenade_counts[grenade_type] == 0);
+            chud_bit_flag_set(flash_flags, grenade_type + 2, grenade_counts[grenade_type] == 0);
         } while (++grenade_type < 4);
     }
     else
     {
-        update_data->active_flags[9] |= 1;
-        update_data->active_flags[11] |= 0x200;
+        active_flags[9] |= 1;
+        active_flags[11] |= 0x200;
     }
     bool zoom_visible;
-    if (update_data->unit_index != -1)
-        zoom_visible = update_data->zoom_level != -1;
+    if (this->unit_index != -1)
+        zoom_visible = this->zoom_level != -1;
     else
         zoom_visible = false;
-    SET_BIT(update_data->hidden_state_flags, 0, zoom_visible);
-    SET_BIT(update_data->hidden_state_flags, 1, !update_data->has_no_secondary_weapons());
-    if (update_data->m_incoming_definition_infos[2].weapon_index == -1)
-        update_data->hidden_state_flags |= 4;
+    SET_BIT(hidden_state_flags, 0, zoom_visible);
+    SET_BIT(hidden_state_flags, 1, !has_no_secondary_weapons());
+    if (m_incoming_definition_infos[2].weapon_index == -1)
+        hidden_state_flags |= 4;
     }
-    return update_data;
 }
 
 // 0x4722f8

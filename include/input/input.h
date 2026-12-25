@@ -35,6 +35,6 @@ typedef char input_globals_flags_offset[(offsetof(s_input_globals, shell_initial
 typedef char input_globals_memory_unit_time_offset[(offsetof(s_input_globals, memory_units_last_change_time) == 0x164) ? 1 : -1];
 typedef char input_globals_size[(sizeof(s_input_globals) == 0x168) ? 1 : -1];
 
-extern "C" bool input_has_button_pressed(int button);
+extern "C" bool input_any_controller_button_down(int button);
 
 #endif // INPUT_INPUT_H

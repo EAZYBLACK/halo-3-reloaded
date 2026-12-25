@@ -35,7 +35,7 @@ bool network_join_is_join_to_squad_in_progress(void);
 void network_join_update();
 void network_join_clear_squad_join_result(void);
 void network_join_flush_join_queue(void);
-extern "C" bool network_join_is_eula_accepted(void);
+extern "C" bool get_alpha_eula_accepted(void);
 extern "C" bool network_join_is_leaving_group(void);
 
 class c_network_session_membership;

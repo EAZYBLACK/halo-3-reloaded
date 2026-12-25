@@ -40,7 +40,7 @@ extern bool k_light_volume_update_required[];
 extern int k_light_volume_update_keys[];
 extern s_gpu_variant_data g_particle_model_gpu_variant;
 extern s_gpu_variant_data k_particle_default_gpu_variant;
-extern unsigned char g_particle_queue_alloc_success[];
+extern unsigned char x_last_allocation_succeeded[];
 extern const s_observer_result x_default_observer_result;
 extern s_effects_particle_system_list g_particle_system_lists[];
 }

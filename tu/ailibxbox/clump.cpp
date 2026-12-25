@@ -816,8 +816,8 @@ void clump_refresh_props(long index)
 
 
 
-// @address 0x56e578 clump_compute_membership_score
-extern "C" float clump_compute_membership_score(actor_datum *actor, real_point3d *position, clump_datum *clump)
+// @address 0x56e578 score_clump
+extern "C" float score_clump(actor_datum *actor, real_point3d *position, clump_datum *clump)
 {
  float minimum_distance;
  if (clump->giant_clump != 0)
@@ -1647,7 +1647,7 @@ void clumps_update_actor_membership(void)
         clump_datum *clump;
         while ((clump = clump_membership_iterator_next(&clump_iterator)) != 0) {
             if (clump_membership_actor_can_join(clump, actor)) {
-                float score = clump_compute_membership_score(actor, &position, clump);
+                float score = score_clump(actor, &position, clump);
                 if (score > best_score) {
                     best_score = score;
                     best_clump_index = clump_iterator.index;

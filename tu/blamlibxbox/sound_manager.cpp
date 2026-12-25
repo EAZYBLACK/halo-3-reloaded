@@ -1509,8 +1509,8 @@ void scripted_sound_predict(long definition_index)
     }
 }
 
-// @address 0x1b47a0 sound_update_tracking
-extern "C" unsigned char sound_update_tracking(long sound_index)
+// @address 0x1b47a0 refresh_sound
+extern "C" unsigned char refresh_sound(long sound_index)
 {
     bool result = true;
     sound_datum *sound = sound_manager_sound_get_view(sound_index);
@@ -2011,7 +2011,7 @@ void refresh_sounds(void)
         else if (promotion && sound->promotion_rule_index != -1 && sound->promotion_rule_index < promotion->runtime_active_promotion_index
             && sound->start_time == promotion->runtime_last_promotion_time && sound->start_time < promotion->runtime_suppression_timeout)
             sound_stop_and_unlock(sound_index, _sound_event_stop_reason_promotion);
-        else if (!sound_update_tracking(sound_index))
+        else if (!refresh_sound(sound_index))
         {
             if (sound_manager_source_test(&sound_manager_sound_get(sound_index)->source, 15))
                 sound_manager_sound_start_fade_out(0, 3.0f, sound_index);
@@ -3111,7 +3111,7 @@ void sound_idle(void)
                     if (sound_manager_globals_view_get()->channel_count > 0) {
                         do {
                             sound_channel_datum *channel = channel_get((short)channel_index);
-                            if (channel->sound_index != -1 && !channel->paused && !sound_update_tracking(channel->sound_index))
+                            if (channel->sound_index != -1 && !channel->paused && !refresh_sound(channel->sound_index))
                                 sound_stop_and_unlock((unsigned long)channel->sound_index, _sound_event_stop_reason_refresh_stopped);
                             channel_index++;
                         } while (channel_index < sound_manager_globals_view_get()->channel_count);

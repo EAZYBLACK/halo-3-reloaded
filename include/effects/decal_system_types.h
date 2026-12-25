@@ -58,6 +58,7 @@ public:
     float m_rotation;
 public:
     static void render_all(c_decal_definition::e_pass pass);
+    float get_distance_fade() const;
 };
 
 typedef char decal_system_types_size[(sizeof(c_decal_system) == 0x50) ? 1 : -1];

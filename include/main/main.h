@@ -39,7 +39,7 @@ struct s_main_stream_block;
 
 void __tls_set_g_main_render_timing_data_allocator(void *address);
 void main_thread_combine_timing_data(void *address);
-extern "C" const char *main_get_exception_name(unsigned long status);
+extern "C" const char *exception_code_get_string(unsigned long status);
 extern "C" void main_crash_handle_minidump_upload(bool minidump_success, void *context);
 extern "C" int write_crash_text_buffer_to_disk();
 extern "C" void crash_user_input_upload_now(const char *source, long size);
@@ -54,7 +54,7 @@ void main_loop_process_global_state_changes();
 extern "C" bool minidump_writer_write_internal(s_main_block_writer *writer);
 struct s_exception_information;
 extern "C" long main_write_crash_minidump(unsigned long flags, const char *path, long exception_code, s_exception_information *exception_record);
-extern "C" void main_demand_update();
+extern "C" void main_render_predict_tag_resources();
 
 // Data defined in tu/blamlibxbox/main.cpp that other units use.
 

@@ -500,7 +500,7 @@ void saved_film_manager_memory_dispose(void)
     {
         s_saved_film_async_state *slots = g_saved_film_scratch_memory.m_systems;
         for (long i = 0; i < 2; i++)
-            async_double_buffer_flush(&slots[i].buffer_set);
+            slots[i].buffer_set.block_until_not_busy();
 #if !defined(_XBOX) || defined(__clang__)
         // The history file belongs to stream zero. Closing it must not acquire a
         // new reference while another stream owns the shared scratch memory.
@@ -516,7 +516,7 @@ void saved_film_manager_memory_dispose(void)
     }
     if (saved_film_history_globals.history_buffer)
     {
-        async_double_buffer_flush(saved_film_history_globals.history_buffer);
+        saved_film_history_globals.history_buffer->block_until_not_busy();
         long count = g_saved_film_scratch_memory.m_systems[0].reference_count - 1;
         g_saved_film_scratch_memory.m_systems[0].reference_count = count;
         if (count == 0)
@@ -1720,7 +1720,7 @@ extern "C" c_async_double_buffer *saved_film_history_buffer_acquire(void)
     {
         s_saved_film_async_state *slots = g_saved_film_scratch_memory.m_systems;
         for (long i = 0; i < 2; i++)
-            async_double_buffer_flush(&slots[i].buffer_set);
+            slots[i].buffer_set.block_until_not_busy();
         slot = (s_saved_film_async_state *)saved_film_scratch_memory_try_and_acquire(&g_saved_film_scratch_memory, 0);
         if (slot)
             result = &slot->buffer_set;
@@ -2242,8 +2242,8 @@ extern "C" void saved_film_manager_end_film_internal(void)
 
 
 
-// @address 0xb6200 saved_film_encode_simulation_update
-extern "C" bool saved_film_encode_simulation_update(const simulation_update *update, long buffer_size, unsigned char *buffer, long *out_size)
+// @address 0xb6200 simulation_update_write_to_buffer
+extern "C" bool simulation_update_write_to_buffer(const simulation_update *update, long buffer_size, unsigned char *buffer, long *out_size)
 {
     c_bitstream packet;
     bitstream_construct(&packet, buffer, 0x10000);
@@ -2266,7 +2266,7 @@ bool saved_film_write_simulation_update(c_saved_film *film, const simulation_upd
     long size = 0;
     bool success = false;
     bool full = false;
-    if (saved_film_encode_simulation_update(update, 0x10000, buffer, &size))
+    if (simulation_update_write_to_buffer(update, 0x10000, buffer, &size))
     {
         long data_size = size;
         if ((unsigned long)(data_size - 1) <= 0x3fffffff)

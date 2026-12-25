@@ -985,7 +985,7 @@ void main_switch_zone_set(long zone_set_index)
     simulation_campaign_state_record_zone_set(zone_set_index, false);
 #endif
     bool load;
-    if (scenario_zone_set_is_active(zone_set_index)) {
+    if (scenario_zone_set_is_fully_active(zone_set_index)) {
         if (main_globals.switch_zone_set == 0) return;
         main_globals.switch_zone_set = 0;
         main_globals.switch_to_zone_set_index = zone_set_index;
@@ -1118,8 +1118,8 @@ extern "C" {
 
 }
 
-// @address 0x1bccc8 main_get_exception_name
-const char *main_get_exception_name(unsigned long status)
+// @address 0x1bccc8 exception_code_get_string
+const char *exception_code_get_string(unsigned long status)
 {
     const char *name = 0;
     switch (status) {
@@ -1292,7 +1292,7 @@ extern "C" void main_crash_handle_exception(long exception_code, s_exception_inf
         csstrnzcat(text, "\r\nbuilding crash report, please wait...", sizeof(text));
         crash_uploading_render_pregame_safe(text);
     }
-    input_clear_gamepads_rumble();
+    input_clear_all_rumblers();
     crash_report_path.m_path.print("%s%s%s", crash_report_path.m_root.m_string, crash_report_path.m_folder.m_string,
         "minidump.sdmp");
     if (file_reference_create_from_path(&file, crash_report_path.m_path.m_string, false) && file_exists(&file))
@@ -1376,8 +1376,8 @@ extern template const char *c_static_string<256>::print(const char *format, ...)
 extern template const char *c_static_string<260>::print(const char *format, ...);
 
 
-// @address 0x200af8 main_loop_handle_loading_transition
-extern "C" void main_loop_handle_loading_transition(void)
+// @address 0x200af8 main_loading_progress_new
+extern "C" void main_loading_progress_new(void)
 {
     main_loop_pregame();
 }
@@ -2608,11 +2608,11 @@ extern "C" int minidump_writer_write_memory_exclusive_internal_committed(s_main_
 }
 
 
-// @address 0x200b00 main_loading_update_progress
-extern "C" void main_loading_update_progress(void *context, void *user_data, long percent_complete)
+// @address 0x200b00 main_loading_progress_update
+extern "C" void main_loading_progress_update(void *context, void *user_data, long percent_complete)
 {
     if (loading_globals.visible && (unsigned long)loading_globals.stage <= 2)
-        loading_update_progress((unsigned int)((1.0f - (float)percent_complete * 0.01f) * loading_globals.maximum[loading_globals.stage]));
+        loading_basic_progress_update_size((unsigned int)((1.0f - (float)percent_complete * 0.01f) * loading_globals.maximum[loading_globals.stage]));
     main_loop_pregame();
 }
 
@@ -2648,7 +2648,7 @@ static __forceinline void main_game_dispose()
         g_game_systems[system_index].dispose_proc();
 }
 
-static __forceinline void main_progress_set_default_callbacks(const progress_callbacks *callbacks)
+static __forceinline void progress_set_default_callbacks(const progress_callbacks *callbacks)
 {
     if (callbacks)
         progress_globals.default_callbacks = *callbacks;
@@ -2659,7 +2659,7 @@ static __forceinline void main_progress_set_default_callbacks(const progress_cal
 static __forceinline void main_loading_dispose()
 {
     loading_globals.active = false;
-    main_progress_set_default_callbacks(NULL);
+    progress_set_default_callbacks(NULL);
 }
 
 void main_loop_exit()
@@ -2689,9 +2689,9 @@ void main_loop_exit()
 static __forceinline void main_loop_loading_initialize()
 {
     progress_callbacks callbacks = {};
-    callbacks.new_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
-    callbacks.update_proc = (void (*)(const char *, const char *, long, void *))main_loading_update_progress;
-    callbacks.done_proc = (void (*)(const char *, void *))main_loop_handle_loading_transition;
+    callbacks.new_proc = (void (*)(const char *, void *))main_loading_progress_new;
+    callbacks.update_proc = (void (*)(const char *, const char *, long, void *))main_loading_progress_update;
+    callbacks.done_proc = (void (*)(const char *, void *))main_loading_progress_new;
     main_globals.startup_sequence_performed = false;
     loading_globals.active = false;
     progress_globals.default_callbacks = callbacks;
@@ -3090,7 +3090,7 @@ void main_loop_body()
         !timing->flags.test(9) && !timing->flags.test(0))
         timing->flags.clear();
     timing->flags.set(8, !main_time_is_throttled());
-    main_demand_update();
+    main_render_predict_tag_resources();
     exceptions_update();
 }
 
@@ -3351,7 +3351,7 @@ void main_loop_process_global_state_changes()
     if (main_globals.run_xdemos != 0)
         main_globals.run_xdemos = 0;
     main_game_launch_default();
-    game_state_process_pending_changes();
+    main_game_change_update();
     if ((unsigned char)main_events_pending() == 0)
         return;
 
@@ -3726,8 +3726,8 @@ static __forceinline long main_demand_get_storage(c_cache_file_tag_resource_runt
     return false;
 }
 
-// @address 0x14f8c8 main_demand_update
-extern "C" void main_demand_update()
+// @address 0x14f8c8 main_render_predict_tag_resources
+extern "C" void main_render_predict_tag_resources()
 {
     c_cache_file_tag_resource_runtime_manager *manager;
     const unsigned long &enabled = ((unsigned long)main_demand_get_storage(manager));
@@ -3888,8 +3888,8 @@ extern "C" void main_halt_and_catch_fire(void)
         main_status_dump(NULL);
         font_initialize_emergency();
         transport_initialize();
-        input_clear_gamepads_rumble();
-        main_progress_set_default_callbacks(NULL);
+        input_clear_all_rumblers();
+        progress_set_default_callbacks(NULL);
         saved_film_manager_close();
         g_online_lsp_manager.go_into_crash_mode();
         network_webstats_force_reset();
@@ -4058,7 +4058,7 @@ extern "C" long exceptions_update(void)
     {
         main_set_idle_recursion(true);
         unsigned long exception_code = g_exception_information.exception_code;
-        const char *exception_name = main_get_exception_name(exception_code);
+        const char *exception_name = exception_code_get_string(exception_code);
         if (g_catch_exceptions)
         {
             if (exception_code != 0x73746b)

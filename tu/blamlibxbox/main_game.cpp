@@ -46,7 +46,7 @@
 #include "saved_games/campaign_autosave.h"
 #include "scenario/scenario_definitions.h"
 #include "scenario/scenario_tag.h"
-#include "scenario/scenario_bsp_state_out_types.h"
+#include "scenario/scenario_zone_state.h"
 #include "scenario/scenario_bits_state_types.h"
 #include "cseries/data_mining_event_types.h"
 #include "input/input_abstraction.h"
@@ -922,14 +922,14 @@ extern "C" unsigned char main_game_load_map(game_options *options)
                 bool advance = true;
                 scenario *scenario_definition = global_scenario;
                 if (zone_set_index >= 0 && zone_set_index < scenario_definition->zone_sets.count) {
-                    scenario_bsp_state_out out_state;
-                    scenario_get_bsp_state(&out_state);
+                    s_scenario_zone_state out_state;
+                    scenario_get_global_zone_state(&out_state);
                     s_scenario_zone_set *entries = (s_scenario_zone_set *)scenario_definition->zone_sets.address;
                     s_scenario_zone_set *entry = &entries[zone_set_index];
                     out_state.pending_bsp_zone_mask |= entry->bsp_zone_flags;
                     out_state.pending_cinematic_zone_mask |= entry->cinematic_zone_flags;
                     out_state.pending_designer_zone_mask |= entry->required_designer_zone_flags;
-                    long zone_data = scenario_zone_set_get_data();
+                    long zone_data = scenario_zone_set_name_get();
                     cache_file_tag_resource_set_active_state(g_geometry_globals.manager, global_scenario_index, zone_data, &out_state);
 #if !defined(_XBOX) || defined(__clang__)
                     // A failed initial zone can still unwind the entire map.

@@ -24,6 +24,7 @@ struct rasterizer_dynamic_screen_geometry_parameters;
 struct s_rasterizer_render_globals;
 struct s_rasterizer_tiling_settings;
 struct s_rasterizer_entry;
+struct s_displacement_motion_blur_transforms;
 class c_rasterizer_xenon_memory;
 struct s_mesh;
 class c_render_method;
@@ -320,6 +321,11 @@ private:
         const s_mesh *, long);
     static bool initialize_device(bool, bool);
     static void update_tiling_configuration();
+public:
+    static void setup_targets_albedo(bool unused);
+    static void draw_full_window_displacement(const rectangle2d *bounds, s_displacement_motion_blur_transforms transforms, bool motion_blur);
+    static bool surface_valid(c_rasterizer::e_surface surface);
+private:
 
     static D3DDevice *g_device;
     static e_surface g_depth_stencil_surface;

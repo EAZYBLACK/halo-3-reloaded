@@ -172,7 +172,7 @@
 #include "game/game_engine_scoring_globals.h"
 #include "objects/object_cluster_payload.h"
 #include "objects/objects_hierarchy_list.h"
-#include "effects/effect_node_attachment_types.h"
+#include "effects/screen_effect_datum.h"
 #include "multithreading/message_queue.h"
 #include "objects/object_render_thread_message.h"
 #include "game/game_engine_candy_monitor_types.h"
@@ -287,7 +287,7 @@ __declspec(thread) cluster_partition noncollideable_object_cluster_partition;
 // @address 0x130d60 ?object_start_interpolation@@YA_NJM@Z
 // @address 0x1ca6c0 ?get_object_postion_controlling_rigid_body_index@c_havok_component@@QBA?BFXZ
 // @address 0x1222b0 ?damage_acceleration_queue_handle_deleted_object@@YAXJ@Z
-// @address 0x24e2a8 ?screen_effect_datum_get_attached_object_index@@YAJPAUeffects_node_attachment@@@Z
+// @address 0x24e2a8 ?get_attached_object_index@s_screen_effect_datum@@QAAJXZ
 // @address 0x24e2f8 ?screen_effect_new@@YAXJJFPBTreal_point3d@@@Z
 // @address 0xf2f78 ?object_header_block_allocate@@YA_NJFFF@Z
 // @address 0x336628 objects_compact_memory_pool
@@ -1522,39 +1522,40 @@ void objects_hierarchy_list_add_object(c_main_render_object_collector *list, lon
 }
 
 // 0x23d6f8, 0x23d748: the effect node attachments (44-byte datums)
-static __forceinline s_data_array *objects_effect_node_attachments_get()
+static __forceinline s_data_array *objects_screen_effect_data_get()
 {
     return g_screen_effect_data;
 }
 
-long screen_effect_datum_get_attached_object_index(effects_node_attachment *attachment)
+long s_screen_effect_datum::get_attached_object_index()
 {
     long result = -1;
-    if (attachment->type == 1) {
-        long object_index = attachment->object_index;
+    if (position_type == 1) {
+        long object_index = position.attached_to_object.object_index;
         if (object_try_and_get_and_verify_type(object_index, 0xffffffff))
             result = object_index;
     }
     return result;
 }
 
-void screen_effect_new(long owner, long object_index, short node_index, const real_point3d *point)
+void screen_effect_new(long definition_index, long object_index, short node_index, const real_point3d *point)
 {
-    long attachment_index = datum_new(objects_effect_node_attachments_get());
-    if (attachment_index != -1) {
-        effects_node_attachment *attachment = datum_get<effects_node_attachment>(objects_effect_node_attachments_get(), attachment_index);
-        attachment->definition_index = owner;
+    long screen_effect_index = datum_new(objects_screen_effect_data_get());
+    if (screen_effect_index != -1) {
+        s_screen_effect_datum *screen_effect =
+            datum_get<s_screen_effect_datum>(objects_screen_effect_data_get(), screen_effect_index);
+        screen_effect->definition_index = definition_index;
         if (object_index != -1) {
-            attachment->object_index = object_index;
-            attachment->node_index = node_index;
-            attachment->type = 1;
-            attachment->local_point = *point;
-            screen_effect_datum_update_position(attachment);
+            screen_effect->position.attached_to_object.object_index = object_index;
+            screen_effect->position.attached_to_object.node_index = node_index;
+            screen_effect->position_type = 1;
+            screen_effect->position.attached_to_object.node_position = *point;
+            screen_effect->update_position();
         } else {
-            attachment->type = 0;
-            attachment->world_point = *point;
+            screen_effect->position_type = 0;
+            screen_effect->world_position = *point;
         }
-        attachment->age = 0.0f;
+        screen_effect->time_accumulator = 0.0f;
     }
 }
 
@@ -1951,9 +1952,9 @@ static __forceinline unsigned char objects318cf0_sel_bit_u16_11(unsigned short v
     return (value >> 11) & 1;
 }
 
-// @address 0x32eb28 object_set_movable
+// @address 0x32eb28 object_physics_dynamic_force
 
-extern "C" void object_set_movable(long object_index, unsigned char enable)
+extern "C" void object_physics_dynamic_force(long object_index, unsigned char enable)
 {
     object_datum *object = object_get(object_index);
     const _object_definition *definition = (const _object_definition *)tag_get('obje', object->definition_index);

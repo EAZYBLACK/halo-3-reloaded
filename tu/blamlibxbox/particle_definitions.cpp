@@ -10,7 +10,7 @@
 #include "tag_files/tag_groups.h"
 #include "game/particle_location_data_array_types.h"
 #include "effects/transparent_sort_layer_types.h"
-#include "effects/particle_emitter_gpu_array_types.h"
+#include "gpu_particle/particle_emitter_gpu.h"
 #include "effects/particle_system.h"
 #include "effects/particle_emitter_definitions.h"
 #include "effects/particle_emitter.h"
@@ -60,8 +60,8 @@ extern "C" void particle_emitter_render(c_particle_emitter *emitter, long pass)
     const c_particle_system_definition *definition = system->get_particle_system_definition();
     const c_particle_definition *particle = system->get_particle_definition();
     const c_particle_emitter_definition *emitter_definition = definition->get_emitter(emitter->m_definition_block_index);
-    s_particle_emitter_gpu_block *gpu
-        = &((s_particle_emitter_gpu_block *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_emitter_gpu_index)];
+    c_particle_emitter_gpu *gpu
+        = &((c_particle_emitter_gpu *)g_particle_emitter_gpu_proxy_data->data)[datum_index_to_absolute_index(emitter->m_emitter_gpu_index)];
     void (*callback)(const void *, long) = particle_emitter_gpu_render_callback;
     s_visibility_input *collection_input = g_visibility_globals.collection_input;
     real_point3d point;

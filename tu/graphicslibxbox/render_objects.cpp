@@ -241,7 +241,6 @@ extern "C" bool object_get_render_model_instance_bitfield_visible(long object_in
 
 struct s_shield_impact_parameters;
 
-typedef s_cluster_reference s_render_objects_bsp_reference;
 
 
 static __forceinline bool render_objects_bsp_is_active(long bsp_index)
@@ -258,12 +257,12 @@ static __forceinline s_structure_globals *render_objects_structure_globals_get()
   int current_thread = render_objects_thread_index();
   return &thread_structure_globals[current_thread - 1];
 }
-static __forceinline void render_objects_cluster_mark(s_render_objects_bsp_reference reference)
+static __forceinline void render_objects_cluster_mark(s_cluster_reference reference)
 {
   s_structure_globals *globals = render_objects_structure_globals_get();
   globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] = globals->cluster_marker;
 }
-static __forceinline bool render_objects_cluster_unmarked(s_render_objects_bsp_reference reference)
+static __forceinline bool render_objects_cluster_unmarked(s_cluster_reference reference)
 {
   s_structure_globals *globals = render_objects_structure_globals_get();
   return globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker;
@@ -274,7 +273,7 @@ static __forceinline structure_bsp *render_objects_bsp_get(long bsp_index)
 }
 
 // @address 0x175590 structure_distance_to_closest_portal
-extern "C" float structure_distance_to_closest_portal(const real_point3d *point, s_render_objects_bsp_reference reference)
+extern "C" float structure_distance_to_closest_portal(const real_point3d *point, s_cluster_reference reference)
 {
   float result = 3.4028234663852886e+38f;
   structure_bsp *bsp = (structure_bsp *)tag_get(0, 
@@ -291,8 +290,8 @@ extern "C" float structure_distance_to_closest_portal(const real_point3d *point,
 }
 
 // @address 0x1753c0 structure_find_closest_cluster_distance_by_seams
-extern "C" float structure_find_closest_cluster_distance_by_seams(s_render_objects_bsp_reference source, const real_point3d *point,
-                              long *cluster_indices, s_render_objects_bsp_reference reference)
+extern "C" float structure_find_closest_cluster_distance_by_seams(s_cluster_reference source, const real_point3d *point,
+                              long *cluster_indices, s_cluster_reference reference)
 {
   float result;
   if (source.bsp_index == reference.bsp_index && source.cluster_index == reference.cluster_index) {
@@ -309,7 +308,7 @@ extern "C" float structure_find_closest_cluster_distance_by_seams(s_render_objec
     connected.m_count = 0;
     if (structure_seams_connected_cluster_references_get(global_scenario_index, reference, false, &connected)) {
       for (long i = 0; i < connected.m_count; i++) {
-        s_render_objects_bsp_reference adjacent = connected.m_elements[i];
+        s_cluster_reference adjacent = connected.m_elements[i];
         if (render_objects_cluster_unmarked(adjacent)) {
           long adjacent_packed = (adjacent.bsp_index << 8) + adjacent.cluster_index;
           cluster_indices[adjacent_packed] = cluster_indices[packed_reference];
@@ -323,14 +322,14 @@ extern "C" float structure_find_closest_cluster_distance_by_seams(s_render_objec
   return result;
 }
 
-static __forceinline long render_objects_cluster_reference_index(s_render_objects_bsp_reference reference)
+static __forceinline long render_objects_cluster_reference_index(s_cluster_reference reference)
 {
   return (reference.bsp_index << 8) + reference.cluster_index;
 }
 
 // @address 0x175288 structure_compute_cluster_distances
-extern "C" void structure_compute_cluster_distances(s_render_objects_bsp_reference source, const real_point3d *point,
-                             long count, const s_render_objects_bsp_reference *references,
+extern "C" void structure_compute_cluster_distances(s_cluster_reference source, const real_point3d *point,
+                             long count, const s_cluster_reference *references,
                              float *distances)
 {
   int current_thread = render_objects_thread_index();
@@ -340,7 +339,7 @@ extern "C" void structure_compute_cluster_distances(s_render_objects_bsp_referen
   globals->cluster_marker_initialized = true;
   long cluster_indices[4096];
   for (long i = 0; i < count; i++) {
-    s_render_objects_bsp_reference reference = references[i];
+    s_cluster_reference reference = references[i];
     if (globals->cluster_magic_numbers[reference.bsp_index][reference.cluster_index] != globals->cluster_marker) {
       cluster_indices[render_objects_cluster_reference_index(references[i])] = i;
       distances[i] = structure_find_closest_cluster_distance_by_seams(source, point, cluster_indices, reference);
@@ -351,10 +350,10 @@ extern "C" void structure_compute_cluster_distances(s_render_objects_bsp_referen
   globals_end[-1].cluster_marker_initialized = false;
 }
 
-// @address 0x1758d0 render_objects_get_cluster_element
-extern "C" void *render_objects_get_cluster_element(s_render_objects_bsp_reference reference, const char **out_name)
+// @address 0x1758d0 ?get_atmosphere_setting@c_atmosphere_fog_interface@@TODO
+c_atmosphere_setting *c_atmosphere_fog_interface::get_atmosphere_setting(s_cluster_reference reference, const char **out_name)
 {
-  void *result = 0;
+  c_atmosphere_setting *result = 0;
   if (out_name != 0)
     *out_name = 0;
   if (g_rasterizer_game_states->atmosphere_fog_enabled != 0) {
@@ -374,7 +373,7 @@ extern "C" void *render_objects_get_cluster_element(s_render_objects_bsp_referen
             if (element < element_tag->atmosphere_settings.count)
               result = &((c_atmosphere_setting *)element_tag->atmosphere_settings.address)[element];
           } else if (element_tag->atmosphere_settings.count > 0) {
-            result = element_tag->atmosphere_settings.address;
+            result = (c_atmosphere_setting *)element_tag->atmosphere_settings.address;
             if (out_name != 0)
               *out_name = "global_default";
           }
@@ -418,7 +417,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
   if (game_globals->options.game_mode == 2 && scenario->atmosphere_palette.count <= 1) {
     render_objects_clear_element_weights(element_tag);
     const char *name;
-    c_atmosphere_setting *element = (c_atmosphere_setting *)render_objects_get_cluster_element(cluster_reference, &name);
+    c_atmosphere_setting *element = c_atmosphere_fog_interface::get_atmosphere_setting(cluster_reference, &name);
     if (element != 0) {
       element->weight = 1.0f;
       element->effect_weight = 1.0f;
@@ -442,7 +441,7 @@ extern "C" void atmosphere_fog_interface_compute_cluster_weights(s_cluster_refer
   render_objects_clear_element_weights(element_tag);
   for (long i = 0; i < cluster_count; i++) {
     const char *name = 0;
-    c_atmosphere_setting *element = (c_atmosphere_setting *)render_objects_get_cluster_element(cluster_references[i], &name);
+    c_atmosphere_setting *element = c_atmosphere_fog_interface::get_atmosphere_setting(cluster_references[i], &name);
     if (element != 0) {
       float weight = render_objects_compute_falloff_weight(distances[i], falloff_start, falloff_exponent, falloff_distance) / total_weight;
       render_objects_element_add_weight(&element->weight, weight);
@@ -722,8 +721,8 @@ extern "C" void *render_objects_get_lighting_definition(long tag_index, unsigned
     return result;
 }
 
-// @address 0x480048 render_objects_is_first_person_object
-extern "C" bool render_objects_is_first_person_object(long object_index)
+// @address 0x480048 use_special_alpha
+extern "C" bool use_special_alpha(long object_index)
 {
     long ultimate_parent = -1;
     if (object_index != -1) {
@@ -1296,8 +1295,8 @@ static __forceinline s_object_marker_globals *render_objects_get_subpart_state()
     return &g_object_marker_globals[render_objects_thread_index() - 1];
 }
 
-// @address 0x186188 render_objects_update_visible_subparts
-extern "C" void render_objects_update_visible_subparts(long render)
+// @address 0x186188 ?expand_sky_object@c_visibility_collection@@TODO
+void c_visibility_collection::expand_sky_object(long render)
 {
     if (c_visible_items::m_items.skies.m_count != 0)
     {
@@ -1360,7 +1359,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   c_transparency_renderer::m_markers[transparency_depth].starting_transparent_index = saved_count;
   c_transparency_renderer::transparent_sorted_order.set_count(saved_count);
   c_visible_items::push_marker();
-  render_objects_update_visible_subparts(user_index);
+  c_visibility_collection::expand_sky_object(user_index);
   c_object_renderer::submit_visibility(true);
   render_player_view_sort_transparents();
   c_transparency_renderer::render(true);
@@ -1382,7 +1381,7 @@ extern "C" void render_objects_render_transparent_pass(c_player_view *view)
   render_player_view_sort_transparents();
   c_transparency_renderer::render(true);
   g_active_camo_resolve_pending = false;
-  bool using_albedo_sampler = rasterizer_is_surface_resolved((c_rasterizer::e_surface)17);
+  bool using_albedo_sampler = c_rasterizer::surface_valid((c_rasterizer::e_surface)17);
   g_using_albedo_sampler = using_albedo_sampler;
   int sampler_value = (using_albedo_sampler == 0);
   D3DDevice_SetPixelShaderConstantB(g_rasterizer_device, 0, &sampler_value, 1);
@@ -1834,7 +1833,7 @@ void c_object_renderer::submit_object_hierarchy_for_special_traits_recursive(lon
                     render_context->lighting = lighting;
                     render_context->lod_transparency_word = lod_transparency;
                     render_context->shader_extern_info = object_info->render_info;
-                    render_context->use_special_alpha_constant = render_objects_is_first_person_object(visibility_object->object_index);
+                    render_context->use_special_alpha_constant = use_special_alpha(visibility_object->object_index);
                     if (parent_origin == 0)
                         parent_origin = &object_get(visibility_object->object_index)->bounding_center;
                     render_objects_add_transparent_element(parent_origin, 0, 0.0f, _transparent_sort_layer_normal,
@@ -1857,7 +1856,7 @@ void c_object_renderer::submit_object_hierarchy_for_special_traits_recursive(lon
                 render_context->lighting = lighting;
                 render_context->lod_transparency_word = lod_transparency;
                 render_context->shader_extern_info = object_info->render_info;
-                render_context->use_special_alpha_constant = render_objects_is_first_person_object(visibility_object->object_index);
+                render_context->use_special_alpha_constant = use_special_alpha(visibility_object->object_index);
                 submit_object_mesh_parts(render_context, visibility_object, render_mask_flags, submit_transparents, submit_for_shield_impact, is_first_person);
                 if (render_context->lod_transparency.instance_alpha)
                     submit_object_instances(render_context, visibility_object, render_mask_flags);
@@ -1904,7 +1903,7 @@ void c_object_renderer::submit_object_hierarchy(long visibility_object_index, lo
         s_object_render_context *render_context = &g_render_object_globals->object_render_contexts[context_index];
         render_context->lighting = lighting;
         render_context->lod_transparency_word = lod_transparency;
-        render_context->use_special_alpha_constant = render_objects_is_first_person_object(root_object->object_index);
+        render_context->use_special_alpha_constant = use_special_alpha(root_object->object_index);
         submit_object_hierarchy_recursive(&scratch_visibility_object_index, &scratch_visibility_object_count, object_flags, render_context, 0, submit_visibility_flags, &object_hierarchy_traits);
         g_render_object_globals->currently_adding_to_context = false;
         if (object_hierarchy_traits != 0)
@@ -2418,7 +2417,7 @@ void c_player_view::render()
     if (albedo)
     {
         if (c_rasterizer::get_is_tiling_enabled())
-            player_view_resolve_depth_of_field_source(user_index, &get_rasterizer_camera()->window_pixel_bounds, 0);
+            tron_effect_resolve_and_process_z_camera(user_index, &get_rasterizer_camera()->window_pixel_bounds, 0);
         bool use_second_target = render_objects_use_second_target();
         c_rasterizer::setup_targets_static_lighting(m_render_exposure, m_illum_render_scale, use_second_target, c_camera_fx_values::g_HDR_target_stops, false);
         if (water || g_is_underwater != 0)

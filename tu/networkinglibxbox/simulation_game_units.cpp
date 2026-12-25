@@ -2613,7 +2613,7 @@ void c_simulation_unit_entity_definition::apply_object_update(long object_index,
     }
     if (TEST_BIT(update_mask, 16))
     {
-        unit_set_facing(object_index, &state->desired_aiming_vector, &state->desired_aiming_vector);
+        unit_set_aiming_vectors(object_index, &state->desired_aiming_vector, &state->desired_aiming_vector);
     }
     if (TEST_BIT(update_mask, 17))
     {

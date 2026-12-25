@@ -314,7 +314,7 @@ extern "C" bool attach_biped_to_player(long player_index)
         biped_fix_position(sender_object, sender_object, &camera_position, &origin, 0, 0.0f, 1.0f, true, false);
         object_get_origin(sender_object, &origin);
         object_set_position_direct(sender_object, &origin, &forward, &up, 0, false);
-        unit_set_facing(sender_object, &forward, &forward);
+        unit_set_aiming_vectors(sender_object, &forward, &forward);
         simulation_action_object_update(sender_object, 6);
         player_increment_control_context((unsigned long)player_index);
         player_set_facing(player_index, &forward);
@@ -372,9 +372,9 @@ extern "C" void teleporter_area_update(c_teleporter_area *area)
             if (passability.test(_multiplayer_object_boundary_passability_light_land_vehicles) ||
             passability.test(_multiplayer_object_boundary_passability_heavy_land_vehicles) ||
             passability.test(_multiplayer_object_boundary_passability_flying_vehicles))
-                teleporter_update_vehicles(area);
+                area->update_vehicles();
             if (area->can_teleport_projectiles())
-                teleporter_update_projectiles(area);
+                area->update_projectiles();
         }
     } else {
         area->recharge_timer -= 1;
@@ -468,9 +468,9 @@ extern "C" void teleporter_area_update_players(c_teleporter_area *area)
 }
 
 
-void teleporter_update_projectiles(c_teleporter_area *area)
+void c_teleporter_area::update_projectiles()
 {
-    s_multiplayer_object_properties *area_properties = (s_multiplayer_object_properties *)area->get_multiplayer_properties();
+    s_multiplayer_object_properties *area_properties = (s_multiplayer_object_properties *)get_multiplayer_properties();
     bool update = area_properties->type.get() == 9 || area_properties->type.get() == 10;
     if (update)
     {
@@ -484,22 +484,22 @@ void teleporter_update_projectiles(c_teleporter_area *area)
                 continue;
             real_point3d origin;
             object_get_origin(object_index, &origin);
-            if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)area))
+            if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)this))
                 continue;
             multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
-            area->cant_send = 1;
+            cant_send = 1;
             if (!(_rotl(multiplayer->flags, 22) & 1))
             {
-                c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(area, object_index, (long *)(0));
-                area->cant_send = teleporter_teleport_object(area, receiver, object_index) == 0;
+                c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(this, object_index, (long *)(0));
+                cant_send = teleporter_teleport_object(this, receiver, object_index) == 0;
             }
         }
     }
 }
 
-void teleporter_update_vehicles(c_teleporter_area *area)
+void c_teleporter_area::update_vehicles()
 {
-    s_multiplayer_object_properties *area_properties = (s_multiplayer_object_properties *)area->get_multiplayer_properties();
+    s_multiplayer_object_properties *area_properties = (s_multiplayer_object_properties *)get_multiplayer_properties();
     bool update = area_properties->type.get() == 9 || area_properties->type.get() == 10;
     if (update)
     {
@@ -522,14 +522,14 @@ void teleporter_update_vehicles(c_teleporter_area *area)
                 continue;
             real_point3d origin;
             object_get_origin(object_index, &origin);
-            if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)area))
+            if (!point_in_multiplayer_object_boundary(&origin, (const s_multiplayer_object_boundary_geometry_data *)this))
                 continue;
             multiplayer->flags.set(_multiplayer_object_in_teleporter, true);
-            area->cant_send = 1;
+            cant_send = 1;
             if (!(_rotl(multiplayer->flags, 22) & 1))
             {
-                c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(area, object_index, (long *)(0));
-                area->cant_send = teleporter_teleport_object(area, receiver, object_index) == 0;
+                c_teleporter_area *receiver = ::teleporter_try_and_get_random_available_receiver(this, object_index, (long *)(0));
+                cant_send = teleporter_teleport_object(this, receiver, object_index) == 0;
             }
         }
     }

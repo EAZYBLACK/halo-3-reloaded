@@ -1,3 +1,5 @@
+#include "rasterizer/rasterizer.h"
+#include "render/render_transparents.h"
 #ifndef RENDER_VIEWS_RENDER_PLAYER_VIEW_H
 #define RENDER_VIEWS_RENDER_PLAYER_VIEW_H
 
@@ -14,8 +16,6 @@ void render_texture_camera_set_object_marker(long object_index, long marker_name
 extern "C" void player_view_render_transparent_objects(bool render_objects, bool render_decals);
 extern "C" void render_player_view_sort_transparents();
 extern "C" void render_player_view_find_transparent_boundary(void *buffer, unsigned short first, unsigned short last, unsigned short *boundary);
-extern "C" void render_player_view_sort_transparents_recursive(void *buffer, unsigned short first, unsigned short last,
-    unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth);
 extern "C" void player_view_render_opaque_objects(long p1);
 extern "C" void atmosphere_fog_interface_set_atmosphere_constants_by_index(long atmosphere_index);
 extern "C" void player_view_render_frame(c_player_view *frame, long p1);
@@ -29,8 +29,7 @@ extern "C" void render_texture_camera_attach_to_object(long object_index, long m
 
 class c_camera_fx_values;
 
-extern "C" float render_player_view_compute_pixel_scale(void);
-extern "C" void render_player_view_setup_albedo_targets(bool unused);
+extern "C" float rasterizer_camera_get_fov_scale(void);
 extern "C" void rasterizer_setup_render_target_globals_with_exposure(float exposure, float multiplier, float stops, bool disable);
 extern "C" float camera_fx_values_get_render_exposure(c_camera_fx_values *camera_fx_values);
 extern "C" float render_player_view_compute_exposure_multiplier(c_camera_fx_values *camera_fx_values);
@@ -43,6 +42,6 @@ extern "C" void lightmap_shadows_view_render_first_person(c_lightmap_shadows_vie
 extern float k_first_person_far_clip_scale;
 
 extern "C" void player_view_draw_static_lighting_composite(const c_player_view *view);
-extern "C" void player_view_resolve_depth_of_field_source(long user_index, const rectangle2d *bounds, bool unused);
+extern "C" void tron_effect_resolve_and_process_z_camera(long user_index, const rectangle2d *bounds, bool unused);
 
 #endif // RENDER_VIEWS_RENDER_PLAYER_VIEW_H

@@ -193,6 +193,7 @@ public:
     long m_idle_signal_flags;
     long m_do_not_allocate_beyond_size;
     c_allocation_base *m_tracking_data_allocator;
+    void begin_tracking_page(long page_handle, long resource_count);
     void end_tracking_resource(long resource);
 private:
   bool update_active_resources();

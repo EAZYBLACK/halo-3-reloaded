@@ -27,7 +27,7 @@ bool collision_find_good_projectile_point(const real_point3d *known_point, const
 const real_vector3d *collision_structure_ground_plane_calculate(const real_point3d *point, const real_vector3d *vector, float radius, real_vector3d *normal);
 bool collision_get_features_in_sphere(unsigned __int64 test_flags, const real_point3d *point, float radius, float feature_radius, float height,
     long first_ignore_object_index, long second_ignore_object_index, collision_feature_list *features);
-extern "C" bool collision_test_instanced_geometry_instance(long structure_bsp_index, long instance_index, unsigned long flags,
+extern "C" bool instanced_geometry_test_vector(long structure_bsp_index, long instance_index, unsigned long flags,
     const real_point3d *point, const real_vector3d *vector, collision_result *result);
 bool instanced_geometry_test_point(const structure_context *context, long instance_index, unsigned long flags, const real_point3d *point);
 bool collision_get_unobstructed_point(unsigned __int64 test_flags, const real_point3d *center, float radius,

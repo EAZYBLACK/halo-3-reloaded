@@ -114,8 +114,8 @@ void main_time_reset()
 }
 
 
-// @address 0x1a24c0 main_time_update_throttle_sample
-extern "C" void main_time_update_throttle_sample(__int64 target)
+// @address 0x1a24c0 rasterizer_lag_timing_mark_render_present
+extern "C" void rasterizer_lag_timing_mark_render_present(__int64 target)
 {
     s_rasterizer_timing_globals *globals = &g_rasterizer_timing_globals;
     globals->next_time_set.target_vblank_index = target;
@@ -214,7 +214,7 @@ void main_time_throttle(__int64 target)
 #if !defined(_XBOX) || defined(__clang__)
     if (port_d3d_uses_wall_clock()) {
         g_previous_swap_index = main_time_swap_index_get();
-        main_time_update_throttle_sample(target);
+        rasterizer_lag_timing_mark_render_present(target);
         return;
     }
 #endif
@@ -239,7 +239,7 @@ void main_time_throttle(__int64 target)
             }
         }
     }
-    main_time_update_throttle_sample(target);
+    rasterizer_lag_timing_mark_render_present(target);
 }
 
 #if !defined(_XBOX) || defined(__clang__)

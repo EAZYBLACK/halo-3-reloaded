@@ -20,6 +20,7 @@ class c_first_person_view : public c_view
 {
 public:
     __forceinline c_first_person_view();
+    void override_projection(bool scale_far);
     using c_view::rasterizer_camera;
     render_camera *default_rasterizer_camera;
 

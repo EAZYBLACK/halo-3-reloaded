@@ -221,7 +221,7 @@ s_particle_system_limits_owner *g_effect_budget_limits;
 #include "effects/particle_states.h"
 #include "effects/particle_runtime.h"
 #include "effects/effect_creation_dependencies.h"
-#include "effects/effect_node_attachment_types.h"
+#include "effects/screen_effect_datum.h"
 #include "physics/breakable_surface_event_types.h"
 #include "structures/structure_bsp_tag.h"
 #include "structures/structure_instanced_geometry.h"
@@ -2125,15 +2125,16 @@ void event_request_light_volume_system_location(
     }
 }
 
-// @address 0x24e208 ?screen_effect_datum_update_position@@YA_NPAUeffects_node_attachment@@@Z
-bool screen_effect_datum_update_position(effects_node_attachment *attachment)
+// @address 0x24e208 ?update_position@s_screen_effect_datum@@QAA_NXZ
+bool s_screen_effect_datum::update_position()
 {
     bool result = true;
-    if (attachment->type == 1) {
-        result = object_try_and_get_and_verify_type(attachment->object_index, 0xffffffff) != 0;
+    if (position_type == 1) {
+        result = object_try_and_get_and_verify_type(position.attached_to_object.object_index, 0xffffffff) != 0;
         if (result)
-            matrix4x3_transform_point(object_get_node_matrix(attachment->object_index, attachment->node_index),
-                &attachment->local_point, &attachment->world_point);
+            matrix4x3_transform_point(
+                object_get_node_matrix(position.attached_to_object.object_index, position.attached_to_object.node_index),
+                &position.attached_to_object.node_position, &world_position);
     }
     return result;
 }
@@ -2599,27 +2600,26 @@ static __forceinline long effects_attachment_next_index(s_data_array *array, lon
     }
     return next_index;
 }
-// @address 0x126548 effect_update_attachments
-extern "C" void effect_update_attachments(float delta_time)
+// @address 0x126548 screen_effect_update
+extern "C" void screen_effect_update(float delta_time)
 {
-    for (long attachment_index = ::data_next_index(g_screen_effect_data, -1); attachment_index != -1;
-        attachment_index = effects_attachment_next_index(g_screen_effect_data, attachment_index))
+    for (long screen_effect_index = ::data_next_index(g_screen_effect_data, -1); screen_effect_index != -1;
+        screen_effect_index = effects_attachment_next_index(g_screen_effect_data, screen_effect_index))
     {
         bool keep = false;
-        effects_node_attachment *attachment = datum_get<effects_node_attachment>(g_screen_effect_data, attachment_index);
-        attachment->age += delta_time;
-        const render_objects_static_lighting_screen_effect_definition *definition =
-            (const render_objects_static_lighting_screen_effect_definition *)global_tag_instances
-                [datum_index_to_absolute_index(attachment->definition_index)].definition;
-        for (long part_index = 0; part_index < definition->count; part_index++) {
-            const render_objects_static_lighting_screen_effect *part = definition->effects + part_index;
-            if (part->response.lifespan <= 0.0f || attachment->age <= part->response.lifespan)
+        s_screen_effect_datum *screen_effect = datum_get<s_screen_effect_datum>(g_screen_effect_data, screen_effect_index);
+        screen_effect->time_accumulator += delta_time;
+        const s_area_screen_effect_definition *definition = (const s_area_screen_effect_definition *)global_tag_instances
+            [datum_index_to_absolute_index(screen_effect->definition_index)].definition;
+        for (long effect_index = 0; effect_index < definition->effects.count; effect_index++) {
+            const s_single_screen_effect_definition *effect = definition->effects.address + effect_index;
+            if (effect->lifetime <= 0.0f || screen_effect->time_accumulator <= effect->lifetime)
                 keep = true;
         }
         if (keep)
-            keep = screen_effect_datum_update_position(attachment);
+            keep = screen_effect->update_position();
         if (!keep)
-            ::datum_delete(g_screen_effect_data, attachment_index);
+            ::datum_delete(g_screen_effect_data, screen_effect_index);
     }
 }
 
@@ -3664,8 +3664,8 @@ static __forceinline unsigned char effects_system_test_render_flag(unsigned shor
     unsigned char result = (value >> 2) & 1;
     return result;
 }
-// @address 0x189620 effect_submit_contrail_systems
-extern "C" void effect_submit_contrail_systems(long user_index, long pass)
+// @address 0x189620 ?submit_all@c_contrail_system@@TODO
+void c_contrail_system::submit_all(long user_index, long pass)
 {
     if (pass == 1) {
         bool valid_user = false;
@@ -4576,7 +4576,7 @@ extern "C" void effects_render_pass(long user_index, long pass)
                 effect_generate_lens_flares(effect_index, user_index);
         }
     }
-    effect_submit_contrail_systems(user_index, pass);
+    c_contrail_system::submit_all(user_index, pass);
     light_volume_systems_submit_all(user_index, pass);
     effects_render(user_index, pass);
     s_effects_particle_system_list *list = &g_particle_system_lists[pass];
@@ -4829,7 +4829,7 @@ void effects_update()
     }
     global_batchifier_pointer = 0;
     aoe_damage_batchifier_flush(&batch2);
-    effect_update_attachments(delta_time);
+    screen_effect_update(delta_time);
 }
 
 // @address 0x3ee60 k_effect_creation_random_name
@@ -5793,11 +5793,11 @@ void event_generate_part(long effect_index, long event_index, unsigned char *par
                 long index = datum_new(g_screen_effect_data);
                 if (index != -1)
                 {
-                    effects_node_attachment *attachment = datum_get<effects_node_attachment>(g_screen_effect_data, index);
-                    attachment->definition_index = definition_index;
-                    attachment->type = 0;
-                    attachment->world_point = matrix->position;
-                    attachment->age = 0.0f;
+                    s_screen_effect_datum *screen_effect = datum_get<s_screen_effect_datum>(g_screen_effect_data, index);
+                    screen_effect->definition_index = definition_index;
+                    screen_effect->position_type = 0;
+                    screen_effect->world_position = matrix->position;
+                    screen_effect->time_accumulator = 0.0f;
                 }
             }
         }

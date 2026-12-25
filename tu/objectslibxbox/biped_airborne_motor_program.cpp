@@ -218,7 +218,7 @@ bool biped_airborne_update(long object_index, s_animation_control_data *control_
             if (motor->airborne_ticks < 127)
                 motor->airborne_ticks++;
             biped_leap_update_turning(object_index, &control);
-            biped_update_melee_aiming(object_index, (long)(ptrdiff_t)&control);
+            biped_update_melee_turning(object_index, (long)(ptrdiff_t)&control);
             if (::motor_system_biped_physics_preupdate_moving(object_index, &input,
                     &output, false, true, 0.0f, false, false))
             {

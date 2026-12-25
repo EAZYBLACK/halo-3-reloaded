@@ -2288,7 +2288,7 @@ void c_structure_renderer::render_decorators()
                 {
                     real_linear_rgb_color color;
                     real_vector3d direction;
-                    atmosphere_query_sky_sun_parameters(sky_index, &color, &direction);
+                    get_sun_constants_from_sky(sky_index, &color, &direction);
                     sun_color = real_vector4d{{color.red, color.green, color.blue, 0.0f}};
                     sun_direction = real_vector4d{{direction.i, direction.j, direction.k, 0.0f}};
                     last_sky_index = sky_index;
@@ -2310,7 +2310,7 @@ void c_structure_renderer::render_decorators()
             if (set->render_model.index == NONE)
                 continue;
 
-            const float pixel_scale = (distance_scale / render_player_view_compute_pixel_scale()) * draw_distance_scale;
+            const float pixel_scale = (distance_scale / rasterizer_camera_get_fov_scale()) * draw_distance_scale;
             const float fade_start = set->start_fade_distance * pixel_scale;
             const float fade_end = set->end_fade_distance * pixel_scale;
             const float radius = group.instance_shader_parameters.l;

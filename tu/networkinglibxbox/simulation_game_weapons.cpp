@@ -1142,7 +1142,7 @@ bool c_simulation_weapon_empty_click_event_definition::event_payload_decode(long
 }
 
 // 0x43a4f8
-static __forceinline void simulation_game_weapons_weapon_effect_fire_empty_click(long weapon_index, long definition_index)
+static __forceinline void weapon_effect_fire_empty_click(long weapon_index, long definition_index)
 {
     weapon_definition *definition =
         (weapon_definition *)tag_get('weap', definition_index);
@@ -1182,7 +1182,7 @@ bool c_simulation_weapon_empty_click_event_definition::apply_game_event(long eve
                             long definition_index = object_header_get(weapon_index)->datum->definition_index;
                             if (data->weapon_definition_index == definition_index)
                             {
-                                simulation_game_weapons_weapon_effect_fire_empty_click(weapon_index, definition_index);
+                                weapon_effect_fire_empty_click(weapon_index, definition_index);
                                 simulation_action_weapon_empty_click(weapon_index);
                             }
                         }
@@ -1499,7 +1499,7 @@ bool c_simulation_weapon_fire_event_definition::apply_game_event(
                                 }
                             }
                         }
-                        unit_set_facing(gunner_unit_index, &weapon_fire_data->aiming_vector, &weapon_fire_data->aiming_vector);
+                        unit_set_aiming_vectors(gunner_unit_index, &weapon_fire_data->aiming_vector, &weapon_fire_data->aiming_vector);
                     }
                     simulation_weapon_prepare_for_interruption(weapon_index, 1, true);
                     if (!weapon_fire_data->generated_from_host_live_fire)

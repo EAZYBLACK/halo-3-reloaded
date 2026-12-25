@@ -372,7 +372,7 @@ static __forceinline bool actor_perception_ai_index_matches_actor(actor_datum *a
     case 1: case 2: case 5: {
         actor_datum *actor = &actors[datum_index_to_absolute_index(actor_index)];
         if (actor->squad_index != -1)
-            matches = ai_index_test_squad(actor->squad_index, ai_index);
+            matches = squad_member_of_ai_index(actor->squad_index, ai_index);
         break;
     }
     case 3: case 4:

@@ -2265,7 +2265,7 @@ bool c_animation_manager::recommend_state_change(long mode, long weapon_class, l
                         real_vector3d velocity;
                         read_state_motion_data(-1, &velocity, &yaw_rate);
                         float blend_ratio;
-                        animation_definitions_compute_blend_and_playback(
+                        compute_blend_ratio_between_animations_from_desired_velocity(
                             animation_manager_get_graph(this), animation, blend, &velocity, false, &blend_ratio, &weight);
                         settings->state.m_blended_animation_weight[0] = blend_ratio;
                         settings->state.m_playback_speed = weight;

@@ -746,13 +746,13 @@ static __forceinline void loading_basic_progress_phase_begin(long stage, unsigne
 {
     if (loading_basic_progress_enabled()) {
         loading_globals.stage = stage;
-        loading_update_progress(units);
+        loading_basic_progress_update_size(units);
     }
 }
 static __forceinline void loading_basic_progress_phase_end()
 {
     if (loading_basic_progress_enabled()) {
-        loading_update_progress(0);
+        loading_basic_progress_update_size(0);
         loading_globals.stage = -1;
     }
 }

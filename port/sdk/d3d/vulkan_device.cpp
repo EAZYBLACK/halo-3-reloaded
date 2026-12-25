@@ -4185,7 +4185,7 @@ s_gpu_image *resolved_at_draw_scale(s_texture_entry *resolved, s_gpu_image *imag
 // resolve leaves the 24_8 words (depth << 8) | stencil in memory; the fetch splits each into X = the stencil and Y, Z,
 // W = the depth's bytes from the low one, then swizzles them as the header says (A8R8G8B8 0x18280186: R = Z, G = Y,
 // B = X). Halo 3's sniper_scope pass reads the stencil so: its stencil_sampler is surface 54, an A8R8G8B8 header over
-// surface 53's memory, the scope screens' depth resolve (player_view_resolve_depth_of_field_source), and .z >= 64/255
+// surface 53's memory, the scope screens' depth resolve (tron_effect_resolve_and_process_z_camera), and .z >= 64/255
 // marks the units that glow on the sniper rifle's scope screen and the Ghost's display. The depth image's sampled view
 // has the depth in every channel instead (what a version 2 pack's DX11 shaders read), so the words are packed into an
 // R8G8B8A8 image (depth_pack.hlsl) once per resolve and sampled through the header's swizzle.

@@ -195,7 +195,7 @@ bool c_vehicle_auto_turret::control(long vehicle_index)
         unsigned short flags = vehicle->vehicle.flags;
         SET_BIT(vehicle->unit.control_flags, 18, bit_test(flags, 8));
         SET_BIT(vehicle->unit.control_flags, 19, bit_test(flags, 9));
-        unit_set_facing(vehicle_index, &vehicle->vehicle.auto_aiming_vector, &vehicle->vehicle.auto_aiming_vector);
+        unit_set_aiming_vectors(vehicle_index, &vehicle->vehicle.auto_aiming_vector, &vehicle->vehicle.auto_aiming_vector);
         result = true;
     } while (0);
     return result;

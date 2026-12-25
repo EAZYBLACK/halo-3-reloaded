@@ -59,7 +59,7 @@ class c_player_view;
 #include "camera/observer_depth_of_field_types.h"
 #include "render/render_visibility_collection_globals.h"
 // @address 0x1638a0 ?get_player_render_camera_orientation@c_player_view@@SAXPAUreal_matrix4x3@@@Z
-// @address 0x163c00 render_player_view_compute_pixel_scale
+// @address 0x163c00 rasterizer_camera_get_fov_scale
 // @address 0x18fe48 render_player_view_initialize_window_bounds
 // @address 0x463a90 ?disown_vertex_shader_constants@c_rasterizer@@SAXJJ@Z
 // @address 0x463ad0 render_player_view_compute_exposure_multiplier
@@ -301,7 +301,7 @@ void lights_prepare_for_window(long user_index)
     long light_count = light_data->first_unallocated;
     real_matrix4x3 camera;
     c_player_view::get_player_render_camera_orientation(&camera);
-    float scale = render_player_view_compute_pixel_scale() * 2.0f;
+    float scale = rasterizer_camera_get_fov_scale() * 2.0f;
     for (long absolute_index = 0; absolute_index < light_count; absolute_index++)
     {
         if (lights_game_globals->light_active_bitvector[absolute_index >> 5] & (1 << (absolute_index & 31)))
@@ -312,7 +312,7 @@ void lights_prepare_for_window(long user_index)
     }
 }
 
-float render_player_view_compute_pixel_scale(void)
+float rasterizer_camera_get_fov_scale(void)
 {
     float result = (float)(c_rasterizer::render_globals.k_render_resolution_x /
                              (c_player_view::get_current()->rasterizer_camera.window_pixel_bounds.x1 -
@@ -360,8 +360,8 @@ void c_player_view::compute_visibility()
 
 
 
-// @address 0x17eba0 render_player_view_setup_albedo_targets
-void render_player_view_setup_albedo_targets(bool unused)
+// @address 0x17eba0 ?setup_targets_albedo@c_rasterizer@@TODO
+void c_rasterizer::setup_targets_albedo(bool unused)
 {
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)17);
@@ -953,7 +953,7 @@ extern "C" void player_view_handle_occlusion_callback(long)
     long height = g_rasterizer_surface_groups[52].get_specialized_surface((c_rasterizer::e_surface)52)->description.m_texture_height;
     c_render_surface *surface = g_rasterizer_surface_groups[52].get_specialized_surface((c_rasterizer::e_surface)52);
     if (chud_contain_turbulence)
-        chud_draw_composite(surface->description.m_texture_width, height);
+        chud_apply_distortion(surface->description.m_texture_width, height);
 }
 
 
@@ -964,12 +964,12 @@ long g_transparent_sort_partition_count;
 }
 static __forceinline bool render_player_view_transparent_after(unsigned short a, unsigned short b)
 {
-    long forward = render_transparents_compute_side_votes(a, b);
+    long forward = c_transparency_renderer::plane_location_testing(a, b);
     bool result;
     if (forward == 9) result = true;
     else if (forward == -9) result = false;
     else {
-        long reverse = render_transparents_compute_side_votes(b, a);
+        long reverse = c_transparency_renderer::plane_location_testing(b, a);
         if (reverse == 9) result = false;
         else if (reverse == -9) result = true;
         else {
@@ -984,8 +984,8 @@ static __forceinline float render_player_view_plane_distance(const real_point3d 
 {
     return point->x * plane->normal.i + point->y * plane->normal.j + point->z * plane->normal.k - plane->distance;
 }
-// @address 0x1901a8 render_player_view_sort_transparents_recursive
-extern "C" void render_player_view_sort_transparents_recursive(void *buffer, unsigned short first, unsigned short last,
+// @address 0x1901a8 ?sort_plane_and_point@c_transparency_renderer@@TODO
+void c_transparency_renderer::sort_plane_and_point(void *buffer, unsigned short first, unsigned short last,
     unsigned short boundary, void *scratch, unsigned short original_boundary, unsigned short depth)
 {
     if ((unsigned short)(last - first) > 1 && (unsigned short)(boundary - first) != 0) {
@@ -1042,9 +1042,9 @@ extern "C" void render_player_view_sort_transparents_recursive(void *buffer, uns
         unsigned short after_boundary = after_first + workspace->after_front_count;
         unsigned short after_end = after_boundary + workspace->after_back_count;
         if (front_end - first > 1)
-            render_player_view_sort_transparents_recursive(buffer, first, front_end, front_boundary, scratch, original_boundary, (unsigned short)(depth + 1));
+            c_transparency_renderer::sort_plane_and_point(buffer, first, front_end, front_boundary, scratch, original_boundary, (unsigned short)(depth + 1));
         if (after_end - after_first > 1)
-            render_player_view_sort_transparents_recursive(
+            c_transparency_renderer::sort_plane_and_point(
                 buffer, after_first, after_end, after_boundary, scratch, original_boundary, (unsigned short)(depth + 1));
         ++g_transparent_sort_partition_count;
     }
@@ -1088,7 +1088,7 @@ extern "C" void render_player_view_sort_transparents()
                 render_player_view_find_transparent_boundary(indices, low, high, &boundary);
                 unsigned short enabled_end = boundary;
                 g_transparent_sort_partition_count = 0;
-                render_player_view_sort_transparents_recursive(indices, low, high, enabled_end, &workspace, enabled_end, 0);
+                c_transparency_renderer::sort_plane_and_point(indices, low, high, enabled_end, &workspace, enabled_end, 0);
             }
         }
         for (long i = first; (unsigned long)i < count; ++i) {
@@ -1132,11 +1132,11 @@ float c_first_person_view::m_fov_scale = 0.88f;
 float k_first_person_far_clip_scale = 3.2f;
 
 
-// @address 0x1807a8 render_player_view_setup_first_person_camera
-extern "C" void render_player_view_setup_first_person_camera(c_first_person_view *first_person_view, bool scale_far)
+// @address 0x1807a8 ?override_projection@c_first_person_view@@TODO
+void c_first_person_view::override_projection(bool scale_far)
 {
-    render_camera *camera = &first_person_view->rasterizer_camera;
-    memcpy(camera, first_person_view->default_rasterizer_camera, sizeof(render_camera));
+    render_camera *camera = &rasterizer_camera;
+    memcpy(camera, default_rasterizer_camera, sizeof(render_camera));
     float width = (float)(camera->window_pixel_bounds.y1 - camera->window_pixel_bounds.y0);
 #if !defined(_XBOX) || defined(__clang__)
     // PC (port/GAME-CHANGES.md, "Custom resolutions"): 1.8 is the 360's full screen, 1152x640: a view wider than the
@@ -1169,7 +1169,7 @@ extern "C" void render_player_view_setup_first_person_camera(c_first_person_view
     }
     real_rectangle2d bounds;
     render_camera_build_viewport_frustum_bounds((const render_camera *)camera, &bounds);
-    render_projection *projection = &first_person_view->m_render_projection;
+    render_projection *projection = &m_render_projection;
     render_camera_build_projection((const render_camera *)camera, &bounds, projection, 0.0f);
     render_setup_window((const render_camera *)camera, projection);
 }
@@ -1224,7 +1224,7 @@ extern "C" void player_view_render_opaque_objects(long p1)
 extern "C" void player_view_render_first_person_albedo(c_first_person_view *first_person_view, long view_index)
 {
     player_view_render_opaque_objects(0x100);
-    render_player_view_setup_first_person_camera(first_person_view, false);
+    first_person_view->override_projection(false);
     player_view_render_opaque_objects(0x200);
 }
 
@@ -1714,7 +1714,7 @@ void c_player_view::create_frame_textures(long view_index)
                 c_rasterizer::set_render_target(1, c_rasterizer::_surface_none);
                 c_rasterizer::set_render_target(2, c_rasterizer::_surface_none);
                 c_rasterizer::set_render_target(3, c_rasterizer::_surface_none);
-                bink_playback_render_rect(&bounds);
+                bink_display_frame(&bounds);
                 c_rasterizer_texture_ref texture = target->accumulation_texture;
                 c_rasterizer::resolve_entire_surface(texture, 0);
                 c_view::end();
@@ -1880,7 +1880,7 @@ extern "C" void object_renderer_submit_and_render_sky(unsigned int p0, unsigned 
     c_transparency_renderer::m_markers[index].starting_transparent_index = count;
     c_transparency_renderer::transparent_sorted_order.set_count(count);
     c_visible_items::push_marker();
-    render_objects_update_visible_subparts(p1);
+    c_visibility_collection::expand_sky_object(p1);
     c_object_renderer::submit_visibility(p0 == 2);
     if (p0 >= 1)
     {
@@ -1943,9 +1943,9 @@ void c_player_view::render_first_person()
         c_object_renderer::submit_visibility(8);
         c_view::begin(&m_first_person_view);
         c_first_person_view *first_person = &m_first_person_view;
-        render_player_view_setup_first_person_camera(first_person, true);
+        first_person->override_projection(true);
         c_object_renderer::render_albedo(0x500);
-        render_player_view_setup_first_person_camera(first_person, false);
+        first_person->override_projection(false);
         c_object_renderer::render_albedo(0x600);
         c_view::end();
         c_visible_items::pop_marker();
@@ -1956,11 +1956,11 @@ void c_player_view::render_first_person()
 
 // 0x177218
 
-// @address 0x187290 player_view_resolve_depth_of_field_source
+// @address 0x187290 tron_effect_resolve_and_process_z_camera
 
 #if !defined(_XBOX) || defined(__clang__)
 // PC (port/GAME-CHANGES.md, "Custom resolutions"): the window's depth-of-field source (the scope screens' scene
-// texture), retail's arithmetic as player_view_resolve_depth_of_field_source had it inline: the quarter-size centre of
+// texture), retail's arithmetic as tron_effect_resolve_and_process_z_camera had it inline: the quarter-size centre of
 // a width x height window around its title-safe centre (window pixels), cropped to the scene texture's 9:5.
 static void player_view_depth_of_field_source_bounds(int width, int height, real center_x, real center_y,
     rectangle2d *resolve_bounds)
@@ -2003,7 +2003,7 @@ extern "C" void player_view_depth_of_field_source_extents(const rectangle2d *win
 }
 #endif
 
-extern "C" void player_view_resolve_depth_of_field_source(long user_index, const rectangle2d *window_bounds, bool unused)
+extern "C" void tron_effect_resolve_and_process_z_camera(long user_index, const rectangle2d *window_bounds, bool unused)
 {
     if (!TEST_BIT(c_render_flags::g_last_window, c_render_flags::_tron_effect_bit))
         return;
@@ -2208,7 +2208,7 @@ void c_player_view::render_lens_flares()
     g_rasterizer_device->SetPixelShaderConstantB(0, &enabled, 1);
     rasterizer_occlusions_retrieve(user_index);
     lens_flares_render(view_index);
-    bool albedo = rasterizer_is_surface_resolved((c_rasterizer::e_surface)17);
+    bool albedo = c_rasterizer::surface_valid((c_rasterizer::e_surface)17);
     g_using_albedo_sampler = albedo;
     int disabled = !albedo;
     g_rasterizer_device->SetPixelShaderConstantB(0, &disabled, 1);
@@ -2280,7 +2280,7 @@ bool c_player_view::render_albedo()
 {
     bool result = false;
     c_rasterizer::end_high_quality_blend();
-    render_player_view_setup_albedo_targets(false);
+    c_rasterizer::setup_targets_albedo(false);
     if (render_player_view_clear_cooperative_albedo(this))
     {
         c_rasterizer::clear(1, 0x707070, 1.0f, 0);
@@ -2328,7 +2328,7 @@ bool c_player_view::render_albedo()
     c_render_globals::set_skinning_constants_owned(false);
     player_view_render_transparent_objects(true, true);
     if (!(D3DDevice_GetDeviceState(g_rasterizer_device) & 1))
-        player_view_resolve_depth_of_field_source(user_index, &get_rasterizer_camera()->window_pixel_bounds, false);
+        tron_effect_resolve_and_process_z_camera(user_index, &get_rasterizer_camera()->window_pixel_bounds, false);
     c_rasterizer::set_depth_stencil_surface((c_rasterizer::e_surface)3);
     c_rasterizer::set_render_target(0, (c_rasterizer::e_surface)17);
     c_rasterizer::set_render_target(1, (c_rasterizer::e_surface)19);
@@ -2521,7 +2521,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
         rasterizer_set_global_shader_parameter(2);
     }
     c_first_person_view *first_person_view = &view->m_first_person_view;
-    render_player_view_setup_first_person_camera(first_person_view, true);
+    first_person_view->override_projection(true);
 
     long user_index = view->view_index;
     s_director_globals *director_globals = (s_director_globals *)g_director_globals;
@@ -2563,7 +2563,7 @@ extern "C" void player_view_render_first_person_effects(c_player_view *view, uns
     c_visible_items::pop_marker();
     c_object_renderer::pop_marker();
     c_transparency_renderer::pop_marker();
-    c_rasterizer::set_using_albedo_sampler(rasterizer_is_surface_resolved((c_rasterizer::e_surface)17));
+    c_rasterizer::set_using_albedo_sampler(c_rasterizer::surface_valid((c_rasterizer::e_surface)17));
 }
 
 t_restricted_allocation_manager<3, static_cast<void (*)(void *)>(0), static_cast<void (*)(void *)>(0),

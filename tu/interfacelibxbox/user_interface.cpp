@@ -455,10 +455,10 @@ extern "C" void user_interface_dispose_from_old_map(void)
   }
   {
     s_font_cache_thread_state lock;
-    lock.active = 0;
+    lock.master_lock = 0;
     if (g_font_cache_globals == 0) {
       internal_critical_section_enter(37);
-      lock.active = 1;
+      lock.master_lock = 1;
       g_font_cache_globals = &g_internal_font_cache_globals;
     }
     gui_custom_bitmap_storage_manager_dispose_from_old_map(&g_gui_custom_bitmap_storage_manager);

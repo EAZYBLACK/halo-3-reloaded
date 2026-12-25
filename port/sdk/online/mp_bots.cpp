@@ -9269,7 +9269,7 @@ extern "C" bool port_bot_ai_generate_action(long player_absolute_index, void *ou
     bool melee_sense = !bot_ab_off(player_absolute_index, _bot_ab_melee_sense);
     s_bot_weapon_use wep_use, other_use;
     bot_weapon_use(primary_def_index, holding_melee_only, &wep_use);
-    // The sword's lunge as the game gives it (biped_is_melee_target_in_range): 1.6 wu between the two players'
+    // The sword's lunge as the game gives it (biped_melee_target_parameters_in_range): 1.6 wu between the two players'
     // edges, which is a little under 2 between their middles, and the target close to the crosshair at that
     // distance (within 4 degrees at the far end, 20 at 1 wu). The tag's aim-assist range, 2.5, is not it.
     const bool blade_sense = (holding_melee_only && wep_use.melee_class == _bot_melee_sword &&

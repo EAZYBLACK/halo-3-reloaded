@@ -6,7 +6,7 @@ tu/ailibxbox/activities.cpp	96	activities_try_and_get_posture	Activity posture s
 tu/ailibxbox/actor_combat.cpp	637	actor_combat_build_grenade_trajectory	Grenade trajectory
 tu/ailibxbox/actor_dynamic_firing_position.cpp	703	actor_dynamic_firing_positions_update	Dynamic firing positions
 tu/ailibxbox/actor_firing_position.cpp	980	firing_position_pre_evaluate	Scoring firing positions
-tu/ailibxbox/actor_looking.cpp	306	actor_get_look_interest_time	Look duration
+tu/ailibxbox/actor_looking.cpp	306	actor_look_get_object_interest_time	Look duration
 tu/ailibxbox/actor_moving.cpp	2619	actor_aim_jump	Jump velocity
 tu/ailibxbox/actor_moving_flying_vehicle_obstacle_avoidance.cpp	46	actor_moving_nondirectional_flying_vector_avoidance	Flying vehicle avoidance
 tu/ailibxbox/actor_moving_giant_scarab.cpp	110	actor_move_calculate_giant_scarab_movement	Scarab navigation
@@ -260,7 +260,7 @@ tu/blamlibxbox/hs_library_external.cpp	572	hs_object_create_folder	Spawning name
 tu/blamlibxbox/hs_runtime.cpp	233	hs_runtime_internal_evaluate	Expression evaluation
 tu/blamlibxbox/hs_unit_seats.cpp	45	hs_get_unit_seats	Script seat queries
 tu/blamlibxbox/impacts.cpp	1190	get_impact_sound_scale_type	Impact sound scaling
-tu/blamlibxbox/input.cpp	10	input_has_button_pressed	Button press detection
+tu/blamlibxbox/input.cpp	10	input_any_controller_button_down	Button press detection
 tu/blamlibxbox/input_abstraction.cpp	312	input_abstraction_initialize	Input abstraction setup
 tu/blamlibxbox/input_xenon.cpp	102	input_update_gamepads_rumble	Controller vibration
 tu/blamlibxbox/input_xinput.cpp	59	input_xinput_update_gamepad	Gamepad polling
@@ -275,7 +275,7 @@ tu/blamlibxbox/main.cpp	589	main_update_resource_demands	Resource demands
 tu/blamlibxbox/main_game.cpp	240	main_game_internal_pregame_load	Pregame loading
 tu/blamlibxbox/main_render.cpp	1077	main_render_process_messages	Render messages
 tu/blamlibxbox/main_screenshot.cpp	56	main_screenshot_start_capture	Screenshot capture
-tu/blamlibxbox/main_time.cpp	118	main_time_update_throttle_sample	Main loop timing
+tu/blamlibxbox/main_time.cpp	118	rasterizer_lag_timing_mark_render_present	Main loop timing
 tu/blamlibxbox/material_effects.cpp	201	material_effect_find_effects	Material effect selection
 tu/blamlibxbox/materials.cpp	78	object_get_default_material	Default material lookup
 tu/blamlibxbox/matrix_math.cpp	96	matrix4x3_compute_product	Transform multiplication
@@ -334,7 +334,7 @@ tu/blamlibxbox/saved_film.cpp	956	saved_film_manager_has_pending_global_state_ch
 tu/blamlibxbox/saved_film_director.cpp	41	c_saved_film_director::update	Theater camera direction
 tu/blamlibxbox/saved_film_snippet.cpp	42	saved_film_manager_notify_reverted_gamestate_loaded	Film clip messages
 tu/blamlibxbox/saved_game_files.cpp	425	saved_game_files_initialize	Saved game file setup
-tu/blamlibxbox/scenario.cpp	398	scenario_zone_set_get_data	Zone set data
+tu/blamlibxbox/scenario.cpp	398	scenario_zone_set_name_get	Zone set data
 tu/blamlibxbox/scenario_definitions.cpp	12	scenario_zone_set_structure_bsp_cluster_visible_sky_index_get	Visible sky for a cluster
 tu/blamlibxbox/scenario_interpolators.cpp	158	scenario_interpolators_initialize	Scenario interpolation
 tu/blamlibxbox/scenario_kill_trigger_volumes.cpp	62	scenario_kill_trigger_volumes_initialize	Kill volume setup

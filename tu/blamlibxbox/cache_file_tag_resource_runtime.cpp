@@ -2233,7 +2233,7 @@ extern "C" void cache_file_tag_resource_reset_active_state(void)
 {
     s_scenario_zone_state state;
     memset(&state, 0, sizeof(state));
-    state.using_designer_zones = 1;
+    state.using_designer_zones = true;
     cache_file_tag_resource_set_active_state(g_geometry_globals.storage, -1, 0, &state);
 }
 
@@ -2973,7 +2973,7 @@ extern "C" void cache_file_tag_resource_runtime_manager_acquire_prefetch_shared_
             do
             {
                 long datum_index = cache_file_resource_get_datum_index(elements, datum);
-                tag_resource_cache_track_element((tag_resource_external_access_set_object *)&cache_file_tag_resource_cache(manager), datum_index, 0);
+                cache_file_tag_resource_cache(manager).begin_tracking_page(datum_index, 0);
                 datum = datum + 1;
             } while (datum != limit);
         }
@@ -3186,7 +3186,7 @@ extern "C" bool cache_file_tag_resource_runtime_manager_try_to_open_shared_file(
                 do
                 {
                     long datum_index = cache_file_resource_get_datum_index(&cache_file_tag_resource_elements(manager), datum);
-                    tag_resource_cache_track_element((tag_resource_external_access_set_object *)&cache_file_tag_resource_cache(manager), datum_index, 0);
+                    cache_file_tag_resource_cache(manager).begin_tracking_page(datum_index, 0);
                     datum = datum + 1;
                 } while (datum != limit);
             }
@@ -4137,7 +4137,7 @@ __forceinline void c_tag_resource_cache_new::setup_bulk_tracked_pages(s_cache_fi
     long resource_handle;
     long page_handle;
     while (iterator->next_tracked_page_handle(&resource_handle, &page_handle))
-        tag_resource_cache_track_element((tag_resource_external_access_set_object *)this, resource_handle, page_handle);
+        begin_tracking_page(resource_handle, page_handle);
 }
 __forceinline void c_tag_resource_cache_new::setup_bulk_tracked_resources(c_cache_file_tag_resource_setup_iterator *iterator)
 {

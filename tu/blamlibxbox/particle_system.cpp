@@ -279,7 +279,7 @@ extern "C" float particle_location_compute_fade(const s_particle_location_datum 
     c_particle_system *system = datum_get<c_particle_system>(g_particle_system_data_array, location->m_parent_system_index);
     if (bit_test(system->m_flags, 8)) {
         const c_atmosphere_setting *render_object =
-            (const c_atmosphere_setting *)render_objects_get_cluster_element(system->m_location.cluster_reference, 0);
+            c_atmosphere_fog_interface::get_atmosphere_setting(system->m_location.cluster_reference, 0);
         if (render_object != 0)
             return render_object->effect_weight;
         return 0.0f;

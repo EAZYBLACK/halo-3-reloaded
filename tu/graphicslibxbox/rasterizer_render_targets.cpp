@@ -9,6 +9,7 @@
 #include "rasterizer/xenon/rasterizer_d3d_calls.h"
 #include "rasterizer/rasterizer_main_globals.h"
 #include "rasterizer/rasterizer_render_targets.h"
+#include "rasterizer/rasterizer.h"
 // @address 0x15c988 ?get_specialized_surface@c_render_surface_group@@QAAPAVc_render_surface@@W4e_surface@c_rasterizer@@@Z
 // @address 0x466ea8 ?release@c_render_surface_group@@QAAJXZ
 // @address 0x466f80 ?create_resolve_resources@c_render_surface@@QAAXABUs_surface_description@@@Z
@@ -256,8 +257,8 @@ void c_rasterizer::set_using_albedo_sampler(bool using_albedo_sampler)
     set_pixel_shader_constant_bool(0, 1, &sampler_value);
 }
 
-// @address 0x18f978 rasterizer_is_surface_resolved
-extern "C" bool rasterizer_is_surface_resolved(c_rasterizer::e_surface surface)
+// @address 0x18f978 ?surface_valid@c_rasterizer@@TODO
+bool c_rasterizer::surface_valid(c_rasterizer::e_surface surface)
 {
     c_render_surface *handle = c_render_surfaces_interface::get_render_surface(surface);
     long index = handle->index;
@@ -614,7 +615,7 @@ static __forceinline void rasterizer_render_targets_create_tiling_surface_desc(s
 #endif
 
 #if !defined(_XBOX) || defined(__clang__)
-// The full-screen view's depth-of-field source (render_player_view.cpp, player_view_resolve_depth_of_field_source): the
+// The full-screen view's depth-of-field source (render_player_view.cpp, tron_effect_resolve_and_process_z_camera): the
 // size of the 32-pixel aligned depth region it resolves and of the region the scene texture is copied from.
 extern "C" void player_view_depth_of_field_source_extents(const rectangle2d *window_bounds, const rectangle2d *title_safe_bounds,
     long *resolve_width, long *resolve_height, long *width, long *height);

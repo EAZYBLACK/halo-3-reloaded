@@ -18,7 +18,7 @@ void async_initialize(void);
 extern "C" void user_interface_networking_memory_dispose(void);
 long work_list_add(s_async_queue_element *async_queue_element);
 unsigned long async_main(void *thread_parameter);
-extern "C" bool async_test_content_catalogue_busy(void);
+extern "C" bool user_interface_session_is_verifying_strings(void);
 extern "C" void work_list_remove(s_async_queue_element *task);
 void async_work_function(void);
 

@@ -416,7 +416,7 @@ void c_texture_camera_view::render()
         c_transparency_renderer::m_markers[index].starting_transparent_index = count;
         c_transparency_renderer::transparent_sorted_order.set_count(count);
         c_visible_items::push_marker();
-        render_objects_update_visible_subparts(window_index);
+        c_visibility_collection::expand_sky_object(window_index);
         ::c_object_renderer::submit_visibility(1);
         render_player_view_sort_transparents();
         c_transparency_renderer::render(true);

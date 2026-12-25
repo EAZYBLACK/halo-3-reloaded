@@ -36,6 +36,7 @@ public:
     void pulse(float delta_time, bool force);
     static void frame_advance_all(float delta_time);
     long add_contrail_location(const real_matrix4x3 *matrix, unsigned long seed);
+    static void submit_all(long user_index, long pass);
     __forceinline bool get_should_pulse() const { return (bool)((m_flags >> 1) & 1); }
     __forceinline bool get_should_frame_advance() const { return (bool)((m_flags >> 2) & 1); }
     __forceinline bool get_should_live() const { return (m_flags & 1) != 0; }

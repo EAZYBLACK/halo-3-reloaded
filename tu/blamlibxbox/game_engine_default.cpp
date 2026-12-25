@@ -1060,7 +1060,7 @@ bool c_game_engine::apply_player_update(short player_index, unsigned long update
                     if (control_unit_index == -1)
                         control_unit_index = player->unit_index;
                 }
-                unit_set_facing(control_unit_index, &update->player_control_aiming, &update->player_control_aiming);
+                unit_set_aiming_vectors(control_unit_index, &update->player_control_aiming, &update->player_control_aiming);
             }
             if (user_index != -1)
                 player_control_set_facing(user_index, &update->player_control_aiming);
