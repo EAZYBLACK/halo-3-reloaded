@@ -49,7 +49,7 @@ Each row has a name, an explanation and its choices. The list of resolutions is 
 
 Some PC rows appear inside the game's own pages instead, such as controller vibration and bots in matchmaking. Brightness and subtitles are the game's own profile settings and are only shown here.
 
-[`port_settings_reset_defaults`](../../port/sdk/runtime/start_menu_settings.c#L746) puts the PC settings on these pages back, with the ones shown on the game's own pages. It leaves alone the choice about diagnostics, match sharing if it is off, brightness and subtitles, and anything fixed by a launch option. The mouse settings and keys have their own reset. Changing a key is planned first: if the key already does something else, the player sees the conflict before anything changes. The small text helpers never cut a letter in half.
+[`port_settings_reset_defaults`](../../port/sdk/runtime/start_menu_settings.c#L752) puts the PC settings on these pages back, with the ones shown on the game's own pages. It leaves alone the choice about diagnostics, match sharing if it is off, brightness and subtitles, and anything fixed by a launch option. The mouse settings and keys have their own reset. Changing a key is planned first: if the key already does something else, the player sees the conflict before anything changes. The small text helpers never cut a letter in half.
 
 ### Showing the PC settings as pages of the game's own menu
 

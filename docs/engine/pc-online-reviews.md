@@ -8,51 +8,61 @@ These notes cover files this project added; the original engine is described on 
 
 ### The stand-in for Xbox Live on the player's PC
 
-**Understood** · [`port_live_startup`](../../port/sdk/online/live.c#L3854), [`port_live_title_server`](../../port/sdk/online/live.h#L28)
+**Understood** · [`port_live_startup`](../../port/sdk/online/live.c#L3547), [`port_live_title_server`](../../port/sdk/online/live.h#L28)
 
 Xbox Live no longer serves this game, so the port has its own server. This file is the game's side of it. It signs players in, keeps the friends list, tells the server about games being hosted, looks for games to join, and carries scores and achievements.
 
 It is on when a server address is set (`HALO3_LIVE_SERVER`), which it is by default. It stays off when modded maps are allowed, so changed maps never meet other players. Everything travels as short text messages over the web's own protocol, normally encrypted.
 
-The game should not wait for the internet while it runs. [`port_live_post`](../../port/sdk/online/live.c#L1577) puts a request in a line, and one background thread, [`live_worker`](../../port/sdk/online/live.c#L1536), sends them in the order they were made. Order matters: the server must hear that a game was created before it hears that somebody joined it. The first sign-in at the start is an exception: the game waits for it.
+The game should not wait for the internet while it runs. [`port_live_post`](../../port/sdk/online/live.c#L1270) puts a request in a line, and one background thread, [`live_worker`](../../port/sdk/online/live.c#L1229), sends them in the order they were made. Order matters: the server must hear that a game was created before it hears that somebody joined it. The first sign-in at the start is an exception: the game waits for it.
 
 If the server cannot be reached, the player can still play the campaign, split screen and System Link. Sign-in keeps trying in the background, first after 2 seconds, then with longer gaps of up to a minute.
 
 ### Sending one request and reading the answer
 
-Part of [`live_http_request_raw`](../../port/sdk/online/live.c#L1371).
+Part of [`live_http_request_raw`](../../port/sdk/online/live.c#L1061).
 
-[`live_http_request_raw`](../../port/sdk/online/live.c#L1371) sends one request and waits for the whole answer. It gives up when nothing arrives for five seconds. Opening an encrypted connection takes several trips back and forth, so finished connections are kept. Up to four wait to be used again within ten seconds.
+[`live_http_request_raw`](../../port/sdk/online/live.c#L1061) sends one request and waits for the whole answer. It gives up when nothing arrives for five seconds. Opening an encrypted connection takes several trips back and forth, so finished connections are kept. Up to four wait to be used again within ten seconds.
 
 A kept connection may have been closed by the server in the meantime. Then the request is sent once more on a new connection, but only when that is safe: when it only asks or deletes something, or when it is clear the server never handled it. This prevents one event from being counted twice.
 
-An answer that breaks off counts as no answer. One that is too large is cut and still used, and the connection is then closed. [`http_connect`](../../port/sdk/online/live.c#L1312) opens the connection. It looks up the server's address once and keeps it until the game is closed.
+An answer that breaks off counts as no answer. One that is too large is cut and still used, and the connection is then closed. [`http_connect`](../../port/sdk/online/live.c#L1002) opens the connection. It looks up the server's address once and keeps it until the game is closed.
+
+### Taking an answer apart
+
+**Understood** · [`http_response_feed`](../../port/sdk/online/live_wire.h#L412)
+
+What the server sends arrives in pieces of any size. [`http_response_feed`](../../port/sdk/online/live_wire.h#L412) takes each piece, looks at every byte once, and says when the answer is whole, wants more, or makes no sense.
+
+The answer itself is text in the common form called JSON. [`json_find_key`](../../port/sdk/online/live_wire.h#L75) finds one value in it by its name, and small readers beside it turn that value into a number or a text. They read the value where it stands and make no copy of the whole. Whatever the bytes are, a reader stops at the end of the text and never writes past the space it was given. A name that is too long is cut between two letters, not inside one.
+
+The file needs nothing from the game, so it can be tested alone, also with thousands of damaged answers.
 
 ### Finding or making the player's account
 
-Part of [`sign_in_account`](../../port/sdk/online/live.c#L2120).
+Part of [`sign_in_account`](../../port/sdk/online/live.c#L1813).
 
-There is no password to type. The first time a player signs in, the server makes an account and returns a secret key, which the game keeps in a small file. There is one file for each profile and server. From then on, [`sign_in_account`](../../port/sdk/online/live.c#L2120) shows that key.
+There is no password to type. The first time a player signs in, the server makes an account and returns a secret key, which the game keeps in a small file. There is one file for each profile and server. From then on, [`sign_in_account`](../../port/sdk/online/live.c#L1813) shows that key.
 
-A player who installs the game in a new folder should not lose their account. So when the usual file is missing, the game looks in a shared folder that it has in common with the ODST port. After that, [`find_account_elsewhere`](../../port/sdk/online/live.c#L1952) looks in other copies of the game, next to this copy, and in places such as Downloads and the desktop. Only when nothing is found does it ask for a new account. A key is sent only to the server it came from.
+A player who installs the game in a new folder should not lose their account. So when the usual file is missing, the game looks in a shared folder that it has in common with the ODST port. After that, [`find_account_elsewhere`](../../port/sdk/online/live.c#L1645) looks in other copies of the game, next to this copy, and in places such as Downloads and the desktop. Only when nothing is found does it ask for a new account. A key is sent only to the server it came from.
 
-If the wanted name is taken, a new player gets a message, and a player with an account keeps the old name. The game could also accept a variation from a server, but the project's own server never sends one. [`note_signin`](../../port/sdk/online/live.c#L2775) writes the result to a file for the launcher, without the key. Up to four local players can sign in.
+If the wanted name is taken, a new player gets a message, and a player with an account keeps the old name. The game could also accept a variation from a server, but the project's own server never sends one. [`note_signin`](../../port/sdk/online/live.c#L2468) writes the result to a file for the launcher, without the key. Up to four local players can sign in.
 
 ### The regular "I am still here" message
 
-Part of [`heartbeat_thread`](../../port/sdk/online/live.c#L2541).
+Part of [`heartbeat_thread`](../../port/sdk/online/live.c#L2234).
 
-Once someone is signed in, [`heartbeat_thread`](../../port/sdk/online/live.c#L2541) runs in the background. Every 15 seconds it tells the server that each player is still online, with what they are doing and how their character looks. A new activity goes out sooner, but at least three seconds after the last message. If these messages stop, the server can tell that the player has left.
+Once someone is signed in, [`heartbeat_thread`](../../port/sdk/online/live.c#L2234) runs in the background. Every 15 seconds it tells the server that each player is still online, with what they are doing and how their character looks. A new activity goes out sooner, but at least three seconds after the last message. If these messages stop, the server can tell that the player has left.
 
 The same thread does other small jobs. It asks for new invites and messages every five seconds. If that fails, it waits longer each time, up to a minute. It keeps the permission for the relay fresh, updates friends while their panel is on screen, and tries failed achievement uploads again. It asks how many people are online only when the lobby wants to show that number.
 
-The server can also send a short notice. [`handle_server_notice`](../../port/sdk/online/live.c#L2318) shows each one once, and again only if the game is restarted while the notice is still active.
+The server can also send a short notice. [`handle_server_notice`](../../port/sdk/online/live.c#L2011) shows each one once, and again only if the game is restarted while the notice is still active.
 
 ### Moving achievements between the PC and the server
 
-Part of [`port_live_achievements_upload`](../../port/sdk/online/live.c#L3055).
+Part of [`port_live_achievements_upload`](../../port/sdk/online/live.c#L2748).
 
-Achievements are kept on the PC first, so they can be earned offline. When a player signs in or earns one, [`port_live_achievements_upload`](../../port/sdk/online/live.c#L3055) sends the full list, up to 128 of them. The server adds them to what it has and sends back everything it knows. Achievements missing on this PC are then restored, which helps after a new installation.
+Achievements are kept on the PC first, so they can be earned offline. When a player signs in or earns one, [`port_live_achievements_upload`](../../port/sdk/online/live.c#L2748) sends the full list, up to 128 of them. The server adds them to what it has and sends back everything it knows. Achievements missing on this PC are then restored, which helps after a new installation.
 
 If the upload fails for a passing reason, it is tried again after 30 seconds and then after two minutes. After that it waits for the next sign-in or the next achievement. Nothing is lost, because the list on the PC stays as it is.
 
@@ -78,11 +88,11 @@ Some Windows PCs have trouble with the encrypted connections built into Windows.
 
 ### Friends, their activity and friend requests
 
-Part of [`read_friends`](../../port/sdk/online/live.c#L5920).
+Part of [`read_friends`](../../port/sdk/online/live.c#L5613).
 
-The friends list lives on the server. [`read_friends`](../../port/sdk/online/live.c#L5920) fetches up to 128 friends with who is online and which requests are waiting. The game keeps the last list it read, because it asks "is this player a friend?" while it draws menus and cannot wait for an answer.
+The friends list lives on the server. [`read_friends`](../../port/sdk/online/live.c#L5613) fetches up to 128 friends with who is online and which requests are waiting. The game keeps the last list it read, because it asks "is this player a friend?" while it draws menus and cannot wait for an answer.
 
-While a friends panel is on screen, the activity of friends is refreshed every ten seconds. [`port_live_friend_action`](../../port/sdk/online/live.c#L5975) sends, accepts or refuses a request, or removes a friend. If the server refuses, its reason is shown to the player.
+While a friends panel is on screen, the activity of friends is refreshed every ten seconds. [`port_live_friend_action`](../../port/sdk/online/live.c#L5668) sends, accepts or refuses a request, or removes a friend. If the server refuses, its reason is shown to the player.
 
 A server may be older and lack one of these features. The game remembers that for the session, stops asking, and the Guide says that it is not available.
 
@@ -118,31 +128,31 @@ It is shown at most once each time the game is started. If the first sign-in fai
 
 ### Telling the server about games being hosted
 
-Part of [`port_live_session_create`](../../port/sdk/online/live.c#L4750).
+Part of [`port_live_session_create`](../../port/sdk/online/live.c#L4443).
 
-When a player hosts an online lobby, the server needs to know, or nobody can find it. [`port_live_session_create`](../../port/sdk/online/live.c#L4750) sends the lobby's number, key, address and number of places. Later calls report changes: players joining or leaving, the start and end of the match, and the closing of the lobby. The game's own search labels, such as playlist and skill, are sent along with it.
+When a player hosts an online lobby, the server needs to know, or nobody can find it. [`port_live_session_create`](../../port/sdk/online/live.c#L4443) sends the lobby's number, key, address and number of places. Later calls report changes: players joining or leaving, the start and end of the match, and the closing of the lobby. The game's own search labels, such as playlist and skill, are sent along with it.
 
-If the host leaves and another PC takes over, [`port_live_session_migrate`](../../port/sdk/online/live.c#L5132) moves the entry to the new host. If the answer gets lost, it first asks the server what it has now, and sends the change again only when the old key is still there. Another PC may have taken over in the meantime.
+If the host leaves and another PC takes over, [`port_live_session_migrate`](../../port/sdk/online/live.c#L4825) moves the entry to the new host. If the answer gets lost, it first asks the server what it has now, and sends the change again only when the old key is still there. Another PC may have taken over in the meantime.
 
 A join can be refused because the lobby is full. The game then hears "full", just as on the console. When the server cannot be reached, the calls that matter report a failure, and the original game code decides what to do next.
 
 ### Searching for a game to join
 
-Part of [`port_live_session_search`](../../port/sdk/online/live.c#L5543).
+Part of [`port_live_session_search`](../../port/sdk/online/live.c#L5236).
 
-[`port_live_session_search`](../../port/sdk/online/live.c#L5543) sends what the player is looking for and gets back a list of lobbies with their free places. The server returns only games with the same network version, because different versions cannot play together. If the request fails for a passing reason, it is tried once more after a quarter of a second.
+[`port_live_session_search`](../../port/sdk/online/live.c#L5236) sends what the player is looking for and gets back a list of lobbies with their free places. The server returns only games with the same network version, because different versions cannot play together. If the request fails for a passing reason, it is tried once more after a quarter of a second.
 
-A host that no longer answers would waste everyone's time. So each PC tells the server whether its lobby is ready to answer connection tests ([`qos_listen_report`](../../port/sdk/online/live.c#L4910)), and the server can leave out those that are not.
+A host that no longer answers would waste everyone's time. So each PC tells the server whether its lobby is ready to answer connection tests ([`qos_listen_report`](../../port/sdk/online/live.c#L4603)), and the server can leave out those that are not.
 
-Some players may use another project's version of the game. [`port_live_players_other_port`](../../port/sdk/online/live.c#L3690) asks the server which version each player has and remembers it for ten minutes. The game uses this to keep its bots out of lobbies where they would cause trouble.
+Some players may use another project's version of the game. [`port_live_players_other_port`](../../port/sdk/online/live.c#L3383) asks the server which version each player has and remembers it for ten minutes. The game uses this to keep its bots out of lobbies where they would cause trouble.
 
 ### Match results, ranks and Bungie's own services
 
-Part of [`port_live_read_stats`](../../port/sdk/online/live.c#L5413).
+Part of [`port_live_read_stats`](../../port/sdk/online/live.c#L5106).
 
-After a match, [`port_live_session_write_stats`](../../port/sdk/online/live.c#L5479) sends the results. [`port_live_read_stats`](../../port/sdk/online/live.c#L5413) reads ranks and totals back, for example for the lobby's player list. If the read fails, the rows stay empty and the game shows no rank for those players.
+After a match, [`port_live_session_write_stats`](../../port/sdk/online/live.c#L5172) sends the results. [`port_live_read_stats`](../../port/sdk/online/live.c#L5106) reads ranks and totals back, for example for the lobby's player list. If the read fails, the rows stay empty and the game shows no rank for those players.
 
-The console also reached Bungie's own computers through Xbox Live, for playlists and shared files. The project's server lists its replacements, and the game keeps that list for five minutes. The game is given a made-up address for each one. [`port_live_tcp_connect`](../../port/sdk/online/live.c#L4579) swaps it for the real address when the game connects. This way the game's original code for these services runs unchanged.
+The console also reached Bungie's own computers through Xbox Live, for playlists and shared files. The project's server lists its replacements, and the game keeps that list for five minutes. The game is given a made-up address for each one. [`port_live_tcp_connect`](../../port/sdk/online/live.c#L4272) swaps it for the real address when the game connects. This way the game's original code for these services runs unchanged.
 
 ## The network between players
 
@@ -318,9 +328,9 @@ If no matching full film exists, or the result is too large, the film cannot be 
 
 ### Sending match reports and bug-hunting data
 
-Part of [`port_live_bot_telemetry_upload`](../../port/sdk/online/live.c#L3380).
+Part of [`port_live_bot_telemetry_upload`](../../port/sdk/online/live.c#L3073).
 
-To improve the bots and find faults, the game can send data about matches to the project's server. There are three kinds. [`port_live_bot_telemetry_upload`](../../port/sdk/online/live.c#L3380) sends a short summary of a match. [`port_live_bot_recording_upload`](../../port/sdk/online/live.c#L3575) sends a compressed recording of how it was played. [`diagnostic_poll`](../../port/sdk/online/live.c#L3331) sends numbers about speed, faults and connections, at most about once a minute and only over an encrypted connection.
+To improve the bots and find faults, the game can send data about matches to the project's server. There are three kinds. [`port_live_bot_telemetry_upload`](../../port/sdk/online/live.c#L3073) sends a short summary of a match. [`port_live_bot_recording_upload`](../../port/sdk/online/live.c#L3268) sends a compressed recording of how it was played. [`diagnostic_poll`](../../port/sdk/online/live.c#L3024) sends numbers about speed, faults and connections, at most about once a minute and only over an encrypted connection.
 
 The player decides. The setting `bot_telemetry` can be off, summary or full, and `diagnostics` can be off, local or share. Both start on "auto". In a stable version, auto means a summary and no diagnostics. In a beta version, it means everything. A player with a beta version gets one message about this, with the place to turn it off.
 

@@ -130,7 +130,7 @@ The campaign's enemies can drive, but their code needs data that multiplayer map
 
 **Understood** · [`horizon_strategy`](../../port/sdk/online/mp_bots_horizon.inl#L34)
 
-Bots used to change their mind too often. This file gives each one three levels of intention. The top one is a purpose, such as defending the flag or bringing it home. Below it is a method, such as going around the side. The lowest is what the bot does right now.
+Bots used to change their mind too often. This file gives each one a purpose that lasts, such as defending the flag or bringing it home. What the bot does right now, and by which kind of way, is [chosen below that](pc-multiplayer-bots-reviews.md#choosing-one-thing-and-staying-with-it).
 
 [`horizon_strategy`](../../port/sdk/online/mp_bots_horizon.inl#L34) looks at the purpose again every two seconds, and at once when something important happens. A change of score, little time left, or a first alarm at home is accepted at once. Other events must last for two and a half seconds. If nothing happens, a purpose stands for about half a minute, unless its way has failed twice.
 

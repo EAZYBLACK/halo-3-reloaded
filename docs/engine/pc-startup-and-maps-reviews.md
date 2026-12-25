@@ -214,7 +214,7 @@ When the window is wider than the menu area, empty strips remain on the left and
 
 The original menus and the port's settings are separate worlds. These short files are the agreement between them. A menu can ask for the rows of a category, with a name, a hint and up to 12 values for each, and can change one. Another file offers a few settings that belong on other pages, such as aiming and vibration. Brightness and subtitles look like port settings, but they are kept in the game's own preferences file.
 
-Changing a key happens in two steps. The first shows what would change, for instance that another action would lose its key. The second carries it out, and refuses if something has changed in between. The last file names the two sharper fonts. The work itself is done in [`port_settings_plan_binding`](../../port/sdk/runtime/start_menu_settings.c#L806).
+Changing a key happens in two steps. The first shows what would change, for instance that another action would lose its key. The second carries it out, and refuses if something has changed in between. The last file names the two sharper fonts. The work itself is done in [`port_settings_plan_binding`](../../port/sdk/runtime/start_menu_settings.c#L812).
 
 ### Start Menu pages for the community file archive
 

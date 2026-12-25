@@ -22,15 +22,15 @@ Run each linked Python test with `python -B` from the checkout root, one at a ti
 
 ### Trigger eligibility, ammunition, reload timing and projectile dispatch
 
-**Verified** · [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L4293)
+**Verified** · [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L4294)
 
-With an empty magazine the [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L970) call with `false` can pass while the same check with [`true`](../../tu/objectslibxbox/weapons.cpp#L3963) fails. With sufficient rounds, interrupt mode 1 ended the simulated reload once. Recovery on the other barrel also blocked a paired trigger. The later [`minimum_rounds_loaded_per_shot`](../../tu/objectslibxbox/weapons.cpp#L4507) check has a force exception. The [original check](../../port/tools/tests/combat_decisions.py) isolates eligibility. The [firing tests](weapon-firing.md) now cover the later debit, misfire and dispatch paths, including controlled charge, lock and prediction cases.
+With an empty magazine the [`weapon_barrel_can_fire`](../../tu/objectslibxbox/weapons.cpp#L971) call with `false` can pass while the same check with [`true`](../../tu/objectslibxbox/weapons.cpp#L3964) fails. With sufficient rounds, interrupt mode 1 ended the simulated reload once. Recovery on the other barrel also blocked a paired trigger. The later [`minimum_rounds_loaded_per_shot`](../../tu/objectslibxbox/weapons.cpp#L4508) check has a force exception. The [original check](../../port/tools/tests/combat_decisions.py) isolates eligibility. The [firing tests](weapon-firing.md) now cover the later debit, misfire and dispatch paths, including controlled charge, lock and prediction cases.
 
 ### Aim, projectile flight, first contact and detonation
 
 **Verified** · [`projectile_aim_linear`](../../tu/objectslibxbox/projectiles.cpp#L375)
 
-The weapon’s [`projectile_aim_linear`](../../tu/objectslibxbox/weapons.cpp#L3823) and the projectile’s [`projectile_aim_linear`](../../tu/objectslibxbox/projectiles.cpp#L651) use this helper. A displacement of (3, 4, 0) at speed 2 gave distance 5 and time 2.5. At speed 0.0001 time was zero. Coincident points gave an upward fallback. The [linear aim check](../../port/tools/tests/combat_decisions.py) ends there. The [projectile checks](projectile-flight.md) add gravity, multi-ray contact selection, material responses, detonation and damage requests. The [impact effect checks](shot-registration.md#what-an-impact-effect-proves) also trace the selection of sound and effect requests.
+The weapon’s [`projectile_aim_linear`](../../tu/objectslibxbox/weapons.cpp#L3824) and the projectile’s [`projectile_aim_linear`](../../tu/objectslibxbox/projectiles.cpp#L651) use this helper. A displacement of (3, 4, 0) at speed 2 gave distance 5 and time 2.5. At speed 0.0001 time was zero. Coincident points gave an upward fallback. The [linear aim check](../../port/tools/tests/combat_decisions.py) ends there. The [projectile checks](projectile-flight.md) add gravity, multi-ray contact selection, material responses, detonation and damage requests. The [impact effect checks](shot-registration.md#what-an-impact-effect-proves) also trace the selection of sound and effect requests.
 
 ### Player shot identifiers, death notifications and penalties
 
@@ -52,7 +52,7 @@ Local host and simulated incoming events were prepared, written, read back and a
 
 ### Weapon replay and reconstruction of reported contact points
 
-**Verified** · [`c_simulation_weapon_fire_event_definition::apply_game_event`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1382)
+**Verified** · [`c_simulation_weapon_fire_event_definition::apply_game_event`](../../tu/networkinglibxbox/simulation_game_weapons.cpp#L1383)
 
 [Admission checks](shot-registration.md#what-the-receiver-accepts) distinguish stale inventory, readiness refusal and forced host dispatch. Missing targets can leave seed-only hints. The test substitutes barrel readiness and records calls into the weapon.
 
@@ -64,9 +64,9 @@ Local host and simulated incoming events were prepared, written, read back and a
 
 ### Which parent supplies the acceleration scale
 
-**Verified** · [`damage_get_object_scale`](../../tu/objectslibxbox/damage.cpp#L883)
+**Verified** · [`damage_get_object_scale`](../../tu/objectslibxbox/damage.cpp#L886)
 
-The acceleration handler calls [`damage_get_object_scale`](../../tu/objectslibxbox/damage.cpp#L911) before applying an impulse. In a three-level chain the lookup reached the root, stopped at the middle object with flag bit 7, then stopped at the child with bit 4. The returned scales were 3, 2 and 1. Health loss is separate. [Test](../../port/tools/tests/combat_decisions.py).
+The acceleration handler calls [`damage_get_object_scale`](../../tu/objectslibxbox/damage.cpp#L914) before applying an impulse. In a three-level chain the lookup reached the root, stopped at the middle object with flag bit 7, then stopped at the child with bit 4. The returned scales were 3, 2 and 1. Health loss is separate. [Test](../../port/tools/tests/combat_decisions.py).
 
 ## Movement and corrections
 
@@ -122,9 +122,9 @@ The selector uses strict greater-than comparisons. The test supplies obstruction
 
 ### Simulation actor slot allocation
 
-**Verified** · [`c_simulation_world::create_actor`](../../tu/networkinglibxbox/simulation_world.cpp#L572)
+**Verified** · [`c_simulation_world::create_actor`](../../tu/networkinglibxbox/simulation_world.cpp#L573)
 
-After 16 allocations the next request returned −1 and warned. Releasing a slot let the previously unassigned unit use slot 11. The test controls availability. The [event test](shot-registration.md) also exercised the separate [`simulation_queue_event_apply`](../../tu/networkinglibxbox/simulation_world.cpp#L2349) function with four recorded queue elements. [Test](../../port/tools/tests/actor_controls.py) and [trace](actor-controls.md).
+After 16 allocations the next request returned −1 and warned. Releasing a slot let the previously unassigned unit use slot 11. The test controls availability. The [event test](shot-registration.md) also exercised the separate [`simulation_queue_event_apply`](../../tu/networkinglibxbox/simulation_world.cpp#L2353) function with four recorded queue elements. [Test](../../port/tools/tests/actor_controls.py) and [trace](actor-controls.md).
 
 ### Direct control versus a simulation slot
 

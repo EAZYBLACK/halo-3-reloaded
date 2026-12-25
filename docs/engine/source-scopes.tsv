@@ -837,7 +837,7 @@ tu/networkinglibxbox/life_cycle_handler_matchmaking_start.cpp	402	c_life_cycle_s
 tu/networkinglibxbox/life_cycle_handler_none.cpp	26	c_life_cycle_state_handler_none::exit	Leaving the idle state
 tu/networkinglibxbox/life_cycle_handler_post_match.cpp	581	life_cycle_state_handler_post_match_squad_host_ready_for_matchmaking_start	Post-match settlement
 tu/networkinglibxbox/life_cycle_handler_pre_game.cpp	189	c_life_cycle_state_handler_pre_game::exit	Leaving the pregame state
-tu/networkinglibxbox/life_cycle_handler_start_game.cpp	96	c_life_cycle_state_handler_start_game::check_host	Host checks before starting
+tu/networkinglibxbox/life_cycle_handler_start_game.cpp	99	c_life_cycle_state_handler_start_game::check_host	Host checks before starting
 tu/networkinglibxbox/life_cycle_manager.cpp	1212	life_cycle_state_manager_update_messaging	Handling game end errors
 tu/networkinglibxbox/life_cycle_matchmaking_quality.cpp	15	c_matchmaking_quality::initialize	Initialising matchmaking quality data
 tu/networkinglibxbox/logic_managed_user.cpp	87	managed_user_set_property	Managed user properties
@@ -852,7 +852,7 @@ tu/networkinglibxbox/network_bandwidth.cpp	36	network_bandwidth_update	Bandwidth
 tu/networkinglibxbox/network_banhammer.cpp	224	network_banhammer_initialize	Player enforcement setup
 tu/networkinglibxbox/network_blf.cpp	73	network_blf_verify_start_of_file	Checking file headers
 tu/networkinglibxbox/network_broadcast_search.cpp	46	network_broadcast_search_update	Local broadcast discovery
-tu/networkinglibxbox/network_channel.cpp	212	c_network_channel::update_packet_delivery	Channel delivery updates
+tu/networkinglibxbox/network_channel.cpp	214	c_network_channel::update_packet_delivery	Channel delivery updates
 tu/networkinglibxbox/network_configuration.cpp	1427	network_configuration_update	Network configuration
 tu/networkinglibxbox/network_connection.cpp	402	c_network_connection::get_packet_event	Packet event lookup
 tu/networkinglibxbox/network_debug_dump.cpp	130	upload_synchronous	Diagnostic upload task
@@ -927,8 +927,8 @@ tu/networkinglibxbox/replication_encoding.cpp	83	predicted_aim_assist_encode	Pre
 tu/networkinglibxbox/replication_entity.cpp	21	simulation_read_quantized_node_space_position	Quantised node positions
 tu/networkinglibxbox/replication_entity_manager.cpp	108	c_replication_entity_manager::make_all_local	Local entity ownership
 tu/networkinglibxbox/replication_entity_manager_view.cpp	320	c_replication_entity_manager_view::record_entity_update	Recording entity updates
-tu/networkinglibxbox/replication_event_manager.cpp	30	c_replication_event_manager::send_event	Sending replication events
-tu/networkinglibxbox/replication_event_manager_view.cpp	114	c_replication_event_manager_view::build_outgoing_requests	Outgoing event requests
+tu/networkinglibxbox/replication_event_manager.cpp	33	c_replication_event_manager::send_event	Sending replication events
+tu/networkinglibxbox/replication_event_manager_view.cpp	117	c_replication_event_manager_view::build_outgoing_requests	Outgoing event requests
 tu/networkinglibxbox/replication_scheduler.cpp	334	replication_scheduler_sort_requests	Prioritising replication requests
 tu/networkinglibxbox/simulation.cpp	880	simulation_film_retrieve_updates	Reading film updates
 tu/networkinglibxbox/simulation_actors.cpp	26	c_simulation_actor::generate_control	Generating actor control
@@ -962,7 +962,7 @@ tu/networkinglibxbox/simulation_game_projectiles.cpp	207	c_simulation_projectile
 tu/networkinglibxbox/simulation_game_statborg.cpp	308	c_simulation_game_statborg_entity_definition::update_flag_count	Match statistics replication fields
 tu/networkinglibxbox/simulation_game_units.cpp	2430	c_simulation_unit_entity_definition::create_object	Creating replicated units
 tu/networkinglibxbox/simulation_game_vehicles.cpp	355	c_simulation_vehicle_entity_definition::update_flag_count	Vehicle replication fields
-tu/networkinglibxbox/simulation_game_weapons.cpp	376	c_simulation_weapon_entity_definition::create_object	Creating replicated weapons
+tu/networkinglibxbox/simulation_game_weapons.cpp	377	c_simulation_weapon_entity_definition::create_object	Creating replicated weapons
 tu/networkinglibxbox/simulation_gamestate_entities.cpp	109	simulation_gamestate_entities_build_clear_flags	Game state entity flags
 tu/networkinglibxbox/simulation_players.cpp	134	simulation_player_collection_build	Collecting simulated players
 tu/networkinglibxbox/simulation_priority.cpp	113	simulation_calculate_entity_update_priority	Entity priority calculation
@@ -973,7 +973,7 @@ tu/networkinglibxbox/simulation_queue_global_events.cpp	246	simulation_queue_pla
 tu/networkinglibxbox/simulation_view.cpp	360	c_simulation_view::update	Simulation view updates
 tu/networkinglibxbox/simulation_view_telemetry.cpp	40	c_simulation_view_telemetry_provider::get_telemetry_for_for_view	View telemetry
 tu/networkinglibxbox/simulation_watcher.cpp	838	c_simulation_watcher::update_machines	Tracking participating machines
-tu/networkinglibxbox/simulation_world.cpp	349	c_simulation_world::time_start	Starting world time
+tu/networkinglibxbox/simulation_world.cpp	350	c_simulation_world::time_start	Starting world time
 tu/networkinglibxbox/transport.cpp	81	transport_initialize	Transport setup
 tu/networkinglibxbox/transport_address.cpp	30	transport_address_equivalent	Address comparison
 tu/networkinglibxbox/transport_endpoint_winsock.cpp	50	transport_endpoint_create	Socket endpoint creation
@@ -1003,7 +1003,7 @@ tu/objectslibxbox/crates.cpp	80	crate_place	Crate placement
 tu/objectslibxbox/creature_flying_motor_program.cpp	35	creature_flying_activate	Flying creature activation
 tu/objectslibxbox/creature_ground_motor_program.cpp	257	creature_move_update_jumping	Creature jump update
 tu/objectslibxbox/creatures.cpp	122	creature_compute_function_value	Creature state queries
-tu/objectslibxbox/damage.cpp	970	compute_adjusted_body_damage	Body damage adjustment
+tu/objectslibxbox/damage.cpp	973	compute_adjusted_body_damage	Body damage adjustment
 tu/objectslibxbox/damage_owner.cpp	43	damage_compute_damage_owner_from_object_index	Attributing damage to an object
 tu/objectslibxbox/device_controls.cpp	29	control_toggle	Control switches
 tu/objectslibxbox/device_machines.cpp	440	machine_compute_activation	Machine activation
@@ -1061,7 +1061,7 @@ tu/objectslibxbox/vehicle_type_vtol.cpp	454	c_vehicle_type_vtol::update_physics	
 tu/objectslibxbox/vehicle_utilities.cpp	193	vehicle_update_engine_scales	Engine scaling
 tu/objectslibxbox/vehicles.cpp	236	vehicle_handle_deleted_object	Vehicle cleanup on deletion
 tu/objectslibxbox/weapon_actions.cpp	777	unit_get_inherited_velocity	Inherited weapon velocity
-tu/objectslibxbox/weapons.cpp	1867	weapon_set_state_update_timer	Weapon state timers
+tu/objectslibxbox/weapons.cpp	1868	weapon_set_state_update_timer	Weapon state timers
 tu/objectslibxbox/widgets.cpp	187	widget_submit_transparent	Transparent widget submission
 tu/x3daudio/vectorthrowaway.cpp	7	SubtractVector	Vector subtraction
 tu/xapilib/loader.cpp	10	XGetModuleSection	Module section lookup

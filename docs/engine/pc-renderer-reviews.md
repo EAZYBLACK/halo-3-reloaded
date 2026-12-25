@@ -8,13 +8,13 @@ These notes cover files this project added; the original engine is described on 
 
 ### Turning the console's drawing orders into PC drawing
 
-**Understood** · [`port_vulkan_device_startup`](../../port/sdk/d3d/vulkan_device.cpp#L6842), [`s_port_vk_draw`](../../port/sdk/d3d/vulkan_device.h#L237)
+**Understood** · [`port_vulkan_device_startup`](../../port/sdk/d3d/vulkan_device.cpp#L6854), [`s_port_vk_draw`](../../port/sdk/d3d/vulkan_device.h#L237)
 
 This is the heart of the picture on PC, and with 19,000 lines the largest handwritten graphics file of the port. The stand-in for the console's graphics device hands it every draw, clear and copy as a plain description. This file turns that into work for the PC's graphics card. It remembers everything it made, so that a texture or shape is prepared once and then used again.
 
 The name is old. It says Vulkan, because that was the only system at first. Today the file is shared by Vulkan, Direct3D 12 and Direct3D 11.
 
-[`port_vulkan_device_startup`](../../port/sdk/d3d/vulkan_device.cpp#L6842) runs once at the start. It picks a graphics system, opens the window, loads the shader file and prepares the first memory. If one system fails, the next is tried. If all fail, the log says at which step and why.
+[`port_vulkan_device_startup`](../../port/sdk/d3d/vulkan_device.cpp#L6854) runs once at the start. It picks a graphics system, opens the window, loads the shader file and prepares the first memory. If one system fails, the next is tried. If all fail, the log says at which step and why.
 
 The aim is the console's picture, not a new look. Many parts here copy an odd habit of the console's chip, because the original art was made with that habit in mind.
 
@@ -30,9 +30,9 @@ If the helper cannot be started, everything happens on one thread as before. Wit
 
 ### What happens in one draw
 
-Part of [`port_vk_draw`](../../port/sdk/d3d/vulkan_device.cpp#L8917).
+Part of [`port_vk_draw`](../../port/sdk/d3d/vulkan_device.cpp#L8930).
 
-[`port_vk_draw`](../../port/sdk/d3d/vulkan_device.cpp#L8917) is called for each object, and a busy scene has thousands of them. It finds the translated shaders, the shape, the textures and the settings such as "see-through" or "hidden behind others". Then it gives the order to the card.
+[`port_vk_draw`](../../port/sdk/d3d/vulkan_device.cpp#L8930) is called for each object, and a busy scene has thousands of them. It finds the translated shaders, the shape, the textures and the settings such as "see-through" or "hidden behind others". Then it gives the order to the card.
 
 Most of the code around it exists to do less. Two draws in a row often differ in only a few values. So the file remembers what was sent last and sends only what changed. It even knows which of a shader's numbers are really read, and leaves out the others.
 
@@ -50,9 +50,9 @@ The port keeps one color per dot. The console can keep up to four and mix them f
 
 ### Copying a finished picture into a texture
 
-Part of [`port_vk_resolve`](../../port/sdk/d3d/vulkan_device.cpp#L9797).
+Part of [`port_vk_resolve`](../../port/sdk/d3d/vulkan_device.cpp#L9810).
 
-The console cannot use a picture as a texture while it is in the fast memory. The engine therefore copies it out after each step, for example the shadow map, the scene's colors and its distances. [`port_vk_resolve`](../../port/sdk/d3d/vulkan_device.cpp#L9797) does this on PC.
+The console cannot use a picture as a texture while it is in the fast memory. The engine therefore copies it out after each step, for example the shadow map, the scene's colors and its distances. [`port_vk_resolve`](../../port/sdk/d3d/vulkan_device.cpp#L9810) does this on PC.
 
 It follows the rules of the console's copy step, such as making values brighter or darker by a fixed factor, or cutting off values that do not fit.
 
@@ -72,9 +72,9 @@ A texture or shape that has not been used for about 45 seconds (about 90 at 30 p
 
 ### Effects that the graphics card calculates itself
 
-Part of [`xenos_memexport_draw`](../../port/sdk/d3d/vulkan_device.cpp#L17855).
+Part of [`xenos_memexport_draw`](../../port/sdk/d3d/vulkan_device.cpp#L17868).
 
-Particles, smoke trails, beams and ripples on water are moved by the graphics chip, not by the processor. On the console a shader could write its results straight into memory. On PC, [`xenos_memexport_draw`](../../port/sdk/d3d/vulkan_device.cpp#L17855) runs such a shader as a pure calculation that writes into a buffer on the card, and later draws read from it.
+Particles, smoke trails, beams and ripples on water are moved by the graphics chip, not by the processor. On the console a shader could write its results straight into memory. On PC, [`xenos_memexport_draw`](../../port/sdk/d3d/vulkan_device.cpp#L17868) runs such a shader as a pure calculation that writes into a buffer on the card, and later draws read from it.
 
 The console has only one memory, so the game may also look at those results. On PC they are on the card. When the game asks for them, the port waits for the card and brings the bytes back in the order the game expects.
 
@@ -82,39 +82,39 @@ Dozens of such small calculations follow each other. With Vulkan, the port check
 
 ### Water with a surface that gets finer up close
 
-Part of [`xenos_draw_tessellated`](../../port/sdk/d3d/vulkan_device.cpp#L18394).
+Part of [`xenos_draw_tessellated`](../../port/sdk/d3d/vulkan_device.cpp#L18407).
 
 Halo 3's water is made of large triangles that are split into smaller ones near the camera. First a shader works out how finely each edge should be split. The console's chip then does the splitting while drawing.
 
-PC cards can do that too, and [`xenos_draw_tessellated`](../../port/sdk/d3d/vulkan_device.cpp#L18394) uses this ability with the values the first shader made. The rules for splitting are slightly different on the console, so the port adjusts the numbers to get the same shape.
+PC cards can do that too, and [`xenos_draw_tessellated`](../../port/sdk/d3d/vulkan_device.cpp#L18407) uses this ability with the values the first shader made. The rules for splitting are slightly different on the console, so the port adjusts the numbers to get the same shape.
 
 If a card lacks this ability, the water is skipped and the log says so. An older way, which splits the water on the processor, is still in the file. It belongs to an older kind of shader file that is no longer made.
 
 ### Building shaders before they are needed
 
-Part of [`prewarm_start`](../../port/sdk/d3d/vulkan_device.cpp#L16295).
+Part of [`prewarm_start`](../../port/sdk/d3d/vulkan_device.cpp#L16308).
 
-A PC cannot use a shader right away. The graphics driver must first build it for the exact card, and that can take long enough to be seen as a stutter. [`prewarm_start`](../../port/sdk/d3d/vulkan_device.cpp#L16295) starts helper threads that do this ahead of time, while a map loads. By default half the processor cores are used, but at most twelve threads, and only one or two on a processor with four cores or fewer.
+A PC cannot use a shader right away. The graphics driver must first build it for the exact card, and that can take long enough to be seen as a stutter. [`prewarm_start`](../../port/sdk/d3d/vulkan_device.cpp#L16308) starts helper threads that do this ahead of time, while a map loads. By default half the processor cores are used, but at most twelve threads, and only one or two on a processor with four cores or fewer.
 
 They know what to build in two ways. The map's shaders are announced while it loads. The port also keeps a list of the combinations that were needed before. For the normal shader file, version 5, it comes with a ready-made one. If a draw needs something that is not ready, the game waits for it. A setting for testing skips the draw instead, but that can leave holes in the picture.
 
 With Vulkan and Direct3D 12, the driver's finished work is saved in a file, so the next start is much faster. With Direct3D 11 the driver keeps its own store. A damaged or outdated file is ignored.
 
-If the card's memory runs out, [`xe_memory_trim`](../../port/sdk/d3d/vulkan_device.cpp#L17458) gives back finished shaders. Those built ahead but never used go at once. The others go when they have not been used for a minute, and later for ten or two seconds.
+If the card's memory runs out, [`xe_memory_trim`](../../port/sdk/d3d/vulkan_device.cpp#L17471) gives back finished shaders. Those built ahead but never used go at once. The others go when they have not been used for a minute, and later for ten or two seconds.
 
 ### Drawing the menus in one go instead of four strips
 
-Part of [`port_vk_shell_begin`](../../port/sdk/d3d/vulkan_device.cpp#L8191).
+Part of [`port_vk_shell_begin`](../../port/sdk/d3d/vulkan_device.cpp#L8204).
 
-The console draws the menu's 3D background in four strips, and each strip repeats all the work. A PC does not need strips. [`port_vk_shell_begin`](../../port/sdk/d3d/vulkan_device.cpp#L8191) lends the menus a surface as tall as the whole screen, so that everything is drawn once.
+The console draws the menu's 3D background in four strips, and each strip repeats all the work. A PC does not need strips. [`port_vk_shell_begin`](../../port/sdk/d3d/vulkan_device.cpp#L8204) lends the menus a surface as tall as the whole screen, so that everything is drawn once.
 
-This must look exactly the same, so each shader is checked first. Some use their position on the screen, and that position is different in a strip. [`port_vk_shell_draw`](../../port/sdk/d3d/vulkan_device.cpp#L8123) accepts a draw only if its shader is known to be safe. If one draw is not, the whole screen is drawn in strips. Larger drawing sizes and Direct3D also use the strips for some or all screens.
+This must look exactly the same, so each shader is checked first. Some use their position on the screen, and that position is different in a strip. [`port_vk_shell_draw`](../../port/sdk/d3d/vulkan_device.cpp#L8136) accepts a draw only if its shader is known to be safe. If one draw is not, the whole screen is drawn in strips. Larger drawing sizes and Direct3D also use the strips for some or all screens.
 
 ### Putting the picture on the screen
 
-Part of [`port_vk_present`](../../port/sdk/d3d/vulkan_device.cpp#L10589).
+Part of [`port_vk_present`](../../port/sdk/d3d/vulkan_device.cpp#L10602).
 
-[`port_vk_present`](../../port/sdk/d3d/vulkan_device.cpp#L10589) ends each picture. It applies the brightness curve of the television, stretches the picture to the window, and shows it. If the player changed vertical sync or the frame limit, it takes effect here without a restart. Some other display settings, such as the graphics system, do need one. Then it does small chores, such as saving newly built shaders and removing old textures.
+[`port_vk_present`](../../port/sdk/d3d/vulkan_device.cpp#L10602) ends each picture. It applies the brightness curve of the television, stretches the picture to the window, and shows it. If the player changed vertical sync or the frame limit, it takes effect here without a restart. Some other display settings, such as the graphics system, do need one. Then it does small chores, such as saving newly built shaders and removing old textures.
 
 While the window is not in front, the game shows at most 30 pictures per second, to save power. Waiting for the screen, which prevents torn pictures, is on by default only at 30 pictures per second. The player can switch it on or off.
 

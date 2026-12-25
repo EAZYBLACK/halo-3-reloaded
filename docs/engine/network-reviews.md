@@ -44,9 +44,9 @@ The link owns one socket for connection-less messages and one for game connectio
 
 ### One connection to one machine
 
-**Understood** · [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L212)
+**Understood** · [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L214)
 
-A connection goes from closed to connecting, established and connected. Each packet is shared by its clients in a fixed order: connection header, reliable messages, then game state. The receiver reads them in the same order. When a packet is acknowledged or given up on, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L212) tells the reliable messages, the game state and the observer. Game state is held back until both sides agree the connection carries it.
+A connection goes from closed to connecting, established and connected. Each packet is shared by its clients in a fixed order: connection header, reliable messages, then game state. The receiver reads them in the same order. When a packet is acknowledged or given up on, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L214) tells the reliable messages, the game state and the observer. Game state is held back until both sides agree the connection carries it.
 
 ### Numbering packets and finding losses
 
@@ -294,7 +294,7 @@ The leader takes one second off the countdown at a time by asking the host to ch
 
 ### Fixing the start of a custom game
 
-**Understood** · [`c_life_cycle_state_handler_start_game::check_host`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L96)
+**Understood** · [`c_life_cycle_state_handler_start_game::check_host`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L99)
 
 The host records who is playing, may pass hosting once to a better machine, and then chooses the random seed, game number, language and rules version that every machine must share. Only then does it change the mode to in-game. This is where a PC co-op host picks the original or the predicted network mode, after waiting for the other machines to say what they support.
 
@@ -484,15 +484,15 @@ A small part of the format: a point given relative to one bone of a body, so it 
 
 ### One-time events, stored once
 
-**Understood** · [`c_replication_event_manager::send_event`](../../tu/networkinglibxbox/replication_event_manager.cpp#L30)
+**Understood** · [`c_replication_event_manager::send_event`](../../tu/networkinglibxbox/replication_event_manager.cpp#L33)
 
 A shot effect or a kill message is stored once and shared by all machines that need it. The stored copy is released when the last machine has received it or no longer needs it.
 
 ### Repeating events until they arrive
 
-**Understood** · [`c_replication_event_manager_view::mark_packet_delivered`](../../tu/networkinglibxbox/replication_event_manager_view.cpp#L340)
+**Understood** · [`c_replication_event_manager_view::mark_packet_delivered`](../../tu/networkinglibxbox/replication_event_manager_view.cpp#L355)
 
-An event is sent again after a lost packet until it is delivered or its cancel time passes. An event about an object the other machine does not know yet waits, and is cancelled if it waits longer than the configured limit. Some events also stop their object from being removed until they have been sent. [`c_replication_event_manager_view::build_outgoing_requests`](../../tu/networkinglibxbox/replication_event_manager_view.cpp#L114) applies these rules and asks each event for its priority.
+An event is sent again after a lost packet until it is delivered or its cancel time passes. An event about an object the other machine does not know yet waits, and is cancelled if it waits longer than the configured limit. Some events also stop their object from being removed until they have been sent. [`c_replication_event_manager_view::build_outgoing_requests`](../../tu/networkinglibxbox/replication_event_manager_view.cpp#L117) applies these rules and asks each event for its priority.
 
 ### The exact form of player controls
 

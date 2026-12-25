@@ -1,6 +1,6 @@
 # How the PC version works
 
-This project has two halves. The first is the original engine from 2007, in `tu/`. The second is everything that lets it run on a PC: 649 added files, and changes inside 404 of the 1,099 original source files and 320 of the headers they share. This page explains the second half as a whole. Look up a single file in the reviews that each section names, in [the list of changed source files](pc-changes.md) or in [the list of changed headers](pc-header-changes.md).
+This project has two halves. The first is the original engine from 2007, in `tu/`. The second is everything that lets it run on a PC: 674 added files, and changes inside 406 of the 1,099 original source files and 320 of the headers they share. This page explains the second half as a whole. Look up a single file in the reviews that each section names, in [the list of changed source files](pc-changes.md) or in [the list of changed headers](pc-header-changes.md).
 
 ## The short version
 
@@ -39,7 +39,7 @@ This project has two halves. The first is the original engine from 2007, in `tu/
 1. The window collects keys, clicks and mouse movement. Another part reads the controllers. Both end up as one state of the controller for player one, except that the mouse turns the view directly.
 2. The original engine takes one step. It moves everything, works out hits and decides what is to be drawn.
 3. For each picture, the port takes the last two steps and blends them on a copy. The real state of the game is not touched.
-4. The engine gives its drawing orders to what it thinks is the console's graphics chip ([`D3DDevice_Swap`](../../port/sdk/d3d/null_device.cpp#L3619)). That stand-in passes them to one shared renderer.
+4. The engine gives its drawing orders to what it thinks is the console's graphics chip ([`D3DDevice_Swap`](../../port/sdk/d3d/null_device.cpp#L3624)). That stand-in passes them to one shared renderer.
 5. The shared renderer knows the habits of the console's chip and repeats them. It gives simple jobs to Vulkan, Direct3D 12 or Direct3D 11. Left to choose, it tries them in that order, once, when the game starts.
 6. The Guide and small messages are drawn over the finished picture.
 
@@ -90,7 +90,7 @@ These were found while reading. None was tried in the running game, and none was
 What a player could notice:
 
 - On the Mac, the launcher writes a limit of 30 pictures per second before the first start. So the game never takes the speed of the screen there.
-- With Direct3D 11 or 12, the game is meant to close with a message after the graphics card was lost. The check only looks at Vulkan ([`port_vk_present`](../../port/sdk/d3d/vulkan_device.cpp#L10589)), so the picture would stay frozen.
+- With Direct3D 11 or 12, the game is meant to close with a message after the graphics card was lost. The check only looks at Vulkan ([`port_vk_present`](../../port/sdk/d3d/vulkan_device.cpp#L10602)), so the picture would stay frozen.
 - Several graphics settings do nothing with some graphics systems, and the menu does not say so. Edge smoothing and traced reflections need Vulkan and a fairly recent graphics card. Direct3D 11 has none of the added effects.
 - "Reset to defaults" changes a chosen "summary" for match recordings back to "auto", which can share more.
 - A Forge map that was dropped into the shared folder comes back after it is deleted in the game.

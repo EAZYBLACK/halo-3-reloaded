@@ -7,10 +7,10 @@
 ## The order of decisions
 
 1. [`projectile_apply_detonation_damage`](../../tu/objectslibxbox/projectiles.cpp#L1916) asks for area damage at the contact point.
-2. [`area_of_effect_cause_damage`](../../tu/objectslibxbox/damage.cpp#L2570) collects up to 64 nearby objects. It adds players who are out of damage range but inside the screen shake radius. Each object gets its own copy of the request.
-3. [`area_of_effect_cause_damage_to_object`](../../tu/objectslibxbox/damage.cpp#L1992) measures from the blast to the nearest point of the physics body. Strength is 1 inside the first radius and falls in a straight line to 0 at the second. Past the second it sets the damage multiplier to zero.
-4. [`area_effect_damage_test_obstruction`](../../tu/objectslibxbox/damage.cpp#L3699) looks for cover.
-5. [`object_cause_damage`](../../tu/objectslibxbox/damage.cpp#L3823) takes the result from shields, then health. It also runs for players who are only shaken, with no damage to give.
+2. [`area_of_effect_cause_damage`](../../tu/objectslibxbox/damage.cpp#L2579) collects up to 64 nearby objects. It adds players who are out of damage range but inside the screen shake radius. Each object gets its own copy of the request.
+3. [`area_of_effect_cause_damage_to_object`](../../tu/objectslibxbox/damage.cpp#L1995) measures from the blast to the nearest point of the physics body. Strength is 1 inside the first radius and falls in a straight line to 0 at the second. Past the second it sets the damage multiplier to zero.
+4. [`area_effect_damage_test_obstruction`](../../tu/objectslibxbox/damage.cpp#L3711) looks for cover.
+5. [`object_cause_damage`](../../tu/objectslibxbox/damage.cpp#L3835) takes the result from shields, then health. It also runs for players who are only shaken, with no damage to give.
 
 ## Cover is all or nothing
 
@@ -56,7 +56,7 @@ The armour table halves all of these against Spartan and Elite shields and bodie
 
 ## Rockets inherit a running start
 
-[`weapon_barrel_create_projectiles`](../../tu/objectslibxbox/weapons.cpp#L4906) starts a round with the shooter's own forward speed. A rocket leaves at 8 units a second and speeds up, so a running start matters. In the recordings, rockets fired while moving forward averaged 34 m/s over their first 5 to 9 units. Those fired standing or backing away averaged 27 m/s. Moving backwards does not slow one down.
+[`weapon_barrel_create_projectiles`](../../tu/objectslibxbox/weapons.cpp#L4910) starts a round with the shooter's own forward speed. A rocket leaves at 8 units a second and speeds up, so a running start matters. In the recordings, rockets fired while moving forward averaged 34 m/s over their first 5 to 9 units. Those fired standing or backing away averaged 27 m/s. Moving backwards does not slow one down.
 
 ## How much does delay matter?
 

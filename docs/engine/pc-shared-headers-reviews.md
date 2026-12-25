@@ -123,7 +123,7 @@ The first file also holds the test for a second repair: when the host fires a Ba
 
 ### Writing down what each shot did
 
-**Understood** · [`hit_evidence`](../../include/items/hit_evidence.h#L5), [`HITREG_TRACE`](../../include/items/hit_registration_trace.h#L29)
+**Understood** · [`hit_evidence`](../../include/items/hit_evidence.h#L5), [`HITREG_TRACE`](../../include/items/hit_registration_trace.h#L27)
 
 The first file sets the form of the records about shots: who fired, where the shot went, what it met and what damage was done. A program outside the game reads the same form. Players appear only as their place in the match. The second file writes similar facts as lines of text, only with a switch for testing. The game never reads any of it back.
 

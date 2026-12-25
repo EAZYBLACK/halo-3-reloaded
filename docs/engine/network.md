@@ -19,13 +19,13 @@ A **machine** is one copy of the game and can have up to four players. The **hos
 
 ## What is in a packet
 
-A connection between two machines is one channel. When a packet arrives or is lost, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L212) tells every part that had data in it. Voice travels in the same packet but outside the game's part. One packet can carry at most 1,264 bytes, and its parts are always written in this order:
+A connection between two machines is one channel. When a packet arrives or is lost, [`c_network_channel::update_packet_delivery`](../../tu/networkinglibxbox/network_channel.cpp#L214) tells every part that had data in it. Voice travels in the same packet but outside the game's part. One packet can carry at most 1,264 bytes, and its parts are always written in this order:
 
 | Part | What it carries | If the packet is lost |
 | --- | --- | --- |
 | Header | Packet number and which packets arrived | The next packet reports again |
 | Messages | Joining, settings, stages, synchronous steps | Sent again, in order, until confirmed: [`c_network_message_queue::handle_fragment`](../../tu/networkinglibxbox/network_message_queue.cpp#L535) |
-| Events | Shots, damage effects, medals | Sent again until delivered or too old: [`c_replication_event_manager_view::mark_packet_delivered`](../../tu/networkinglibxbox/replication_event_manager_view.cpp#L340) |
+| Events | Shots, damage effects, medals | Sent again until delivered or too old: [`c_replication_event_manager_view::mark_packet_delivered`](../../tu/networkinglibxbox/replication_event_manager_view.cpp#L355) |
 | Objects | Position, health, weapon, score | The newest value is sent, not the old one: [`c_replication_entity_manager_view::notify_packet_retired`](../../tu/networkinglibxbox/replication_entity_manager_view.cpp#L595) |
 | Controls | Aim, movement, buttons | Replaced by newer controls |
 
@@ -65,7 +65,7 @@ The synchronous kind compares a random number after each step. That finds a disa
 1. The host creates an object. [`simulation_entity_type_from_object_creation`](../../tu/networkinglibxbox/simulation_game_entities.cpp#L115) decides whether it is networked and as which kind.
 2. Each step, [`c_simulation_entity_database::process_pending_updates`](../../tu/networkinglibxbox/simulation_entity_database.cpp#L298) compares it with the last copy and marks the parts that differ.
 3. For each machine, the parts wait until they are important enough for a packet.
-4. The other machine puts the update in a queue with [`c_simulation_queue::allocate`](../../tu/networkinglibxbox/simulation_queue.cpp#L86). [`simulation_queue_entity_update_apply`](../../tu/networkinglibxbox/simulation_world.cpp#L2362) applies it at the fixed point of the step.
+4. The other machine puts the update in a queue with [`c_simulation_queue::allocate`](../../tu/networkinglibxbox/simulation_queue.cpp#L86). [`simulation_queue_entity_update_apply`](../../tu/networkinglibxbox/simulation_world.cpp#L2373) applies it at the fixed point of the step.
 5. The object's own rules decide how it is applied. A crate moves only when it is more than half a unit away or clearly turned another way. A player's own body follows the [correction rules](position-corrections.md).
 6. When the host removes the object, it stays in the list until every machine has confirmed.
 
@@ -101,7 +101,7 @@ Every machine is in one of 18 states, run by [`c_life_cycle_state_manager::updat
 | State | What happens |
 | --- | --- |
 | Lobby | The leader's machine counts down ([`c_life_cycle_state_handler_pre_game::leader_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L260)). The host stops the count or starts the game at zero ([`c_life_cycle_state_handler_pre_game::host_update_countdown`](../../tu/networkinglibxbox/life_cycle_handler_pre_game.cpp#L287)). Maps already load in the background |
-| Starting | [`c_life_cycle_state_handler_start_game::update`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L195) fixes the player list, then the host, then the random seed and rules version |
+| Starting | [`c_life_cycle_state_handler_start_game::update`](../../tu/networkinglibxbox/life_cycle_handler_start_game.cpp#L198) fixes the player list, then the host, then the random seed and rules version |
 | In game | [`life_cycle_state_handler_in_game_begin_load_map`](../../tu/networkinglibxbox/life_cycle_handler_in_game.cpp#L467) turns the settings into the game's options |
 | Results | [`c_life_cycle_state_handler_end_game_write_stats::update`](../../tu/networkinglibxbox/life_cycle_handler_end_game_write_stats.cpp#L203) writes and sends the results. The host waits at most 30 seconds |
 | Leaving | [`c_life_cycle_state_handler_leaving::update`](../../tu/networkinglibxbox/life_cycle_handler_leaving.cpp#L46) closes the session or changes squad |
